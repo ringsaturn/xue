@@ -1,0 +1,37 @@
+{{- /*
+  Links in the documents are written for GitHub: relative to the file's place
+  in the repository. A page built from docs/ (params.xue_source) resolves
+  each relative link against that path:
+
+  - another document (docs/**.md) links to its page;
+  - a JSON Schema (docs/schemas/*.json) links to the copy the site serves;
+  - anything else in the repository links to it on GitHub.
+
+  Absolute URLs, bare fragments and pages without a source pass through.
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse $dest -}}
+{{- $source := .PageInner.Params.xue_source -}}
+{{- if and $source (not $u.Scheme) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- $repo := site.Params.github_repo -}}
+  {{- $branch := site.Params.github_branch | default "main" -}}
+  {{- $target := path.Join (path.Dir $source) $u.Path -}}
+  {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $isDir := hasSuffix $u.Path "/" -}}
+  {{- if and (hasPrefix $target "docs/") (hasSuffix $target ".md") -}}
+    {{- $page := strings.TrimSuffix ".md" $target -}}
+    {{- if eq (path.Base $target) "README.md" }}{{ $page = path.Dir $target }}{{ end -}}
+    {{- with site.GetPage (printf "/%s" $page) -}}
+      {{- $dest = printf "%s%s" .RelPermalink $frag -}}
+    {{- else -}}
+      {{- warnf "%s: no page for link %q" $source .Destination -}}
+    {{- end -}}
+  {{- else if and (hasPrefix $target "docs/schemas/") (hasSuffix $target ".json") -}}
+    {{- $dest = printf "%s%s" (strings.TrimPrefix "docs/" $target | relURL) $frag -}}
+  {{- else -}}
+    {{- $dest = printf "%s/%s/%s/%s%s" $repo (cond $isDir "tree" "blob") $branch $target $frag -}}
+  {{- end -}}
+{{- end -}}
+{{- $external := and (hasPrefix $dest "http") (not (hasPrefix $dest site.BaseURL)) -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} rel="noopener"{{ end }}>{{ .Text }}</a>
+{{- /* chomp trailing newline */ -}}
