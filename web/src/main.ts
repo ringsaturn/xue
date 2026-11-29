@@ -86,7 +86,6 @@ import {
 import {
   bundleLevel,
   familyMembers,
-  familyOf,
   familyVariants,
   type IsobaricFamily,
 } from "./levels";
@@ -141,7 +140,6 @@ import {
   variableSpec,
   type Sampling,
 } from "./variables";
-import { WindParticleLayer } from "./particles";
 import { type LambertDomain } from "./domain";
 import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
 import { axisCadenceMs, offsetNotLater } from "./mosaic";
@@ -200,9 +198,7 @@ import {
   compositeField,
   createSessionRegistry,
   sessionCoverage,
-  sessionMaxMagnitude,
   sessionOffsetForLead,
-  sessionParticlePace,
   StoreRejectedError,
   vectorPalette,
   windVectorField,
@@ -228,6 +224,7 @@ import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
 import { createVolumeView, type VolumeState } from "./volumeview";
+import { createParticles, PARTICLES_KEY, type WindState } from "./particlesview";
 import { createLegendView, variableUi } from "./legendview";
 import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
 import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
@@ -1235,11 +1232,8 @@ function slotSessions(): VariableSession[] {
   return list;
 }
 
-/** Wind GPU particle layer; created alongside the scalar layer and toggled by
- * the active variable. */
-let windLayer: WindParticleLayer | null = null;
-let windLayerAdded = false;
-let windLayerGridSource: BundleMetadata | null = null;
+/** The particle layer and the grid it is configured for (`particlesview.ts`). */
+const windState: WindState = { layer: null, layerAdded: false, gridSource: null };
 /** The radar volume's layer, tools and overlay (`volumeview.ts`). */
 const volumeState: VolumeState = {
   layer: null,
@@ -1361,9 +1355,6 @@ const decodeQueue = createDecodeQueue({
 });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/** Where the viewer's particle-overlay choice is kept between visits, like
- * the theme, the locale and the playback rate. */
-const PARTICLES_KEY = "xue-particles";
 
 function storedParticles(): boolean | null {
   try {
@@ -1416,34 +1407,8 @@ function setComposition(next: ViewComposition): void {
   view.lines = next.lines;
 }
 
-/** The tone the particles are drawn in over the speed field: a bright trace
- * on the dark theme, the paper theme's own ink on white. Partly transparent
- * either way — the field underneath has to read through the trails, and the
- * particles are there for direction and pace, not for a value. */
-function particleInk(): readonly [number, number, number, number] {
-  // Over a picture — a case's satellite day, a geostationary channel — the
-  // theme's grey strokes vanish into the texture and the cloud; a cyan
-  // reads over green, scar, cloud and the grey IR ramp alike, and is
-  // neither of the fire marks' colours.
-  if (caseImageryOn() || FORECAST_MODELS[page.selectedModelId].subLongitude !== undefined) return [0.36, 0.86, 1, 0.7];
-  return isDark ? [1, 1, 1, 0.45] : [0.11, 0.1, 0.09, 0.4];
-}
 
-/** The particles' ink for what they run on: the setup's flow over its
- * scalar fill, the wind's own otherwise. */
-function refreshParticleInk(): void {
-  const flow = page.activeSession && !page.activeSession.vector ? composite.flow : null;
-  windLayer?.setInk(flow ? flowInk(flow.id) : particleInk());
-}
 
-/** The ink of the setup's flow particles over the stepped rate: a vapour
- * flux in the inflow tint's own red-brown, heavier than the wind's grey so
- * the stream reads over the rain and the chart paper; a wind in the
- * wind's own. */
-function flowInk(flow: ForecastBundleId): readonly [number, number, number, number] {
-  if (familyOf(flow) !== "qflux") return particleInk();
-  return isDark ? [1, 0.72, 0.6, 0.7] : [0.55, 0.16, 0.08, 0.85];
-}
 
 function required<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -1905,6 +1870,37 @@ const {
   setVolumeShown,
 } = volumeView;
 
+/** The wind particles (`particlesview.ts`). */
+const particles = createParticles({
+  page,
+  view,
+  map,
+  windState,
+  reducedMotion,
+  get particlesChosen() {
+    return particlesChosen;
+  },
+  set particlesChosen(value) {
+    particlesChosen = value;
+  },
+  get fireWind() {
+    return fireWind;
+  },
+  get composite() {
+    return composite;
+  },
+  caseImageryOn: () => caseImageryOn(),
+  syncRail: () => syncRail(),
+  trySelectFireWind: (index) => trySelectFireWind(index),
+  trySelectComposite: (index) => trySelectComposite(index),
+  showError,
+  syncUrl,
+  refreshViewportTiles,
+  trySelectFrame,
+  modelDomain,
+});
+const { particleInk, refreshParticleInk, flowInk, setParticlesEnabled, ensureWindLayer, ensureWindGrid } = particles;
+
 /** The data card's format readout, the tier's fraction beside it below
  * full resolution. The container's name is a literal the card has always
  * shown; the store's goes through the dictionary like the rest of the
@@ -1968,7 +1964,7 @@ const exportSheetControl = createExportSheet({
   variableCode,
   variableTitle,
   get windLayer() {
-    return windLayer;
+    return windState.layer;
   },
   formatDate,
   frameCount,
@@ -2156,19 +2152,6 @@ function volumeGridOf(session: VariableSession): RegularGrid | null {
   return null;
 }
 
-/** Same for the particle layer: adopt the vector session's grid, its u/v
- * quantization and its magnitude ceiling before feeding it planes. */
-function ensureWindGrid(session: VariableSession): void {
-  if (!windLayer || windLayerGridSource === session.metadata) return;
-  // The pair comes off the session's own variables — the file's u and v, in
-  // the order its parameter blocks put them.
-  const [u, v] = session.variables;
-  windLayer.configureGrid(session.metadata, u && v ? [u.id, v.id] : undefined);
-  windLayer.setDomain(modelDomain(session.metadata));
-  windLayer.setMaxSpeed(sessionMaxMagnitude(session));
-  windLayer.setPace(sessionParticlePace(session));
-  windLayerGridSource = session.metadata;
-}
 
 // The tiles a session decodes for the current view, or null for the whole
 // plane. Narrowing only pays where bytes are still being fetched, so it is
@@ -2440,9 +2423,9 @@ function trySelectFrame(index: number): boolean {
       // The particles respawn anywhere on the grid, so they can only run on
       // whole planes. A narrowed session draws the field alone until the
       // overlay is switched back on and widens the session again.
-      if (windLayer && planes.every((plane) => plane!.tiles === null)) {
+      if (windState.layer && planes.every((plane) => plane!.tiles === null)) {
         ensureWindGrid(session);
-        windLayer.setWindPlanes(planes[0]!.plane, planes[1]!.plane);
+        windState.layer.setWindPlanes(planes[0]!.plane, planes[1]!.plane);
       }
     } else {
       if (slot === primarySlot()) syncPrimaryPalette(slot, session, false);
@@ -3439,7 +3422,7 @@ const marksControl = createMarks({
   tcSheetControl,
   memberOffsetForFrame,
   get windLayer() {
-    return windLayer;
+    return windState.layer;
   },
   planeCache: planeCache.frames,
   get nextRequestId() {
@@ -3676,54 +3659,6 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
   }
 }
 
-/** Turn the particle overlay on or off. Never a reload: the speed field on
- * screen is the same either way, so this is a visibility flip plus the tiles
- * the session should now be fetching — off, wind narrows to the viewport like
- * any other streaming scalar; on, it needs the whole grid again because the
- * particles respawn across all of it. */
-function setParticlesEnabled(next: boolean): void {
-  if (view.particles === next) return;
-  view.particles = next;
-  particlesChosen = true;
-  syncRail();
-  try {
-    localStorage.setItem(PARTICLES_KEY, next ? "1" : "0");
-  } catch {
-    // The URL below still carries the choice for this session.
-  }
-  syncUrl();
-  const session = page.activeSession;
-  if (!session) return;
-  if (!session.vector) {
-    // Over a case's own fields the particles run off the wind it borrows.
-    if (fireWind.borrowed) {
-      if (!next) windLayer?.setVisible(false);
-      else if (page.activeFrameIndex !== null) trySelectFireWind(page.activeFrameIndex);
-      return;
-    }
-    // Over a scalar fill the particles are the setup's flow, when it
-    // has one: a visibility flip, and the frame's planes handed over again.
-    if (!composite.flow) return;
-    if (next) {
-      ensureWindLayer();
-      ensureWindGrid(composite.flow);
-    }
-    windLayer?.setVisible(next);
-    if (next && page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
-    return;
-  }
-  if (next) {
-    ensureWindLayer();
-    ensureWindGrid(session);
-  }
-  windLayer?.setVisible(next);
-  refreshViewportTiles();
-  // refreshViewportTiles only re-selects when the tile set actually changed
-  // (a downloaded bundle narrows nothing), and an overlay just switched on
-  // still has to be handed the planes it was not being given.
-  const target = page.requestedFrameIndex ?? page.activeFrameIndex;
-  if (target !== null) trySelectFrame(target);
-}
 
 
 
@@ -3732,22 +3667,6 @@ function setParticlesEnabled(next: boolean): void {
 
 
 
-/** Create the wind particle layer on first use, above the scalar plane and
- * below the boundary lines. */
-function ensureWindLayer(): WindParticleLayer {
-  if (!windLayer) {
-    windLayer = new WindParticleLayer((message) => showError(message));
-    windLayer.animate = !reducedMotion.matches;
-    // The field below already colors speed; a second ramp on top of it would
-    // read as mud, so the particles are drawn in one ink.
-    windLayer.setInk(particleInk());
-  }
-  if (!windLayerAdded) {
-    map.addLayer(windLayer, FORECAST_ANCHOR_LAYER);
-    windLayerAdded = true;
-  }
-  return windLayer;
-}
 
 /** Fast channel change: paint the variable's tiny first-frame poster
  * (half-resolution f000 plane) while the real stream loads. Best-effort —
@@ -3873,9 +3792,9 @@ function applyVariable(session: VariableSession): void {
     ensureWindLayer();
     ensureWindGrid(session);
     // Back from the setup's flow, if it was on: the wind's own ink.
-    windLayer?.setInk(particleInk());
+    windState.layer?.setInk(particleInk());
   }
-  windLayer?.setVisible(wind && view.particles);
+  windState.layer?.setVisible(wind && view.particles);
   volumeState.layer?.setVisible(session.volume !== null);
   if (!session.volume) clearVolumeSelection();
   syncVolumeTools();
@@ -4061,7 +3980,7 @@ const derivedControl = createDerived({
   slots,
   overlaySlots,
   get windLayer() {
-    return windLayer;
+    return windState.layer;
   },
   planeCache: planeCache.frames,
   view,
@@ -4214,8 +4133,8 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   }
   resetMosaic();
   resetPrecipPhase();
-  windLayerGridSource = null;
-  windLayer?.setVisible(false);
+  windState.gridSource = null;
+  windState.layer?.setVisible(false);
   resetComposite();
   resetFireDerived();
   resetThickness();
@@ -4953,7 +4872,7 @@ map.on("resize", () => {
 
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) stopPlayback();
-  if (windLayer) windLayer.animate = !reducedMotion.matches;
+  if (windState.layer) windState.layer.animate = !reducedMotion.matches;
 });
 
 // A chosen playback rate sticks across visits; without one each dataset
