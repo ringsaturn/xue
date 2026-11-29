@@ -108,8 +108,11 @@ The response:
   is `null` at a time its bundle has no frame for; the order the bundles
   are listed in does not change the answer. `null` is a missing code (the
   variable's `nodataCode`, or a chunk the store never wrote). Values are
-  the codebook's: a linear field is quantized to its step (0.5 °C for
-  `tmp2m`), a log1p field (`prate`, the aerosol fields) to its scale.
+  the codebook's: a linear field is quantized to its step (0.1 °C for
+  `tmp2m` read from a series store), a log1p field (`prate` on a map
+  store, the aerosol fields) to its scale. A linear value is spelled with
+  as many decimals as its codebook's `offset` and `scale` need (`12.9`,
+  never `12.900000000000006`); a log1p value is spelled as computed.
 - `quantization` is that codebook, as the STAC Item's `xue:quantization`
   spells it (`docs/stac.md`). A `linear` value is `offset + k × scale`,
   within `scale / 2` of the source field, and only in
