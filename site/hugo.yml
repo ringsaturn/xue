@@ -7,6 +7,14 @@ title: Xue
 baseURL: https://ringsaturn.github.io/xue/
 defaultContentLanguage: en
 disableKinds: [taxonomy, term]
+# The footer line. Set as the plain copyright, not params.copyright, which
+# would add "All rights reserved" to a CC-licensed text.
+copyright: >-
+  Documentation licensed under
+  <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>;
+  code under
+  <a href="https://github.com/ringsaturn/xue/blob/main/LICENSE-MIT">MIT</a> /
+  <a href="https://github.com/ringsaturn/xue/blob/main/LICENSE-APACHE">Apache-2.0</a>.
 
 languages:
   en:
