@@ -532,8 +532,9 @@ title, and a tree's `README.md` is its section page.
 `site/layouts/_markup/render-link.html` resolves each relative link against
 the document's path in the repository: another document becomes its page, a
 schema the copy the site serves, anything else a link to GitHub. The site
-takes the viewer's palette (`site/assets/css/project.css`), its icons and its
-monospace face, the last two mounted from `web/`.
+takes the viewer's icons and monospace face, mounted from `web/`, and its
+default preset (Paper) the viewer's palette (`site/assets/css/project.css`);
+the theme's other presets stay in the menu with their own.
 
 To preview, from `site/`: `hugo server` (Hugo 0.170 or later; the theme is a
 Go module pinned in `site/go.mod`, so Go is needed too). Restart it after
