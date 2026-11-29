@@ -33166,13 +33166,7 @@
       "variantFactors": [
         2
       ],
-      "seriesBundleIds": [
-        "tmp2m",
-        "wind10m",
-        "gust",
-        "tcdc",
-        "wind80m"
-      ],
+      "seriesBundleIds": [],
       "fetchConcurrency": 4,
       "observation": false,
       "windowHours": null,
@@ -33340,14 +33334,7 @@
       "variantFactors": [
         2
       ],
-      "seriesBundleIds": [
-        "tmp2m",
-        "wind10m",
-        "gust",
-        "tcdc",
-        "wind80m",
-        "smokesfc"
-      ],
+      "seriesBundleIds": [],
       "fetchConcurrency": 8,
       "observation": false,
       "windowHours": null,

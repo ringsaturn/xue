@@ -1822,7 +1822,6 @@ SOURCES: dict[str, SourceSpec] = {
         long_cycles=(0, 6, 12, 18),
         long_cycle_steps=((48, 1),),
         grid_relative_winds=True,
-        series_bundle_ids=("tmp2m", "wind10m", "gust", "tcdc", "wind80m"),
     ),
     # NOAA RRFS, the convection-allowing model that replaced the NAM, with its
     # smoke and dust inline (RRFS-SD): the deterministic run's CONUS output, on
@@ -1892,7 +1891,6 @@ SOURCES: dict[str, SourceSpec] = {
         tile=(64, 64),
         fetch_concurrency=8,
         grid_relative_winds=True,
-        series_bundle_ids=("tmp2m", "wind10m", "gust", "tcdc", "wind80m", "smokesfc"),
     ),
     # WOOF-NAM, Recast's GPU port of the NAM (NMMB) that NOAA retired: the
     # ``awphys`` output on NCEP grid 218, 12.19 km Lambert conformal over
