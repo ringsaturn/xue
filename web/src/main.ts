@@ -136,9 +136,11 @@ import {
   PRESSURE_BUNDLE_IDS,
   contourSmoothingCells,
   isPressureBundle,
+  pressureCode,
   pressureLevelForIdentity,
   type PressureBundleId,
 } from "./pressure";
+import { publishedChartPresets, type ChartPreset } from "./chartpresets";
 import {
   DEFAULT_FPS,
   defaultFpsForLoop,
@@ -4300,8 +4302,9 @@ function syncFieldTiles(run: ForecastManifest): void {
 /** The sheet's groups, in the order they are listed (`FIELD_GROUPS`, from
  * the variable table, which also says which group each field is in), then
  * a last one for every bundle the run publishes that no tile stands for. */
-type SheetGroup = FieldGroup | "fire" | "other";
+type SheetGroup = "charts" | FieldGroup | "fire" | "other";
 const FIELD_GROUP_LABEL: Record<SheetGroup, MessageKey> = {
+  charts: "fieldGroupCharts",
   temperature: "fieldGroupTemperature",
   moisture: "fieldGroupMoisture",
   soil: "fieldGroupSoil",
@@ -4336,6 +4339,8 @@ interface FieldSheetRow {
   fire?: DerivedFireId;
   /** Whether a press opens the precipitation setup over `id`. */
   setup?: boolean;
+  /** The classic chart a press opens: `id` filled under these lines. */
+  chart?: ChartPreset;
 }
 
 /** One row per field the run publishes, grouped and ordered as the sheet
@@ -4344,6 +4349,14 @@ function fieldSheetRows(run: ForecastManifest): FieldSheetRow[] {
   const core = modelRailCore(selectedModelId);
   const tiles = new Map(fieldTiles().map((button) => [button.dataset.variable!, button]));
   const rows: FieldSheetRow[] = [];
+  // The classic charts first, each drawn with its fill's tile. Never core:
+  // the rail has no tile for a pairing, so a run with charts keeps MORE.
+  for (const chart of publishedChartPresets((id) => hasBundle(run, id))) {
+    const family = familyOf(chart.fill);
+    const tile = tiles.get(chart.fill) ?? fieldTiles().find((button) => family !== null && button.dataset.family === family) ?? null;
+    const current = view.field === chart.fill && view.lines === chart.lines && fireField() === null && !setupOn();
+    rows.push({ group: "charts", id: chart.fill, members: [], tile, core: false, current, chart });
+  }
   // The written tiles, in the table's order, each under its field's group.
   const tileIds = variableIds().filter((id) => tiles.has(id));
   for (const group of FIELD_GROUPS) {
@@ -4383,6 +4396,13 @@ function fieldSheetRows(run: ForecastManifest): FieldSheetRow[] {
   return rows;
 }
 
+/** A chart's fill by name: its member's label in a family, the tile's
+ * name for a field of its own (the precipitation rate). */
+function chartFillLabel(row: FieldSheetRow): string {
+  if (familyOf(row.id) !== null) return familyLabel(row.id);
+  return row.tile?.dataset.tip ?? row.id;
+}
+
 /** Write the sheet's rows: a heading per group that has one, then each
  * field as its rail icon, its code with its gloss, and its full name, the
  * one on screen checked — and under a family, a chip per surface offered
@@ -4414,13 +4434,20 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     const code = document.createElement("span");
     code.className = "field-row-code";
     const codeWord = document.createElement("span");
-    codeWord.textContent = row.tile?.querySelector(".rail-name > span")?.textContent ?? row.id.toUpperCase();
     const gloss = document.createElement("small");
-    gloss.textContent = row.tile?.querySelector(".rail-name > small")?.textContent ?? t("varUnknownLayer");
-    code.append(codeWord, gloss);
     const label = document.createElement("span");
     label.className = "field-row-label";
-    label.textContent = row.tile?.dataset.tip ?? row.id;
+    if (row.chart) {
+      // A chart reads as its two halves: "TMP 850MB" over "HGT 500MB".
+      codeWord.textContent = isobaricCode(row.chart.fill);
+      gloss.textContent = pressureCode(row.chart.lines);
+      label.textContent = `${chartFillLabel(row)} + ${familyLabel(row.chart.lines)}`;
+    } else {
+      codeWord.textContent = row.tile?.querySelector(".rail-name > span")?.textContent ?? row.id.toUpperCase();
+      gloss.textContent = row.tile?.querySelector(".rail-name > small")?.textContent ?? t("varUnknownLayer");
+      label.textContent = row.tile?.dataset.tip ?? row.id;
+    }
+    code.append(codeWord, gloss);
     text.append(code, label);
     const check = document.createElement("span");
     check.className = "model-check";
@@ -4429,6 +4456,7 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     button.addEventListener("click", () => {
       fieldSheetControl.close();
       if (row.setup) openSetup();
+      else if (row.chart) void activateComposition({ fill: row.chart.fill, lines: row.chart.lines }, { fire: null, setup: false });
       else void activateComposition({ fill: row.id, lines: view.lines }, { fire: row.fire ?? null, setup: false });
     });
     if (row.members.length === 0) {

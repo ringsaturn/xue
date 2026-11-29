@@ -926,6 +926,7 @@ export const zh: Record<MessageKey, string> = {
   varUpstream: "集水",
   fieldGroupSpace: "空间天气",
   fieldGroupFire: "火险",
+  fieldGroupCharts: "天气图",
   modelGroupForecast: "模式预报",
   modelGroupRadar: "雷达",
   modelGroupPages: "机场与台风",

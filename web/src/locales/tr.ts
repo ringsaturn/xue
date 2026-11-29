@@ -940,6 +940,7 @@ export const tr: Record<MessageKey, string> = {
   varUpstream: "ALAN",
   fieldGroupSpace: "Uzay havası",
   fieldGroupFire: "Yangın",
+  fieldGroupCharts: "Hava haritaları",
   modelGroupForecast: "Tahmin modelleri",
   modelGroupRadar: "Radar",
   modelGroupPages: "Havalimanları ve kasırgalar",

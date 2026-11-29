@@ -939,6 +939,7 @@ export const ru: Record<MessageKey, string> = {
   varUpstream: "ПЛОЩ",
   fieldGroupSpace: "Космическая погода",
   fieldGroupFire: "Пожары",
+  fieldGroupCharts: "Синоптические карты",
   modelGroupForecast: "Модели прогноза",
   modelGroupRadar: "Радар",
   modelGroupPages: "Аэропорты и циклоны",
