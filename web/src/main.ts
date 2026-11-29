@@ -19,7 +19,6 @@ import { guardContextLoss } from "./glguard";
 import {
   applyStaticMessages,
   basemapLang,
-  caseHref,
   LANGUAGE_PATHS,
   intlLocale,
   locale,
@@ -29,8 +28,7 @@ import {
 } from "./i18n";
 import { createSheet } from "./sheet";
 import { mountSettingsSheet } from "./settingssheet";
-import { cardPopup } from "./cardpopup";
-import { formatBytes, formatRegion } from "./format";
+import { formatBytes } from "./format";
 import { dataBaseUrl } from "./site";
 import { ViewControl } from "./viewcontrol";
 import {
@@ -145,7 +143,7 @@ import {
   type Sampling,
 } from "./variables";
 import { WindParticleLayer } from "./particles";
-import { regionShareOfView, type LambertDomain } from "./domain";
+import { type LambertDomain } from "./domain";
 import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
 import { axisCadenceMs, offsetNotLater } from "./mosaic";
 import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "./gridmap";
@@ -190,17 +188,11 @@ import { applyPageMeta } from "./pagemeta";
 import { casePathname, localizedPath } from "./sitepaths";
 import {
   boundsCentre,
-  caseCameraLimits,
   caseParts,
-  radarReachBox,
   fetchCaseManifest,
   fetchCatalog,
-  localizedText,
   type ShowcaseCase,
-  type ShowcaseMarker,
 } from "./showcase-catalog";
-import { captionText } from "./casecaptions";
-import { buildMarkerCard, CaseMarkerLayers, MARKER_GLYPHS } from "./casemarkers";
 import { VOLUME_BUNDLE_LEVELS, VolumeLayer, tileRegion } from "./volume";
 import { boxBounds, VolumeTool, type LonLat, type VolumeDrag, type VolumeToolKind } from "./volumetool";
 import { workbenchUrl, type WorkbenchPlace } from "./workbenchlink";
@@ -237,6 +229,7 @@ import { createFieldSheet } from "./fieldsheet";
 import { createLevelRow } from "./levelrow";
 import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
+import { createCaseView } from "./caseview";
 import { createLegendView, variableUi } from "./legendview";
 import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
 import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
@@ -522,7 +515,7 @@ function applyBasemapTheme(): void {
   marksControl.stationLayers?.setInk(darkGround);
   marksControl.fireLayers?.setInk(darkGround);
   marksControl.alertLayers?.setInk(darkGround);
-  caseMarkers?.setInk(darkGround);
+  caseView.caseMarkers?.setInk(darkGround);
   overlaysControl.caseContext?.setInk(darkGround);
   overlaysControl.riverCase?.setInk(darkGround);
   measureTool?.setInk(darkGround);
@@ -3149,26 +3142,6 @@ new ResizeObserver(() => {
   if (page.metadata) buildTimeline();
 }).observe(forecastDays);
 if (variableRail) new ResizeObserver(syncRailDensity).observe(variableRail);
-// An open case card can run down past the legend's top (a river block adds
-// tracks, a key and credits), and the legend reads nothing on top of a
-// card. When the card reaches it, the legend moves to the card's right-hand
-// edge; the stylesheet reads --legend-left. The legend is measured in its
-// home position first, so the rule is about the card alone. On a phone the
-// legend hangs under the banner instead, and the stylesheet reads where that
-// ends from --case-bottom.
-function placeLegendBesideCase(): void {
-  const root = document.documentElement.style;
-  root.removeProperty("--legend-left");
-  if (caseBanner.hidden) root.removeProperty("--case-bottom");
-  else root.setProperty("--case-bottom", `${Math.ceil(caseBanner.getBoundingClientRect().bottom)}px`);
-  if (caseBanner.hidden || caseBanner.hasAttribute("data-collapsed") || legend.hidden) return;
-  const card = caseBanner.getBoundingClientRect();
-  const home = legend.getBoundingClientRect();
-  if (card.bottom + 12 > home.top && card.right > home.left) root.setProperty("--legend-left", `${Math.round(card.right + 16)}px`);
-}
-new ResizeObserver(placeLegendBesideCase).observe(caseBanner);
-new ResizeObserver(placeLegendBesideCase).observe(legend);
-window.addEventListener("resize", placeLegendBesideCase);
 
 /** The headline and legend (`legendview.ts`). */
 const legendView = createLegendView({
@@ -3227,199 +3200,58 @@ const legendView = createLegendView({
 });
 const { renderLegendKey, updateModelPresentation, updateVariablePresentation } = legendView;
 
+/** A showcase case's banner, markers and camera (`caseview.ts`). */
+const caseView = createCaseView({
+  page,
+  view,
+  map,
+  legend,
+  caseBanner,
+  caseTitle,
+  caseSummary,
+  caseRegion,
+  caseCaption,
+  caseMarkerList,
+  casePartList,
+  caseRiverPanel,
+  caseToggle,
+  phoneLayout,
+  MAX_ZOOM,
+  urlNamesTerrain,
+  volumeRequested: requestedView.volumeRequested,
+  get radarFeed() {
+    return overlaysControl.radarFeed;
+  },
+  get riverCase() {
+    return overlaysControl.riverCase;
+  },
+  get RADAR_REACH_KM() {
+    return RADAR_REACH_KM;
+  },
+  stationTime: () => stationTime(),
+  closeStationCard: () => closeStationCard(),
+  closeTcCard: () => closeTcCard(),
+  adoptStationCard: (card) => adoptStationCard(card),
+  formatDate,
+  setCaseSummaryOpen,
+});
+const { applyCaseCamera, applyCaseVolume, frameModelRegion, updateCasePresentation, syncCaseCaption, showMarkerCard } = caseView;
 
 
 
 
 
-/** Hold the camera to a case's own region. A case is the whole dataset, so
- * zooming out past the point where it fills the viewport only adds empty map,
- * and panning off it leaves nothing to look at. Both limits depend on the
- * viewport, so a resize recomputes them — without moving the camera, because
- * mobile browsers fire resize every time their toolbar slides.
- *
- * `recenter` is the first open without a `#map=` camera (the link's camera
- * outranks the case's). The camera is then the case's own `view` when it
- * names one — a mountain is looked at from a side, pitched, with the
- * relief up — else the fitted framing; the region's limits hold either
- * way, so the view's zoom cannot sit below the fit. */
-function applyCaseCamera(showcaseCase: ShowcaseCase, recenter: boolean): void {
-  const canvas = map.getCanvas();
-  // Drop the standing limits first: they would otherwise constrain the very
-  // camera the new ones are measured from.
-  map.setMaxBounds(null);
-  map.setMinZoom(PLANE_MIN_ZOOM);
-  // A case with single-site radar holds the camera to its region and every
-  // site's reach, so a sweep running off the region can still be panned to.
-  const box =
-    showcaseCase.radar && overlaysControl.radarFeed && !overlaysControl.radarFeed.live
-      ? radarReachBox(showcaseCase.bbox, overlaysControl.radarFeed.sites, RADAR_REACH_KM)
-      : showcaseCase.bbox;
-  const limits = caseCameraLimits(box, {
-    width: canvas.clientWidth,
-    height: canvas.clientHeight,
-  });
-  if (recenter) {
-    const view = showcaseCase.view;
-    if (view) {
-      map.jumpTo({
-        center: view.center,
-        zoom: Math.min(Math.max(view.zoom, limits.minZoom), MAX_ZOOM),
-        pitch: view.pitch ?? 0,
-        bearing: view.bearing ?? 0,
-      });
-      applyCaseTerrain(view.terrain);
-    } else {
-      map.jumpTo({ center: limits.center, zoom: limits.minZoom });
-    }
-  }
-  map.setMinZoom(limits.minZoom);
-  map.setMaxBounds(limits.bounds);
-}
 
-/** Put the ground in the relief a case's view asks for — through the same
- * `setTerrain` the view control's switch uses, so the `terrain` event keeps
- * the address bar, the switch, the lapse row and the peak labels in step.
- * A link that said how the ground is (`?terrain=`, on or off) wins, as
- * does a case that says nothing. */
-function applyCaseTerrain(terrain: number | false | undefined): void {
-  if (terrain === undefined || urlNamesTerrain || !page.mapStyleReady) return;
-  if (terrain === false) {
-    if (map.getTerrain()) map.setTerrain(null);
-  } else {
-    map.setTerrain({ source: TERRAIN_MESH_SOURCE, exaggeration: terrain });
-  }
-}
 
-/** Open a case with the volume its view names drawn over the field: the
- * same `ViewState.volume` that `?volume=` and the overlay tile set, so the
- * tile, the address bar and the overlay follow from it once the manifest
- * is open (`applyVolumeOverlay` drops a volume the run does not ship). A
- * link that said anything about the volume (`?volume=`, `off` included)
- * wins, as `?terrain=` wins over the view's relief. Called on the first
- * entry into the case only: a retry or a new run of it never turns back on
- * what the viewer switched off. */
-function applyCaseVolume(volume: ForecastBundleId | undefined): void {
-  if (volume === undefined || requestedView.volumeRequested) return;
-  view.volume = volume;
-}
 
-/** The share of the view a regional model's region must fill for the
- * viewer to count as already looking at it. Below this the region is a
- * patch on a wider map — the world view overlaps every region and shows
- * none of them — and opening the model frames it; at or above it, a view
- * zoomed onto some part of the region stays where it is. */
-const REGION_IN_VIEW_SHARE = 0.5;
 
-/** Move the camera onto a regional model's own region
- * (`FORECAST_MODELS[].region`) unless the view is already over it; a global
- * model has no region. Unlike a case's camera, nothing is pinned: the
- * limits are computed only to pick the framing, and the world around the
- * region stays reachable, empty as it is. */
-function frameModelRegion(): void {
-  const region = FORECAST_MODELS[page.selectedModelId].region;
-  if (!region) return;
-  const bounds = map.getBounds();
-  const view = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] as const;
-  if (regionShareOfView(region, view) >= REGION_IN_VIEW_SHARE) return;
-  const canvas = map.getCanvas();
-  const limits = caseCameraLimits([...region], {
-    width: canvas.clientWidth,
-    height: canvas.clientHeight,
-  });
-  map.jumpTo({ center: limits.center, zoom: limits.minZoom });
-}
 
-/** Fill the showcase banner: which event this is, and the way back to the
- * list. The run itself is already on the station panel's "model run" line. */
-function updateCasePresentation(showcaseCase: ShowcaseCase): void {
-  caseTitle.textContent = localizedText(showcaseCase.title, locale);
-  caseSummary.textContent = localizedText(showcaseCase.summary, locale);
-  caseRegion.textContent = formatRegion(showcaseCase.bbox);
-  renderCaseMarkers(showcaseCase);
-  renderCaseParts(showcaseCase);
-  syncCaseCaption();
-  if (overlaysControl.riverCase) overlaysControl.riverCase.renderPanel(caseRiverPanel);
-  caseBanner.hidden = false;
-}
 
-/** The event's parts as links, the open one marked: each part is a case of
- * its own, so moving to one is opening that case. */
-function renderCaseParts(showcaseCase: ShowcaseCase): void {
-  const parts = page.activeCaseParts ?? [];
-  casePartList.hidden = parts.length === 0;
-  casePartList.replaceChildren(
-    ...parts.map((part) => {
-      const link = document.createElement("a");
-      link.href = caseHref(part.case);
-      link.textContent = localizedText(part.label, locale);
-      if (part.case === showcaseCase.id) link.setAttribute("aria-current", "page");
-      return link;
-    }),
-  );
-}
 
-/** The case's caption at the playhead, in the UI locale; hidden between
- * captions and on a case that has none. */
-function syncCaseCaption(): void {
-  const text = page.activeCase?.captions ? captionText(page.activeCase.captions, stationTime(), locale) : "";
-  if (caseCaption.textContent !== text) caseCaption.textContent = text;
-  caseCaption.hidden = text === "";
-}
 
-/** The case's markers, on the map and as the row of buttons under the
- * summary that opens each one's card. */
-let caseMarkers: CaseMarkerLayers | null = null;
 
-function renderCaseMarkers(showcaseCase: ShowcaseCase): void {
-  const markers = showcaseCase.markers ?? [];
-  caseMarkerList.hidden = markers.length === 0;
-  caseMarkerList.replaceChildren(
-    ...markers.map((marker) => {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.kind = marker.kind;
-      const glyph = document.createElement("span");
-      glyph.className = "case-marker-glyph";
-      glyph.setAttribute("aria-hidden", "true");
-      glyph.textContent = MARKER_GLYPHS[marker.kind];
-      const label = document.createElement("span");
-      label.textContent = localizedText(marker.label, locale);
-      button.append(glyph, label);
-      button.addEventListener("click", () => {
-        // A phone's summary would cover the card the marker opens.
-        if (phoneLayout.matches) {
-          setCaseSummaryOpen(false, false);
-          caseToggle.focus();
-        }
-        map.easeTo({ center: [marker.lon, marker.lat], zoom: Math.max(map.getZoom(), 8) });
-        showMarkerCard(marker);
-      });
-      item.append(button);
-      return item;
-    }),
-  );
-  if (markers.length === 0 && caseMarkers === null) return;
-  if (!page.mapStyleReady) return;
-  caseMarkers ??= new CaseMarkerLayers(map);
-  caseMarkers.setInk(document.body.dataset.ground === "dark");
-  caseMarkers.setTime(stationTime());
-  caseMarkers.setMarkers(markers, locale);
-}
 
-/** A marker's card, in the station card's place: opening either closes
- * the other. */
-function showMarkerCard(marker: ShowcaseMarker): void {
-  closeStationCard();
-  closeTcCard();
-  adoptStationCard(
-    cardPopup({ className: "station-popup", maxWidth: "320px", offset: 12 })
-      .setLngLat([marker.lon, marker.lat])
-      .setDOMContent(buildMarkerCard(marker, { locale, formatTime: (time) => formatDate(time) }))
-      .addTo(map),
-  );
-}
+
 
 /** The path the page is on within its language: a case's, or the live
  * dataset's (`syncUrl` puts the language's prefix before it). */
@@ -3678,7 +3510,7 @@ const marksControl = createMarks({
   syncRail,
   syncCaseCaption,
   get caseMarkers() {
-    return caseMarkers;
+    return caseView.caseMarkers;
   },
   syncUrl,
   loadVariable: sessionRegistry.load,
@@ -5157,7 +4989,7 @@ map.on("click", (event) => {
   }
   closeTcCard();
   // A case's marker is its own annotation, over every other mark.
-  const marker = caseMarkers?.markerAt(event.point);
+  const marker = caseView.caseMarkers?.markerAt(event.point);
   if (marker) {
     showMarkerCard(marker);
     return;
@@ -5207,13 +5039,13 @@ map.on("click", (event) => {
 });
 map.on("mousemove", (event) => {
   if (measureTool?.armed) return;
-  if (!marksControl.tcLayers && !marksControl.stationLayers && !overlaysControl.radarOverlay && !marksControl.fireLayers && !caseMarkers && !overlaysControl.riverCase) return;
+  if (!marksControl.tcLayers && !marksControl.stationLayers && !overlaysControl.radarOverlay && !marksControl.fireLayers && !caseView.caseMarkers && !overlaysControl.riverCase) return;
   const station = stationPointAt(event.point);
   // The mark under the pointer grows by a pixel, which is the only feature
   // state either product keeps.
   marksControl.stationLayers?.setHover(station?.data ?? null);
   map.getCanvas().style.cursor =
-    caseMarkers?.markerAt(event.point) ||
+    caseView.caseMarkers?.markerAt(event.point) ||
     overlaysControl.riverCase?.gaugeAt(event.point) ||
     tcPointAt(event.point) ||
     station ||
