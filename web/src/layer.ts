@@ -150,7 +150,7 @@ ${TERRAIN_SHADE_GLSL}
 // the temperature codebook (offset, degrees per code) — the weight fades the
 // correction in as the camera closes in. The column is the frame's isobaric
 // surfaces over a window of the grid around the view, built on the CPU
-// (main.ts::columnWindow): per cell its heights sorted (u_column_a: the
+// (relief.ts::columnWindow): per cell its heights sorted (u_column_a: the
 // first four; u_column_b.x the fifth) with their temperatures (u_column_b.yzw,
 // u_column_c.xy) and how many there are (u_column_c.z, 0 where the cell was
 // not decoded); u_column_grid and u_column_cone are the window's as

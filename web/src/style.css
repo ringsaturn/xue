@@ -1923,7 +1923,7 @@ html[lang="ja"] .rail-glyph {
   background: var(--accent);
 }
 
-/* Where the clock falls on a nowcast's track (main.ts::placeNowMark): a
+/* Where the clock falls on a nowcast's track (timelineview.ts::placeNowMark): a
    dashed hairline through the ticks, so the frames past it read as ahead. */
 .track-now {
   position: absolute;
@@ -1939,7 +1939,7 @@ html[lang="ja"] .rail-glyph {
   display: none;
 }
 
-/* The precipitation total's range (main.ts::syncRangeBand): a tinted span
+/* The precipitation total's range (timelineview.ts::syncRangeBand): a tinted span
    over the ticks, filled from its start as its frames are summed, and
    outlined alone while it is being dragged out. */
 .track-range {
@@ -4661,7 +4661,7 @@ body.radar-alone .source-credit[data-credit-model="nexrad"] {
 }
 
 /* The daily imagery under the field is no dataset: its notice follows the
-   underlay (body[data-imagery], main.ts::syncGibs), radar or not. */
+   underlay (body[data-imagery], gibsview.ts::syncGibs), radar or not. */
 body[data-imagery] .source-credit[data-credit-imagery="gibs"] {
   display: inline;
 }

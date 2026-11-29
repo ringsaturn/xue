@@ -444,7 +444,7 @@ function fillElement(html: string, id: string, inner: string, show: boolean): st
 }
 
 /** The viewer's case panel (`index.html`'s `#case-banner`, filled by
- * `main.ts::updateCasePresentation`) in the build's hands: the title, the
+ * `caseview.ts::updateCasePresentation`) in the build's hands: the title, the
  * summary, the region, the markers' buttons and the event's parts, so the
  * page reads as the case before the catalog loads; the shell writes the
  * same elements again from the catalog. */

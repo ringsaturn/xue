@@ -354,7 +354,7 @@
       <!-- Shown only on a case's page (/showcase/<id>): which historical
            event is on screen, and the way back to the list. The build writes
            it filled in on each case's page (web/tooling/sitepages.ts);
-           main.ts::updateCasePresentation replaces what it holds. -->
+           caseview.ts::updateCasePresentation replaces what it holds. -->
       <div class="case-banner" id="case-banner" hidden>
         <div class="case-pill">
           <span class="case-tag" data-i18n="caseTag">Case</span>
@@ -371,24 +371,24 @@
           </a>
         </div>
         <!-- The other parts of the event this case is one part of, as links
-             (main.ts::renderCaseParts); kept when the card is folded, since
+             (caseview.ts::renderCaseParts); kept when the card is folded, since
              it is the way to the rest of the event. -->
         <nav class="case-parts" id="case-parts" hidden data-i18n-aria="casePartsAria" aria-label="Parts of this event"></nav>
         <div class="case-detail" id="case-detail">
           <p id="case-summary"></p>
           <p class="case-region" id="case-region"></p>
           <!-- The case's markers as text: each button opens the marker's
-               card on the map (main.ts::renderCaseMarkers). -->
+               card on the map (caseview.ts::renderCaseMarkers). -->
           <ul class="case-markers" id="case-markers" hidden data-i18n-aria="caseMarkersAria" aria-label="Places and events in this case"></ul>
           <!-- The case's river data (docs/river.md): the track switch, the
                key, the extents' switch, the disclaimer and the credits
-               (main.ts::loadCaseRiver, river/case.ts::renderPanel). -->
+               (overlays.ts::loadCaseRiver, river/case.ts::renderPanel). -->
           <div class="case-river" id="case-river" hidden></div>
         </div>
       </div>
 
       <!-- The case's caption at the playhead, over the capsule like a
-           subtitle (main.ts::syncCaseCaption, casecaptions.ts). -->
+           subtitle (caseview.ts::syncCaseCaption, casecaptions.ts). -->
       <p class="case-caption" id="case-caption" hidden></p>
 
       <!-- The buffer card, doubling as "stats for nerds": one muted mono
@@ -785,7 +785,7 @@
              disk), the Fosberg index and the dry-and-gusty alert from a
              model's surface fields (a thermometer in the wind; a flag).
              Each shown on a run that ships its inputs
-             (main.ts::syncDerivedTiles). -->
+             (derived.ts::syncDerivedTiles). -->
         <button type="button" data-derived="hotspot" data-i18n-tip="legendHotspot" aria-pressed="false" hidden>
           <svg class="rail-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5c.4 2 3 3.4 3 6.2a3 3 0 0 1-6 0c0-1.4.8-2.2 1.4-2.9.2.9.6 1.4 1.2 1.6-.3-1.6-.4-3.4.4-4.9z" fill="currentColor" stroke="none" /></svg>
           <b class="rail-glyph" aria-hidden="true" data-i18n="glyphHotspot">H</b>
@@ -804,7 +804,7 @@
         <!-- The NASA GIBS dataset's two fields (/gibs): the daily
              picture in true colour or in the fire false colour (a burn
              scar dark red, a fire bright). The platform is picked on the
-             level row. Shown on that dataset alone (main.ts::syncImageryRail). -->
+             level row. Shown on that dataset alone (gibsview.ts::syncImageryRail). -->
         <button type="button" data-imagery-colour="true" data-i18n-tip="gibsTipTrue" aria-pressed="false" hidden>
           <svg class="rail-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.8" /><path d="M3.5 15l4.5-4 4 3.5 3-2.5 5.5 4.5" /><circle cx="16" cy="9" r="1.3" /></svg>
           <b class="rail-glyph" aria-hidden="true">T</b>
@@ -853,7 +853,7 @@
         <!-- The volume over the field (?volume=): the cloud water drawn in
              3D over whatever 2D field is on screen. Shown on a run that
              ships a volume bundle, while the field is not itself one
-             (main.ts::syncVolumeTile). -->
+             (volumeview.ts::syncVolumeTile). -->
         <button id="volume-tile" type="button" data-toggle aria-pressed="false" data-i18n-tip="varLabelCloud3d" hidden>
           <svg class="rail-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15.5h9.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 7.3 9.6 3 3 0 0 0 7 15.5z" /><path d="M5 19.5h12" /><path d="M8 12.5h7" /></svg>
           <b class="rail-glyph" aria-hidden="true" data-i18n="glyphVolume">Q</b>
@@ -978,7 +978,7 @@
           <output id="frame-tooltip" class="frame-tooltip" for="frame-slider">F000 · --</output>
           <div id="tick-marks" class="tick-marks" aria-hidden="true"></div>
           <i id="track-now" class="track-now" aria-hidden="true" hidden></i>
-          <!-- The precipitation total's range (main.ts::syncRangeBand):
+          <!-- The precipitation total's range (timelineview.ts::syncRangeBand):
                dragged out on the track while RANGE is the total. -->
           <div id="track-range" class="track-range" aria-hidden="true" hidden></div>
           <div class="track-playhead" aria-hidden="true"></div>
@@ -1315,7 +1315,7 @@
           <span class="source-credit" data-credit-model="meteosat">Contains modified <a href="https://www.eumetsat.int" target="_blank" rel="noreferrer">EUMETSAT</a> Meteosat data (reprojected);</span>
           <!-- A river case's credits and its shown extents' (river/case.ts::credits). -->
           <span class="source-credit" id="river-credit" data-credit-river></span>
-          <!-- A case's context lines' credit (casecontext.ts; main.ts::syncContextCredit). -->
+          <!-- A case's context lines' credit (casecontext.ts; overlays.ts::syncContextCredit). -->
           <span class="source-credit" id="context-credit" data-credit-context></span>
           <span class="source-credit" data-credit-imagery="gibs">Imagery: <a href="https://worldview.earthdata.nasa.gov" target="_blank" rel="noreferrer">NASA GIBS/Worldview</a>;</span>
           © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>,
