@@ -24,7 +24,6 @@ import {
   locale,
   onLocaleChange,
   t,
-  type MessageKey,
 } from "./i18n";
 import { createSheet } from "./sheet";
 import { mountSettingsSheet } from "./settingssheet";
@@ -207,6 +206,7 @@ import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
 import { contourStyleFor } from "./contourstyle";
+import { resayAll, say, sayText } from "./livecopy";
 import { createMapDecor } from "./mapdecor";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import { createTotals, type TotalsState } from "./totalsview";
@@ -1207,32 +1207,9 @@ function required<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
-/** Status copy that stays up for a long time — the load status, the data
- * card's state line, the run stamp before a manifest, the error hint — is
- * written through here so that a language switch can say it again in the
- * new language: each element remembers the message it is showing. A stamp
- * that is not a message (a date, a copied-notice restore) goes through
- * `sayText`, which forgets the message. */
-const liveCopy = new Map<HTMLElement, () => string>();
 
-function say(element: HTMLElement, key: MessageKey, params?: Record<string, string | number>): void {
-  const speak = () => t(key, params);
-  // The markup's own key was the pre-JS copy; from here on the element is
-  // this registry's, and the static pass must not write over it again.
-  delete element.dataset.i18n;
-  liveCopy.set(element, speak);
-  element.textContent = speak();
-}
 
-function sayText(element: HTMLElement, text: string): void {
-  delete element.dataset.i18n;
-  liveCopy.delete(element);
-  element.textContent = text;
-}
 
-function resayAll(): void {
-  for (const [element, speak] of liveCopy) element.textContent = speak();
-}
 
 /** A valid time, in the display zone — the browser's, or the pinned
  * point's (`timezone.ts`). */
