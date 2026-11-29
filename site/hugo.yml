@@ -21,8 +21,8 @@ languages:
         browser.
     menus:
       main:
-        - { name: Specifications, pageRef: /docs, weight: 10 }
-        - { name: Developer docs, pageRef: /docs/contribution, weight: 20 }
+        - { name: Specifications, pageRef: /spec, weight: 10 }
+        - { name: Developer docs, pageRef: /dev, weight: 20 }
         - { name: Rust API, url: api/xue/, weight: 30 }
         - { name: Viewer, url: "https://xue.ringsaturn.me", weight: 40 }
 
@@ -42,11 +42,21 @@ params:
   github_repo: https://github.com/ringsaturn/xue
   github_branch: main
   github_subdir: site
+  # The viewer's mark (static/, mounted from web/public/ below).
+  logo: favicon.svg
   ui:
+    # One look, the viewer's: Paper's layout with xue's paper and void
+    # grounds laid over it in assets/css/project.css, and the platform's own
+    # face as in the viewer. Paper alone in the preset menu, since the others
+    # would bring their own palettes back.
     preset: paper
-    preset_menu: [paper, slate, github, ink, news, terminal]
+    preset_menu: [paper]
+    typography: system
+    theme_color: "#1b1a17"
+    theme_color_dark: "#7fd1ff"
     dark_mode: true
     sidebar_menu_foldable: true
+    sidebar_icon_policy: none
     section_index: list
 
 outputs:
@@ -72,3 +82,9 @@ module:
     # The JSON Schemas, served as files so the documents' links to them
     # resolve on the site.
     - { source: ../docs/schemas, target: static/schemas }
+    # The viewer's icons and its monospace face, used as they are.
+    - { source: ../web/public/favicon.svg, target: static/favicon.svg }
+    - { source: ../web/public/favicon-16.png, target: static/favicon-16x16.png }
+    - { source: ../web/public/favicon-32.png, target: static/favicon-32x32.png }
+    - { source: ../web/public/apple-touch-icon.png, target: static/apple-touch-icon.png }
+    - { source: ../web/src/fonts/ibm-plex-mono, target: static/webfonts/ibm-plex-mono }
