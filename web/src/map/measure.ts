@@ -40,7 +40,7 @@ import type {
 } from "maplibre-gl";
 
 import { cardPopup } from "../ui/cardpopup";
-import { contextInk } from "../case/casecontext";
+import { contextInk } from "../features/case/casecontext";
 import { escapes } from "../ui/escapestack";
 import { profileChart, type ProfilePoint } from "./measureprofile";
 import { AUTHALIC_RADIUS, geodesicDistance, straightLineDistance } from "./geodesy";

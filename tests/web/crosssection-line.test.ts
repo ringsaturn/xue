@@ -8,8 +8,8 @@ import {
   planSection,
   validateLine,
   type SectionGrid,
-} from "../../web/src/crosssection/line";
-import type { LonLat, SectionPlan } from "../../web/src/crosssection/types";
+} from "../../web/src/features/crosssection/line";
+import type { LonLat, SectionPlan } from "../../web/src/features/crosssection/types";
 import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
 import { distance } from "../../web/src/map/measure";
 

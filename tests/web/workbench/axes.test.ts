@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { midnights, timeAxis } from "../../../web/src/workbench/axes";
+import { midnights, timeAxis } from "../../../web/src/pages/workbench/axes";
 
 describe("the axis of time", () => {
   const leads = [0, 3600, 7200, 18_000, 28_800];

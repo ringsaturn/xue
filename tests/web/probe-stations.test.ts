@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { axisPosition } from "../../web/src/probe/meteogram";
+import { axisPosition } from "../../web/src/features/probe/meteogram";
 import {
   MODEL_PROFILE_TOLERANCE_MS,
   modelProfileBundles,
   modelProfileLevels,
   nearestFrameForTime,
-} from "../../web/src/sounding/model";
+} from "../../web/src/products/sounding/model";
 import {
   CLOUD_OKTAS,
   OBSERVATION_MATCH_MS,
@@ -20,8 +20,8 @@ import {
   rowTakesObservations,
   tafBands,
   type ObservationAxis,
-} from "../../web/src/stations/observations";
-import type { CloudLayer, Metar, Taf, TafPeriod } from "../../web/src/stations/schema";
+} from "../../web/src/products/stations/observations";
+import type { CloudLayer, Metar, Taf, TafPeriod } from "../../web/src/products/stations/schema";
 
 const HOUR = 3600 * 1000;
 

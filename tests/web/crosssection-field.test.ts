@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { SectionField, fillAvailable, frameAt, sectionArrays, type FieldArray, type FieldSpec } from "../../web/src/crosssection/field";
-import type { SectionArray } from "../../web/src/crosssection/types";
+import { SectionField, fillAvailable, frameAt, sectionArrays, type FieldArray, type FieldSpec } from "../../web/src/features/crosssection/field";
+import type { SectionArray } from "../../web/src/features/crosssection/types";
 
 /** A codebook of `offset + scale * code`, 255 no value, per member. */
 function tables(members: number, offset = 0, scale = 1): Float32Array {

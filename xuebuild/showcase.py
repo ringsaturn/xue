@@ -190,7 +190,7 @@ class CaseSpec:
     colour the reaches by their flow in place of the ratio classes."""
     imagery: dict[str, Any] | None = None
     """The NASA GIBS daily picture the shell offers in place of the case's
-    field and opens on (``web/src/gibs/gibs.ts``): ``layer``, one of
+    field and opens on (``web/src/products/gibs/gibs.ts``): ``layer``, one of
     :data:`GIBS_LAYERS`, and optionally ``days``, UTC dates mapped to the
     layer whose platform is drawn on that day instead. Nothing is built for
     it: the tiles come from GIBS."""
@@ -533,7 +533,7 @@ GIBS_LAYERS = (
     "terra-721",
     "aqua-721",
 )
-"""The GIBS pictures the shell draws (``web/src/gibs/gibs.ts`` ``GIBS_LAYERS``),
+"""The GIBS pictures the shell draws (``web/src/products/gibs/gibs.ts`` ``GIBS_LAYERS``),
 by their ``?gibs=`` spelling."""
 
 

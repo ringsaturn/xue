@@ -19,10 +19,10 @@ import {
 import { parseBundleMetadata, visibleGridShare, type BundleMetadata } from "../../web/src/data/manifest";
 import { DERIVED_MAX_CODE, nearestCell, ramp, thermalFrontZone } from "../../web/src/derive/composite";
 import { dayMask } from "../../web/src/derive/hotspot";
-import { buildPhaseField } from "../../web/src/precipphase/precipphase";
-import { bilinearCells, probeCell } from "../../web/src/probe/probe";
+import { buildPhaseField } from "../../web/src/features/precipphase/precipphase";
+import { bilinearCells, probeCell } from "../../web/src/features/probe/probe";
 import { viewportTileRects } from "../../web/src/render/tiles";
-import { cellOf, parseGrid as parseCellGrid } from "../../web/src/apiconsole/locate";
+import { cellOf, parseGrid as parseCellGrid } from "../../web/src/pages/apiconsole/locate";
 import { groupOf } from "../../web/src/decode/zarr/documents";
 import { globalGrid } from "./helpers";
 

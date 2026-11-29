@@ -8,7 +8,7 @@
  * airport's names, codes, place, position, elevation and time zone, what the
  * page shows and how often the product updates, and links to the map, the
  * point comparison and the nearest listed airports, and which models the
- * forecast section reads. The weather itself is the live block (`web/src/airports/live.ts`), a small module the page loads
+ * forecast section reads. The weather itself is the live block (`web/src/products/airports/live.ts`), a small module the page loads
  * that reads the airport product (`docs/airport.md`) in the browser; without
  * it the page is still whole.
  *
@@ -20,8 +20,8 @@ import { readFileSync } from "node:fs";
 
 import type { Plugin } from "vite";
 
-import { airportModelLabel, airportModels } from "../src/airports/modelchart";
-import { airportIndexPath, airportPagePath, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, MODELS_ELEMENT_ID, type LiveConfig, type LiveWords } from "../src/airports/pages";
+import { airportModelLabel, airportModels } from "../src/products/airports/modelchart";
+import { airportIndexPath, airportPagePath, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, MODELS_ELEMENT_ID, type LiveConfig, type LiveWords } from "../src/products/airports/pages";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath } from "../src/site/sitepaths";
 import { LANGUAGE_REDIRECT, PAGE_LANGS, pageFile, PAGES_CSS, siteNav, STORM_IMAGE_HEIGHT, STORM_IMAGE_WIDTH, stylesheetHref, type PageLang } from "./stormpages";

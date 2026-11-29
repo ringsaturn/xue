@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
-import type { GeoGrid } from "../../web/src/probe/probe";
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 import {
   THICKNESS_EMPHASIS,
   THICKNESS_INTERVAL,

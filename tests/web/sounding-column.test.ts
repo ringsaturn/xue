@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { freezingHeight, lapseRate, modelColumn, surfacePressure } from "../../web/src/sounding/column";
-import type { ColumnSurface } from "../../web/src/sounding/column";
+import { freezingHeight, lapseRate, modelColumn, surfacePressure } from "../../web/src/products/sounding/column";
+import type { ColumnSurface } from "../../web/src/products/sounding/column";
 import {
   modelColumnBundles,
   modelColumnPossible,
   modelColumnSurfaceIds,
   modelProfileBundles,
-} from "../../web/src/sounding/model";
-import { profileFromModel } from "../../web/src/sounding/profile";
+} from "../../web/src/products/sounding/model";
+import { profileFromModel } from "../../web/src/products/sounding/profile";
 
 /** Six levels of a run at one cell: a mild, moist column over low ground. */
 const LEVELS = [

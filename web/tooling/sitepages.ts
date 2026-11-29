@@ -27,8 +27,8 @@ import { existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 import type { Connect, Plugin } from "vite";
 
-import { airportIndexPath } from "../src/airports/pages";
-import { MARKER_GLYPHS } from "../src/case/casemarkers";
+import { airportIndexPath } from "../src/products/airports/pages";
+import { MARKER_GLYPHS } from "../src/features/case/casemarkers";
 import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
 import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
 import { FORECAST_MODELS, isObservationModel, modelDefaultVariable, type ForecastModelId } from "../src/data/manifest";
@@ -44,7 +44,7 @@ import {
 } from "../src/site/modelpage";
 import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/data/modelpaths";
 import { alternateUrls, pageUrl } from "../src/site/pagemeta";
-import { caseParts, listedCases, localizedText, type ShowcaseCase, type ShowcaseMarker } from "../src/case/showcase-catalog";
+import { caseParts, listedCases, localizedText, type ShowcaseCase, type ShowcaseMarker } from "../src/features/case/showcase-catalog";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import {
   caseFromPath,
@@ -59,7 +59,7 @@ import {
   splitLocalePath,
   type Locale,
 } from "../src/site/sitepaths";
-import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/tc/pages";
+import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/products/tc/pages";
 
 // --- words -------------------------------------------------------------------
 

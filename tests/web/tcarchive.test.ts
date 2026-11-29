@@ -25,7 +25,7 @@ import {
   type ArchiveRecord,
   type BestRecord,
   type StormErrors,
-} from "../../web/src/tc/archive";
+} from "../../web/src/products/tc/archive";
 
 const REF = { byteLength: 10, crc32: "0123abcd" };
 

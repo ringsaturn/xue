@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseLinearGradient } from "../../web/src/export/stillexport";
+import { parseLinearGradient } from "../../web/src/features/export/stillexport";
 
 describe("parseLinearGradient", () => {
   it("spreads unplaced stops top to bottom", () => {

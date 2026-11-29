@@ -27,7 +27,7 @@ import {
   type BundleVariable,
   type LinearQuantization,
 } from "../../web/src/data/manifest";
-import { meteogramRowCode, meteogramRows } from "../../web/src/probe/meteogram";
+import { meteogramRowCode, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue } from "../../web/src/render/palettes";
 import { variableSpec } from "../../web/src/data/variables";
 import { HIMAWARI_ENVELOPE, REGISTRY_DOCUMENT, metadataJson, registryEntries, registryVariable, rgba, type RegistryEntry } from "./helpers";

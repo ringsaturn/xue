@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { lineAim } from "../../web/src/crosssection/aim";
-import { pressureY } from "../../web/src/crosssection/chart";
-import { fillForField } from "../../web/src/crosssection/control";
-import { sectionFeatures } from "../../web/src/crosssection/maplayer";
-import { axisDistance, axisHeight, axisHeights, drawUnits, heightBase, legendTicks, legendUnit } from "../../web/src/crosssection/displayunits";
-import { axisSteps, labelsFit, readingLines, sectionPosition, varyingCoordinate } from "../../web/src/crosssection/panel";
-import { sectionLegend } from "../../web/src/crosssection/ramps";
-import type { SectionReading } from "../../web/src/crosssection/types";
+import { lineAim } from "../../web/src/features/crosssection/aim";
+import { pressureY } from "../../web/src/features/crosssection/chart";
+import { fillForField } from "../../web/src/features/crosssection/control";
+import { sectionFeatures } from "../../web/src/features/crosssection/maplayer";
+import { axisDistance, axisHeight, axisHeights, drawUnits, heightBase, legendTicks, legendUnit } from "../../web/src/features/crosssection/displayunits";
+import { axisSteps, labelsFit, readingLines, sectionPosition, varyingCoordinate } from "../../web/src/features/crosssection/panel";
+import { sectionLegend } from "../../web/src/features/crosssection/ramps";
+import type { SectionReading } from "../../web/src/features/crosssection/types";
 import { setCoordinateFormat } from "../../web/src/map/mapprefs";
 import { setUnitOverride } from "../../web/src/ui/units";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { frameOffsets, parseBundleMetadata, type BundleTimeAxis, type LinearQuantization } from "../../web/src/data/manifest";
-import { alignSeries, seriesState } from "../../web/src/probe/meteogram";
+import { alignSeries, seriesState } from "../../web/src/features/probe/meteogram";
 import type { VariableSession } from "../../web/src/app/session";
 import { sessionOffsetForLead } from "../../web/src/app/sessions";
 import { globalGrid, metadataJson, registryEntries, registryVariable } from "./helpers";

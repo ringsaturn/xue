@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyseProfile, liftParcel } from "../../web/src/sounding/analysis";
+import { analyseProfile, liftParcel } from "../../web/src/products/sounding/analysis";
 import {
   SIG,
   clipBelowSurface,
@@ -15,8 +15,8 @@ import {
   profileFromModel,
   profileFromSounding,
   windFromComponents,
-} from "../../web/src/sounding/profile";
-import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/sounding/sample";
+} from "../../web/src/products/sounding/profile";
+import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/products/sounding/sample";
 import {
   barbLevels,
   drawSkewT,
@@ -29,8 +29,8 @@ import {
   readoutAt,
   skewTLayout,
   toXY,
-} from "../../web/src/sounding/skewt";
-import type { SkewTInk } from "../../web/src/sounding/skewt";
+} from "../../web/src/products/sounding/skewt";
+import type { SkewTInk } from "../../web/src/products/sounding/skewt";
 
 const LAYOUT = skewTLayout({ x: 40, y: 20, width: 600, height: 500 });
 const WAKKANAI = SAMPLE_WAKKANAI.soundings[0]!;

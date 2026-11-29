@@ -23,7 +23,7 @@ import {
   windowCode,
   windowFits,
   windowParam,
-} from "../../web/src/totals/accumulation";
+} from "../../web/src/features/totals/accumulation";
 import type { BundleVariable } from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
 

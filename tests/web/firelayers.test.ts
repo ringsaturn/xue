@@ -15,7 +15,7 @@ import {
 } from "../../web/src/derive/firewx";
 import { HOTSPOT_THRESHOLDS, backgroundStatistics, dayMask, glintMask, hotspots } from "../../web/src/derive/hotspot";
 import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
-import type { GeoGrid } from "../../web/src/probe/probe";
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 
 function linear(id: string, unit: string, offset: number, scale: number, maximumCode = 253): BundleVariable {
   const quantization: LinearQuantization = { type: "linear", offset, scale, minimumCode: 0, maximumCode, nodataCode: 255 };

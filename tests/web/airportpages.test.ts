@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { renderLive } from "../../web/src/airports/live";
-import { airportModels, localMidnights, renderModelChart } from "../../web/src/airports/modelchart";
-import { airportIndexPath, airportPagePath, fill } from "../../web/src/airports/pages";
-import { dayExtremes, localDay } from "../../web/src/airports/today";
+import { renderLive } from "../../web/src/products/airports/live";
+import { airportModels, localMidnights, renderModelChart } from "../../web/src/products/airports/modelchart";
+import { airportIndexPath, airportPagePath, fill } from "../../web/src/products/airports/pages";
+import { dayExtremes, localDay } from "../../web/src/products/airports/today";
 import { SITE_ORIGIN } from "../../web/src/site/site";
-import type { AirportStationHistory, Metar } from "../../web/src/stations/schema";
+import type { AirportStationHistory, Metar } from "../../web/src/products/stations/schema";
 import {
   airportCards,
   airportName,

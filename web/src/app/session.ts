@@ -1,7 +1,7 @@
 import type { BundleMetadata, BundleVariable, ForecastBundleId, KnownBundleId, VariantDescriptor } from "../data/manifest";
 import type { VariableIdentity } from "../data/identity";
 import type { TileGeometry, TileRect } from "../render/tiles";
-import type { VolumeLevels } from "../volume/volume";
+import type { VolumeLevels } from "../features/volume/volume";
 
 /** What `main.ts` holds of a decode worker: the slice of `Worker` it uses. */
 export interface DecodeChannel {

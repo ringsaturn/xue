@@ -7,14 +7,14 @@ import expectedPointer from "../fixtures/tc/expected/latest-tc.json";
 import expectedStorm from "../fixtures/tc/expected/EP142026.json";
 
 import { REGISTRY } from "../../web/src/data/registry";
-import { TC_AGENCIES, TC_BASINS, TC_MODELS } from "../../web/src/tc/agencies";
+import { TC_AGENCIES, TC_BASINS, TC_MODELS } from "../../web/src/products/tc/agencies";
 import {
   ensembleMembers,
   isTcEnsemble,
   validateTcIndex,
   validateTcPointer,
   validateTcStorm,
-} from "../../web/src/tc/schema";
+} from "../../web/src/products/tc/schema";
 import {
   destination,
   ensembleLines,
@@ -25,7 +25,7 @@ import {
   resolveTcStormId,
   stormBounds,
   unwrapLongitudes,
-} from "../../web/src/tc/tracks";
+} from "../../web/src/products/tc/tracks";
 import { parseTcFromSearch, searchWithTc } from "../../web/src/app/urlstate";
 
 /** The storm registry as the encoder writes it (`xuebuild/tc/registry.py`),
@@ -346,8 +346,8 @@ describe("?tc= in the URL", () => {
 
 describe("the point card", () => {
   it("prints the centre's numbers for a forecast point", async () => {
-    const { buildTcCard } = await import("../../web/src/tc/card");
-    const { pointDataOf } = await import("../../web/src/tc/layers");
+    const { buildTcCard } = await import("../../web/src/products/tc/card");
+    const { pointDataOf } = await import("../../web/src/products/tc/layers");
     const storm = validateTcStorm(expectedStorm);
     const point = storm.agencies.nhc!.points[1]!;
     const feature = {

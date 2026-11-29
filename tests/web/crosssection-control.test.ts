@@ -1,9 +1,9 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createCrossSection, type CrossSectionDeps } from "../../web/src/crosssection/control";
-import { SectionError, type SectionSource } from "../../web/src/crosssection/source";
-import type { SectionArray, SectionDrawState, SectionDrawn, SectionStore } from "../../web/src/crosssection/types";
+import { createCrossSection, type CrossSectionDeps } from "../../web/src/features/crosssection/control";
+import { SectionError, type SectionSource } from "../../web/src/features/crosssection/source";
+import type { SectionArray, SectionDrawState, SectionDrawn, SectionStore } from "../../web/src/features/crosssection/types";
 import { escapes } from "../../web/src/ui/escapestack";
 import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
 import type { ColumnQuantity } from "../../web/src/data/identity";
@@ -20,7 +20,7 @@ const renderer = vi.hoisted(() => ({
   handlers: null as { onDrawn(drawn: unknown): void } | null,
 }));
 
-vi.mock("../../web/src/crosssection/renderer", () => ({
+vi.mock("../../web/src/features/crosssection/renderer", () => ({
   SectionRenderer: class {
     constructor(_canvas: HTMLCanvasElement, handlers: { onDrawn(drawn: unknown): void }) {
       renderer.handlers = handlers;

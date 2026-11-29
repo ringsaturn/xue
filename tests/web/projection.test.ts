@@ -84,7 +84,7 @@ describe("scene URL state", () => {
 
 describe("particle pacing and seeding", () => {
   it("keeps the speed below the reference zoom and halves it per level above", async () => {
-    const { zoomPace } = await import("../../web/src/particles/particles");
+    const { zoomPace } = await import("../../web/src/features/particles/particles");
     expect(zoomPace(1.65)).toBe(1);
     expect(zoomPace(4)).toBe(1);
     expect(zoomPace(5)).toBe(0.5);

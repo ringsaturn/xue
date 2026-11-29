@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchRiverIndex, parseGaugeLine, parseRiverIndex, RiverIndexError, riverFileUrl } from "../../web/src/river/index";
-import { riverBlock } from "../../web/src/case/showcase-catalog";
+import { fetchRiverIndex, parseGaugeLine, parseRiverIndex, RiverIndexError, riverFileUrl } from "../../web/src/products/river/index";
+import { riverBlock } from "../../web/src/features/case/showcase-catalog";
 
 /** The Guadalupe index's shape (docs/river.md §2), trimmed. */
 function networkIndex(): Record<string, unknown> {

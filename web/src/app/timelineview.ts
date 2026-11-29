@@ -7,7 +7,7 @@ import { DAY_SECONDS, HOUR_SECONDS } from "../data/manifest";
 import { timelinePlan, type TimelineSegment } from "../ui/timeline";
 import { displayZone, formatMonthMark, monthKey } from "../ui/timezone";
 import type { VariableSession } from "./session";
-import type { Accumulation, TotalOn } from "../totals/accumulation";
+import type { Accumulation, TotalOn } from "../features/totals/accumulation";
 import type { PageState } from "./pagestate";
 
 /** What this reads off the page, at call time. */

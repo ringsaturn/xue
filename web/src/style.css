@@ -42,7 +42,7 @@
   --tick-off: rgba(27, 26, 23, 0.25);
   --label-shadow: 0 0 3px rgba(243, 239, 230, 0.95), 0 0 9px rgba(243, 239, 230, 0.85);
   --scrim: rgba(27, 26, 23, 0.28);
-  /* The skew-T's own ink (sounding/section.ts reads these at every draw):
+  /* The skew-T's own ink (products/sounding/section.ts reads these at every draw):
      an opaque paper it is drawn on (the panel is translucent, and a map
      showing through a chart is a third thing to read), the grid, a faint
      hue per background family (dry adiabats ochre, pseudoadiabats blue and
@@ -5632,7 +5632,7 @@ html:has(.showcase-page) {
    The blocks live in one horizontal scroll container, so a pan moves every
    model together and 15:00 stays under 15:00; the label column and each
    block's header are sticky against the left edge. Cells are positioned
-   in pixels along the track by compare/axis.ts, tinted by the viewer's own
+   in pixels along the track by pages/compare/axis.ts, tinted by the viewer's own
    palette for the field. */
 
 .compare-shell {
@@ -7365,7 +7365,7 @@ html:has(.showcase-page) {
 }
 
 /* ---------------------------------------------------------------------------
-   The vertical cross-section (crosssection/panel.ts): the probe panel's slot
+   The vertical cross-section (features/crosssection/panel.ts): the probe panel's slot
    and width, as tall as the window has room for. The canvas is the plot
    alone; the axes, the crosshair and the legend are elements around it. */
 

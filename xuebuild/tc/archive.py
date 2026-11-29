@@ -189,7 +189,7 @@ def choose_track(candidates: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 # The Saffir-Simpson class floors in knots, TD to H5, the storm map's own
-# (`web/src/tc/intensity.ts`): an overview point carries its class index.
+# (`web/src/products/tc/intensity.ts`): an overview point carries its class index.
 SSHS_FLOORS_KT = (0, 34, 64, 83, 96, 113, 137)
 KNOT = 0.514444
 

@@ -14,8 +14,8 @@ import {
   stationDataOf,
   synopColorExpression,
   synopFeatures,
-} from "../../web/src/stations/layers";
-import { nearestSynopStations, synopForElevation } from "../../web/src/stations/nearest";
+} from "../../web/src/products/stations/layers";
+import { nearestSynopStations, synopForElevation } from "../../web/src/products/stations/nearest";
 import {
   assembleSynopIndex,
   parseSynopIndex,
@@ -24,13 +24,13 @@ import {
   parseSynopStationTable,
   type SynopIndex,
   type SynopStationSeries,
-} from "../../web/src/stations/schema";
+} from "../../web/src/products/stations/schema";
 import {
   SYNOP_MATCH_MS,
   synopObservedValue,
   synopRowObservations,
   synopTakesRow,
-} from "../../web/src/stations/synopobs";
+} from "../../web/src/products/stations/synopobs";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

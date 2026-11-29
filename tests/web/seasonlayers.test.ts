@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BASIN_REGIONS, BASIN_VIEWS, seasonFeatures, seasonTracks, trackInBasin } from "../../web/src/tc/seasonlayers";
+import { BASIN_REGIONS, BASIN_VIEWS, seasonFeatures, seasonTracks, trackInBasin } from "../../web/src/products/tc/seasonlayers";
 
 const OVERVIEW = {
   season: 2026,

@@ -35,7 +35,7 @@ import {
 import {
   steppedPrecipitationPalette,
 } from "../derive/composite";
-import { gibsDays, gibsLayer } from "../gibs/gibs";
+import { gibsDays, gibsLayer } from "../products/gibs/gibs";
 import {
   FORECAST_MODEL_IDS,
   FORECAST_MODELS,
@@ -126,9 +126,9 @@ import {
 } from "../data/variables";
 import { type LambertDomain } from "../data/domain";
 import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
-import { axisCadenceMs, offsetNotLater } from "../mosaic/mosaic";
+import { axisCadenceMs, offsetNotLater } from "../features/mosaic/mosaic";
 import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "../data/gridmap";
-import type { ProbeVariable } from "../probe/probe";
+import type { ProbeVariable } from "../features/probe/probe";
 import { onUnitsChange } from "../ui/units";
 import { fetchPoster, isPosterSupported } from "../decode/poster";
 import { GLOBE_MIN_ZOOM, globeProjection, isGlobeProjection, PLANE_MIN_ZOOM } from "../render/projection";
@@ -170,8 +170,8 @@ import {
   fetchCaseManifest,
   fetchCatalog,
   type ShowcaseCase,
-} from "../case/showcase-catalog";
-import { workbenchUrl, type WorkbenchPlace } from "../workbench/workbenchlink";
+} from "../features/case/showcase-catalog";
+import { workbenchUrl, type WorkbenchPlace } from "../pages/workbench/workbenchlink";
 import { MeasureTool, type MeasureKind } from "../map/measure";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
@@ -185,38 +185,38 @@ import {
   windVectorField,
   type StreamMessage,
 } from "./sessions";
-import { createProbePanel } from "../probe/probepanel";
-import { createCrossSectionShell } from "../crosssection/shell";
+import { createProbePanel } from "../features/probe/probepanel";
+import { createCrossSectionShell } from "../features/crosssection/shell";
 import { escapes } from "../ui/escapestack";
 import { createMarks } from "./marks";
 import { createRelief } from "../map/relief";
 import { createDerived, type DerivedId, storedSetupLayers } from "../derive/derived";
-import { createExportSheet, sourceCredit } from "../export/exportsheet";
-import { printMapSheet, type PrintSheetDeps } from "../export/printmap";
+import { createExportSheet, sourceCredit } from "../features/export/exportsheet";
+import { printMapSheet, type PrintSheetDeps } from "../features/export/printmap";
 import { basemapLabelsShown, syncReliefLayers, FORECAST_ANCHOR_LAYER, FIELD_ANCHOR_LAYER, buildBasemapStyle } from "../map/basemap";
 import { createStats } from "./stats";
 import { createOverlays } from "./overlays";
 import { createContourLabels } from "../render/contourlabels";
 import type { PageState } from "./pagestate";
-import { createPrecipPhase } from "../precipphase/precipphaseview";
+import { createPrecipPhase } from "../features/precipphase/precipphaseview";
 import { createFieldSheet } from "./fieldsheet";
 import { createLevelRow } from "./levelrow";
 import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
-import { createCaseView } from "../case/caseview";
+import { createCaseView } from "../features/case/caseview";
 import { contourStyleFor } from "../render/contourstyle";
 import { resayAll, say, sayText } from "./livecopy";
 import { createPreloadCard } from "./preloadcard";
 import { createMapDecor } from "../map/mapdecor";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
-import { createTotals, type TotalsState } from "../totals/totalsview";
-import { createVolumeView, type VolumeState } from "../volume/volumeview";
-import { createParticles, PARTICLES_KEY, type WindState } from "../particles/particlesview";
+import { createTotals, type TotalsState } from "../features/totals/totalsview";
+import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
+import { createParticles, PARTICLES_KEY, type WindState } from "../features/particles/particlesview";
 import { createLegendView, variableUi } from "./legendview";
 import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
 import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
-import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "../gibs/gibsview";
-import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../mosaic/mosaicview";
+import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "../products/gibs/gibsview";
+import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../features/mosaic/mosaicview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import {
   bundleLongitudeSpan,

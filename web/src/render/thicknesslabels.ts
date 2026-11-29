@@ -16,7 +16,7 @@ import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker"
 import type { BundleMetadata } from "../data/manifest";
 import { firstSymbolLayerId } from "../app/marks";
 import { contourSmoothingCells } from "../data/pressure";
-import { geoGrid } from "../probe/probe";
+import { geoGrid } from "../features/probe/probe";
 import { THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE } from "../derive/thickness";
 import { WHOLE_PLANE_COVERAGE } from "./tiles";
 import type { PageState } from "../app/pagestate";

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { FORECAST_MODELS, isCaseOnlyModel, validateManifest, type ForecastModelId } from "../../web/src/data/manifest";
-import { spawnWindow } from "../../web/src/particles/particles";
+import { spawnWindow } from "../../web/src/features/particles/particles";
 import {
   boundsCentre,
   boundsWidth,
@@ -12,7 +12,7 @@ import {
   localizedText,
   radarReachBox,
   validateCatalog,
-} from "../../web/src/case/showcase-catalog";
+} from "../../web/src/features/case/showcase-catalog";
 import { parseCaseFromLocation, searchForCaseVariable } from "../../web/src/app/urlstate";
 
 function caseFixture(overrides: Record<string, unknown> = {}) {

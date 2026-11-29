@@ -115,7 +115,7 @@ export function caseFromPath(path: string): string | null {
 /** Whether a path within a locale is one of the shell's pages, so a link
  * to it follows the reader's language: the home, the shell's other pages,
  * a case, or a dataset in `datasetIds`. The storm and airport pages are
- * not: they come in five languages of their own (`tc/pages.ts`). */
+ * not: they come in five languages of their own (`products/tc/pages.ts`). */
 export function isShellPath(path: string, datasetIds: ReadonlySet<string>): boolean {
   if (path === "/" || SHELL_PAGES.includes(path) || caseFromPath(path) !== null) return true;
   const segment = /^\/([a-z0-9]+)$/.exec(path)?.[1];

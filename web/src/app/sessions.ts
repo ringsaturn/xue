@@ -6,7 +6,7 @@
 // sessions end. What is on screen (the primary, the slots) stays in
 // `main.ts`; the types are `session.ts`.
 import { createColumnSource } from "../decode/columnsource";
-import type { SectionSourceDeps } from "../crosssection/source";
+import type { SectionSourceDeps } from "../features/crosssection/source";
 import { CRC32_INITIAL, crc32Hex, crc32Update } from "../data/crc32";
 import { fetchImmutable } from "../data/fetchimmutable";
 import { t, type MessageKey } from "../ui/i18n/i18n";
@@ -37,7 +37,7 @@ import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } 
 import { supportsRangeRequests } from "../data/rangeprobe";
 import { coverageBox, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry, type TileRect } from "../render/tiles";
 import type { DataBackend } from "./urlstate";
-import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../volume/volume";
+import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/volume";
 import { openZarrHubChannel, spawnZarrWorker, zarrInitMessage, zarrProbeUrl, zarrStoreFor } from "../decode/zarr/channel";
 import type { PageState } from "./pagestate";
 

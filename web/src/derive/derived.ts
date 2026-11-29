@@ -19,11 +19,11 @@ import {
   hasBundle,
   type VariantDescriptor,
 } from "../data/manifest";
-import type { WindParticleLayer } from "../particles/particles";
+import type { WindParticleLayer } from "../features/particles/particles";
 import { familyLevels, offeredMembers } from "../data/levels";
 import { gridMapFor } from "../data/gridmap";
 import { contourSmoothingCells } from "../data/pressure";
-import { geoGrid } from "../probe/probe";
+import { geoGrid } from "../features/probe/probe";
 import { THICKNESS_EMPHASIS, THICKNESS_INPUTS, THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE, thicknessPlane } from "./thickness";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import {

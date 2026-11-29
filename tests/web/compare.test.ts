@@ -10,7 +10,7 @@ import {
   layoutFrames,
   layoutReports,
   xOf,
-} from "../../web/src/compare/axis";
+} from "../../web/src/pages/compare/axis";
 
 const T0 = Date.UTC(2026, 8, 19, 6); // 2026-09-19T06:00Z, a GFS cycle
 const hours = (count: number) => count * HOUR_MS;

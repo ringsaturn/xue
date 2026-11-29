@@ -3,7 +3,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap 
 import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, GRID_TABLE_GLSL, setDomainUniforms, type LambertDomain } from "../data/domain";
 import { geoGrid, gridForm, gridMapFor, gridTable, type GeoGrid, type GridForm, type GridTable } from "../data/gridmap";
 import { SITE_TEMPERATURE_GLSL } from "../derive/lapse";
-import type { LongitudeBand } from "../mosaic/mosaic";
+import type { LongitudeBand } from "../features/mosaic/mosaic";
 import { t } from "../ui/i18n/i18n";
 import type { BundleMetadata } from "../data/manifest";
 import {
@@ -24,7 +24,7 @@ import {
   withDefines,
   worldRowAt,
 } from "./projection";
-import type { PhaseField } from "../precipphase/precipphase";
+import type { PhaseField } from "../features/precipphase/precipphase";
 import { WHOLE_PLANE_COVERAGE, type CoverageBox } from "./tiles";
 import type { Sampling } from "../data/variables";
 

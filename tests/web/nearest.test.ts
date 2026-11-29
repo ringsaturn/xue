@@ -6,8 +6,8 @@ import {
   haversineKm,
   nearestAirport,
   nearestSounding,
-} from "../../web/src/stations/nearest";
-import type { AirportIndex, SoundingIndex } from "../../web/src/stations/schema";
+} from "../../web/src/products/stations/nearest";
+import type { AirportIndex, SoundingIndex } from "../../web/src/products/stations/schema";
 
 /** A sounding index carrying only what the lookup reads. The parser builds
  * the full shape; this is what the arithmetic is given. */

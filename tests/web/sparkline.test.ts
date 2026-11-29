@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, gapSeconds, linePath, nearestIndex, valueRange } from "../../web/src/stations/sparkline";
+import { axisTicks, gapSeconds, linePath, nearestIndex, valueRange } from "../../web/src/products/stations/sparkline";
 
 describe("station sparklines", () => {
   it("calls a pair a gap at three steps, never under an hour", () => {

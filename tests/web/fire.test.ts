@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchFireLines, sensorSpan, splitLines, type LoadedFireIndex } from "../../web/src/fire/fetch";
+import { fetchFireLines, sensorSpan, splitLines, type LoadedFireIndex } from "../../web/src/products/fire/fetch";
 import {
   FIRE_SPAN_HOURS,
   PASS_GAP_MS,
@@ -17,8 +17,8 @@ import {
   passTimeline,
   shownSpan,
   spanCovers,
-} from "../../web/src/fire/layer";
-import { parseFireIndex, parseFireLine, parseFirePointer } from "../../web/src/fire/schema";
+} from "../../web/src/products/fire/layer";
+import { parseFireIndex, parseFireLine, parseFirePointer } from "../../web/src/products/fire/schema";
 import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 
 const HOUR = 3600;

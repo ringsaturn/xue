@@ -12,7 +12,7 @@ import { firstSymbolLayerId } from "../app/marks";
 import { pressureLevelForIdentity } from "../data/pressure";
 import { gridMapFor } from "../data/gridmap";
 import type { BundleMetadata } from "../data/manifest";
-import { geoGrid, wrap } from "../probe/probe";
+import { geoGrid, wrap } from "../features/probe/probe";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import type { CoverageBox, TileRect } from "./tiles";
 import type { PageState } from "../app/pagestate";

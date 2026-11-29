@@ -1,5 +1,5 @@
-/** The little validators the point products' parsers (`stations/schema.ts`,
- * `tc/schema.ts`) are written in. Each names the field it refused, so a
+/** The little validators the point products' parsers (`products/stations/schema.ts`,
+ * `products/tc/schema.ts`) are written in. Each names the field it refused, so a
  * rejected product says which value cost it. */
 
 import { checkProductPointer } from "./generated/pointer";
