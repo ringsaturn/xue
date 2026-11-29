@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// The site's third-party licence file, and the check that keeps its inputs
+// The site's third-party licence page, and the check that keeps its inputs
 // permissive.
 //
 //   node scripts/third-party-licenses.mjs check
 //     Every package the site ships (package-lock.json, not dev) is under an
 //     allowed licence. Reads the lockfile only.
-//   node scripts/third-party-licenses.mjs web <out.txt>
-//     Writes the notice file published beside the site: the JS packages with
-//     their licence texts (from node_modules), the fonts in web/src/fonts,
+//   node scripts/third-party-licenses.mjs web <out-dir>
+//     Writes the notice published beside the site, as a page
+//     (third-party-licenses.html) and as plain text (third-party-licenses.txt):
+//     the JS packages with their licence texts (from node_modules), the fonts
+//     in web/src/fonts,
 //     the crates compiled into the wasm decoder and into tzf-wasm
 //     (cargo-about, rust/about.toml), and the data embedded in tzf-wasm.
 //
@@ -77,22 +79,32 @@ function licenceText(name, dir) {
   return existsSync(vendored) ? readFileSync(vendored, "utf8").trim() : "";
 }
 
-const RULE = "=".repeat(80);
-
-/** cargo-about's summary for one crate, from the workspace's config. */
-function crateLicences(manifest) {
-  return execFileSync(
+/** cargo-about's licence groups for one crate: one per distinct licence
+ * text, with the crates that use it. */
+function crateGroups(manifest) {
+  const json = execFileSync(
     "cargo",
-    ["about", "generate", "--fail", "-c", "about.toml", "-m", manifest, "licenses/about.hbs"],
-    { cwd: join(ROOT, "rust"), encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
-  ).trim();
+    ["about", "generate", "--fail", "--format", "json", "-c", "about.toml", "-m", manifest],
+    { cwd: join(ROOT, "rust"), encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 },
+  );
+  // cargo-about keeps one entry per distinct text (the copyright lines
+  // differ); the page folds them into one row per licence, the texts in it.
+  const groups = new Map();
+  for (const licence of JSON.parse(json).licenses) {
+    const crates = licence.used_by.map((use) => `${use.crate.name} ${use.crate.version}`);
+    const group = groups.get(licence.id) ?? { licence: licence.name, spdx: licence.id, crates: [], texts: [] };
+    group.crates.push(...crates);
+    group.texts.push({ crates, text: licence.text.trim() });
+    groups.set(licence.id, group);
+  }
+  return [...groups.values()].sort((a, b) => b.crates.length - a.crates.length);
 }
 
 /** The crates compiled into tzf-wasm's own wasm. The npm package carries
  * only its MIT LICENSE, so this reads the manifest and lockfile of the
  * release the lockfile pins from its repository and runs cargo-about over
  * them. */
-async function tzfWasmCrates(version) {
+async function tzfWasmGroups(version) {
   const dir = mkdtempSync(join(tmpdir(), "tzf-wasm-"));
   try {
     for (const file of ["Cargo.toml", "Cargo.lock"]) {
@@ -103,94 +115,401 @@ async function tzfWasmCrates(version) {
     }
     mkdirSync(join(dir, "src"));
     writeFileSync(join(dir, "src/lib.rs"), "");
-    return crateLicences(join(dir, "Cargo.toml"));
+    return crateGroups(join(dir, "Cargo.toml"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-async function web(outPath) {
-  const parts = [];
-  parts.push(`Third-party software and data in the Xue viewer
-
-This file lists what the static site at xue.ringsaturn.me ships to the
-browser and is not Xue's own code: the JavaScript packages bundled into it,
-the Rust crates compiled into its wasm decoder, the fonts it self-hosts and
-the data embedded in its time-zone lookup. Xue itself is MIT OR Apache-2.0
-(github.com/ringsaturn/xue). The weather data the viewer plays back keeps
-each source's terms: see THIRD-PARTY-NOTICES.md in the repository and each
-STAC Collection's license and providers.
-`);
-
-  parts.push(`${RULE}
-Data: time-zone boundaries (tzf-wasm)
-${RULE}
-The time-zone lookup (tzf-wasm, tzf-rs) embeds a compressed form of the
-time-zone boundaries from timezone-boundary-builder
-(https://github.com/evansiroky/timezone-boundary-builder), made available
-under the Open Database License v1.0 (ODbL):
+const TZ_DATA = {
+  name: "Time-zone boundaries",
+  version: "",
+  licence: "ODbL-1.0",
+  text: `The time-zone lookup (tzf-wasm, tzf-rs) contains information from
+timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder),
+which is made available here under the Open Database License (ODbL):
 https://opendatacommons.org/licenses/odbl/1-0/
-Boundary data © OpenStreetMap contributors and timezone-boundary-builder
-contributors. The packaging (tzf-rel, https://github.com/ringsaturn/tzf-rel)
-is a derived database under the same licence.
-`);
 
+© OpenStreetMap contributors and timezone-boundary-builder contributors.
+The compressed form it embeds is the derived database tzf-rel
+(https://github.com/ringsaturn/tzf-rel), published with its build under the
+same licence.`,
+};
+
+/** Everything the page lists, in order. A section holds either entries
+ * (one package, one licence text) or groups (one licence text, many
+ * crates). */
+async function collect() {
   const packages = shippedPackages();
-  parts.push(`${RULE}
-JavaScript packages (${packages.length})
-${RULE}
-${packages.map((p) => `${p.name} ${p.version}  ${p.license}`).join("\n")}
-`);
-  for (const p of packages) {
+  const js = packages.map((p) => {
     const text = licenceText(p.name, join(ROOT, p.path));
     if (!text) {
       throw new Error(
         `no licence text for ${p.name}@${p.version}: run npm ci, or add scripts/licenses/${p.name.replace("/", "__")}.txt`,
       );
     }
-    parts.push(`${RULE}
-${p.name} ${p.version} (${p.license})
-${"-".repeat(80)}
-${text}
-`);
-  }
-
+    return { name: p.name, version: p.version, licence: p.license, text };
+  });
   // Fonts kept in the tree as their foundry releases them, each directory
   // with its licence beside the files.
   const fontRoot = join(ROOT, "web/src/fonts");
-  for (const font of readdirSync(fontRoot).sort()) {
-    const text = licenceText(font, join(fontRoot, font));
-    if (!text) throw new Error(`no licence text beside web/src/fonts/${font}`);
-    parts.push(`${RULE}
-Font: ${font} (web/src/fonts/${font}, OFL-1.1)
-${"-".repeat(80)}
-${text}
-`);
-  }
-
-  parts.push(`${RULE}
-Rust crates in the wasm decoder (rust/xue-wasm)
-${RULE}
-${crateLicences("xue-wasm/Cargo.toml")}
-`);
-
+  const fonts = readdirSync(fontRoot)
+    .sort()
+    .map((font) => {
+      const text = licenceText(font, join(fontRoot, font));
+      if (!text) throw new Error(`no licence text beside web/src/fonts/${font}`);
+      // The stylesheet beside the files names the family and the release.
+      const css = readFileSync(join(fontRoot, font, `${font}.css`), "utf8");
+      const family = /font-family:\s*"([^"]+)"/.exec(css)?.[1] ?? font;
+      const version = /@[\w/-]+ (\d[\w.]*)/.exec(css)?.[1] ?? "";
+      return { name: family, version, licence: "OFL-1.1", text };
+    });
+  const sections = [
+    { id: "data", title: "Data", note: "Compiled into the viewer's time-zone lookup.", entries: [TZ_DATA] },
+    { id: "fonts", title: "Fonts", note: "Self-hosted, unmodified as their foundry releases them.", entries: fonts },
+    { id: "javascript", title: "JavaScript packages", note: "Bundled into the viewer (package-lock.json, not dev).", entries: js },
+    {
+      id: "decoder",
+      title: "Rust crates · wasm decoder",
+      note: "Compiled into Xue's own decoder (rust/xue-wasm).",
+      groups: crateGroups("xue-wasm/Cargo.toml"),
+    },
+  ];
   const tzf = packages.find((p) => p.name === "tzf-wasm");
   if (tzf) {
-    parts.push(`${RULE}
-Rust crates in tzf-wasm ${tzf.version} (github.com/ringsaturn/tzf-wasm)
-${RULE}
-${await tzfWasmCrates(tzf.version)}
-`);
+    sections.push({
+      id: "tzf-wasm",
+      title: `Rust crates · tzf-wasm ${tzf.version}`,
+      note: "Compiled into the time-zone lookup (github.com/ringsaturn/tzf-wasm).",
+      groups: await tzfWasmGroups(tzf.version),
+    });
   }
+  return sections;
+}
 
-  writeFileSync(outPath, parts.join("\n"));
-  console.log(`wrote ${outPath}`);
+const INTRO = `What the viewer at xue.ringsaturn.me ships to the browser that is not
+Xue's own code, with each licence in full. Xue itself is MIT OR Apache-2.0.
+The weather data it plays back keeps each source's terms, listed in
+THIRD-PARTY-NOTICES.md and in every STAC Collection's license and providers.`;
+
+const RULE = "=".repeat(80);
+
+function renderText(sections) {
+  const parts = [`Third-party licences in the Xue viewer\n\n${INTRO}\n`];
+  for (const section of sections) {
+    parts.push(`${RULE}\n${section.title}\n${section.note}\n${RULE}`);
+    for (const entry of section.entries ?? []) {
+      parts.push(`${entry.name}${entry.version ? ` ${entry.version}` : ""} (${entry.licence})\n${"-".repeat(80)}\n${entry.text}\n`);
+    }
+    for (const group of section.groups ?? []) {
+      for (const variant of group.texts) {
+        parts.push(`${group.licence}\nUsed by: ${variant.crates.join(", ")}\n${"-".repeat(80)}\n${variant.text}\n`);
+      }
+    }
+  }
+  return parts.join("\n\n");
+}
+
+const escape = (value) =>
+  String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/** Bare URLs in a licence text become links; everything else is text. */
+const linkify = (text) =>
+  escape(text).replace(/https?:\/\/[^\s)&<>"]+[^\s)&<>".,;:]/g, (url) => `<a href="${url}" rel="noreferrer">${url}</a>`);
+
+function count(section) {
+  return section.entries
+    ? section.entries.length
+    : new Set(section.groups.flatMap((group) => group.crates)).size;
+}
+
+function renderHtml(sections) {
+  const stats = [
+    ["JavaScript packages", count(sections.find((s) => s.id === "javascript"))],
+    [
+      "Rust crates",
+      new Set(sections.filter((s) => s.groups).flatMap((s) => s.groups.flatMap((g) => g.crates))).size,
+    ],
+    ["Fonts", count(sections.find((s) => s.id === "fonts"))],
+    ["Databases", count(sections.find((s) => s.id === "data"))],
+  ];
+  const rows = (section) =>
+    section.entries
+      ? section.entries
+          .map(
+            (entry) => `
+        <details class="row" data-search="${escape(`${entry.name} ${entry.licence}`.toLowerCase())}">
+          <summary>
+            <span class="name">${escape(entry.name)}</span>
+            <span class="version">${escape(entry.version)}</span>
+            <span class="pill${/ODbL|OFL/.test(entry.licence) ? " pill-accent" : ""}">${escape(entry.licence)}</span>
+            <span class="chevron" aria-hidden="true"></span>
+          </summary>
+          <pre>${linkify(entry.text)}</pre>
+        </details>`,
+          )
+          .join("")
+      : section.groups
+          .map(
+            (group) => `
+        <details class="row group" data-search="${escape(`${group.licence} ${group.spdx} ${group.crates.join(" ")}`.toLowerCase())}">
+          <summary>
+            <span class="name">${escape(group.licence)}</span>
+            <span class="version">${group.crates.length} ${group.crates.length === 1 ? "crate" : "crates"}</span>
+            <span class="pill${/ODbL/.test(group.spdx) ? " pill-accent" : ""}">${escape(group.spdx)}</span>
+            <span class="chevron" aria-hidden="true"></span>
+            <span class="crates">${group.crates.map((crate) => `<span>${escape(crate)}</span>`).join("")}</span>
+          </summary>
+          ${group.texts
+            .map(
+              (variant) =>
+                `${group.texts.length > 1 ? `<p class="variant">${escape(variant.crates.join(", "))}</p>` : ""}<pre>${linkify(variant.text)}</pre>`,
+            )
+            .join("")}
+        </details>`,
+          )
+          .join("");
+
+  return `<!doctype html>
+<!-- Written by scripts/third-party-licenses.mjs at deploy time; static and
+     self-contained, like 404.html. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Third-party licences · Xue</title>
+    <meta name="description" content="The open-source software, fonts and data the Xue weather viewer ships, with each licence in full." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      try {
+        var stored = localStorage.getItem("xue-theme");
+        if (stored === "light" || stored === "dark") document.documentElement.dataset.theme = stored;
+      } catch (error) {}
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f3efe6;
+        --sheet: #fbf9f4;
+        --text: #1b1a17;
+        --muted: #6e6a60;
+        --line: rgba(27, 26, 23, 0.16);
+        --hover: rgba(27, 26, 23, 0.05);
+        --accent: #b3541e;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #000;
+          --sheet: #0a0a0a;
+          --text: #fff;
+          --muted: rgba(255, 255, 255, 0.62);
+          --line: rgba(255, 255, 255, 0.18);
+          --hover: rgba(255, 255, 255, 0.06);
+          --accent: #7fd1ff;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #000;
+        --sheet: #0a0a0a;
+        --text: #fff;
+        --muted: rgba(255, 255, 255, 0.62);
+        --line: rgba(255, 255, 255, 0.18);
+        --hover: rgba(255, 255, 255, 0.06);
+        --accent: #7fd1ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      a { color: inherit; text-underline-offset: 2px; }
+      main { max-width: 880px; margin: 0 auto; padding: 56px 16px 96px; }
+      .eyebrow {
+        margin: 0 0 12px;
+        font: 500 12px/1 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .eyebrow a { text-decoration: none; }
+      h1 { margin: 0 0 16px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
+      .lede { margin: 0; max-width: 62ch; color: var(--muted); }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin: 32px 0 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .stats div { padding: 16px 0 14px; }
+      .stats div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+      .stats strong { display: block; font: 500 28px/1.1 var(--mono); }
+      .stats span { font-size: 12px; color: var(--muted); }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin: 0 -16px;
+        padding: 12px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .toolbar input {
+        flex: 1 1 220px;
+        min-width: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--sheet);
+        color: var(--text);
+        font: 14px var(--mono);
+      }
+      .toolbar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+      .toolbar nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+      .toolbar nav a { color: var(--muted); text-decoration: none; }
+      .toolbar nav a:hover { color: var(--text); }
+      section { margin-top: 40px; scroll-margin-top: 72px; }
+      section header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+      h2 { margin: 0; font-size: 20px; font-weight: 600; }
+      .count { font: 13px var(--mono); color: var(--muted); }
+      .note { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+      .list { border-top: 1px solid var(--line); }
+      .row { border-bottom: 1px solid var(--line); }
+      .row summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto 16px;
+        align-items: center;
+        gap: 4px 16px;
+        padding: 11px 8px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .row summary::-webkit-details-marker { display: none; }
+      .row summary:hover { background: var(--hover); }
+      .name { font: 500 14px var(--mono); overflow-wrap: anywhere; }
+      .group .name { font-family: inherit; font-size: 15px; }
+      .version { font: 13px var(--mono); color: var(--muted); white-space: nowrap; }
+      .pill {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font: 12px var(--mono);
+        white-space: nowrap;
+      }
+      .pill-accent { border-color: var(--accent); color: var(--accent); }
+      .chevron {
+        width: 8px;
+        height: 8px;
+        border-right: 1.5px solid var(--muted);
+        border-bottom: 1.5px solid var(--muted);
+        transform: rotate(-45deg);
+        transition: transform 0.15s;
+        justify-self: center;
+      }
+      .row[open] .chevron { transform: rotate(45deg); }
+      .crates {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      pre {
+        margin: 0 8px 16px;
+        padding: 16px;
+        max-height: 420px;
+        overflow: auto;
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: 12px/1.6 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .variant { margin: 4px 8px 6px; font: 12px var(--mono); color: var(--muted); }
+      .empty { display: none; padding: 24px 8px; color: var(--muted); }
+      footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+      footer a { margin-right: 16px; }
+      @media (max-width: 600px) {
+        main { padding-top: 32px; }
+        h1 { font-size: 26px; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .stats div:nth-child(3) { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+        .stats div:nth-child(4) { border-top: 1px solid var(--line); }
+        .row summary { grid-template-columns: minmax(0, 1fr) auto 16px; }
+        .row summary .version { grid-column: 1; grid-row: 2; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow"><a href="/">Xue</a> · Credits</p>
+      <h1>Third-party licences</h1>
+      <p class="lede">What the viewer ships to your browser that is not Xue's own code, with each licence in full. Xue itself is MIT OR Apache-2.0. The weather data it plays back keeps each source's terms, listed in <a href="https://github.com/ringsaturn/xue/blob/main/THIRD-PARTY-NOTICES.md" rel="noreferrer">THIRD-PARTY-NOTICES.md</a> and in every STAC Collection.</p>
+      <div class="stats">${stats.map(([label, value]) => `<div><strong>${value}</strong><span>${escape(label)}</span></div>`).join("")}</div>
+      <div class="toolbar">
+        <input id="filter" type="search" placeholder="Filter by name or licence" aria-label="Filter by name or licence" autocomplete="off" />
+        <nav>${sections.map((section) => `<a href="#${section.id}">${escape(section.title.split(" · ").pop())}</a>`).join("")}</nav>
+      </div>
+${sections
+  .map(
+    (section) => `      <section id="${section.id}">
+        <header><h2>${escape(section.title)}</h2><span class="count">${count(section)}</span></header>
+        <p class="note">${escape(section.note)}</p>
+        <div class="list">${rows(section)}
+          <p class="empty">Nothing here matches.</p>
+        </div>
+      </section>`,
+  )
+  .join("\n")}
+      <footer>
+        <a href="./third-party-licenses.txt">Plain text</a>
+        <a href="https://github.com/ringsaturn/xue" rel="noreferrer">Source code</a>
+        <a href="/">Back to the map</a>
+      </footer>
+    </main>
+    <script>
+      var input = document.getElementById("filter");
+      input.addEventListener("input", function () {
+        var query = input.value.trim().toLowerCase();
+        document.querySelectorAll("section").forEach(function (section) {
+          var shown = 0;
+          section.querySelectorAll(".row").forEach(function (row) {
+            var match = !query || row.dataset.search.indexOf(query) !== -1;
+            row.hidden = !match;
+            if (match) shown += 1;
+          });
+          section.querySelector(".empty").style.display = shown ? "none" : "block";
+        });
+      });
+    </script>
+  </body>
+</html>
+`;
+}
+
+async function web(outDir) {
+  const sections = await collect();
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "third-party-licenses.txt"), renderText(sections));
+  writeFileSync(join(outDir, "third-party-licenses.html"), renderHtml(sections));
+  console.log(`wrote ${join(outDir, "third-party-licenses.{html,txt}")}`);
 }
 
 const [command, arg] = process.argv.slice(2);
 if (command === "check") check();
 else if (command === "web" && arg) await web(resolve(arg));
 else {
-  console.error("usage: third-party-licenses.mjs check | web <out.txt>");
+  console.error("usage: third-party-licenses.mjs check | web <out-dir>");
   process.exit(2);
 }
