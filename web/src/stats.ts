@@ -2,18 +2,18 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { formatBytes } from "./format";
 import { t } from "./i18n";
-import type { BundleMetadata, ForecastModelId } from "./manifest";
-import type { PlaybackFps } from "./playback";
 import type { ProbePanel } from "./probepanel";
 import type { VariableSession } from "./session";
 import { tileCount } from "./tiles";
 import { displayZone, zonePref } from "./timezone";
+import type { PageState } from "./pagestate";
 
 /** What the stats card and the debug copy read off the page: the card's
  * own elements, the run and the session on screen (live, through
  * getters), and the decode and cache counters. */
 export interface StatsDeps {
-  readonly playbackFps: PlaybackFps;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "currentRun" | "metadata" | "playbackFps" | "selectedModelId">>;
   readonly neededGridWidth: () => number;
   readonly planeCacheBudgetBytes: () => number;
   readonly prefetchWindowFrames: () => number;
@@ -29,12 +29,7 @@ export interface StatsDeps {
   readonly statGraph: HTMLCanvasElement;
   readonly statViewport: HTMLElement;
   readonly statConnection: HTMLElement;
-  readonly currentRun: string | null;
-  readonly metadata: BundleMetadata | null;
   readonly overlaySlots: () => { readonly session: VariableSession | null }[];
-  readonly selectedModelId: ForecastModelId;
-  readonly activeSession: VariableSession | null;
-  readonly activeFrameIndex: number | null;
   readonly planeCacheBytes: number;
   readonly lastDecodeMs: number | null;
   readonly DECODE_GRAPH_WINDOW_MS: number;
@@ -106,8 +101,8 @@ export function createStats(deps: StatsDeps) {
    * empty on the whole-plane path, which is every non-streaming session and
    * every global view. */
   function tileShare(): string {
-    const geometry = deps.activeSession?.tiles;
-    const tiles = deps.activeSession?.viewTiles;
+    const geometry = deps.page.activeSession?.tiles;
+    const tiles = deps.page.activeSession?.viewTiles;
     if (!geometry || !tiles) return "";
     return ` · ${tileCount(tiles)} / ${geometry.columns * geometry.rows} tiles`;
   }
@@ -120,8 +115,8 @@ export function createStats(deps: StatsDeps) {
 
   function updateStatsReadout(): void {
     if (!statsVisible()) return;
-    statDataset.textContent = deps.currentRun ? `${deps.selectedModelId}.${deps.currentRun}` : "--";
-    const grid = deps.activeSession?.metadata.grid ?? null;
+    statDataset.textContent = deps.page.currentRun ? `${deps.page.selectedModelId}.${deps.page.currentRun}` : "--";
+    const grid = deps.page.activeSession?.metadata.grid ?? null;
     statGrid.textContent = grid ? `${grid.width} × ${grid.height}` : "--";
     statCacheBytes.textContent = `${formatBytes(deps.planeCacheBytes)} / ${formatBytes(planeCacheBudgetBytes())}`;
     statDecode.textContent = deps.lastDecodeMs === null ? "--" : `${deps.lastDecodeMs.toFixed(1)} ms`;
@@ -231,17 +226,17 @@ export function createStats(deps: StatsDeps) {
   /** YouTube「复制调试信息」: one plain-text snapshot of everything the stats
    * panel knows, for bug reports. */
   function debugInfoText(): string {
-    const session = deps.activeSession;
-    const time = deps.metadata?.time;
+    const session = deps.page.activeSession;
+    const time = deps.page.metadata?.time;
     const lines = [
       `xue-debug ${new Date().toISOString()}`,
-      `dataset: ${deps.currentRun ? `${deps.selectedModelId}.${deps.currentRun}` : "--"}`,
+      `dataset: ${deps.page.currentRun ? `${deps.page.selectedModelId}.${deps.page.currentRun}` : "--"}`,
       `variable: ${session ? `${session.id} (${session.variable.unit})` : "--"}`,
       `format: ${session ? formatReadout(session) : "--"}`,
       `lines: ${overlaySlots().map((slot) => `${slot.session!.id} (${formatReadout(slot.session!)})`).join(", ") || "--"}`,
       `grid: ${session ? `${session.metadata.grid.width} × ${session.metadata.grid.height}` : "--"}`,
       `time: ${time ? `${time.frameCount}F · first ${time.firstForecastHour}h · ${time.stepHours !== undefined ? `step ${time.stepHours}h` : "mixed step"}` : "--"}`,
-      `frame: ${deps.activeFrameIndex === null ? "--" : formatLead(deps.activeFrameIndex)} · ${deps.playbackFps} fps`,
+      `frame: ${deps.page.activeFrameIndex === null ? "--" : formatLead(deps.page.activeFrameIndex)} · ${deps.page.playbackFps} fps`,
       `planes: ${cachedFrameCount()} / ${frameCount()} · ${formatBytes(deps.planeCacheBytes)} / ${formatBytes(planeCacheBudgetBytes())} · window ${prefetchWindowFrames()}F`,
       `network: ${session ? `${formatBytes(session.bytes)} / ${formatBytes(session.totalBytes)}${session.resident ? " · resident" : session.streaming ? " · streaming" : ""}` : "--"}`,
       `decode: ${deps.lastDecodeMs === null ? "--" : `${deps.lastDecodeMs.toFixed(1)} ms`} · ${formatBytes(decodeRateBytesPerSec())}/s`,

@@ -7,7 +7,6 @@ import { type ColumnWindow, type CorrectionGrid, type ForecastLayer, type LapseC
 import {
   type BundleVariable,
   type ForecastBundleId,
-  type ForecastManifest,
   frameOffsets,
   hasBundle,
   type KnownBundleId,
@@ -15,19 +14,18 @@ import {
 import type { VariableSession } from "./session";
 import { type TileRect, viewportTileRects } from "./tiles";
 import { cropGrid, geoGrid, gridMapFor } from "./gridmap";
+import type { PageState } from "./pagestate";
 
 /** What the relief correction reads off the page: the map, the run and the
  * primary session (live, through getters), and the session functions it
  * opens and decodes its own bundles with. */
 export interface ReliefDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "manifest">>;
   readonly map: MaplibreMap;
   readonly sceneApplied: boolean;
   readonly sessionOffsetForLead: (session: VariableSession, seconds: number) => number | null;
-  readonly manifest: ForecastManifest | null;
   readonly slotFor: (id: ForecastBundleId) => { layer: Pick<ForecastLayer, "setLapseCorrection"> };
-  readonly activeSession: VariableSession | null;
-  readonly activeFrameIndex: number | null;
-  readonly initializeSequence: number;
   readonly sessions: Map<string, VariableSession>;
   readonly frameLeadSeconds: (index: number) => number;
   readonly terrainColumnLevels: () => { level: number; temperature: string; height: string; }[];
@@ -75,13 +73,13 @@ export function createRelief(deps: ReliefDeps) {
       session.chartId !== null &&
       LAPSE_FIELDS.has(session.chartId) &&
       session.variable.quantization.type === "linear" &&
-      deps.manifest !== null &&
-      hasBundle(deps.manifest, "orog")
+      deps.page.manifest !== null &&
+      hasBundle(deps.page.manifest, "orog")
     );
   }
 
   function syncLapse(): void {
-    const session = deps.activeSession;
+    const session = deps.page.activeSession;
     const layer = session ? slotFor(session.id).layer : null;
     if (!lapseWanted(session) || !layer) {
       layer?.setLapseCorrection(null);
@@ -94,10 +92,10 @@ export function createRelief(deps: ReliefDeps) {
       return;
     }
     if (relief && relief.session === orography) return;
-    const sequence = deps.initializeSequence;
+    const sequence = deps.page.initializeSequence;
     void loadVariable("orog", sequence, "probe")
       .then((opened) => {
-        if (sequence !== deps.initializeSequence) return;
+        if (sequence !== deps.page.initializeSequence) return;
         relief = { session: opened, plane: null };
         const offset = frameOffsets(opened.metadata.time)[0] ?? 0;
         requestDecode(opened, opened.variable, offset);
@@ -200,11 +198,11 @@ export function createRelief(deps: ReliefDeps) {
     }
     const missing = levels.flatMap((level) => [level.temperature, level.height]).filter((id) => !sessions.has(id));
     if (missing.length > 0) {
-      const sequence = deps.initializeSequence;
+      const sequence = deps.page.initializeSequence;
       for (const id of missing) {
         void loadVariable(id, sequence, "probe")
           .then(() => {
-            if (sequence === deps.initializeSequence) syncLapse();
+            if (sequence === deps.page.initializeSequence) syncLapse();
           })
           .catch((error: unknown) => {
             if (error instanceof DOMException && error.name === "AbortError") return;
@@ -230,13 +228,13 @@ export function createRelief(deps: ReliefDeps) {
   function requestColumnFrame(): void {
     const column = reliefColumn;
     const all = reliefColumnSessions();
-    if (!column || !all || deps.activeFrameIndex === null) return;
+    if (!column || !all || deps.page.activeFrameIndex === null) return;
     const reference = all[0]!;
     // Nothing is decoded while the correction is off or faded out.
-    if (!lapseWanted(deps.activeSession) || lapseWeight(gridMapFor(correctionGrid(reference)).nominalStepDegrees(), map.getZoom()) <= 0) return;
+    if (!lapseWanted(deps.page.activeSession) || lapseWeight(gridMapFor(correctionGrid(reference)).nominalStepDegrees(), map.getZoom()) <= 0) return;
     const now = performance.now();
     if (column.inflightSince !== null && now - column.inflightSince < COLUMN_REQUEST_PATIENCE_MS) return;
-    const offset = sessionOffsetForLead(reference, frameLeadSeconds(deps.activeFrameIndex));
+    const offset = sessionOffsetForLead(reference, frameLeadSeconds(deps.page.activeFrameIndex));
     if (offset === null) return;
     const window = viewColumnCells(reference);
     if (window === null) return;
@@ -247,7 +245,7 @@ export function createRelief(deps: ReliefDeps) {
     column.inflightSince = now;
     const expected = new Map<VariableSession, number>();
     for (const session of all) {
-      const sessionOffset = sessionOffsetForLead(session, frameLeadSeconds(deps.activeFrameIndex));
+      const sessionOffset = sessionOffsetForLead(session, frameLeadSeconds(deps.page.activeFrameIndex));
       // A surface without this frame leaves the column incomplete; the
       // correction keeps the last one shown.
       if (sessionOffset === null) return;

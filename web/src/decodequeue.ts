@@ -10,6 +10,7 @@ import type { BundleVariable } from "./manifest";
 import { cacheKey, type PlaneCache } from "./planecache";
 import type { VariableSession } from "./session";
 import type { TileRect } from "./tiles";
+import type { PageState } from "./pagestate";
 
 /** The window the stats panel's activity graph spans, and its bar width. */
 export const DECODE_GRAPH_WINDOW_MS = 30_000;
@@ -32,8 +33,8 @@ export interface DecodedFrameMessage {
  * size the inflight cap), the frames a total on screen waits on, and the
  * plane cache landed planes go into. */
 export interface DecodeQueueDeps {
-  readonly ready: boolean;
-  readonly generation: number;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "generation" | "ready">>;
   /** Every session on screen, the primary first. */
   readonly slotSessions: () => VariableSession[];
   /** Frames the total on screen waits on beyond the frame itself. */
@@ -109,7 +110,7 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
      * otherwise asked for whole planes. */
     tiles?: TileRect[] | null,
   ): void {
-    if (!deps.ready) return;
+    if (!deps.page.ready) return;
     const key = cacheKey(session, variable, hour);
     if ([...inflight.values()].includes(key)) return;
     // The wind session needs two planes per frame and an overlay adds its own,
@@ -124,7 +125,7 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
     session.worker.postMessage({
       type: "decode",
       requestId,
-      generation: deps.generation,
+      generation: deps.page.generation,
       variableId: variable.numericId,
       frameOffset: hour,
       // Only a session on screen narrows the decode to its view; a background

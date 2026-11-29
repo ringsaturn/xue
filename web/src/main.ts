@@ -265,7 +265,6 @@ import {
   localizedText,
   type ShowcaseCase,
   type ShowcaseMarker,
-  type ShowcasePart,
 } from "./showcase-catalog";
 import { captionText } from "./casecaptions";
 import { buildMarkerCard, CaseMarkerLayers, MARKER_GLYPHS } from "./casemarkers";
@@ -295,10 +294,11 @@ import { createRelief } from "./relief";
 import { createDerived, type DerivedId, storedSetupLayers } from "./derived";
 import { createExportSheet, sourceCredit } from "./exportsheet";
 import { printMapSheet, type PrintSheetDeps } from "./printmap";
-import { basemapLabelsShown, currentBasemapTheme, luminance, TERRAIN_LAYER, hillshadePaint, hillshadeOverFieldsPaint, RELIEF_OVER_FIELDS_LAYER, syncReliefLayers, COASTLINE_LAYER, RIVER_LAYER, FORECAST_ANCHOR_LAYER, FIELD_ANCHOR_LAYER, buildBasemapStyle, applyBasemapStyleDiff, type PaintName, type PaintValue, type BasemapStyle } from "./basemap";
+import { basemapLabelsShown, currentBasemapTheme, luminance, TERRAIN_LAYER, hillshadePaint, hillshadeOverFieldsPaint, RELIEF_OVER_FIELDS_LAYER, syncReliefLayers, COASTLINE_LAYER, RIVER_LAYER, FORECAST_ANCHOR_LAYER, FIELD_ANCHOR_LAYER, buildBasemapStyle, applyBasemapStyleDiff, type PaintName, type PaintValue } from "./basemap";
 import { createStats } from "./stats";
 import { createOverlays } from "./overlays";
 import { createContourLabels } from "./contourlabels";
+import type { PageState } from "./pagestate";
 import { genericRailGlyph, genericRailTileIds } from "./railtiles";
 import {
   bundleLongitudeSpan,
@@ -318,13 +318,37 @@ applyStaticMessages();
 applyTheme();
 
 
-/** Playback pacing (the ladder and the per-frame dwell live in playback.ts).
- * The rate is user-adjustable from the transport's speed button because a
- * dataset's loop length varies by two orders of magnitude: a 240-hour run is
- * 161 frames, a showcase case can be a couple of dozen. */
-let playbackFps: PlaybackFps = DEFAULT_FPS;
+/** What the page has loaded and is showing (`pagestate.ts`). Fields whose
+ * first value needs more of the page than exists here are set where that
+ * is ready: the model after the legacy URL rewrite, the case beside it, and
+ * the primary bundle once the view is parsed. */
+const page: PageState = {
+  playbackFps: DEFAULT_FPS,
+  appliedBasemapStyle: buildBasemapStyle(),
+  mapStyleReady: false,
+  layersAdded: false,
+  manifest: null,
+  manifestUrl: null,
+  currentRun: null,
+  currentManifestCrc: null,
+  metadata: null,
+  selectedModelId: parseModelFromLocation(window.location.pathname, window.location.search),
+  selectedVariableId: DEFAULT_VARIABLE,
+  requestedCaseId: null,
+  activeCase: null,
+  activeCaseParts: null,
+  activeSession: null,
+  activeVariable: null,
+  activeFrameIndex: null,
+  requestedFrameIndex: null,
+  initializeSequence: 0,
+  generation: 0,
+  playing: false,
+  ready: false,
+};
+
 /** Wall-clock time one shortest-step frame holds. */
-let frameIntervalMs = 1000 / playbackFps;
+let frameIntervalMs = 1000 / page.playbackFps;
 /** The hold in force for the frame on screen — the interval scaled by that
  * frame's own forecast step. The blend sweep divides by it, so it is tracked
  * rather than recomputed. */
@@ -347,7 +371,7 @@ const FRAME_COUNT = 161;
 const LATEST_POLL_MS = 5 * 60_000;
 const OBSERVATION_POLL_MS = 2 * 60_000;
 function latestPollMs(): number {
-  return isObservationModel(selectedModelId) ? OBSERVATION_POLL_MS : LATEST_POLL_MS;
+  return isObservationModel(page.selectedModelId) ? OBSERVATION_POLL_MS : LATEST_POLL_MS;
 }
 
 /** The map's view as `visibleGridShare` reads it. */
@@ -383,14 +407,14 @@ interface TotalOn {
  * sizes the pipeline and the cache room for frames still to be added. */
 const RANGE_PIPELINE = 4;
 
-function accumulationOn(session: VariableSession | null = activeSession): TotalOn | null {
+function accumulationOn(session: VariableSession | null = page.activeSession): TotalOn | null {
   const accumulation = view.accumulation;
-  if (accumulation === null || !session || session !== activeSession || fireField() !== null || setupOn()) return null;
+  if (accumulation === null || !session || session !== page.activeSession || fireField() !== null || setupOn()) return null;
   const offered = offeredWindows(session);
   if (!offered) return null;
   if (accumulation.type === "range") {
     const leads = frameLeads();
-    const base = metadata ? Date.parse(metadata.runTime) : 0;
+    const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
     const range = rangeIndices(leads.map((lead) => base + lead * 1000), accumulation);
     if (!range) return null;
     return { window: null, range, span: leads[range.to]! - leads[range.from]!, kind: offered.kind, frames: RANGE_PIPELINE };
@@ -437,11 +461,11 @@ function totalFrames(): number {
 /** Every frame's lead seconds on the primary axis, kept per axis. */
 let frameLeadsMemo: { metadata: BundleMetadata; leads: number[] } | null = null;
 function frameLeads(): number[] {
-  if (!metadata) return [];
-  if (frameLeadsMemo?.metadata === metadata) return frameLeadsMemo.leads;
+  if (!page.metadata) return [];
+  if (frameLeadsMemo?.metadata === page.metadata) return frameLeadsMemo.leads;
   const leads: number[] = [];
   for (let index = 0; index < frameCount(); index += 1) leads.push(frameLeadSeconds(index));
-  frameLeadsMemo = { metadata, leads };
+  frameLeadsMemo = { metadata: page.metadata, leads };
   return leads;
 }
 
@@ -584,7 +608,7 @@ function applyBasemapTheme(): void {
 function applyBasemapInk(darkGround: boolean): void {
   // The style's layers exist once it has loaded; `isStyleLoaded()` would also
   // wait out every tile in flight and skip the repaint after a pan.
-  if (!mapStyleReady) return;
+  if (!page.mapStyleReady) return;
   const ink = darkGround ? "#eef1f4" : "#3a3730";
   const halo = darkGround ? "rgba(0, 0, 0, 0.75)" : "rgba(243, 239, 230, 0.92)";
   const border = darkGround ? "rgba(255, 255, 255, 0.32)" : "rgba(27, 26, 23, 0.3)";
@@ -689,16 +713,12 @@ function startTerrainShadows(): void {
 
 /** The instant the sun is placed at: the playhead's valid time, or now
  * before a run has loaded. */
-function syncShadowTime(index: number | null = activeFrameIndex ?? requestedFrameIndex): void {
+function syncShadowTime(index: number | null = page.activeFrameIndex ?? page.requestedFrameIndex): void {
   if (!terrainShadows) return;
-  terrainShadows.setTime(metadata && index !== null ? frameValidTime(index) : Date.now(), playing);
+  terrainShadows.setTime(page.metadata && index !== null ? frameValidTime(index) : Date.now(), page.playing);
 }
 
 setWorkerUrl(maplibreWorkerUrl);
-
-/** The basemap style the map currently carries, as built — what
- * `syncBasemapStyle` diffs the next build against. */
-let appliedBasemapStyle: BasemapStyle = buildBasemapStyle();
 
 /** The camera the link fixed, if it did (`#map=<zoom>/<lat>/<lon>`). The
  * map reads and writes the fragment itself (`hash` below): this is read
@@ -734,7 +754,7 @@ const map = new MaplibreMap({
   // the query string, which is what names the page, never changes on a pan.
   hash: "map",
   attributionControl: false,
-  style: appliedBasemapStyle,
+  style: page.appliedBasemapStyle,
   // Steep enough to look along a valley once the ground is in 3D relief.
   maxPitch: 85,
 });
@@ -820,7 +840,7 @@ function currentScene(): SceneState {
 /** Hold the zoom floor to the projection just set: the globe's, or the
  * plane's. A case holds its own (`applyCaseCamera`), measured on the plane. */
 function syncMinZoom(globe: boolean): void {
-  if (activeCase !== null) return;
+  if (page.activeCase !== null) return;
   const floor = globe ? GLOBE_MIN_ZOOM : PLANE_MIN_ZOOM;
   map.setMinZoom(floor);
   // Changing projection constrains the camera to the new one (a globe at
@@ -871,10 +891,10 @@ function applySceneFromUrl(): void {
  * exists to avoid. The ground tones and the ink go on top afterwards,
  * through `applyBasemapTheme`, as they do on every layer switch. */
 function syncBasemapStyle(): void {
-  if (!mapStyleReady) return;
+  if (!page.mapStyleReady) return;
   const next = buildBasemapStyle();
-  applyBasemapStyleDiff(map, appliedBasemapStyle, next);
-  appliedBasemapStyle = next;
+  applyBasemapStyleDiff(map, page.appliedBasemapStyle, next);
+  page.appliedBasemapStyle = next;
   applyBasemapTheme();
 }
 
@@ -1085,7 +1105,7 @@ const lastFamilyMember = new Map<IsobaricFamily, ForecastBundleId>();
 let lastField: ForecastBundleId | null = null;
 
 function preferredFamilyMember(family: IsobaricFamily): ForecastBundleId {
-  const run = manifest;
+  const run = page.manifest;
   const available = run ? familyMembers(family, (id) => hasBundle(run, id)).filter((id) => hasBundle(run, id)) : familyMembers(family);
   const last = lastFamilyMember.get(family);
   if (last && available.includes(last)) return last;
@@ -1101,7 +1121,7 @@ function preferredPressureVariable(): PressureBundleId {
 const modelSheetControl = createSheet({
   trigger: modelTrigger,
   sheet: modelSheet,
-  canOpen: () => !activeCase && !switchingVariable,
+  canOpen: () => !page.activeCase && !switchingVariable,
   initialFocus: (sheet) => sheet.querySelector<HTMLAnchorElement>('a[aria-current="true"]'),
 });
 
@@ -1137,7 +1157,7 @@ const tcLevelGroup = (() => {
 const tcSheetControl = createSheet({
   trigger: tcLevelGroup.chip,
   sheet: tcSheet,
-  canOpen: () => marksControl.tcLoaded !== null && activeCase === null,
+  canOpen: () => marksControl.tcLoaded !== null && page.activeCase === null,
 });
 
 /** The settings sheet: theme, language, time zone, units, grids,
@@ -1157,7 +1177,7 @@ mountSettingsSheet(
 const fieldSheetControl = createSheet({
   trigger: fieldMore,
   sheet: fieldSheet,
-  canOpen: () => manifest !== null && !switchingVariable,
+  canOpen: () => page.manifest !== null && !switchingVariable,
   initialFocus: (sheet) => sheet.querySelector<HTMLButtonElement>('button[aria-pressed="true"]'),
 });
 
@@ -1199,16 +1219,6 @@ function slotOfSession(session: VariableSession): RasterSlot | null {
   }
   return null;
 }
-
-let manifest: ForecastManifest | null = null;
-/** Absolute URL the manifest was loaded from; artifact paths resolve against it. */
-let manifestUrl: string | null = null;
-/** Run id from the latest.json live pointer, e.g. "2026081600". */
-let currentRun: string | null = null;
-/** The crc of the live manifest on screen, off the pointer that named it —
- * what the pointer poll compares against; null for a case. */
-let currentManifestCrc: string | null = null;
-let metadata: BundleMetadata | null = null;
 
 // What is on screen is `view` (viewstate.ts): the composition — a filled
 // field and the contour lines over it, each slot its own session (own
@@ -1303,8 +1313,6 @@ const slots: Record<"fill" | "lines", RasterSlot> = {
   fill: makeSlot("fill"),
   lines: makeSlot("lines"),
 };
-let layersAdded = false;
-
 /** The precipitation by phase (`precipphase.ts`), off until its switch is
  * pressed. Slots following the playhead like the lines, for the planes of the
  * model's type, its percent frozen, the 0 °C isotherm's height and the ground;
@@ -1341,14 +1349,14 @@ function slotFor(id: ForecastBundleId): RasterSlot {
 
 /** The slot the primary session is drawing in, or null before one exists. */
 function primarySlot(): RasterSlot | null {
-  return activeSession ? slotFor(activeSession.id) : null;
+  return page.activeSession ? slotFor(page.activeSession.id) : null;
 }
 
 /** Slots showing a session other than the primary — the overlays: the
  * lines over a field and the mosaic's other members beside it. */
 function overlaySlots(): RasterSlot[] {
   return [slots.fill, slots.lines, ...memberSlots(), ...phaseSlots()].filter(
-    (slot) => slot.session !== null && slot.session !== activeSession,
+    (slot) => slot.session !== null && slot.session !== page.activeSession,
   );
 }
 
@@ -1356,7 +1364,7 @@ function overlaySlots(): RasterSlot[] {
  * out to each, and under an inflight cap the primary's requests go first. */
 function slotSessions(): VariableSession[] {
   const list: VariableSession[] = [];
-  if (activeSession) list.push(activeSession);
+  if (page.activeSession) list.push(page.activeSession);
   for (const slot of overlaySlots()) list.push(slot.session!);
   const volume = volumeOverlaySession();
   if (volume) list.push(volume);
@@ -1399,9 +1407,8 @@ const volumeOverlay: { session: VariableSession | null; wantedKeys: Set<string>;
   const legacy = legacyModelUrl(window.location.pathname, window.location.search);
   if (legacy !== null) window.history.replaceState(null, "", `${legacy}${window.location.hash}`);
 }
-/** Shareable URL entry (e.g. /ecmwf?type=wind) picks the initial model and
- * layer; a missing or unrecognized one falls back to the default. */
-let selectedModelId: ForecastModelId = parseModelFromLocation(window.location.pathname, window.location.search);
+// Read again past the rewrite, which the page's first value came before.
+page.selectedModelId = parseModelFromLocation(window.location.pathname, window.location.search);
 /** The composition the manifest can actually serve. A slot the run does not
  * ship empties rather than errors — a showcase case carries only the layers
  * its event is about — and if that empties both, the dataset's own default
@@ -1412,13 +1419,7 @@ function resolveComposition(view: ViewComposition, run: ForecastManifest, fallba
   if (fill === null && lines === null) return compositionForPrimary(fallback, null);
   return { fill, lines };
 }
-/** Showcase case named by the path (`/showcase/<id>`): a past run cropped to one weather
- * event. A case pins its own dataset and run, so while one is open the model
- * switch is hidden, the live pointer is never read, and the new-run poll is
- * off — everything below the manifest is the ordinary viewer. */
-/** The case to open: the link's, then whichever an embedding page switched
- * to in place (`embedOpenCase`). */
-let requestedCaseId: string | null = parseCaseFromLocation(window.location.pathname, window.location.search);
+page.requestedCaseId = parseCaseFromLocation(window.location.pathname, window.location.search);
 /** Which channel a session reads its bundle through. `zarr` — the default
  * — is the Zarr store a run publishes, for the bundles that have one, and
  * the container for the rest; `?backend=xue` takes the container wherever
@@ -1440,23 +1441,9 @@ function primaryResolutionPreference(variableId: string): ResolutionPreference {
   if (resolutionPreference !== "auto") return resolutionPreference;
   return variableId === "prate" && view.accumulation !== null ? "full" : "auto";
 }
-let activeCase: ShowcaseCase | null = null;
-/** The parts of the event the open case is one part of, when it is. */
-let activeCaseParts: ShowcasePart[] | null = null;
 /** A case's own default layer applies on the first load only; after that the
  * viewer keeps whatever the visitor picked, even across a retry. */
 let caseDefaultApplied = false;
-let activeSession: VariableSession | null = null;
-let activeVariable: BundleVariable | null = null;
-let activeFrameIndex: number | null = null;
-/** The frame the timeline points at, which is not the one on screen while its
- * planes are still decoding. A retry aims here rather than at
- * `activeFrameIndex`: re-requesting the displayed frame would walk the readout
- * backwards under a scrub that has not landed yet. */
-let requestedFrameIndex: number | null = null;
-let initializeSequence = 0;
-let generation = 0;
-let playing = false;
 let playbackFrame: number | null = null;
 let nextFrameAt = 0;
 /** When playback last moved the cross-fade between two frames. */
@@ -1466,24 +1453,15 @@ let lastBlendAt = 0;
  * own rate that is 120 repaints a second on a ProMotion screen for a
  * sweep the eye reads as smooth at thirty. */
 const BLEND_INTERVAL_MS = 1000 / 30;
-let ready = false;
 let switchingVariable = false;
 /** The embed API (`embed.ts`), installed once the map has loaded. */
 let embedHub: EmbedHub | null = null;
 
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
 const sessionRegistry = createSessionRegistry({
-  get manifest() {
-    return manifest;
-  },
-  get manifestUrl() {
-    return manifestUrl;
-  },
-  get initializeSequence() {
-    return initializeSequence;
-  },
+  page,
   get caseOpen() {
-    return activeCase !== null;
+    return page.activeCase !== null;
   },
   dataBackend,
   pickTier: (variableId, descriptor, run, role) => {
@@ -1510,15 +1488,7 @@ const sessionRegistry = createSessionRegistry({
 });
 
 const planeCache = createPlaneCache({
-  get activeSession() {
-    return activeSession;
-  },
-  get playbackFps() {
-    return playbackFps;
-  },
-  get playing() {
-    return playing;
-  },
+  page,
   defaultFps: DEFAULT_FPS,
   constrainedConnection,
   lowMemoryDevice,
@@ -1541,12 +1511,7 @@ const planeCache = createPlaneCache({
   },
 });
 const decodeQueue = createDecodeQueue({
-  get ready() {
-    return ready;
-  },
-  get generation() {
-    return generation;
-  },
+  page,
   slotSessions,
   totalFrames,
   planeCache,
@@ -1600,9 +1565,7 @@ let variableChosen = requestedView.fieldRequested;
  * address bar: a reduced-motion visitor who never touched the switch would
  * otherwise hand out links that turn the overlay off for everyone. */
 let particlesChosen = requestedView.particlesRequested;
-/** The primary bundle: the fill's, or the lines' when nothing is filled. */
-let selectedVariableId: ForecastBundleId = compositionPrimary(viewComposition(), DEFAULT_VARIABLE);
-
+page.selectedVariableId = compositionPrimary(viewComposition(), DEFAULT_VARIABLE);
 /** The view's two slots, as the overlay and session code reads them. */
 function viewComposition(): ViewComposition {
   return { fill: view.field, lines: view.lines };
@@ -1622,14 +1585,14 @@ function particleInk(): readonly [number, number, number, number] {
   // theme's grey strokes vanish into the texture and the cloud; a cyan
   // reads over green, scar, cloud and the grey IR ramp alike, and is
   // neither of the fire marks' colours.
-  if (caseImageryOn() || FORECAST_MODELS[selectedModelId].subLongitude !== undefined) return [0.36, 0.86, 1, 0.7];
+  if (caseImageryOn() || FORECAST_MODELS[page.selectedModelId].subLongitude !== undefined) return [0.36, 0.86, 1, 0.7];
   return isDark ? [1, 1, 1, 0.45] : [0.11, 0.1, 0.09, 0.4];
 }
 
 /** The particles' ink for what they run on: the setup's flow over its
  * scalar fill, the wind's own otherwise. */
 function refreshParticleInk(): void {
-  const flow = activeSession && !activeSession.vector ? composite.flow : null;
+  const flow = page.activeSession && !page.activeSession.vector ? composite.flow : null;
   windLayer?.setInk(flow ? flowInk(flow.id) : particleInk());
 }
 
@@ -1692,7 +1655,7 @@ function formatDayMark(value: number): string {
 }
 
 function frameCount(): number {
-  return metadata?.time.frameCount ?? FRAME_COUNT;
+  return page.metadata?.time.frameCount ?? FRAME_COUNT;
 }
 
 /** Whether the open session's axis holds a single frame — a static field
@@ -1714,7 +1677,7 @@ let frameScalesCache: number[] = [];
 let frameIndexCache = new Map<number, number>();
 
 function frameAxis(): number[] {
-  const time = metadata?.time;
+  const time = page.metadata?.time;
   if (!time) return [];
   if (time !== frameOffsetsSource) {
     frameOffsetsSource = time;
@@ -1747,14 +1710,14 @@ const DAY_SECONDS = 24 * HOUR_SECONDS;
  * where the window starts, each frame is an observation, and the timeline
  * reads as the observation's clock time rather than a forecast hour. */
 function showingObservations(): boolean {
-  return isObservationModel(activeCase ? activeCase.modelId : selectedModelId);
+  return isObservationModel(page.activeCase ? page.activeCase.modelId : page.selectedModelId);
 }
 
 /** Whether the case on screen is a record of days (`timeline: "daily"`):
  * each frame is read by its UTC date, not by a lead from a cycle nor by a
  * clock in the display zone — a day is not an instant. */
 function showingDailyRecord(): boolean {
-  return activeCase?.timeline === "daily";
+  return page.activeCase?.timeline === "daily";
 }
 
 /** The UTC day of the year, 1 to 366. */
@@ -1771,14 +1734,14 @@ function formatUtcDay(validTime: number): string {
 /** Whether the observation window on screen runs ahead of the clock — a
  * nowcast whose newest frames are the near future (`leadsClock`). */
 function showingNowcast(): boolean {
-  return isNowcastModel(activeCase ? activeCase.modelId : selectedModelId);
+  return isNowcastModel(page.activeCase ? page.activeCase.modelId : page.selectedModelId);
 }
 
 /** Whether the case on screen replays a forecast run. Its frames are read
  * by their valid time, the event's own clock, the lead left to the
  * tooltip: a reader follows the event, not the run. */
 function showingCaseForecast(): boolean {
-  return activeCase !== null && !showingObservations() && !showingDailyRecord();
+  return page.activeCase !== null && !showingObservations() && !showingDailyRecord();
 }
 
 /** Retitle the timeline and station panel for the kind of dataset on screen.
@@ -1833,7 +1796,7 @@ function frameLeadSeconds(index: number): number {
 /** Frame index of an exact offset on the active axis, or -1. */
 function frameIndexForOffset(offset: number): number {
   frameAxis();
-  return metadata ? (frameIndexCache.get(offset) ?? -1) : offset;
+  return page.metadata ? (frameIndexCache.get(offset) ?? -1) : offset;
 }
 
 /** The frame whose lead time is nearest to `seconds` (ties go earlier). */
@@ -1848,7 +1811,7 @@ function nearestFrameIndex(seconds: number): number {
 }
 
 function frameValidTime(index: number): number {
-  const base = metadata ? Date.parse(metadata.runTime) : 0;
+  const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
   return base + frameLeadSeconds(index) * 1000;
 }
 
@@ -1856,7 +1819,7 @@ function frameValidTime(index: number): number {
  * epoch), on the active axis — how a playhead keeps its place across runs
  * whose run times differ. */
 function nearestFrameIndexForValidTime(validTime: number): number {
-  const base = metadata ? Date.parse(metadata.runTime) : 0;
+  const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
   return nearestFrameIndex((validTime - base) / 1000);
 }
 
@@ -1867,14 +1830,14 @@ function nearestFrameIndexForValidTime(validTime: number): number {
  * `selectedModelId` already names the next model while `metadata` is still
  * the last one's. */
 function embedTime(): number | null {
-  if (!ready || !metadata) return null;
+  if (!page.ready || !page.metadata) return null;
   return frameValidTime(Number(slider.value));
 }
 
 function embedSeek(validTime: number): number | null {
-  if (!ready || !metadata) return null;
+  if (!page.ready || !page.metadata) return null;
   stopPlayback();
-  generation += 1;
+  page.generation += 1;
   // Nearest frame on the axis, so a time outside it lands on the first or last.
   const index = nearestFrameIndexForValidTime(validTime);
   return trySelectFrame(index) ? frameValidTime(index) : null;
@@ -1884,8 +1847,8 @@ function embedSeek(validTime: number): number | null {
  * takes, with the playhead resumed where the page asked — the poll's
  * resume, so the camera, the layer and the rest of the view stay. */
 function embedOpenCase(id: string, options: EmbedOpenCase): boolean {
-  if (activeCase === null) return false;
-  requestedCaseId = id;
+  if (page.activeCase === null) return false;
+  page.requestedCaseId = id;
   resumeOnNewRun = {
     validTime: options.time ?? Number.NEGATIVE_INFINITY,
     atEnd: false,
@@ -1897,15 +1860,15 @@ function embedOpenCase(id: string, options: EmbedOpenCase): boolean {
 }
 
 function embedSource(): EmbedSource | null {
-  const session = activeSession;
-  if (!ready || !metadata || !session) return null;
+  const session = page.activeSession;
+  if (!page.ready || !page.metadata || !session) return null;
   return {
-    model: activeCase ? activeCase.modelId : selectedModelId,
-    run: currentRun,
-    runTime: metadata.runTime,
+    model: page.activeCase ? page.activeCase.modelId : page.selectedModelId,
+    run: page.currentRun,
+    runTime: page.metadata.runTime,
     variable: session.id,
-    caseId: activeCase?.id ?? null,
-    manifestCrc32: activeCase ? null : currentManifestCrc,
+    caseId: page.activeCase?.id ?? null,
+    manifestCrc32: page.activeCase ? null : page.currentManifestCrc,
   };
 }
 
@@ -2041,8 +2004,8 @@ function updateDownloadProgress(bytes: number, total: number): void {
 }
 
 function cachedFrameCount(): number {
-  if (!activeVariable || !activeSession) return 0;
-  const prefix = `${probeKey(activeSession, activeVariable)}:`;
+  if (!page.activeVariable || !page.activeSession) return 0;
+  const prefix = `${probeKey(page.activeSession, page.activeVariable)}:`;
   let cached = 0;
   for (const key of planeCache.frames.keys()) {
     if (key.startsWith(prefix)) cached += 1;
@@ -2051,15 +2014,13 @@ function cachedFrameCount(): number {
 }
 
 function updateCacheReadout(): void {
-  if (!activeVariable) return;
+  if (!page.activeVariable) return;
   preloadFrames.value = `${cachedFrameCount()} / ${frameCount()}`;
   updateStatsReadout();
 }
 
 const statsControl = createStats({
-  get playbackFps() {
-    return playbackFps;
-  },
+  page,
   neededGridWidth,
   planeCacheBudgetBytes: planeCache.budgetBytes,
   prefetchWindowFrames: planeCache.prefetchWindowFrames,
@@ -2075,22 +2036,7 @@ const statsControl = createStats({
   statGraph,
   statViewport,
   statConnection,
-  get currentRun() {
-    return currentRun;
-  },
-  get metadata() {
-    return metadata;
-  },
   overlaySlots,
-  get selectedModelId() {
-    return selectedModelId;
-  },
-  get activeSession() {
-    return activeSession;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
   get planeCacheBytes() {
     return planeCache.bytes;
   },
@@ -2113,6 +2059,7 @@ const statsControl = createStats({
 const { updateStatsReadout, showContextMenu, hideContextMenu, setStatsVisible, statsVisible, copyDebugInfo, STATS_VISIBLE_KEY } = statsControl;
 
 const probePanelControl = createProbePanel({
+  page,
   accumulationOn,
   frameLeads,
   map,
@@ -2120,37 +2067,7 @@ const probePanelControl = createProbePanel({
   timelinePanel,
   sessionOffsetForLead,
   memberOffsetForFrame,
-  get manifest() {
-    return manifest;
-  },
-  get currentRun() {
-    return currentRun;
-  },
-  get metadata() {
-    return metadata;
-  },
   slotSessions,
-  get activeSession() {
-    return activeSession;
-  },
-  get activeVariable() {
-    return activeVariable;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get initializeSequence() {
-    return initializeSequence;
-  },
-  get generation() {
-    return generation;
-  },
-  set generation(value) {
-    generation = value;
-  },
-  get ready() {
-    return ready;
-  },
   sessions: sessionRegistry.sessions,
   columns: sessionRegistry.columns,
   planeCache: planeCache.frames,
@@ -2210,8 +2127,8 @@ const { scheduleProbeRender, handleProbeSeries, resolveProbeAlerts, setProbe, so
 /** The workbench with a place of this run, or null where it has none: it reads
  * a run's own column store, on the site's own pages, and no case. */
 function workbenchAddress(place: Omit<WorkbenchPlace, "time">): string | null {
-  if (!manifest?.columns || dataBackend !== "zarr" || !LANGUAGE_PATHS || activeCase !== null || requestedCaseId !== null) return null;
-  return workbenchUrl(selectedModelId, { ...place, time: metadata && activeFrameIndex !== null ? frameValidTime(activeFrameIndex) : null });
+  if (!page.manifest?.columns || dataBackend !== "zarr" || !LANGUAGE_PATHS || page.activeCase !== null || page.requestedCaseId !== null) return null;
+  return workbenchUrl(page.selectedModelId, { ...place, time: page.metadata && page.activeFrameIndex !== null ? frameValidTime(page.activeFrameIndex) : null });
 }
 
 /** The vertical cross-section along a line of the map. */
@@ -2222,15 +2139,15 @@ const crossSection = createCrossSectionShell({
   dataBackend,
   capsule: timelinePanel,
   get manifest() {
-    return manifest;
+    return page.manifest;
   },
   get modelLabel() {
-    return FORECAST_MODELS[selectedModelId].label;
+    return FORECAST_MODELS[page.selectedModelId].label;
   },
   get inCase() {
-    return activeCase !== null || requestedCaseId !== null;
+    return page.activeCase !== null || page.requestedCaseId !== null;
   },
-  playhead: () => (metadata && activeFrameIndex !== null ? frameValidTime(activeFrameIndex) : null),
+  playhead: () => (page.metadata && page.activeFrameIndex !== null ? frameValidTime(page.activeFrameIndex) : null),
   closeProbe,
   workbench: workbenchAddress,
   syncUrl,
@@ -2267,16 +2184,14 @@ function handleStreamMessage(message: StreamMessage): void {
   if (message.type === "resident" && session.residentScope === "bundle" && slotSessions().includes(session)) {
     refreshViewportTiles();
   }
-  if (activeSession === session) refreshDataCard(session);
+  if (page.activeSession === session) refreshDataCard(session);
 }
 
 const printDeps: PrintSheetDeps = { map, credit: sourceCredit, pause: stopPlayback };
 printMapSheet(printDeps);
 
 const exportSheetControl = createExportSheet({
-  get playbackFps() {
-    return playbackFps;
-  },
+  page,
   MP4_SIZE_KEY,
   EXPORT_FORMAT_KEY,
   EXPORT_FPS_KEY,
@@ -2304,18 +2219,6 @@ const exportSheetControl = createExportSheet({
   get windLayer() {
     return windLayer;
   },
-  get activeCase() {
-    return activeCase;
-  },
-  get activeVariable() {
-    return activeVariable;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get playing() {
-    return playing;
-  },
   formatDate,
   frameCount,
   isStaticAxis,
@@ -2333,11 +2236,11 @@ const exportSheetControl = createExportSheet({
 const { setLoopExportEnabled, attachExportSheet } = exportSheetControl;
 
 function updateTransport(): void {
-  playButton.classList.toggle("is-playing", playing);
-  const transportLabel = playing ? t("pauseAnimation") : t("playAnimation");
+  playButton.classList.toggle("is-playing", page.playing);
+  const transportLabel = page.playing ? t("pauseAnimation") : t("playAnimation");
   playButton.setAttribute("aria-label", transportLabel);
   playButton.title = transportLabel;
-  playLabel.textContent = playing ? "PAUSE" : "PLAY";
+  playLabel.textContent = page.playing ? "PAUSE" : "PLAY";
 }
 
 /** (Re)start the frame cadence on the frame now on screen, holding it for its
@@ -2351,10 +2254,10 @@ function restartCadence(index: number): void {
  * change lands on the next frame rather than after the interval the old rate
  * already scheduled. `remember` marks it as the viewer's own choice. */
 function setPlaybackFps(fps: PlaybackFps, remember: boolean): void {
-  playbackFps = fps;
+  page.playbackFps = fps;
   frameIntervalMs = 1000 / fps;
   speedLabel.textContent = `${fps} FPS`;
-  if (playing) restartCadence(activeFrameIndex ?? Number(slider.value));
+  if (page.playing) restartCadence(page.activeFrameIndex ?? Number(slider.value));
   if (!remember) return;
   playbackFpsChosen = true;
   try {
@@ -2365,7 +2268,7 @@ function setPlaybackFps(fps: PlaybackFps, remember: boolean): void {
 }
 
 function stopPlayback(): void {
-  playing = false;
+  page.playing = false;
   if (playbackFrame !== null) {
     window.cancelAnimationFrame(playbackFrame);
     playbackFrame = null;
@@ -2379,7 +2282,7 @@ function stopPlayback(): void {
 
 function advancePlayback(timestamp: number): void {
   playbackFrame = null;
-  if (!playing || (!activeVariable && !imageryMode())) return;
+  if (!page.playing || (!page.activeVariable && !imageryMode())) return;
   if (timestamp >= nextFrameAt) {
     // Until a frame of this session is on screen there is nothing to advance
     // from: hold on the pending frame instead of walking the slider forward.
@@ -2387,9 +2290,9 @@ function advancePlayback(timestamp: number): void {
     // once the plane cache was eviction-bound (13 resident frames of a
     // 120-frame loop on sflux) the sweep could never land on a still-cached
     // plane — playback never showed a single frame while decodes churned.
-    const next = activeFrameIndex === null
+    const next = page.activeFrameIndex === null
       ? Number(slider.value)
-      : (activeFrameIndex + 1) % frameCount();
+      : (page.activeFrameIndex + 1) % frameCount();
     const shown = trySelectFrame(next);
     if (shown) {
       // Under one hold late is normal rAF quantization: keep the fixed
@@ -2423,10 +2326,10 @@ function advancePlayback(timestamp: number): void {
  * magnitude after the mix is a blend of the two wind vectors rather than of
  * two speeds. */
 function blendTowardNext(timestamp: number): void {
-  if (activeFrameIndex === null) return;
-  const next = activeFrameIndex + 1;
+  if (page.activeFrameIndex === null) return;
+  const next = page.activeFrameIndex + 1;
   if (next >= frameCount()) return;
-  blendFrames(activeFrameIndex, next, 1 - (nextFrameAt - timestamp) / currentHoldMs);
+  blendFrames(page.activeFrameIndex, next, 1 - (nextFrameAt - timestamp) / currentHoldMs);
 }
 
 /** Set the primary field, the overlays and the volume `weight` of the way
@@ -2435,7 +2338,7 @@ function blendTowardNext(timestamp: number): void {
 function blendFrames(index: number, next: number, weight: number): boolean {
   // The reaches and a case's fire marks sweep on the same clock, by valid
   // time on their own axes: a detection appears at its acquisition time.
-  if (metadata && (overlaysControl.riverCase || marksControl.fireLayers)) {
+  if (page.metadata && (overlaysControl.riverCase || marksControl.fireLayers)) {
     const from = frameValidTime(index);
     const at = from + (frameValidTime(next) - from) * weight;
     overlaysControl.riverCase?.setTime(at);
@@ -2444,9 +2347,9 @@ function blendFrames(index: number, next: number, weight: number): boolean {
       syncFireWindArrow();
     }
   }
-  const session = activeSession;
+  const session = page.activeSession;
   const slot = primarySlot();
-  if (!session || !slot || !activeVariable) return false;
+  if (!session || !slot || !page.activeVariable) return false;
   if (slot.displayedReal !== session.id) return false;
   let blended = false;
   const current = framePlanes(session, index);
@@ -2513,10 +2416,10 @@ function blendOverlay(slot: RasterSlot, index: number, next: number, weight: num
 }
 
 function startPlayback(): void {
-  if ((!activeVariable && !imageryMode()) || slider.disabled || playing || !ready || exportSheetControl.loopExport) return;
+  if ((!page.activeVariable && !imageryMode()) || slider.disabled || page.playing || !page.ready || exportSheetControl.loopExport) return;
   hideError();
-  playing = true;
-  restartCadence(activeFrameIndex ?? Number(slider.value));
+  page.playing = true;
+  restartCadence(page.activeFrameIndex ?? Number(slider.value));
   updateTransport();
   syncShadowTime();
   playbackFrame = window.requestAnimationFrame(advancePlayback);
@@ -2589,7 +2492,7 @@ function ensureSlotGrid(slot: RasterSlot, session: VariableSession): void {
  * null for every other, a native grid included. A case pins its own model, so
  * this follows whichever is selected. */
 function modelDomain(metadata: BundleMetadata): LambertDomain | null {
-  return clipDomain(geoGrid(metadata), FORECAST_MODELS[selectedModelId].domain);
+  return clipDomain(geoGrid(metadata), FORECAST_MODELS[page.selectedModelId].domain);
 }
 
 /** A session's grid for the volume layer, or null with a warning: the layer
@@ -2633,7 +2536,7 @@ function sessionViewportTiles(session: VariableSession): TileRect[] | null {
   // close-up, exactly the box's tiles, which the volume is clipped to.
   // The close-up is the primary's alone; an overlaid volume is held whole.
   if (session.volume) {
-    return volumeFocus && session === activeSession ? viewportTileRects(session.metadata, session.tiles, volumeFocus, 0) : null;
+    return volumeFocus && session === page.activeSession ? viewportTileRects(session.metadata, session.tiles, volumeFocus, 0) : null;
   }
   const bounds = map.getBounds();
   return viewportTileRects(session.metadata, session.tiles, {
@@ -2660,12 +2563,12 @@ function refreshViewportTiles(): void {
     if (session.resident && session.residentScope === "viewport") {
       // The view moved, so what it needs is no longer all local.
       session.resident = false;
-      if (session === activeSession) refreshDataCard(session);
+      if (session === page.activeSession) refreshDataCard(session);
     }
   }
   if (!changed) return;
   updateStatsReadout();
-  const target = requestedFrameIndex ?? activeFrameIndex;
+  const target = page.requestedFrameIndex ?? page.activeFrameIndex;
   if (target !== null) trySelectFrame(target);
 }
 
@@ -2719,14 +2622,14 @@ function disposeSession(session: VariableSession): void {
 }
 
 async function retierPrimary(): Promise<void> {
-  const session = activeSession;
-  if (!session || !manifest || !ready || switchingVariable) return;
+  const session = page.activeSession;
+  if (!session || !page.manifest || !page.ready || switchingVariable) return;
   if (retiering) {
     retierAgain = true;
     return;
   }
   if (sessionRegistry.loading(session.id)) return;
-  const descriptor = manifest.bundles.find((bundle) => bundle.variable === session.id);
+  const descriptor = page.manifest.bundles.find((bundle) => bundle.variable === session.id);
   if (!descriptor?.variants?.length) return;
   const viewBox = viewportBounds();
   const wanted = settleBundleVariant(
@@ -2738,27 +2641,27 @@ async function retierPrimary(): Promise<void> {
     bundleLongitudeSpan(descriptor),
     mosaicBudget(
       session.id,
-      volumeBudget(session.id, bundleVariantBudget(descriptor, manifest.bundles, viewBox), viewBox, volumeFocus, geoGrid(session.metadata)),
+      volumeBudget(session.id, bundleVariantBudget(descriptor, page.manifest.bundles, viewBox), viewBox, volumeFocus, geoGrid(session.metadata)),
       mosaic?.members ?? null,
       viewBox,
     ),
   );
   if (sameTier(wanted, session.variant)) return;
   retiering = true;
-  const sequence = initializeSequence;
+  const sequence = page.initializeSequence;
   try {
     const replacement = await sessionRegistry.load(session.id, sequence, "primary", null, { replace: true, tier: wanted });
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     // Whatever the view did meanwhile, the replacement now stands under
     // the bundle id, and the session it replaced is nowhere else.
     if (sessionRegistry.sessions.get(session.id) === replacement) disposeSession(session);
-    if (activeSession !== session) return;
-    const wasPlaying = playing;
+    if (page.activeSession !== session) return;
+    const wasPlaying = page.playing;
     stopPlayback();
     applyVariable(replacement);
     if (wasPlaying && !reducedMotion.matches) startPlayback();
   } catch (error) {
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     if (error instanceof DOMException && error.name === "AbortError") return;
     // Diagnostics stay English: the session on screen keeps working at
     // the rung it has.
@@ -2842,17 +2745,17 @@ function displayPlane(session: VariableSession, index: number, planes: DecodedFr
 function trySelectFrame(index: number): boolean {
   // The imagery dataset has no planes to wait on: the day is the picture.
   if (imageryMode()) {
-    if (!metadata) return false;
-    requestedFrameIndex = index;
-    activeFrameIndex = index;
+    if (!page.metadata) return false;
+    page.requestedFrameIndex = index;
+    page.activeFrameIndex = index;
     updateFrameReadout(index);
     return true;
   }
-  const session = activeSession;
+  const session = page.activeSession;
   const slot = primarySlot();
-  if (!session || !slot || !layersAdded) return false;
+  if (!session || !slot || !page.layersAdded) return false;
   const hour = frameOffset(index);
-  requestedFrameIndex = index;
+  page.requestedFrameIndex = index;
   updateFrameReadout(index);
   planeCache.sendPrefetchWindow(index);
   const total = accumulationOn(session);
@@ -2989,7 +2892,7 @@ function trySelectRange(
 /** What follows a primary frame going on screen: the overlays, derived
  * layers and marks catch up to it, and the frames after it are asked for. */
 function frameShown(index: number): void {
-  activeFrameIndex = index;
+  page.activeFrameIndex = index;
   decodeQueue.desiredKey = null;
   syncFrameMarks();
   // The overlays follow the frame that is actually on screen, not the one
@@ -3166,8 +3069,8 @@ function blendVolumeOverlay(index: number, next: number, weight: number): void {
 const PLAYBACK_DECODE_AHEAD = 3;
 
 function prefetchNext(index: number): void {
-  const session = activeSession;
-  if (!session || !playing) return;
+  const session = page.activeSession;
+  if (!session || !page.playing) return;
   for (let step = 1; step <= PLAYBACK_DECODE_AHEAD; step += 1) {
     const frame = (index + step) % frameCount();
     const hour = frameOffset(frame);
@@ -3192,9 +3095,9 @@ function prefetchNext(index: number): void {
  * displayed. */
 function displayedKeys(): Set<string> {
   const displayedKeys = new Set<string>();
-  if (activeSession && activeFrameIndex !== null) {
-    for (const variable of activeSession.variables) {
-      displayedKeys.add(cacheKey(activeSession, variable, frameOffset(activeFrameIndex)));
+  if (page.activeSession && page.activeFrameIndex !== null) {
+    for (const variable of page.activeSession.variables) {
+      displayedKeys.add(cacheKey(page.activeSession, variable, frameOffset(page.activeFrameIndex)));
     }
   }
   for (const overlay of overlaySlots()) {
@@ -3225,35 +3128,35 @@ function planeArrived(session: VariableSession, variable: BundleVariable, plane:
 function frameLanded(key: string, frameOffset: number, wanted: boolean): void {
   // Any frame of the range on screen is added as it lands, the one asked
   // for or not: the range does not keep its planes.
-  if (rangeWanted.has(key) && activeVariable && requestedFrameIndex !== null) {
-    const shown = trySelectFrame(requestedFrameIndex);
-    if (shown && playing) restartCadence(requestedFrameIndex);
+  if (rangeWanted.has(key) && page.activeVariable && page.requestedFrameIndex !== null) {
+    const shown = trySelectFrame(page.requestedFrameIndex);
+    if (shown && page.playing) restartCadence(page.requestedFrameIndex);
     return;
   }
   // Display only the newest requested target; stale decodes stay cached.
-  if (wanted && activeVariable) {
+  if (wanted && page.activeVariable) {
     // A total's missing plane is another frame of the window than the one
     // asked for.
     const index =
-      accumulationOn() && requestedFrameIndex !== null ? requestedFrameIndex : frameIndexForOffset(frameOffset);
+      accumulationOn() && page.requestedFrameIndex !== null ? page.requestedFrameIndex : frameIndexForOffset(frameOffset);
     if (index < 0) return;
     const shown = trySelectFrame(index);
     // A stalled playhead resumes here, off the decode completion, so restart
     // the cadence too: without this the next rAF tick sees a long-expired
     // deadline and steps again immediately — the fast half of the visible
     // fast/slow playback jitter.
-    if (shown && playing) restartCadence(index);
+    if (shown && page.playing) restartCadence(index);
     return;
   }
   // An overlay's plane for the frame on screen: swap it in now.
   for (const overlay of overlaySlots()) {
-    if (overlay.wantedKey === key && activeFrameIndex !== null) trySelectOverlayFrame(overlay, activeFrameIndex);
+    if (overlay.wantedKey === key && page.activeFrameIndex !== null) trySelectOverlayFrame(overlay, page.activeFrameIndex);
   }
-  if (volumeOverlay.wantedKeys.has(key) && activeFrameIndex !== null) trySelectVolumeOverlay(activeFrameIndex);
-  if (composite.wantedKeys.has(key) && activeFrameIndex !== null) trySelectComposite(activeFrameIndex);
-  if (fireDerived.wantedKeys.has(key) && activeFrameIndex !== null) trySelectFireDerived(activeFrameIndex);
-  if (thickness.wantedKeys.has(key) && activeFrameIndex !== null) trySelectThickness(activeFrameIndex);
-  if (fireWind.wantedKeys.has(key) && activeFrameIndex !== null) trySelectFireWind(activeFrameIndex);
+  if (volumeOverlay.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
+  if (composite.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
+  if (fireDerived.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectFireDerived(page.activeFrameIndex);
+  if (thickness.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectThickness(page.activeFrameIndex);
+  if (fireWind.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectFireWind(page.activeFrameIndex);
 }
 
 /** The track's geometry for the axis on screen: which frames carry a tick
@@ -3278,13 +3181,13 @@ function buildTimeline(): void {
   const axis = frameAxis();
   timeline = timelinePlan({
     leadSeconds: axis.map((_, index) => frameLeadSeconds(index)),
-    runTime: metadata ? Date.parse(metadata.runTime) : 0,
+    runTime: page.metadata ? Date.parse(page.metadata.runTime) : 0,
     trackWidth: forecastDays.clientWidth || 680,
     monthKey: (validTime) => monthKey(validTime, displayZone),
   });
   buildTicks();
   buildForecastDays();
-  updateTicks(activeFrameIndex ?? Number(slider.value));
+  updateTicks(page.activeFrameIndex ?? Number(slider.value));
   placeNowMark();
 }
 
@@ -3294,7 +3197,7 @@ function buildTimeline(): void {
  * their valid times. Hidden on every other dataset and whenever now is
  * outside the window. */
 function placeNowMark(): void {
-  const count = metadata ? frameCount() : 0;
+  const count = page.metadata ? frameCount() : 0;
   const now = Date.now();
   let position: number | null = null;
   if (showingNowcast() && count > 1) {
@@ -3502,7 +3405,7 @@ function buildForecastDays(): void {
     mark.textContent = segmentLabel(segment);
     forecastDays.append(mark);
   }
-  updateForecastDay(activeFrameIndex ?? Number(slider.value));
+  updateForecastDay(page.activeFrameIndex ?? Number(slider.value));
 }
 
 function updateForecastDay(frameIndex: number): void {
@@ -3572,8 +3475,8 @@ interface LevelGroup {
  * away, and one press back after it was taken off — and ALONE after the
  * surfaces, pressed while the lines are the view itself. */
 function levelGroups(): LevelGroup[] {
-  if (!manifest) return [];
-  const run = manifest;
+  if (!page.manifest) return [];
+  const run = page.manifest;
   const groups: LevelGroup[] = [];
   const fill = view.field;
   const fillFamily = fill === null || fireField() !== null ? null : familyOf(fill);
@@ -3589,7 +3492,7 @@ function levelGroups(): LevelGroup[] {
     }
   }
   const published = (id: string) => hasBundle(run, id);
-  const forecastCentre = FORECAST_MODELS[activeCase ? activeCase.modelId : selectedModelId].forecastCentre;
+  const forecastCentre = FORECAST_MODELS[page.activeCase ? page.activeCase.modelId : page.selectedModelId].forecastCentre;
   const fillStatistics = fill === null || fireField() !== null ? [] : statisticMembers(fill, published, forecastCentre);
   if (fillStatistics.length > 1) groups.push(statisticGroup(fillStatistics));
   // The setup's flow: which vapour flux or wind surface its particles run
@@ -3662,7 +3565,7 @@ function chooseStatistic(id: ForecastBundleId, members: readonly ForecastBundleI
 /** The field to put back when the lines-alone view is left: the one last
  * on screen, else the dataset's own default. */
 function fieldToRestore(): ForecastBundleId {
-  return lastField ?? activeCase?.defaultVariable ?? modelDefaultVariable(selectedModelId, DEFAULT_VARIABLE);
+  return lastField ?? page.activeCase?.defaultVariable ?? modelDefaultVariable(page.selectedModelId, DEFAULT_VARIABLE);
 }
 
 /** Leave the lines-alone view with the field put back under the lines. */
@@ -3851,7 +3754,7 @@ function levelButtonKey(button: HTMLButtonElement): string {
  * window the dataset offers a total over (`?accum=`), the one on screen
  * pressed. */
 function renderTotalGroup(): void {
-  const session = activeSession;
+  const session = page.activeSession;
   // The setup is the rate's own picture: no total is made of it.
   if (!session || view.field !== session.id || fireField() !== null || setupOn()) return;
   const offered = offeredWindows(session);
@@ -3978,7 +3881,7 @@ function defaultRange(): Accumulation | null {
   if (count < 2) return null;
   const span =
     view.accumulation?.type === "window" ? view.accumulation.seconds : showingObservations() ? HOUR_SECONDS : DAY_SECONDS;
-  let to = Math.min(count - 1, activeFrameIndex ?? Number(slider.value));
+  let to = Math.min(count - 1, page.activeFrameIndex ?? Number(slider.value));
   let from = nearestFrameIndex(frameLeadSeconds(to) - span);
   if (from >= to) {
     from = to;
@@ -4004,7 +3907,7 @@ function setAccumulation(accumulation: Accumulation | null): void {
   rangeWanted = new Set();
   syncUrl();
   syncRangeBand();
-  const session = activeSession;
+  const session = page.activeSession;
   if (!session) return;
   // A range keeps nothing resident, so moving one keeps the cache: the
   // frames the two share and still hold are not decoded again.
@@ -4012,7 +3915,7 @@ function setAccumulation(accumulation: Accumulation | null): void {
   // Turning a total on or off moves the tier it is drawn on.
   scheduleRetier();
   updateVariablePresentation(session);
-  trySelectFrame(activeFrameIndex ?? requestedFrameIndex ?? Number(slider.value));
+  trySelectFrame(page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value));
   if (probePanelControl.probe) scheduleProbeRender();
 }
 
@@ -4142,7 +4045,7 @@ function syncFamilyGloss(button: HTMLButtonElement, current: boolean): void {
  * rebuilt with it. */
 function syncFieldTiles(run: ForecastManifest): void {
   if (!fieldSection) return;
-  const core = modelRailCore(selectedModelId);
+  const core = modelRailCore(page.selectedModelId);
   for (const button of fieldTiles()) {
     const isCore = core.includes(button.dataset.variable!);
     if (isCore) button.dataset.core = "";
@@ -4220,7 +4123,7 @@ interface FieldSheetRow {
 /** One row per field the run publishes, grouped and ordered as the sheet
  * lists them. */
 function fieldSheetRows(run: ForecastManifest): FieldSheetRow[] {
-  const core = modelRailCore(selectedModelId);
+  const core = modelRailCore(page.selectedModelId);
   const tiles = new Map(fieldTiles().map((button) => [button.dataset.variable!, button]));
   const rows: FieldSheetRow[] = [];
   // The classic charts first, each drawn with its fill's tile. Never core:
@@ -4405,13 +4308,13 @@ const GIBS_DEFAULT_LAYER = "noaa20";
 /** Whether the dataset on screen is the NASA GIBS imagery: no manifest
  * and no session, a day axis of the shell's own and a raster layer. */
 function imageryMode(): boolean {
-  return !activeCase && FORECAST_MODELS[selectedModelId].imagery === true;
+  return !page.activeCase && FORECAST_MODELS[page.selectedModelId].imagery === true;
 }
 
 /** Whether a case's daily picture stands in for its field: the case names
  * one (`showcase-catalog.ts` `imagery`) and the view has one up. */
 function caseImageryOn(): boolean {
-  return activeCase?.imagery !== undefined && view.imagery !== null;
+  return page.activeCase?.imagery !== undefined && view.imagery !== null;
 }
 
 /** Put a case's picture up in place of its field, or take it down. */
@@ -4428,7 +4331,7 @@ function setCaseImagery(id: string | null): void {
  * any observation window, and the picture of the playhead's day. */
 function openImagery(): void {
   const days = gibsDays(Date.now(), GIBS_DAY_COUNT);
-  metadata = {
+  page.metadata = {
     schemaVersion: 3,
     model: "gibs",
     runTime: new Date(days.startMs).toISOString(),
@@ -4445,13 +4348,13 @@ function openImagery(): void {
   slider.max = String(days.count - 1);
   trackStart.textContent = formatGibsDay(0).slice(5);
   trackHorizon.textContent = formatGibsDay(days.count - 1).slice(5);
-  activeFrameIndex = null;
-  requestedFrameIndex = null;
+  page.activeFrameIndex = null;
+  page.requestedFrameIndex = null;
   buildTimeline();
   syncImageryRail();
   renderImageryLevelRow();
   applyImageryTitle();
-  ready = true;
+  page.ready = true;
   // Yesterday's picture is whole; today's fills in as the orbiters pass.
   trySelectFrame(Math.max(0, days.count - 2));
   document.body.classList.remove("is-data-loading");
@@ -4479,7 +4382,7 @@ function syncImageryRail(): void {
   const layer = gibsLayer(view.imagery);
   // A case with a picture keeps its fields and offers the two colours
   // beside them; pressing one puts the picture in place of the field.
-  if (activeCase?.imagery !== undefined) {
+  if (page.activeCase?.imagery !== undefined) {
     for (const tile of imageryTiles) {
       tile.hidden = false;
       tile.setAttribute("aria-pressed", String(layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")));
@@ -4551,14 +4454,14 @@ function selectImagery(id: string): void {
 for (const tile of imageryTiles) {
   tile.addEventListener("click", () => {
     const falseColor = tile.dataset.imageryColour === "fire";
-    if (activeCase?.imagery !== undefined) {
+    if (page.activeCase?.imagery !== undefined) {
       // Pressed again, the field comes back.
       const current = gibsLayer(view.imagery);
       if (current !== null && current.falseColor === falseColor) {
         setCaseImagery(null);
         return;
       }
-      const platform = current?.platform ?? gibsLayer(activeCase.imagery.layer)?.platform ?? GIBS_DEFAULT_LAYER;
+      const platform = current?.platform ?? gibsLayer(page.activeCase.imagery.layer)?.platform ?? GIBS_DEFAULT_LAYER;
       const target = gibsLayerFor(platform, falseColor);
       if (target) setCaseImagery(target.id);
       return;
@@ -4577,12 +4480,12 @@ function syncGibs(): void {
   const layer = gibsLayer(view.imagery);
   if (layer) document.body.dataset.imagery = layer.id;
   else delete document.body.dataset.imagery;
-  if (!mapStyleReady || (layer === null && gibsImagery === null)) return;
+  if (!page.mapStyleReady || (layer === null && gibsImagery === null)) return;
   gibsImagery ??= new GibsImagery(map);
   const fill = slots.fill.layer.id;
   const before = map.getLayer(fill) ? fill : map.getLayer(FIELD_ANCHOR_LAYER) ? FIELD_ANCHOR_LAYER : undefined;
   const date = gibsDate(stationTime(), Date.now());
-  gibsImagery.show(layer && gibsLayerOnDay(layer, date, activeCase?.imagery?.days), date, before);
+  gibsImagery.show(layer && gibsLayerOnDay(layer, date, page.activeCase?.imagery?.days), date, before);
 }
 
 /** A rail section with nothing to show is hidden whole, and the rule
@@ -4692,7 +4595,7 @@ new ResizeObserver(() => {
   const width = forecastDays.clientWidth;
   if (width === forecastDaysWidth) return;
   forecastDaysWidth = width;
-  if (metadata) buildTimeline();
+  if (page.metadata) buildTimeline();
 }).observe(forecastDays);
 if (variableRail) new ResizeObserver(syncRailDensity).observe(variableRail);
 // An open case card can run down past the legend's top (a river block adds
@@ -4845,27 +4748,27 @@ function variableUi(session: VariableSession): VariableUi {
 }
 
 function updateModelPresentation(): void {
-  document.body.dataset.model = selectedModelId;
-  modelEyebrow.textContent = modelEyebrowText(selectedModelId);
+  document.body.dataset.model = page.selectedModelId;
+  modelEyebrow.textContent = modelEyebrowText(page.selectedModelId);
   if (mosaic) {
     // The eyebrow names the disks actually on screen, and the credit line
     // carries each one's notice (`body[data-credits~=…]` in the stylesheet).
     const names = mosaic.members.map((member) => MOSAIC_MEMBER_NAMES[member.id] ?? FORECAST_MODELS[member.id].label);
-    modelEyebrow.textContent = `${modelEyebrowText(selectedModelId)} / ${names.join(" · ")} (0.04°)`;
+    modelEyebrow.textContent = `${modelEyebrowText(page.selectedModelId)} / ${names.join(" · ")} (0.04°)`;
     const credits = new Set(mosaic.members.map((member) => MOSAIC_MEMBER_CREDITS[member.id]).filter((credit): credit is string => credit !== undefined));
     document.body.dataset.credits = [...credits].join(" ");
   } else {
     delete document.body.dataset.credits;
   }
   for (const row of modelRows) {
-    if (row.dataset.model === selectedModelId) row.setAttribute("aria-current", "true");
+    if (row.dataset.model === page.selectedModelId) row.setAttribute("aria-current", "true");
     else row.removeAttribute("aria-current");
   }
 }
 
 function updateVariablePresentation(session: VariableSession): void {
   const ui = variableUi(session);
-  const model = FORECAST_MODELS[selectedModelId];
+  const model = FORECAST_MODELS[page.selectedModelId];
   const pressure = pressureLevelForIdentity(session.identity) !== null;
   document.body.dataset.variable = session.id;
   document.body.classList.toggle("is-pressure", pressure);
@@ -4879,11 +4782,11 @@ function updateVariablePresentation(session: VariableSession): void {
   // kind of thing this is ("forecast map") and not only the field — in the
   // page's language, unlike the English headline over the map.
   applyPageMeta(
-    activeCase
+    page.activeCase
       ? {
-          path: casePathname(activeCase.id),
-          title: localizedText(activeCase.title, locale),
-          description: localizedText(activeCase.summary, locale),
+          path: casePathname(page.activeCase.id),
+          title: localizedText(page.activeCase.title, locale),
+          description: localizedText(page.activeCase.summary, locale),
         }
       : {
           path: viewPathname(),
@@ -4979,10 +4882,10 @@ function updateVariablePresentation(session: VariableSession): void {
   syncVolumeTile();
   // The field section follows the field on screen: its tile shows beside
   // the core ones while it is there.
-  if (manifest) syncFieldTiles(manifest);
+  if (page.manifest) syncFieldTiles(page.manifest);
   syncRail();
   syncRailDensity();
-  if (activeCase !== null) endCaseOpening();
+  if (page.activeCase !== null) endCaseOpening();
 }
 
 /** Hold the camera to a case's own region. A case is the whole dataset, so
@@ -5036,7 +4939,7 @@ function applyCaseCamera(showcaseCase: ShowcaseCase, recenter: boolean): void {
  * A link that said how the ground is (`?terrain=`, on or off) wins, as
  * does a case that says nothing. */
 function applyCaseTerrain(terrain: number | false | undefined): void {
-  if (terrain === undefined || urlNamesTerrain || !mapStyleReady) return;
+  if (terrain === undefined || urlNamesTerrain || !page.mapStyleReady) return;
   if (terrain === false) {
     if (map.getTerrain()) map.setTerrain(null);
   } else {
@@ -5070,7 +4973,7 @@ const REGION_IN_VIEW_SHARE = 0.5;
  * limits are computed only to pick the framing, and the world around the
  * region stays reachable, empty as it is. */
 function frameModelRegion(): void {
-  const region = FORECAST_MODELS[selectedModelId].region;
+  const region = FORECAST_MODELS[page.selectedModelId].region;
   if (!region) return;
   const bounds = map.getBounds();
   const view = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] as const;
@@ -5099,7 +5002,7 @@ function updateCasePresentation(showcaseCase: ShowcaseCase): void {
 /** The event's parts as links, the open one marked: each part is a case of
  * its own, so moving to one is opening that case. */
 function renderCaseParts(showcaseCase: ShowcaseCase): void {
-  const parts = activeCaseParts ?? [];
+  const parts = page.activeCaseParts ?? [];
   casePartList.hidden = parts.length === 0;
   casePartList.replaceChildren(
     ...parts.map((part) => {
@@ -5115,7 +5018,7 @@ function renderCaseParts(showcaseCase: ShowcaseCase): void {
 /** The case's caption at the playhead, in the UI locale; hidden between
  * captions and on a case that has none. */
 function syncCaseCaption(): void {
-  const text = activeCase?.captions ? captionText(activeCase.captions, stationTime(), locale) : "";
+  const text = page.activeCase?.captions ? captionText(page.activeCase.captions, stationTime(), locale) : "";
   if (caseCaption.textContent !== text) caseCaption.textContent = text;
   caseCaption.hidden = text === "";
 }
@@ -5154,7 +5057,7 @@ function renderCaseMarkers(showcaseCase: ShowcaseCase): void {
     }),
   );
   if (markers.length === 0 && caseMarkers === null) return;
-  if (!mapStyleReady) return;
+  if (!page.mapStyleReady) return;
   caseMarkers ??= new CaseMarkerLayers(map);
   caseMarkers.setInk(document.body.dataset.ground === "dark");
   caseMarkers.setTime(stationTime());
@@ -5180,16 +5083,16 @@ function viewPathname(): string {
   // The case asked for holds the path until its catalog entry is open, so
   // nothing written meanwhile drops it.
   // A build with no case pages keeps a case on `/` (`?case=`, `syncUrl`).
-  const caseId = activeCase?.id ?? requestedCaseId;
+  const caseId = page.activeCase?.id ?? page.requestedCaseId;
   if (caseId !== null) return LANGUAGE_PATHS ? casePathname(caseId) : "/";
-  return livePathname(selectedModelId, window.location.pathname);
+  return livePathname(page.selectedModelId, window.location.pathname);
 }
 
 /** A live view's description: its dataset's own on the dataset's page —
  * the one the build wrote into that page's static head (`modelpage.ts`) —
  * and the site's on the home, both in the page's language. */
 function liveDescription(): string {
-  return viewPathname() === "/" ? t("metaDescription") : modelPageHead(selectedModelId, undefined, locale).description;
+  return viewPathname() === "/" ? t("metaDescription") : modelPageHead(page.selectedModelId, undefined, locale).description;
 }
 
 /** Keep the address bar shareable: reflect the on-screen model into the
@@ -5201,7 +5104,7 @@ function syncUrl(): void {
     view,
     window.location.search,
     {
-      caseId: activeCase?.id ?? null,
+      caseId: page.activeCase?.id ?? null,
       particlesChosen,
     },
     DEFAULT_VARIABLE,
@@ -5214,8 +5117,8 @@ function syncUrl(): void {
     withScene = `?${params.toString()}`;
   }
   // A dataset with no page of its own is named in the query on `/`.
-  if (!activeCase) withScene = searchForLiveModel(withScene, selectedModelId);
-  const caseId = activeCase?.id ?? requestedCaseId;
+  if (!page.activeCase) withScene = searchForLiveModel(withScene, page.selectedModelId);
+  const caseId = page.activeCase?.id ?? page.requestedCaseId;
   if (caseId !== null && !LANGUAGE_PATHS) {
     const params = new URLSearchParams(withScene);
     params.set("case", caseId);
@@ -5239,7 +5142,7 @@ function initializeChannel(
   return new Promise((resolve, reject) => {
     channel.onmessage = (event: MessageEvent) => {
       const message = event.data as Record<string, unknown>;
-      if (sequence !== initializeSequence) return;
+      if (sequence !== page.initializeSequence) return;
       switch (message.type) {
         case "booted":
           channel.postMessage(initMessage, transfer);
@@ -5282,7 +5185,7 @@ function initializeChannel(
 function bindChannel(session: VariableSession, sequence: number): void {
   session.worker.onmessage = (event: MessageEvent) => {
     const message = event.data as Record<string, unknown>;
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     switch (message.type) {
       case "progress":
       case "resident":
@@ -5374,44 +5277,24 @@ function contourStyleFor(
   };
 }
 
-/** Set once the style has loaded. `map.isStyleLoaded()` is not that: it
- * also waits for every tile in flight, so it is false after each pan, which
- * is exactly when the labels are asked to come back. */
-let mapStyleReady = false;
-
 const contourLabelsControl = createContourLabels({
+  page,
   map,
   slots,
-  get layersAdded() {
-    return layersAdded;
-  },
-  get activeSession() {
-    return activeSession;
-  },
-  get playing() {
-    return playing;
-  },
   modelDomain,
   sessionCoverage,
   cachedFrame,
   contourStyleFor,
-  get mapStyleReady() {
-    return mapStyleReady;
-  },
 });
 const { applyLabelInk, refreshLabels, scheduleLabels, clearLabels } = contourLabelsControl;
 const thicknessLabels = createThicknessLabels({
+  page,
   map,
-  get playing() {
-    return playing;
-  },
-  get mapStyleReady() {
-    return mapStyleReady;
-  },
   modelDomain,
 });
 
 const marksControl = createMarks({
+  page,
   map,
   particlesToggle,
   levelRow,
@@ -5426,41 +5309,8 @@ const marksControl = createMarks({
   tcLevelGroup,
   tcSheetControl,
   memberOffsetForFrame,
-  get manifest() {
-    return manifest;
-  },
-  get metadata() {
-    return metadata;
-  },
-  get layersAdded() {
-    return layersAdded;
-  },
   get windLayer() {
     return windLayer;
-  },
-  get requestedCaseId() {
-    return requestedCaseId;
-  },
-  get activeCase() {
-    return activeCase;
-  },
-  get activeSession() {
-    return activeSession;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get requestedFrameIndex() {
-    return requestedFrameIndex;
-  },
-  get initializeSequence() {
-    return initializeSequence;
-  },
-  get generation() {
-    return generation;
-  },
-  get ready() {
-    return ready;
   },
   planeCache: planeCache.frames,
   get nextRequestId() {
@@ -5488,9 +5338,6 @@ const marksControl = createMarks({
   },
   syncUrl,
   loadVariable: sessionRegistry.load,
-  get mapStyleReady() {
-    return mapStyleReady;
-  },
   // The overlays are created after the marks; resolve at the call.
   loadLiveRadar: () => loadLiveRadar(),
   get caseFireLoaded() {
@@ -5510,9 +5357,7 @@ const requestedImageryFromUrl = new URLSearchParams(window.location.search).has(
 let caseImageryApplied = false;
 
 const overlaysControl = createOverlays({
-  get appliedBasemapStyle() {
-    return appliedBasemapStyle;
-  },
+  page,
   map,
   runTime,
   runTimeLabel,
@@ -5529,27 +5374,9 @@ const overlaysControl = createOverlays({
   caseRiverPanel,
   riverCredit,
   contextCredit,
-  get metadata() {
-    return metadata;
-  },
   slots,
-  get activeCase() {
-    return activeCase;
-  },
-  get activeSession() {
-    return activeSession;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get requestedFrameIndex() {
-    return requestedFrameIndex;
-  },
   sessions: sessionRegistry.sessions,
   view,
-  get selectedVariableId() {
-    return selectedVariableId;
-  },
   sayText,
   applyDatasetWording,
   frameValidTime,
@@ -5562,9 +5389,6 @@ const overlaysControl = createOverlays({
   applyCaseCamera,
   syncUrl,
   viewPathname,
-  get mapStyleReady() {
-    return mapStyleReady;
-  },
   applyStationView,
   stationTime,
   get fireField() {
@@ -5577,7 +5401,7 @@ radarTile.addEventListener("click", () => {
   const on = !view.marks.radar.on;
   // Turned on in a case, the tile opens the case's own site; elsewhere it
   // shows the sites, and a click on one opens it.
-  const site = on ? (view.marks.radar.site ?? activeCase?.radar?.defaultSite ?? null) : view.marks.radar.site;
+  const site = on ? (view.marks.radar.site ?? page.activeCase?.radar?.defaultSite ?? null) : view.marks.radar.site;
   view.marks.radar = { ...view.marks.radar, on, site };
   syncUrl();
   applyRadarView();
@@ -5602,7 +5426,7 @@ alertsTile.addEventListener("click", () => toggleStationProduct("alerts"));
  * both. Grid configuration is the caller's business — poster and bundle
  * planes use different grids. */
 function ensureLayers(): void {
-  if (layersAdded) return;
+  if (page.layersAdded) return;
   map.addLayer(slots.fill.layer, FIELD_ANCHOR_LAYER);
   // The derived fields sit over the fill and under the lines: a tint over
   // the rain, the isobars over both.
@@ -5613,7 +5437,7 @@ function ensureLayers(): void {
   precipPhase.frostLayer.setVisible(false);
   map.addLayer(precipPhase.frostLayer, FIELD_ANCHOR_LAYER);
   map.addLayer(slots.lines.layer, FORECAST_ANCHOR_LAYER);
-  layersAdded = true;
+  page.layersAdded = true;
   // Member slots made before the layers were: under the relief, like every
   // one made after.
   for (const member of mosaic?.members ?? []) {
@@ -5666,7 +5490,7 @@ function scalarPalette(session: VariableSession): Uint8Array {
  * magnitude mode for wind. */
 function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay: boolean): void {
   slot.session = session;
-  if (session.id === activeCase?.river?.color) syncRiverRamp();
+  if (session.id === page.activeCase?.river?.color) syncRiverRamp();
   const { layer } = slot;
   if (session.volume) {
     // The volume layer draws it; the plane layer would show one level flat.
@@ -5739,13 +5563,13 @@ function setParticlesEnabled(next: boolean): void {
     // The URL below still carries the choice for this session.
   }
   syncUrl();
-  const session = activeSession;
+  const session = page.activeSession;
   if (!session) return;
   if (!session.vector) {
     // Over a case's own fields the particles run off the wind it borrows.
     if (fireWind.borrowed) {
       if (!next) windLayer?.setVisible(false);
-      else if (activeFrameIndex !== null) trySelectFireWind(activeFrameIndex);
+      else if (page.activeFrameIndex !== null) trySelectFireWind(page.activeFrameIndex);
       return;
     }
     // Over a scalar fill the particles are the setup's flow, when it
@@ -5756,7 +5580,7 @@ function setParticlesEnabled(next: boolean): void {
       ensureWindGrid(composite.flow);
     }
     windLayer?.setVisible(next);
-    if (next && activeFrameIndex !== null) trySelectComposite(activeFrameIndex);
+    if (next && page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
     return;
   }
   if (next) {
@@ -5768,7 +5592,7 @@ function setParticlesEnabled(next: boolean): void {
   // refreshViewportTiles only re-selects when the tile set actually changed
   // (a downloaded bundle narrows nothing), and an overlay just switched on
   // still has to be handed the planes it was not being given.
-  const target = requestedFrameIndex ?? activeFrameIndex;
+  const target = page.requestedFrameIndex ?? page.activeFrameIndex;
   if (target !== null) trySelectFrame(target);
 }
 
@@ -5787,7 +5611,7 @@ function volumeRegion(session: VariableSession) {
  * or arm it for the next drag, or disarm it. The section's is the volume's
  * over a volume and the cross-section's elsewhere. */
 function pressDragTool(button: "box" | "section"): void {
-  const kind: VolumeToolKind = button === "section" && !activeSession?.volume ? "cross" : button;
+  const kind: VolumeToolKind = button === "section" && !page.activeSession?.volume ? "cross" : button;
   volumeTool ??= new VolumeTool(map, finishVolumeDrag, () => syncVolumeTools(), crossSection.preview);
   if (kind === "box" && volumeFocus) {
     volumeTool.arm(null);
@@ -5842,7 +5666,7 @@ function setVolumeFocus(focus: typeof volumeFocus): void {
   // with the camera at rest needs both now.
   refreshViewportTiles();
   scheduleRetier();
-  if (requestedFrameIndex !== null) trySelectFrame(requestedFrameIndex);
+  if (page.requestedFrameIndex !== null) trySelectFrame(page.requestedFrameIndex);
   syncVolumeTools();
 }
 
@@ -5855,7 +5679,7 @@ function clearVolumeSelection(): void {
 }
 
 function syncVolumeTools(): void {
-  const volume = activeSession?.volume != null;
+  const volume = page.activeSession?.volume != null;
   viewControl.setVolumeTools({
     boxAvailable: volume,
     sectionAvailable: volume || crossSection.offered,
@@ -5899,12 +5723,12 @@ function ensureWindLayer(): WindParticleLayer {
  * (half-resolution f000 plane) while the real stream loads. Best-effort —
  * any failure just means the map stays as it was until real data arrives. */
 async function showPoster(variableId: ForecastBundleId, sequence: number): Promise<void> {
-  if (!manifest || !isPosterSupported()) return;
-  const descriptor = manifest.bundles.find((bundle) => bundle.variable === variableId)?.poster;
+  if (!page.manifest || !isPosterSupported()) return;
+  const descriptor = page.manifest.bundles.find((bundle) => bundle.variable === variableId)?.poster;
   if (!descriptor) return;
   try {
-    const plane = await fetchPoster(artifactUrl(descriptor.path, descriptor.crc32, manifestUrl), descriptor);
-    if (sequence !== initializeSequence || selectedVariableId !== variableId) return;
+    const plane = await fetchPoster(artifactUrl(descriptor.path, descriptor.crc32, page.manifestUrl), descriptor);
+    if (sequence !== page.initializeSequence || page.selectedVariableId !== variableId) return;
     const slot = slotFor(variableId);
     // A real frame of this variable beat the poster to the screen.
     if (slot.displayedReal === variableId) return;
@@ -5938,12 +5762,12 @@ async function showPoster(variableId: ForecastBundleId, sequence: number): Promi
  * frame), so on a change the slider, ticks, and day strip are rebuilt and the
  * playhead is remapped to the nearest frame of the same forecast hour. */
 function syncTimeline(session: VariableSession): void {
-  const previous = metadata?.time ?? null;
+  const previous = page.metadata?.time ?? null;
   const previousLead = previous
     ? frameOffsets(previous).map((offset) => offset * axisUnitSeconds(previous))
     : null;
-  metadata = session.metadata;
-  const time = metadata.time;
+  page.metadata = session.metadata;
+  const time = page.metadata.time;
   // An observation window is named by its newest frame, not by where it
   // starts: that is what a viewer of a live feed wants to know. Stamped in
   // UTC like a run cycle.
@@ -5964,7 +5788,7 @@ function syncTimeline(session: VariableSession): void {
   // Short axes play too fast at the default rate; the opening speed follows
   // the loop's real length until the viewer overrides it.
   if (!playbackFpsChosen) setPlaybackFps(defaultFpsForLoop(loopUnits()), false);
-  const previousIndex = activeFrameIndex ?? Number(slider.value);
+  const previousIndex = page.activeFrameIndex ?? Number(slider.value);
   const firstLead = frameOffsets(time)[0]! * axisUnitSeconds(time);
   const lead = previousLead
     ? (previousLead[Math.min(previousIndex, previousLead.length - 1)] ?? firstLead)
@@ -5972,8 +5796,8 @@ function syncTimeline(session: VariableSession): void {
   const index = nearestFrameIndex(lead);
   slider.max = String(time.frameCount - 1);
   slider.value = String(index);
-  activeFrameIndex = null;
-  requestedFrameIndex = null;
+  page.activeFrameIndex = null;
+  page.requestedFrameIndex = null;
   // Both ends of the track name a lead time, not the clock: the first frame
   // is the analysis on most axes, the first real step on a series that
   // skips it (ECMWF prate, the gust), and the window's start on an
@@ -5999,12 +5823,12 @@ function formatTrackEnd(leadSeconds: number): string {
 }
 
 function applyVariable(session: VariableSession): void {
-  if (!layersAdded) return;
+  if (!page.layersAdded) return;
   // Another level's labels, or a filled field's none, replace the last.
   clearLabels();
-  activeSession = session;
-  activeVariable = session.variable;
-  selectedVariableId = session.id;
+  page.activeSession = session;
+  page.activeVariable = session.variable;
+  page.selectedVariableId = session.id;
   // The composition follows the session that actually landed: a slot the
   // run could not fill has already emptied by now.
   setComposition(compositionForPrimary(session.id, view.lines));
@@ -6046,7 +5870,7 @@ function applyVariable(session: VariableSession): void {
   // Sessions differ in grid, tiling and delivery, so the view's tiles are the
   // new session's to answer.
   refreshViewportTiles();
-  const index = activeFrameIndex ?? Number(slider.value);
+  const index = page.activeFrameIndex ?? Number(slider.value);
   trySelectFrame(index);
   // The other variable has its own codebook, unit and grid, and its own
   // samples in the frame cache — and, on a tiled bundle, its own series to
@@ -6060,24 +5884,13 @@ function applyVariable(session: VariableSession): void {
 }
 
 const reliefControl = createRelief({
+  page,
   map,
   get sceneApplied() {
     return sceneApplied;
   },
   sessionOffsetForLead,
-  get manifest() {
-    return manifest;
-  },
   slotFor,
-  get activeSession() {
-    return activeSession;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get initializeSequence() {
-    return initializeSequence;
-  },
   sessions: sessionRegistry.sessions,
   frameLeadSeconds,
   terrainColumnLevels,
@@ -6201,7 +6014,7 @@ function ensureMemberSlot(member: MosaicMember): RasterSlot {
   slot.band = member.band;
   slot.layer.setBand(member.band);
   member.slot = slot;
-  if (layersAdded) map.addLayer(slot.layer, FIELD_ANCHOR_LAYER);
+  if (page.layersAdded) map.addLayer(slot.layer, FIELD_ANCHOR_LAYER);
   return slot;
 }
 
@@ -6229,13 +6042,13 @@ function memberWantedKey(variableId: ForecastBundleId, tier: VariantDescriptor |
  * change of rung keeps the member's frame up until the new session's
  * first one lands, as the primary's does. */
 function applyMosaicMembers(): void {
-  if (!mosaic || !activeSession || !layersAdded) return;
-  const wanted = activeSession.id;
-  const sequence = initializeSequence;
+  if (!mosaic || !page.activeSession || !page.layersAdded) return;
+  const wanted = page.activeSession.id;
+  const sequence = page.initializeSequence;
   for (const member of mosaic.members) {
     if (member.id === mosaic.primary) continue;
     const slot = ensureMemberSlot(member);
-    const tier = memberTier(member, wanted, activeSession.variant);
+    const tier = memberTier(member, wanted, page.activeSession.variant);
     const key = memberWantedKey(wanted, tier);
     if (member.wanted === key) continue;
     member.wanted = key;
@@ -6248,7 +6061,7 @@ function applyMosaicMembers(): void {
     const stale = resident && !sameTier(resident.variant, tier) ? resident : null;
     sessionRegistry.load(wanted, sequence, "overlay", member, { replace: stale !== null, tier })
       .then((session) => {
-        if (sequence !== initializeSequence || !ready) return;
+        if (sequence !== page.initializeSequence || !page.ready) return;
         if (member.wanted !== key || member.slot !== slot) return;
         attachMember(slot, session);
         if (stale && stale !== session) disposeSession(stale);
@@ -6260,7 +6073,7 @@ function applyMosaicMembers(): void {
         }
       })
       .catch((error: unknown) => {
-        if (sequence !== initializeSequence) return;
+        if (sequence !== page.initializeSequence) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
         console.warn(`mosaic: ${member.id} ${wanted} not opened:`, error instanceof Error ? error.message : error);
       });
@@ -6271,9 +6084,9 @@ function applyMosaicMembers(): void {
 function attachMember(slot: RasterSlot, session: VariableSession): void {
   configureSlotLayer(slot, session, true);
   refreshViewportTiles();
-  const index = activeFrameIndex ?? requestedFrameIndex ?? Number(slider.value);
+  const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
   planeCache.sendPrefetchWindow(index);
-  if (activeFrameIndex !== null) trySelectOverlayFrame(slot, activeFrameIndex);
+  if (page.activeFrameIndex !== null) trySelectOverlayFrame(slot, page.activeFrameIndex);
   else requestOverlayDecode(slot, index);
   if (probePanelControl.probe) requestProbeSeries(session);
 }
@@ -6281,12 +6094,12 @@ function attachMember(slot: RasterSlot, session: VariableSession): void {
 /** The session the pinned point reads on a mosaic: the member whose band
  * holds the pin's longitude, else the primary's as on any dataset. */
 function probeSession(): VariableSession | null {
-  if (!mosaic || !probePanelControl.probe) return activeSession;
+  if (!mosaic || !probePanelControl.probe) return page.activeSession;
   for (const member of mosaic.members) {
     if (member.id === mosaic.primary || !member.slot?.session) continue;
     if (bandContains(member.band, probePanelControl.probe.longitude)) return member.slot.session;
   }
-  return activeSession;
+  return page.activeSession;
 }
 
 /** A member's frame keys for every primary frame, by valid time, -1 where
@@ -6301,9 +6114,9 @@ function memberProbeOffsets(session: VariableSession): number[] {
 async function checkMosaicForNewRuns(): Promise<void> {
   if (!mosaic || document.hidden || switchingVariable) return;
   const current = mosaic;
-  const infos = mosaicMembers(selectedModelId);
+  const infos = mosaicMembers(page.selectedModelId);
   const settled = await Promise.allSettled(infos.map((info) => fetchLatestPointer(dataBaseUrl(), info.id)));
-  if (mosaic !== current || !ready) return;
+  if (mosaic !== current || !page.ready) return;
   let bandsChanged = false;
   for (const [index, result] of settled.entries()) {
     const info = infos[index]!;
@@ -6314,16 +6127,16 @@ async function checkMosaicForNewRuns(): Promise<void> {
     if (member?.id === current.primary) {
       // The primary's run moved: the ordinary new-run path, keeping the
       // playhead by observation time.
-      if (metadata) {
-        const frame = activeFrameIndex ?? Number(slider.value);
-        resumeOnNewRun = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing };
+      if (page.metadata) {
+        const frame = page.activeFrameIndex ?? Number(slider.value);
+        resumeOnNewRun = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
       }
       void initialize();
       return;
     }
     try {
       const loaded = await fetchManifest(dataBaseUrl(), info.id);
-      if (mosaic !== current || !ready) return;
+      if (mosaic !== current || !page.ready) return;
       if (member) {
         member.manifest = loaded.manifest;
         member.manifestUrl = loaded.manifestUrl;
@@ -6416,16 +6229,16 @@ function frostLineStyle(): ContourStyle {
 
 /** The type bundle a run ships: the one NCEP's flags make, or ECMWF's own. */
 function phaseTypeBundle(): ForecastBundleId | null {
-  if (!manifest) return null;
-  if (hasBundle(manifest, "ptype")) return "ptype";
-  return hasBundle(manifest, "ptypeec") ? "ptypeec" : null;
+  if (!page.manifest) return null;
+  if (hasBundle(page.manifest, "ptype")) return "ptype";
+  return hasBundle(page.manifest, "ptypeec") ? "ptypeec" : null;
 }
 
 /** Whether the view on screen is one a phase can be drawn on: the rate itself,
  * not a total over a window, which can have fallen as anything, on a run whose
  * model reports a phase. */
 function precipPhaseOffered(): boolean {
-  const session = activeSession;
+  const session = page.activeSession;
   return (
     session !== null &&
     session.chartId === "prate" &&
@@ -6435,8 +6248,8 @@ function precipPhaseOffered(): boolean {
     !mosaic &&
     fireField() === null &&
     accumulationOn(session) === null &&
-    manifest !== null &&
-    (phaseTypeBundle() !== null || hasBundle(manifest, "cpofp"))
+    page.manifest !== null &&
+    (phaseTypeBundle() !== null || hasBundle(page.manifest, "cpofp"))
   );
 }
 
@@ -6445,8 +6258,8 @@ function precipPhaseOffered(): boolean {
 function applyPrecipPhase(): void {
   phaseToggle.hidden = !precipPhaseOffered();
   phaseToggle.setAttribute("aria-pressed", String(view.phase));
-  if (!layersAdded) return;
-  if (!view.phase || !precipPhaseOffered() || !manifest) {
+  if (!page.layersAdded) return;
+  if (!view.phase || !precipPhaseOffered() || !page.manifest) {
     clearPrecipPhase();
     return;
   }
@@ -6454,10 +6267,10 @@ function applyPrecipPhase(): void {
   const type = phaseTypeBundle();
   const wanted: readonly [RasterSlot, ForecastBundleId | null][] = [
     [precipPhase.type, type],
-    [precipPhase.frozen, hasBundle(manifest, "cpofp") ? "cpofp" : null],
+    [precipPhase.frozen, hasBundle(page.manifest, "cpofp") ? "cpofp" : null],
     // The line needs both, and a run missing either draws none.
-    [precipPhase.height, hasBundle(manifest, "fzlvl") && hasBundle(manifest, "orog") ? "fzlvl" : null],
-    [precipPhase.ground, hasBundle(manifest, "fzlvl") && hasBundle(manifest, "orog") ? "orog" : null],
+    [precipPhase.height, hasBundle(page.manifest, "fzlvl") && hasBundle(page.manifest, "orog") ? "fzlvl" : null],
+    [precipPhase.ground, hasBundle(page.manifest, "fzlvl") && hasBundle(page.manifest, "orog") ? "orog" : null],
   ];
   for (const [slot, id] of wanted) {
     if (id !== null) openPhaseSlot(slot, id);
@@ -6465,7 +6278,7 @@ function applyPrecipPhase(): void {
   }
   renderPhaseLegend({
     type: type !== null,
-    mix: hasBundle(manifest, "cpofp") || type === "ptypeec",
+    mix: hasBundle(page.manifest, "cpofp") || type === "ptypeec",
     line: wanted[2]![1] !== null,
   });
   renderPhaseLabels();
@@ -6481,18 +6294,18 @@ function setPhaseShown(next: boolean): void {
 function openPhaseSlot(slot: RasterSlot, id: ForecastBundleId): void {
   if (slot.session?.id === id || slot.wantedKey === `open:${id}`) return;
   slot.wantedKey = `open:${id}`;
-  const sequence = initializeSequence;
+  const sequence = page.initializeSequence;
   sessionRegistry.load(id, sequence, "overlay")
     .then((session) => {
-      if (sequence !== initializeSequence || !ready) return;
+      if (sequence !== page.initializeSequence || !page.ready) return;
       if (slot.wantedKey !== `open:${id}`) return;
       slot.wantedKey = null;
       if (!precipPhase.on) return;
       configureSlotLayer(slot, session, true);
       refreshViewportTiles();
-      const index = activeFrameIndex ?? requestedFrameIndex ?? Number(slider.value);
+      const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
       planeCache.sendPrefetchWindow(index);
-      if (activeFrameIndex !== null) trySelectOverlayFrame(slot, activeFrameIndex);
+      if (page.activeFrameIndex !== null) trySelectOverlayFrame(slot, page.activeFrameIndex);
       else requestOverlayDecode(slot, index);
     })
     .catch((error: unknown) => {
@@ -6548,7 +6361,7 @@ function phasePlane(slot: RasterSlot, index: number): { plane: PhasePlane; key: 
  * reports no phase for is painted by the plain ramp, and one with no isotherm
  * draws no line: another hour's over this hour's rain would be a wrong chart. */
 function syncPrecipPhase(index: number): void {
-  const session = activeSession;
+  const session = page.activeSession;
   if (!precipPhase.on || !session) return;
   const type = phasePlane(precipPhase.type, index);
   const frozen = phasePlane(precipPhase.frozen, index);
@@ -6619,7 +6432,7 @@ function schedulePhaseLabels(anchors: () => PhaseAnchor[]): void {
     precipPhase.anchors = anchors();
     renderPhaseLabels();
   };
-  const wait = playing ? precipPhase.labelsAt + PHASE_LABELS_PLAYBACK_MS - performance.now() : 0;
+  const wait = page.playing ? precipPhase.labelsAt + PHASE_LABELS_PLAYBACK_MS - performance.now() : 0;
   if (wait <= 0) write();
   else precipPhase.labelsTimer = setTimeout(write, wait);
 }
@@ -6627,7 +6440,7 @@ function schedulePhaseLabels(anchors: () => PhaseAnchor[]): void {
 /** Write the anchors on the map, in the ink of the line or zone they name.
  * The source and its layer are added under the basemap's own names. */
 function renderPhaseLabels(): void {
-  if (!mapStyleReady) return;
+  if (!page.mapStyleReady) return;
   let source = map.getSource(PHASE_LABELS_SOURCE) as GeoJSONSource | undefined;
   if (!source) {
     if (precipPhase.anchors.length === 0) return;
@@ -6742,16 +6555,16 @@ function applyOverlays(): void {
     return;
   }
   if (slot.session) detachSlot(slot);
-  const sequence = initializeSequence;
+  const sequence = page.initializeSequence;
   sessionRegistry.load(wanted, sequence, "overlay")
     .then((session) => {
-      if (sequence !== initializeSequence || !ready) return;
+      if (sequence !== page.initializeSequence || !page.ready) return;
       // The composition may have moved on while this loaded.
       if (view.field === null || view.lines !== wanted) return;
       attachOverlay(slot, session);
     })
     .catch((error: unknown) => {
-      if (sequence !== initializeSequence) return;
+      if (sequence !== page.initializeSequence) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
     });
@@ -6763,17 +6576,17 @@ function attachOverlay(slot: RasterSlot, session: VariableSession): void {
   clearLabels();
   applyLabelInk();
   refreshViewportTiles();
-  const index = activeFrameIndex ?? requestedFrameIndex ?? Number(slider.value);
+  const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
   planeCache.sendPrefetchWindow(index);
-  if (activeFrameIndex !== null) trySelectOverlayFrame(slot, activeFrameIndex);
+  if (page.activeFrameIndex !== null) trySelectOverlayFrame(slot, page.activeFrameIndex);
   else requestOverlayDecode(slot, index);
 }
 
 /** The volume bundle the run ships for the overlay switch, or null: the
  * first of the volume bundles it publishes. */
 function shippedVolume(): ForecastBundleId | null {
-  if (!manifest) return null;
-  for (const id of VOLUME_BUNDLE_LEVELS.keys()) if (hasBundle(manifest, id)) return id;
+  if (!page.manifest) return null;
+  for (const id of VOLUME_BUNDLE_LEVELS.keys()) if (hasBundle(page.manifest, id)) return id;
   return null;
 }
 
@@ -6783,7 +6596,7 @@ function shippedVolume(): ForecastBundleId | null {
  * itself a volume, or when the run does not ship the one named (which then
  * leaves the view, so the address bar stops naming it). */
 function applyVolumeOverlay(): void {
-  if (view.volume !== null && manifest && !hasBundle(manifest, view.volume)) view.volume = null;
+  if (view.volume !== null && page.manifest && !hasBundle(page.manifest, view.volume)) view.volume = null;
   const wanted = volumeOverField(view);
   if (wanted === null) {
     detachVolumeOverlay();
@@ -6795,19 +6608,19 @@ function applyVolumeOverlay(): void {
     // Back over a field after a volume was the field: the layer may hold
     // that one's grid and levels.
     configureVolumeOverlay(volumeOverlay.session);
-    if (activeFrameIndex !== null) trySelectVolumeOverlay(activeFrameIndex);
+    if (page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
     return;
   }
   detachVolumeOverlay();
-  const sequence = initializeSequence;
+  const sequence = page.initializeSequence;
   sessionRegistry.load(wanted, sequence, "overlay")
     .then((session) => {
-      if (sequence !== initializeSequence || !ready) return;
+      if (sequence !== page.initializeSequence || !page.ready) return;
       if (volumeOverField(view) !== wanted || !session.volume) return;
       attachVolumeOverlay(session);
     })
     .catch((error: unknown) => {
-      if (sequence !== initializeSequence) return;
+      if (sequence !== page.initializeSequence) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
     });
@@ -6834,9 +6647,9 @@ function attachVolumeOverlay(session: VariableSession): void {
   volumeOverlay.shownKeys = [];
   configureVolumeOverlay(session);
   refreshViewportTiles();
-  const index = activeFrameIndex ?? requestedFrameIndex ?? Number(slider.value);
+  const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
   planeCache.sendPrefetchWindow(index);
-  if (activeFrameIndex !== null) trySelectVolumeOverlay(activeFrameIndex);
+  if (page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
   else requestVolumeOverlayDecode(index);
 }
 
@@ -6848,14 +6661,14 @@ function detachVolumeOverlay(): void {
   volumeOverlay.session = null;
   volumeOverlay.wantedKeys.clear();
   volumeOverlay.shownKeys = [];
-  if (!activeSession?.volume) volumeLayer?.setVisible(false);
+  if (!page.activeSession?.volume) volumeLayer?.setVisible(false);
 }
 
 /** The session the volume overlay is drawing, or null when there is none
  * or the volume is the primary itself. */
 function volumeOverlaySession(): VariableSession | null {
   const session = volumeOverlay.session;
-  return session !== null && session !== activeSession ? session : null;
+  return session !== null && session !== page.activeSession ? session : null;
 }
 
 /** The overlay section's volume switch: shown over a 2D field on a run
@@ -6878,6 +6691,7 @@ function setVolumeShown(shown: boolean): void {
 }
 
 const derivedControl = createDerived({
+  page,
   thicknessLabels,
   map,
   slider,
@@ -6888,31 +6702,10 @@ const derivedControl = createDerived({
   legendFire,
   derivedButtons,
   sessionOffsetForLead,
-  get manifest() {
-    return manifest;
-  },
   slots,
-  get layersAdded() {
-    return layersAdded;
-  },
   overlaySlots,
   get windLayer() {
     return windLayer;
-  },
-  get selectedModelId() {
-    return selectedModelId;
-  },
-  get activeSession() {
-    return activeSession;
-  },
-  get activeFrameIndex() {
-    return activeFrameIndex;
-  },
-  get requestedFrameIndex() {
-    return requestedFrameIndex;
-  },
-  get initializeSequence() {
-    return initializeSequence;
   },
   planeCache: planeCache.frames,
   view,
@@ -6944,11 +6737,11 @@ async function activateComposition(
   { fire = null, setup, thickness: withThickness }: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean } = {},
 ): Promise<void> {
   variableChosen = true;
-  if (!manifest || !layersAdded || switchingVariable) return;
+  if (!page.manifest || !page.layersAdded || switchingVariable) return;
   // A chart says whether the thickness lines are on it; anything else
   // keeps them as they were, like the lines.
   if (withThickness !== undefined) view.thickness = withThickness;
-  const resolved = resolveComposition(next, manifest, activeCase?.defaultVariable ?? DEFAULT_VARIABLE);
+  const resolved = resolveComposition(next, page.manifest, page.activeCase?.defaultVariable ?? DEFAULT_VARIABLE);
   const primary = compositionPrimary(resolved, DEFAULT_VARIABLE);
   // The setup holds while its field does (a change of lines over it), and
   // a field tile says whether it is wanted.
@@ -6956,12 +6749,12 @@ async function activateComposition(
   view.setup = (setup ?? (view.setup && resolved.fill === view.field)) && resolved.fill === SETUP_ANCHOR;
   // The setup is the rate's: a total on screen gives way to it.
   if (view.setup && view.accumulation !== null) {
-    if (primary === activeSession?.id) setAccumulation(null);
+    if (primary === page.activeSession?.id) setAccumulation(null);
     else view.accumulation = null;
   }
   setComposition(resolved);
   setFireField(fire);
-  if (primary !== activeSession?.id) {
+  if (primary !== page.activeSession?.id) {
     await activateVariable(primary);
     return;
   }
@@ -6973,25 +6766,25 @@ async function activateComposition(
   applyThickness();
   applyComposite();
   refreshViewportTiles();
-  if (activeSession) {
-    updateVariablePresentation(activeSession);
+  if (page.activeSession) {
+    updateVariablePresentation(page.activeSession);
     syncUrl();
-    if (activeFrameIndex !== null) trySelectFrame(activeFrameIndex);
+    if (page.activeFrameIndex !== null) trySelectFrame(page.activeFrameIndex);
   }
 }
 
 /** Repaint the rate in its setup key or its own ramp, after the setup went
  * on or off over it. A total on screen keeps the totals' key. */
 function applySetupPalette(): void {
-  const session = activeSession;
+  const session = page.activeSession;
   if (!session || session.chartId !== SETUP_ANCHOR || session.vector || paletteTotals) return;
   slotFor(session.id).layer.setPalette(scalarPalette(session));
 }
 
 async function activateVariable(variableId: ForecastBundleId): Promise<void> {
   variableChosen = true;
-  if (!manifest || !layersAdded || switchingVariable || variableId === activeSession?.id) return;
-  const sequence = initializeSequence;
+  if (!page.manifest || !page.layersAdded || switchingVariable || variableId === page.activeSession?.id) return;
+  const sequence = page.initializeSequence;
   const resident = sessionRegistry.sessions.get(variableId);
   if (resident) {
     applyVariable(resident);
@@ -7002,7 +6795,7 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
     return;
   }
   switchingVariable = true;
-  const wasPlaying = playing;
+  const wasPlaying = page.playing;
   stopPlayback();
   setVariableButtonsDisabled(true);
   document.body.classList.add("is-data-loading");
@@ -7010,22 +6803,22 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
   resetPreloadCard(frameCount());
   say(loadStatus, "readingData");
   loadStatus.className = "load-status is-loading";
-  selectedVariableId = variableId;
+  page.selectedVariableId = variableId;
   void showPoster(variableId, sequence);
   try {
     const session = await sessionRegistry.load(variableId, sequence);
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     applyVariable(session);
     say(loadStatus, "framesReady", { count: frameCount() });
     loadStatus.className = "load-status";
     if (wasPlaying && !reducedMotion.matches) startPlayback();
   } catch (error) {
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     if (error instanceof DOMException && error.name === "AbortError") return;
     showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
   } finally {
     switchingVariable = false;
-    if (sequence === initializeSequence && ready) setVariableButtonsDisabled(false);
+    if (sequence === page.initializeSequence && page.ready) setVariableButtonsDisabled(false);
   }
 }
 
@@ -7036,13 +6829,13 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
  * open frames unless the link fixed the view; a retry or a new run of the
  * same model never moves a camera the viewer has since placed. */
 async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<void> {
-  const sequence = ++initializeSequence;
+  const sequence = ++page.initializeSequence;
   // Taken here, so a resume the poll asked for never outlives the open it
   // was meant for.
   const resume = resumeOnNewRun;
   resumeOnNewRun = null;
   stopPlayback();
-  ready = false;
+  page.ready = false;
   switchingVariable = false;
   decodeQueue.reset();
   planeCache.reset();
@@ -7054,11 +6847,11 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   sessionRegistry.endRun();
   volumeTool?.arm(null);
   crossSection.runEnded();
-  manifest = null;
-  manifestUrl = null;
-  currentRun = null;
-  currentManifestCrc = null;
-  metadata = null;
+  page.manifest = null;
+  page.manifestUrl = null;
+  page.currentRun = null;
+  page.currentManifestCrc = null;
+  page.metadata = null;
   for (const slot of [slots.fill, slots.lines]) {
     detachSlot(slot, resume?.hold === true);
     slot.gridSource = null;
@@ -7076,10 +6869,10 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   volumeTile.hidden = true;
   syncRailDensity();
   clearLabels();
-  activeSession = null;
-  activeVariable = null;
-  activeFrameIndex = null;
-  requestedFrameIndex = null;
+  page.activeSession = null;
+  page.activeVariable = null;
+  page.activeFrameIndex = null;
+  page.requestedFrameIndex = null;
   slider.value = "0";
   slider.disabled = true;
   playButton.disabled = true;
@@ -7098,7 +6891,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
 
   // The imagery dataset's picture and tiles go with it; any other dataset
   // drops them.
-  if (!imageryMode() && view.imagery !== null && requestedCaseId === null) {
+  if (!imageryMode() && view.imagery !== null && page.requestedCaseId === null) {
     view.imagery = null;
     syncGibs();
   }
@@ -7115,15 +6908,15 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
     // for its fixed historical one. Either way the manifest and everything
     // below it are immutable and cached via ?v=<crc32>.
     let loadedManifest: ForecastManifest;
-    if (requestedCaseId !== null) {
+    if (page.requestedCaseId !== null) {
       const catalog = await fetchCatalog(dataBaseUrl());
-      if (sequence !== initializeSequence) return;
-      const found = catalog.cases.find((item) => item.id === requestedCaseId);
-      if (!found) throw new Error(t("showcaseCaseMissing", { id: requestedCaseId }));
-      activeCase = found;
-      activeCaseParts = caseParts(catalog.cases, found.id);
+      if (sequence !== page.initializeSequence) return;
+      const found = catalog.cases.find((item) => item.id === page.requestedCaseId);
+      if (!found) throw new Error(t("showcaseCaseMissing", { id: page.requestedCaseId }));
+      page.activeCase = found;
+      page.activeCaseParts = caseParts(catalog.cases, found.id);
       applyCaseZone(found);
-      selectedModelId = found.modelId;
+      page.selectedModelId = found.modelId;
       // The case names the layer its event is about — a heat dome opens on
       // temperature, not on the app's usual precipitation. Only an explicit
       // ?type= overrides it.
@@ -7156,24 +6949,24 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
       // arrives on the region it belongs to rather than on the world view.
       applyCaseCamera(found, frame);
       const loadedCase = await fetchCaseManifest(dataBaseUrl(), found);
-      if (sequence !== initializeSequence) return;
+      if (sequence !== page.initializeSequence) return;
       loadedManifest = loadedCase.manifest;
-      manifestUrl = loadedCase.manifestUrl;
-      currentRun = found.run;
-    } else if (FORECAST_MODELS[selectedModelId].mosaic) {
+      page.manifestUrl = loadedCase.manifestUrl;
+      page.currentRun = found.run;
+    } else if (FORECAST_MODELS[page.selectedModelId].mosaic) {
       // A view over several datasets: whichever members answer are opened,
       // the finest-cadence one under the camera is the run below, and the rest
       // follow it from slots of their own (applyMosaicMembers).
       if (frame) frameModelRegion();
-      const members = await openMosaicMembers(selectedModelId);
-      if (sequence !== initializeSequence) return;
+      const members = await openMosaicMembers(page.selectedModelId);
+      if (sequence !== page.initializeSequence) return;
       const primary = mosaicPrimaryId(members);
       if (primary === null) throw new Error(t("mosaicNoMembers"));
       const lead = members.find((member) => member.id === primary)!;
       loadedManifest = lead.manifest;
-      manifestUrl = lead.manifestUrl;
-      currentRun = lead.run;
-      currentManifestCrc = lead.manifestCrc;
+      page.manifestUrl = lead.manifestUrl;
+      page.currentRun = lead.run;
+      page.currentManifestCrc = lead.manifestCrc;
       mosaic = { members, primary };
       applyMosaicBands();
       updateModelPresentation();
@@ -7182,15 +6975,15 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
       // nothing worth the name: frame its region first, the way a case is
       // framed, but without holding the camera there.
       if (frame) frameModelRegion();
-      const loaded = await fetchManifest(dataBaseUrl(), selectedModelId);
-      if (sequence !== initializeSequence) return;
-      loadedManifest = await withBorrowedBundles(selectedModelId, loaded.manifest, loaded.latest.run);
-      if (sequence !== initializeSequence) return;
-      manifestUrl = loaded.manifestUrl;
-      currentRun = loaded.latest.run;
-      currentManifestCrc = loaded.latest.manifestCrc32;
+      const loaded = await fetchManifest(dataBaseUrl(), page.selectedModelId);
+      if (sequence !== page.initializeSequence) return;
+      loadedManifest = await withBorrowedBundles(page.selectedModelId, loaded.manifest, loaded.latest.run);
+      if (sequence !== page.initializeSequence) return;
+      page.manifestUrl = loaded.manifestUrl;
+      page.currentRun = loaded.latest.run;
+      page.currentManifestCrc = loaded.latest.manifestCrc32;
     }
-    manifest = loadedManifest;
+    page.manifest = loadedManifest;
     // The dataset is settled here (a case pins its own), so the timeline can
     // be titled for what it actually shows.
     applyDatasetWording();
@@ -7208,17 +7001,17 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
     // for when that leaves nothing, and a live run always carries its core
     // set — the forecast pair, or the reflectivity on a radar mosaic, which
     // is what a switch onto one opens.
-    if (!activeCase && !variableChosen) {
-      setComposition(compositionForPrimary(modelDefaultVariable(selectedModelId, DEFAULT_VARIABLE), view.lines));
+    if (!page.activeCase && !variableChosen) {
+      setComposition(compositionForPrimary(modelDefaultVariable(page.selectedModelId, DEFAULT_VARIABLE), view.lines));
     }
     setComposition(
       resolveComposition(
         viewComposition(),
         loadedManifest,
-        activeCase?.defaultVariable ?? FORECAST_MODELS[selectedModelId].coreBundles?.[0] ?? DEFAULT_VARIABLE,
+        page.activeCase?.defaultVariable ?? FORECAST_MODELS[page.selectedModelId].coreBundles?.[0] ?? DEFAULT_VARIABLE,
       ),
     );
-    selectedVariableId = compositionPrimary(viewComposition(), DEFAULT_VARIABLE);
+    page.selectedVariableId = compositionPrimary(viewComposition(), DEFAULT_VARIABLE);
     // The rail for this run: the field section from what it ships and what
     // is about to be on screen (a showcase case ships only the fields its
     // event is about, so even the core can be missing), the pressure switch
@@ -7231,23 +7024,23 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
     syncDerivedTiles(loadedManifest);
 
     // Paint the poster while the bundle opens (never blocks the load).
-    void showPoster(selectedVariableId, sequence);
+    void showPoster(page.selectedVariableId, sequence);
 
-    const session = await sessionRegistry.load(selectedVariableId, sequence);
-    if (sequence !== initializeSequence) return;
+    const session = await sessionRegistry.load(page.selectedVariableId, sequence);
+    if (sequence !== page.initializeSequence) return;
 
     ensureLayers();
     // If a poster is on screen, keep it: ensureSlotGrid() switches the
     // layer to the session's bundle grid the moment the first real plane is
     // ready (trySelectFrame's cached branch).
 
-    ready = true;
+    page.ready = true;
     // applyVariable adopts the session's time axis (syncTimeline) and builds
     // the slider, ticks, and day strip from it.
     applyVariable(session);
     crossSection.runOpened();
     // A case is of its own place and time.
-    if (activeCase) {
+    if (page.activeCase) {
       view.point = null;
       linkedTime = null;
     } else if (linkedPoint) setProbe(linkedPoint[0], linkedPoint[1]);
@@ -7255,7 +7048,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
     // A link to a time is to a frame, and stays on it.
     const held = linkedTime !== null && resume === null;
     if (held) {
-      generation += 1;
+      page.generation += 1;
       trySelectFrame(nearestFrameIndexForValidTime(linkedTime!));
     }
     linkedTime = null;
@@ -7264,7 +7057,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
       // The same dataset, a newer window: back to the observation time the
       // viewer was on, or to the new end for one who was at the old end.
       const index = resume.atEnd ? frameCount() - 1 : nearestFrameIndexForValidTime(resume.validTime);
-      generation += 1;
+      page.generation += 1;
       trySelectFrame(index);
     }
 
@@ -7277,10 +7070,10 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
     setVariableButtonsDisabled(false);
     if (!isStaticAxis() && !reducedMotion.matches && !held && (resume === null || resume.playing)) startPlayback();
   } catch (error) {
-    if (sequence !== initializeSequence) return;
+    if (sequence !== page.initializeSequence) return;
     if (error instanceof DOMException && error.name === "AbortError") return;
     if (error instanceof ManifestRejectedError && reloadForNewerShell(error.manifestCrc32)) return;
-    if (error instanceof StoreRejectedError && currentManifestCrc !== null && reloadForNewerShell(currentManifestCrc)) return;
+    if (error instanceof StoreRejectedError && page.currentManifestCrc !== null && reloadForNewerShell(page.currentManifestCrc)) return;
     crossSection.runFailed();
     showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
   }
@@ -7308,7 +7101,7 @@ function reloadForNewerShell(manifestCrc32: string): boolean {
 slider.addEventListener("input", () => {
   extendRangeDrag();
   stopPlayback();
-  generation += 1;
+  page.generation += 1;
   trySelectFrame(Number(slider.value));
 });
 slider.addEventListener("pointerdown", (event) => {
@@ -7324,10 +7117,10 @@ window.addEventListener("pointercancel", () => {
 window.addEventListener("pointerup", () => timelinePanel.classList.remove("is-scrubbing"));
 slider.addEventListener("blur", () => timelinePanel.classList.remove("is-scrubbing"));
 slider.addEventListener("keydown", (event) => {
-  if ((!activeVariable && !imageryMode()) || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+  if ((!page.activeVariable && !imageryMode()) || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
   event.preventDefault();
   stopPlayback();
-  generation += 1;
+  page.generation += 1;
   const direction = event.key === "ArrowRight" ? 1 : -1;
   const next = Math.max(0, Math.min(frameCount() - 1, Number(slider.value) + direction));
   trySelectFrame(next);
@@ -7353,7 +7146,7 @@ for (const button of variableButtons()) {
       // (sea ice, the waves) cycles to the next one the run publishes — a
       // shortcut beside the sheet's chips, read back off the tile's gloss.
       // Lines over it stay.
-      const run = manifest;
+      const run = page.manifest;
       const variants = run ? familyVariants(family, (member) => hasBundle(run, member)).filter((member) => hasBundle(run, member)) : [];
       const at = view.field === null ? -1 : variants.indexOf(view.field);
       const next = at >= 0 && variants.length > 1 ? variants[(at + 1) % variants.length]! : preferredFamilyMember(family);
@@ -7386,7 +7179,7 @@ function setThicknessShown(next: boolean): void {
   syncUrl();
   applyThickness();
   renderLevelRow();
-  if (manifest) syncFieldTiles(manifest);
+  if (page.manifest) syncFieldTiles(page.manifest);
 }
 
 function setSetupFlow(id: ForecastBundleId): void {
@@ -7396,7 +7189,7 @@ function setSetupFlow(id: ForecastBundleId): void {
   applyComposite();
   renderLevelRow();
   refreshParticleInk();
-  if (activeFrameIndex !== null) trySelectComposite(activeFrameIndex);
+  if (page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
 }
 for (const button of derivedButtons()) {
   button.addEventListener("click", () => {
@@ -7419,11 +7212,11 @@ for (const row of modelRows) {
     const modelId = row.dataset.model;
     modelSheetControl.close();
     if (!modelId || !FORECAST_MODEL_IDS.includes(modelId as ForecastModelId)) return;
-    if (activeCase || modelId === selectedModelId || switchingVariable) return;
+    if (page.activeCase || modelId === page.selectedModelId || switchingVariable) return;
     // A model is a separate dataset (own pointer, own run, own time axis), so
     // switching tears the whole session state down and re-tunes, keeping the
     // currently selected variable.
-    selectedModelId = modelId as ForecastModelId;
+    page.selectedModelId = modelId as ForecastModelId;
     updateModelPresentation();
     syncUrl();
     void initialize({ frame: true });
@@ -7443,12 +7236,12 @@ function applyAppearance(): void {
     const session = slot.session;
     if (!session || session.vector) continue;
     slot.layer.setContours(
-      contourStyleFor(session.variable, session.identity, session !== activeSession, gridMapFor(geoGrid(session.metadata)).nominalStepDegrees()),
+      contourStyleFor(session.variable, session.identity, session !== page.activeSession, gridMapFor(geoGrid(session.metadata)).nominalStepDegrees()),
     );
   }
   precipPhase.frostLayer.setContours(frostLineStyle());
   precipPhase.fieldKey = null;
-  if (activeFrameIndex !== null) syncPrecipPhase(activeFrameIndex);
+  if (page.activeFrameIndex !== null) syncPrecipPhase(page.activeFrameIndex);
   renderPhaseLabels();
   scheduleProbeRender();
 }
@@ -7471,13 +7264,13 @@ function applyLocale(): void {
   if (variableRail) {
     for (const gloss of variableRail.querySelectorAll("button[data-unknown] small")) gloss.textContent = t("varUnknownLayer");
   }
-  const index = activeFrameIndex ?? Number(slider.value);
-  if (metadata) {
+  const index = page.activeFrameIndex ?? Number(slider.value);
+  if (page.metadata) {
     buildTimeline();
     updateForecastDay(index);
   }
-  if (activeCase) updateCasePresentation(activeCase);
-  if (activeSession) updateVariablePresentation(activeSession);
+  if (page.activeCase) updateCasePresentation(page.activeCase);
+  if (page.activeSession) updateVariablePresentation(page.activeSession);
   else applyPageMeta({ path: viewPathname() });
   renderProbe();
   syncBasemapStyle();
@@ -7499,7 +7292,7 @@ function applyCaseZone(entry: ShowcaseCase): void {
   const centre = boundsCentre(entry.bbox);
   if (centre === null) return;
   void zoneAt(centre[0], centre[1]).then((zone) => {
-    if (activeCase?.id === entry.id) setCaseZone(zone);
+    if (page.activeCase?.id === entry.id) setCaseZone(zone);
   });
 }
 
@@ -7507,8 +7300,8 @@ function applyCaseZone(entry: ShowcaseCase): void {
  * capsule's readout and tooltip, the day marks along the track, and the
  * meteogram's (which the probe redraws). The run cycle is not one. */
 function applyDisplayZone(): void {
-  if (!metadata) return;
-  updateFrameReadout(activeFrameIndex ?? Number(slider.value));
+  if (!page.metadata) return;
+  updateFrameReadout(page.activeFrameIndex ?? Number(slider.value));
   buildTimeline();
 }
 
@@ -7693,12 +7486,12 @@ map.on("moveend", () => {
 map.on("resize", scheduleRetier);
 window.addEventListener("resize", () => updateStatsReadout());
 playButton.addEventListener("click", () => {
-  if (playing) stopPlayback();
+  if (page.playing) stopPlayback();
   else startPlayback();
 });
 // One button cycling the ladder: at four rungs a menu would cost more taps
 // than it saves, and the label always reads the rate in force.
-speedButton.addEventListener("click", () => setPlaybackFps(nextFps(playbackFps), true));
+speedButton.addEventListener("click", () => setPlaybackFps(nextFps(page.playbackFps), true));
 attachExportSheet();
 particlesToggle.addEventListener("click", () => setParticlesEnabled(!view.particles));
 phaseToggle.addEventListener("click", () => setPhaseShown(!view.phase));
@@ -7709,26 +7502,26 @@ volumeTile.addEventListener("click", () => setVolumeShown(volumeOverField(view) 
  * the store from here on. False when the run is to be opened again. A manifest
  * this build refuses is left to that open, which knows what to do with it. */
 async function adoptRepublishedManifest(model: ForecastModelId, latest: LatestPointer): Promise<boolean> {
-  const sequence = initializeSequence;
-  const crc = currentManifestCrc;
-  const path = manifestUrl?.split("?")[0];
-  if (latest.run !== currentRun || pointedManifestUrl(dataBaseUrl(), latest).href !== path) return false;
+  const sequence = page.initializeSequence;
+  const crc = page.currentManifestCrc;
+  const path = page.manifestUrl?.split("?")[0];
+  if (latest.run !== page.currentRun || pointedManifestUrl(dataBaseUrl(), latest).href !== path) return false;
   let loaded: LoadedManifest;
   try {
     loaded = await fetchPointedManifest(dataBaseUrl(), model, latest);
   } catch (error) {
-    if (error instanceof ManifestRejectedError) return sequence !== initializeSequence;
+    if (error instanceof ManifestRejectedError) return sequence !== page.initializeSequence;
     throw error;
   }
   // The page moved on meanwhile, by an open or by another poll's answer, or
   // is between two fields: the next poll asks again.
-  if (sequence !== initializeSequence || model !== selectedModelId || currentManifestCrc !== crc || switchingVariable) return true;
-  const adopted = manifest && adoptColumns(manifest, loaded.manifest);
-  if (!manifest || !adopted) return false;
-  const moved = !sameColumns(manifest, adopted);
-  manifest = adopted;
-  manifestUrl = loaded.manifestUrl;
-  currentManifestCrc = latest.manifestCrc32;
+  if (sequence !== page.initializeSequence || model !== page.selectedModelId || page.currentManifestCrc !== crc || switchingVariable) return true;
+  const adopted = page.manifest && adoptColumns(page.manifest, loaded.manifest);
+  if (!page.manifest || !adopted) return false;
+  const moved = !sameColumns(page.manifest, adopted);
+  page.manifest = adopted;
+  page.manifestUrl = loaded.manifestUrl;
+  page.currentManifestCrc = latest.manifestCrc32;
   embedHub?.emitSource();
   if (moved) {
     sessionRegistry.columns.end();
@@ -7745,7 +7538,7 @@ async function adoptRepublishedManifest(model: ForecastModelId, latest: LatestPo
  * id, an observation window's every few minutes under the same id. */
 async function checkForNewRun(): Promise<void> {
   // A case is a fixed historical run; there is no newer one to move to.
-  if (activeCase || !currentRun || currentManifestCrc === null || document.hidden || switchingVariable) return;
+  if (page.activeCase || !page.currentRun || page.currentManifestCrc === null || document.hidden || switchingVariable) return;
   if (mosaic) {
     try {
       await checkMosaicForNewRuns();
@@ -7755,22 +7548,22 @@ async function checkForNewRun(): Promise<void> {
     return;
   }
   try {
-    const model = selectedModelId;
+    const model = page.selectedModelId;
     const latest = await fetchLatestPointer(dataBaseUrl(), model);
-    if (model !== selectedModelId || activeCase || currentManifestCrc === null) return;
-    if (latest.manifestCrc32 === currentManifestCrc) return;
+    if (model !== page.selectedModelId || page.activeCase || page.currentManifestCrc === null) return;
+    if (latest.manifestCrc32 === page.currentManifestCrc) return;
     if (await adoptRepublishedManifest(model, latest)) return;
     // A rolling window moves under the viewer: the playhead keeps its
     // place by observation time, and one left at the newest frame follows
     // the window's end — the live default. The same run topped up with a
     // bundle keeps its place too (the axis is the same). A new forecast
     // cycle opens at its analysis as it always has.
-    if ((showingObservations() || latest.run === currentRun) && metadata) {
-      const index = activeFrameIndex ?? Number(slider.value);
+    if ((showingObservations() || latest.run === page.currentRun) && page.metadata) {
+      const index = page.activeFrameIndex ?? Number(slider.value);
       resumeOnNewRun = {
         validTime: frameValidTime(index),
         atEnd: index >= frameCount() - 1,
-        playing,
+        playing: page.playing,
       };
     }
     void initialize();
@@ -7805,7 +7598,7 @@ document.addEventListener("visibilitychange", () => {
 });
 // A narrower window fits less of the case, so its limits move with it.
 map.on("resize", () => {
-  if (activeCase) applyCaseCamera(activeCase, false);
+  if (page.activeCase) applyCaseCamera(page.activeCase, false);
 });
 
 reducedMotion.addEventListener("change", () => {
@@ -7834,8 +7627,8 @@ syncRail();
 buildPlaceholderTicks();
 resetPreloadCard(FRAME_COUNT);
 map.once("load", () => {
-  mapStyleReady = true;
-  embedHub = installEmbedApi({ map, time: embedTime, seek: embedSeek, source: embedSource, playing: () => playing, openCase: embedOpenCase });
+  page.mapStyleReady = true;
+  embedHub = installEmbedApi({ map, time: embedTime, seek: embedSeek, source: embedSource, playing: () => page.playing, openCase: embedOpenCase });
   // A theme or language picked while the style was still loading was built
   // into nothing; the sync is a no-op otherwise, and applies the ground.
   syncBasemapStyle();

@@ -19,11 +19,12 @@ import { contourSmoothingCells } from "./pressure";
 import { geoGrid } from "./probe";
 import { THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE } from "./thickness";
 import { WHOLE_PLANE_COVERAGE } from "./tiles";
+import type { PageState } from "./pagestate";
 
 export interface ThicknessLabelsDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "mapStyleReady" | "playing">>;
   readonly map: MaplibreMap;
-  readonly playing: boolean;
-  readonly mapStyleReady: boolean;
   readonly modelDomain: (metadata: BundleMetadata) => LambertDomain | null;
 }
 
@@ -57,7 +58,7 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
   }
 
   function ensureLayer(): GeoJSONSource | null {
-    if (!deps.mapStyleReady) return null;
+    if (!deps.page.mapStyleReady) return null;
     const existing = map.getSource(SOURCE);
     if (existing) return existing as GeoJSONSource;
     map.addSource(SOURCE, { type: "geojson", data: empty(), buffer: 128 });
@@ -103,7 +104,7 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
 
   /** Trace a new plane: at once when stepping, throttled while playing. */
   function schedule(traced: Traced, force: boolean): void {
-    if (!force && deps.playing && performance.now() - lastAt < PLAYBACK_INTERVAL_MS) {
+    if (!force && deps.page.playing && performance.now() - lastAt < PLAYBACK_INTERVAL_MS) {
       pending = traced;
       return;
     }
@@ -174,7 +175,7 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
     }
     const next = pending;
     pending = null;
-    if (next && next !== last) schedule(next, !deps.playing);
+    if (next && next !== last) schedule(next, !deps.page.playing);
   }
 
   return { schedule, refresh, clear, applyInk };
