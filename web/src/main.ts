@@ -43,7 +43,7 @@ import {
   steppedPrecipitationPalette,
 } from "./composite";
 import { type Accumulation, accumulationLegend, accumulationPalette, accumulationParam, accumulationPlan, accumulationWindows, rangeIndices, rangePlan, RangeSum, rateKind, type RateKind, type TermPlane, type TotalOn, windowCode, windowFits, WindowTotals } from "./accumulation";
-import { GIBS_PLATFORM_GLYPH, GIBS_PLATFORMS, GibsImagery, gibsDate, gibsDays, gibsLayer, gibsLayerFor, gibsLayerOnDay } from "./gibs";
+import { gibsDays, gibsLayer } from "./gibs";
 import {
   FORECAST_MODEL_IDS,
   FORECAST_MODELS,
@@ -246,6 +246,7 @@ import { createFieldSheet } from "./fieldsheet";
 import { createLevelRow } from "./levelrow";
 import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
+import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "./gibsview";
 import { createMosaic, MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "./mosaicview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import {
@@ -3266,57 +3267,49 @@ const railView = createRail({
   fieldSheetRows: (run) => fieldSheetRows(run),
   renderFieldSheet: (rows) => renderFieldSheet(rows),
   activateComposition,
-  caseImageryOn,
+  caseImageryOn: () => caseImageryOn(),
   derivedButtons,
   fieldTiles,
-  imageryMode,
+  imageryMode: () => imageryMode(),
   syncVolumeTile,
   variableButtons,
 });
 const { railTileStandsFor, unknownRailIcon, fieldTileShipped, fieldTileCurrent, syncFieldTiles, syncRailDensity, syncRail, syncRailFade } = railView;
 
+/** The NASA GIBS imagery (`gibsview.ts`). */
+const gibsView = createGibsView({
+  page,
+  view,
+  map,
+  slots,
+  levelRow,
+  imageryTiles,
+  fieldMore,
+  variableCode,
+  variableTitle,
+  syncRail,
+  syncUrl,
+  refreshParticleInk,
+  derivedButtons,
+  variableButtons,
+  frameValidTime,
+  renderTcLevelGroup: () => renderTcLevelGroup(),
+  stationTime: () => stationTime(),
+  syncFillSuppressed: () => syncFillSuppressed(),
+});
+const { imageryMode, caseImageryOn, setCaseImagery, formatGibsDay, syncImageryRail, renderImageryLevelRow, applyImageryTitle, syncGibs } = gibsView;
 
 
 
 
 
 
-/** The picture on screen on the NASA GIBS dataset (`?gibs=`); null for
- * none. */
-function setImagery(id: string | null): void {
-  if (view.imagery === id) return;
-  view.imagery = id;
-  syncGibs();
-  syncUrl();
-}
 
-let gibsImagery: GibsImagery | null = null;
 
-/** The days the NASA GIBS dataset offers, ending today. */
-const GIBS_DAY_COUNT = 7;
-/** The picture it opens on when the URL names none. */
-const GIBS_DEFAULT_LAYER = "noaa20";
 
-/** Whether the dataset on screen is the NASA GIBS imagery: no manifest
- * and no session, a day axis of the shell's own and a raster layer. */
-function imageryMode(): boolean {
-  return !page.activeCase && FORECAST_MODELS[page.selectedModelId].imagery === true;
-}
 
-/** Whether a case's daily picture stands in for its field: the case names
- * one (`showcase-catalog.ts` `imagery`) and the view has one up. */
-function caseImageryOn(): boolean {
-  return page.activeCase?.imagery !== undefined && view.imagery !== null;
-}
 
-/** Put a case's picture up in place of its field, or take it down. */
-function setCaseImagery(id: string | null): void {
-  setImagery(id);
-  refreshParticleInk();
-  syncImageryRail();
-  syncFillSuppressed();
-  syncRail();
-}
+
 
 /** Open the NASA GIBS dataset: a day axis standing in for a bundle's time
  * block, so the timeline, the transport and the marks read it as they read
@@ -3361,124 +3354,12 @@ function openImagery(): void {
   syncUrl();
 }
 
-/** A day of the imagery axis as its UTC date, `2026-10-12`. */
-function formatGibsDay(index: number): string {
-  return new Date(frameValidTime(index)).toISOString().slice(0, 10);
-}
 
-/** The rail on the imagery dataset: its two colour tiles alone in the
- * field section, nothing over them; the marks keep their own tiles. */
-function syncImageryRail(): void {
-  const on = imageryMode();
-  document.body.classList.toggle("is-imagery", on);
-  const layer = gibsLayer(view.imagery);
-  // A case with a picture keeps its fields and offers the two colours
-  // beside them; pressing one puts the picture in place of the field.
-  if (page.activeCase?.imagery !== undefined) {
-    for (const tile of imageryTiles) {
-      tile.hidden = false;
-      tile.setAttribute("aria-pressed", String(layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")));
-    }
-    return;
-  }
-  for (const tile of imageryTiles) {
-    tile.hidden = !on;
-    tile.setAttribute("aria-pressed", String(on && layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")));
-  }
-  if (!on) return;
-  for (const button of variableButtons()) button.hidden = true;
-  for (const button of derivedButtons()) button.hidden = true;
-  fieldMore.hidden = true;
-}
 
-/** The level row on the imagery dataset: the platforms, one chip each. */
-function renderImageryLevelRow(): void {
-  const layer = gibsLayer(view.imagery);
-  levelRow.hidden = false;
-  levelRow.replaceChildren();
-  const container = document.createElement("div");
-  container.className = "level-group";
-  container.dataset.slot = "fill";
-  const caption = document.createElement("span");
-  caption.className = "level-caption";
-  caption.textContent = "SAT";
-  container.append(caption);
-  for (const platform of GIBS_PLATFORMS) {
-    const target = gibsLayerFor(platform, layer?.falseColor ?? false);
-    if (!target) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.level = "";
-    button.setAttribute("aria-pressed", String(layer?.platform === platform));
-    const glyph = document.createElement("b");
-    glyph.setAttribute("aria-hidden", "true");
-    glyph.textContent = GIBS_PLATFORM_GLYPH[platform] ?? target.code;
-    const name = document.createElement("span");
-    name.className = "rail-name";
-    const code = document.createElement("span");
-    code.textContent = target.code;
-    name.append(code);
-    button.append(glyph, name);
-    button.addEventListener("click", () => selectImagery(target.id));
-    container.append(button);
-  }
-  levelRow.append(container);
-  renderTcLevelGroup();
-}
 
-/** The headline on the imagery dataset: the platform and the colour. */
-function applyImageryTitle(): void {
-  const layer = gibsLayer(view.imagery);
-  if (!layer) return;
-  variableCode.textContent = `${FORECAST_MODELS.gibs.label} / ${layer.code}`;
-  variableTitle.textContent = `${layer.code} ${t(layer.falseColor ? "gibsFalseColor" : "gibsTrueColor")}`;
-}
 
-/** Another picture on the imagery dataset, from a colour tile or a
- * platform chip. */
-function selectImagery(id: string): void {
-  setImagery(id);
-  syncImageryRail();
-  renderImageryLevelRow();
-  applyImageryTitle();
-}
 
-for (const tile of imageryTiles) {
-  tile.addEventListener("click", () => {
-    const falseColor = tile.dataset.imageryColour === "fire";
-    if (page.activeCase?.imagery !== undefined) {
-      // Pressed again, the field comes back.
-      const current = gibsLayer(view.imagery);
-      if (current !== null && current.falseColor === falseColor) {
-        setCaseImagery(null);
-        return;
-      }
-      const platform = current?.platform ?? gibsLayer(page.activeCase.imagery.layer)?.platform ?? GIBS_DEFAULT_LAYER;
-      const target = gibsLayerFor(platform, falseColor);
-      if (target) setCaseImagery(target.id);
-      return;
-    }
-    const platform = gibsLayer(view.imagery)?.platform ?? GIBS_DEFAULT_LAYER;
-    const target = gibsLayerFor(platform, falseColor);
-    if (target) selectImagery(target.id);
-  });
-}
 
-/** Draw the picture the view names under the field — under the fill
- * layer once there is one, under the coastline before — on the
- * playhead's UTC day, and its notice on the credit line. Called on every
- * frame step; the layer does nothing unless the day changed. */
-function syncGibs(): void {
-  const layer = gibsLayer(view.imagery);
-  if (layer) document.body.dataset.imagery = layer.id;
-  else delete document.body.dataset.imagery;
-  if (!page.mapStyleReady || (layer === null && gibsImagery === null)) return;
-  gibsImagery ??= new GibsImagery(map);
-  const fill = slots.fill.layer.id;
-  const before = map.getLayer(fill) ? fill : map.getLayer(FIELD_ANCHOR_LAYER) ? FIELD_ANCHOR_LAYER : undefined;
-  const date = gibsDate(stationTime(), Date.now());
-  gibsImagery.show(layer && gibsLayerOnDay(layer, date, page.activeCase?.imagery?.days), date, before);
-}
 
 
 
