@@ -229,10 +229,16 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
 export function applyStaticMessages(): void {
   document.documentElement.lang = htmlLang;
   // The one parameter static copy takes: the year of distribution, which
-  // EUMETSAT's attribution sentence carries (`creditsMeteosat`). Read at
+  // EUMETSAT's attribution sentence carries (`creditsMeteosat`), as do
+  // Copernicus's. Read at
   // each call so a tab left open across New Year restates it on the next
   // locale switch.
   const params = { year: new Date().getUTCFullYear() };
+  // Copernicus's sentences ("… information [year]") carry the same year
+  // in the credit line, which is not translated.
+  for (const element of document.querySelectorAll<HTMLElement>("[data-credit-year]")) {
+    element.textContent = String(params.year);
+  }
   for (const element of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
     element.textContent = t(element.dataset.i18n as MessageKey, params);
   }
