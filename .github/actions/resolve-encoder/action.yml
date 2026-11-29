@@ -28,13 +28,18 @@ runs:
         case "$ENCODER" in
           native|python) encoder="$ENCODER" ;;
           auto)
-            if .venv/bin/python -c "import sys; from xuebuild import native; sys.exit(0 if native.knows_source('$MODEL') else 1)"; then
-              encoder=native
-            else
-              wheel=$(.venv/bin/python -c "from xuebuild import native; print(native.version() or 'unknown')")
-              echo "::warning::xuepy ${wheel} does not know the ${MODEL} source with every bundle it publishes; converting through the reference pipeline (slower). Release a wheel that carries it and bump the pin in pyproject.toml."
-              encoder=python
-            fi ;;
+            # 0: the wheel builds it; 3: it does not (fall back); anything
+            # else is a failure of the probe itself and fails the job.
+            status=0
+            .venv/bin/python -c "import sys; from xuebuild import native; sys.exit(0 if native.knows_source('$MODEL') else 3)" || status=$?
+            case "$status" in
+              0) encoder=native ;;
+              3)
+                wheel=$(.venv/bin/python -c "from xuebuild import native; print(native.version() or 'unknown')")
+                echo "::warning::xuepy ${wheel} does not know the ${MODEL} source with every bundle it publishes; converting through the reference pipeline (slower). Release a wheel that carries it and bump the pin in pyproject.toml."
+                encoder=python ;;
+              *) echo "::error::asking xuepy whether it builds ${MODEL} failed (exit ${status})"; exit 1 ;;
+            esac ;;
           *) echo "::error::encoder must be auto, native or python, not '$ENCODER'"; exit 1 ;;
         esac
         echo "XUE_ENCODER=$encoder" >> "$GITHUB_ENV"

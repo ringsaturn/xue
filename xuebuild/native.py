@@ -108,16 +108,6 @@ def write_columns(
     return module.write_columns(str(run_directory), json.dumps(plan), str(output), jobs=jobs)
 
 
-def _no_input_refusals(model: str) -> tuple[str, ...]:
-    """What the wheel says to an empty input list once it has accepted the
-    document and the source: `discover_inputs` for a record source,
-    `discover_series` for a series-file one (rust/xue/src/encode/discover.rs)."""
-    spec = source_spec(model)
-    if spec.series_file:
-        return (f"a {spec.manifest_model} build takes one NetCDF series, or the directory holding them",)
-    return ("no GRIB files given",)
-
-
 def knows_source(model: str) -> bool:
     """Whether the installed wheel can build ``model`` from this tree's
     registry document, with every bundle the document publishes for it.
@@ -126,21 +116,53 @@ def knows_source(model: str) -> bool:
     (:mod:`xuebuild.registry`, ``docs/registry.md``) and refuses it whole,
     before it looks at any input, when the document names a schema, a rule
     or a codebook type the wheel does not implement — which is what a wheel
-    that predates such a change does. So an empty input list is enough to
-    ask, and nothing is read or written. What a test that needs a wheel at
-    least as new as some rule skips on, and what the scheduled builds ask
-    before taking the native path. A table change — a new source, a new
-    bundle, a new level of a known family — needs no new wheel: the
-    document carries it."""
+    that predates such a change does. Its ``validate_build`` asks exactly
+    that, from the document alone, and raises ``UnsupportedRegistry`` for a
+    no; nothing is read or written. What a test that needs a wheel at least
+    as new as some rule skips on, and what the scheduled builds ask before
+    taking the native path. A table change — a new source, a new bundle, a
+    new level of a known family — needs no new wheel: the document carries
+    it.
+
+    A no is ``False``. A ``model`` this tree does not know raises, and so
+    does anything else ``validate_build`` raises: the same wheel would fail
+    the build the reference pipeline runs through it too."""
+    spec = source_spec(model)
     if not available():
         return False
+    module = require()
+    bundle_ids = list(published_bundle_ids(spec))
+    document = source_document_json(model)
+    if not hasattr(module, "validate_build"):
+        return _knows_source_by_empty_input(module, spec, bundle_ids, document)
     try:
-        require().convert_bin(
+        module.validate_build(registry=document, model=model, bundle_ids=bundle_ids)
+    except module.UnsupportedRegistry as exc:
+        LOG.warning("%s %s does not build %s: %s", DISTRIBUTION, version() or "dev", model, exc)
+        return False
+    return True
+
+
+def _no_input_refusals(spec: Any) -> tuple[str, ...]:
+    """What a wheel without ``validate_build`` says to an empty input list
+    once it has accepted the document and the source: `discover_inputs` for
+    a record source, `discover_series` for a series-file one
+    (rust/xue/src/encode/discover.rs)."""
+    if spec.series_file:
+        return (f"a {spec.manifest_model} build takes one NetCDF series, or the directory holding them",)
+    return ("no GRIB files given",)
+
+
+def _knows_source_by_empty_input(module: Any, spec: Any, bundle_ids: list[str], document: str) -> bool:
+    """`knows_source` for a wheel without ``validate_build``: an empty
+    conversion, which such a wheel refuses after the same checks."""
+    try:
+        module.convert_bin(
             [],
             Path(os.devnull),
-            model=model,
-            bundle_ids=list(published_bundle_ids(source_spec(model))),
-            registry=source_document_json(model),
+            model=spec.id,
+            bundle_ids=bundle_ids,
+            registry=document,
         )
     except TypeError:
         # A wheel from before the document: its convert_bin has no
@@ -151,7 +173,7 @@ def knows_source(model: str) -> bool:
         # for input and refuses the empty list; that refusal is the only
         # answer that means yes. Anything else (the document refused, a
         # failure the probe did not foresee) keeps the reference path.
-        return str(exc) in _no_input_refusals(model)
+        return str(exc) in _no_input_refusals(spec)
     except Exception:  # noqa: BLE001 - an unforeseen failure is a no, not a crash
         return False
     # Nothing refused an empty input list: not a wheel this probe understands.
