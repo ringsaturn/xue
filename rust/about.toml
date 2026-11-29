@@ -4,6 +4,8 @@
 # allow-list is the same as deny.toml's, which CI enforces.
 accepted = [
   "Apache-2.0",
+  # target-lexicon, a build dependency of pyo3.
+  "Apache-2.0 WITH LLVM-exception",
   "MIT",
   "BSD-2-Clause",
   "BSD-3-Clause",
