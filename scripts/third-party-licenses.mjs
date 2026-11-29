@@ -7,13 +7,11 @@
 //     allowed licence. Reads the lockfile only.
 //   node scripts/third-party-licenses.mjs web <out.txt>
 //     Writes the notice file published beside the site: the JS packages with
-//     their licence texts (from node_modules), the crates compiled into the
-//     wasm decoder (cargo-about, rust/about.toml), and the data embedded in
-//     tzf-wasm.
+//     their licence texts (from node_modules), the fonts in web/src/fonts,
+//     the crates compiled into the wasm decoder (cargo-about,
+//     rust/about.toml), and the data embedded in tzf-wasm.
 //
-// The allow-list matches rust/deny.toml; OFL-1.1 is here for the two
-// self-hosted fonts, which the OFL lets a site serve as long as its text
-// travels with them.
+// The allow-list matches rust/deny.toml, plus OFL-1.1 for a font package.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -71,7 +69,7 @@ function check() {
  * the upstream text kept in scripts/licenses/<name, / as __>.txt. */
 function licenceText(name, dir) {
   const files = existsSync(dir)
-    ? readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice)/i.test(f)).sort()
+    ? readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice|ofl)/i.test(f)).sort()
     : [];
   if (files.length) return files.map((f) => readFileSync(join(dir, f), "utf8").trim()).join("\n\n");
   const vendored = join(ROOT, "scripts/licenses", `${name.replace("/", "__")}.txt`);
@@ -121,6 +119,19 @@ ${packages.map((p) => `${p.name} ${p.version}  ${p.license}`).join("\n")}
     }
     parts.push(`${RULE}
 ${p.name} ${p.version} (${p.license})
+${"-".repeat(80)}
+${text}
+`);
+  }
+
+  // Fonts kept in the tree as their foundry releases them, each directory
+  // with its licence beside the files.
+  const fontRoot = join(ROOT, "web/src/fonts");
+  for (const font of readdirSync(fontRoot).sort()) {
+    const text = licenceText(font, join(fontRoot, font));
+    if (!text) throw new Error(`no licence text beside web/src/fonts/${font}`);
+    parts.push(`${RULE}
+Font: ${font} (web/src/fonts/${font}, OFL-1.1)
 ${"-".repeat(80)}
 ${text}
 `);
