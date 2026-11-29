@@ -1,10 +1,11 @@
 import type { ForecastBundleId, PressureBundleId } from "./manifest";
+import { THICKNESS_INPUTS } from "./thickness";
 
 /**
  * The classic charts: a fill and the contour lines read over it, picked in
  * one press from the field sheet. Each is an ordinary composition
- * (`?type=…&lines=…`), so a chart opened here shares the URL of the same
- * view built by hand.
+ * (`?type=…&lines=…`, and `&thickness=1000-500` where it draws those), so a
+ * chart opened here shares the URL of the same view built by hand.
  *
  * Chart knowledge, like the contour intervals in `pressure.ts`: which
  * pairings forecasters read together is the viewer's to know, not the
@@ -13,6 +14,8 @@ import type { ForecastBundleId, PressureBundleId } from "./manifest";
 export interface ChartPreset {
   fill: ForecastBundleId;
   lines: PressureBundleId;
+  /** Whether the 1000–500 hPa thickness lines are drawn too (thickness.ts). */
+  thickness?: boolean;
 }
 
 export const CHART_PRESETS: readonly ChartPreset[] = [
@@ -33,9 +36,14 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
   { fill: "tmp2m", lines: "prmsl" },
   { fill: "wind10m", lines: "prmsl" },
   { fill: "prate", lines: "prmsl" },
+  // The forecaster's surface chart: rain under the isobars, and the
+  // thickness that says whether it falls as snow (5400 gpm the rough line).
+  { fill: "prate", lines: "prmsl", thickness: true },
 ];
 
 /** The charts a run ships both halves of, in the table's order. */
 export function publishedChartPresets(published: (id: ForecastBundleId) => boolean): ChartPreset[] {
-  return CHART_PRESETS.filter((preset) => published(preset.fill) && published(preset.lines));
+  return CHART_PRESETS.filter(
+    (preset) => published(preset.fill) && published(preset.lines) && (!preset.thickness || THICKNESS_INPUTS.every(published)),
+  );
 }

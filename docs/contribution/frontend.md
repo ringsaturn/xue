@@ -708,7 +708,8 @@ Three rail sections, one kind of press each: **fields** (a radio: core
 tiles from `FORECAST_MODELS[].railCore`, the on-screen tile, and MORE →
 `#field-sheet`, which opens on the classic charts — a fill and the lines
 read over it, one press each, from `chartpresets.ts`, listing only those
-the run ships both halves of — and whose fire group lists the three fire
+the run ships both halves of, and the 1000–500 hPa thickness for the
+one that draws it — and whose fire group lists the three fire
 fields — only the hotspot is a core tile; on NASA GIBS its two colour tiles alone), **overlays** (switches: pressure lines, particles, a
 volume, the precipitation setup's derived layers), **marks** (switches: storms,
 soundings, airports, stations, fires; the storms' options hang from a TC
@@ -717,6 +718,12 @@ chip on the level row while tracks are drawn). Switches carry
 `syncFieldTiles` hides unshipped tiles and writes a generic one for a
 core or on-screen field without a tile (`railtiles.ts`); `syncRailDensity` shrinks tiles to 36px
 when they do not fit.
+
+The thickness lines (`?thickness=1000-500`, `thickness.ts`) are a derived
+layer like the fire fields' (`derived.ts`): `hgt500` less `hgt1000`,
+recoded so every 60 gpm lands half a code off and traced by the layer's
+contour shader with no fill. Their switch is the level row's THICKNESS
+group, after the lines, on a run that ships both surfaces.
 
 `levels.ts`: one tile per family. `levels` are one quantity on other
 surfaces (the level row); `variants` are different quantities behind one

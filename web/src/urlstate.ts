@@ -303,6 +303,23 @@ export function parsePhaseFromSearch(search: string): boolean {
   return value !== null && SWITCH_ALIASES[value.trim().toLowerCase()] === true;
 }
 
+/** The thickness lines' value in a link: the one pair of surfaces drawn. */
+const THICKNESS_PARAM_VALUE = "1000-500";
+
+/** Whether the link asks for the 1000–500 hPa thickness lines
+ * (`?thickness=1000-500`); anything else, or nothing, leaves them off. */
+export function parseThicknessFromSearch(search: string): boolean {
+  return new URLSearchParams(search).get("thickness")?.trim() === THICKNESS_PARAM_VALUE;
+}
+
+/** The given query string carrying the thickness lines, written only when on. */
+export function searchWithThickness(search: string, thickness: boolean): string {
+  const params = new URLSearchParams(search);
+  if (thickness) params.set("thickness", THICKNESS_PARAM_VALUE);
+  else params.delete("thickness");
+  return `?${params.toString()}`;
+}
+
 /** The given query string carrying the phase switch, written only when on. */
 export function searchWithPhase(search: string, phase: boolean): string {
   const params = new URLSearchParams(search);
