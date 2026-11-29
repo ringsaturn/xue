@@ -623,3 +623,19 @@ export class WindowTotals {
 function sameTerms(a: readonly TermPlane[], b: readonly TermPlane[]): boolean {
   return a.length === b.length && a.every((term, at) => term.plane === b[at]!.plane && term.hours === b[at]!.hours && term.key === b[at]!.key);
 }
+
+/** The precipitation total on screen (`?accum=`): a
+ * window ending at the playhead or a fixed range of frames, the seconds it
+ * spans, how the session's frames are weighted, and how many frames it
+ * keeps resident — or null while the primary is drawn as it is (another
+ * field, a fire field over it, a window this dataset does not offer, a
+ * range off this axis). */
+export interface TotalOn {
+  /** The window's seconds; null for a range. */
+  window: number | null;
+  /** The range's first and last frames; null for a window. */
+  range: { from: number; to: number } | null;
+  span: number;
+  kind: RateKind;
+  frames: number;
+}
