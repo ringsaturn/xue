@@ -73,6 +73,8 @@ describe("a column store session", () => {
       await Promise.all(
         ARRAYS.map(async (array) => {
           const codes = await session.read(array, cell.row, cell.column);
+          // A byte array's codes come widened, as a sixteen-bit one's are.
+          expect(codes).toBeInstanceOf(Uint16Array);
           expect(Array.from(codes!), `${array} at ${cell.row},${cell.column}`).toEqual(cell.arrays[array]!.flat());
         }),
       );

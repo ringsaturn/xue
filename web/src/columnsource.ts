@@ -114,8 +114,10 @@ export function columnBundles(blockJson: string): Map<ForecastBundleId, ColumnBu
   return bundles;
 }
 
-/** A whole series out of a column: the codes of one level, frame by frame. */
-export function levelSeries(codes: Uint8Array, member: ColumnMember): Uint16Array<ArrayBuffer> {
+/** A whole series out of a column: the codes of one level, frame by frame.
+ * The member's variable carries the codebook they are read through: a series
+ * store's sixteen-bit one on a surface array cut from that store. */
+export function levelSeries(codes: ArrayLike<number>, member: ColumnMember): Uint16Array<ArrayBuffer> {
   const series = new Uint16Array(Math.floor(codes.length / member.levels));
   for (let frame = 0; frame < series.length; frame += 1) series[frame] = codes[frame * member.levels + member.level]!;
   return series;
@@ -262,7 +264,8 @@ export function createColumnSource(deps: ColumnSourceDeps) {
         const message = event.data as Record<string, unknown>;
         if (message.type === "ready") resolve(String(message.blockJson));
         else if (message.type === "column") {
-          const codes = new Uint8Array(message.buffer as ArrayBuffer);
+          // Sixteen bits a code whatever the array holds (`ColumnSession.read`).
+          const codes = new Uint16Array(message.buffer as ArrayBuffer);
           for (const { session, member, request } of answered(store, message.requestId)) {
             const { requestId, generation, variableId, column, row } = request;
             // The panel drops a series that is not its axis's, and would be

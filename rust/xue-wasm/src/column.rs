@@ -130,9 +130,11 @@ impl WasmColumnStore {
         Ok(entry.map(|entry| vec![entry.offset as f64, entry.length as f64].into_boxed_slice()))
     }
 
-    /// A cell's codes, `frames × levels`, frame by frame. `payload` is the
-    /// bytes `chunkRange` names, empty for a chunk the shard never held;
-    /// anything else throws.
+    /// A cell's codes, `frames × levels`, frame by frame, as a
+    /// `Uint16Array` whatever the array's type: a surface array cut from a
+    /// series store holds sixteen-bit codes, every other array bytes, widened.
+    /// `payload` is the bytes `chunkRange` names, empty for a chunk the shard
+    /// never held; anything else throws.
     #[wasm_bindgen]
     pub fn column(
         &self,
@@ -140,15 +142,16 @@ impl WasmColumnStore {
         row: u32,
         column: u32,
         payload: &[u8],
-    ) -> Result<Vec<u8>, JsError> {
+    ) -> Result<Vec<u16>, JsError> {
         self.inner
-            .column(id, row, column, payload)
+            .column_u16(id, row, column, payload)
             .map_err(js_error)
     }
 
     /// The codes of cells of one block, `[row, column, row, column, ...]`:
     /// cell by cell in that order, each `frames × levels`, frame by frame.
-    /// `payload` is the block's chunk, as `column` takes it.
+    /// `payload` is the block's chunk, as `column` takes it. Bytes, so a
+    /// `uint16` array throws.
     #[wasm_bindgen]
     pub fn cells(&self, id: &str, cells: &[u32], payload: &[u8]) -> Result<Vec<u8>, JsError> {
         if cells.len() % 2 != 0 {

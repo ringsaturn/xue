@@ -84,7 +84,7 @@ export function checkArray(v: unknown, at: string): asserts v is Array {
   }
 }
 
-/** The bundle the codes come from and, verbatim, that bundle's variable. */
+/** The bundle the codes come from and, verbatim, the variable of the store they were cut from: the map store's, or on a uint16 surface array the bundle's series store's, its sixteen-bit codebook with it. */
 export type Member = { bundle: string; variable: Variable };
 
 export function checkMember(v: unknown, at: string): asserts v is Member {
@@ -95,7 +95,7 @@ export function checkMember(v: unknown, at: string): asserts v is Member {
   checkVariable(v25, at + ".variable");
 }
 
-/** A column store's root zarr.json (docs/zarr-profile.md, "Column store"): the codes of a run's isobaric families and surface fields, cut by cell, the xue_columns block in place of xue and xue_profile. The readers' own checks: that the group carries no other branch's block and the grid no projection, not even null, that array ids and variable ids are unique, that levels are strictly descending and index for index with members, that an array without levels has one member and is named for its variable, that an array's own time is not the store's and some array is on the store's, that fill_value is every member's nodataCode, the time axis rules of bundle metadata beyond its shape (docs/bundle.md, "Time Axis"), and that each data array's consolidated document is the one its entry describes. */
+/** A column store's root zarr.json (docs/zarr-profile.md, "Column store"): the codes of a run's isobaric families and surface fields, cut by cell, the xue_columns block in place of xue and xue_profile. The readers' own checks: that the group carries no other branch's block and the grid no projection, not even null, that array ids and variable ids are unique, that levels are strictly descending and index for index with members, that an array without levels has one member and is named for its variable, that an array's own time is not the store's and some array is on the store's, that fill_value is every member's nodataCode, that a data array is uint8, or uint16 on a surface array whose member's codebook is a series store's sixteen-bit one, its bytes codec then little-endian, the time axis rules of bundle metadata beyond its shape (docs/bundle.md, "Time Axis"), and that each data array's consolidated document is the one its entry describes. */
 export type ColumnGroup = { zarr_format: 3; node_type: "group"; attributes: { xue_columns: Columns; xue?: null; xue_profile?: null; xue_bundles?: null; xue_polar?: null; xue_network?: null }; consolidated_metadata: ConsolidatedMetadata };
 
 export function checkColumnGroup(v: unknown, at: string): asserts v is ColumnGroup {

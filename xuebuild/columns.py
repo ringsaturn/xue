@@ -5,8 +5,10 @@ is one chunk per quantity, the Zarr profile's fourth branch.
 The reference writer, held byte for byte by the wheel's ``write_columns``:
 :func:`build_plan` says which arrays a source's run has, from the registry and
 the run's manifest, and :func:`write_column_store` cuts them, from that plan
-and the finished map stores alone. Both writers are handed one plan. Attaching
-the store to a run is ``columnbuild.py``.
+and the finished map stores alone — and, for a surface array whose variable a
+series store widens to sixteen-bit codes, that series store, so the column
+and a pinned point's series are one set of codes. Both writers are handed one
+plan. Attaching the store to a run is ``columnbuild.py``.
 
 The work is one shard of one array at a time, in a process each: a band of 96
 rows reads only the map tiles it overlaps, by seeking in the map's shard, so a
@@ -35,6 +37,7 @@ from typing import Any, BinaryIO
 import numpy as np
 
 from . import binformat, zarrstore, zstdcli
+from .binconvert import series_widened_ids
 from .columnarrays import ISOBARIC_SURFACE, PASCALS_PER_HPA
 from .common import crc32_hex
 from .errors import BundleError, XueError
@@ -224,13 +227,16 @@ class ColumnGeometry:
 
 @dataclass(frozen=True)
 class MapArray:
-    """One variable's array in a map store: its shard and how to read it."""
+    """One variable's array in a map store, or in its bundle's series store:
+    its shard and how to read it. ``dtype`` is the array's ``data_type``,
+    ``uint16`` only on a series store's widened variable."""
 
     path: Path
     geometry: zarrstore.ArrayGeometry
     delta: bool
     index_location: str
     fill_value: int
+    dtype: np.dtype = np.dtype(np.uint8)
 
 
 @dataclass(frozen=True)
@@ -250,8 +256,10 @@ class ColumnMember:
     @property
     def nodata_code(self) -> int:
         code = self.quantization.get("nodataCode")
-        if not isinstance(code, int) or isinstance(code, bool) or not 0 <= code <= 255:
-            raise ColumnStoreError(f"{self.id}: nodataCode is not a byte")
+        if not isinstance(code, int) or isinstance(code, bool) or not 0 <= code <= np.iinfo(self.array.dtype).max:
+            raise ColumnStoreError(
+                f"{self.id}: nodataCode is not a {'byte' if self.array.dtype == np.uint8 else 'uint16 code'}"
+            )
         return code
 
 
@@ -266,6 +274,9 @@ class ColumnArray:
     delta: bool
     fill_value: int
     geometry: ColumnGeometry
+    dtype: np.dtype = np.dtype(np.uint8)
+    """``uint16`` on a surface array cut from a series store's widened
+    variable, ``uint8`` on every other."""
 
 
 @dataclass(frozen=True)
@@ -304,13 +315,29 @@ def _map_store_path(entries: dict[str, Any], bundle_id: str) -> str:
     return store["path"]
 
 
+def _member_store(entries: dict[str, Any], bundle_id: str, wide: bool) -> str:
+    """The store a member is cut from: its bundle's series store where the
+    series store widens the variable (``wide``) and the run ships it, so the
+    column holds the sixteen-bit codes a pinned point reads there; its map
+    store otherwise."""
+    path = _map_store_path(entries, bundle_id)
+    series = entries[bundle_id].get("series")
+    if wide and isinstance(series, dict) and isinstance(series.get("path"), str):
+        return series["path"]
+    return path
+
+
 def build_plan(source: SourceSpec, manifest: dict[str, Any]) -> dict[str, Any]:
     """The plan of a run's column store, the document either writer takes: the
     source's ``column_arrays``, each with its members' predictor and isobaric
-    surfaces from the registry and its members' map store from the manifest."""
+    surfaces from the registry and its members' store from the manifest: the
+    map store, or, for a surface array whose variable its bundle's series
+    store widens (``binconvert.series_widened_ids``) where the run ships that
+    store, the series store."""
     if not source.column_arrays:
         raise ColumnStoreError(f"{source.id} ships no column store")
     entries = {entry["variable"]: entry for entry in manifest["bundles"]}
+    widened = set(series_widened_ids(source))
     arrays: list[dict[str, Any]] = []
     for spec in source.column_arrays:
         predictors = {
@@ -324,8 +351,14 @@ def build_plan(source: SourceSpec, manifest: dict[str, Any]) -> dict[str, Any]:
             array["levels"] = levels
         elif len(levels) != 1:
             raise ColumnStoreError(f"column array {spec.id}: more than one member, not all on isobaric surfaces")
+        # A levelled array stays bytes, whatever a series store holds: its
+        # levels are drawn together from the maps' codes.
         array["members"] = [
-            {"bundle": bundle_id, "variable": variable_id, "store": _map_store_path(entries, bundle_id)}
+            {
+                "bundle": bundle_id,
+                "variable": variable_id,
+                "store": _member_store(entries, bundle_id, "levels" not in array and variable_id in widened),
+            }
             for bundle_id, variable_id in spec.members
         ]
         arrays.append(array)
@@ -413,14 +446,22 @@ class _MapStores:
         document = ((group.get("consolidated_metadata") or {}).get("metadata") or {}).get(variable_id)
         if variable is None or not isinstance(document, dict):
             raise ColumnStoreError(f"bundle {bundle_id} of {path} has no array {variable_id}")
-        geometry, delta, index_location, fill_value = zarrstore.array_layout(document)
+        try:
+            geometry, delta, index_location, fill_value = zarrstore.array_layout(document)
+            dtype = zarrstore.array_code_type(document)
+        except BundleError as exc:
+            raise ColumnStoreError(f"{where}: {exc}") from exc
+        if zarrstore.code_data_type(variable["quantization"]) != dtype.name:
+            raise ColumnStoreError(f"{where}: a {dtype.name} array whose codebook's codes are not")
         grid = metadata["grid"]
         if geometry.shape != (metadata["time"]["frameCount"], grid["height"], grid["width"]):
             raise ColumnStoreError(f"{where}: the array's shape is not its bundle's")
         if geometry.shard_count != 1:
             raise ColumnStoreError(f"{where}: a column store is cut from arrays of one shard")
         shard = store / variable_id / "c" / "0" / "0" / "0"
-        return metadata, ColumnMember(bundle_id, variable, MapArray(shard, geometry, delta, index_location, fill_value))
+        return metadata, ColumnMember(
+            bundle_id, variable, MapArray(shard, geometry, delta, index_location, fill_value, dtype)
+        )
 
 
 def resolve_plan(run_directory: Path, plan: dict[str, Any]) -> ColumnLayout:
@@ -454,6 +495,9 @@ def resolve_plan(run_directory: Path, plan: dict[str, Any]) -> ColumnLayout:
         if len(fills) != 1:
             raise ColumnStoreError(f"column array {array_id}: its members do not share one nodataCode")
         levels = tuple(spec["levels"]) if "levels" in spec else None
+        dtypes = {member.array.dtype for member in members}
+        if levels is not None and dtypes != {np.dtype(np.uint8)}:
+            raise ColumnStoreError(f"column array {array_id}: a levelled array is cut from uint8 arrays")
         frame_count = times[0]["frameCount"]
         planned.append(
             ColumnArray(
@@ -465,6 +509,7 @@ def resolve_plan(run_directory: Path, plan: dict[str, Any]) -> ColumnLayout:
                 delta=frame_count > 1 and spec["predictor"] == "previous",
                 fill_value=fills.pop(),
                 geometry=ColumnGeometry(frame_count, len(levels) if levels else None, grid["height"], grid["width"]),
+                dtype=dtypes.pop(),
             )
         )
     assert identity is not None
@@ -488,7 +533,9 @@ def _map_index(path: str, _length: int, _modified: int, count: int, index_locati
 
 def read_map_rows(array: MapArray, rows: range) -> np.ndarray:
     """A band of rows of every frame of one map array, ``[frames, rows,
-    width]``, read by seeking to the tiles it overlaps."""
+    width]`` of its ``dtype``, read by seeking to the tiles it overlaps. A
+    series store's array is read the same way: its tiles are its blocks, and
+    its one time chunk the whole axis."""
     geometry = array.geometry
     if not array.path.is_file():
         raise ColumnStoreError(f"no map shard at {array.path}")
@@ -498,7 +545,7 @@ def read_map_rows(array: MapArray, rows: range) -> np.ndarray:
     index = _map_index(
         str(array.path), status.st_size, status.st_mtime_ns, geometry.chunks_per_shard, array.index_location
     )
-    band = np.full((geometry.frame_count, len(rows), geometry.width), array.fill_value, dtype=np.uint8)
+    band = np.full((geometry.frame_count, len(rows), geometry.width), array.fill_value, dtype=array.dtype)
     inner_length = math.prod(geometry.inner_shape)
     with array.path.open("rb") as shard:
         for time_chunk in range(geometry.time_chunks):
@@ -515,7 +562,7 @@ def read_map_rows(array: MapArray, rows: range) -> np.ndarray:
                     if offset + length > status.st_size:
                         raise ColumnStoreError(f"{array.path}: an index entry exceeds the shard")
                     shard.seek(offset)
-                    block = _decode(shard.read(length), inner_length).reshape(geometry.inner_shape)
+                    block = _decode(shard.read(length), inner_length, array.dtype).reshape(geometry.inner_shape)
                     if array.delta:
                         block = zarrstore._delta_decode(block)
                     left = tile_column * geometry.tile_width
@@ -526,10 +573,18 @@ def read_map_rows(array: MapArray, rows: range) -> np.ndarray:
     return band
 
 
-def _decode(payload: bytes, expected: int) -> np.ndarray:
+def _decode(payload: bytes, expected: int, dtype: np.dtype = np.dtype(np.uint8)) -> np.ndarray:
+    """A payload's ``expected`` codes, little-endian ``dtype`` on disk and
+    the machine's order in hand."""
     if not zstdcli.frame_has_checksum(payload):
         raise ColumnStoreError("an inner chunk must be a Zstandard frame with a content checksum")
-    return np.frombuffer(zstdcli.decompress(payload, expected_length=expected), dtype=np.uint8)
+    raw = zstdcli.decompress(payload, expected_length=expected * dtype.itemsize)
+    return np.frombuffer(raw, dtype=dtype.newbyteorder("<")).astype(dtype.newbyteorder("="), copy=False)
+
+
+def _little_bytes(block: np.ndarray) -> bytes:
+    """The ``bytes`` codec's order, little-endian whatever the machine's."""
+    return block.astype(block.dtype.newbyteorder("<"), copy=False).tobytes()
 
 
 # -- writing -------------------------------------------------------------------------
@@ -543,6 +598,7 @@ class _ShardTask:
     members: tuple[MapArray, ...]
     delta: bool
     fill_value: int
+    dtype: np.dtype = np.dtype(np.uint8)
 
 
 def _block_rows(task: _ShardTask) -> Iterator[np.ndarray]:
@@ -552,7 +608,7 @@ def _block_rows(task: _ShardTask) -> Iterator[np.ndarray]:
     rows = geometry.shard_rows(task.shard)
     padded = -(-len(rows) // geometry.block_height) * geometry.block_height
     cube = np.full(
-        (geometry.frame_count, geometry.level_count, padded, geometry.shard_width), task.fill_value, dtype=np.uint8
+        (geometry.frame_count, geometry.level_count, padded, geometry.shard_width), task.fill_value, dtype=task.dtype
     )
     for level, member in enumerate(task.members):
         cube[:, level, : len(rows), : geometry.width] = read_map_rows(member, rows)
@@ -579,11 +635,12 @@ def _write_shard(task: _ShardTask) -> tuple[int, str]:
         shard.seek(cursor)
         for blocks in _block_rows(task):
             if task.delta:
+                # Unsigned subtraction wraps: modulo 256 on uint8, 65536 on uint16.
                 stored = blocks.copy()
                 stored[:, 1:] -= blocks[:, :-1]
                 blocks = stored
             for block in blocks:
-                payload = zstdcli.compress(block.tobytes(), level=ZSTD_LEVEL, checksum=True)
+                payload = zstdcli.compress(_little_bytes(block), level=ZSTD_LEVEL, checksum=True)
                 entries += zarrstore._INDEX_ENTRY.pack(cursor, len(payload))
                 shard.write(payload)
                 cursor += len(payload)
@@ -629,11 +686,14 @@ def _array_document(array: ColumnArray, dimensions: list[str]) -> dict[str, Any]
             attributes[name] = values[0]
     attributes.update(_linear_packing(array.members) or {})
     attributes["_FillValue"] = array.fill_value
+    # A byte has no order, so a uint8 array keeps the bare `bytes` every store
+    # has been written with; a uint16 one spells its order out.
+    bytes_codec = zarrstore._CODEC_BYTES if array.dtype == np.uint8 else zarrstore._CODEC_BYTES_LITTLE
     return {
         "zarr_format": 3,
         "node_type": "array",
         "shape": list(geometry.shape),
-        "data_type": "uint8",
+        "data_type": array.dtype.name,
         "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": list(geometry.shard_shape)}},
         "chunk_key_encoding": {"name": "default"},
         "fill_value": array.fill_value,
@@ -642,8 +702,7 @@ def _array_document(array: ColumnArray, dimensions: list[str]) -> dict[str, Any]
                 "name": "sharding_indexed",
                 "configuration": {
                     "chunk_shape": list(geometry.inner_shape),
-                    "codecs": ([zarrstore._CODEC_DELTA] if array.delta else [])
-                    + [zarrstore._CODEC_BYTES, _CODEC_ZSTD],
+                    "codecs": ([zarrstore._CODEC_DELTA] if array.delta else []) + [bytes_codec, _CODEC_ZSTD],
                     "index_codecs": [zarrstore._CODEC_BYTES_LITTLE, zarrstore._CODEC_CRC32C],
                     "index_location": INDEX_LOCATION,
                 },
@@ -736,6 +795,7 @@ def _write_store(output: Path, layout: ColumnLayout, jobs: int) -> dict[str, Any
             tuple(member.array for member in array.members),
             array.delta,
             array.fill_value,
+            array.dtype,
         )
         for array in layout.arrays
         for shard in range(array.geometry.shard_count)
@@ -857,13 +917,27 @@ def _check_document(
     levels = entry.get("levels")
     expected = (time_block["frameCount"], *([len(levels)] if levels is not None else []), grid["height"], grid["width"])
     _require(geometry.shape == expected, f"{where}: shape {geometry.shape} is not the block's {expected}")
-    _require(document.get("data_type") == "uint8", f"{where}: a data array is uint8")
+    data_type = document.get("data_type")
+    _require(
+        data_type == "uint8" or (data_type == "uint16" and levels is None),
+        f"{where}: a data array is uint8, or uint16 on a surface array",
+    )
+    _require(
+        all(zarrstore.code_data_type(member["variable"]["quantization"]) == data_type for member in entry["members"]),
+        f"{where}: a {data_type} array whose members' codes are not",
+    )
     configuration = document["codecs"][0]["configuration"]
     chain = configuration.get("codecs")
     _require(
         isinstance(chain, list)
+        and all(isinstance(codec, dict) for codec in chain)
         and [codec.get("name") for codec in chain] in (["bytes", "zstd"], [zarrstore.DELTA_CODEC, "bytes", "zstd"]),
         f"{where}: the inner chain must be [bytes, zstd] or [xue.delta, bytes, zstd]",
+    )
+    endian = (chain[-2].get("configuration") or {}).get("endian")
+    _require(
+        endian in (("little", None) if data_type == "uint8" else ("little",)),
+        f"{where}: a {data_type} array's bytes codec cannot be endian {endian!r}",
     )
     if chain[0]["name"] == zarrstore.DELTA_CODEC:
         _require(chain[0].get("configuration") == {"axis": 0}, f"{where}: xue.delta runs along axis 0")
@@ -874,7 +948,13 @@ def _check_document(
     )
     fill_value = document.get("fill_value")
     fills = {member["variable"]["quantization"].get("nodataCode") for member in entry["members"]}
-    _require(isinstance(fill_value, int) and fills == {fill_value}, f"{where}: fill_value is not its members' nodataCode")
+    _require(
+        isinstance(fill_value, int)
+        and not isinstance(fill_value, bool)
+        and 0 <= fill_value <= np.iinfo(zarrstore.CODE_TYPES[data_type]).max
+        and fills == {fill_value},
+        f"{where}: fill_value is not its members' nodataCode",
+    )
     array_id = entry["id"]
     attributes = document.get("attributes")
     _require(
@@ -896,6 +976,7 @@ class _ReadArray:
     delta: bool
     index_location: str
     fill_value: int
+    dtype: np.dtype
 
 
 class ColumnStore:
@@ -949,6 +1030,7 @@ class ColumnStore:
                 configuration["codecs"][0]["name"] == zarrstore.DELTA_CODEC,
                 configuration.get("index_location", "end"),
                 document["fill_value"],
+                zarrstore.CODE_TYPES[document["data_type"]],
             )
         _require(
             any("time" not in entry for entry in block["arrays"]),
@@ -1010,12 +1092,12 @@ class ColumnStore:
         offset, length = self.shard_index(array_id, shard)[entry]
         full = (geometry.frame_count, geometry.level_count, geometry.block_height, geometry.block_width)
         if (offset, length) == _NEVER_WRITTEN:
-            return np.full(full, array.fill_value, dtype=np.uint8)
+            return np.full(full, array.fill_value, dtype=array.dtype.newbyteorder("="))
         with _opened(self.path / array_id / geometry.shard_path(shard)) as handle:
             handle.seek(offset)
             payload = handle.read(length)
         _require(len(payload) == length, f"{self.path}/{array_id}: an index entry exceeds the shard")
-        stored = _decode(payload, geometry.inner_length).reshape(full)
+        stored = _decode(payload, geometry.inner_length, array.dtype).reshape(full)
         return zarrstore._delta_decode(stored) if array.delta else stored
 
     def column(self, array_id: str, row: int, column: int) -> np.ndarray:
