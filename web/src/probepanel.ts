@@ -30,7 +30,6 @@ import {
   type BundleMetadata,
   type BundleVariable,
   type ForecastBundleId,
-  type ForecastManifest,
   frameOffsets,
   hasBundle,
 } from "./manifest";
@@ -114,32 +113,25 @@ import { statisticNote } from "./statistics";
 import type { ViewState } from "./viewstate";
 import { linkPoint } from "./urlstate";
 import { followLink, type WorkbenchPlace } from "./workbenchlink";
+import type { PageState } from "./pagestate";
 
 /** What the probe panel reads off the page. Its own state (the pin, the
  * series, the station chips, the skew-T sheet) lives in the factory; the
  * page's state reaches it here, the mutable parts as getters so every read
  * sees the value at the time, never one captured at creation. */
 export interface ProbePanelDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<
+    Pick<PageState, "activeFrameIndex" | "activeSession" | "activeVariable" | "currentRun" | "initializeSequence" | "manifest" | "metadata" | "ready">
+  > &
+    // A scrub on a chart bumps the generation like a scrub on the track.
+    Pick<PageState, "generation">;
   readonly map: MaplibreMap;
   readonly view: ViewState;
   readonly slider: HTMLInputElement;
   readonly timelinePanel: HTMLElement;
 
-  // The run and the primary session on screen, read live.
-  readonly manifest: ForecastManifest | null;
-  readonly currentRun: string | null;
-  readonly metadata: BundleMetadata | null;
-  readonly activeSession: VariableSession | null;
-  readonly activeVariable: BundleVariable | null;
-  readonly activeFrameIndex: number | null;
-  readonly ready: boolean;
   readonly timeline: TimelinePlan;
-  /** The run's load sequence: a probe session opened under an older one is
-   * dropped when it lands. */
-  readonly initializeSequence: number;
-  /** The frame-request generation: a scrub on a chart bumps it like a scrub
-   * on the track, so stale decodes are ignored. */
-  generation: number;
   /** The worker request id counter shared with every other request. */
   nextRequestId: number;
 
@@ -350,17 +342,17 @@ export function createProbePanel(deps: ProbePanelDeps) {
     modelProfile: () => modelProfileForSounding(),
     modelColumn: () => modelColumnAtPlayhead(),
     columnPossible: () =>
-      deps.manifest !== null &&
+      deps.page.manifest !== null &&
       !showingObservations() &&
-      modelColumnPossible(deps.manifest.bundles.map((entry) => entry.variable)),
-    modelName: () => deps.manifest?.model ?? "",
+      modelColumnPossible(deps.page.manifest.bundles.map((entry) => entry.variable)),
+    modelName: () => deps.page.manifest?.model ?? "",
     formatTime: (time) => formatCompactDate(Date.parse(time)),
     // Read at pin time, never captured: `view.marks.stations` follows the rail.
     wantsOpen: () => view.marks.stations.soundings,
     modelPossible: () =>
-      deps.manifest !== null &&
+      deps.page.manifest !== null &&
       !showingObservations() &&
-      modelProfileBundles(deps.manifest.bundles.map((entry) => entry.variable)).length > 0,
+      modelProfileBundles(deps.page.manifest.bundles.map((entry) => entry.variable)).length > 0,
     onChange: () => {
       // A newly opened section, or another ascent selected, wants the run's
       // isobaric levels at the pinned cell.
@@ -601,7 +593,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
 
   /** The rows this run can fill, or none before a manifest is up. */
   function currentMeteogramRows(): MeteogramRowSpec[] {
-    const run = deps.manifest;
+    const run = deps.page.manifest;
     return run ? meteogramRows((id) => hasBundle(run, id)) : [];
   }
 
@@ -679,11 +671,11 @@ export function createProbePanel(deps: ProbePanelDeps) {
   /** Pin a point and open its panel. Before a session exists there is no grid
    * to sample against, so a click is simply ignored. */
   function setProbe(longitude: number, latitude: number, gauge: RiverGauge | null = null): void {
-    if (!deps.activeSession) return;
+    if (!deps.page.activeSession) return;
     // Off a regional model's own footprint a resampled grid still holds a
     // value — the encoder's edge extension — but no forecast, and a native grid
     // holds nothing; either way there is nothing to pin.
-    const metadata = deps.activeSession.metadata;
+    const metadata = deps.page.activeSession.metadata;
     const domain = modelDomain(metadata);
     if (
       (domain && !domainContains(domain, lambertCone(domain), longitude, latitude)) ||
@@ -894,12 +886,12 @@ export function createProbePanel(deps: ProbePanelDeps) {
     // The run's terrain, so the pin can read its elevation. Published as an
     // ordinary bundle, opened like a row: one extra session for the whole
     // point read, and skipped on a run that ships none.
-    if (deps.manifest && hasBundle(deps.manifest, "orog")) ids.push("orog");
+    if (deps.page.manifest && hasBundle(deps.page.manifest, "orog")) ids.push("orog");
     // The terrain-correction pair, once the pin is known to stand above the
     // model ground: below it the terrain row needs nothing but the heights.
     if (probeWantsColumn()) ids.push(...terrainColumnIds());
-    if (deps.manifest && soundingSection.isOpen()) {
-      const published = deps.manifest.bundles.map((entry) => entry.variable);
+    if (deps.page.manifest && soundingSection.isOpen()) {
+      const published = deps.page.manifest.bundles.map((entry) => entry.variable);
       if (soundingSection.wantsColumn()) {
         for (const bundle of modelColumnBundles(published)) ids.push(bundle.id);
         ids.push(...modelColumnSurfaceIds(published));
@@ -940,8 +932,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * not opened: which those are is known once the store is, and a bundle it
    * may hold waits until then. Each session asks for its series the moment it is ready. */
   function ensureProbeSessions(): void {
-    if (!probe || !deps.manifest || !deps.ready) return;
-    const sequence = deps.initializeSequence;
+    if (!probe || !deps.page.manifest || !deps.page.ready) return;
+    const sequence = deps.page.initializeSequence;
     for (const id of probeBundleIds()) {
       const awaiting = columns.awaiting(id);
       if (requestBundleSeries(id) || awaiting || probeOpening.has(id)) continue;
@@ -955,17 +947,17 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * that is no longer wanted by the time its turn comes — the pin was
    * dropped, the dataset changed, the chart was folded — is let go. */
   function openQueuedProbeSessions(): void {
-    const wanted = new Set(probe && deps.manifest ? probeBundleIds() : []);
+    const wanted = new Set(probe && deps.page.manifest ? probeBundleIds() : []);
     while (probeOpenCount < PROBE_OPEN_CONCURRENCY && probeOpenQueue.length > 0) {
       const { id, sequence } = probeOpenQueue.shift()!;
-      if (sequence !== deps.initializeSequence || !wanted.has(id)) {
+      if (sequence !== deps.page.initializeSequence || !wanted.has(id)) {
         probeOpening.delete(id);
         continue;
       }
       probeOpenCount += 1;
       void loadVariable(id, sequence, "probe")
         .then((session) => {
-          if (sequence !== deps.initializeSequence || !probe) return;
+          if (sequence !== deps.page.initializeSequence || !probe) return;
           requestProbeSeries(session);
           scheduleProbeRender();
         })
@@ -986,7 +978,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
             // Another point or another dataset since: its own opens are
             // under way. Asking for every wanted bundle again opens the ones
             // that are neither open nor opening, which is this one.
-            if (!pinned || probe !== pinned || sequence !== deps.initializeSequence) return;
+            if (!pinned || probe !== pinned || sequence !== deps.page.initializeSequence) return;
             ensureProbeSessions();
           }, PROBE_OPEN_RETRY_MS * failures);
         })
@@ -1016,7 +1008,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
   /** The same of anything that answers a series: a tiled session, or a bundle
    * the column store serves. */
   function requestPointSeries(session: PointSession): void {
-    if (!probe || !deps.ready) return;
+    if (!probe || !deps.page.ready) return;
     const cell = probe.cellFor(session.metadata);
     if (!cell) return;
     postProbeSeries(session, cell.column, cell.row);
@@ -1043,7 +1035,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
       session.worker.postMessage({
         type: "series",
         requestId,
-        generation: deps.generation,
+        generation: deps.page.generation,
         variableId: variable.numericId,
         column,
         row,
@@ -1243,8 +1235,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * height of, among those the column is read on (lapse.ts), bottom first —
    * none on a run that has fewer than two. */
   function terrainColumnLevels(): { level: number; temperature: string; height: string }[] {
-    if (!deps.manifest) return [];
-    const levels = COLUMN_LEVELS_HPA.filter((level) => hasBundle(deps.manifest!, `tmp${level}`) && hasBundle(deps.manifest!, `hgt${level}`)).map(
+    if (!deps.page.manifest) return [];
+    const levels = COLUMN_LEVELS_HPA.filter((level) => hasBundle(deps.page.manifest!, `tmp${level}`) && hasBundle(deps.page.manifest!, `hgt${level}`)).map(
       (level) => ({ level, temperature: `tmp${level}`, height: `hgt${level}` }),
     );
     return levels.length >= 2 ? levels : [];
@@ -1304,7 +1296,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     // Reported only once the column is read through: while it loads, every
     // frame is a fallback for a moment and none of it is worth a line.
     const read = levels.length > 0 && levels.every((level) => level.temperature.state === "complete" && level.height.state === "complete");
-    const key = `${probeDem?.key ?? ""}:${deps.currentRun ?? ""}`;
+    const key = `${probeDem?.key ?? ""}:${deps.page.currentRun ?? ""}`;
     if (fallbacks > 0 && read && terrainFallbackNoted !== key) {
       terrainFallbackNoted = key;
       // Diagnostics stay English.
@@ -1339,7 +1331,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     // On a mosaic the pin reads the member whose band it sits in; its axis is
     // another run's, so its frames are found by the playhead's valid time.
     const session = probeSession();
-    const member = session !== null && session !== deps.activeSession;
+    const member = session !== null && session !== deps.page.activeSession;
     if (!session) {
       // Between datasets (a model switch, a new run) there is nothing to read:
       // blank the panel rather than leave the previous dataset's numbers up.
@@ -1363,7 +1355,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     probePanel.coords.textContent = pinnedPointText(series.latitude, series.longitude);
     probePanel.cell.textContent = cell ? cellCentreText(cell.latitude, cell.longitude) : "";
     renderProbeElevation({ latitude: series.latitude, longitude: series.longitude });
-    probePanel.zone.textContent = probeZone ? zoneDisplayName(probeZone, frameValidTime(deps.activeFrameIndex ?? Number(slider.value))) : "";
+    probePanel.zone.textContent = probeZone ? zoneDisplayName(probeZone, frameValidTime(deps.page.activeFrameIndex ?? Number(slider.value))) : "";
     probePanel.compare.href = compareUrl(point.latitude, point.longitude);
     probePanel.compare.textContent = t("compareLink");
     const address = workbenchAddress();
@@ -1371,7 +1363,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     if (address !== null) probePanel.workbench.href = address;
     probePanel.workbench.textContent = t("wbTitle");
 
-    const index = deps.activeFrameIndex ?? Number(slider.value);
+    const index = deps.page.activeFrameIndex ?? Number(slider.value);
     const offsets = member ? memberProbeOffsets(session) : frameAxis();
     const shownOffset = member ? (memberOffsetForFrame(session, index) ?? -1) : frameOffset(index);
     const probed = probeVariables(session);
@@ -1502,9 +1494,9 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * on screen, and the lead seconds of its first and last frame. Null before
    * a run is up. */
   function probeObservationAxis(leads: readonly number[]): ObservationAxis | null {
-    if (!deps.metadata || leads.length === 0) return null;
+    if (!deps.page.metadata || leads.length === 0) return null;
     return {
-      runTimeMs: Date.parse(deps.metadata.runTime),
+      runTimeMs: Date.parse(deps.page.metadata.runTime),
       firstLead: leads[0]!,
       lastLead: leads[leads.length - 1]!,
     };
@@ -1544,7 +1536,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
    */
   function modelProfileForSounding(): { profile: Profile; run: string; validTime: number } | null {
     const series = probe;
-    if (!series || !deps.manifest || !deps.metadata) return null;
+    if (!series || !deps.page.manifest || !deps.page.metadata) return null;
     const time = soundingSection.selectedTime();
     if (time === null) return null;
     const offsets = frameAxis();
@@ -1556,7 +1548,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     const column = modelLevelsAtLead(
       series,
       frameLeadSeconds(index),
-      modelProfileBundles(deps.manifest.bundles.map((entry) => entry.variable)),
+      modelProfileBundles(deps.page.manifest.bundles.map((entry) => entry.variable)),
     );
     if (column.length === 0) return null;
     return { profile: profileFromModel(column), run: modelRunLabel(), validTime: frameValidTime(index) };
@@ -1564,8 +1556,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
 
   /** The run on screen, as the chart's legend names it. */
   function modelRunLabel(): string {
-    if (!deps.manifest) return "";
-    return deps.currentRun ? `${deps.manifest.model} ${deps.currentRun}` : deps.manifest.model;
+    if (!deps.page.manifest) return "";
+    return deps.page.currentRun ? `${deps.page.manifest.model} ${deps.page.currentRun}` : deps.page.manifest.model;
   }
 
   /** A run's isobaric levels at the pinned cell and one lead time, out of
@@ -1624,13 +1616,13 @@ export function createProbePanel(deps: ProbePanelDeps) {
     cin: number | null;
   } | null {
     const series = probe;
-    if (!series || !deps.manifest || !deps.metadata) return null;
-    const index = deps.activeFrameIndex ?? Number(slider.value);
+    if (!series || !deps.page.manifest || !deps.page.metadata) return null;
+    const index = deps.page.activeFrameIndex ?? Number(slider.value);
     const lead = frameLeadSeconds(index);
     const levels = modelLevelsAtLead(
       series,
       lead,
-      modelColumnBundles(deps.manifest.bundles.map((entry) => entry.variable)),
+      modelColumnBundles(deps.page.manifest.bundles.map((entry) => entry.variable)),
     );
     if (levels.length === 0) return null;
     /** One surface bundle's value at this lead, or its two components. */
@@ -1704,7 +1696,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     leads: readonly number[],
   ): { values: ProbeValue[]; code: string } | null {
     const session = pointSession("prate");
-    const on = deps.activeSession?.id === "prate" ? accumulationOn(deps.activeSession) : null;
+    const on = deps.page.activeSession?.id === "prate" ? accumulationOn(deps.page.activeSession) : null;
     if (!session || !on) return null;
     const kind = rateKind(session.variable);
     if (kind === null) return null;
@@ -1763,7 +1755,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     // The sparkline repeats a row when the field on screen is one of the
     // rows' bundles; then the row stands for it, marked, and the sparkline
     // gives its height back to the map.
-    const active = deps.activeSession?.id;
+    const active = deps.page.activeSession?.id;
     const inRows = active !== undefined && specs.some((spec) => spec.bundles.includes(active));
     probePanel.canvas.hidden = inRows;
     for (const element of probeRowElements) {
@@ -1898,7 +1890,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
 
   function renderProbeGauge(series: ProbeSeries, index: number): void {
     const gauge = gaugeSection.gauge();
-    if (!gauge || !deps.metadata) return;
+    if (!gauge || !deps.page.metadata) return;
     const leads = frameAxis().map((_, position) => frameLeadSeconds(position));
     const runTimeMs = frameValidTime(0) - (leads[0] ?? 0) * 1000;
     let modelled: TimedSeries | null = null;
@@ -1966,12 +1958,12 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * a press on the track does, and a drag keeps scrubbing until it lifts. */
   function bindProbeScrub(canvas: HTMLCanvasElement): void {
     const scrub = (event: PointerEvent, gutter: number): void => {
-      if (!deps.activeVariable) return;
+      if (!deps.page.activeVariable) return;
       const rect = canvas.getBoundingClientRect();
       const width = rect.width - gutter;
       const index = frameIndexAtX(event.clientX - rect.left - gutter, frameCount(), width);
       stopPlayback();
-      deps.generation += 1;
+      deps.page.generation += 1;
       trySelectFrame(index);
     };
     let pressed = false;

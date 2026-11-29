@@ -15,6 +15,7 @@ import type { BundleMetadata } from "./manifest";
 import { geoGrid, wrap } from "./probe";
 import type { DecodedFrame, VariableSession } from "./session";
 import type { CoverageBox, TileRect } from "./tiles";
+import type { PageState } from "./pagestate";
 
 /** How far beyond the viewport a trace extends, as a fraction of it, so a
  * small pan shows labels before the next trace lands. */
@@ -76,16 +77,14 @@ export function viewportCellWindow(map: MaplibreMap, grid: ReturnType<typeof geo
 /** What the contour labels read off the page: the map, the lines slot and
  * the primary session (live, through getters), and the frame cache. */
 export interface ContourLabelsDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeSession" | "layersAdded" | "mapStyleReady" | "playing">>;
   readonly map: MaplibreMap;
   readonly slots: { readonly lines: { readonly session: VariableSession | null; readonly shownKey: string | null } };
-  readonly layersAdded: boolean;
-  readonly activeSession: VariableSession | null;
-  readonly playing: boolean;
   readonly modelDomain: (metadata: BundleMetadata) => LambertDomain | null;
   readonly sessionCoverage: (session: VariableSession, tiles: TileRect[] | null) => CoverageBox;
   readonly cachedFrame: (key: string, session: VariableSession) => DecodedFrame | undefined;
   readonly contourStyleFor: (variable: BundleVariable, identity?: VariableIdentity | null, overlay?: boolean, longitudeStep?: number) => ContourStyle | null;
-  readonly mapStyleReady: boolean;
 }
 
 /** The contour labels' controller: the worker that traces them, the two
@@ -140,7 +139,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
   /** The two symbol layers over one GeoJSON source, added under the basemap's
    * own names so a city keeps its label over a contour's. */
   function ensureLabelLayers(): GeoJSONSource | null {
-    if (!deps.mapStyleReady) return null;
+    if (!deps.page.mapStyleReady) return null;
     const existing = map.getSource(LABEL_SOURCE);
     if (existing) return existing as GeoJSONSource;
     map.addSource(LABEL_SOURCE, { type: "geojson", data: emptyLabels(), buffer: 128 });
@@ -206,7 +205,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     if (!map.getLayer(CONTOUR_LABEL_LAYER)) return;
     const theme = currentBasemapTheme();
     const darkGround = document.body.dataset.ground === "dark";
-    const overlay = slots.lines.session !== null && slots.lines.session !== deps.activeSession;
+    const overlay = slots.lines.session !== null && slots.lines.session !== deps.page.activeSession;
     const ink = darkGround ? "#eef1f4" : "#2a2824";
     const halo = overlay ? (darkGround ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.8)") : theme.ocean;
     for (const id of [CONTOUR_LABEL_LAYER, CENTER_LABEL_LAYER]) {
@@ -237,9 +236,9 @@ export function createContourLabels(deps: ContourLabelsDeps) {
    * stepping or panning, throttled during playback. */
   function scheduleLabels(frame: DecodedFrame, force: boolean): void {
     const session = slots.lines.session;
-    if (!session || !deps.layersAdded || !contourStyleFor(session.variable, session.identity)) return;
+    if (!session || !deps.page.layersAdded || !contourStyleFor(session.variable, session.identity)) return;
     const now = performance.now();
-    if (!force && deps.playing && now - labelsLastAt < LABELS_PLAYBACK_INTERVAL_MS) {
+    if (!force && deps.page.playing && now - labelsLastAt < LABELS_PLAYBACK_INTERVAL_MS) {
       // Remember the newest frame so the next allowed trace is not stale.
       labelsPending = frame;
       return;
@@ -323,7 +322,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     // A frame that arrived during the trace, unless it is the one just done.
     const pending = labelsPending;
     labelsPending = null;
-    if (pending && pending !== labelsLastPlane) scheduleLabels(pending, !deps.playing);
+    if (pending && pending !== labelsLastPlane) scheduleLabels(pending, !deps.page.playing);
   }
 
   return {

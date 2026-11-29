@@ -59,9 +59,7 @@ function answer(request: Decode): DecodedFrameMessage {
 
 function harness(onScreen: VariableSession[], overrides: Partial<DecodeQueueDeps> = {}) {
   const planeCache = createPlaneCache({
-    activeSession: onScreen[0] ?? null,
-    playbackFps: 12,
-    playing: false,
+    page: { activeSession: onScreen[0] ?? null, playbackFps: 12, playing: false },
     defaultFps: 12,
     constrainedConnection: () => false,
     lowMemoryDevice: () => false,
@@ -76,8 +74,7 @@ function harness(onScreen: VariableSession[], overrides: Partial<DecodeQueueDeps
   const arrived: string[] = [];
   let cacheChanges = 0;
   const queue = createDecodeQueue({
-    ready: true,
-    generation: 3,
+    page: { ready: true, generation: 3 },
     slotSessions: () => onScreen,
     totalFrames: () => 0,
     planeCache,
@@ -105,7 +102,7 @@ describe("decode queue", () => {
 
   it("sends nothing before a run is open", () => {
     const owner = session(1);
-    const { queue } = harness([owner], { ready: false });
+    const { queue } = harness([owner], { page: { ready: false, generation: 3 } });
     queue.request(owner, variable(owner), 6);
     expect(owner.worker.posted).toEqual([]);
   });

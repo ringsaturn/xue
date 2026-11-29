@@ -19,7 +19,6 @@ import { FireWindArrow, meanWind } from "./fire/windarrow";
 import { t } from "./i18n";
 import {
   axisUnitSeconds,
-  type BundleMetadata,
   type BundleVariable,
   type ForecastManifest,
   type ForecastModelId,
@@ -34,7 +33,7 @@ import type { ProbePanel } from "./probepanel";
 import type { RiverGauge } from "./river/index";
 import type { VariableSession } from "./session";
 import type { createSheet } from "./sheet";
-import { fetchCaseManifest, fetchCatalog, type ShowcaseCase } from "./showcase-catalog";
+import { fetchCaseManifest, fetchCatalog } from "./showcase-catalog";
 import { dataBaseUrl } from "./site";
 import type { SoundingSection } from "./sounding/section";
 import { buildAirportCard, buildSoundingCard, buildSynopCard } from "./stations/card";
@@ -62,6 +61,7 @@ import { displayZone, formatCompactStamp } from "./timezone";
 import { onUnitsChange } from "./units";
 import type { StationsUrlState } from "./urlstate";
 import type { ViewState } from "./viewstate";
+import type { PageState } from "./pagestate";
 
 /** Mark layers go under the basemap's first symbol layer, so the place
  * labels stay readable over them. */
@@ -86,6 +86,8 @@ interface BorrowedRun {
  * state of, the run and the playhead (read live, through getters), and the
  * few page functions a mark's click or a wind series reaches back into. */
 export interface MarksDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeSession" | "generation" | "initializeSequence" | "layersAdded" | "manifest" | "mapStyleReady" | "metadata" | "ready" | "requestedCaseId" | "requestedFrameIndex">>;
   readonly map: MaplibreMap;
   readonly particlesToggle: HTMLButtonElement;
   readonly levelRow: HTMLElement;
@@ -100,18 +102,7 @@ export interface MarksDeps {
   readonly tcLevelGroup: { root: HTMLDivElement; chip: HTMLButtonElement; };
   readonly tcSheetControl: ReturnType<typeof createSheet>;
   readonly memberOffsetForFrame: (session: VariableSession, index: number) => number | null;
-  readonly manifest: ForecastManifest | null;
-  readonly metadata: BundleMetadata | null;
-  readonly layersAdded: boolean;
   readonly windLayer: WindParticleLayer | null;
-  readonly requestedCaseId: string | null;
-  readonly activeCase: ShowcaseCase | null;
-  readonly activeSession: VariableSession | null;
-  readonly activeFrameIndex: number | null;
-  readonly requestedFrameIndex: number | null;
-  readonly initializeSequence: number;
-  readonly generation: number;
-  readonly ready: boolean;
   readonly planeCache: ReadonlyMap<string, { plane: Uint8Array; tiles: TileRect[] | null }>;
   nextRequestId: number;
   readonly view: ViewState;
@@ -131,7 +122,6 @@ export interface MarksDeps {
   readonly caseMarkers: CaseMarkerLayers | null;
   readonly syncUrl: () => void;
   readonly loadVariable: (variableId: "wind10m", sequence: number, role: "overlay", member: BorrowedRun | null) => Promise<VariableSession>;
-  readonly mapStyleReady: boolean;
   readonly loadLiveRadar: () => void;
   readonly caseFireLoaded: LoadedFireIndex | null;
   readonly syncRadarTime: () => void;
@@ -264,7 +254,7 @@ export function createMarks(deps: MarksDeps) {
   }
 
   function ensureTcLayers(): StormLayers | null {
-    if (!deps.mapStyleReady) return null;
+    if (!deps.page.mapStyleReady) return null;
     if (!tcLayers) tcLayers = new StormLayers(map);
     const before = firstSymbolLayerId(map);
     tcLayers.ensure(before);
@@ -276,7 +266,7 @@ export function createMarks(deps: MarksDeps) {
    * and every tracked-but-unnumbered system, plus the model-only ones when
    * asked for. */
   function tcEntriesToDraw(): TcIndexEntry[] {
-    if (!tcLoaded || view.marks.tc.off || deps.activeCase !== null) return [];
+    if (!tcLoaded || view.marks.tc.off || deps.page.activeCase !== null) return [];
     const storms = tcLoaded.index.storms;
     if (view.marks.tc.storm !== null) return storms.filter((entry) => entry.id === view.marks.tc.storm);
     return storms.filter((entry) => entry.level !== "C" || tcPotential);
@@ -286,8 +276,8 @@ export function createMarks(deps: MarksDeps) {
    * run has loaded. */
   function syncTcTime(): void {
     if (!tcLayers) return;
-    const index = deps.activeFrameIndex ?? deps.requestedFrameIndex;
-    tcLayers.setTime(deps.metadata && index !== null ? frameValidTime(index) : Date.now());
+    const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex;
+    tcLayers.setTime(deps.page.metadata && index !== null ? frameValidTime(index) : Date.now());
   }
 
   function tcAgencyKeys(): string[] {
@@ -306,7 +296,7 @@ export function createMarks(deps: MarksDeps) {
   async function applyTcView(): Promise<void> {
     const sequence = ++tcApplySequence;
     const entries = tcEntriesToDraw();
-    const hidden = deps.activeCase !== null || !tcLoaded || tcLoaded.index.storms.length === 0;
+    const hidden = deps.page.activeCase !== null || !tcLoaded || tcLoaded.index.storms.length === 0;
     if (tcTile.hidden !== hidden) {
       tcTile.hidden = hidden;
       syncRailDensity();
@@ -364,7 +354,7 @@ export function createMarks(deps: MarksDeps) {
    * on the index and the switch, not on the storms drawn, so it holds still
    * while their tracks load. */
   function renderTcLevelGroup(): void {
-    const shown = deps.activeCase === null && !view.marks.tc.off && (tcLoaded?.index.storms.length ?? 0) > 0;
+    const shown = deps.page.activeCase === null && !view.marks.tc.off && (tcLoaded?.index.storms.length ?? 0) > 0;
     if (!shown) {
       if (tcSheetControl.isOpen()) tcSheetControl.close();
       if (tcLevelGroup.root.isConnected) {
@@ -539,12 +529,12 @@ export function createMarks(deps: MarksDeps) {
     if (fire.status === "fulfilled") fireLoaded = fire.value;
     if (aq.status === "fulfilled") aqLoaded = aq.value;
     if (alerts.status === "fulfilled") alertsLoaded = alerts.value;
-    if (deps.activeCase === null && deps.requestedCaseId === null) loadLiveRadar();
+    if (deps.page.activeCase === null && deps.page.requestedCaseId === null) loadLiveRadar();
     applyStationView();
   }
 
   function ensureStationLayers(): StationLayers | null {
-    if (!deps.mapStyleReady) return null;
+    if (!deps.page.mapStyleReady) return null;
     if (!stationLayers) stationLayers = new StationLayers(map);
     const before = firstSymbolLayerId(map);
     stationLayers.ensure(before);
@@ -556,12 +546,12 @@ export function createMarks(deps: MarksDeps) {
    * switched on. A case is a fixed past over one region; the live stations
    * have no place over it, so both tiles go away with it. */
   function applyStationView(): void {
-    const hidden = deps.activeCase !== null;
+    const hidden = deps.page.activeCase !== null;
     const soundingAvailable = soundingLoaded !== null && !hidden;
     const airportAvailable = airportLoaded !== null && !hidden;
     const synopAvailable = synopLoaded !== null && !hidden;
     // A case carries its own round, if any, in place of the live one.
-    const fireAvailable = deps.activeCase !== null ? deps.activeCase.fire !== undefined && deps.caseFireLoaded !== null : fireLoaded !== null;
+    const fireAvailable = deps.page.activeCase !== null ? deps.page.activeCase.fire !== undefined && deps.caseFireLoaded !== null : fireLoaded !== null;
     let railChanged = false;
     if (soundingTile.hidden === soundingAvailable) {
       soundingTile.hidden = !soundingAvailable;
@@ -616,7 +606,7 @@ export function createMarks(deps: MarksDeps) {
    * empty, when they are switched off, like the station layers. */
   function applyFireView(draw: boolean): void {
     if (!draw && fireLayers === null) return;
-    if (!deps.mapStyleReady) return;
+    if (!deps.page.mapStyleReady) return;
     if (!fireLayers) {
       fireLayers = new FireLayers(map, (error) => console.warn("fire: detections not read:", error));
     }
@@ -624,10 +614,10 @@ export function createMarks(deps: MarksDeps) {
     fireLayers.ensure(before);
     fireLayers.setInk(document.body.dataset.ground === "dark");
     // A case's round tells its story: the whole window up to the playhead.
-    fireLayers.setHistory(deps.activeCase !== null);
+    fireLayers.setHistory(deps.page.activeCase !== null);
     fireLayers.onPassChange = syncFireWindArrow;
     fireLayers.setTime(fireWind.time ?? stationTime());
-    fireLayers.setIndex(draw ? (deps.activeCase !== null ? deps.caseFireLoaded : fireLoaded) : null);
+    fireLayers.setIndex(draw ? (deps.page.activeCase !== null ? deps.caseFireLoaded : fireLoaded) : null);
     fireWind.arrow ??= new FireWindArrow(map);
     // On top of the map, so its label is placed before the places' and the
     // marks' and keeps its room.
@@ -640,7 +630,7 @@ export function createMarks(deps: MarksDeps) {
    * rebuilt only when the round or its lines change. */
   function applyAlertsView(draw: boolean): void {
     if (!draw && alertLayers === null) return;
-    if (!deps.mapStyleReady) return;
+    if (!deps.page.mapStyleReady) return;
     alertLayers ??= new AlertLayers(map);
     alertLayers.setBefore(firstSymbolLayerId(map));
     alertLayers.setInk(document.body.dataset.ground === "dark");
@@ -660,7 +650,7 @@ export function createMarks(deps: MarksDeps) {
       void Promise.all(pending).then(() => {
         if (alertLines?.lines !== lines) return;
         alertLines = { indexUrl: loaded.indexUrl, lines: [...lines] };
-        applyAlertsView(alertsLoaded !== null && deps.activeCase === null && view.marks.stations.alerts);
+        applyAlertsView(alertsLoaded !== null && deps.page.activeCase === null && view.marks.stations.alerts);
       });
     }
     const next = loaded && alertLines?.indexUrl === loaded.indexUrl ? alertLines : null;
@@ -679,14 +669,14 @@ export function createMarks(deps: MarksDeps) {
    * case: its own `wind10m`, else the bundle of the case its `wind` block
    * names, opened beside the case's run like a mosaic member is. */
   function applyFireWind(): void {
-    const showcaseCase = deps.activeCase;
-    const run = deps.manifest;
+    const showcaseCase = deps.page.activeCase;
+    const run = deps.page.manifest;
     if (!showcaseCase || !run || fireWind.forCase === showcaseCase.id) return;
     fireWind.forCase = showcaseCase.id;
     const own = hasBundle(run, "wind10m");
     const lender = own ? undefined : showcaseCase.wind?.case;
     if (!own && lender === undefined) return;
-    const sequence = deps.initializeSequence;
+    const sequence = deps.page.initializeSequence;
     void (async () => {
       let member: BorrowedRun | null = null;
       if (lender !== undefined) {
@@ -694,7 +684,7 @@ export function createMarks(deps: MarksDeps) {
         const other = catalog.cases.find((item) => item.id === lender);
         if (!other) throw new Error(`case ${lender} is not in the catalog`);
         const loaded = await fetchCaseManifest(dataBaseUrl(), other);
-        if (sequence !== deps.initializeSequence) return;
+        if (sequence !== deps.page.initializeSequence) return;
         member = {
           id: other.modelId,
           manifest: loaded.manifest,
@@ -707,21 +697,21 @@ export function createMarks(deps: MarksDeps) {
         };
       }
       const session = await loadVariable("wind10m", sequence, "overlay", member);
-      if (sequence !== deps.initializeSequence) return;
+      if (sequence !== deps.page.initializeSequence) return;
       fireWind.session = session;
       fireWind.borrowed = member !== null;
       if (member) {
         // The lender's notice joins the credit line (`data-wind-credit`).
         document.body.dataset.windCredit = member.id;
-        if (deps.activeSession && !deps.activeSession.vector) {
+        if (deps.page.activeSession && !deps.page.activeSession.vector) {
           particlesToggle.hidden = false;
           syncRailDensity();
         }
-        if (deps.activeFrameIndex !== null) trySelectFireWind(deps.activeFrameIndex);
+        if (deps.page.activeFrameIndex !== null) trySelectFireWind(deps.page.activeFrameIndex);
       }
       syncFireWindArrow();
     })().catch((error: unknown) => {
-      if (sequence !== deps.initializeSequence) return;
+      if (sequence !== deps.page.initializeSequence) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       console.warn("fire: case wind unavailable:", error instanceof Error ? error.message : error);
     });
@@ -747,8 +737,8 @@ export function createMarks(deps: MarksDeps) {
    * decode. A vector primary runs them off its own planes instead. */
   function trySelectFireWind(index: number): void {
     const session = fireWind.session;
-    if (!fireWind.borrowed || !session || !deps.layersAdded) return;
-    if (!deps.activeSession || deps.activeSession.vector || !view.particles) {
+    if (!fireWind.borrowed || !session || !deps.page.layersAdded) return;
+    if (!deps.page.activeSession || deps.page.activeSession.vector || !view.particles) {
       fireWind.shownKeys = [];
       return;
     }
@@ -792,7 +782,7 @@ export function createMarks(deps: MarksDeps) {
   function fireWindSeries(session: VariableSession, cell: number): { u: Float32Array; v: Float32Array } | null {
     const entry = fireWind.series.get(cell);
     if (entry?.u && entry.v) return { u: entry.u, v: entry.v };
-    if (entry || !session.tiles || !deps.ready) return null;
+    if (entry || !session.tiles || !deps.page.ready) return null;
     fireWind.series.set(cell, { u: null, v: null });
     const width = session.metadata.grid.width;
     for (const [component, variable] of session.variables.slice(0, 2).entries()) {
@@ -801,7 +791,7 @@ export function createMarks(deps: MarksDeps) {
       session.worker.postMessage({
         type: "series",
         requestId,
-        generation: deps.generation,
+        generation: deps.page.generation,
         variableId: variable.numericId,
         column: cell % width,
         row: Math.floor(cell / width),
@@ -821,7 +811,7 @@ export function createMarks(deps: MarksDeps) {
     fireWind.requests.delete(message.requestId!);
     const variable = session.variables.find((item) => item.numericId === message.variableId);
     const entry = fireWind.series.get(request.cell);
-    if (session !== fireWind.session || message.generation !== deps.generation || !variable || !entry) return true;
+    if (session !== fireWind.session || message.generation !== deps.page.generation || !variable || !entry) return true;
     // A series reply is 16-bit codes, so it is decoded code by code rather
     // than through a 256-entry table.
     const codes = new Uint16Array(message.buffer);
@@ -859,8 +849,8 @@ export function createMarks(deps: MarksDeps) {
   /** The valid time the marks are dimmed against: the playhead's, or now
    * before a run has loaded. */
   function stationTime(): number {
-    const index = deps.activeFrameIndex ?? deps.requestedFrameIndex;
-    return deps.metadata && index !== null ? frameValidTime(index) : Date.now();
+    const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex;
+    return deps.page.metadata && index !== null ? frameValidTime(index) : Date.now();
   }
 
   function syncStationTime(): void {

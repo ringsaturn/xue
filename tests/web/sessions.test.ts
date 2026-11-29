@@ -44,12 +44,18 @@ class FakeWorker implements DecodeChannel {
   }
 }
 
-function deps(overrides: Partial<SessionRegistryDeps> = {}): SessionRegistryDeps & { bound: VariableSession[] } {
+/** The deps with the page fields given beside the rest. */
+type DepsOverrides = Partial<Omit<SessionRegistryDeps, "page">> & Partial<SessionRegistryDeps["page"]>;
+
+function deps({
+  manifest: run = manifest(),
+  manifestUrl = "https://example.test/gfs/2026081506/manifest.json",
+  initializeSequence = 1,
+  ...overrides
+}: DepsOverrides = {}): SessionRegistryDeps & { bound: VariableSession[] } {
   const bound: VariableSession[] = [];
   return {
-    manifest: manifest(),
-    manifestUrl: "https://example.test/gfs/2026081506/manifest.json",
-    initializeSequence: 1,
+    page: { manifest: run, manifestUrl, initializeSequence },
     caseOpen: false,
     dataBackend: "zarr",
     pickTier: () => null,

@@ -8,6 +8,7 @@
 import type { BundleVariable } from "./manifest";
 import type { DecodedFrame, VariableSession } from "./session";
 import { frameCacheKey } from "./sessionkeys";
+import type { PageState } from "./pagestate";
 
 export const MEBIBYTE = 1024 * 1024;
 
@@ -26,9 +27,8 @@ export function cacheKey(session: VariableSession, variable: BundleVariable, off
  * the keys on screen that eviction must spare, and the axis the prefetch
  * window walks. */
 export interface PlaneCacheDeps {
-  readonly activeSession: VariableSession | null;
-  readonly playbackFps: number;
-  readonly playing: boolean;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeSession" | "playbackFps" | "playing">>;
   readonly defaultFps: number;
   readonly constrainedConnection: () => boolean;
   readonly lowMemoryDevice: () => boolean;
@@ -69,7 +69,7 @@ export function createPlaneCache(deps: PlaneCacheDeps) {
   /** Bytes one frame of the primary session occupies in the plane cache, or
    * null before a session is open. */
   function primaryFrameBytes(): number | null {
-    const session = deps.activeSession;
+    const session = deps.page.activeSession;
     if (!session) return null;
     const grid = session.metadata.grid;
     return grid.width * grid.height * session.variables.length;
@@ -81,7 +81,7 @@ export function createPlaneCache(deps: PlaneCacheDeps) {
    * proportionally more of them resident ahead of the playhead. */
   function prefetchWindowWanted(): number {
     const base = deps.constrainedConnection() ? 4 : 10;
-    return Math.max(3, Math.round((base * deps.playbackFps) / deps.defaultFps));
+    return Math.max(3, Math.round((base * deps.page.playbackFps) / deps.defaultFps));
   }
 
   /** The plane cache's ceiling: the floor it has always had (64 MB, 24 MB
@@ -133,8 +133,8 @@ export function createPlaneCache(deps: PlaneCacheDeps) {
     const total = deps.frameCount();
     for (const session of deps.slotSessions()) {
       if (!session.streaming || session.resident) continue;
-      const overlay = session !== deps.activeSession;
-      if (overlay && deps.playing && deps.constrainedConnection()) continue;
+      const overlay = session !== deps.page.activeSession;
+      if (overlay && deps.page.playing && deps.constrainedConnection()) continue;
       const offsetOf = deps.windowOffset(session, overlay);
       const hours: number[] = [];
       for (let step = 0; step <= prefetchWindowFrames(); step += 1) {

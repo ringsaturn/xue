@@ -40,11 +40,17 @@ function frame(owner: VariableSession, mebibytes: number): DecodedFrame {
   return { plane, decodeMs: 1, tiles: null, session: owner };
 }
 
-function deps(overrides: Partial<PlaneCacheDeps> = {}): PlaneCacheDeps {
+/** The deps with the page fields given beside the rest. */
+type DepsOverrides = Partial<Omit<PlaneCacheDeps, "page">> & Partial<PlaneCacheDeps["page"]>;
+
+function deps({
+  activeSession = null,
+  playbackFps = DEFAULT_FPS,
+  playing = false,
+  ...overrides
+}: DepsOverrides = {}): PlaneCacheDeps {
   return {
-    activeSession: null,
-    playbackFps: DEFAULT_FPS,
-    playing: false,
+    page: { activeSession, playbackFps, playing },
     defaultFps: DEFAULT_FPS,
     constrainedConnection: () => false,
     lowMemoryDevice: () => false,
@@ -209,7 +215,7 @@ describe("plane cache budget and prefetch window", () => {
   });
 
   it("scales the window with the playback rate", () => {
-    const cache = createPlaneCache(deps({ activeSession: mebibyteFrame, playbackFps: DEFAULT_FPS * 2 }));
+    const cache = createPlaneCache(deps({ activeSession: mebibyteFrame, playbackFps: 24 }));
     expect(cache.prefetchWindowFrames()).toBe(20);
   });
 

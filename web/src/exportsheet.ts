@@ -16,7 +16,6 @@ import {
   gifSize,
 } from "./gifexport";
 import { locale, onLocaleChange, t } from "./i18n";
-import type { BundleVariable } from "./manifest";
 import {
   deliverMp4,
   exportMp4,
@@ -36,14 +35,15 @@ import type { WindParticleLayer } from "./particles";
 import { FPS_LADDER, parseStoredFps, type PlaybackFps } from "./playback";
 import { chartReady, leavePaper, prepareChart, printAllowedNow, printPrepared, type PrintSheetDeps } from "./printmap";
 import { createSheet } from "./sheet";
-import type { ShowcaseCase } from "./showcase-catalog";
 import { exportStill } from "./stillexport";
+import type { PageState } from "./pagestate";
 
 /** What the export sheet reads off the page: its own elements, the
  * playhead and the axis (live, through getters), and the transport it
  * drives while a loop is cut. */
 export interface ExportSheetDeps {
-  readonly playbackFps: PlaybackFps;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeVariable" | "playbackFps" | "playing">>;
   /** The localStorage keys the choices are kept under. */
   readonly MP4_SIZE_KEY: string;
   readonly EXPORT_FORMAT_KEY: string;
@@ -71,10 +71,6 @@ export interface ExportSheetDeps {
   readonly variableCode: HTMLElement;
   readonly variableTitle: HTMLElement;
   readonly windLayer: WindParticleLayer | null;
-  readonly activeCase: ShowcaseCase | null;
-  readonly activeVariable: BundleVariable | null;
-  readonly activeFrameIndex: number | null;
-  readonly playing: boolean;
   readonly formatDate: (value: string | number) => string;
   readonly frameCount: () => number;
   readonly isStaticAxis: () => boolean;
@@ -159,7 +155,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
         : showingObservations()
           ? formatDate(frameValidTime(index))
           : `${formatLead(index)} · ${formatDate(frameValidTime(index))}`,
-      subtitle: deps.activeCase?.captions ? captionText(deps.activeCase.captions, frameValidTime(index), locale) : "",
+      subtitle: deps.page.activeCase?.captions ? captionText(deps.page.activeCase.captions, frameValidTime(index), locale) : "",
     }),
     credit: sourceCredit,
     holdMs: exportHoldMs,
@@ -191,13 +187,13 @@ export function createExportSheet(deps: ExportSheetDeps) {
   const GIF_BYTES_PER_PIXEL = 0.35;
 
   function exportFps(): PlaybackFps {
-    return exportFpsChoice ?? deps.playbackFps;
+    return exportFpsChoice ?? deps.page.playbackFps;
   }
 
   /** A frame's hold in the file: its playback hold at the rate chosen for the
    * file rather than the rate playing. */
   function exportHoldMs(index: number): number {
-    return (frameHoldMs(index) * deps.playbackFps) / exportFps();
+    return (frameHoldMs(index) * deps.page.playbackFps) / exportFps();
   }
 
   function remember(key: string, value: string): void {
@@ -248,7 +244,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     const count = frameCount();
     const max = LOOP_EXPORTS[exportFormat].maxFrames;
     if (!exportRange || exportRange.count !== count) {
-      const span = gifFrameWindow(count, deps.activeFrameIndex ?? Number(slider.value), max);
+      const span = gifFrameWindow(count, deps.page.activeFrameIndex ?? Number(slider.value), max);
       exportRange = { start: span[0] ?? 0, end: span[span.length - 1] ?? 0, count };
     }
     const start = Math.min(Math.max(0, exportRange.start), count - 1);
@@ -338,7 +334,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     exportProgress.hidden = !running;
     exportRun.textContent = t(running ? "exportCancel" : "exportRun");
     exportRun.classList.toggle("is-busy", running);
-    exportRun.disabled = !running && (!deps.activeVariable || isStaticAxis());
+    exportRun.disabled = !running && (!deps.page.activeVariable || isStaticAxis());
     if (running) {
       exportSummary.textContent = exportStatus;
       return;
@@ -412,15 +408,15 @@ export function createExportSheet(deps: ExportSheetDeps) {
       loopExport.abort();
       return;
     }
-    if (!deps.activeVariable || isStaticAxis()) return;
+    if (!deps.page.activeVariable || isStaticAxis()) return;
     const kind = LOOP_EXPORTS[exportFormat];
     const controller = new AbortController();
     loopExport = controller;
     exportFailed = false;
     exportStatus = "";
-    const resumeVariable = deps.activeVariable;
-    const resumeIndex = deps.activeFrameIndex ?? Number(slider.value);
-    const resumePlaying = deps.playing;
+    const resumeVariable = deps.page.activeVariable;
+    const resumeIndex = deps.page.activeFrameIndex ?? Number(slider.value);
+    const resumePlaying = deps.page.playing;
     stopPlayback();
     const frames = exportFrames();
     setExportRunning(true);
@@ -441,7 +437,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
         setTimeout(() => exportTrigger.classList.remove("is-failed"), 3000);
       }
       // A new dataset aborts the export and owns the frame from then on.
-      if (deps.activeVariable === resumeVariable) {
+      if (deps.page.activeVariable === resumeVariable) {
         trySelectFrame(resumeIndex);
         if (resumePlaying) startPlayback();
       } else {
@@ -460,7 +456,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     exportImage.disabled = true;
     exportFailed = false;
     try {
-      const index = deps.activeFrameIndex ?? Number(slider.value);
+      const index = deps.page.activeFrameIndex ?? Number(slider.value);
       const blob = await exportStill(gifHost, index, deps.legend);
       await deliverFile(blob, exportFileName(variableCode.textContent ?? "", frameValidTime(index), "png"), "image/png");
     } catch (error) {

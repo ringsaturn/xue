@@ -39,6 +39,7 @@ import { coverageBox, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry,
 import type { DataBackend } from "./urlstate";
 import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "./volume";
 import { openZarrHubChannel, spawnZarrWorker, zarrInitMessage, zarrProbeUrl, zarrStoreFor } from "./zarr/channel";
+import type { PageState } from "./pagestate";
 
 /** Who a session is opened for: the primary layer, an overlay slot, or the
  * probe panel's rows. */
@@ -75,9 +76,8 @@ export type StreamMessage = {
  * plumbing — the handshake and the binding route a channel's messages into
  * the frame cache and the probe, which stay with `main.ts`. */
 export interface SessionRegistryDeps {
-  readonly manifest: ForecastManifest | null;
-  readonly manifestUrl: string | null;
-  readonly initializeSequence: number;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "initializeSequence" | "manifest" | "manifestUrl">>;
   /** A showcase case is open: a store it cannot open is an error, never a
    * reason to reload for a newer shell. */
   readonly caseOpen: boolean;
@@ -196,10 +196,10 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
    * without a session apiece. */
   const columns = createColumnSource({
     get manifest() {
-      return deps.manifest;
+      return deps.page.manifest;
     },
     get manifestUrl() {
-      return deps.manifestUrl;
+      return deps.page.manifestUrl;
     },
     dataBackend: deps.dataBackend,
     nextKey: () => nextSessionKey++,
@@ -210,10 +210,10 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
    * own. */
   const section: SectionSourceDeps = {
     get manifest() {
-      return deps.manifest;
+      return deps.page.manifest;
     },
     get manifestUrl() {
-      return deps.manifestUrl;
+      return deps.page.manifestUrl;
     },
     dataBackend: deps.dataBackend,
     streams: supportsRangeRequests,
@@ -248,7 +248,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       while (true) {
         const result = await reader.read();
         if (result.done) break;
-        if (sequence !== deps.initializeSequence) throw new DOMException("aborted", "AbortError");
+        if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
         const chunk = result.value;
         if (offset + chunk.byteLength > total) throw new Error(t("bundleTooLong"));
         data.set(chunk, offset);
@@ -310,8 +310,8 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       return pending.then((session) => (usable(session) ? session : load(variableId, sequence, role, member, options)));
     }
     const displaced = held && !usable(held) && !options.replace ? held : null;
-    const run = member?.manifest ?? deps.manifest;
-    const runUrl = member?.manifestUrl ?? deps.manifestUrl;
+    const run = member?.manifest ?? deps.page.manifest;
+    const runUrl = member?.manifestUrl ?? deps.page.manifestUrl;
     // The session's cache identity, taken now so the channel's progress can
     // carry it from the first byte: the key names this session alone.
     const sessionKey = nextSessionKey++;
@@ -354,7 +354,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       const seriesStore = role === "probe" && deps.dataBackend !== "xue" ? descriptor.series : undefined;
       const store = seriesStore ?? zarrStoreFor(deps.dataBackend, descriptor, variant);
       const storeStreams = store !== undefined && runUrl ? await supportsRangeRequests(zarrProbeUrl(store, runUrl)) : false;
-      if (sequence !== deps.initializeSequence) throw new DOMException("aborted", "AbortError");
+      if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
       if (store !== undefined && runUrl && (storeStreams || !container)) {
         if (!storeStreams && role === "probe") {
           throw new Error("range requests unsupported; a probe session never downloads a whole shard");
@@ -371,7 +371,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       } else if (container) {
         const url = artifactUrl(container.path, container.crc32, runUrl);
         streaming = await supportsRangeRequests(url);
-        if (sequence !== deps.initializeSequence) throw new DOMException("aborted", "AbortError");
+        if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
         if (streaming) {
           channel = spawnWorker();
           initMessage = {
@@ -385,7 +385,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
           throw new Error("range requests unsupported; a probe session never downloads a whole bundle");
         } else {
           const initBuffer = await downloadBundle(container, sequence, quiet, runUrl);
-          if (sequence !== deps.initializeSequence) throw new DOMException("aborted", "AbortError");
+          if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
           channel = spawnWorker();
           initMessage = { type: "init", buffer: initBuffer };
           transfer = [initBuffer];
@@ -415,7 +415,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         throw error;
       }
       const { worker: sessionWorker, metadata: bundleMetadata, tiles } = opened;
-      if (sequence !== deps.initializeSequence) {
+      if (sequence !== deps.page.initializeSequence) {
         sessionWorker.terminate();
         throw new DOMException("aborted", "AbortError");
       }

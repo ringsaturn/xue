@@ -15,7 +15,6 @@ import {
   FORECAST_MODELS,
   type ForecastBundleId,
   type ForecastManifest,
-  type ForecastModelId,
   frameOffsets,
   hasBundle,
   type VariantDescriptor,
@@ -37,11 +36,14 @@ import {
   SETUP_INPUTS,
 } from "./urlstate";
 import { setupInView, type ViewState } from "./viewstate";
+import type { PageState } from "./pagestate";
 
 /** What the derived layers read off the page: the map, the legend rows
  * and rail tiles they drive, the run and the playhead (live, through
  * getters), and the session functions they open and decode inputs with. */
 export interface DerivedDeps {
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "layersAdded" | "manifest" | "requestedFrameIndex" | "selectedModelId">>;
   readonly map: MaplibreMap;
   readonly slider: HTMLInputElement;
   readonly particlesToggle: HTMLButtonElement;
@@ -51,16 +53,9 @@ export interface DerivedDeps {
   readonly legendFire: Record<"hotspot" | "ffwi" | "fwalert", HTMLElement>;
   readonly derivedButtons: () => HTMLButtonElement[];
   readonly sessionOffsetForLead: (session: VariableSession, seconds: number) => number | null;
-  readonly manifest: ForecastManifest | null;
   readonly slots: { readonly lines: { readonly layer: { readonly id: string } } };
-  readonly layersAdded: boolean;
   readonly overlaySlots: () => { readonly session: VariableSession | null }[];
   readonly windLayer: WindParticleLayer | null;
-  readonly selectedModelId: ForecastModelId;
-  readonly activeSession: VariableSession | null;
-  readonly activeFrameIndex: number | null;
-  readonly requestedFrameIndex: number | null;
-  readonly initializeSequence: number;
   readonly planeCache: Map<string, DecodedFrame>;
   readonly view: ViewState;
   readonly flowInk: (flow: ForecastBundleId) => readonly [number, number, number, number];
@@ -217,7 +212,7 @@ export function createDerived(deps: DerivedDeps) {
   /** Whether the setup is the field on screen: the view's switch on the
    * rate, on a run that ships its inputs. */
   function setupOn(): boolean {
-    return setupInView(view) && setupPublished(deps.manifest);
+    return setupInView(view) && setupPublished(deps.page.manifest);
   }
 
   /** The flows the setup's particles can be put on in a run: the vapour
@@ -230,7 +225,7 @@ export function createDerived(deps: DerivedDeps) {
   /** The flow the setup's particles run on: the view's, where the run ships
    * it, else the default. */
   function setupFlow(): ForecastBundleId {
-    const run = deps.manifest;
+    const run = deps.page.manifest;
     const chosen = view.flow;
     return chosen !== null && run !== null && hasBundle(run, chosen) ? chosen : SETUP_DEFAULT_FLOW;
   }
@@ -278,7 +273,7 @@ export function createDerived(deps: DerivedDeps) {
   /** Whether the thickness lines are drawn: the view's switch, on a run
    * that ships both surfaces. */
   function thicknessOn(): boolean {
-    return view.thickness && thicknessPublished(deps.manifest);
+    return view.thickness && thicknessPublished(deps.page.manifest);
   }
 
   /** The thickness' input sessions while its lines are drawn. */
@@ -331,7 +326,7 @@ export function createDerived(deps: DerivedDeps) {
   /** The derived fields' input sessions that are not otherwise on screen. */
   function compositeSessions(): VariableSession[] {
     const shown = new Set<VariableSession>();
-    if (deps.activeSession) shown.add(deps.activeSession);
+    if (deps.page.activeSession) shown.add(deps.page.activeSession);
     for (const slot of overlaySlots()) shown.add(slot.session!);
     const inputs = shownFireInputs();
     for (const session of shownSetupInputs()) inputs.add(session);
@@ -347,7 +342,7 @@ export function createDerived(deps: DerivedDeps) {
     legendInflow.hidden = !(setup && view.derived.inflow);
     legendFront.hidden = !(setup && view.derived.front);
     for (const id of DERIVED_FIRE_IDS) {
-      legendFire[id].hidden = !(deps.manifest !== null && fireInputsPublished(deps.manifest, id) && view.derived[id]);
+      legendFire[id].hidden = !(deps.page.manifest !== null && fireInputsPublished(deps.page.manifest, id) && view.derived[id]);
     }
     legendDerived.hidden = legendInflow.hidden && legendFront.hidden && DERIVED_FIRE_IDS.every((id) => legendFire[id].hidden);
   }
@@ -411,7 +406,7 @@ export function createDerived(deps: DerivedDeps) {
     syncRail();
     syncDerivedLegend();
     if (!shown) composite.layers[id].layer.setVisible(false);
-    else if (deps.activeFrameIndex !== null) trySelectComposite(deps.activeFrameIndex);
+    else if (deps.page.activeFrameIndex !== null) trySelectComposite(deps.page.activeFrameIndex);
   }
 
   /** The fire field on screen: the one the view has on, while the run ships
@@ -419,7 +414,7 @@ export function createDerived(deps: DerivedDeps) {
    * is then drawn as itself. */
   function fireField(): DerivedFireId | null {
     const id = fireFieldOf(view.derived);
-    if (id === null || deps.manifest === null || !fireInputsPublished(deps.manifest, id)) return null;
+    if (id === null || deps.page.manifest === null || !fireInputsPublished(deps.page.manifest, id)) return null;
     return view.field === FIRE_FIELD_ANCHOR[id] ? id : null;
   }
 
@@ -444,42 +439,42 @@ export function createDerived(deps: DerivedDeps) {
    * tier — and hand each the frame on screen as it lands; down, take its
    * layers and its flow off. */
   function applyComposite(): void {
-    if (!deps.manifest) return;
+    if (!deps.page.manifest) return;
     syncDerivedLegend();
-    syncDerivedTiles(deps.manifest);
+    syncDerivedTiles(deps.page.manifest);
     if (!setupOn()) {
       const ran = composite.flow !== null;
       composite.flow = null;
       composite.shownKeys = [];
       for (const derived of Object.values(composite.layers)) derived.layer.setVisible(false);
       // The particles were the setup's flow over a scalar: they go with it.
-      if (ran && deps.activeSession && !deps.activeSession.vector && !fireWind.borrowed) deps.windLayer?.setVisible(false);
+      if (ran && deps.page.activeSession && !deps.page.activeSession.vector && !fireWind.borrowed) deps.windLayer?.setVisible(false);
       return;
     }
-    const sequence = deps.initializeSequence;
+    const sequence = deps.page.initializeSequence;
     const flowId = setupFlow();
     composite.flow = composite.inputs.get(flowId) ?? null;
     for (const id of new Set([FLUX_ID, WARMTH_ID, flowId])) {
-      if (composite.inputs.has(id) || setupLoading.has(id) || !hasBundle(deps.manifest, id)) continue;
+      if (composite.inputs.has(id) || setupLoading.has(id) || !hasBundle(deps.page.manifest, id)) continue;
       setupLoading.add(id);
       loadVariable(id, sequence, "overlay")
         .then((session) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           setupLoading.delete(id);
           composite.inputs.set(id, session);
           if (id === setupFlow()) composite.flow = session;
           refreshViewportTiles();
-          const index = deps.activeFrameIndex ?? deps.requestedFrameIndex ?? Number(slider.value);
+          const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex ?? Number(slider.value);
           sendPrefetchWindow(index);
-          if (deps.activeFrameIndex !== null) trySelectComposite(deps.activeFrameIndex);
+          if (deps.page.activeFrameIndex !== null) trySelectComposite(deps.page.activeFrameIndex);
           else requestCompositeDecode(session, index);
-          if (deps.activeSession) {
-            particlesToggle.hidden = !deps.activeSession.vector && !compositeFlowPublished() && !fireWind.borrowed;
+          if (deps.page.activeSession) {
+            particlesToggle.hidden = !deps.page.activeSession.vector && !compositeFlowPublished() && !fireWind.borrowed;
             syncRailDensity();
           }
         })
         .catch((error: unknown) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           setupLoading.delete(id);
           if (error instanceof DOMException && error.name === "AbortError") return;
           console.warn(`setup input ${id} unavailable`, error);
@@ -655,7 +650,7 @@ export function createDerived(deps: DerivedDeps) {
    * decoded: a field whose inputs are not all there yet keeps its last plane
    * up, the way an overlay does. */
   function trySelectComposite(index: number): void {
-    if (!deps.layersAdded || !setupOn()) return;
+    if (!deps.page.layersAdded || !setupOn()) return;
     const lead = frameLeadSeconds(index);
     const fluxSession = composite.inputs.get(FLUX_ID) ?? null;
     const warmthSession = composite.inputs.get(WARMTH_ID) ?? null;
@@ -683,7 +678,7 @@ export function createDerived(deps: DerivedDeps) {
         );
       }
     }
-    if (flow && flowSession && flow.frames.length >= 2 && view.particles && deps.activeSession && !deps.activeSession.vector) {
+    if (flow && flowSession && flow.frames.length >= 2 && view.particles && deps.page.activeSession && !deps.page.activeSession.vector) {
       ensureWindLayer();
       ensureWindGrid(flowSession);
       deps.windLayer!.setInk(flowInk(flowSession.id));
@@ -698,10 +693,10 @@ export function createDerived(deps: DerivedDeps) {
    * satellite source every channel has the same ladder); everything else
    * takes what an overlay would. */
   function fireInputTier(id: ForecastBundleId): VariantDescriptor | null | undefined {
-    if (!deps.manifest || (id !== "ir039" && id !== "ir104")) return undefined;
-    const reference = deps.activeSession;
-    if (!reference || !hasBundle(deps.manifest, reference.id)) return undefined;
-    const descriptor = deps.manifest.bundles.find((bundle) => bundle.variable === id);
+    if (!deps.page.manifest || (id !== "ir039" && id !== "ir104")) return undefined;
+    const reference = deps.page.activeSession;
+    if (!reference || !hasBundle(deps.page.manifest, reference.id)) return undefined;
+    const descriptor = deps.page.manifest.bundles.find((bundle) => bundle.variable === id);
     if (!descriptor) return undefined;
     const { width, height } = reference.variant ?? geoGrid(reference.metadata);
     // The test runs on the CPU over the whole plane every frame: past this
@@ -716,34 +711,34 @@ export function createDerived(deps: DerivedDeps) {
    * feed, beside the composition like the setup's — after the primary,
    * never blocking it — and hand each the frame on screen as it lands. */
   function applyFireDerived(): void {
-    if (!deps.manifest) return;
+    if (!deps.page.manifest) return;
     syncFillSuppressed();
     syncDerivedLegend();
-    const sequence = deps.initializeSequence;
+    const sequence = deps.page.initializeSequence;
     const wanted = new Set<ForecastBundleId>();
     for (const id of DERIVED_FIRE_IDS) {
-      if (view.derived[id] && fireInputsPublished(deps.manifest, id)) for (const input of fireInputs(deps.manifest, id)) wanted.add(input);
+      if (view.derived[id] && fireInputsPublished(deps.page.manifest, id)) for (const input of fireInputs(deps.page.manifest, id)) wanted.add(input);
     }
     for (const id of wanted) {
       if (fireDerived.inputs.has(id)) continue;
       const tier = fireInputTier(id);
       loadVariable(id, sequence, "overlay", null, tier === undefined ? {} : { tier })
         .then((session) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           fireDerived.inputs.set(id, session);
           refreshViewportTiles();
-          const index = deps.activeFrameIndex ?? deps.requestedFrameIndex ?? Number(slider.value);
+          const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex ?? Number(slider.value);
           sendPrefetchWindow(index);
-          if (deps.activeFrameIndex !== null) trySelectFireDerived(deps.activeFrameIndex);
+          if (deps.page.activeFrameIndex !== null) trySelectFireDerived(deps.page.activeFrameIndex);
           else requestCompositeDecode(session, index);
         })
         .catch((error: unknown) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           if (error instanceof DOMException && error.name === "AbortError") return;
           console.warn(`fire layer input ${id} unavailable`, error);
         });
     }
-    if (deps.activeFrameIndex !== null) trySelectFireDerived(deps.activeFrameIndex);
+    if (deps.page.activeFrameIndex !== null) trySelectFireDerived(deps.page.activeFrameIndex);
   }
 
   /** Forget the fire layers' sessions and blank their layers: a new dataset. */
@@ -762,8 +757,8 @@ export function createDerived(deps: DerivedDeps) {
    * whatever input planes are decoded: a layer whose inputs are not all
    * there yet keeps its last plane up, the way an overlay does. */
   function trySelectFireDerived(index: number): void {
-    const run = deps.manifest;
-    if (!deps.layersAdded || !run || fireDerived.inputs.size === 0) return;
+    const run = deps.page.manifest;
+    if (!deps.page.layersAdded || !run || fireDerived.inputs.size === 0) return;
     const lead = frameLeadSeconds(index);
     const planes = new Map<ForecastBundleId, { session: VariableSession; keys: string[]; frames: DecodedFrame[] }>();
     const shownKeys: string[] = [];
@@ -794,7 +789,7 @@ export function createDerived(deps: DerivedDeps) {
       const longwave = scalar("ir104")!;
       const validTime = frameValidTime(index);
       showDerived(fireDerived.layers.hotspot, planes.get("ir039")!.session, builtFrom(FIRE_DERIVED_INPUTS.hotspot), () =>
-        hotspots(shortwave, longwave, validTime, FORECAST_MODELS[deps.selectedModelId].subLongitude ?? null),
+        hotspots(shortwave, longwave, validTime, FORECAST_MODELS[deps.page.selectedModelId].subLongitude ?? null),
       );
     }
     if (ready("ffwi")) {
@@ -833,7 +828,7 @@ export function createDerived(deps: DerivedDeps) {
    * after the primary, never blocking it — and hand each the frame on
    * screen as it lands; take the lines off when they are not. */
   function applyThickness(): void {
-    if (!deps.manifest) return;
+    if (!deps.page.manifest) return;
     if (!thicknessOn()) {
       thickness.shownKeys = [];
       thickness.layer.layer.setVisible(false);
@@ -842,29 +837,29 @@ export function createDerived(deps: DerivedDeps) {
       deps.thicknessLabels.clear();
       return;
     }
-    const sequence = deps.initializeSequence;
+    const sequence = deps.page.initializeSequence;
     for (const id of THICKNESS_INPUTS) {
       if (thickness.inputs.has(id) || thicknessLoading.has(id)) continue;
       thicknessLoading.add(id);
       loadVariable(id, sequence, "overlay")
         .then((session) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           thicknessLoading.delete(id);
           thickness.inputs.set(id, session);
           refreshViewportTiles();
-          const index = deps.activeFrameIndex ?? deps.requestedFrameIndex ?? Number(slider.value);
+          const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex ?? Number(slider.value);
           sendPrefetchWindow(index);
-          if (deps.activeFrameIndex !== null) trySelectThickness(deps.activeFrameIndex);
+          if (deps.page.activeFrameIndex !== null) trySelectThickness(deps.page.activeFrameIndex);
           else requestCompositeDecode(session, index);
         })
         .catch((error: unknown) => {
-          if (sequence !== deps.initializeSequence) return;
+          if (sequence !== deps.page.initializeSequence) return;
           thicknessLoading.delete(id);
           if (error instanceof DOMException && error.name === "AbortError") return;
           console.warn(`thickness input ${id} unavailable`, error);
         });
     }
-    if (deps.activeFrameIndex !== null) trySelectThickness(deps.activeFrameIndex);
+    if (deps.page.activeFrameIndex !== null) trySelectThickness(deps.page.activeFrameIndex);
   }
 
   /** Forget the thickness' sessions and blank its layer: a new dataset. */
@@ -883,7 +878,7 @@ export function createDerived(deps: DerivedDeps) {
    * both surfaces' whole planes are decoded; until then the last plane
    * stays up, the way an overlay's does. */
   function trySelectThickness(index: number): void {
-    if (!deps.layersAdded || !thicknessOn()) return;
+    if (!deps.page.layersAdded || !thicknessOn()) return;
     const [lowerId, upperId] = THICKNESS_INPUTS;
     const lowerSession = thickness.inputs.get(lowerId);
     const upperSession = thickness.inputs.get(upperId);

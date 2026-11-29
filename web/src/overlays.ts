@@ -3,13 +3,13 @@
 // river/, casecontext.ts). Those hold the layers and the reads; this is
 // the controller.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { type BasemapStyle, FORECAST_ANCHOR_LAYER } from "./basemap";
+import { FORECAST_ANCHOR_LAYER } from "./basemap";
 import { CaseContextLayers, type ContextCollection, fetchCaseContext } from "./casecontext";
 import { fetchImmutable } from "./fetchimmutable";
 import { fetchCaseFireIndex, type LoadedFireIndex } from "./fire/fetch";
 import { intlLocale, t } from "./i18n";
 import type { ForecastLayer } from "./layer";
-import type { BundleMetadata, ForecastBundleId } from "./manifest";
+import type { ForecastBundleId } from "./manifest";
 import { firstSymbolLayerId } from "./marks";
 import { applyPageMeta } from "./pagemeta";
 import { buildPalette } from "./palettes";
@@ -27,13 +27,15 @@ import { displayZone, formatStamp } from "./timezone";
 import type { DerivedFireId } from "./urlstate";
 import type { LegendSwatch } from "./variables";
 import type { ViewState } from "./viewstate";
+import type { PageState } from "./pagestate";
 
 /** What the overlays read off the page: the title, legend and rail
  * elements the radar writes into, the case and the playhead (live,
  * through getters), and the page functions a radar switch reaches back
  * into. */
 export interface OverlaysDeps {
-  readonly appliedBasemapStyle: BasemapStyle;
+  /** The page state this controller reads (`pagestate.ts`). */
+  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeSession" | "appliedBasemapStyle" | "mapStyleReady" | "metadata" | "requestedFrameIndex" | "selectedVariableId">>;
   readonly map: MaplibreMap;
   readonly runTime: HTMLElement;
   readonly runTimeLabel: HTMLElement;
@@ -50,15 +52,9 @@ export interface OverlaysDeps {
   readonly caseRiverPanel: HTMLElement;
   readonly riverCredit: HTMLElement;
   readonly contextCredit: HTMLElement;
-  readonly metadata: BundleMetadata | null;
   readonly slots: { readonly fill: { readonly layer: Pick<ForecastLayer, "setSuppressed" | "scalarColorTextures"> } };
-  readonly activeCase: ShowcaseCase | null;
-  readonly activeSession: VariableSession | null;
-  readonly activeFrameIndex: number | null;
-  readonly requestedFrameIndex: number | null;
   readonly sessions: Map<string, VariableSession>;
   readonly view: ViewState;
-  readonly selectedVariableId: string;
   readonly sayText: (element: HTMLElement, text: string) => void;
   readonly applyDatasetWording: () => void;
   readonly frameValidTime: (index: number) => number;
@@ -72,7 +68,6 @@ export interface OverlaysDeps {
   readonly syncUrl: () => void;
   /** The path a live view is on (`urlstate.ts::livePathname`). */
   readonly viewPathname: () => string;
-  readonly mapStyleReady: boolean;
   readonly applyStationView: () => void;
   readonly stationTime: () => number;
   readonly fireField: () => DerivedFireId | null;
@@ -176,10 +171,10 @@ export function createOverlays(deps: OverlaysDeps) {
 
   async function loadCaseRiver(showcaseCase: ShowcaseCase): Promise<void> {
     const river = showcaseCase.river;
-    if (!river || riverCaseLoadedFor === showcaseCase.id || !deps.mapStyleReady) return;
+    if (!river || riverCaseLoadedFor === showcaseCase.id || !deps.page.mapStyleReady) return;
     riverCaseLoadedFor = showcaseCase.id;
     const loaded = await fetchRiverIndex(dataBaseUrl(), river);
-    if (!loaded || deps.activeCase?.id !== showcaseCase.id) return;
+    if (!loaded || deps.page.activeCase?.id !== showcaseCase.id) return;
     riverCase = new RiverCase({
       map,
       loaded,
@@ -211,7 +206,7 @@ export function createOverlays(deps: OverlaysDeps) {
    * page's declared palette included. Until then a reach coloured that way
    * is not drawn. */
   function syncRiverRamp(): void {
-    const color = deps.activeCase?.river?.color;
+    const color = deps.page.activeCase?.river?.color;
     if (!riverCase || color === undefined) return;
     const session = sessions.get(color as ForecastBundleId);
     if (!session) return;
@@ -239,7 +234,7 @@ export function createOverlays(deps: OverlaysDeps) {
   let contextCreditText: string | null = null;
 
   async function loadCaseContext(showcaseCase: ShowcaseCase): Promise<void> {
-    if (contextCaseLoadedFor === showcaseCase.id || !deps.mapStyleReady) return;
+    if (contextCaseLoadedFor === showcaseCase.id || !deps.page.mapStyleReady) return;
     contextCaseLoadedFor = showcaseCase.id;
     caseContext?.remove();
     contextCreditText = null;
@@ -254,10 +249,10 @@ export function createOverlays(deps: OverlaysDeps) {
       return;
     }
     // Another case opened while this one's file was in flight.
-    if (deps.activeCase?.id !== showcaseCase.id || contextCaseLoadedFor !== showcaseCase.id) return;
+    if (deps.page.activeCase?.id !== showcaseCase.id || contextCaseLoadedFor !== showcaseCase.id) return;
     caseContext ??= new CaseContextLayers(map, {
       anchorLayer: FORECAST_ANCHOR_LAYER,
-      isBasemapLayer: (id) => deps.appliedBasemapStyle.layers.some((layer) => layer.id === id),
+      isBasemapLayer: (id) => deps.page.appliedBasemapStyle.layers.some((layer) => layer.id === id),
     });
     caseContext.setInk(document.body.dataset.ground === "dark");
     try {
@@ -302,12 +297,12 @@ export function createOverlays(deps: OverlaysDeps) {
       console.warn(`radar: case ${showcaseCase.id} window not read:`, error instanceof Error ? error.message : error);
       radarFeed = null;
     }
-    if (deps.activeCase?.id === showcaseCase.id) applyCaseCamera(showcaseCase, false);
+    if (deps.page.activeCase?.id === showcaseCase.id) applyCaseCamera(showcaseCase, false);
     applyRadarView();
   }
 
   function ensureRadarOverlay(): RadarOverlay | null {
-    if (!deps.mapStyleReady) return null;
+    if (!deps.page.mapStyleReady) return null;
     if (!radarOverlay) radarOverlay = new RadarOverlay(map, renderRadarChip);
     const before = firstSymbolLayerId(map);
     radarOverlay.ensure(before);
@@ -325,9 +320,9 @@ export function createOverlays(deps: OverlaysDeps) {
     // radar is part of its story and stays on whatever field is up.
     const available =
       radarFeed !== null &&
-      (deps.activeCase === null
-        ? radarFeed.live && deps.selectedVariableId === "cref"
-        : deps.activeCase.radar !== undefined && !radarFeed.live);
+      (deps.page.activeCase === null
+        ? radarFeed.live && deps.page.selectedVariableId === "cref"
+        : deps.page.activeCase.radar !== undefined && !radarFeed.live);
     if (radarTile.hidden === available) {
       radarTile.hidden = !available;
       syncRailDensity();
@@ -373,8 +368,8 @@ export function createOverlays(deps: OverlaysDeps) {
 
   function syncRadarTime(): void {
     if (!radarOverlay) return;
-    const index = deps.activeFrameIndex ?? deps.requestedFrameIndex;
-    radarOverlay.setTime(deps.metadata && index !== null ? frameValidTime(index) : null);
+    const index = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex;
+    radarOverlay.setTime(deps.page.metadata && index !== null ? frameValidTime(index) : null);
   }
 
   /** The scale of the sweep on screen, written into the field legend while a
@@ -465,7 +460,7 @@ export function createOverlays(deps: OverlaysDeps) {
     modelEyebrow.textContent = "NOAA / NWS NEXRAD";
     runTimeLabel.textContent = t("latestObservation");
     if (readout.sweepTime !== null) sayText(runTime, formatStamp(readout.sweepTime, "UTC"));
-    if (!deps.activeCase) {
+    if (!deps.page.activeCase) {
       applyPageMeta({
         path: deps.viewPathname(),
         title: t("pageTitleLiveObservation", {
@@ -547,7 +542,7 @@ export function createOverlays(deps: OverlaysDeps) {
     if (fieldStampText) sayText(runTime, fieldStampText);
     applyDatasetWording();
     // The field's own headline, legend and page title.
-    if (deps.activeSession) updateVariablePresentation(deps.activeSession);
+    if (deps.page.activeSession) updateVariablePresentation(deps.page.activeSession);
   }
 
   /** Back to the field: the site closes, the sites stay marked. */
