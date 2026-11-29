@@ -129,12 +129,12 @@ def native_writes_wide_series() -> bool:
 
     from xuebuild.grid import GridInfo  # noqa: PLC0415
     from xuebuild.metadata import build_metadata  # noqa: PLC0415
-    from xuebuild.quantize import SERIES_CODEBOOKS  # noqa: PLC0415
+    from xuebuild.quantize import SERIES_CODEBOOK_TABLE  # noqa: PLC0415
 
     grid = GridInfo(width=2, height=2, first_longitude=0.0, first_latitude=1.0, longitude_step=1.0, latitude_step=-1.0)
     metadata = zarrstore.series_metadata(
         build_metadata(datetime(2026, 1, 1, tzinfo=UTC), [0, 1], grid, "quality", ("tmp2m",)),
-        {"tmp2m": SERIES_CODEBOOKS["tmp2m"].metadata()},
+        {"tmp2m": SERIES_CODEBOOK_TABLE["tmp2m"].metadata()},
     )
     planes = [np.array([0, 1, 1000, 1500], dtype=np.uint16)] * 2
     with tempfile.TemporaryDirectory(prefix="xue-wide-series-probe-") as scratch:

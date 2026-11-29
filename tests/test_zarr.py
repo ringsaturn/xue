@@ -27,7 +27,7 @@ from xuebuild.metadata import build_metadata
 from xuebuild.grid import GridInfo
 from xuebuild.errors import BundleError, ManifestError
 from xuebuild.manifest import validate_bin_manifest
-from xuebuild.quantize import SERIES_CODEBOOKS, codebook_from_metadata
+from xuebuild.quantize import SERIES_CODEBOOK_TABLE, SERIES_CODEBOOKS, codebook_from_metadata
 from xuebuild.sources import source_spec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -373,7 +373,7 @@ class SeriesStoreTests(ClassTempRoot, unittest.TestCase):
 
 
 # The series codebooks the widened tests write under.
-WIDE = {name: SERIES_CODEBOOKS[name] for name in PAIR}
+WIDE = {name: SERIES_CODEBOOK_TABLE[name] for name in PAIR}
 
 
 def wide_plane(hour: int, numeric_id: int) -> np.ndarray:
@@ -770,7 +770,7 @@ def assert_same_source(case: unittest.TestCase, name: str, wide: np.ndarray, nar
     A logarithmic byte codebook's step is the gap to its neighbouring codes
     (its zero code covers everything below the trace); its overflow and top
     codes are its clamp edges, as a linear codebook's bottom and top are."""
-    series = SERIES_CODEBOOKS[name]
+    series = SERIES_CODEBOOK_TABLE[name]
     narrow = narrow.astype(np.int64)
     wide_values = series.decode(wide)
     if hasattr(codebook, "overflow_code"):
