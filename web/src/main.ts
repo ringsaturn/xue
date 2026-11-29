@@ -4403,6 +4403,13 @@ function chartFillLabel(row: FieldSheetRow): string {
   return row.tile?.dataset.tip ?? row.id;
 }
 
+/** A chart's lines by a short name: the height without "geopotential",
+ * the sea level pressure abbreviated where the locale has one. */
+function chartLinesLabel(id: PressureBundleId): string {
+  const level = bundleLevel(id);
+  return level === null ? t("chartLinesPrmsl") : t("chartLinesHeight").replace("{level}", String(level));
+}
+
 /** Write the sheet's rows: a heading per group that has one, then each
  * field as its rail icon, its code with its gloss, and its full name, the
  * one on screen checked — and under a family, a chip per surface offered
@@ -4441,7 +4448,8 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
       // A chart reads as its two halves: "TMP 850MB" over "HGT 500MB".
       codeWord.textContent = isobaricCode(row.chart.fill);
       gloss.textContent = pressureCode(row.chart.lines);
-      label.textContent = `${chartFillLabel(row)} + ${familyLabel(row.chart.lines)}`;
+      label.textContent = `${chartFillLabel(row)} + ${chartLinesLabel(row.chart.lines)}`;
+      button.title = `${chartFillLabel(row)} + ${familyLabel(row.chart.lines)}`;
     } else {
       codeWord.textContent = row.tile?.querySelector(".rail-name > span")?.textContent ?? row.id.toUpperCase();
       gloss.textContent = row.tile?.querySelector(".rail-name > small")?.textContent ?? t("varUnknownLayer");

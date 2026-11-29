@@ -940,6 +940,8 @@ export const es: Record<MessageKey, string> = {
   fieldGroupSpace: "Meteorología espacial",
   fieldGroupFire: "Incendios",
   fieldGroupCharts: "Mapas del tiempo",
+  chartLinesHeight: "Altura {level} hPa",
+  chartLinesPrmsl: "PNM",
   modelGroupForecast: "Modelos de pronóstico",
   modelGroupRadar: "Radar",
   modelGroupPages: "Aeropuertos y ciclones",

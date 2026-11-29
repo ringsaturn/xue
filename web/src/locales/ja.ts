@@ -928,6 +928,8 @@ export const ja: Record<MessageKey, string> = {
   fieldGroupSpace: "宇宙天気",
   fieldGroupFire: "火災",
   fieldGroupCharts: "天気図",
+  chartLinesHeight: "{level} hPa 高度",
+  chartLinesPrmsl: "海面気圧",
   modelGroupForecast: "数値予報モデル",
   modelGroupRadar: "レーダー",
   modelGroupPages: "空港と台風",

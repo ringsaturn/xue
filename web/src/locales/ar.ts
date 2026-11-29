@@ -205,6 +205,8 @@ export const ar: Record<MessageKey, string> = {
   fieldGroupSpace: "طقس الفضاء",
   fieldGroupFire: "الحرائق",
   fieldGroupCharts: "الخرائط الجوية",
+  chartLinesHeight: "الارتفاع عند {level} hPa",
+  chartLinesPrmsl: "الضغط السطحي",
   modelGroupForecast: "نماذج التوقعات",
   modelGroupRadar: "الرادار",
   modelGroupPages: "المطارات والعواصف",

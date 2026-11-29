@@ -937,6 +937,8 @@ export const pt: Record<MessageKey, string> = {
   fieldGroupSpace: "Clima espacial",
   fieldGroupFire: "Fogo",
   fieldGroupCharts: "Cartas sinóticas",
+  chartLinesHeight: "Altura {level} hPa",
+  chartLinesPrmsl: "PNMM",
   modelGroupForecast: "Modelos de previsão",
   modelGroupRadar: "Radar",
   modelGroupPages: "Aeroportos e ciclones",

@@ -938,6 +938,8 @@ export const de: Record<MessageKey, string> = {
   fieldGroupSpace: "Weltraumwetter",
   fieldGroupFire: "Feuer",
   fieldGroupCharts: "Wetterkarten",
+  chartLinesHeight: "Höhe {level} hPa",
+  chartLinesPrmsl: "Bodendruck",
   modelGroupForecast: "Vorhersagemodelle",
   modelGroupRadar: "Radar",
   modelGroupPages: "Flughäfen und Wirbelstürme",

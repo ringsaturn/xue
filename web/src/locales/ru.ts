@@ -940,6 +940,8 @@ export const ru: Record<MessageKey, string> = {
   fieldGroupSpace: "Космическая погода",
   fieldGroupFire: "Пожары",
   fieldGroupCharts: "Синоптические карты",
+  chartLinesHeight: "Высота {level} гПа",
+  chartLinesPrmsl: "Приземное давление",
   modelGroupForecast: "Модели прогноза",
   modelGroupRadar: "Радар",
   modelGroupPages: "Аэропорты и циклоны",
