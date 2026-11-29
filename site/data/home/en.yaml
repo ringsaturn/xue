@@ -1,6 +1,7 @@
 sections: [hero, cards, gallery]
 
 hero:
+  align: center
   eyebrow: "Xue documentation · [xue.ringsaturn.me](https://xue.ringsaturn.me)"
   title_lines:
     - words: [{ text: "Xue (雪)" }]
@@ -8,21 +9,9 @@ hero:
     Weather model runs, radar and satellite windows packed into Zarr v3 stores
     laid out for playback, and played back in the browser by a WebGL layer and
     a Rust/wasm decoder.
-  image:
-    light: media/globe-jet.gif
-    alt: ECMWF 250 hPa wind on the globe, five days of the East Asian jet
-  media:
-    ratio: '1fr 1fr'
-    hide_below: md
   actions:
     - { label: Specifications, url: spec/, style: primary }
     - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
-  # The image is a background the theme does not link, so the view it was
-  # recorded from is opened from here.
-  detail:
-    label: "This view: ECMWF 250 hPa wind on the globe"
-    url: "https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120"
-    external: true
 
 cards:
   columns: 3
@@ -37,12 +26,18 @@ cards:
       desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
       url: api/xue/
 
-# The README's animations, each opening the view it was recorded from.
+# The README's animations, each opening the view it was recorded from. The
+# first spans the row (assets/css/project.css).
 gallery:
   title: In the viewer
   columns: 2
   link_label: Open in the viewer
   items:
+    - title: The jet on the globe
+      desc: ECMWF 250 hPa wind on the globe, five days of the East Asian jet.
+      image: media/globe-jet.gif
+      url: "https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120"
+      external: true
     - title: Water vapour flux
       desc: ECMWF 850 hPa water vapour flux over the Pacific and North America.
       image: media/ecmwf-qflux.gif
