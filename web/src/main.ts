@@ -64,7 +64,6 @@ import { GIBS_PLATFORM_GLYPH, GIBS_PLATFORMS, GibsImagery, gibsDate, gibsDays, g
 import {
   FORECAST_MODEL_IDS,
   FORECAST_MODELS,
-  mosaicMembers,
   fetchLatestPointer,
   adoptColumns,
   borrowBundles,
@@ -192,7 +191,7 @@ import { statisticNote } from "./statistics";
 import { WindParticleLayer } from "./particles";
 import { regionShareOfView, type LambertDomain } from "./domain";
 import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
-import { axisCadenceMs, bandContains, mosaicBands, offsetNotLater, primaryMember } from "./mosaic";
+import { axisCadenceMs, offsetNotLater } from "./mosaic";
 import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "./gridmap";
 import type { ProbeVariable } from "./probe";
 import { convertFileLegendLabel, convertLegendLabel, displayUnit, isDifferenceStatistic, onUnitsChange, variableDisplayUnit } from "./units";
@@ -281,7 +280,8 @@ import { createOverlays } from "./overlays";
 import { createContourLabels } from "./contourlabels";
 import type { PageState } from "./pagestate";
 import { createPrecipPhase } from "./precipphaseview";
-import { makeSlot as newSlot, type MosaicMember, type RasterSlot } from "./rasterslot";
+import { createMosaic, MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "./mosaicview";
+import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import { genericRailGlyph, genericRailTileIds } from "./railtiles";
 import {
   bundleLongitudeSpan,
@@ -315,6 +315,7 @@ const page: PageState = {
   currentRun: null,
   currentManifestCrc: null,
   metadata: null,
+  mosaic: null,
   selectedModelId: parseModelFromLocation(window.location.pathname, window.location.search),
   selectedVariableId: DEFAULT_VARIABLE,
   requestedCaseId: null,
@@ -1215,16 +1216,12 @@ function makeSlot(role: RasterSlot["role"], name: string = role): RasterSlot {
   return newSlot(role, (message) => showError(message), name);
 }
 
-/** The mosaic on screen (a `FORECAST_MODELS` entry with `mosaic`), or null
- * for an ordinary dataset. `primary` is the member whose run is the
- * global `manifest`, and whose session is `activeSession`. */
-let mosaic: { members: MosaicMember[]; primary: ForecastModelId } | null = null;
 
 /** The member slots holding a session. */
 function memberSlots(): RasterSlot[] {
-  if (!mosaic) return [];
+  if (!page.mosaic) return [];
   const list: RasterSlot[] = [];
-  for (const member of mosaic.members) {
+  for (const member of page.mosaic.members) {
     if (member.slot?.session) list.push(member.slot);
   }
   return list;
@@ -1248,7 +1245,7 @@ const precipPhaseControl = createPrecipPhase({
   phaseToggle,
   legendPhase,
   showError,
-  inMosaic: () => mosaic !== null,
+  inMosaic: () => page.mosaic !== null,
   fireField: () => fireField(),
   setupOn: () => setupOn(),
   accumulationOn: (session) => accumulationOn(session),
@@ -1392,7 +1389,7 @@ const sessionRegistry = createSessionRegistry({
   pickTier: (variableId, descriptor, run, role) => {
     const viewBox = viewportBounds();
     let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles, viewBox), viewBox, volumeFocus);
-    if (role === "primary") budget = mosaicBudget(variableId, budget, mosaic?.members ?? null, viewBox);
+    if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
     return pickBundleVariant(
       descriptor.variants,
       neededGridWidth(),
@@ -1837,8 +1834,8 @@ function formatAheadOfClock(validTime: number): string {
  * spacecraft the reading comes from. */
 function probeStampLine(index: number, member: VariableSession | null): string {
   const line = frameStampLine(index);
-  if (!member || !mosaic) return line;
-  const owner = mosaic.members.find((item) => item.slot?.session === member);
+  if (!member || !page.mosaic) return line;
+  const owner = page.mosaic.members.find((item) => item.slot?.session === member);
   const name = owner ? (MOSAIC_MEMBER_NAMES[owner.id] ?? FORECAST_MODELS[owner.id].label) : null;
   return name ? `${line} · ${name}` : line;
 }
@@ -2041,8 +2038,8 @@ const probePanelControl = createProbePanel({
   get riverCase() {
     return overlaysControl.riverCase;
   },
-  probeSession,
-  memberProbeOffsets,
+  probeSession: () => probeSession(),
+  memberProbeOffsets: (session) => memberProbeOffsets(session),
   onShown: (shown) => crossSection.probeShown(shown),
   syncUrl,
   workbench: workbenchAddress,
@@ -2567,7 +2564,7 @@ async function retierPrimary(): Promise<void> {
     mosaicBudget(
       session.id,
       volumeBudget(session.id, bundleVariantBudget(descriptor, page.manifest.bundles, viewBox), viewBox, volumeFocus, geoGrid(session.metadata)),
-      mosaic?.members ?? null,
+      page.mosaic?.members ?? null,
       viewBox,
     ),
   );
@@ -4675,12 +4672,12 @@ function variableUi(session: VariableSession): VariableUi {
 function updateModelPresentation(): void {
   document.body.dataset.model = page.selectedModelId;
   modelEyebrow.textContent = modelEyebrowText(page.selectedModelId);
-  if (mosaic) {
+  if (page.mosaic) {
     // The eyebrow names the disks actually on screen, and the credit line
     // carries each one's notice (`body[data-credits~=…]` in the stylesheet).
-    const names = mosaic.members.map((member) => MOSAIC_MEMBER_NAMES[member.id] ?? FORECAST_MODELS[member.id].label);
+    const names = page.mosaic.members.map((member) => MOSAIC_MEMBER_NAMES[member.id] ?? FORECAST_MODELS[member.id].label);
     modelEyebrow.textContent = `${modelEyebrowText(page.selectedModelId)} / ${names.join(" · ")} (0.04°)`;
-    const credits = new Set(mosaic.members.map((member) => MOSAIC_MEMBER_CREDITS[member.id]).filter((credit): credit is string => credit !== undefined));
+    const credits = new Set(page.mosaic.members.map((member) => MOSAIC_MEMBER_CREDITS[member.id]).filter((credit): credit is string => credit !== undefined));
     document.body.dataset.credits = [...credits].join(" ");
   } else {
     delete document.body.dataset.credits;
@@ -5365,7 +5362,7 @@ function ensureLayers(): void {
   page.layersAdded = true;
   // Member slots made before the layers were: under the relief, like every
   // one made after.
-  for (const member of mosaic?.members ?? []) {
+  for (const member of page.mosaic?.members ?? []) {
     if (member.slot && !map.getLayer(member.slot.layer.id)) map.addLayer(member.slot.layer, FIELD_ANCHOR_LAYER);
   }
   // The session may have been presented before there was a map to draw on.
@@ -5824,275 +5821,38 @@ const reliefControl = createRelief({
 });
 const { syncLapse, requestColumnFrame, acceptReliefPlane, acceptColumnPlane } = reliefControl;
 
-// ---------------------------------------------------------------------------
-// The geostationary mosaic (mosaic.ts): a view over several satellite
-// datasets. The primary member's run is `manifest` and its session the
-// fill slot's, as for any dataset; every other member that answered has a
-// slot of its own, clipped to its band and following the playhead by valid
-// time, opened for whichever bundle the primary shows.
-
-/** The spacecraft a member's run comes from, for the eyebrow. */
-const MOSAIC_MEMBER_NAMES: Partial<Record<ForecastModelId, string>> = {
-  himawari: "HIMAWARI-9",
-  goeswest: "GOES-18",
-  goeseast: "GOES-19",
-  meteosat: "METEOSAT-12",
-} as Partial<Record<ForecastModelId, string>>;
-
-/** The credit line's notice for a member (`data-credit-model`). */
-const MOSAIC_MEMBER_CREDITS: Partial<Record<ForecastModelId, string>> = {
-  himawari: "himawari",
-  goeswest: "goes",
-  goeseast: "goes",
-  meteosat: "meteosat",
-} as Partial<Record<ForecastModelId, string>>;
-
-/** Read every member's pointer and manifest at once; a member whose
- * pointer is missing, whose manifest this shell refuses, or whose feed
- * fails outright is left out — the mosaic never fails on one disk. */
-async function openMosaicMembers(model: ForecastModelId): Promise<MosaicMember[]> {
-  const infos = mosaicMembers(model);
-  const settled = await Promise.allSettled(infos.map((info) => fetchManifest(dataBaseUrl(), info.id)));
-  const members: MosaicMember[] = [];
-  for (const [index, result] of settled.entries()) {
-    const info = infos[index]!;
-    if (result.status === "rejected") {
-      // Diagnostics stay English: an absent disk is a console note.
-      console.warn(`mosaic: ${info.id} not opened:`, result.reason instanceof Error ? result.reason.message : result.reason);
-      continue;
+const mosaicControl = createMosaic({
+  page,
+  map,
+  slots,
+  slider,
+  sessionRegistry,
+  showError,
+  get probe() {
+    return probePanelControl.probe;
+  },
+  switchingVariable: () => switchingVariable,
+  reopenForNewRun: () => {
+    if (page.metadata) {
+      const frame = page.activeFrameIndex ?? Number(slider.value);
+      resumeOnNewRun = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
     }
-    members.push({
-      id: info.id,
-      manifest: result.value.manifest,
-      manifestUrl: result.value.manifestUrl,
-      run: result.value.latest.run,
-      manifestCrc: result.value.latest.manifestCrc32,
-      band: { start: 0, width: 360 },
-      slot: null,
-      wanted: null,
-    });
-  }
-  return members;
-}
-
-/** Which member drives the timeline (`primaryMember`): the finest cadence,
- * then the disk under the camera, then the newest window. */
-function mosaicPrimaryId(members: readonly MosaicMember[]): ForecastModelId | null {
-  const bands = mosaicBands(
-    members.map((member) => ({ id: member.id, subLongitude: FORECAST_MODELS[member.id].subLongitude ?? 0 })),
-  );
-  return primaryMember(
-    members.map((member) => ({
-      id: member.id,
-      cadenceSeconds: FORECAST_MODELS[member.id].cadenceSeconds ?? 600,
-      runTime: Date.parse(member.manifest.runTime),
-      band: bands.get(member.id),
-    })),
-    map.getCenter().lng,
-  );
-}
-
-/** Cut the globe between the present members and hand each its band: the
- * primary's to the fill slot, the others' to their own. */
-function applyMosaicBands(): void {
-  if (!mosaic) return;
-  const bands = mosaicBands(
-    mosaic.members.map((member) => ({ id: member.id, subLongitude: FORECAST_MODELS[member.id].subLongitude ?? 0 })),
-  );
-  for (const member of mosaic.members) {
-    member.band = bands.get(member.id) ?? { start: 0, width: 360 };
-    if (member.id === mosaic.primary) {
-      slots.fill.band = member.band;
-      slots.fill.layer.setBand(member.band);
-    } else if (member.slot) {
-      member.slot.band = member.band;
-      member.slot.layer.setBand(member.band);
-    }
-  }
-}
-
-/** Forget the mosaic: its member slots leave the map, their sessions end,
- * and the fill slot draws the whole grid again. */
-function resetMosaic(): void {
-  if (mosaic) {
-    for (const member of mosaic.members) {
-      if (!member.slot) continue;
-      detachSlot(member.slot);
-      if (map.getLayer(member.slot.layer.id)) map.removeLayer(member.slot.layer.id);
-      member.slot = null;
-    }
-  }
-  sessionRegistry.endMembers();
-  mosaic = null;
-  slots.fill.band = null;
-  slots.fill.layer.setBand(null);
-  delete document.body.dataset.credits;
-}
-
-/** The member slot for a non-primary member, made on first use and put on
- * the map with the fill, under the relief and the lines, so a chart drawn
- * over the mosaic stays on top. */
-function ensureMemberSlot(member: MosaicMember): RasterSlot {
-  if (member.slot) return member.slot;
-  const slot = makeSlot("member", `member-${member.id}`);
-  slot.member = member;
-  slot.band = member.band;
-  slot.layer.setBand(member.band);
-  member.slot = slot;
-  if (page.layersAdded) map.addLayer(slot.layer, FIELD_ANCHOR_LAYER);
-  return slot;
-}
-
-/** The rung of a member's own ladder at the primary's: the variant of
- * the same width, else the nearest one, or the full grid when the primary
- * is on it. Every disk of a mosaic is cut on the same step and size, so
- * the widths match rung for rung. */
-function memberTier(member: MosaicMember, variableId: ForecastBundleId, shown: VariantDescriptor | null): VariantDescriptor | null {
-  if (!shown) return null;
-  const variants = member.manifest.bundles.find((bundle) => bundle.variable === variableId)?.variants ?? [];
-  let best: VariantDescriptor | null = null;
-  for (const variant of variants) {
-    if (!best || Math.abs(variant.width - shown.width) < Math.abs(best.width - shown.width)) best = variant;
-  }
-  return best;
-}
-
-function memberWantedKey(variableId: ForecastBundleId, tier: VariantDescriptor | null): string {
-  return `${variableId}@${tier?.width ?? "full"}`;
-}
-
-/** Reconcile every other member with the primary: each opens the bundle
- * the primary shows on the primary's rung — after it, never blocking it —
- * and a member whose run does not ship that bundle empties for it. A
- * change of rung keeps the member's frame up until the new session's
- * first one lands, as the primary's does. */
-function applyMosaicMembers(): void {
-  if (!mosaic || !page.activeSession || !page.layersAdded) return;
-  const wanted = page.activeSession.id;
-  const sequence = page.initializeSequence;
-  for (const member of mosaic.members) {
-    if (member.id === mosaic.primary) continue;
-    const slot = ensureMemberSlot(member);
-    const tier = memberTier(member, wanted, page.activeSession.variant);
-    const key = memberWantedKey(wanted, tier);
-    if (member.wanted === key) continue;
-    member.wanted = key;
-    if (slot.session && slot.session.id !== wanted) detachSlot(slot);
-    if (!hasBundle(member.manifest, wanted)) {
-      if (slot.session) detachSlot(slot);
-      continue;
-    }
-    const resident = sessionRegistry.member(member.id, wanted);
-    const stale = resident && !sameTier(resident.variant, tier) ? resident : null;
-    sessionRegistry.load(wanted, sequence, "overlay", member, { replace: stale !== null, tier })
-      .then((session) => {
-        if (sequence !== page.initializeSequence || !page.ready) return;
-        if (member.wanted !== key || member.slot !== slot) return;
-        attachMember(slot, session);
-        if (stale && stale !== session) disposeSession(stale);
-        // A load already in flight for the bundle answered at its own rung:
-        // weigh the member again now that it has settled.
-        if (!sameTier(session.variant, tier)) {
-          member.wanted = null;
-          applyMosaicMembers();
-        }
-      })
-      .catch((error: unknown) => {
-        if (sequence !== page.initializeSequence) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.warn(`mosaic: ${member.id} ${wanted} not opened:`, error instanceof Error ? error.message : error);
-      });
-  }
-}
-
-/** Put a member's session in its slot and hand it the frame on screen. */
-function attachMember(slot: RasterSlot, session: VariableSession): void {
-  configureSlotLayer(slot, session, true);
-  refreshViewportTiles();
-  const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
-  planeCache.sendPrefetchWindow(index);
-  if (page.activeFrameIndex !== null) trySelectOverlayFrame(slot, page.activeFrameIndex);
-  else requestOverlayDecode(slot, index);
-  if (probePanelControl.probe) requestProbeSeries(session);
-}
-
-/** The session the pinned point reads on a mosaic: the member whose band
- * holds the pin's longitude, else the primary's as on any dataset. */
-function probeSession(): VariableSession | null {
-  if (!mosaic || !probePanelControl.probe) return page.activeSession;
-  for (const member of mosaic.members) {
-    if (member.id === mosaic.primary || !member.slot?.session) continue;
-    if (bandContains(member.band, probePanelControl.probe.longitude)) return member.slot.session;
-  }
-  return page.activeSession;
-}
-
-/** A member's frame keys for every primary frame, by valid time, -1 where
- * it has none: what the pinned point's series is read by. */
-function memberProbeOffsets(session: VariableSession): number[] {
-  return frameAxis().map((_, index) => memberOffsetForFrame(session, index) ?? -1);
-}
-
-/** Poll the members' pointers: a changed primary reopens the view as any
- * new run does; a changed other member swaps its own sessions alone; a
- * member that has appeared changes the bands. */
-async function checkMosaicForNewRuns(): Promise<void> {
-  if (!mosaic || document.hidden || switchingVariable) return;
-  const current = mosaic;
-  const infos = mosaicMembers(page.selectedModelId);
-  const settled = await Promise.allSettled(infos.map((info) => fetchLatestPointer(dataBaseUrl(), info.id)));
-  if (mosaic !== current || !page.ready) return;
-  let bandsChanged = false;
-  for (const [index, result] of settled.entries()) {
-    const info = infos[index]!;
-    const member = current.members.find((item) => item.id === info.id);
-    if (result.status === "rejected") continue;
-    const latest = result.value;
-    if (member && latest.manifestCrc32 === member.manifestCrc) continue;
-    if (member?.id === current.primary) {
-      // The primary's run moved: the ordinary new-run path, keeping the
-      // playhead by observation time.
-      if (page.metadata) {
-        const frame = page.activeFrameIndex ?? Number(slider.value);
-        resumeOnNewRun = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
-      }
-      void initialize();
-      return;
-    }
-    try {
-      const loaded = await fetchManifest(dataBaseUrl(), info.id);
-      if (mosaic !== current || !page.ready) return;
-      if (member) {
-        member.manifest = loaded.manifest;
-        member.manifestUrl = loaded.manifestUrl;
-        member.run = loaded.latest.run;
-        member.manifestCrc = loaded.latest.manifestCrc32;
-        member.wanted = null;
-        sessionRegistry.endMembers(member.id);
-        if (member.slot) detachSlot(member.slot);
-      } else {
-        current.members.push({
-          id: info.id,
-          manifest: loaded.manifest,
-          manifestUrl: loaded.manifestUrl,
-          run: loaded.latest.run,
-          manifestCrc: loaded.latest.manifestCrc32,
-          band: { start: 0, width: 360 },
-          slot: null,
-          wanted: null,
-        });
-        bandsChanged = true;
-      }
-    } catch {
-      // A member that cannot be read stays as it was until the next poll.
-    }
-  }
-  if (bandsChanged) {
-    applyMosaicBands();
-    updateModelPresentation();
-  }
-  applyMosaicMembers();
-}
+    void initialize();
+  },
+  sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
+  detachSlot: (slot) => detachSlot(slot),
+  sameTier,
+  disposeSession,
+  configureSlotLayer,
+  refreshViewportTiles,
+  trySelectOverlayFrame,
+  requestOverlayDecode,
+  requestProbeSeries,
+  frameAxis,
+  memberOffsetForFrame,
+  updateModelPresentation,
+});
+const { mosaicPrimaryId, applyMosaicBands, resetMosaic, applyMosaicMembers, probeSession, memberProbeOffsets, checkMosaicForNewRuns } = mosaicControl;
 
 /** The dataset a model's missing fields are read from, the same cycle's, and
  * which of them. sflux publishes no pressure level and no phase; GFS's 0.25°
@@ -6555,7 +6315,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
       page.manifestUrl = lead.manifestUrl;
       page.currentRun = lead.run;
       page.currentManifestCrc = lead.manifestCrc;
-      mosaic = { members, primary };
+      page.mosaic = { members, primary };
       applyMosaicBands();
       updateModelPresentation();
     } else {
@@ -7124,7 +6884,7 @@ async function adoptRepublishedManifest(model: ForecastModelId, latest: LatestPo
 async function checkForNewRun(): Promise<void> {
   // A case is a fixed historical run; there is no newer one to move to.
   if (page.activeCase || !page.currentRun || page.currentManifestCrc === null || document.hidden || switchingVariable) return;
-  if (mosaic) {
+  if (page.mosaic) {
     try {
       await checkMosaicForNewRuns();
     } catch {

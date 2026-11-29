@@ -8,6 +8,7 @@
 import type { BasemapStyle } from "./basemap";
 import type { BundleMetadata, BundleVariable, ForecastBundleId, ForecastManifest, ForecastModelId } from "./manifest";
 import type { PlaybackFps } from "./playback";
+import type { MosaicMember } from "./rasterslot";
 import type { VariableSession } from "./session";
 import type { ShowcaseCase, ShowcasePart } from "./showcase-catalog";
 
@@ -38,6 +39,10 @@ export interface PageState {
    * — what the pointer poll compares against; null for a case. */
   currentManifestCrc: string | null;
   metadata: BundleMetadata | null;
+  /** The mosaic on screen (a `FORECAST_MODELS` entry with `mosaic`), or
+   * null for an ordinary dataset. `primary` is the member whose run is
+   * `manifest`, and whose session is `activeSession`. */
+  mosaic: { members: MosaicMember[]; primary: ForecastModelId } | null;
 
   /** Shareable URL entry (e.g. /ecmwf?type=wind) picks the initial model
    * and layer; a missing or unrecognized one falls back to the default. */
