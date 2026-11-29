@@ -534,7 +534,10 @@ the document's path in the repository: another document becomes its page, a
 schema the copy the site serves, anything else a link to GitHub. The site
 takes the viewer's icons and monospace face, mounted from `web/`, and its
 default preset (Paper) the viewer's palette (`site/assets/css/project.css`);
-the theme's other presets stay in the menu with their own.
+the theme's other presets stay in the menu with their own. One theme
+template is overridden: `site/layouts/_partials/landing/sections/hero.html`,
+a copy of OINK's with the home page's cover made a link, which an OINK
+upgrade has to carry over.
 
 To preview, from `site/`: `hugo server` (Hugo 0.170 or later; the theme is a
 Go module pinned in `site/go.mod`, so Go is needed too). Restart it after
