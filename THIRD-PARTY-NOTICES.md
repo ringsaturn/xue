@@ -9,7 +9,7 @@ Nothing here is legal advice; each licence's own text governs.
 
 | Distributed as | Carries | Licence texts |
 |---|---|---|
-| The viewer (`xue.ringsaturn.me`, built by `make deploy-build`) | about 40 JS packages (BSD-3-Clause, BSD-2-Clause, ISC, MIT), the wasm decoder's crates, two self-hosted fonts (OFL-1.1), `tzf-wasm` and its time-zone data (ODbL-1.0) | [`/third-party-licenses.txt`](https://xue.ringsaturn.me/third-party-licenses.txt) beside the site, written by `scripts/third-party-licenses.mjs` |
+| The viewer (`xue.ringsaturn.me`, built by `make deploy-build`) | about 40 JS packages (BSD-3-Clause, BSD-2-Clause, ISC, MIT), the wasm decoder's crates, IBM Plex Mono (OFL-1.1), `tzf-wasm` and its time-zone data (ODbL-1.0) | [`/third-party-licenses.txt`](https://xue.ringsaturn.me/third-party-licenses.txt) beside the site, written by `scripts/third-party-licenses.mjs` |
 | `xue-api-server` (the `api-server` prerelease) | about 95 crates (MIT, Apache-2.0, ISC, BSD-3-Clause, Unicode-3.0, CDLA-Permissive-2.0 for `webpki-roots`, bzip2-1.0.6) and the time-zone data (ODbL-1.0) | `xue-api-server-x86_64-linux-gnu.third-party-licenses.txt`, an asset of the same release |
 | The `xuepy` wheel | GDAL, PROJ (with `proj.db`), HDF5, netCDF-C, OpenJPEG, libaec, on Linux SQLite; the crates linked into `_native` | `xue/licenses/` inside the wheel: each C library's own file, `rust-crates.txt`, `proj.EPSG-terms.txt` |
 | The data API Worker | the same crates and time-zone data, run on Cloudflare, not handed out | — (the time-zone notice is in [`docs/api.md`](docs/api.md#limits-and-attribution)) |
@@ -43,12 +43,12 @@ added it to both lists.
   [EPSG Geodetic Parameter Dataset](https://epsg.org/terms-of-use.html),
   © IOGP, which has its own terms of use on top of PROJ's MIT licence;
   they travel as `proj.EPSG-terms.txt`.
-- **Fonts.** IBM Plex Mono (© IBM Corp., Reserved Font Name "Plex") and
-  Barlow Condensed (© The Barlow Project Authors), self-hosted from the
-  `@fontsource` packages, under the
-  [SIL Open Font License 1.1](https://openfontlicense.org); the licence and
-  copyright lines travel in the viewer's licence file.
-
+- **Fonts.** IBM Plex Mono 400 and 500 (© IBM Corp., Reserved Font Name
+  "Plex"), the complete woff2 files exactly as IBM releases them
+  (`@ibm/plex-mono` 2.5.0), kept in `web/src/fonts/ibm-plex-mono/` with
+  their [SIL Open Font License 1.1](https://openfontlicense.org) text.
+  They are not subset: the OFL counts a subset as a Modified Version, which
+  may not carry the Reserved Font Name.
 - **Mountain peaks.** The viewer's `peaks.json` is drawn from
   [Wikidata](https://www.wikidata.org), whose structured data is CC0; the
   map credits it as "Wikidata".

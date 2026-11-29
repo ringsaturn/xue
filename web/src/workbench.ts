@@ -1,5 +1,4 @@
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "./fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "./style.css";
 import "./workbench/workbench.css";
 

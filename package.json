@@ -12,8 +12,6 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.2.7",
-    "@fontsource/ibm-plex-mono": "^5.2.6",
     "@protomaps/basemaps": "^5.7.2",
     "gifenc": "^1.0.3",
     "hyparquet": "1.31.2",
