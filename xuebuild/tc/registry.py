@@ -3,7 +3,7 @@ tracks the product carries, the models whose objective tracks it carries,
 and the basin vocabulary they share.
 
 The frontend reads this table out of the shell's registry
-(``web/src/registry.ts``, ``xue registry --shell``), so an id, a color or
+(``web/src/data/registry.ts``, ``xue registry --shell``), so an id, a color or
 a basin letter changed here reaches it with the next regeneration, and
 ``tests/test_registry.py`` fails until it is done.
 """
@@ -169,7 +169,7 @@ def season_of(basin: str, time: datetime) -> int:
 
 
 def registry_document() -> dict[str, Any]:
-    """The table as the shell's registry carries it (``web/src/registry.ts``)."""
+    """The table as the shell's registry carries it (``web/src/data/registry.ts``)."""
     return {
         "agencies": [
             {

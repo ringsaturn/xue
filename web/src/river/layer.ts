@@ -26,12 +26,12 @@
  * undrawn.
  */
 
-import type { LinearQuantization, LogQuantization } from "../manifest";
-import type { ScalarColorTextures } from "../layer";
-import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, GRID_TABLE_GLSL, setDomainUniforms } from "../domain";
+import type { LinearQuantization, LogQuantization } from "../data/manifest";
+import type { ScalarColorTextures } from "../render/layer";
+import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, GRID_TABLE_GLSL, setDomainUniforms } from "../data/domain";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
-import { mercatorX, mercatorY } from "../mercator";
+import { mercatorX, mercatorY } from "../render/mercator";
 import {
   bindSurfaceTile,
   isGlobe,
@@ -43,7 +43,7 @@ import {
   TERRAIN_UNIFORM_NAMES,
   TERRAIN_VERTEX_GLSL,
   withDefines,
-} from "../projection";
+} from "../render/projection";
 import {
   RIVER_BASEFLOW_FLOOR,
   RIVER_NODATA_COLOR,

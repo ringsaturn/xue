@@ -9,9 +9,9 @@ import {
   strideFor,
   traceContours,
   type Field,
-} from "../../web/src/isolines";
-import type { GeoGrid } from "../../web/src/probe";
-import { WHOLE_PLANE_COVERAGE } from "../../web/src/tiles";
+} from "../../web/src/render/isolines";
+import type { GeoGrid } from "../../web/src/probe/probe";
+import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
 
 /** A small global grid: 36 columns of ten degrees, 19 rows pole to pole. */
 const GRID: GeoGrid = {

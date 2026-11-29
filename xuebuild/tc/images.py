@@ -57,7 +57,7 @@ PATH_RE = re.compile(r"^\d{4}/(?:[A-Z]{2}\d{6}|season)/(?:light|dark|card)-[0-9a
 SSHS_CODES = ("TD", "TS", "H1", "H2", "H3", "H4", "H5")
 SSHS_COLORS = ("#5ebaff", "#00c8c0", "#f0e080", "#ffd24a", "#ffa530", "#ff7020", "#e8303a")
 
-# The static pages' paper and the shell's dark ground (`web/src/basemap.ts`).
+# The static pages' paper and the shell's dark ground (`web/src/map/basemap.ts`).
 PALETTES: dict[str, dict[str, Any]] = {
     "light": {
         "ocean": "#f3efe6",

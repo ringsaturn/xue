@@ -10,8 +10,8 @@ import {
   markerFeatures,
   markerOpacityExpression,
   markerReached,
-} from "../../web/src/casemarkers";
-import { boundsContain, type ShowcaseMarker } from "../../web/src/showcase-catalog";
+} from "../../web/src/case/casemarkers";
+import { boundsContain, type ShowcaseMarker } from "../../web/src/case/showcase-catalog";
 
 const IGNITION: ShowcaseMarker = {
   id: "ignition",

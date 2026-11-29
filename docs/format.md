@@ -701,7 +701,7 @@ naming") with `.xue`: `tmp2m.xue`, `wind10m.xue`, `tmp2m.half.xue`. A run's
 whole-file CRC-32) where one was written, beside or instead of its store;
 the manifest and the `latest.json` pointer are delivery concerns defined by
 the reference implementations (`xuebuild/manifest.py`,
-`web/src/manifest.ts`), not by this container spec.
+`web/src/data/manifest.ts`), not by this container spec.
 
 ### Retired artifacts readers still accept
 

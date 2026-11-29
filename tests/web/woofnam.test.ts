@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { FORECAST_MODELS, isCaseOnlyModel, isObservationModel, modelDefaultVariable } from "../../web/src/manifest";
-import { REGISTRY } from "../../web/src/registry";
-import { parseModelFromSearch } from "../../web/src/urlstate";
+import { FORECAST_MODELS, isCaseOnlyModel, isObservationModel, modelDefaultVariable } from "../../web/src/data/manifest";
+import { REGISTRY } from "../../web/src/data/registry";
+import { parseModelFromSearch } from "../../web/src/app/urlstate";
 
 describe("WOOF-NAM", () => {
   it("is a live forecast on its own footprint", () => {

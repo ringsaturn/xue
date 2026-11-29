@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/identity";
-import { DISCHARGE_CHART, DISRP_CLASSES, UPSTREAM_CHART, disrpClassLabelKey, isobaricLegend, logLegend, scalarLegendRange } from "../../web/src/levels";
+import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
+import { DISCHARGE_CHART, DISRP_CLASSES, UPSTREAM_CHART, disrpClassLabelKey, isobaricLegend, logLegend, scalarLegendRange } from "../../web/src/data/levels";
 import {
   HYDROLOGY_IDS,
   KNOWN_BUNDLE_IDS,
@@ -11,12 +11,12 @@ import {
   type BundleVariable,
   type LinearQuantization,
   type LogQuantization,
-} from "../../web/src/manifest";
-import { METEOGRAM_BUNDLE_IDS, meteogramRowCode, meteogramRows } from "../../web/src/meteogram";
-import { buildPalette, decodeValue, encodeLog, readingValue } from "../../web/src/palettes";
-import { displayUnit, formatValueReadout } from "../../web/src/units";
-import { parseModelFromSearch, parseVariableFromSearch } from "../../web/src/urlstate";
-import { variableIds, variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/manifest";
+import { METEOGRAM_BUNDLE_IDS, meteogramRowCode, meteogramRows } from "../../web/src/probe/meteogram";
+import { buildPalette, decodeValue, encodeLog, readingValue } from "../../web/src/render/palettes";
+import { displayUnit, formatValueReadout } from "../../web/src/ui/units";
+import { parseModelFromSearch, parseVariableFromSearch } from "../../web/src/app/urlstate";
+import { variableIds, variableSpec } from "../../web/src/data/variables";
 import { metadataJson, registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the

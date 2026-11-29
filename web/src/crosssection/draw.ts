@@ -7,7 +7,7 @@
  * the panel's own paper shows.
  */
 
-import { traceContours, type Polyline } from "../isolines";
+import { traceContours, type Polyline } from "../render/isolines";
 import { drawBarb } from "../sounding/skewt";
 import { pointX, pressureY, P_BOTTOM } from "./chart";
 import { smoothAlong, type SectionQuantity, type SectionSlice } from "./derive";

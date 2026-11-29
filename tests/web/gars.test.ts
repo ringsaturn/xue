@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseGars, toGars } from "../../web/src/gars";
+import { parseGars, toGars } from "../../web/src/map/grid/gars";
 
 // GARS per NGA: longitude bands 001–720 eastward from 180°W in 30′ steps,
 // latitude bands AA–QZ northward from 90°S in 30′ steps (letters without I

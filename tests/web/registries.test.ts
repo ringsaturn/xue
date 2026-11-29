@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/identity";
-import { isobaricLegend, scalarLegendRange } from "../../web/src/levels";
-import { COMPOSITE_BUNDLES, FORECAST_MODELS, OCEAN_IDS, SOIL_IDS, SURFACE_DIAGNOSTIC_IDS, VECTOR_BUNDLES, VOLUME_BUNDLE_LEVELS } from "../../web/src/manifest";
-import { decodeValue } from "../../web/src/palettes";
-import { REGISTRY } from "../../web/src/registry";
-import { variableSpec } from "../../web/src/variables";
+import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
+import { isobaricLegend, scalarLegendRange } from "../../web/src/data/levels";
+import { COMPOSITE_BUNDLES, FORECAST_MODELS, OCEAN_IDS, SOIL_IDS, SURFACE_DIAGNOSTIC_IDS, VECTOR_BUNDLES, VOLUME_BUNDLE_LEVELS } from "../../web/src/data/manifest";
+import { decodeValue } from "../../web/src/render/palettes";
+import { REGISTRY } from "../../web/src/data/registry";
+import { variableSpec } from "../../web/src/data/variables";
 import { REGISTRY_DOCUMENT, publishedBundleIds, registryEntries, registryVariable } from "./helpers";
 
 /** Bundles a source publishes that have no row in the variable table on

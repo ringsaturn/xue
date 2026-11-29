@@ -13,8 +13,8 @@ import type {
   SymbolLayerSpecification,
 } from "maplibre-gl";
 
-import { contextInk } from "../casecontext";
-import { greatCircle } from "../measure";
+import { contextInk } from "../case/casecontext";
+import { greatCircle } from "../map/measure";
 import type { LonLat, SectionLine } from "./types";
 
 interface LineProperties {

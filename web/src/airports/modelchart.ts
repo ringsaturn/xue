@@ -9,8 +9,8 @@
  * model and run. SVG, as the page's 24-hour line is, so the block stays a
  * few kilobytes and prints. */
 
-import { domainContains, lambertCone } from "../domain";
-import { FORECAST_MODELS, type ForecastModelId } from "../manifest";
+import { domainContains, lambertCone } from "../data/domain";
+import { FORECAST_MODELS, type ForecastModelId } from "../data/manifest";
 
 /** The models an airport page reads, in legend order: the three global
  * deterministic runs, then the regional one where its domain holds the

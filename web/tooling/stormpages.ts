@@ -19,9 +19,9 @@
 import { createHash } from "node:crypto";
 
 import { airportIndexPath } from "../src/airports/pages";
-import { localeMessages } from "../src/i18n";
-import { SITE_NAME, SITE_ORIGIN } from "../src/site";
-import { localizedPath, SHOWCASE_PATH } from "../src/sitepaths";
+import { localeMessages } from "../src/ui/i18n/i18n";
+import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
+import { localizedPath, SHOWCASE_PATH } from "../src/site/sitepaths";
 import {
   type ArchiveCatalog,
   type BestRecord,

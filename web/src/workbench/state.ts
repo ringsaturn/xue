@@ -8,10 +8,10 @@
  * replaced this one still means the same hour.
  */
 
-import { distance } from "../measure";
-import { FORECAST_MODELS, type ForecastModelId } from "../manifest";
+import { distance } from "../map/measure";
+import { FORECAST_MODELS, type ForecastModelId } from "../data/manifest";
 import type { LonLat, SectionFill, SectionLine, SectionPoint } from "../crosssection/types";
-import { formatLinkTime, parsePointFromSearch, parseSectionFromSearch, parseTimeFromSearch, searchWithPoint, searchWithSection } from "../urlstate";
+import { formatLinkTime, parsePointFromSearch, parseSectionFromSearch, parseTimeFromSearch, searchWithPoint, searchWithSection } from "../app/urlstate";
 
 export const FILLS: readonly SectionFill[] = ["thetae", "tmp", "rh", "wind", "cross"];
 export const TOPS: readonly number[] = [100, 500];

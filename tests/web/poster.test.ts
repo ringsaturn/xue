@@ -1,8 +1,8 @@
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { validateLatestPointer } from "../../web/src/manifest";
-import { decodePosterPlane, isPosterSupported } from "../../web/src/poster";
+import { validateLatestPointer } from "../../web/src/data/manifest";
+import { decodePosterPlane, isPosterSupported } from "../../web/src/decode/poster";
 
 function encodePoster(plane: Uint8Array, width: number, height: number): Uint8Array {
   // Mirror of xuebuild.poster.encode_poster's filter stage: each row

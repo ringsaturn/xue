@@ -11,7 +11,7 @@
 
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { formatWind, onUnitsChange } from "../units";
+import { formatWind, onUnitsChange } from "../ui/units";
 
 const SOURCE = "fire-wind-arrow";
 const LAYERS = {

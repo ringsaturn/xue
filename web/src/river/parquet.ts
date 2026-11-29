@@ -15,7 +15,7 @@
 import { parquetMetadataAsync, parquetRead, type AsyncBuffer, type FileMetaData } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 
-import { fetchImmutable } from "../fetchimmutable";
+import { fetchImmutable } from "../data/fetchimmutable";
 import { decodeWkbLineString } from "./wkb";
 
 /** `[west, south, east, north]` in degrees. */

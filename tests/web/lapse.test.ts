@@ -8,7 +8,7 @@ import {
   siteTemperature,
   sortedColumn,
   WARM_ANOMALY_DECAY_M,
-} from "../../web/src/lapse";
+} from "../../web/src/derive/lapse";
 
 describe("site temperature", () => {
   it("is the evaluated method on every golden cell", () => {

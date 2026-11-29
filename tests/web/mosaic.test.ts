@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FORECAST_MODELS, mosaicMembers } from "../../web/src/manifest";
+import { FORECAST_MODELS, mosaicMembers } from "../../web/src/data/manifest";
 import {
   VALID_TIME_TOLERANCE_MS,
   axisCadenceMs,
@@ -9,7 +9,7 @@ import {
   offsetNotLater,
   primaryMember,
   wrapLongitude,
-} from "../../web/src/mosaic";
+} from "../../web/src/mosaic/mosaic";
 
 const HOUR = 3600 * 1000;
 const TEN_MINUTES = 600 * 1000;

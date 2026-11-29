@@ -4,7 +4,7 @@
 // before it changed them.
 import { beforeEach } from "vitest";
 
-import { setUnitPreset } from "../../web/src/units";
+import { setUnitPreset } from "../../web/src/ui/units";
 
 setUnitPreset("metric");
 beforeEach(() => {

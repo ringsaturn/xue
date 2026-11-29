@@ -8,17 +8,17 @@
 import { Map as MaplibreMap, MapMouseEvent, Marker, setWorkerUrl, type GeoJSONSource, type MapTouchEvent } from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
-import { applyBasemapStyleDiff, buildBasemapStyle, currentBasemapTheme, luminance, type BasemapStyle } from "../basemap";
+import { applyBasemapStyleDiff, buildBasemapStyle, currentBasemapTheme, luminance, type BasemapStyle } from "../map/basemap";
 import { SectionMapLayer } from "../crosssection/maplayer";
 import type { LonLat, SectionLine } from "../crosssection/types";
-import { element } from "../dom";
-import { escapes } from "../escapestack";
-import { CoordinateGrid } from "../gridlayer";
-import { t } from "../i18n";
-import { grid } from "../mapprefs";
-import { greatCircle } from "../measure";
-import { registerTerrainProtocol } from "../terrainprotocol";
-import type { LinePreview } from "../volumetool";
+import { element } from "../ui/dom";
+import { escapes } from "../ui/escapestack";
+import { CoordinateGrid } from "../map/grid/gridlayer";
+import { t } from "../ui/i18n/i18n";
+import { grid } from "../map/mapprefs";
+import { greatCircle } from "../map/measure";
+import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
+import type { LinePreview } from "../volume/volumetool";
 import { MapField, type MapFieldView } from "./mapfield";
 import { moveLine } from "./moveline";
 

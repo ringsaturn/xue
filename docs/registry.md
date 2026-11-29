@@ -331,7 +331,7 @@ Gaussian, or `null`. The meaning of each field is `SourceSpec`'s docstring and
 
 ## The shell's copy
 
-`xue registry --shell web/src/registry.ts` writes, beside the document,
+`xue registry --shell web/src/data/registry.ts` writes, beside the document,
 the part of it the shell reads, as a TypeScript module (`export const
 REGISTRY = {…} as const`) so the ids reach the type checker as literal
 unions. It carries every published variable's `unit`, `parameter`,

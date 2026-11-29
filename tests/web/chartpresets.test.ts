@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { CHART_PRESETS, publishedChartPresets } from "../../web/src/chartpresets";
-import { offeredMembers } from "../../web/src/levels";
-import { KNOWN_BUNDLE_IDS } from "../../web/src/manifest";
-import { isPressureBundle } from "../../web/src/pressure";
+import { CHART_PRESETS, publishedChartPresets } from "../../web/src/data/chartpresets";
+import { offeredMembers } from "../../web/src/data/levels";
+import { KNOWN_BUNDLE_IDS } from "../../web/src/data/manifest";
+import { isPressureBundle } from "../../web/src/data/pressure";
 
 describe("chart presets", () => {
   it("fill a field the shell knows under a pressure surface", () => {

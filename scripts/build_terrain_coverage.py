@@ -1,4 +1,4 @@
-"""Export where Mapterhorn's relief goes deeper than z12 (`web/src/terraincoverage.ts`).
+"""Export where Mapterhorn's relief goes deeper than z12 (`web/src/map/terrain/terraincoverage.ts`).
 
 Mapterhorn publishes the planet to z12 and, past that, regional archives
 cut on the zoom-6 grid, each with its own deepest zoom (13 to 18). The map
@@ -21,7 +21,7 @@ from pathlib import Path
 
 SOURCE = "https://download.mapterhorn.com/download_urls.json"
 USER_AGENT = "xue-terrain-coverage/1.0 (https://github.com/ringsaturn/xue)"
-OUT = Path(__file__).resolve().parent.parent / "web" / "src" / "terraincoverage.ts"
+OUT = Path(__file__).resolve().parent.parent / "web" / "src" / "map" / "terrain" / "terraincoverage.ts"
 CELL_ZOOM = 6
 GLOBAL_MAX_ZOOM = 12
 EMPTY_ARCHIVE_BYTES = 1024

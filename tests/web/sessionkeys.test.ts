@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ProbeSeries } from "../../web/src/probe";
-import { frameCacheKey, parseFrameCacheKey, variableKey } from "../../web/src/sessionkeys";
-import type { BundleMetadata, BundleVariable, LinearQuantization } from "../../web/src/manifest";
+import { ProbeSeries } from "../../web/src/probe/probe";
+import { frameCacheKey, parseFrameCacheKey, variableKey } from "../../web/src/data/sessionkeys";
+import type { BundleMetadata, BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
 
 const QUANTIZATION: LinearQuantization = {
   type: "linear",

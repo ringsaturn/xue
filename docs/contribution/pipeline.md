@@ -14,7 +14,7 @@ axis as `(last_hour, step)` segments ending at `horizon_hours` (the
 `--hours` default), `cycle_hours`, inputs, published bundles, grid, ladder,
 fetch concurrency. Adding a model starts here; the native encoder reads
 `rust/xue/registry.json`, and the shell's mirror is `FORECAST_MODELS` in
-`web/src/manifest.ts`.
+`web/src/data/manifest.ts`.
 
 **`variables.py`** — one entry per variable in GRIB2 terms (triple, surface,
 label, unit) plus matching hints (`.idx` phrase, ECMWF param,
@@ -144,9 +144,9 @@ totals exactly as `interval_precipitation` derives `prate` from `apcp`
 ## Registry snapshots
 
 `rust/xue/registry.json` is the whole registry document and
-`web/src/registry.ts` the shell's trimmed copy, both held to the tables by
+`web/src/data/registry.ts` the shell's trimmed copy, both held to the tables by
 `tests/test_registry.py` (regenerate with `xue registry --output
-rust/xue/registry.json --shell web/src/registry.ts` and say so in the
+rust/xue/registry.json --shell web/src/data/registry.ts` and say so in the
 commit). Widening a source's inputs means recutting its crop fixture
 (`gfs.*.crop.grib2` with the same run and `-srcwin`; the two-frame
 `ecmwf.*` / `aifs.*` pairs) and regenerating the snapshots
@@ -201,7 +201,7 @@ commit). Widening a source's inputs means recutting its crop fixture
   the same `SourceFrame` list the GRIB path yields, plus a `PlaneSource`.
 - **`showcase.py`**: cases → cropped bundles → `showcase.json`
   (`showcase/README.md`). `title` / `summary` carry all thirteen locales
-  (`showcase.LOCALES`, held to `web/src/i18n.ts` by
+  (`showcase.LOCALES`, held to `web/src/ui/i18n/i18n.ts` by
   `tests/fixtures/locales.json`). A case is a forecast (`run` + `hours`), a
   local-file observation (`dataset`, under `XUE_OBSERVATION_ROOT`) or a
   fetched window (`run` = first hour); a window the archive cannot fill is

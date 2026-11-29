@@ -13,7 +13,7 @@ import {
   readNetworkArray,
   type NetworkCodec,
 } from "../../web/src/river/store";
-import { ZarrStore, type FetchLike } from "../../web/src/zarr/store";
+import { ZarrStore, type FetchLike } from "../../web/src/decode/zarr/store";
 import { buildNetworkStore, fixtureCode, LOG1P_CODEBOOK, type NetworkStoreFixture } from "./fixtures/river";
 
 function repositoryRoot(): string {

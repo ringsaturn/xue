@@ -15,10 +15,10 @@
  * reads its line, and hands both in at render time.
  */
 
-import { element } from "../dom";
-import { t } from "../i18n";
-import { displayZone, formatCompactStamp } from "../timezone";
-import { formatDistance, formatHeight, units } from "../units";
+import { element } from "../ui/dom";
+import { t } from "../ui/i18n/i18n";
+import { displayZone, formatCompactStamp } from "../ui/timezone";
+import { formatDistance, formatHeight, units } from "../ui/units";
 import type { SynopNetwork, SynopStation, SynopStationSeries } from "./schema";
 import { buildSynopSparklines } from "./sparkline";
 

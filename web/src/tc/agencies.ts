@@ -1,4 +1,4 @@
-import { REGISTRY } from "../registry";
+import { REGISTRY } from "../data/registry";
 
 /** Who says what about a storm: the encoder's registry
  * (`xuebuild/tc/registry.py`) as the shell's registry carries it, so a

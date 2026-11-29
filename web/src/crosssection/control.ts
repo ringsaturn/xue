@@ -17,19 +17,19 @@
 
 import type { Map as MaplibreMap } from "maplibre-gl";
 
-import { escapes } from "../escapestack";
-import { onLocaleChange, t } from "../i18n";
-import { bundleLevel, familyOf } from "../levels";
-import type { ForecastManifest } from "../manifest";
-import { onMapPrefsChange } from "../mapprefs";
-import { distance, formatDistance, greatCircle } from "../measure";
-import { isGlobeProjection } from "../projection";
-import { isDark, onThemeChange } from "../theme";
-import { onUnitsChange } from "../units";
-import { sectionLine } from "../urlstate";
-import type { ViewState } from "../viewstate";
-import type { LinePreview } from "../volumetool";
-import type { WorkbenchPlace } from "../workbenchlink";
+import { escapes } from "../ui/escapestack";
+import { onLocaleChange, t } from "../ui/i18n/i18n";
+import { bundleLevel, familyOf } from "../data/levels";
+import type { ForecastManifest } from "../data/manifest";
+import { onMapPrefsChange } from "../map/mapprefs";
+import { distance, formatDistance, greatCircle } from "../map/measure";
+import { isGlobeProjection } from "../render/projection";
+import { isDark, onThemeChange } from "../ui/theme";
+import { onUnitsChange } from "../ui/units";
+import { sectionLine } from "../app/urlstate";
+import type { ViewState } from "../app/viewstate";
+import type { LinePreview } from "../volume/volumetool";
+import type { WorkbenchPlace } from "../workbench/workbenchlink";
 import { lineAim } from "./aim";
 import { drawUnits } from "./displayunits";
 import { fillAvailable, GROUND_ARRAYS, sectionArrays } from "./field";

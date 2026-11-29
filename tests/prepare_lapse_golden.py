@@ -13,7 +13,7 @@ the model ground
 
 with H = 2500 m where the model ground is warmer than the free atmosphere
 and 800 m where it is colder, and below it ``tmp2m - 0.0065 * dz``. ``tests/web/lapse.test.ts`` holds
-``web/src/lapse.ts`` to it.
+``web/src/derive/lapse.ts`` to it.
 
 Run it after a deliberate change to the method, and commit the diff with
 the change::

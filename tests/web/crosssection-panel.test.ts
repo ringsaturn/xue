@@ -8,8 +8,8 @@ import { axisDistance, axisHeight, axisHeights, drawUnits, heightBase, legendTic
 import { axisSteps, labelsFit, readingLines, sectionPosition, varyingCoordinate } from "../../web/src/crosssection/panel";
 import { sectionLegend } from "../../web/src/crosssection/ramps";
 import type { SectionReading } from "../../web/src/crosssection/types";
-import { setCoordinateFormat } from "../../web/src/mapprefs";
-import { setUnitOverride } from "../../web/src/units";
+import { setCoordinateFormat } from "../../web/src/map/mapprefs";
+import { setUnitOverride } from "../../web/src/ui/units";
 
 const READING: SectionReading = {
   point: 3,

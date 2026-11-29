@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SITE_ORIGIN } from "../../web/src/site";
+import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
   buildStormSite,
   PAGE_LANGS,

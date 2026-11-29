@@ -2,8 +2,8 @@
  * read, every network's stations table beside it, and the one range
  * request that reads a station's window. Nothing here touches the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../pointerindex";
+import { fetchImmutable } from "../data/fetchimmutable";
+import { loadPointerIndex, type LoadedIndex } from "../data/pointerindex";
 import { fetchSpanBytes, stationFileUrl } from "../stations/fetch";
 import {
   AQ_POINTER_FILENAME,

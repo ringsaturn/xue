@@ -3,8 +3,8 @@
  * per sensor, one range request covering the consecutive hour lines a time
  * span needs. Nothing here touches the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../pointerindex";
+import { fetchImmutable } from "../data/fetchimmutable";
+import { loadPointerIndex, type LoadedIndex } from "../data/pointerindex";
 import { fetchSpanBytes, stationFileUrl } from "../stations/fetch";
 import {
   FIRE_POINTER_FILENAME,

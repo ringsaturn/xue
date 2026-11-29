@@ -15,7 +15,7 @@
  */
 
 import { checkNetworkGroup } from "../schema/generated/network-group";
-import type { ZarrStore } from "../zarr/store";
+import type { ZarrStore } from "../decode/zarr/store";
 import type * as Wasm from "../wasm/xue";
 import type { RiverGeometry } from "./index";
 

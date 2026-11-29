@@ -17,7 +17,7 @@ import {
   parseStoredMp4Size,
   mp4Codecs,
   MP4_CODECS_LARGE,
-} from "../../web/src/mp4export";
+} from "../../web/src/export/mp4export";
 
 describe("mp4Bitrate", () => {
   it("is 9 Mbit/s at 1080p30", () => {

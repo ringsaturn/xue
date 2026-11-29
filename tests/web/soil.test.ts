@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/identity";
+import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
 import {
   FAMILIES,
   SOIL_MOISTURE_CHART_MAX,
@@ -12,10 +12,10 @@ import {
   familyVariants,
   levelCode,
   scalarLegendRange,
-} from "../../web/src/levels";
-import { KNOWN_BUNDLE_IDS, SOIL_IDS, isVectorBundle, type BundleVariable } from "../../web/src/manifest";
-import { buildPalette, decodeValue } from "../../web/src/palettes";
-import { variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/levels";
+import { KNOWN_BUNDLE_IDS, SOIL_IDS, isVectorBundle, type BundleVariable } from "../../web/src/data/manifest";
+import { buildPalette, decodeValue } from "../../web/src/render/palettes";
+import { variableSpec } from "../../web/src/data/variables";
 import { registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`). */

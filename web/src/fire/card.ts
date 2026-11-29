@@ -3,9 +3,9 @@
  * the two read as one family. The sensor name, units and the credit line
  * are instrument text and stay as the product words them. */
 
-import { element } from "../dom";
-import { formatPointDegrees } from "../format";
-import { t } from "../i18n";
+import { element } from "../ui/dom";
+import { formatPointDegrees } from "../ui/format";
+import { t } from "../ui/i18n/i18n";
 import type { FireDetection } from "./layer";
 
 const CONFIDENCE: Record<string, "fireConfidenceLow" | "fireConfidenceNominal" | "fireConfidenceHigh"> = {

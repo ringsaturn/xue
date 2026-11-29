@@ -8,7 +8,7 @@ import {
   loopDwellUnits,
   nextFps,
   parseStoredFps,
-} from "../../web/src/playback";
+} from "../../web/src/ui/playback";
 
 /** The live feed's three axes. */
 const GFS_HOURS = [...Array(121).keys()].concat(

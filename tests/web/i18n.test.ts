@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import localesJson from "../fixtures/locales.json";
-import { LOCALES, localeHtmlLang, normalizeLocale, type Locale } from "../../web/src/i18n";
-import { ar } from "../../web/src/locales/ar";
-import { de } from "../../web/src/locales/de";
-import { en, type MessageKey } from "../../web/src/locales/en";
-import { es } from "../../web/src/locales/es";
-import { fr } from "../../web/src/locales/fr";
-import { ja } from "../../web/src/locales/ja";
-import { ko } from "../../web/src/locales/ko";
-import { ne } from "../../web/src/locales/ne";
-import { pt } from "../../web/src/locales/pt";
-import { ru } from "../../web/src/locales/ru";
-import { tr } from "../../web/src/locales/tr";
-import { zh } from "../../web/src/locales/zh";
-import { zhHant } from "../../web/src/locales/zh-hant";
+import { LOCALES, localeHtmlLang, normalizeLocale, type Locale } from "../../web/src/ui/i18n/i18n";
+import { ar } from "../../web/src/ui/i18n/locales/ar";
+import { de } from "../../web/src/ui/i18n/locales/de";
+import { en, type MessageKey } from "../../web/src/ui/i18n/locales/en";
+import { es } from "../../web/src/ui/i18n/locales/es";
+import { fr } from "../../web/src/ui/i18n/locales/fr";
+import { ja } from "../../web/src/ui/i18n/locales/ja";
+import { ko } from "../../web/src/ui/i18n/locales/ko";
+import { ne } from "../../web/src/ui/i18n/locales/ne";
+import { pt } from "../../web/src/ui/i18n/locales/pt";
+import { ru } from "../../web/src/ui/i18n/locales/ru";
+import { tr } from "../../web/src/ui/i18n/locales/tr";
+import { zh } from "../../web/src/ui/i18n/locales/zh";
+import { zhHant } from "../../web/src/ui/i18n/locales/zh-hant";
 
 /** Every dictionary, keyed the way `i18n.ts` keys them. The modules are typed
  * `Record<MessageKey, string>`, so a missing key is already a compile error;

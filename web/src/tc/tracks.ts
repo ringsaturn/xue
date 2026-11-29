@@ -4,8 +4,8 @@
  * and the little spherical geometry the wind radii need. Nothing here
  * touches the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../pointerindex";
+import { fetchImmutable } from "../data/fetchimmutable";
+import { loadPointerIndex, type LoadedIndex } from "../data/pointerindex";
 import {
   ensembleMembers,
   isTcEnsemble,

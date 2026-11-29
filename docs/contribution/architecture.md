@@ -74,13 +74,13 @@ and [`encoder.md`](../encoder.md).
 - Manifest paths resolve relative to the manifest URL, so a run can be
   served from the site or the bucket (`VITE_DATA_BASE_URL`,
   `web/.env.deploy`). Production hostnames reach the frontend only through
-  `web/src/site.ts`.
+  `web/src/site/site.ts`.
 - **Shell first**: a new shell accepts old manifests, an old cached shell
   rejects new ones. When, and what counts, is in
   [`releasing.md`](releasing.md#deploy-order).
 - **The bundle set is not schema.** The three validators
   (`xuebuild/manifest.py`, `rust/xue/src/encode/manifest.rs`,
-  `web/src/manifest.ts`) admit a `variable` by shape alone
+  `web/src/data/manifest.ts`) admit a `variable` by shape alone
   (`^[a-z][a-z0-9]*$`, unique). The only closed set is the source's core
   (`SourceSpec.core_bundle_ids`, mirrored as `MODEL_CORE_BUNDLES` and
   `coreBundles`), required on a live run. The shell draws an unknown bundle
@@ -89,8 +89,8 @@ and [`encoder.md`](../encoder.md).
   in bundle order (vector: 1 = u, 2 = v). Identity is the GRIB2 `parameter`
   block (plus `aerosol` where species share a triple, `ensemble` where a
   statistic of an ensemble shares its field's), read by
-  `web/src/identity.ts`; the id string is only a naming convention. Never key
-  across sessions by `numericId` (`web/src/sessionkeys.ts` scopes keys per
+  `web/src/data/identity.ts`; the id string is only a naming convention. Never key
+  across sessions by `numericId` (`web/src/data/sessionkeys.ts` scopes keys per
   session).
 
 ## Container versions
@@ -126,7 +126,7 @@ unit-neutral axis (`unitSeconds` + `firstFrameOffset` + `frameStep` |
   `SourceFrame.lead_seconds`).
 - Must agree: `metadata.py::build_metadata`,
   `binformat.py::_parse_metadata`, `rust/xue/src/decode/metadata.rs`,
-  `web/src/manifest.ts::parseBundleMetadata`.
+  `web/src/data/manifest.ts::parseBundleMetadata`.
 
 ## Decoder
 

@@ -5,10 +5,10 @@
  * a line.
  */
 
-import { identityForBundleId } from "../identity";
-import { thetaEPaletteDomain } from "../levels";
-import type { BundleVariable, LinearQuantization } from "../manifest";
-import { buildPalette, windFieldStops } from "../palettes";
+import { identityForBundleId } from "../data/identity";
+import { thetaEPaletteDomain } from "../data/levels";
+import type { BundleVariable, LinearQuantization } from "../data/manifest";
+import { buildPalette, windFieldStops } from "../render/palettes";
 import type { SectionFill } from "./types";
 
 type Rgb = readonly [number, number, number];

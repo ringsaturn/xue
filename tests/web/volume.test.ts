@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BundleVariable } from "../../web/src/manifest";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import {
   cameraFromMatrix,
   DEFAULT_VERTICAL_EXAGGERATION,
@@ -17,8 +17,8 @@ import {
   volumeLevels,
   volumeTop,
   volumeTransfer,
-} from "../../web/src/volume";
-import { boxBounds, dragSelects } from "../../web/src/volumetool";
+} from "../../web/src/volume/volume";
+import { boxBounds, dragSelects } from "../../web/src/volume/volumetool";
 
 const LEVELS_M = [
   500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000,

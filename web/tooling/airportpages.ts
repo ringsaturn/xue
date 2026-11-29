@@ -22,8 +22,8 @@ import type { Plugin } from "vite";
 
 import { airportModelLabel, airportModels } from "../src/airports/modelchart";
 import { airportIndexPath, airportPagePath, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, MODELS_ELEMENT_ID, type LiveConfig, type LiveWords } from "../src/airports/pages";
-import { SITE_NAME, SITE_ORIGIN } from "../src/site";
-import { localizedPath } from "../src/sitepaths";
+import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
+import { localizedPath } from "../src/site/sitepaths";
 import { LANGUAGE_REDIRECT, PAGE_LANGS, pageFile, PAGES_CSS, siteNav, STORM_IMAGE_HEIGHT, STORM_IMAGE_WIDTH, stylesheetHref, type PageLang } from "./stormpages";
 
 // --- the list ----------------------------------------------------------------------

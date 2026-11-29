@@ -11,10 +11,10 @@
  * (docs/aq.md §2). Element names (`PM2.5`, `O₃`) and units are instrument
  * text and stay as they are. */
 
-import { element } from "../dom";
-import { formatPointDegrees } from "../format";
-import { locale, t } from "../i18n";
-import { pickLanguageTag } from "../langtag";
+import { element } from "../ui/dom";
+import { formatPointDegrees } from "../ui/format";
+import { locale, t } from "../ui/i18n/i18n";
+import { pickLanguageTag } from "../ui/i18n/langtag";
 import { pm25Color } from "../stations/layers";
 import { Sparks } from "../stations/sparkline";
 import { aqUnit, type AqIndex, type AqNetwork, type AqStation, type AqStationSeries } from "./schema";

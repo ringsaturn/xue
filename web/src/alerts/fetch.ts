@@ -4,8 +4,8 @@
  * map needs every line's geometry or area codes). Nothing here touches
  * the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../pointerindex";
+import { fetchImmutable } from "../data/fetchimmutable";
+import { loadPointerIndex, type LoadedIndex } from "../data/pointerindex";
 import { stationFileUrl } from "../stations/fetch";
 import {
   ALERTS_POINTER_FILENAME,

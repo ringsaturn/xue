@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TERRAIN_DETAIL_MAX_ZOOM, terrainTileCovered } from "../../web/src/terrainprotocol";
+import { TERRAIN_DETAIL_MAX_ZOOM, terrainTileCovered } from "../../web/src/map/terrain/terrainprotocol";
 
 /** The tile holding a point at a zoom, in the Web Mercator scheme. */
 function tileAt(latitude: number, longitude: number, zoom: number): [number, number] {

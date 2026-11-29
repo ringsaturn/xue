@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { BundleVariable } from "../../web/src/manifest";
-import { cacheKey, createPlaneCache, MEBIBYTE, type PlaneCacheDeps } from "../../web/src/planecache";
-import type { DecodedFrame, VariableSession } from "../../web/src/session";
+import type { BundleVariable } from "../../web/src/data/manifest";
+import { cacheKey, createPlaneCache, MEBIBYTE, type PlaneCacheDeps } from "../../web/src/app/planecache";
+import type { DecodedFrame, VariableSession } from "../../web/src/app/session";
 
 const DEFAULT_FPS = 12;
 

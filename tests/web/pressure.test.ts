@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { KNOWN_BUNDLE_IDS } from "../../web/src/manifest";
-import type { LinearQuantization } from "../../web/src/manifest";
-import { buildPalette } from "../../web/src/palettes";
+import { KNOWN_BUNDLE_IDS } from "../../web/src/data/manifest";
+import type { LinearQuantization } from "../../web/src/data/manifest";
+import { buildPalette } from "../../web/src/render/palettes";
 import {
   COARSE_CONTOUR_STEP_DEGREES,
   PRESSURE_BUNDLE_IDS,
@@ -12,7 +12,7 @@ import {
   pressureCode,
   pressureLegend,
   pressureLevel,
-} from "../../web/src/pressure";
+} from "../../web/src/data/pressure";
 import { registryEntries } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the

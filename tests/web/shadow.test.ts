@@ -11,8 +11,8 @@ import {
   solarPosition,
   worldPixels,
   type MosaicGeometry,
-} from "../../web/src/shadow";
-import { MAX_MARCH_STEPS, marchStepBound, marchUniforms } from "../../web/src/shadowgl";
+} from "../../web/src/map/shadow/shadow";
+import { MAX_MARCH_STEPS, marchStepBound, marchUniforms } from "../../web/src/map/shadow/shadowgl";
 
 describe("solarPosition", () => {
   it("matches NREL's solar position reference case", () => {

@@ -8,7 +8,7 @@
  * (`STORM_PAGE_LOCALES`): a locale without pages of its own (the site's
  * other seven) is sent to the English ones. */
 
-import { LOCALE_PREFIXES } from "../sitepaths";
+import { LOCALE_PREFIXES } from "../site/sitepaths";
 
 /** Every locale's path prefix, the site's. */
 export const PAGE_PREFIXES: Readonly<Record<string, string>> = LOCALE_PREFIXES;

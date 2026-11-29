@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BundleMetadata, ForecastManifest } from "../../web/src/manifest";
-import type { DecodeChannel, VariableSession } from "../../web/src/session";
+import type { BundleMetadata, ForecastManifest } from "../../web/src/data/manifest";
+import type { DecodeChannel, VariableSession } from "../../web/src/app/session";
 import {
   artifactUrl,
   createSessionRegistry,
@@ -10,8 +10,8 @@ import {
   sessionOffsetForLead,
   tierGlyph,
   type SessionRegistryDeps,
-} from "../../web/src/sessions";
-import { WHOLE_PLANE_COVERAGE } from "../../web/src/tiles";
+} from "../../web/src/app/sessions";
+import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
 const RUN_TIME = "2026-08-15T06:00:00Z";

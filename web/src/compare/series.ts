@@ -17,8 +17,8 @@
  * nearest cell rather than a coarser one's.
  */
 
-import { domainContains, lambertCone } from "../domain";
-import { identifyBundle, type BundleIdentity } from "../identity";
+import { domainContains, lambertCone } from "../data/domain";
+import { identifyBundle, type BundleIdentity } from "../data/identity";
 import {
   FORECAST_MODELS,
   axisUnitSeconds,
@@ -30,10 +30,10 @@ import {
   type ForecastBundleId,
   type ForecastModelId,
   type LoadedManifest,
-} from "../manifest";
-import { decodeValue } from "../palettes";
-import { probeCell, wrap, type ProbeCell } from "../probe";
-import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../zarr/channel";
+} from "../data/manifest";
+import { decodeValue } from "../render/palettes";
+import { probeCell, wrap, type ProbeCell } from "../probe/probe";
+import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../decode/zarr/channel";
 
 /** One bundle's series at the point. `codes` is one array per data variable
  * (a scalar has one, a vector its u/v pair), each with one code per frame of

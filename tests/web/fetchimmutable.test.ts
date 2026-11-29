@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchImmutable } from "../../web/src/fetchimmutable";
+import { fetchImmutable } from "../../web/src/data/fetchimmutable";
 
 describe("fetchImmutable", () => {
   afterEach(() => {

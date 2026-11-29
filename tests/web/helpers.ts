@@ -11,7 +11,7 @@ import type {
   BundleVariable,
   LinearQuantization,
   LogQuantization,
-} from "../../web/src/manifest";
+} from "../../web/src/data/manifest";
 
 /** One variable of the registry document (`rust/xue/registry.json`, the
  * one both encoders build from): its label, unit, parameter block, the

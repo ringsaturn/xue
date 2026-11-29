@@ -17,7 +17,7 @@ from xuebuild.registry import REGISTRY_SCHEMA, _source_slice, document, document
 SNAPSHOT = FIXTURES.parents[1] / "rust" / "xue" / "registry.json"
 # The shell's trimmed copy, imported by the frontend in place of tables of
 # its own.
-SHELL_SNAPSHOT = FIXTURES.parents[1] / "web" / "src" / "registry.ts"
+SHELL_SNAPSHOT = FIXTURES.parents[1] / "web" / "src" / "data" / "registry.ts"
 
 CONVERSION_RULES = {
     "none",
@@ -76,7 +76,7 @@ class RegistryDocumentTests(unittest.TestCase):
             SHELL_SNAPSHOT.read_text(encoding="utf-8"),
             shell_module(),
             "the tables moved: regenerate with `xue registry --output rust/xue/registry.json "
-            "--shell web/src/registry.ts` and say so in the commit",
+            "--shell web/src/data/registry.ts` and say so in the commit",
         )
 
     def test_the_shell_copy_is_the_document_trimmed(self) -> None:

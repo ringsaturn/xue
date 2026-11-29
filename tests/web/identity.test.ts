@@ -7,8 +7,8 @@ import {
   identityForParameterPair,
   registeredBundleId,
   sameIdentity,
-} from "../../web/src/identity";
-import type { BundleParameter, BundleVariable, LinearQuantization } from "../../web/src/manifest";
+} from "../../web/src/data/identity";
+import type { BundleParameter, BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
 
 /** A GRIB2 parameter block, the way schemaVersion 3 metadata writes one.
  * `surface` is the type of first fixed surface and `value` its scaled value;

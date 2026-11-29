@@ -13,7 +13,7 @@
  * `/v1/catalog`; only the request itself reaches the API.
  */
 
-import { gridMapFor, parseGrid as parseBundleGrid, sameGrid, wrap, type GeoGrid } from "../gridmap";
+import { gridMapFor, parseGrid as parseBundleGrid, sameGrid, wrap, type GeoGrid } from "../data/gridmap";
 
 /** A bundle's grid as the manifest declares it. */
 export type CellGrid = GeoGrid;

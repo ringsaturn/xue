@@ -35,7 +35,7 @@ Read `.claude/rules/encoder.md` and
   block from `SourceSpec.ensembles`, never on the shared entry. A field
   the source writes only from some hour on goes into
   `SourceSpec.variable_first_hours`. The frontend groups a field's
-  statistics off the registry (`web/src/statistics.ts`,
+  statistics off the registry (`web/src/data/statistics.ts`,
   `docs/contribution/frontend.md`). The `cmageps` entries are the worked
   example.
 - **Derived**: a `BundleSpec` in `xuebuild/bundles.py` with a `derivation`
@@ -59,14 +59,14 @@ Read `.claude/rules/encoder.md` and
 4. Fixtures:
    - recut the source's crop GRIB if it needs new records
      (`tests/fixtures/README.md` has the exact `gdal_translate -srcwin`);
-   - regenerate both registry snapshots (`xue registry --output rust/xue/registry.json --shell web/src/registry.ts`,
+   - regenerate both registry snapshots (`xue registry --output rust/xue/registry.json --shell web/src/data/registry.ts`,
      said in the commit); `tests/test_registry.py` fails until it is done.
      The ids, parameter blocks, codebooks, bundle members and family lists
-     reach the shell from `web/src/registry.ts`: no TS table is edited for
+     reach the shell from `web/src/data/registry.ts`: no TS table is edited for
      them.
-5. Frontend chart knowledge: `web/src/variables.ts` (one `VariableSpec`
+5. Frontend chart knowledge: `web/src/data/variables.ts` (one `VariableSpec`
    row), `levels.ts` for a family member or a chart ceiling, a palette,
-   an i18n label in `web/src/locales/en.ts` and the other ten locales;
+   an i18n label in `web/src/ui/i18n/locales/en.ts` and the other ten locales;
    `identity.ts` only when no existing rule reads the parameter block. A
    published bundle without a row fails `tests/web/registries.test.ts`;
    one meant to draw generically goes into its `GENERIC_BUNDLE_IDS`.

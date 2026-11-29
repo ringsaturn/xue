@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { gridMesh, mercatorYUnclamped, SKIRT_OFFSET, skirtedTileMesh, withDefines, worldRowAt } from "../../web/src/projection";
-import { parseSceneFromSearch, searchWithScene, DEFAULT_TERRAIN_EXAGGERATION } from "../../web/src/urlstate";
+import { gridMesh, mercatorYUnclamped, SKIRT_OFFSET, skirtedTileMesh, withDefines, worldRowAt } from "../../web/src/render/projection";
+import { parseSceneFromSearch, searchWithScene, DEFAULT_TERRAIN_EXAGGERATION } from "../../web/src/app/urlstate";
 
 describe("gridMesh", () => {
   it("covers the unit square with two triangles per cell", () => {
@@ -84,7 +84,7 @@ describe("scene URL state", () => {
 
 describe("particle pacing and seeding", () => {
   it("keeps the speed below the reference zoom and halves it per level above", async () => {
-    const { zoomPace } = await import("../../web/src/particles");
+    const { zoomPace } = await import("../../web/src/particles/particles");
     expect(zoomPace(1.65)).toBe(1);
     expect(zoomPace(4)).toBe(1);
     expect(zoomPace(5)).toBe(0.5);

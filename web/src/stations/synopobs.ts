@@ -18,7 +18,7 @@
  * Arithmetic and tables; no DOM, no canvas, no fetching.
  */
 
-import type { MeteogramObservation, MeteogramRowId } from "../meteogram";
+import type { MeteogramObservation, MeteogramRowId } from "../probe/meteogram";
 import type { ObservationAxis } from "./observations";
 import type { SynopStationSeries } from "./schema";
 

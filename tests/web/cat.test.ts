@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { identityForBundleId, identityForParameter } from "../../web/src/identity";
+import { identityForBundleId, identityForParameter } from "../../web/src/data/identity";
 import {
   CAT_CLASSES,
   CAT_CODEBOOK_MAX,
@@ -15,12 +15,12 @@ import {
   isobaricRange,
   levelCode,
   scalarLegendRange,
-} from "../../web/src/levels";
-import { CAT_LEVELS, KNOWN_BUNDLE_IDS, type BundleVariable } from "../../web/src/manifest";
-import { buildPalette } from "../../web/src/palettes";
-import { displayUnit } from "../../web/src/units";
-import { parseVariableFromSearch } from "../../web/src/urlstate";
-import { variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/levels";
+import { CAT_LEVELS, KNOWN_BUNDLE_IDS, type BundleVariable } from "../../web/src/data/manifest";
+import { buildPalette } from "../../web/src/render/palettes";
+import { displayUnit } from "../../web/src/ui/units";
+import { parseVariableFromSearch } from "../../web/src/app/urlstate";
+import { variableSpec } from "../../web/src/data/variables";
 
 /** The codebook the encoders write for `cat<level>`: 0–0.635 m^(2/3) s⁻¹
  * at 0.005 a code. */

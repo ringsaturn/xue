@@ -7,9 +7,9 @@ import { sectionBands, sectionLegend } from "../../web/src/crosssection/ramps";
 import { drawBarb } from "../../web/src/sounding/skewt";
 import { SectionRenderer, fieldSpec } from "../../web/src/crosssection/renderer";
 import type { SectionDrawState, SectionFill, SectionPlan, SectionStore } from "../../web/src/crosssection/types";
-import type { ColumnQuantity } from "../../web/src/identity";
-import type { GridMap } from "../../web/src/gridmap";
-import type { BundleVariable } from "../../web/src/manifest";
+import type { ColumnQuantity } from "../../web/src/data/identity";
+import type { GridMap } from "../../web/src/data/gridmap";
+import type { BundleVariable } from "../../web/src/data/manifest";
 
 const LEVELS = [1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100];
 const FILLS: SectionFill[] = ["thetae", "tmp", "rh", "wind", "cross"];

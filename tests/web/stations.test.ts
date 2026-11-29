@@ -50,7 +50,7 @@ import {
   parseSynopPointer,
   type AirportStation,
 } from "../../web/src/stations/schema";
-import { parseStationsFromSearch, searchWithStations } from "../../web/src/urlstate";
+import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the two `.jsonl`
  * goldens — which are not JSON modules and cannot be imported — are found

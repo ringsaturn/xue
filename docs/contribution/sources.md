@@ -5,7 +5,7 @@ differs, and what the rest of the system relies on. What a source publishes
 (grid, axis, cadence, variables) is in [`docs/sources.md`](../sources.md).
 `xuebuild/sources.py` (`SourceSpec`) is the registry; the native encoder
 reads it as `rust/xue/registry.json`, and the shell's mirror is
-`FORECAST_MODELS` in `web/src/manifest.ts`. The conversion itself is in
+`FORECAST_MODELS` in `web/src/data/manifest.ts`. The conversion itself is in
 [pipeline.md](pipeline.md), the delivery contract in
 [delivery.md](delivery.md), and the satellite fetch stage in
 [../satellite.md](../satellite.md).
@@ -257,7 +257,7 @@ per frame, so a frame comes from the first mirror that has it and a cycle is
 complete only when one mirror has every hour (`XUE_HRRR_BASE_URLS`). Runs and
 cases published before the native grid are resampled onto a regular 0.03° grid,
 and the shell clips those to the footprint (`FORECAST_MODELS[].domain`,
-`web/src/domain.ts`), by the bundle's metadata, never the id.
+`web/src/data/domain.ts`), by the bundle's metadata, never the id.
 `wind80m` is the 80 m U/V pair `wrfsfc` writes for wind power (0/2/2–3 on
 surface 103 at 80 m). The 00/06/12/18Z cycles run to F48: `long_cycles`
 lets a build that names one of them ask for `--hours 48`, while the
@@ -334,7 +334,7 @@ the species after the hour, so `VariableSpec.index_qualifier` is a second
 phrase, matched case-insensitively (Google capitalises `Dust Dry`).
 Codebooks are parameterised `log1p` (`PrecipitationCodebook`), pinned with
 the identities by the registry snapshots (`rust/xue/registry.json`,
-`web/src/registry.ts`).
+`web/src/data/registry.ts`).
 
 **cmadust.** CMA-CW v1.0/DUST, the China Meteorological Administration's
 sand and dust storm forecast for the WMO SDS-WAS Asian Center, exchanged
@@ -923,7 +923,7 @@ the rest of the repo must keep in mind:
   plane does not fit the shell's cell budget zoomed out. No eighth: it
   cost a quarter of a disk's bucket objects; the coarsest zoom plays the
   quarter.
-- The registry snapshots (`rust/xue/registry.json`, `web/src/registry.ts`)
+- The registry snapshots (`rust/xue/registry.json`, `web/src/data/registry.ts`)
   pin variables and bundles across the three implementations.
 
 ## Adding a source
@@ -960,8 +960,8 @@ forecast).
 5. **STAC.** Licence and provider prose in the `sources` entry of
    `xuebuild/stac_prose.json` (`tests/test_stac.py` holds it to the registry).
 6. **Shell.** A row in `FORECAST_MODELS` (and the `ForecastModelId` union) in
-   `web/src/manifest.ts`, with `domain` / `region` for a regional grid; any
-   new quantity in `web/src/variables.ts`, `identity.ts`, `palettes.ts`;
+   `web/src/data/manifest.ts`, with `domain` / `region` for a regional grid; any
+   new quantity in `web/src/data/variables.ts`, `identity.ts`, `palettes.ts`;
    copy in all eleven locales (`en.ts` first); the static metadata in
    `web/index.html`; `tests/web/manifest.test.ts`. Widen any manifest limit
    the source exceeds (as `forecastHours` was for CFS) in all three

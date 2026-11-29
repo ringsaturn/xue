@@ -8,8 +8,8 @@ import {
   ProbeSeries,
   probeSeriesValues,
   probeWindDirection,
-} from "../../web/src/probe";
-import type { BundleMetadata, BundleVariable } from "../../web/src/manifest";
+} from "../../web/src/probe/probe";
+import type { BundleMetadata, BundleVariable } from "../../web/src/data/manifest";
 import { globalGrid } from "./helpers";
 
 /** A showcase crop over the western Pacific: no wrap, and everything outside

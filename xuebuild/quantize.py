@@ -901,7 +901,7 @@ COMPACT_ISOBARIC = _isobaric_codebooks(compact=True)
 ISOBARIC_VARIABLE_IDS: tuple[str, ...] = tuple(QUALITY_ISOBARIC)
 
 # The surface diagnostics, in the order the shell's rail lists them
-# (``web/src/registry.ts`` carries the list).
+# (``web/src/data/registry.ts`` carries the list).
 SURFACE_VARIABLE_IDS: tuple[str, ...] = (
     "gust",
     "tcdc",

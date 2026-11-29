@@ -15,13 +15,13 @@
  * (`units.ts`); the level a sounding's headline is read at (500 hPa) is
  * the level's name, not a measurement, and stays in hPa. */
 
-import { element } from "../dom";
-import { formatPointDegrees } from "../format";
+import { element } from "../ui/dom";
+import { formatPointDegrees } from "../ui/format";
 import { AIRPORT_PAGE_ICAOS } from "virtual:airport-pages";
 
 import { airportPagePath } from "../airports/pages";
-import { locale, t } from "../i18n";
-import { convertDistance, convertHeight, convertPrecipitation, convertPressure, convertTemperature, convertWind, formatHeight, formatPrecipitation, formatPressure, formatTemperature, formatWind, units } from "../units";
+import { locale, t } from "../ui/i18n/i18n";
+import { convertDistance, convertHeight, convertPrecipitation, convertPressure, convertTemperature, convertWind, formatHeight, formatPrecipitation, formatPressure, formatTemperature, formatWind, units } from "../ui/units";
 import { categoryColor } from "./layers";
 import { formatVisibility as visibility, formatWindGust as wind } from "./observations";
 import type { AirportStation, AirportStationHistory, SoundingStationEntry, SynopNetwork, SynopStation, SynopStationSeries } from "./schema";

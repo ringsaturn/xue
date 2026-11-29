@@ -5,8 +5,8 @@
  */
 
 import { P_BOTTOM } from "../crosssection/chart";
-import { element } from "../dom";
-import { t } from "../i18n";
+import { element } from "../ui/dom";
+import { t } from "../ui/i18n/i18n";
 import { analyseProfile } from "../sounding/analysis";
 import { modelColumn } from "../sounding/column";
 import { skewTInkFrom } from "../sounding/ink";

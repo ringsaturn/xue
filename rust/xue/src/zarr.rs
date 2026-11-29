@@ -93,7 +93,7 @@ impl Grid {
     }
 
     /// The grid a metadata document declares. A projected grid is complete or
-    /// refused. A regular grid takes the defaults `web/src/probe.ts::geoGrid`
+    /// refused. A regular grid takes the defaults `web/src/probe/probe.ts::geoGrid`
     /// applies to a missing field, since metadata published before the fields
     /// were all written must keep reading.
     pub fn from_metadata(value: &Value) -> Result<Grid, DecodeError> {
@@ -158,7 +158,7 @@ fn normalize_longitude(longitude: f64) -> f64 {
 /// The cell a point reads, or `None` when it is off the grid (a regional
 /// model's rectangle, a projected footprint, a satellite disk). On a regular
 /// grid the rules are the shell probe's and the fragment shader's
-/// (`web/src/probe.ts::probeCell`).
+/// (`web/src/probe/probe.ts::probeCell`).
 pub fn probe_cell(grid: &Grid, longitude: f64, latitude: f64) -> Option<ProbeCell> {
     if !longitude.is_finite() || !latitude.is_finite() {
         return None;
@@ -349,7 +349,7 @@ impl Quantization {
 }
 
 /// Code → physical value, or `None` for a missing/overflow code
-/// (`web/src/palettes.ts::decodeValue`, and the schema v3 block beside it).
+/// (`web/src/render/palettes.ts::decodeValue`, and the schema v3 block beside it).
 pub fn decode_value(quantization: &Quantization, code: u16) -> Option<f64> {
     let code = f64::from(code);
     match *quantization {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { t } from "../../web/src/i18n";
-import { resayAll, say, sayText } from "../../web/src/livecopy";
+import { t } from "../../web/src/ui/i18n/i18n";
+import { resayAll, say, sayText } from "../../web/src/app/livecopy";
 
 describe("live copy", () => {
   it("says a message again after the element was written over", () => {

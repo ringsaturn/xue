@@ -9,7 +9,7 @@
  * at one of them (so the map's `StormLayers` draws it unchanged), and the
  * error means of the scores. Nothing here touches the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
+import { fetchImmutable } from "../data/fetchimmutable";
 import { checkTcArchiveBest } from "../schema/generated/tc-archive-best-line";
 import { checkTcArchiveCatalog } from "../schema/generated/tc-archive-catalog";
 import { checkTcArchiveRecord } from "../schema/generated/tc-archive-forecast-line";

@@ -7,7 +7,7 @@ import { renderLive } from "../../web/src/airports/live";
 import { airportModels, localMidnights, renderModelChart } from "../../web/src/airports/modelchart";
 import { airportIndexPath, airportPagePath, fill } from "../../web/src/airports/pages";
 import { dayExtremes, localDay } from "../../web/src/airports/today";
-import { SITE_ORIGIN } from "../../web/src/site";
+import { SITE_ORIGIN } from "../../web/src/site/site";
 import type { AirportStationHistory, Metar } from "../../web/src/stations/schema";
 import {
   airportCards,

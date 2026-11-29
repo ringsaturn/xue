@@ -18,7 +18,7 @@ registry's ``index_qualifier`` is for. The fields take the precipitation
 codebook's logarithmic shape with their own numbers.
 
 The registry document (``rust/xue/registry.json``, and the shell's copy
-``web/src/registry.ts``) holds the Python and Rust encoders and the
+``web/src/data/registry.ts``) holds the Python and Rust encoders and the
 frontend to one set of identities and codebooks, aerosol blocks included. ``tests/fixtures/gefsaero.2026091900.f000.crop.grib2``
 and ``f003`` are an 80 x 80 cell window of the analysis and the first step
 of the 2026-09-19 00Z cycle over the Sahara and the Gulf of Guinea (10W–10E,

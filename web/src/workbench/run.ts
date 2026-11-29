@@ -5,7 +5,7 @@
  * store is there; the same run published again is taken without a word.
  */
 
-import { fetchLatestPointer, fetchPointedManifest, sameColumns, type ForecastModelId, type LoadedManifest } from "../manifest";
+import { fetchLatestPointer, fetchPointedManifest, sameColumns, type ForecastModelId, type LoadedManifest } from "../data/manifest";
 
 /** How often the pointer is asked for, as the viewer asks. */
 export const POLL_MS = 5 * 60_000;

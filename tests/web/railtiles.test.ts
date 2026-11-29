@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { genericRailGlyph, genericRailTileIds } from "../../web/src/railtiles";
+import { genericRailGlyph, genericRailTileIds } from "../../web/src/app/railtiles";
 
 describe("genericRailTileIds", () => {
   const written = (id: string) => id === "tmp2m";

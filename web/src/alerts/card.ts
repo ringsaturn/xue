@@ -16,9 +16,9 @@
  * English, and the credit of each boundary source its codes were drawn
  * from (§9.3: DWD's warn cells in German, IGN's départements in French). */
 
-import { element } from "../dom";
-import { locale, t, type MessageKey } from "../i18n";
-import { pickLanguageTag } from "../langtag";
+import { element } from "../ui/dom";
+import { locale, t, type MessageKey } from "../ui/i18n/i18n";
+import { pickLanguageTag } from "../ui/i18n/langtag";
 import { alertLevelColor, type AlertHit } from "./layer";
 import type { AlertLine, AlertsNetwork } from "./schema";
 

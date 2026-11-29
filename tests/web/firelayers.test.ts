@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { DERIVED_MAX_CODE } from "../../web/src/composite";
+import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import {
   FFWI_MAX,
   fireWeatherAlert,
@@ -12,10 +12,10 @@ import {
   fosbergIndex,
   fosbergPlane,
   relativeHumidity,
-} from "../../web/src/firewx";
-import { HOTSPOT_THRESHOLDS, backgroundStatistics, dayMask, glintMask, hotspots } from "../../web/src/hotspot";
-import type { BundleVariable, LinearQuantization } from "../../web/src/manifest";
-import type { GeoGrid } from "../../web/src/probe";
+} from "../../web/src/derive/firewx";
+import { HOTSPOT_THRESHOLDS, backgroundStatistics, dayMask, glintMask, hotspots } from "../../web/src/derive/hotspot";
+import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
+import type { GeoGrid } from "../../web/src/probe/probe";
 
 function linear(id: string, unit: string, offset: number, scale: number, maximumCode = 253): BundleVariable {
   const quantization: LinearQuantization = { type: "linear", offset, scale, minimumCode: 0, maximumCode, nodataCode: 255 };

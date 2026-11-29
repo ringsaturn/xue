@@ -8,9 +8,9 @@
  * that is what its length is limited by.
  */
 
-import { AUTHALIC_RADIUS } from "../geodesy";
-import { wrap } from "../gridmap";
-import { distance, EARTH_RADIUS, greatCircle } from "../measure";
+import { AUTHALIC_RADIUS } from "../map/geodesy";
+import { wrap } from "../data/gridmap";
+import { distance, EARTH_RADIUS, greatCircle } from "../map/measure";
 import type { LonLat, SectionLine, SectionPlan, SectionPoint, SectionStore } from "./types";
 
 /** The most blocks a section reads: 3300 to 5600 km on a 0.25 degree grid,

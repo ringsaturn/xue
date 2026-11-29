@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { DERIVED_MAX_CODE } from "../../web/src/composite";
-import type { BundleVariable, LinearQuantization } from "../../web/src/manifest";
-import type { GeoGrid } from "../../web/src/probe";
+import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
+import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
+import type { GeoGrid } from "../../web/src/probe/probe";
 import {
   THICKNESS_EMPHASIS,
   THICKNESS_INTERVAL,
@@ -14,7 +14,7 @@ import {
   THICKNESS_SCALE,
   thicknessCode,
   thicknessPlane,
-} from "../../web/src/thickness";
+} from "../../web/src/derive/thickness";
 
 function linear(id: string, offset: number, scale: number): BundleVariable {
   const quantization: LinearQuantization = { type: "linear", offset, scale, minimumCode: 0, maximumCode: 253, nodataCode: 255 };

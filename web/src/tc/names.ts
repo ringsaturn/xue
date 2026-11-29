@@ -20,7 +20,7 @@
  * which reads as a slip, so it stays 拉拉. A name added to a list later is
  * added here by hand. */
 
-import { locale, type Locale } from "../i18n";
+import { locale, type Locale } from "../ui/i18n/i18n";
 import { stormNameIn } from "./namestable";
 
 /** The name to show for a storm: its local name in the shell's language

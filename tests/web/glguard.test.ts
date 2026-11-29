@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTEXT_LOSS_LIMIT, CONTEXT_LOSS_WINDOW_MS, ContextLossCounter } from "../../web/src/glguard";
+import { CONTEXT_LOSS_LIMIT, CONTEXT_LOSS_WINDOW_MS, ContextLossCounter } from "../../web/src/render/glguard";
 
 describe("ContextLossCounter", () => {
   it("lets isolated losses be restored", () => {

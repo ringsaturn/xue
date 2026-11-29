@@ -1,7 +1,7 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { aimOffset, cardCrowdsCapsule, createProbeLayout, probeLayoutFor, probePageFor } from "../../web/src/probelayout";
+import { aimOffset, cardCrowdsCapsule, createProbeLayout, probeLayoutFor, probePageFor } from "../../web/src/probe/probelayout";
 import type { SoundingSection } from "../../web/src/sounding/section";
 import type { ObservationSection } from "../../web/src/stations/obssection";
 

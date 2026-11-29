@@ -4,9 +4,9 @@ import { dirname, join } from "node:path";
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../web/src/zarr/wasm", () => ({ loadWasm: async () => {} }));
+vi.mock("../../web/src/decode/zarr/wasm", () => ({ loadWasm: async () => {} }));
 
-import { createColumnEndpoint } from "../../web/src/zarr/columnendpoint";
+import { createColumnEndpoint } from "../../web/src/decode/zarr/columnendpoint";
 import { localFetch } from "../../web/tooling/localfetch";
 
 function repositoryRoot(): string {

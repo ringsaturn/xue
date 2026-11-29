@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { LOCALES } from "../../web/src/i18n";
-import { alternateUrls, applyPageMeta, canonicalUrl, pageUrl } from "../../web/src/pagemeta";
-import { SITE_ORIGIN } from "../../web/src/site";
+import { LOCALES } from "../../web/src/ui/i18n/i18n";
+import { alternateUrls, applyPageMeta, canonicalUrl, pageUrl } from "../../web/src/site/pagemeta";
+import { SITE_ORIGIN } from "../../web/src/site/site";
 
 describe("page URLs", () => {
   it("names a page in a language by its prefix, English and the x-default at the root", () => {

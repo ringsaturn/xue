@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { BundleVariable } from "../../web/src/manifest";
-import { buildPalette, buildPhasePalette, phaseLegendGradient } from "../../web/src/palettes";
+import type { BundleVariable } from "../../web/src/data/manifest";
+import { buildPalette, buildPhasePalette, phaseLegendGradient } from "../../web/src/render/palettes";
 import {
   buildFrostPlane,
   buildPhaseField,
@@ -15,8 +15,8 @@ import {
   PHASE_ROWS,
   PHASE_SNOW,
   type PhasePlane,
-} from "../../web/src/precipphase";
-import type { RegularGrid } from "../../web/src/gridmap";
+} from "../../web/src/precipphase/precipphase";
+import type { RegularGrid } from "../../web/src/data/gridmap";
 
 const TYPE: BundleVariable = {
   numericId: 1,

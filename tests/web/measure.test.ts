@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { AUTHALIC_RADIUS, straightLineDistance } from "../../web/src/geodesy";
+import { AUTHALIC_RADIUS, straightLineDistance } from "../../web/src/map/geodesy";
 import {
   densify,
   distance,
@@ -20,8 +20,8 @@ import {
   ringArea,
   unwrapLongitude,
   type LonLat,
-} from "../../web/src/measure";
-import { heightRange, nearestSample } from "../../web/src/measureprofile";
+} from "../../web/src/map/measure";
+import { heightRange, nearestSample } from "../../web/src/map/measureprofile";
 
 describe("distance", () => {
   it("reads a degree of a meridian at the equator on the ellipsoid, not the sphere", () => {

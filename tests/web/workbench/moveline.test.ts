@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SectionLine } from "../../../web/src/crosssection/types";
-import { distance } from "../../../web/src/measure";
+import { distance } from "../../../web/src/map/measure";
 import { moveLine } from "../../../web/src/workbench/moveline";
 
 const LINE: SectionLine = { a: [116.4, 39.9], b: [139.7, 35.7] };

@@ -39,7 +39,7 @@ code: open access only, and record the attribution the licence requires.
    goes in its own `pyproject.toml` group. Add the model to the CLI help in
    `xuebuild/cli.py`.
 3. **Registry**: the native encoder has no tables; it reads the registry
-   document (`docs/registry.md`). Regenerate both snapshots (`xue registry --output rust/xue/registry.json --shell web/src/registry.ts`,
+   document (`docs/registry.md`). Regenerate both snapshots (`xue registry --output rust/xue/registry.json --shell web/src/data/registry.ts`,
    said in the commit): the shell's copy is what the frontend reads its
    ids, parameter blocks and codebooks from. Only a *rule* the
    closed sets lack (a new `conversion`, `match.gdal` rule, derivation,
@@ -53,12 +53,12 @@ code: open access only, and record the attribution the licence requires.
    `tests/test_stac.py` holds it to the registry.
 6. **Shell**: the source's id, label, product, pointer, observation flag,
    core bundles and cadence reach `FORECAST_MODELS` and `ForecastModelId`
-   from the regenerated `web/src/registry.ts`; nothing of that is typed by
+   from the regenerated `web/src/data/registry.ts`; nothing of that is typed by
    hand. What the shell needs beyond it is chart knowledge: the source's
-   `MODEL_CHARTS` row in `web/src/manifest.ts` (the type check fails
+   `MODEL_CHARTS` row in `web/src/data/manifest.ts` (the type check fails
    without one: `railCore`, `defaultVariable`, `region` / `domain` for a
    regional grid, `subLongitude` for an imager), and for a new quantity a
-   `web/src/variables.ts` row, a palette in `palettes.ts`, a chart ceiling
+   `web/src/data/variables.ts` row, a palette in `palettes.ts`, a chart ceiling
    in `levels.ts` where it needs one, and copy in all thirteen locales
    (`en.ts` first); `identity.ts` needs a rule only when the quantity's
    parameter block is one no existing rule reads. `tests/web/registries.test.ts`

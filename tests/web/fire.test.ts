@@ -19,7 +19,7 @@ import {
   spanCovers,
 } from "../../web/src/fire/layer";
 import { parseFireIndex, parseFireLine, parseFirePointer } from "../../web/src/fire/schema";
-import { parseStationsFromSearch, searchWithStations } from "../../web/src/urlstate";
+import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 
 const HOUR = 3600;
 const H0 = Date.parse("2026-10-12T02:00:00Z") / 1000;

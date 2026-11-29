@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTOUR_MAX_ZOOM, CONTOUR_MIN_ZOOM, CONTOUR_THRESHOLDS, contourInk } from "../../web/src/terraincontours";
+import { CONTOUR_MAX_ZOOM, CONTOUR_MIN_ZOOM, CONTOUR_THRESHOLDS, contourInk } from "../../web/src/map/terrain/terraincontours";
 
 describe("contour thresholds", () => {
   it("add a finer tier each rung under the lines the rung before drew", () => {
