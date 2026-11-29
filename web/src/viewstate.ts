@@ -37,6 +37,7 @@ import {
   parseSectionFromSearch,
   parseSetupFromSearch,
   parseTcFromSearch,
+  parseThicknessFromSearch,
   parseVariableFromSearch,
   parseVolumeFromSearch,
   searchForCaseVariable,
@@ -52,6 +53,7 @@ import {
   searchWithSetup,
   searchWithStations,
   searchWithTc,
+  searchWithThickness,
   searchNamesVolume,
   searchWithVolume,
   type DerivedFireState,
@@ -102,6 +104,10 @@ export interface ViewState {
   /** Whether the precipitation is painted by phase, with the 0 °C line
    * (`?phase=on`, precipphase.ts). Off unless asked for: it loads more bundles. */
   phase: boolean;
+  /** Whether the 1000–500 hPa thickness is drawn as lines over the view
+   * (`?thickness=1000-500`, thickness.ts), where the run ships both
+   * surfaces. Kept across fields like the lines. */
+  thickness: boolean;
   /** The volume bundle drawn over the field (`?volume=`), or null. Only
    * drawn over a 2D field: a volume chosen as the field is the field. */
   volume: ForecastBundleId | null;
@@ -193,6 +199,7 @@ export function parseView(search: string, defaults: ViewDefaults): ParsedView {
       accumulation: setup ? null : parseAccumulationFromSearch(search),
       particles: requestedParticles ?? defaults.particles,
       phase: parsePhaseFromSearch(search),
+      thickness: parseThicknessFromSearch(search),
       volume: parseVolumeFromSearch(search),
       derived: { ...defaults.setupLayers, hotspot: false, ffwi: false, fwalert: false },
       imagery: parseGibsFromSearch(search),
@@ -234,7 +241,8 @@ export function searchForView(view: ViewState, search: string, context: ViewCont
   const withVolume = searchWithVolume(withAccumulation, volumeOverField(view));
   const withParticles = searchWithParticles(withVolume, view.particles || !context.particlesChosen);
   const withPhase = searchWithPhase(withParticles, view.phase);
-  const withGibs = searchWithGibs(withPhase, view.imagery);
+  const withThickness = searchWithThickness(withPhase, view.thickness);
+  const withGibs = searchWithGibs(withThickness, view.imagery);
   const withSection = searchWithSection(withGibs, context.caseId === null ? view.section : null);
   const withPoint = searchWithPoint(withSection, context.caseId === null ? view.point : null);
   const withStations = searchWithStations(withPoint, view.marks.stations);

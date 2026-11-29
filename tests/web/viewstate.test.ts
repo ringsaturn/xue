@@ -128,6 +128,7 @@ describe("searchForView", () => {
     "?type=precipsetup&lines=none",
     "?type=precipsetup&lines=hgt500&flow=wind850",
     "?type=precipsetup&phase=on",
+    "?type=precip&lines=pressure&thickness=1000-500",
     "?type=precip&stations=snd",
     "?type=precip&stations=snd%2Capt",
     "?type=precip&tc=off",
@@ -201,6 +202,14 @@ describe("composition helpers", () => {
     expect(compositionForPrimary("hgt500", "prmsl")).toEqual({ fill: null, lines: "hgt500" });
     expect(compositionPrimary({ fill: null, lines: null }, "prate")).toBe("prate");
     expect(compositionPrimary({ fill: null, lines: "prmsl" }, "prate")).toBe("prmsl");
+  });
+});
+
+describe("the thickness lines", () => {
+  it("are read from ?thickness=1000-500 alone, anything else leaving them off", () => {
+    expect(parseView("?type=precip&thickness=1000-500", DEFAULTS).view.thickness).toBe(true);
+    expect(parseView("?type=precip&thickness=on", DEFAULTS).view.thickness).toBe(false);
+    expect(parseView("?type=precip", DEFAULTS).view.thickness).toBe(false);
   });
 });
 

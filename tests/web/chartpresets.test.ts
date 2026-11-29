@@ -21,7 +21,7 @@ describe("chart presets", () => {
   });
 
   it("are listed once each", () => {
-    const keys = CHART_PRESETS.map(({ fill, lines }) => `${fill}+${lines}`);
+    const keys = CHART_PRESETS.map(({ fill, lines, thickness }) => `${fill}+${lines}+${thickness ?? false}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -29,5 +29,10 @@ describe("chart presets", () => {
     const shipped = new Set(["tmp850", "hgt500", "tmp2m", "wind250"]);
     expect(publishedChartPresets((id) => shipped.has(id))).toEqual([{ fill: "tmp850", lines: "hgt500" }]);
     expect(publishedChartPresets(() => false)).toEqual([]);
+    // The thickness chart needs both height surfaces besides its own pair.
+    const surface = new Set(["prate", "prmsl", "hgt500"]);
+    expect(publishedChartPresets((id) => surface.has(id))).toEqual([{ fill: "prate", lines: "prmsl" }]);
+    surface.add("hgt1000");
+    expect(publishedChartPresets((id) => surface.has(id))).toContainEqual({ fill: "prate", lines: "prmsl", thickness: true });
   });
 });

@@ -3158,6 +3158,7 @@ function frameShown(index: number): void {
   trySelectVolumeOverlay(index);
   trySelectComposite(index);
   trySelectFireDerived(index);
+  trySelectThickness(index);
   trySelectFireWind(index);
   requestColumnFrame();
   prefetchNext(index);
@@ -3362,6 +3363,7 @@ function displayedKeys(): Set<string> {
   for (const shown of totalShownKeys) displayedKeys.add(shown);
   for (const shown of composite.shownKeys) displayedKeys.add(shown);
   for (const shown of fireDerived.shownKeys) displayedKeys.add(shown);
+  for (const shown of thickness.shownKeys) displayedKeys.add(shown);
   for (const shown of fireWind.shownKeys) displayedKeys.add(shown);
   for (const shown of volumeOverlay.shownKeys) displayedKeys.add(shown);
   return displayedKeys;
@@ -3409,6 +3411,7 @@ function frameLanded(key: string, frameOffset: number, wanted: boolean): void {
   if (volumeOverlay.wantedKeys.has(key) && activeFrameIndex !== null) trySelectVolumeOverlay(activeFrameIndex);
   if (composite.wantedKeys.has(key) && activeFrameIndex !== null) trySelectComposite(activeFrameIndex);
   if (fireDerived.wantedKeys.has(key) && activeFrameIndex !== null) trySelectFireDerived(activeFrameIndex);
+  if (thickness.wantedKeys.has(key) && activeFrameIndex !== null) trySelectThickness(activeFrameIndex);
   if (fireWind.wantedKeys.has(key) && activeFrameIndex !== null) trySelectFireWind(activeFrameIndex);
 }
 
@@ -3703,8 +3706,9 @@ function setVariableButtonsDisabled(disabled: boolean): void {
  * for one slot. */
 interface LevelGroup {
   caption: string;
-  /** What a press changes: the fill, the lines, or the setup's flow. */
-  slot: RasterSlot["role"] | "flow";
+  /** What a press changes: the fill, the lines, the setup's flow, or the
+   * thickness lines' switch. */
+  slot: RasterSlot["role"] | "flow" | "thickness";
   members: ForecastBundleId[];
   /** The pressed member; null for the lines group over a field with no
    * lines on it. */
@@ -3712,6 +3716,9 @@ interface LevelGroup {
   /** The lines group's ALONE switch: pressed while the lines are the whole
    * view, and the way there and back. */
   alone?: boolean;
+  /** The thickness group's one switch: pressed while the 1000–500 hPa
+   * thickness is drawn. */
+  thickness?: boolean;
   /** A statistic group's members as the row names them (MEDIAN, 75%,
    * SPREAD), in place of a surface's level code. */
   statistics?: readonly StatisticMember[];
@@ -3763,6 +3770,11 @@ function levelGroups(): LevelGroup[] {
   const lineStatistics = view.lines === null ? [] : statisticMembers(view.lines, published, forecastCentre);
   if (lineStatistics.length > 1 && !lineStatistics.some((member) => member.id === fill)) {
     groups.push(statisticGroup(lineStatistics));
+  }
+  // The thickness lines, a switch of their own after the heights, wherever
+  // the run ships both surfaces.
+  if (thicknessPublished(run)) {
+    groups.push({ caption: t("thicknessCaption"), slot: "thickness", members: [], active: null, thickness: view.thickness });
   }
   return groups;
 }
@@ -3906,6 +3918,28 @@ function renderLevelRow(): void {
           void activateComposition({ fill: id, lines: view.lines });
         }
       });
+      container.append(button);
+    }
+    if (group.thickness !== undefined) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.switch = "thickness";
+      button.dataset.slot = group.slot;
+      button.disabled = switchingVariable;
+      button.setAttribute("aria-pressed", String(group.thickness));
+      button.title = t("thicknessTitle");
+      const glyph = document.createElement("b");
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = "1000–500";
+      const name = document.createElement("span");
+      name.className = "rail-name";
+      const codeSpan = document.createElement("span");
+      codeSpan.textContent = "THK 1000-500MB";
+      const glossSmall = document.createElement("small");
+      glossSmall.textContent = t("thicknessCaption");
+      name.append(codeSpan, " ", glossSmall);
+      button.append(glyph, name);
+      button.addEventListener("click", () => setThicknessShown(!view.thickness));
       container.append(button);
     }
     if (group.alone !== undefined) {
@@ -4353,7 +4387,8 @@ function fieldSheetRows(run: ForecastManifest): FieldSheetRow[] {
   for (const chart of publishedChartPresets((id) => hasBundle(run, id))) {
     const family = familyOf(chart.fill);
     const tile = tiles.get(chart.fill) ?? fieldTiles().find((button) => family !== null && button.dataset.family === family) ?? null;
-    const current = view.field === chart.fill && view.lines === chart.lines && fireField() === null && !setupOn();
+    const current =
+      view.field === chart.fill && view.lines === chart.lines && view.thickness === (chart.thickness ?? false) && fireField() === null && !setupOn();
     rows.push({ group: "charts", id: chart.fill, members: [], tile, core: false, current, chart });
   }
   // The written tiles, in the table's order, each under its field's group.
@@ -4428,7 +4463,7 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     const button = document.createElement("button");
     button.type = "button";
     // A chart row is named by its pair, so `data-field` stays one row per field.
-    if (row.chart) button.dataset.chart = `${row.chart.fill}+${row.chart.lines}`;
+    if (row.chart) button.dataset.chart = `${row.chart.fill}+${row.chart.lines}${row.chart.thickness ? "+thickness" : ""}`;
     else button.dataset.field = row.id;
     button.disabled = variableButtonsDisabled || switchingVariable;
     button.setAttribute("aria-pressed", String(row.current));
@@ -4448,9 +4483,17 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     if (row.chart) {
       // A chart reads as its two halves: "TMP 850MB" over "HGT 500MB".
       codeWord.textContent = isobaricCode(row.chart.fill);
-      gloss.textContent = pressureCode(row.chart.lines);
-      label.textContent = `${chartFillLabel(row)} + ${chartLinesLabel(row.chart.lines)}`;
-      button.title = `${chartFillLabel(row)} + ${familyLabel(row.chart.lines)}`;
+      gloss.textContent = row.chart.thickness ? `${pressureCode(row.chart.lines)} · THK` : pressureCode(row.chart.lines);
+      const parts = [chartFillLabel(row), chartLinesLabel(row.chart.lines)];
+      const full = [chartFillLabel(row), familyLabel(row.chart.lines)];
+      if (row.chart.thickness) {
+        // The code line names the surfaces; the row's own line says only
+        // "thickness", and the tooltip the whole name.
+        parts.push(t("thicknessCaption"));
+        full.push(t("chartThickness"));
+      }
+      label.textContent = parts.join(" + ");
+      button.title = full.join(" + ");
     } else {
       codeWord.textContent = row.tile?.querySelector(".rail-name > span")?.textContent ?? row.id.toUpperCase();
       gloss.textContent = row.tile?.querySelector(".rail-name > small")?.textContent ?? t("varUnknownLayer");
@@ -4465,7 +4508,12 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     button.addEventListener("click", () => {
       fieldSheetControl.close();
       if (row.setup) openSetup();
-      else if (row.chart) void activateComposition({ fill: row.chart.fill, lines: row.chart.lines }, { fire: null, setup: false });
+      else if (row.chart) {
+        void activateComposition(
+          { fill: row.chart.fill, lines: row.chart.lines },
+          { fire: null, setup: false, thickness: row.chart.thickness ?? false },
+        );
+      }
       else void activateComposition({ fill: row.id, lines: view.lines }, { fire: row.fire ?? null, setup: false });
     });
     if (row.members.length === 0) {
@@ -6131,6 +6179,7 @@ function applyVariable(session: VariableSession): void {
   applyMosaicMembers();
   applyComposite();
   applyFireDerived();
+  applyThickness();
   applyFireWind();
   applyRadarView();
   syncLapse();
@@ -7033,17 +7082,20 @@ const derivedControl = createDerived({
   syncFillSuppressed,
   ensureWindLayer,
 });
-const { fireField, compositeSessions, composite, isCompositeInput, trySelectComposite, trySelectFireDerived, requestCompositeDecode, fireDerived, isFireDerivedId, fireTileShown, fireInputsPublished, FIRE_RAIL_CORE, syncDerivedLegend, FIRE_FIELD_TITLE, FIRE_FIELD_CODE, compositeFlowPublished, applyComposite, applyFireDerived, setFireField, resetComposite, resetFireDerived, syncDerivedTiles, setDerivedShown, setupOn, setupPublished, setupFlows, setupFlow } = derivedControl;
+const { thickness, thicknessPublished, applyThickness, resetThickness, trySelectThickness, fireField, compositeSessions, composite, isCompositeInput, trySelectComposite, trySelectFireDerived, requestCompositeDecode, fireDerived, isFireDerivedId, fireTileShown, fireInputsPublished, FIRE_RAIL_CORE, syncDerivedLegend, FIRE_FIELD_TITLE, FIRE_FIELD_CODE, compositeFlowPublished, applyComposite, applyFireDerived, setFireField, resetComposite, resetFireDerived, syncDerivedTiles, setDerivedShown, setupOn, setupPublished, setupFlows, setupFlow } = derivedControl;
 
 /** Switch to a composition: load its primary if it is not the one on screen
  * (the existing variable switch), then reconcile the overlays. A slot the
  * run does not ship empties rather than errors. */
 async function activateComposition(
   next: ViewComposition,
-  { fire = null, setup }: { fire?: DerivedFireId | null; setup?: boolean } = {},
+  { fire = null, setup, thickness: withThickness }: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean } = {},
 ): Promise<void> {
   variableChosen = true;
   if (!manifest || !layersAdded || switchingVariable) return;
+  // A chart says whether the thickness lines are on it; anything else
+  // keeps them as they were, like the lines.
+  if (withThickness !== undefined) view.thickness = withThickness;
   const resolved = resolveComposition(next, manifest, activeCase?.defaultVariable ?? DEFAULT_VARIABLE);
   const primary = compositionPrimary(resolved, DEFAULT_VARIABLE);
   // The setup holds while its field does (a change of lines over it), and
@@ -7066,6 +7118,7 @@ async function activateComposition(
   if (setupOn() !== wasSetup) applySetupPalette();
   applyOverlays();
   applyFireDerived();
+  applyThickness();
   applyComposite();
   refreshViewportTiles();
   if (activeSession) {
@@ -7164,6 +7217,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   windLayer?.setVisible(false);
   resetComposite();
   resetFireDerived();
+  resetThickness();
   resetFireWind();
   detachVolumeOverlay();
   particlesToggle.hidden = true;
@@ -7473,6 +7527,16 @@ function openSetup(): void {
 
 /** Run the setup's particles on another flow: the view's choice, opened
  * beside the composition when the run ships it. */
+/** Draw the 1000–500 hPa thickness lines over the view, or take them off. */
+function setThicknessShown(next: boolean): void {
+  if (view.thickness === next) return;
+  view.thickness = next;
+  syncUrl();
+  applyThickness();
+  renderLevelRow();
+  if (manifest) syncFieldTiles(manifest);
+}
+
 function setSetupFlow(id: ForecastBundleId): void {
   if (setupFlow() === id) return;
   view.flow = id === SETUP_DEFAULT_FLOW ? null : id;

@@ -331,6 +331,11 @@ export const en = {
    * surface, so the row's second line drops "geopotential". */
   chartLinesHeight: "{level} hPa height",
   chartLinesPrmsl: "MSLP",
+  /** The level row's thickness group (its caption, the switch's tooltip)
+   * and a chart row's name for the same lines (thickness.ts). */
+  thicknessCaption: "Thickness",
+  thicknessTitle: "1000–500 hPa thickness: a line every 60 gpm, 5400 heavier",
+  chartThickness: "1000–500 hPa thickness",
   modelGroupForecast: "Forecast models",
   modelGroupRadar: "Radar",
   /** The model sheet's last group: links to the site's static pages, the

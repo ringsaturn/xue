@@ -1659,7 +1659,10 @@ html[lang="ja"] .rail-glyph {
   margin-left: 6px;
 }
 
-.level-row button[data-alone]::before {
+/* The thickness group's switch wears the same ring: on or off, not a
+   surface. */
+.level-row button[data-alone]::before,
+.level-row button[data-switch]::before {
   display: inline-block;
   width: 5px;
   height: 5px;
@@ -1671,7 +1674,8 @@ html[lang="ja"] .rail-glyph {
   vertical-align: 1px;
 }
 
-.level-row button[data-alone][aria-pressed="true"]::before {
+.level-row button[data-alone][aria-pressed="true"]::before,
+.level-row button[data-switch][aria-pressed="true"]::before {
   background: currentColor;
   opacity: 1;
 }

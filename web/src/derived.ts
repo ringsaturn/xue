@@ -22,7 +22,10 @@ import {
 } from "./manifest";
 import type { WindParticleLayer } from "./particles";
 import { familyLevels, offeredMembers } from "./levels";
+import { gridMapFor } from "./gridmap";
+import { contourSmoothingCells } from "./pressure";
 import { geoGrid } from "./probe";
+import { THICKNESS_EMPHASIS, THICKNESS_INPUTS, THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE, thicknessPlane } from "./thickness";
 import type { DecodedFrame, VariableSession } from "./session";
 import {
   DERIVED_FIRE_IDS,
@@ -90,8 +93,12 @@ export interface DerivedDeps {
  * (their joined cache keys), so a repeat select never recomputes. */
 export type DerivedId = "inflow" | "front" | DerivedFireId;
 
+/** A layer the controller draws: a derived field's, or the thickness
+ * lines', which have no rail tile. */
+type DerivedLayerId = DerivedId | "thickness";
+
 interface DerivedLayer {
-  id: DerivedId;
+  id: DerivedLayerId;
   layer: ForecastLayer;
   gridSource: BundleMetadata | null;
   builtFrom: string | null;
@@ -121,6 +128,16 @@ interface Composite {
 interface FireDerived {
   inputs: Map<ForecastBundleId, VariableSession>;
   layers: Record<DerivedFireId, DerivedLayer>;
+  wantedKeys: Set<string>;
+  shownKeys: string[];
+}
+
+/** The thickness lines' state: the two height sessions they read (shared
+ * with the lines when those are one of the surfaces), their layer, and the
+ * cache keys waited on or shown. */
+interface Thickness {
+  inputs: Map<ForecastBundleId, VariableSession>;
+  layer: DerivedLayer;
   wantedKeys: Set<string>;
   shownKeys: string[];
 }
@@ -238,12 +255,45 @@ export function createDerived(deps: DerivedDeps) {
     shownKeys: [],
   };
 
+  const thickness: Thickness = {
+    inputs: new Map(),
+    layer: makeDerivedLayer("thickness"),
+    wantedKeys: new Set(),
+    shownKeys: [],
+  };
+  /** The thickness inputs being opened, so a second reconcile does not
+   * open them twice. */
+  const thicknessLoading = new Set<ForecastBundleId>();
+
+  /** Whether a run ships both surfaces the thickness is taken between. */
+  function thicknessPublished(run: ForecastManifest | null): boolean {
+    return run !== null && THICKNESS_INPUTS.every((id) => hasBundle(run, id));
+  }
+
+  /** Whether the thickness lines are drawn: the view's switch, on a run
+   * that ships both surfaces. */
+  function thicknessOn(): boolean {
+    return view.thickness && thicknessPublished(deps.manifest);
+  }
+
+  /** The thickness' input sessions while its lines are drawn. */
+  function shownThicknessInputs(): Set<VariableSession> {
+    const inputs = new Set<VariableSession>();
+    if (!thicknessOn()) return inputs;
+    for (const id of THICKNESS_INPUTS) {
+      const session = thickness.inputs.get(id);
+      if (session) inputs.add(session);
+    }
+    return inputs;
+  }
+
   /** Whether a session feeds a derived field — the setup's or a fire
    * layer's. Such a session always decodes whole planes: the fields are
    * computed over the grid, and the particles the flow runs respawn
    * anywhere on it. */
   function isCompositeInput(session: VariableSession): boolean {
     if (shownSetupInputs().has(session)) return true;
+    if (shownThicknessInputs().has(session)) return true;
     return shownFireInputs().has(session);
   }
 
@@ -280,6 +330,7 @@ export function createDerived(deps: DerivedDeps) {
     for (const slot of overlaySlots()) shown.add(slot.session!);
     const inputs = shownFireInputs();
     for (const session of shownSetupInputs()) inputs.add(session);
+    for (const session of shownThicknessInputs()) inputs.add(session);
     return [...inputs].filter((session) => !shown.has(session));
   }
 
@@ -511,7 +562,8 @@ export function createDerived(deps: DerivedDeps) {
     if (derived.gridSource !== source.metadata) {
       derived.layer.configureGrid(source.metadata);
       derived.layer.setDomain(modelDomain(source.metadata));
-      derived.layer.setContours(derivedContourStyle(derived.id));
+      derived.layer.setContours(derivedContourStyle(derived.id, source.metadata));
+      derived.layer.setFloorNoData(derived.id === "thickness");
       derived.layer.setVectorField(null);
       derived.layer.setPalette(derivedPalette(derived.id));
       derived.gridSource = source.metadata;
@@ -532,9 +584,25 @@ export function createDerived(deps: DerivedDeps) {
    * always draws at multiples of the interval, never lands: an interval of
    * 100 has no multiple between 50 and 51, and the zero contour that would
    * otherwise ring every faint patch is out of range. */
-  function derivedContourStyle(id: DerivedId): ContourStyle | null {
+  function derivedContourStyle(id: DerivedLayerId, metadata: BundleMetadata): ContourStyle | null {
     // A hotspot is a cell or two: drawn as its palette, nothing traced.
     if (id === "hotspot") return null;
+    if (id === "thickness") {
+      // Lines alone, in a red that reads over the fills and on both
+      // grounds, apart from the heights' ink; smoothed like the heights.
+      return {
+        offset: THICKNESS_OFFSET,
+        scale: THICKNESS_SCALE,
+        interval: THICKNESS_INTERVAL,
+        emphasisInterval: 0,
+        values: [THICKNESS_EMPHASIS],
+        lineWidth: 0.7,
+        emphasisWidth: 1.6,
+        lineColor: [0.86, 0.2, 0.16, 0.9],
+        fillAlpha: 0,
+        smoothing: contourSmoothingCells(gridMapFor(geoGrid(metadata)).nominalStepDegrees()),
+      };
+    }
     if (id === "ffwi" || id === "fwalert") {
       // The palettes carry their own translucency; one line traces FFWI 50
       // (a red-flag day) or the edge of the alert region.
@@ -567,7 +635,9 @@ export function createDerived(deps: DerivedDeps) {
   }
   const DERIVED_DECODE_OFFSET = 50;
 
-  function derivedPalette(id: DerivedId): Uint8Array {
+  function derivedPalette(id: DerivedLayerId): Uint8Array {
+    // Lines alone: nothing filled.
+    if (id === "thickness") return new Uint8Array(256 * 4);
     if (id === "inflow") return inflowPalette();
     if (id === "front") return frontPalette();
     if (id === "hotspot") return hotspotPalette();
@@ -754,7 +824,81 @@ export function createDerived(deps: DerivedDeps) {
     }
   }
 
+  /** Open the two height sessions while the thickness lines are drawn —
+   * after the primary, never blocking it — and hand each the frame on
+   * screen as it lands; take the lines off when they are not. */
+  function applyThickness(): void {
+    if (!deps.manifest) return;
+    if (!thicknessOn()) {
+      thickness.shownKeys = [];
+      thickness.layer.layer.setVisible(false);
+      return;
+    }
+    const sequence = deps.initializeSequence;
+    for (const id of THICKNESS_INPUTS) {
+      if (thickness.inputs.has(id) || thicknessLoading.has(id)) continue;
+      thicknessLoading.add(id);
+      loadVariable(id, sequence, "overlay")
+        .then((session) => {
+          if (sequence !== deps.initializeSequence) return;
+          thicknessLoading.delete(id);
+          thickness.inputs.set(id, session);
+          refreshViewportTiles();
+          const index = deps.activeFrameIndex ?? deps.requestedFrameIndex ?? Number(slider.value);
+          sendPrefetchWindow(index);
+          if (deps.activeFrameIndex !== null) trySelectThickness(deps.activeFrameIndex);
+          else requestCompositeDecode(session, index);
+        })
+        .catch((error: unknown) => {
+          if (sequence !== deps.initializeSequence) return;
+          thicknessLoading.delete(id);
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          console.warn(`thickness input ${id} unavailable`, error);
+        });
+    }
+    if (deps.activeFrameIndex !== null) trySelectThickness(deps.activeFrameIndex);
+  }
+
+  /** Forget the thickness' sessions and blank its layer: a new dataset. */
+  function resetThickness(): void {
+    thickness.inputs.clear();
+    thicknessLoading.clear();
+    thickness.wantedKeys.clear();
+    thickness.shownKeys = [];
+    thickness.layer.layer.setVisible(false);
+    thickness.layer.gridSource = null;
+    thickness.layer.builtFrom = null;
+  }
+
+  /** Compute and show the thickness for the primary frame at `index` once
+   * both surfaces' whole planes are decoded; until then the last plane
+   * stays up, the way an overlay's does. */
+  function trySelectThickness(index: number): void {
+    if (!deps.layersAdded || !thicknessOn()) return;
+    const [lowerId, upperId] = THICKNESS_INPUTS;
+    const lowerSession = thickness.inputs.get(lowerId);
+    const upperSession = thickness.inputs.get(upperId);
+    if (!lowerSession || !upperSession) return;
+    const lead = frameLeadSeconds(index);
+    const lower = compositeInputPlanes(lowerSession, lead, thickness.wantedKeys);
+    const upper = compositeInputPlanes(upperSession, lead, thickness.wantedKeys);
+    thickness.shownKeys = [...(lower?.keys ?? []), ...(upper?.keys ?? [])];
+    for (const key of thickness.shownKeys) thickness.wantedKeys.delete(key);
+    if (!lower || !upper) return;
+    showDerived(thickness.layer, lowerSession, [...lower.keys, ...upper.keys].join("|"), () =>
+      thicknessPlane(
+        { grid: geoGrid(lowerSession.metadata), variable: lowerSession.variable, plane: lower.frames[0]!.plane },
+        { grid: geoGrid(upperSession.metadata), variable: upperSession.variable, plane: upper.frames[0]!.plane },
+      ),
+    );
+  }
+
   return {
+    thickness,
+    thicknessPublished,
+    applyThickness,
+    resetThickness,
+    trySelectThickness,
     fireField,
     compositeSessions,
     composite,
