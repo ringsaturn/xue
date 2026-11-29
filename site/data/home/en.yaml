@@ -1,7 +1,7 @@
 sections: [hero, cards, gallery]
 
 hero:
-  eyebrow: Xue documentation
+  eyebrow: "Xue documentation · [xue.ringsaturn.me](https://xue.ringsaturn.me)"
   title_lines:
     - words: [{ text: "Xue (雪)" }]
   lead: >-

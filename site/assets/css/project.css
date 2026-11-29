@@ -100,3 +100,10 @@
   --td-brand-mark-to: #fff;
   --td-on-link: #000;
 }
+
+/* The home page's eyebrow is set in capitals; the viewer's address in it
+   keeps its own case. */
+.td-landing-hero__eyebrow a {
+  text-transform: none;
+  letter-spacing: normal;
+}
