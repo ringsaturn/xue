@@ -85,5 +85,5 @@ toolchain involved. That is also why the crate builds for
 
 The rendered docs cover it: `[package.metadata.docs.rs]` asks docs.rs for
 `--all-features`, and gdal-sys' `DOCS_RS` branch supplies prebuilt bindings
-so the feature documents without a system GDAL. <https://ringsaturn.github.io/xue/api/xue/>
+so the feature documents without a system GDAL. <https://xue.ringsaturn.me/docs/api/xue/>
 is the same thing built from `main`, ahead of the next release.

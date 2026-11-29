@@ -1,7 +1,7 @@
 # 雪 / Xue
 
 [![test](https://github.com/ringsaturn/xue/actions/workflows/test.yml/badge.svg)](https://github.com/ringsaturn/xue/actions/workflows/test.yml)
-[![docs](https://github.com/ringsaturn/xue/actions/workflows/pages.yml/badge.svg)](https://ringsaturn.github.io/xue/)
+[![docs](https://github.com/ringsaturn/xue/actions/workflows/deploy-pages.yml/badge.svg)](https://xue.ringsaturn.me/docs/)
 
 > Xue (雪, pronounced /ɕɥɛ/, roughly "shweh"), Chinese for snow.
 
@@ -10,7 +10,7 @@
 **Live weather models, radar and satellite, played back in the browser:
 <https://xue.ringsaturn.me>**
 
-Documentation: <https://ringsaturn.github.io/xue/>.
+Documentation: <https://xue.ringsaturn.me/docs/>.
 
 - Forecasts from GFS, ECMWF IFS and AIFS, HRRR, ICON-EU, ARPEGE, the CMA GRAPES GEPS
   ensemble (median, quartiles, spread, precipitation probabilities) and CFSv2: temperature,
@@ -129,7 +129,7 @@ you, and tell us what you are building or what broke in the
   [`docs/api.md`](docs/api.md)). The site does not depend on it.
 - **Decoders**: `pip install xuepy` (`import xue`) and the
   [`xue` crate](https://crates.io/crates/xue)
-  ([API docs](https://ringsaturn.github.io/xue/api/xue/)) read both containers.
+  ([API docs](https://xue.ringsaturn.me/docs/api/xue/)) read both containers.
 - **Point products**: tropical cyclone tracks ([`docs/tc.md`](docs/tc.md)),
   airport METAR / TAF ([`docs/airport.md`](docs/airport.md)) and
   radiosonde soundings ([`docs/sounding.md`](docs/sounding.md)), each a
@@ -180,11 +180,11 @@ Xue's format and plays them in its viewer. How to build such a site:
 ## Documentation
 
 The documents below are also published as a site,
-<https://ringsaturn.github.io/xue/>: the specifications at
-[`/spec/`](https://ringsaturn.github.io/xue/spec/), the developer
-documentation at [`/dev/`](https://ringsaturn.github.io/xue/dev/) and the
+<https://xue.ringsaturn.me/docs/>: the specifications at
+[`/spec/`](https://xue.ringsaturn.me/docs/spec/), the developer
+documentation at [`/dev/`](https://xue.ringsaturn.me/docs/dev/) and the
 `xue` crate's API for `main` at
-[`/api/xue/`](https://ringsaturn.github.io/xue/api/xue/).
+[`/api/xue/`](https://xue.ringsaturn.me/docs/api/xue/).
 
 - Specifications: [`docs/zarr-profile.md`](docs/zarr-profile.md),
   [`docs/bundle.md`](docs/bundle.md) (bundle metadata and codebooks),
