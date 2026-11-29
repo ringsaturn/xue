@@ -1919,6 +1919,7 @@ export interface BundleTimeAxis {
 }
 
 export const HOUR_SECONDS = 3600;
+export const DAY_SECONDS = 24 * HOUR_SECONDS;
 
 export interface BundleMetadata {
   schemaVersion: 1 | 2 | 3 | 4;

@@ -105,7 +105,7 @@ import { createObservationSection } from "./stations/obssection";
 import { createProbeLayout, type ProbeLayout } from "./probelayout";
 import { synopObservedValue, synopRowObservations, synopTakesRow } from "./stations/synopobs";
 import { demElevationAt } from "./terrain";
-import type { TimelinePlan, TimelineSegment } from "./timeline";
+import type { TimelineSegment } from "./timeline";
 import { setPinnedZone, zoneAt, zoneDisplayName } from "./timezone";
 import { formatDistance, formatHeight, formatValueReadout, variableDisplayUnit, variableDisplayValue } from "./units";
 import { escapes } from "./escapestack";
@@ -122,7 +122,7 @@ import type { PageState } from "./pagestate";
 export interface ProbePanelDeps {
   /** The page state this controller reads (`pagestate.ts`). */
   readonly page: Readonly<
-    Pick<PageState, "activeFrameIndex" | "activeSession" | "activeVariable" | "currentRun" | "initializeSequence" | "manifest" | "metadata" | "ready">
+    Pick<PageState, "activeFrameIndex" | "activeSession" | "activeVariable" | "currentRun" | "initializeSequence" | "manifest" | "metadata" | "ready" | "timeline">
   > &
     // A scrub on a chart bumps the generation like a scrub on the track.
     Pick<PageState, "generation">;
@@ -131,7 +131,6 @@ export interface ProbePanelDeps {
   readonly slider: HTMLInputElement;
   readonly timelinePanel: HTMLElement;
 
-  readonly timeline: TimelinePlan;
   /** The worker request id counter shared with every other request. */
   nextRequestId: number;
 
@@ -1725,7 +1724,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * segment is drawn here, including the ones the capsule drops for want of
    * room: the header has the whole width to itself. */
   function meteogramDayMarks(): DayMark[] {
-    return deps.timeline.segments.map((segment) => ({ index: segment.index, label: segmentLabel(segment) }));
+    return deps.page.timeline.segments.map((segment) => ({ index: segment.index, label: segmentLabel(segment) }));
   }
 
   /** The meteogram rows: read every series onto the primary axis, write the

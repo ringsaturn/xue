@@ -11,6 +11,7 @@ import type { PlaybackFps } from "./playback";
 import type { MosaicMember } from "./rasterslot";
 import type { VariableSession } from "./session";
 import type { ShowcaseCase, ShowcasePart } from "./showcase-catalog";
+import type { TimelinePlan } from "./timeline";
 
 export interface PageState {
   /** Playback pacing (the ladder and the per-frame dwell live in
@@ -69,6 +70,13 @@ export interface PageState {
    * `activeFrameIndex`: re-requesting the displayed frame would walk the
    * readout backwards under a scrub that has not landed yet. */
   requestedFrameIndex: number | null;
+  /** The track's geometry for the axis on screen: which frames carry a
+   * tick and how the strip under them is divided (`timeline.ts`).
+   * Recomputed whenever the axis, the track's width, the locale or the
+   * display zone changes — the last two because the strip's segments are
+   * months, and which month an instant falls in is a question about a
+   * zone. */
+  timeline: TimelinePlan;
   /** Bumped by each `initialize`; work that began under an older one
    * drops its result. */
   initializeSequence: number;
