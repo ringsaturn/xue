@@ -25,10 +25,11 @@ on:
       # (web/tooling/discovery.ts). sitemap.xml comes from the published
       # showcase catalog in the bucket, not from showcase/cases/, so a case
       # enters the sitemap at the first shell deploy after its upload.
-      # docs/contribution/ is developer documentation and is not in it.
+      # docs/ (developer documentation included) is also the documentation
+      # site under /docs/, built from site/.
       - showcase/README.md
       - docs/**
-      - "!docs/contribution/**"
+      - site/**
       - README.md
       - package.json
       - package-lock.json
@@ -61,6 +62,7 @@ concurrency:
 env:
   # wasm-pack is not on the runner image; pin the release we install.
   WASM_PACK_VERSION: v0.13.1
+  HUGO_VERSION: 0.170.1
 
 jobs:
   deploy:
@@ -75,6 +77,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # Nightly only for the API reference under /docs/api/ (make
+      # deploy-docs reproduces docs.rs); installed first so stable, with the
+      # wasm target, stays the default.
+      - uses: dtolnay/rust-toolchain@nightly
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -97,6 +104,19 @@ jobs:
         with:
           tool: cargo-about@0.9.3
 
+      # The documentation site: Hugo fetches the OINK theme as a Go module.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: site/go.mod
+          cache-dependency-path: site/go.sum
+
+      - name: Install Hugo
+        run: |
+          curl -sSfL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" \
+            | tar xz -C "${RUNNER_TEMP}" hugo
+          sudo install "${RUNNER_TEMP}/hugo" /usr/local/bin/hugo
+          hugo version
+
       - name: Install Node dependencies
         run: npm ci
 
@@ -106,7 +126,8 @@ jobs:
         run: make wasm
 
       # `vite build --mode deploy` points VITE_DATA_BASE_URL at the public R2
-      # bucket (web/.env.deploy) and dist-deploy/ carries only the shell.
+      # bucket (web/.env.deploy) and dist-deploy/ carries only the shell,
+      # plus the documentation site under docs/ (make deploy-docs).
       - name: Build deploy shell
         run: make deploy-build
 
