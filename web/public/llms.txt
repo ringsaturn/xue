@@ -396,7 +396,8 @@ prefix; a crawler stays.
 - `?lines=` — a contour overlay from the pressure family over any filled
   layer: `pressure` (sea level) or `hgt850|hgt700|hgt500|hgt250`.
 - `?thickness=1000-500` — the 1000–500 hPa thickness as red lines over the
-  view, every 60 gpm with 5400 gpm heavier, computed in the browser from
+  view, every 60 gpm with 5400 gpm heavier and their values written on
+  them, computed in the browser from
   `hgt500` less `hgt1000` (nothing is published for it); ignored on a run
   that does not ship both (GFS, ECMWF and IFS do; AIFS and HRRR lack
   `hgt1000`). Stacks with `lines=`, e.g.
