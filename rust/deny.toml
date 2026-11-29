@@ -1,0 +1,36 @@
+# `cargo deny check licenses` (the licenses workflow): every crate any build
+# of this workspace pulls in must be under one of these. They are the
+# permissive licences already in the tree; a copyleft licence (GPL, LGPL,
+# MPL, AGPL) or anything new fails CI until someone has read it. Keep
+# about.toml's `accepted` list the same.
+[graph]
+all-features = true
+targets = [
+  "wasm32-unknown-unknown",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+]
+
+[licenses]
+confidence-threshold = 0.9
+allow = [
+  "Apache-2.0",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "BSL-1.0",
+  "Unlicense",
+  "Unicode-3.0",
+  "CDLA-Permissive-2.0",
+  "bzip2-1.0.6",
+  # tzf-dist's time-zone polygons (timezone-boundary-builder), embedded in
+  # xue-worker and xue-api-server; attributed in THIRD-PARTY-NOTICES.md and
+  # docs/api.md.
+  "ODbL-1.0",
+]
+
+[licenses.private]
+ignore = true

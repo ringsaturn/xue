@@ -1,0 +1,50 @@
+name: licenses
+
+# Every crate and every shipped JS package stays under a licence on the
+# allow-lists (rust/deny.toml, scripts/third-party-licenses.mjs), so a
+# copyleft or unread licence cannot arrive with a dependency bump. Runs when
+# a lockfile or a list changes.
+on:
+  push:
+    branches: [main, "release/**"]
+    paths:
+      - rust/Cargo.lock
+      - rust/**/Cargo.toml
+      - rust/deny.toml
+      - rust/about.toml
+      - package.json
+      - package-lock.json
+      - scripts/third-party-licenses.mjs
+      - .github/workflows/licenses.yml
+  pull_request:
+    paths:
+      - rust/Cargo.lock
+      - rust/**/Cargo.toml
+      - rust/deny.toml
+      - rust/about.toml
+      - package.json
+      - package-lock.json
+      - scripts/third-party-licenses.mjs
+      - .github/workflows/licenses.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      - name: Crates
+        working-directory: rust
+        run: cargo deny check licenses
+
+      - name: JS packages
+        run: node scripts/third-party-licenses.mjs check
