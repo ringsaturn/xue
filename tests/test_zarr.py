@@ -344,13 +344,13 @@ class SeriesStoreTests(ClassTempRoot, unittest.TestCase):
         for bundle_id in gfs.series_bundle_ids:
             self.assertIn(bundle_id, published_bundle_ids(gfs))
             self.assertNotIn(".half", bundle_id)
-        for model in ("hrrr", "sflux"):
+        for model in ("sflux",):
             with self.subTest(model=model):
                 spec = source_spec(model)
                 self.assertTrue(spec.series_bundle_ids)
                 for bundle_id in spec.series_bundle_ids:
                     self.assertIn(bundle_id, published_bundle_ids(spec))
-        for model in ("ecmwf", "cfs", "mrms", "jma"):
+        for model in ("ecmwf", "cfs", "hrrr", "rrfs", "mrms", "jma"):
             with self.subTest(model=model):
                 self.assertEqual(source_spec(model).series_bundle_ids, ())
 

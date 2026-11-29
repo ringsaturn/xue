@@ -733,13 +733,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                         half.decode_plane(1, 0), decimate_codes(codebooks[u_id].quantize(u), grid)
                     )
 
-    def test_a_series_store_is_on_the_same_axes(self) -> None:
-        group = json.loads((self.root / "out" / "wind10m.series.zarr" / "zarr.json").read_text())
-        arrays = group["consolidated_metadata"]["metadata"]
-        self.assertEqual(list(arrays), ["ugrd10m", "vgrd10m", "time", "y", "x", "crs"])
-        self.assertEqual(arrays["ugrd10m"]["dimension_names"], ["time", "y", "x"])
-        self.assertEqual(arrays["ugrd10m"]["attributes"]["grid_mapping"], "crs")
-        self.assertEqual(group["attributes"]["xue"]["schemaVersion"], 4)
+    def test_no_series_store_is_written(self) -> None:
+        # The Lambert series geometry itself is held by test_native_grids.
+        self.assertEqual(list((self.root / "out").glob("*.series.zarr")), [])
 
     @requires_native
     def test_the_native_encoder_writes_the_same_bytes(self) -> None:
