@@ -53,6 +53,10 @@ added it to both lists.
   [Wikidata](https://www.wikidata.org), whose structured data is CC0; the
   map credits it as "Wikidata".
 
+- **Share cards.** The airport and storm pages' cards draw their land from
+  [Natural Earth](https://www.naturalearthdata.com) (public domain) and
+  credit it on the card.
+
 ## Services the viewer calls at runtime
 
 The viewer fetches these from their hosts; the credit column is what the
