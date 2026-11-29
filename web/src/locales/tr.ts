@@ -227,6 +227,7 @@ export const tr: Record<MessageKey, string> = {
   creditsBasemap: "Altlık harita: © OpenStreetMap katkıda bulunanlar",
   creditsTerrain: "Kabartma: © Mapterhorn, yükseklik verisi kaynakları",
   creditsPeaks: "Zirve adları ve yükseklikleri: CC0",
+  creditsTimezones: "Sabitlenen noktaların ve vakaların saat dilimleri: timezone-boundary-builder verilerini içerir, ODbL",
   creditsCode: "Kaynak kodu: ringsaturn/xue",
   creditsLicences: "Dahil edilen yazılım ve verilerin lisansları",
   caseTag: "Vaka",

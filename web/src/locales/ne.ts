@@ -246,6 +246,7 @@ export const ne: Record<MessageKey, string> = {
   creditsBasemap: "आधार नक्सा: © OpenStreetMap योगदानकर्ताहरू",
   creditsTerrain: "भू-बनोट: © Mapterhorn, उचाइ मोडेलका स्रोतहरू",
   creditsPeaks: "हिमशिखरका नाम र उचाइ: CC0",
+  creditsTimezones: "पिन गरिएका बिन्दु र केसहरूको समय क्षेत्र: timezone-boundary-builder को जानकारी समावेश, ODbL",
   creditsCode: "स्रोत कोड: ringsaturn/xue",
   creditsLicences: "समावेश गरिएका सफ्टवेयर र डेटाका इजाजतपत्र",
   caseTag: "केस",
