@@ -37,7 +37,6 @@ import {
 import {
   steppedPrecipitationPalette,
 } from "./composite";
-import { type Accumulation, accumulationPalette, accumulationParam, accumulationPlan, accumulationWindows, rangeIndices, rangePlan, RangeSum, rateKind, type RateKind, type TermPlane, type TotalOn, windowFits, WindowTotals } from "./accumulation";
 import { gibsDays, gibsLayer } from "./gibs";
 import {
   FORECAST_MODEL_IDS,
@@ -219,6 +218,7 @@ import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
 import { contourStyleFor } from "./contourstyle";
+import { createTotals, type TotalsState } from "./totalsview";
 import { createVolumeView, type VolumeState } from "./volumeview";
 import { createParticles, PARTICLES_KEY, type WindState } from "./particlesview";
 import { createLegendView, variableUi } from "./legendview";
@@ -336,144 +336,78 @@ function neededGridWidth(): number {
 }
 
 
-/** Frames of a range decoded ahead of the one being summed. A range keeps
- * nothing resident (`RangeSum` adds each frame as it lands), so this only
- * sizes the pipeline and the cache room for frames still to be added. */
-const RANGE_PIPELINE = 4;
 
-function accumulationOn(session: VariableSession | null = page.activeSession): TotalOn | null {
-  const accumulation = view.accumulation;
-  if (accumulation === null || !session || session !== page.activeSession || fireField() !== null || setupOn()) return null;
-  const offered = offeredWindows(session);
-  if (!offered) return null;
-  if (accumulation.type === "range") {
-    const leads = frameLeads();
-    const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
-    const range = rangeIndices(leads.map((lead) => base + lead * 1000), accumulation);
-    if (!range) return null;
-    return { window: null, range, span: leads[range.to]! - leads[range.from]!, kind: offered.kind, frames: RANGE_PIPELINE };
-  }
-  const window = accumulation.seconds;
-  const frames = offered.frames(window);
-  return frames !== null ? { window, range: null, span: window, kind: offered.kind, frames } : null;
-}
 
-/** The windows the primary session offers a total over, each with the
- * frames it reads, or null for a field no total is made of. A window
- * whose frames would not fit in the plane cache beside the playback's own
- * is not offered: gathering it would evict its own planes forever. */
-function offeredWindows(
-  session: VariableSession,
-): { kind: RateKind; windows: Map<number, number>; frames: (window: number) => number | null } | null {
-  if (session.chartId !== "prate" || session.vector || session.composite || session.volume) return null;
-  const kind = rateKind(session.variable);
-  if (kind === null) return null;
-  const leads = frameLeads();
-  let step = Infinity;
-  for (let index = 1; index < leads.length; index += 1) step = Math.min(step, leads[index]! - leads[index - 1]!);
-  const grid = session.metadata.grid;
-  const frameBytes = grid.width * grid.height;
-  // Any window, a preset or one typed in, on the same terms.
-  const frames = (window: number): number | null => {
-    if (!windowFits(leads, kind, window)) return null;
-    const count = Math.ceil(window / step) + 1;
-    return (count + 4) * frameBytes <= planeCache.capBytes() ? count : null;
-  };
-  const windows = new Map<number, number>();
-  for (const window of accumulationWindows(leads, kind, showingObservations())) {
-    const count = frames(window);
-    if (count !== null) windows.set(window, count);
-  }
-  return { kind, windows, frames };
-}
 
-/** Frames the total on screen keeps resident behind the playhead. */
-function totalFrames(): number {
-  return accumulationOn()?.frames ?? 0;
-}
 
-/** Every frame's lead seconds on the primary axis, kept per axis. */
-let frameLeadsMemo: { metadata: BundleMetadata; leads: number[] } | null = null;
-function frameLeads(): number[] {
-  if (!page.metadata) return [];
-  if (frameLeadsMemo?.metadata === page.metadata) return frameLeadsMemo.leads;
-  const leads: number[] = [];
-  for (let index = 0; index < frameCount(); index += 1) leads.push(frameLeadSeconds(index));
-  frameLeadsMemo = { metadata: page.metadata, leads };
-  return leads;
-}
 
-/** One frame of a total's window as the plane cache files it. */
-interface WindowTerm {
-  key: string;
-  hour: number;
-  hours: number;
-}
 
-function totalTerms(session: VariableSession, index: number, on: TotalOn): WindowTerm[] {
-  const leads = frameLeads();
-  const plan = on.range
-    ? rangePlan(leads, on.range.from, on.range.to, on.kind)
-    : accumulationPlan(leads, index, on.span, on.kind);
-  return plan.terms.map((term) => {
-    const hour = frameOffset(term.index);
-    return { key: cacheKey(session, session.variable, hour), hour, hours: term.hours };
-  });
-}
 
-/** The running sums of each rate session that has drawn a total. */
-const windowTotals = new WeakMap<VariableSession, WindowTotals>();
+/** The precipitation totals' running sums and what they keep on screen
+ * (`totalsview.ts`). */
+const totalsState: TotalsState = {
+  windows: new WeakMap(),
+  ranges: new WeakMap(),
+  rangeWanted: new Set(),
+  palette: false,
+  shownKeys: [],
+};
 
-/** The running sums of each rate session that has drawn a range. */
-const rangeSums = new WeakMap<VariableSession, RangeSum>();
+/** The precipitation totals (`totalsview.ts`). Built before most of what it
+ * reads exists, so it reads through getters and arrows. */
+const totals = createTotals({
+  page,
+  totalsState,
+  get view() {
+    return view;
+  },
+  get slider() {
+    return slider;
+  },
+  get decodeQueue() {
+    return decodeQueue;
+  },
+  get planeCache() {
+    return planeCache;
+  },
+  get probe() {
+    return probePanelControl.probe;
+  },
+  fireField: () => fireField(),
+  setupOn: () => setupOn(),
+  scheduleProbeRender: () => scheduleProbeRender(),
+  syncRangeBand: (progress) => syncRangeBand(progress),
+  updateVariablePresentation: (session) => updateVariablePresentation(session),
+  cachedFrame,
+  ensureSlotGrid,
+  frameMissing,
+  frameShown,
+  scalarPalette,
+  scheduleRetier,
+  syncUrl,
+  trySelectFrame,
+  frameCount,
+  frameLeadSeconds,
+  frameOffset,
+  frameValidTime,
+  nearestFrameIndex,
+  showingObservations,
+});
+const {
+  accumulationOn,
+  offeredWindows,
+  totalFrames,
+  frameLeads,
+  totalTerms,
+  totalPlane,
+  syncPrimaryPalette,
+  trySelectTotal,
+  trySelectRange,
+  defaultRange,
+  setAccumulation,
+} = totals;
 
-/** The range frames whose landing the range on screen waits on. */
-let rangeWanted = new Set<string>();
 
-/** What a range's sum is of: the run, the frames, and the tiles its planes
- * were decoded for. */
-function rangeIdentity(session: VariableSession, range: { from: number; to: number }): string {
-  return `${session.metadata.runTime}|${range.from}-${range.to}|${JSON.stringify(session.viewTiles)}`;
-}
-
-/** The total plane for frame `index`, or null while a plane of its window
- * is not decoded for the view (or a range is not summed yet). */
-function totalPlane(session: VariableSession, index: number, on: TotalOn): Uint8Array | null {
-  if (on.range) {
-    const sum = rangeSums.get(session);
-    if (!sum || sum.identity !== rangeIdentity(session, on.range)) return null;
-    return totalTerms(session, index, on).every((term) => sum.has(term.key)) ? sum.plane() : null;
-  }
-  const planes: TermPlane[] = [];
-  for (const term of totalTerms(session, index, on)) {
-    const frame = cachedFrame(term.key, session);
-    if (!frame) return null;
-    planes.push({ key: term.key, plane: frame.plane, hours: term.hours });
-  }
-  let totals = windowTotals.get(session);
-  if (!totals) {
-    totals = new WindowTotals(session.variable);
-    windowTotals.set(session, totals);
-  }
-  const grid = session.metadata.grid;
-  return totals.plane(String(index), planes, grid.width * grid.height);
-}
-
-/** Whether the primary layer's palette is the totals' key rather than the
- * field's own: swapped with the plane it colours, so a rate plane is never
- * drawn in the totals' colours, or a total in the rate's, while the other
- * is still decoding. */
-let paletteTotals = false;
-
-function syncPrimaryPalette(slot: RasterSlot, session: VariableSession, totals: boolean): void {
-  if (paletteTotals === totals) return;
-  paletteTotals = totals;
-  slot.layer.setPalette(totals ? accumulationPalette() : scalarPalette(session));
-}
-
-/** The cache keys of the total on screen, kept from eviction like the
- * planes a frame shows. */
-let totalShownKeys: string[] = [];
 
 
 function applyBasemapTheme(): void {
@@ -2013,7 +1947,7 @@ function blendFrames(index: number, next: number, weight: number): boolean {
   if (total) {
     const from = totalPlane(session, index, total);
     const to = from ? totalPlane(session, next, total) : null;
-    if (from && to && paletteTotals) {
+    if (from && to && totalsState.palette) {
       ensureSlotGrid(slot, session);
       slot.layer.setBlend(from, to, weight, sessionCoverage(session, session.viewTiles));
       blended = true;
@@ -2390,8 +2324,8 @@ function trySelectFrame(index: number): boolean {
   planeCache.sendPrefetchWindow(index);
   const total = accumulationOn(session);
   if (total) return total.range ? trySelectRange(session, slot, index, total, total.range) : trySelectTotal(session, slot, index, total);
-  totalShownKeys = [];
-  rangeWanted = new Set();
+  totalsState.shownKeys = [];
+  totalsState.rangeWanted = new Set();
   const keys = session.variables.map((variable) => cacheKey(session, variable, hour));
   const planes = keys.map((key) => cachedFrame(key, session));
   if (planes.every((plane) => plane !== undefined)) {
@@ -2445,79 +2379,8 @@ function trySelectFrame(index: number): boolean {
   return false;
 }
 
-/** Show the precipitation total for frame `index` if every frame of its
- * window is decoded; otherwise ask for the missing ones, newest first, and
- * keep the picture on screen meanwhile. */
-function trySelectTotal(session: VariableSession, slot: RasterSlot, index: number, on: TotalOn): boolean {
-  const terms = totalTerms(session, index, on);
-  totalShownKeys = terms.map((term) => term.key);
-  const plane = totalPlane(session, index, on);
-  if (plane) {
-    for (const term of terms) {
-      const frame = planeCache.get(term.key)!;
-      planeCache.refresh(term.key, frame);
-    }
-    showTotalPlane(session, slot, index, plane);
-    return true;
-  }
-  const missing = terms.filter((term) => !cachedFrame(term.key, session)).reverse();
-  decodeQueue.desiredKey = missing[0]?.key ?? null;
-  for (const term of missing) decodeQueue.request(session, session.variable, term.hour);
-  frameMissing(index);
-  return false;
-}
 
-function showTotalPlane(session: VariableSession, slot: RasterSlot, index: number, plane: Uint8Array): void {
-  ensureSlotGrid(slot, session);
-  syncPrimaryPalette(slot, session, true);
-  slot.layer.setFrame(plane, sessionCoverage(session, session.viewTiles));
-  slot.displayedReal = session.id;
-  slot.shownKey = cacheKey(session, session.variable, frameOffset(index));
-  slot.shownGuns = [];
-  frameShown(index);
-}
 
-/** Show the total over a fixed range once every frame of it has been
- * added to its sum; meanwhile add the ones decoded for the view, ask for
- * the rest oldest first, and keep the picture on screen. The playhead
- * moves the overlays, not the total. */
-function trySelectRange(
-  session: VariableSession,
-  slot: RasterSlot,
-  index: number,
-  on: TotalOn,
-  range: { from: number; to: number },
-): boolean {
-  totalShownKeys = [];
-  const grid = session.metadata.grid;
-  const cells = grid.width * grid.height;
-  const identity = rangeIdentity(session, range);
-  let sum = rangeSums.get(session);
-  if (!sum || sum.identity !== identity || sum.cells !== cells) {
-    sum = new RangeSum(session.variable, identity, cells);
-    rangeSums.set(session, sum);
-  }
-  const terms = totalTerms(session, index, on);
-  for (const term of terms) {
-    if (sum.has(term.key)) continue;
-    const frame = cachedFrame(term.key, session);
-    if (frame) sum.add(term.key, frame.plane, term.hours);
-  }
-  const added = sum;
-  const missing = terms.filter((term) => !added.has(term.key));
-  rangeWanted = new Set(missing.map((term) => term.key));
-  syncRangeBand(terms.length > 0 ? sum.count / terms.length : 1);
-  if (missing.length === 0) {
-    showTotalPlane(session, slot, index, sum.plane());
-    return true;
-  }
-  decodeQueue.desiredKey = missing[0]!.key;
-  // The queue holds back what is over its in-flight cap; each landing
-  // comes back here and asks for the next.
-  for (const term of missing.slice(0, 2 * (RANGE_PIPELINE + 1))) decodeQueue.request(session, session.variable, term.hour);
-  frameMissing(index);
-  return false;
-}
 
 /** What follows a primary frame going on screen: the overlays, derived
  * layers and marks catch up to it, and the frames after it are asked for. */
@@ -2662,7 +2525,7 @@ function displayedKeys(): Set<string> {
     if (overlay.shownKey !== null) displayedKeys.add(overlay.shownKey);
     for (const gun of overlay.shownGuns) displayedKeys.add(gun);
   }
-  for (const shown of totalShownKeys) displayedKeys.add(shown);
+  for (const shown of totalsState.shownKeys) displayedKeys.add(shown);
   for (const shown of composite.shownKeys) displayedKeys.add(shown);
   for (const shown of fireDerived.shownKeys) displayedKeys.add(shown);
   for (const shown of thickness.shownKeys) displayedKeys.add(shown);
@@ -2686,7 +2549,7 @@ function planeArrived(session: VariableSession, variable: BundleVariable, plane:
 function frameLanded(key: string, frameOffset: number, wanted: boolean): void {
   // Any frame of the range on screen is added as it lands, the one asked
   // for or not: the range does not keep its planes.
-  if (rangeWanted.has(key) && page.activeVariable && page.requestedFrameIndex !== null) {
+  if (totalsState.rangeWanted.has(key) && page.activeVariable && page.requestedFrameIndex !== null) {
     const shown = trySelectFrame(page.requestedFrameIndex);
     if (shown && page.playing) restartCadence(page.requestedFrameIndex);
     return;
@@ -2802,51 +2665,8 @@ function setVariableButtonsDisabled(disabled: boolean): void {
 
 
 
-/** The range RANGE opens: the window on screen's span, or a day (an hour
- * on an observation window), ending at the playhead — or starting there
- * when the axis has no room before it. */
-function defaultRange(): Accumulation | null {
-  const count = frameCount();
-  if (count < 2) return null;
-  const span =
-    view.accumulation?.type === "window" ? view.accumulation.seconds : showingObservations() ? HOUR_SECONDS : DAY_SECONDS;
-  let to = Math.min(count - 1, page.activeFrameIndex ?? Number(slider.value));
-  let from = nearestFrameIndex(frameLeadSeconds(to) - span);
-  if (from >= to) {
-    from = to;
-    to = nearestFrameIndex(frameLeadSeconds(from) + span);
-  }
-  if (from >= to) {
-    if (to < count - 1) to += 1;
-    else from = to - 1;
-  }
-  return { type: "range", from: frameValidTime(from), to: frameValidTime(to) };
-}
 
-function sameAccumulation(a: Accumulation | null, b: Accumulation | null): boolean {
-  return (a === null ? null : accumulationParam(a)) === (b === null ? null : accumulationParam(b));
-}
 
-/** Draw the precipitation as the rate or as the total over a window or a
- * range. */
-function setAccumulation(accumulation: Accumulation | null): void {
-  if (sameAccumulation(view.accumulation, accumulation)) return;
-  const fromRange = view.accumulation?.type === "range";
-  view.accumulation = accumulation;
-  rangeWanted = new Set();
-  syncUrl();
-  syncRangeBand();
-  const session = page.activeSession;
-  if (!session) return;
-  // A range keeps nothing resident, so moving one keeps the cache: the
-  // frames the two share and still hold are not decoded again.
-  if (!(fromRange && accumulation?.type === "range")) planeCache.forgetSession(session.key);
-  // Turning a total on or off moves the tier it is drawn on.
-  scheduleRetier();
-  updateVariablePresentation(session);
-  trySelectFrame(page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value));
-  if (probePanelControl.probe) scheduleProbeRender();
-}
 
 /** The level row (`levelrow.ts`): the composition's surfaces, statistics,
  * the setup's flow, the thickness switch and the precipitation's totals. */
@@ -3580,7 +3400,7 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
     layer.setCompositeField(null);
     layer.setVectorField(null);
     layer.setPalette(scalarPalette(session));
-    if (!overlay) paletteTotals = false;
+    if (!overlay) totalsState.palette = false;
     layer.setContours(contourStyleFor(session.variable, session.identity, overlay, gridMapFor(geoGrid(session.metadata)).nominalStepDegrees()));
     layer.setFloorNoData(floorIsNoData(session.chartId));
     layer.setSampling(samplingFor(session.chartId, session.variable.id));
@@ -3984,7 +3804,7 @@ async function activateComposition(
  * on or off over it. A total on screen keeps the totals' key. */
 function applySetupPalette(): void {
   const session = page.activeSession;
-  if (!session || session.chartId !== SETUP_ANCHOR || session.vector || paletteTotals) return;
+  if (!session || session.chartId !== SETUP_ANCHOR || session.vector || totalsState.palette) return;
   slotFor(session.id).layer.setPalette(scalarPalette(session));
 }
 
