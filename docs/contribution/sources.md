@@ -165,9 +165,11 @@ sentinels to the codebook bottom before unit conversion; the format has no
 bitmap.
 
 **Native encoder dispatch.** `native.knows_source(model)` asks the installed
-wheel to convert nothing for the source's whole published bundle set; a
-wheel that predates the source or one of its bundles refuses, and the
-workflow takes the reference pipeline with a `::warning::`. The observation
+wheel's `validate_build` about the source's whole published bundle set (a
+wheel without it, an empty conversion); a wheel that predates the source
+or one of its bundles refuses with `UnsupportedRegistry`, and the workflow
+takes the reference pipeline with a `::warning::`. Any other failure of
+the question fails the job. The observation
 workflows (`jma`, `cma`, `aurora`, the four satellites) resolve this way,
 because a cron run cannot wait for a wheel release; the forecast
 workflows pin the native encoder, so a forecast source cannot publish on
