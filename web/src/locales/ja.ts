@@ -221,6 +221,7 @@ export const ja: Record<MessageKey, string> = {
   creditsBasemap: "ベースマップ：© OpenStreetMap 貢献者",
   creditsTerrain: "地形陰影：© Mapterhorn、標高データ出典一覧",
   creditsPeaks: "山名と標高：CC0",
+  creditsTimezones: "ピン留めした地点と事例のタイムゾーン：timezone-boundary-builder の情報を含む（ODbL）",
   creditsCode: "ソースコード：ringsaturn/xue",
   creditsLicences: "同梱ソフトウェアとデータのライセンス",
   caseTag: "事例",

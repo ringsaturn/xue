@@ -441,6 +441,10 @@ export const en = {
    * here, so the row links to Mapterhorn's own attribution page, which does. */
   creditsTerrain: "Terrain relief: © Mapterhorn, elevation model sources",
   creditsPeaks: "Mountain peak names & heights: CC0",
+  /** The pinned point's and an open case's zone come from tzf-wasm, which
+   * embeds timezone-boundary-builder's polygons; the ODbL asks the notice to
+   * sit where the zone is used. */
+  creditsTimezones: "Time zones of pinned points and cases: contains information from timezone-boundary-builder, ODbL",
   creditsCode: "Source code: ringsaturn/xue",
   creditsLicences: "Licences of the bundled software and data",
   caseTag: "Case",

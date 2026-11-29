@@ -221,6 +221,7 @@ export const zhHant: Record<MessageKey, string> = {
   creditsBasemap: "底圖：© OpenStreetMap 貢獻者",
   creditsTerrain: "地形暈渲：© Mapterhorn，高程資料來源一覽",
   creditsPeaks: "山峰名稱與海拔：CC0",
+  creditsTimezones: "釘選點與案例的時區：包含來自 timezone-boundary-builder 的資訊，ODbL",
   creditsCode: "原始碼：ringsaturn/xue",
   creditsLicences: "隨附軟體與資料的授權",
   caseTag: "個案",

@@ -226,6 +226,7 @@ export const ru: Record<MessageKey, string> = {
   creditsBasemap: "Подложка: © участники OpenStreetMap",
   creditsTerrain: "Рельеф: © Mapterhorn, источники данных о высотах",
   creditsPeaks: "Названия и высоты вершин: CC0",
+  creditsTimezones: "Часовые пояса закреплённых точек и кейсов: содержит информацию из timezone-boundary-builder, ODbL",
   creditsCode: "Исходный код: ringsaturn/xue",
   creditsLicences: "Лицензии встроенного ПО и данных",
   caseTag: "Случай",
