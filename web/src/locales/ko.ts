@@ -227,6 +227,7 @@ export const ko: Record<MessageKey, string> = {
   creditsTerrain: "지형 음영: © Mapterhorn, 고도 데이터 출처 목록",
   creditsPeaks: "산 이름과 고도: CC0",
   creditsCode: "소스 코드: ringsaturn/xue",
+  creditsLicences: "포함된 소프트웨어와 데이터의 라이선스",
   caseTag: "사례",
   caseSummaryAria: "사례 요약",
   runCycle: "모델 초기시각",

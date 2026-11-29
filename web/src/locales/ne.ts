@@ -244,6 +244,7 @@ export const ne: Record<MessageKey, string> = {
   creditsTerrain: "भू-बनोट: © Mapterhorn, उचाइ मोडेलका स्रोतहरू",
   creditsPeaks: "हिमशिखरका नाम र उचाइ: CC0",
   creditsCode: "स्रोत कोड: ringsaturn/xue",
+  creditsLicences: "समावेश गरिएका सफ्टवेयर र डेटाका इजाजतपत्र",
   caseTag: "केस",
   caseSummaryAria: "केसको सारांश",
   runCycle: "मोडेल रन",

@@ -442,6 +442,7 @@ export const en = {
   creditsTerrain: "Terrain relief: © Mapterhorn, elevation model sources",
   creditsPeaks: "Mountain peak names & heights: CC0",
   creditsCode: "Source code: ringsaturn/xue",
+  creditsLicences: "Licences of the bundled software and data",
   caseTag: "Case",
   caseSummaryAria: "Case summary",
   runCycle: "Model run",

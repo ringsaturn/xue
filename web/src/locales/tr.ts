@@ -228,6 +228,7 @@ export const tr: Record<MessageKey, string> = {
   creditsTerrain: "Kabartma: © Mapterhorn, yükseklik verisi kaynakları",
   creditsPeaks: "Zirve adları ve yükseklikleri: CC0",
   creditsCode: "Kaynak kodu: ringsaturn/xue",
+  creditsLicences: "Dahil edilen yazılım ve verilerin lisansları",
   caseTag: "Vaka",
   caseSummaryAria: "Vaka özeti",
   runCycle: "Model koşusu",

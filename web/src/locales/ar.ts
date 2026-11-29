@@ -269,6 +269,7 @@ export const ar: Record<MessageKey, string> = {
   creditsTerrain: "التضاريس: © Mapterhorn، مصادر نماذج الارتفاع",
   creditsPeaks: "أسماء القمم الجبلية وارتفاعاتها: CC0",
   creditsCode: "الشيفرة المصدرية: ringsaturn/xue",
+  creditsLicences: "تراخيص البرمجيات والبيانات المضمّنة",
   caseTag: "حالة",
   caseSummaryAria: "ملخص الحالة",
   runCycle: "دورة النموذج",
