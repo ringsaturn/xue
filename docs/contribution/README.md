@@ -3,7 +3,7 @@
 How Xue is built, tested, published and released. For using the data, start
 at the [README](../../README.md); for contribution rules, at
 [CONTRIBUTING.md](../../CONTRIBUTING.md). Also published at
-<https://ringsaturn.github.io/xue/dev/>.
+<https://xue.ringsaturn.me/docs/dev/>.
 
 | File | What it covers |
 |---|---|

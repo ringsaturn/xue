@@ -16,7 +16,7 @@
 > 2026-09-15) in a Rust/WebAssembly worker and rendering on the GPU. Live at https://xue.ringsaturn.me. Code at
 > https://github.com/ringsaturn/xue (MIT OR Apache-2.0). Documentation
 > (specifications, developer notes, Rust API) at
-> https://ringsaturn.github.io/xue/, with its own llms.txt.
+> https://xue.ringsaturn.me/docs/, with its own llms.txt.
 
 Facts worth getting right:
 
@@ -828,7 +828,7 @@ before the stores carry the legacy single-file `.xue` container
   `xue.Bundle` to read a legacy `.xue` file to NumPy arrays of quantized
   codes (the metadata's codebook dequantizes them).
   https://pypi.org/project/xuepy/
-- Rust: crate `xue` on crates.io, API docs at https://ringsaturn.github.io/xue/api/xue/
+- Rust: crate `xue` on crates.io, API docs at https://xue.ringsaturn.me/docs/api/xue/
 - The build pipeline itself (`xuebuild`, in the repository) fetches a run
   from the public NOAA / ECMWF buckets and writes all of the above.
 
