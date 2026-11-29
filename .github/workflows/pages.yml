@@ -1,39 +1,59 @@
-name: docs-rust
+name: pages
 
-# Publishes the rust/xue API documentation for `main` to GitHub Pages.
+# Publishes the documentation site to GitHub Pages
+# (https://ringsaturn.github.io/xue/): docs/ rendered by Hugo with the OINK
+# theme (site/), and the rust/xue API reference for `main` under api/.
 #
-# docs.rs is the canonical destination and, since [package.metadata.docs.rs]
-# asks it for --all-features, it renders the encoder too — but only for
-# released versions. This is the preview of what is on main ahead of the next
-# release, which is where the native encoder actually moves.
+# GitHub Pages serves one artifact per repository and every deploy replaces
+# the whole site, so both halves are built by this one workflow, on a change
+# to either.
 #
-# It reproduces the docs.rs invocation rather than inventing its own: nightly
-# with --cfg docsrs so `doc(cfg(...))` renders the feature badges, and DOCS_RS
-# set so gdal-sys takes its prebuilt-bindings branch instead of looking for
-# pkg-config and headers. That is why this job installs no GDAL at all.
-#
-# Warnings are not denied here — test.yml does that on stable, and a preview
-# that follows nightly should not turn main red over a new rustdoc lint.
+# The API half: docs.rs is the canonical destination and, since
+# [package.metadata.docs.rs] asks it for --all-features, it renders the
+# encoder too — but only for released versions. This is the preview of what
+# is on main ahead of the next release, which is where the native encoder
+# actually moves. It reproduces the docs.rs invocation rather than inventing
+# its own: nightly with --cfg docsrs so `doc(cfg(...))` renders the feature
+# badges, and DOCS_RS set so gdal-sys takes its prebuilt-bindings branch
+# instead of looking for pkg-config and headers. That is why this job
+# installs no GDAL at all. Warnings are not denied here — test.yml does that
+# on stable, and a preview that follows nightly should not turn main red over
+# a new rustdoc lint.
 #
 # Separate surface from the Cloudflare Pages site deploy-pages.yml publishes:
-# that one is the viewer, this one is the API reference.
+# that one is the viewer, this one is the documentation.
 
 on:
   push:
     branches: [main]
     paths:
+      - docs/**
+      - site/**
       - rust/**
-      - .github/workflows/docs-rust.yml
+      - .github/workflows/pages.yml
+  # A pull request builds the site without deploying it.
+  pull_request:
+    paths:
+      - docs/**
+      - site/**
+      - rust/**
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 # GitHub Pages allows one in-flight deployment; queue rather than cancel so a
-# started deploy is never left half-applied.
+# started deploy is never left half-applied. Pull request builds queue apart.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
+
+env:
+  HUGO_VERSION: 0.170.1
+  # Never let a workspace override the theme release pinned in site/go.mod.
+  GOWORK: "off"
+  HUGO_MODULE_WORKSPACE: "off"
 
 jobs:
   build:
@@ -47,18 +67,38 @@ jobs:
         with:
           workspaces: rust
 
-      - name: Build documentation
+      - name: Build API documentation
         run: cargo doc -p xue --no-deps --all-features
         working-directory: rust
         env:
           DOCS_RS: "1"
           RUSTDOCFLAGS: --cfg docsrs
 
-      # cargo only writes target/doc/index.html when it documented a single
-      # root, and --all-features adds the xue-encode binary as a second one.
-      - name: Add root redirect
+      # Hugo fetches the theme as a Go module.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: site/go.mod
+          cache-dependency-path: site/go.sum
+
+      - name: Install Hugo
         run: |
-          cat > rust/target/doc/index.html <<'HTML'
+          curl -sSfL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" \
+            | tar xz -C "${RUNNER_TEMP}" hugo
+          sudo install "${RUNNER_TEMP}/hugo" /usr/local/bin/hugo
+          hugo version
+
+      - name: Build documentation site
+        run: hugo --cleanDestinationDir --gc --minify --environment production --printPathWarnings
+        working-directory: site
+
+      # Copied in after Hugo so its thousands of files stay out of the
+      # site's build and search index. cargo only writes target/doc/index.html
+      # when it documented a single root, and --all-features adds the
+      # xue-encode binary as a second one, hence the redirect.
+      - name: Add API documentation
+        run: |
+          cp -R rust/target/doc site/public/api
+          cat > site/public/api/index.html <<'HTML'
           <!doctype html>
           <meta charset="utf-8">
           <title>xue</title>
@@ -68,9 +108,10 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: rust/target/doc
+          path: site/public
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
