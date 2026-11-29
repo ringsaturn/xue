@@ -511,3 +511,23 @@ local tree. Authoring: [`showcase/README.md`](../../showcase/README.md).
 `deploy-pages.yml` deploys the shell on every push to `main` that touches
 the frontend, Rust or the documents `llms-full.txt` is built from;
 `make deploy` does it by hand. It never touches the bucket.
+
+## The documentation site
+
+`pages.yml` publishes <https://ringsaturn.github.io/xue/> on every push to
+`main` that touches `docs/`, `site/` or `rust/`: the documents rendered by
+Hugo with the [OINK](https://github.com/pgsty/oink) theme, and the `rust/xue`
+API reference for `main` under `api/`. GitHub Pages keeps one artifact per
+repository, so both halves are always built together. A pull request that
+touches them builds the site without deploying it.
+
+The documents stay plain GitHub Markdown, with no front matter.
+`site/content/_content.gotmpl` makes each one a page: the first H1 is its
+title, a `README.md` is its directory's section page, and the sidebar order
+is the list at the top of that file (a document missing from it sorts last).
+`site/layouts/_markup/render-link.html` resolves each relative link against
+the document's path in the repository: another document becomes its page, a
+schema the copy the site serves, anything else a link to GitHub.
+
+To preview, from `site/`: `hugo server` (Hugo 0.170 or later; the theme is a
+Go module pinned in `site/go.mod`, so Go is needed too).
