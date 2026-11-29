@@ -86,6 +86,11 @@ export interface DerivedDeps {
   readonly fireWind: { readonly borrowed: boolean };
   readonly syncFillSuppressed: () => void;
   readonly ensureWindLayer: () => WindParticleLayer;
+  /** The values on the thickness lines (thicknesslabels.ts). */
+  readonly thicknessLabels: {
+    schedule: (traced: { plane: Uint8Array; metadata: BundleMetadata }, force: boolean) => void;
+    clear: () => void;
+  };
 }
 
 /** One field the shell computes: its layer, the grid it was last
@@ -832,6 +837,9 @@ export function createDerived(deps: DerivedDeps) {
     if (!thicknessOn()) {
       thickness.shownKeys = [];
       thickness.layer.layer.setVisible(false);
+      // Back on, the plane is computed again, which is what traces its labels.
+      thickness.layer.builtFrom = null;
+      deps.thicknessLabels.clear();
       return;
     }
     const sequence = deps.initializeSequence;
@@ -868,6 +876,7 @@ export function createDerived(deps: DerivedDeps) {
     thickness.layer.layer.setVisible(false);
     thickness.layer.gridSource = null;
     thickness.layer.builtFrom = null;
+    deps.thicknessLabels.clear();
   }
 
   /** Compute and show the thickness for the primary frame at `index` once
@@ -885,12 +894,17 @@ export function createDerived(deps: DerivedDeps) {
     thickness.shownKeys = [...(lower?.keys ?? []), ...(upper?.keys ?? [])];
     for (const key of thickness.shownKeys) thickness.wantedKeys.delete(key);
     if (!lower || !upper) return;
-    showDerived(thickness.layer, lowerSession, [...lower.keys, ...upper.keys].join("|"), () =>
-      thicknessPlane(
+    // A plane computed afresh is traced for its labels; one already on
+    // screen keeps the ones it has.
+    let computed = null as Uint8Array | null;
+    showDerived(thickness.layer, lowerSession, [...lower.keys, ...upper.keys].join("|"), () => {
+      computed = thicknessPlane(
         { grid: geoGrid(lowerSession.metadata), variable: lowerSession.variable, plane: lower.frames[0]!.plane },
         { grid: geoGrid(upperSession.metadata), variable: upperSession.variable, plane: upper.frames[0]!.plane },
-      ),
-    );
+      );
+      return computed;
+    });
+    if (computed) deps.thicknessLabels.schedule({ plane: computed, metadata: lowerSession.metadata }, false);
   }
 
   return {

@@ -722,7 +722,9 @@ when they do not fit.
 The thickness lines (`?thickness=1000-500`, `thickness.ts`) are a derived
 layer like the fire fields' (`derived.ts`): `hgt500` less `hgt1000`,
 recoded so every 60 gpm lands half a code off and traced by the layer's
-contour shader with no fill. Their switch is the level row's THICKNESS
+contour shader with no fill; `thicknesslabels.ts` writes their values in
+red with the pressure labels' tracer, in a worker and a symbol layer of
+its own. Their switch is the level row's THICKNESS
 group, after the lines, on a run that ships both surfaces.
 
 `levels.ts`: one tile per family. `levels` are one quantity on other

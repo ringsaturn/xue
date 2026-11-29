@@ -140,6 +140,7 @@ import {
   type PressureBundleId,
 } from "./pressure";
 import { publishedChartPresets, type ChartPreset } from "./chartpresets";
+import { createThicknessLabels } from "./thicknesslabels";
 import {
   DEFAULT_FPS,
   defaultFpsForLoop,
@@ -771,6 +772,7 @@ function applyBasemapInk(darkGround: boolean): void {
     }
   }
   applyLabelInk();
+  thicknessLabels.applyInk();
   terrainContours?.setInk(darkGround);
   coordinateGrid?.setInk(darkGround);
 }
@@ -2536,6 +2538,7 @@ function stopPlayback(): void {
   updateTransport();
   // Playback throttles the labels; the frame it stopped on gets them now.
   refreshLabels();
+  thicknessLabels.refresh();
   syncShadowTime();
 }
 
@@ -5559,6 +5562,16 @@ const contourLabelsControl = createContourLabels({
   },
 });
 const { applyLabelInk, refreshLabels, scheduleLabels, clearLabels } = contourLabelsControl;
+const thicknessLabels = createThicknessLabels({
+  map,
+  get playing() {
+    return playing;
+  },
+  get mapStyleReady() {
+    return mapStyleReady;
+  },
+  modelDomain,
+});
 
 const marksControl = createMarks({
   map,
@@ -7027,6 +7040,7 @@ function setVolumeShown(shown: boolean): void {
 }
 
 const derivedControl = createDerived({
+  thicknessLabels,
   map,
   slider,
   particlesToggle,
@@ -7833,6 +7847,7 @@ map.on("moveend", () => {
   refreshViewportTiles();
   updateStatsReadout();
   refreshLabels();
+  thicknessLabels.refresh();
   scheduleRetier();
   syncCompareLink();
 });

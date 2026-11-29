@@ -16,6 +16,63 @@ import { geoGrid, wrap } from "./probe";
 import type { DecodedFrame, VariableSession } from "./session";
 import type { CoverageBox, TileRect } from "./tiles";
 
+/** How far beyond the viewport a trace extends, as a fraction of it, so a
+ * small pan shows labels before the next trace lands. */
+const LABELS_VIEW_MARGIN = 0.2;
+
+/** The cells the view covers, widened by the margin, in the grid's own
+ * terms: columns may run past the width on a wrapping grid. */
+export function viewportCellWindow(map: MaplibreMap, grid: ReturnType<typeof geoGrid>): CellWindow | null {
+  const bounds = map.getBounds();
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  const north = bounds.getNorth();
+  const south = bounds.getSouth();
+  const spanLongitude = Math.min(360, (east - west) * (1 + 2 * LABELS_VIEW_MARGIN));
+  const spanLatitude = (north - south) * (1 + 2 * LABELS_VIEW_MARGIN);
+  const centerLongitude = (west + east) / 2;
+  const centerLatitude = (north + south) / 2;
+  if (grid.projection) {
+    // The view is no rectangle of cells here: the cells around it are.
+    const cover = gridMapFor(grid).coverOfBounds({
+      west: centerLongitude - spanLongitude / 2,
+      east: centerLongitude + spanLongitude / 2,
+      south: Math.max(-90, centerLatitude - spanLatitude / 2),
+      north: Math.min(90, centerLatitude + spanLatitude / 2),
+    });
+    if (!cover) return null;
+    return {
+      column0: cover.firstColumn,
+      row0: cover.firstRow,
+      columns: cover.lastColumn - cover.firstColumn + 1,
+      rows: cover.lastRow - cover.firstRow + 1,
+    };
+  }
+  const columnSpan = Math.ceil(spanLongitude / grid.longitudeStep) + 1;
+  const rowSpan = Math.ceil(spanLatitude / Math.abs(grid.latitudeStep)) + 1;
+  // Degrees east of the grid origin, signed: a view west of a regional
+  // window is at a negative cell, not most of the way around the world, and
+  // a window past the antimeridian (a satellite disk to 200.7) takes a view
+  // spelled at -170 as one at 190 (`tiles.ts` does the same).
+  const offset = wrap(centerLongitude - spanLongitude / 2 - grid.firstLongitude + 180, 360) - 180;
+  let column0 = Math.floor(offset / grid.longitudeStep);
+  let columns = columnSpan;
+  if (grid.wraps) {
+    column0 = wrap(column0, grid.width);
+    columns = Math.min(columns, grid.width);
+  } else {
+    const end = Math.min(grid.width, column0 + columns);
+    column0 = Math.max(0, column0);
+    columns = end - column0;
+  }
+  // Rows count down from the first (northern) latitude.
+  const rowStart = Math.floor((centerLatitude + spanLatitude / 2 - grid.firstLatitude) / grid.latitudeStep);
+  const row0 = Math.max(0, rowStart);
+  const rows = Math.min(grid.height, rowStart + rowSpan) - row0;
+  if (columns <= 0 || rows <= 0) return null;
+  return { column0, row0, columns, rows };
+}
+
 /** What the contour labels read off the page: the map, the lines slot and
  * the primary session (live, through getters), and the frame cache. */
 export interface ContourLabelsDeps {
@@ -59,9 +116,6 @@ export function createContourLabels(deps: ContourLabelsDeps) {
    * label sits at a fixed distance along it, so re-tracing every frame would
    * make every label crawl. Stopping, stepping and panning refresh at once. */
   const LABELS_PLAYBACK_INTERVAL_MS = 1000;
-  /** How far beyond the viewport the trace extends, as a fraction of it, so a
-   * small pan shows labels before the next trace lands. */
-  const LABELS_VIEW_MARGIN = 0.2;
   /** A high or a low has to be the extreme within this radius, and stand out
    * from that window's rim by a whole contour interval — one closed line. */
   const CENTER_RADIUS_DEGREES = 8;
@@ -206,59 +260,6 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     if (frame) scheduleLabels(frame, true);
   }
 
-  /** The cells the view covers, widened by the margin, in the grid's own
-   * terms: columns may run past the width on a wrapping grid. */
-  function viewportCellWindow(grid: ReturnType<typeof geoGrid>): CellWindow | null {
-    const bounds = map.getBounds();
-    const west = bounds.getWest();
-    const east = bounds.getEast();
-    const north = bounds.getNorth();
-    const south = bounds.getSouth();
-    const spanLongitude = Math.min(360, (east - west) * (1 + 2 * LABELS_VIEW_MARGIN));
-    const spanLatitude = (north - south) * (1 + 2 * LABELS_VIEW_MARGIN);
-    const centerLongitude = (west + east) / 2;
-    const centerLatitude = (north + south) / 2;
-    if (grid.projection) {
-      // The view is no rectangle of cells here: the cells around it are.
-      const cover = gridMapFor(grid).coverOfBounds({
-        west: centerLongitude - spanLongitude / 2,
-        east: centerLongitude + spanLongitude / 2,
-        south: Math.max(-90, centerLatitude - spanLatitude / 2),
-        north: Math.min(90, centerLatitude + spanLatitude / 2),
-      });
-      if (!cover) return null;
-      return {
-        column0: cover.firstColumn,
-        row0: cover.firstRow,
-        columns: cover.lastColumn - cover.firstColumn + 1,
-        rows: cover.lastRow - cover.firstRow + 1,
-      };
-    }
-    const columnSpan = Math.ceil(spanLongitude / grid.longitudeStep) + 1;
-    const rowSpan = Math.ceil(spanLatitude / Math.abs(grid.latitudeStep)) + 1;
-    // Degrees east of the grid origin, signed: a view west of a regional
-    // window is at a negative cell, not most of the way around the world, and
-    // a window past the antimeridian (a satellite disk to 200.7) takes a view
-    // spelled at -170 as one at 190 (`tiles.ts` does the same).
-    const offset = wrap(centerLongitude - spanLongitude / 2 - grid.firstLongitude + 180, 360) - 180;
-    let column0 = Math.floor(offset / grid.longitudeStep);
-    let columns = columnSpan;
-    if (grid.wraps) {
-      column0 = wrap(column0, grid.width);
-      columns = Math.min(columns, grid.width);
-    } else {
-      const end = Math.min(grid.width, column0 + columns);
-      column0 = Math.max(0, column0);
-      columns = end - column0;
-    }
-    // Rows count down from the first (northern) latitude.
-    const rowStart = Math.floor((centerLatitude + spanLatitude / 2 - grid.firstLatitude) / grid.latitudeStep);
-    const row0 = Math.max(0, rowStart);
-    const rows = Math.min(grid.height, rowStart + rowSpan) - row0;
-    if (columns <= 0 || rows <= 0) return null;
-    return { column0, row0, columns, rows };
-  }
-
   function sendLabels(frame: DecodedFrame): void {
     const session = slots.lines.session;
     if (!session) return;
@@ -268,7 +269,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     const style = contourStyleFor(session.variable, session.identity, false, gridMapFor(grid).nominalStepDegrees());
     const level = pressureLevelForIdentity(session.identity);
     if (!style || !level || !ensureLabelLayers()) return;
-    const window = viewportCellWindow(grid);
+    const window = viewportCellWindow(map, grid);
     if (!window) return;
     const request: LabelRequest = {
       grid,
