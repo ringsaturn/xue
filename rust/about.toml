@@ -1,0 +1,31 @@
+# cargo-about: the licence summaries that travel with the binaries this
+# workspace ships (the wasm decoder in the site, xue-api-server, the xuepy
+# wheel). scripts/third-party-licenses.sh runs it once per surface; the
+# allow-list is the same as deny.toml's, which CI enforces.
+accepted = [
+  "Apache-2.0",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "BSL-1.0",
+  "Unlicense",
+  "Unicode-3.0",
+  "CDLA-Permissive-2.0",
+  "bzip2-1.0.6",
+  "ODbL-1.0",
+]
+# Every shipped binary is built for one of these.
+targets = [
+  "wasm32-unknown-unknown",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# Only the licence files in the crate sources; no network lookups, so the
+# output depends on Cargo.lock alone.
+no-clearly-defined = true
+filter-noassertion = true
