@@ -49,6 +49,7 @@ Storms, soundings and airports: [point-products.md](point-products.md).
 | `palettes.ts`, `units.ts`, `domain.ts` | Ramps, display units, Lambert conformal arithmetic and the footprints of resampled regional runs. |
 | `basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`GROUND_TONES`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
 | `playback.ts`, `timeline.ts` | Frame-rate ladder and dwell; transport geometry. |
+| `timelineview.ts` | The track's controller (`createTimelineView`): ticks and the day or month strip from `timelinePlan`, the now mark, the range a total is drawn over (dragged on the track, drawn as a band), and the placeholder track before a manifest. The plan on screen is `PageState.timeline`. |
 | `probe.ts`, `meteogram.ts` | Point probe and its rows. |
 | `probepanel.ts` | The probe panel's controller (`createProbePanel`): the pin, series requests, probe sessions, rows, terrain column, station chips, skew-T sheet. |
 | `probelayout.ts` | How the panel shares the screen with the map (`createProbeLayout`): the sounding's card beside the map on a wide window, one page at a time under tabs on a narrow one, a phone's half height, and the pin kept out from under both. See "Probe panel" below. |
