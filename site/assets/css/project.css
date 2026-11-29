@@ -108,12 +108,18 @@
   letter-spacing: normal;
 }
 
-/* The home page's gallery: the recordings are 16:9, shown whole, and the
-   first one spans the row. */
+/* The home page's recordings are 16:9, shown whole. */
 .td-landing-gallery-card__media {
   aspect-ratio: 16 / 9;
 }
 
-.td-landing-gallery > .td-landing-gallery-card:first-child {
-  grid-column: 1 / -1;
+/* The cover as a link (the hero override): a block like the div it
+   replaces, with a focus ring. */
+.xue-hero-media-link {
+  display: block;
+}
+
+.xue-hero-media-link:focus-visible {
+  outline: 2px solid var(--td-accent);
+  outline-offset: 4px;
 }
