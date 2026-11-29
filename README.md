@@ -1,7 +1,7 @@
 # 雪 / Xue
 
 [![test](https://github.com/ringsaturn/xue/actions/workflows/test.yml/badge.svg)](https://github.com/ringsaturn/xue/actions/workflows/test.yml)
-[![docs](https://github.com/ringsaturn/xue/actions/workflows/docs-rust.yml/badge.svg)](https://ringsaturn.github.io/xue/)
+[![docs](https://github.com/ringsaturn/xue/actions/workflows/pages.yml/badge.svg)](https://ringsaturn.github.io/xue/)
 
 > Xue (雪, pronounced /ɕɥɛ/, roughly "shweh"), Chinese for snow.
 
@@ -127,7 +127,7 @@ you, and tell us what you are building or what broke in the
   [`docs/api.md`](docs/api.md)). The site does not depend on it.
 - **Decoders**: `pip install xuepy` (`import xue`) and the
   [`xue` crate](https://crates.io/crates/xue)
-  ([API docs](https://ringsaturn.github.io/xue/)) read both containers.
+  ([API docs](https://ringsaturn.github.io/xue/api/xue/)) read both containers.
 - **Point products**: tropical cyclone tracks ([`docs/tc.md`](docs/tc.md)),
   airport METAR / TAF ([`docs/airport.md`](docs/airport.md)) and
   radiosonde soundings ([`docs/sounding.md`](docs/sounding.md)), each a
