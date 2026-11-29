@@ -497,11 +497,11 @@ Errors are not cached.
 - Every `timezone` field contains information from
   [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder),
   which is made available here under the
-  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/)
-  (© OpenStreetMap contributors and timezone-boundary-builder
-  contributors). The server looks it up in the derived database
-  [tzf-rel](https://github.com/ringsaturn/tzf-rel), compiled in by
-  `tzf-rs` and published under the same licence. A client that shows or
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+  The chain is © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors → timezone-boundary-builder → the derived database
+  [tzf-dist](https://github.com/ringsaturn/tzf-dist) → `tzf-rs`, which
+  compiles it into the server; every link is ODbL. A client that shows or
   republishes those zones keeps that notice with them.
 
 ## Not in this contract

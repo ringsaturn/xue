@@ -29,19 +29,18 @@ added it to both lists.
 
 ## Data compiled into the software
 
-- **Time-zone boundaries.** `tzf-rs` (the API's `timezone` fields) and
-  `tzf-wasm` (the viewer's local clock) contain information from
-  [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder),
-  which is made available here under the
-  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/),
-  © OpenStreetMap contributors and timezone-boundary-builder contributors.
-  The compressed form they embed is the derived database
-  [tzf-rel](https://github.com/ringsaturn/tzf-rel), published with its
-  build under the same licence; the ODbL text travels in both licence
-  files above. The notice is shown wherever a zone from it is: the
-  viewer's credits sheet (a pinned point's or a case's clock), the
-  airport pages' footer (each airport's zone, looked up once with tzf
-  into `web/tooling/airports.json`), and the API's OpenAPI document and
+- **Time-zone boundaries.** The zones come down one chain, every link
+  under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/):
+  © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors →
+  [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder)
+  (the boundary polygons) → [tzf-dist](https://github.com/ringsaturn/tzf-dist)
+  (the derived, compressed database) → [tzf-rs](https://github.com/ringsaturn/tzf-rs)
+  (the API's `timezone` fields) → [tzf-wasm](https://github.com/ringsaturn/tzf-wasm)
+  (the viewer's clock for a pinned point or a case). The ODbL text travels
+  in both licence files above. The notice is shown wherever a zone from it
+  is: the viewer's credits sheet, the airport pages' footer (each airport's
+  zone, looked up once with tzf into `web/tooling/airports.json`), and the
+  API's OpenAPI document and
   [`docs/api.md`](docs/api.md#limits-and-attribution).
 - **The EPSG dataset.** The wheel's `proj.db` contains the
   [EPSG Geodetic Parameter Dataset](https://epsg.org/terms-of-use.html),

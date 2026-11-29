@@ -611,7 +611,7 @@ function frame(shell: PageShell): string {
       ${shell.body}
       ${siteNav(shell.lang)}
       <nav class="langs" aria-label="${words.languages}"><ul>${switcher}</ul></nav>
-      <footer>OBSERVATIONS AND FORECASTS: THE WORLD'S METEOROLOGICAL SERVICES UNDER WMO ARRANGEMENTS, REDISTRIBUTED BY <a href="https://aviationweather.gov">NOAA/NWS AVIATION WEATHER CENTER</a> · AIRPORTS: <a href="https://ourairports.com/data/">OURAIRPORTS</a> · <a href="https://www.wikidata.org">WIKIDATA</a> · TIME ZONES: CONTAINS INFORMATION FROM <a href="https://github.com/evansiroky/timezone-boundary-builder">TIMEZONE-BOUNDARY-BUILDER</a>, MADE AVAILABLE UNDER THE <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODBL</a> · <a href="${localizedPath(shell.lang, "/")}">${SITE_NAME}</a></footer>
+      <footer>OBSERVATIONS AND FORECASTS: THE WORLD'S METEOROLOGICAL SERVICES UNDER WMO ARRANGEMENTS, REDISTRIBUTED BY <a href="https://aviationweather.gov">NOAA/NWS AVIATION WEATHER CENTER</a> · AIRPORTS: <a href="https://ourairports.com/data/">OURAIRPORTS</a> · <a href="https://www.wikidata.org">WIKIDATA</a> · TIME ZONES: © <a href="https://www.openstreetmap.org/copyright">OPENSTREETMAP</a> CONTRIBUTORS VIA <a href="https://github.com/evansiroky/timezone-boundary-builder">TIMEZONE-BOUNDARY-BUILDER</a> AND <a href="https://github.com/ringsaturn/tzf-rs">TZF</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODBL</a> · <a href="${localizedPath(shell.lang, "/")}">${SITE_NAME}</a></footer>
     </main>
     <script>
       document.querySelectorAll("[data-locale]").forEach(function (link) {

@@ -125,15 +125,17 @@ const TZ_DATA = {
   name: "Time-zone boundaries",
   version: "",
   licence: "ODbL-1.0",
-  text: `The time-zone lookup (tzf-wasm, tzf-rs) contains information from
-timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder),
-which is made available here under the Open Database License (ODbL):
+  text: `The time-zone lookup contains information from timezone-boundary-builder
+(https://github.com/evansiroky/timezone-boundary-builder), which is made
+available here under the Open Database License (ODbL):
 https://opendatacommons.org/licenses/odbl/1-0/
 
-© OpenStreetMap contributors and timezone-boundary-builder contributors.
-The compressed form it embeds is the derived database tzf-rel
-(https://github.com/ringsaturn/tzf-rel), published with its build under the
-same licence.`,
+The chain, every link under the ODbL:
+  © OpenStreetMap contributors (https://www.openstreetmap.org/copyright)
+  → timezone-boundary-builder, the boundary polygons
+  → tzf-dist (https://github.com/ringsaturn/tzf-dist), the derived, compressed database
+  → tzf-rs (https://github.com/ringsaturn/tzf-rs), which reads it
+  → tzf-wasm (https://github.com/ringsaturn/tzf-wasm), which the viewer loads.`,
 };
 
 /** Everything the page lists, in order. A section holds either entries
