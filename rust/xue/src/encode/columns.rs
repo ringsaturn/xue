@@ -7,6 +7,11 @@
 //! codebooks, codes and tiling, is read from the stores the plan names, so
 //! nothing here knows a source or opens the registry document.
 //!
+//! A member's store is the plan's to name: a map store, or, for a surface
+//! array whose variable its bundle's series store widens, that series store,
+//! whose sixteen-bit codes the array then holds as `uint16`, so a column and
+//! a pinned point's series are one set of codes. Every other array is bytes.
+//!
 //! The unit of work is one shard of one array: a band of rows, every level
 //! over the whole axis. Its codes are held uncompressed, each map shard is
 //! read by seeking to the tiles the band overlaps, and payloads go to disk as
@@ -14,6 +19,7 @@
 //! size. `zarr.json` is written last: until then no reader takes the directory
 //! for a store, and a failed cut removes it.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
@@ -30,11 +36,11 @@ use crate::encode::binformat::crc32_plane;
 use crate::encode::errors::{EncodeError, Result};
 use crate::encode::pyjson::dumps_indented;
 use crate::encode::zarrstore::{
-    compress_chunk, compression_pool, coordinate_metadata, write_coordinates, write_file,
+    code_data_type, compress_chunk, compression_pool, coordinate_metadata, write_coordinates, write_file,
     write_file_atomic,
 };
-use crate::format::MAX_PLANE_LENGTH;
-use crate::zarr::{self, ArrayLayout, IndexLocation, ShardIndexEntry, DELTA_CODEC};
+use crate::format::{DecodeError, MAX_PLANE_LENGTH};
+use crate::zarr::{self, ArrayLayout, DataType, IndexLocation, ShardIndexEntry, DELTA_CODEC};
 
 /// The `columnsPlan` this writer reads.
 pub const PLAN_VERSION: u64 = 1;
@@ -56,12 +62,63 @@ fn io_error(verb: &str, path: &Path, error: &std::io::Error) -> EncodeError {
     EncodeError::conversion(format!("cannot {verb} {}: {error}", path.display()))
 }
 
+/// The element of an array's codes: `u8`, or `u16` on a surface array cut
+/// from a series store's widened variable. One cut is written over one type,
+/// so a byte array's band holds bytes, not widened codes.
+trait Code: Copy + Send + Sync {
+    /// A fill value, held to the type when the plan was resolved.
+    fn fill(value: u16) -> Self;
+    fn wrapping_sub(self, other: Self) -> Self;
+    /// One inner chunk of a member array of this type, at its full shape.
+    fn decode(layout: &ArrayLayout, payload: &[u8]) -> std::result::Result<Vec<Self>, DecodeError>;
+    /// The `bytes` codec's serialization: a byte has no order; a sixteen-bit
+    /// code is little-endian whatever the machine's.
+    fn bytes(chunk: &[Self]) -> Cow<'_, [u8]>;
+}
+
+impl Code for u8 {
+    fn fill(value: u16) -> u8 {
+        value as u8
+    }
+    fn wrapping_sub(self, other: u8) -> u8 {
+        u8::wrapping_sub(self, other)
+    }
+    fn decode(layout: &ArrayLayout, payload: &[u8]) -> std::result::Result<Vec<u8>, DecodeError> {
+        // Refuses a uint16 array.
+        zarr::decode_frame_chunk(layout, payload)
+    }
+    fn bytes(chunk: &[u8]) -> Cow<'_, [u8]> {
+        Cow::Borrowed(chunk)
+    }
+}
+
+impl Code for u16 {
+    fn fill(value: u16) -> u16 {
+        value
+    }
+    fn wrapping_sub(self, other: u16) -> u16 {
+        u16::wrapping_sub(self, other)
+    }
+    fn decode(layout: &ArrayLayout, payload: &[u8]) -> std::result::Result<Vec<u16>, DecodeError> {
+        // `decode_inner_chunk` widens a byte array, which must not pass for one
+        // of sixteen-bit codes.
+        if layout.data_type != DataType::U16 {
+            return Err(DecodeError("a uint16 column array is cut from uint16 arrays".into()));
+        }
+        zarr::decode_inner_chunk(layout, payload)
+    }
+    fn bytes(chunk: &[u16]) -> Cow<'_, [u8]> {
+        Cow::Owned(chunk.iter().flat_map(|code| code.to_le_bytes()).collect())
+    }
+}
+
 // -- the plan ------------------------------------------------------------------
 
 struct PlanMember {
     bundle: String,
     variable: String,
-    /// The map store, relative to the run directory.
+    /// The map store, or the series store of a widened surface member,
+    /// relative to the run directory.
     store: String,
 }
 
@@ -169,7 +226,9 @@ fn parse_levels(node: &Value, count: usize, id: &str) -> Result<Vec<i32>> {
 
 // -- what the map stores hold --------------------------------------------------
 
-/// One variable's array in a map store, its shard's index read and verified.
+/// One variable's array in a map store, or in its bundle's series store, its
+/// shard's index read and verified. A series store's array is read the same
+/// way: its tiles are its blocks, and its one time chunk the whole axis.
 struct MapArray {
     path: PathBuf,
     layout: ArrayLayout,
@@ -206,7 +265,7 @@ impl MapArray {
     /// Every frame of a band of grid rows, read tile by tile: `place(frame,
     /// row of the band, first column, codes)` for each run of cells. A tile
     /// the shard never held is the array's fill value.
-    fn read_rows(&self, rows: &Range<usize>, mut place: impl FnMut(usize, usize, usize, &[u8])) -> Result<()> {
+    fn read_rows<T: Code>(&self, rows: &Range<usize>, mut place: impl FnMut(usize, usize, usize, &[T])) -> Result<()> {
         let layout = &self.layout;
         let fail = |error: &std::io::Error| io_error("read", &self.path, error);
         let mut file = fs::File::open(&self.path).map_err(|error| fail(&error))?;
@@ -224,14 +283,13 @@ impl MapArray {
                 for tile_column in 0..layout.tile_columns as usize {
                     let entry = first_entry as usize + tile_row * layout.tile_columns as usize + tile_column;
                     let chunk = match self.index.get(entry).copied().flatten() {
-                        // A map store's array: uint8, which decode_frame_chunk holds it to.
-                        None => vec![layout.fill_value as u8; tile_cells * layout.time_chunk as usize],
+                        None => vec![T::fill(layout.fill_value); tile_cells * layout.time_chunk as usize],
                         Some(span) => {
                             // Held to the file's length when the index was read.
                             payload.resize(span.length as usize, 0);
                             file.seek(SeekFrom::Start(span.offset)).map_err(|error| fail(&error))?;
                             file.read_exact(&mut payload).map_err(|error| fail(&error))?;
-                            zarr::decode_frame_chunk(layout, &payload)
+                            T::decode(layout, &payload)
                                 .map_err(|error| invalid(format!("{}: {}", self.path.display(), error.0)))?
                         }
                     };
@@ -265,7 +323,10 @@ struct ColumnArray {
     metadata: Value,
     members: Vec<Member>,
     delta: bool,
-    fill_value: u8,
+    fill_value: u16,
+    /// `U16` on a surface array cut from a series store's widened variable,
+    /// `U8` on every other.
+    data_type: DataType,
     geometry: Geometry,
 }
 
@@ -325,6 +386,10 @@ fn open_member(run_directory: &Path, plan: &PlanMember, groups: &mut BTreeMap<St
     let what = format!("{}/{}", plan.store, plan.variable);
     let layout = zarr::parse_array_metadata(&document.to_string())
         .map_err(|error| invalid(format!("{what}: {}", error.0)))?;
+    let data_type = layout.data_type.name();
+    if code_data_type(&variable["quantization"]) != data_type {
+        return Err(invalid(format!("{what}: a {data_type} array whose codebook's codes are not")));
+    }
     if (layout.frame_count as usize, layout.height, layout.width)
         != (parsed.offsets.len(), parsed.grid.height(), parsed.grid.width())
     {
@@ -370,15 +435,27 @@ fn resolve_plan(run_directory: &Path, plan: Vec<PlanArray>) -> Result<Vec<Column
         let metadata = first.ok_or_else(|| invalid(format!("column array {id} has no members")))?;
         let mut fills = Vec::with_capacity(members.len());
         for member in &members {
+            let data_type = member.array.layout.data_type;
+            let what = if data_type == DataType::U8 { "a byte" } else { "a uint16 code" };
             fills.push(
                 member.variable["quantization"]["nodataCode"]
                     .as_u64()
-                    .and_then(|code| u8::try_from(code).ok())
-                    .ok_or_else(|| invalid(format!("column array {id}: nodataCode is not a byte")))?,
+                    .filter(|&code| code <= u64::from(data_type.max_code()))
+                    .ok_or_else(|| invalid(format!("{}: nodataCode is not {what}", member.variable["id"])))?
+                    as u16,
             );
         }
         if fills.iter().any(|&fill| fill != fills[0]) {
             return Err(invalid(format!("column array {id}: its members do not share one nodataCode")));
+        }
+        let data_types: BTreeSet<&str> = members.iter().map(|member| member.array.layout.data_type.name()).collect();
+        // A levelled array stays bytes, whatever a series store holds: its
+        // levels are drawn together from the maps' codes.
+        if levels.is_some() && data_types != BTreeSet::from(["uint8"]) {
+            return Err(invalid(format!("column array {id}: a levelled array is cut from uint8 arrays")));
+        }
+        if data_types.len() != 1 {
+            return Err(invalid(format!("column array {id}: its members are not of one data type")));
         }
         let layout = &members[0].array.layout;
         let geometry = Geometry {
@@ -395,6 +472,7 @@ fn resolve_plan(run_directory: &Path, plan: Vec<PlanArray>) -> Result<Vec<Column
             // One frame has nothing to be predicted from.
             delta: geometry.frame_count > 1 && previous,
             fill_value: fills[0],
+            data_type: members[0].array.layout.data_type,
             geometry,
             members,
         });
@@ -473,14 +551,14 @@ impl Geometry {
 
 /// A shard's codes, `[frames, levels, rows, shardWidth]`, the rows padded to
 /// whole blocks and every cell past the grid at the fill value.
-struct Band {
+struct Band<T> {
     geometry: Geometry,
     rows: usize,
-    codes: Vec<u8>,
+    codes: Vec<T>,
 }
 
-impl Band {
-    fn new(geometry: Geometry, rows: &Range<usize>, fill: u8) -> Result<Band> {
+impl<T: Code> Band<T> {
+    fn new(geometry: Geometry, rows: &Range<usize>, fill: T) -> Result<Band<T>> {
         let padded = rows.len().next_multiple_of(BLOCK);
         let length = geometry
             .frame_count
@@ -496,8 +574,9 @@ impl Band {
     }
 
     /// One block as the inner chunk stores it: cut whole out of the padded
-    /// band, then the `xue.delta` encode along time when asked.
-    fn cut(&self, block_row: usize, block_column: usize, delta: bool, chunk: &mut Vec<u8>) {
+    /// band, then the `xue.delta` encode along time when asked, modulo the
+    /// type's range (256 or 65536).
+    fn cut(&self, block_row: usize, block_column: usize, delta: bool, chunk: &mut Vec<T>) {
         let geometry = &self.geometry;
         chunk.clear();
         for frame in 0..geometry.frame_count {
@@ -527,11 +606,18 @@ struct Shard {
 /// are compressed and the index, whose length is known, over the gap left for
 /// it. Block rows the grid does not reach are never written.
 fn write_shard(array: &ColumnArray, shard: usize, store: &Path) -> Result<Shard> {
+    match array.data_type {
+        DataType::U8 => write_shard_of::<u8>(array, shard, store),
+        DataType::U16 => write_shard_of::<u16>(array, shard, store),
+    }
+}
+
+fn write_shard_of<T: Code>(array: &ColumnArray, shard: usize, store: &Path) -> Result<Shard> {
     let geometry = array.geometry;
     let rows = geometry.shard_rows(shard);
-    let mut band = Band::new(geometry, &rows, array.fill_value)?;
+    let mut band = Band::new(geometry, &rows, T::fill(array.fill_value))?;
     for (level, member) in array.members.iter().enumerate() {
-        member.array.read_rows(&rows, |frame, row, column, cells| {
+        member.array.read_rows::<T>(&rows, |frame, row, column, cells| {
             let start = band.offset(frame, level, row, column);
             band.codes[start..start + cells.len()].copy_from_slice(cells);
         })?;
@@ -552,7 +638,7 @@ fn write_shard(array: &ColumnArray, shard: usize, store: &Path) -> Result<Shard>
     for block_row in 0..band.rows / BLOCK {
         for block_column in 0..geometry.block_columns() {
             band.cut(block_row, block_column, array.delta, &mut chunk);
-            let payload = compress_chunk(&chunk, ZSTD_LEVEL)?;
+            let payload = compress_chunk(&T::bytes(&chunk), ZSTD_LEVEL)?;
             index.extend_from_slice(&cursor.to_le_bytes());
             index.extend_from_slice(&(payload.len() as u64).to_le_bytes());
             cursor += payload.len() as u64;
@@ -608,13 +694,18 @@ fn array_document(array: &ColumnArray, dimensions: &[String]) -> Value {
     if array.delta {
         inner.push(json!({"name": DELTA_CODEC, "configuration": {"axis": 0}}));
     }
-    inner.push(json!({"name": "bytes"}));
+    // A byte has no order, so a uint8 array keeps the bare `bytes` every
+    // store has been written with; a uint16 one spells its order out.
+    inner.push(match array.data_type {
+        DataType::U8 => json!({"name": "bytes"}),
+        DataType::U16 => json!({"name": "bytes", "configuration": {"endian": "little"}}),
+    });
     inner.push(json!({"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}}));
     json!({
         "zarr_format": 3,
         "node_type": "array",
         "shape": geometry.shape(geometry.height, geometry.width),
-        "data_type": "uint8",
+        "data_type": array.data_type.name(),
         "chunk_grid": {"name": "regular", "configuration": {
             "chunk_shape": geometry.shape(SHARD_ROWS, geometry.shard_width()),
         }},
@@ -1248,6 +1339,163 @@ mod tests {
         let held = files(&output);
         assert!(write_columns(root, &document, &output, 1).is_err(), "an existing store was written over");
         assert!(held == files(&output));
+    }
+
+    /// A series codebook of sixteen-bit codes, the reference's
+    /// `SERIES_CODEBOOK_TABLE["tmp2m"]`.
+    fn wide_codebook() -> Map<String, Value> {
+        json!({"type": "linear", "offset": -90.0, "scale": 0.1, "minimumCode": 0,
+               "maximumCode": 1500, "nodataCode": 65535})
+        .as_object()
+        .expect("object")
+        .clone()
+    }
+
+    /// Codes over the codebook that fall from its top towards its bottom on
+    /// odd frames, so the delta wraps modulo 65536, and a nodata cell.
+    fn wide_code(salt: usize, frame: usize, row: usize, column: usize) -> u16 {
+        if (row, column) == (3, 4) {
+            return 65535;
+        }
+        let code = ((salt * 131 + frame * 911 + row * 41 + column * 7) % 1501) as u16;
+        if frame % 2 == 1 {
+            1500 - code
+        } else {
+            code
+        }
+    }
+
+    /// A one-bundle series store `<id>.series.zarr` of `wide_code`, its one
+    /// variable widened, cut in 8x8 blocks over the whole axis.
+    fn write_series(root: &Path, bundle: &Value, salt: usize, previous: bool) -> Value {
+        let id = bundle["variables"][0]["id"].as_str().expect("id").to_owned();
+        let metadata = zarrstore::series_metadata(bundle, &[(id.as_str(), wide_codebook())]);
+        let planes: Vec<Vec<u16>> = (0..FRAMES)
+            .map(|frame| {
+                (0..HEIGHT * WIDTH).map(|cell| wide_code(salt, frame, cell / WIDTH, cell % WIDTH)).collect()
+            })
+            .collect();
+        let held = zarrstore::WidePlanes(planes.iter().map(Vec::as_slice).collect());
+        let codes = StoreCodes {
+            metadata: &metadata,
+            variables: vec![StoreVariable { id: id.clone(), previous, planes: Vec::new() }],
+            tile: (4, 36),
+        };
+        let wide = [zarrstore::WideVariable { id: id.clone(), codes: &held }];
+        let store = root.join(format!("{id}.series.zarr"));
+        let pool = compression_pool(2).expect("pool");
+        zarrstore::write_store_widened(&codes, &wide, &store, previous, Some((8, 8)), &pool).expect("series store");
+        metadata
+    }
+
+    fn series_member(id: &str) -> Value {
+        json!({"bundle": id, "variable": id, "store": format!("{id}.series.zarr")})
+    }
+
+    /// A surface array whose plan names a series store holds its sixteen-bit
+    /// codes as `uint16`, little-endian, the member the series store's
+    /// variable; a levelled array beside it stays bytes.
+    #[test]
+    fn a_surface_array_is_cut_from_a_series_stores_sixteen_bit_codes() {
+        let scratch = Scratch::new("wide");
+        let root = scratch.0.as_path();
+        write_map(root, &metadata("tmp850", FRAMES, -70.0), 1, true);
+        write_map(root, &metadata("tmp500", FRAMES, -90.0), 2, false);
+        let tmp2m = write_series(root, &metadata("tmp2m", FRAMES, -40.0), 3, true);
+        let prate = write_series(root, &metadata("prate", FRAMES, 0.0), 4, false);
+        let document = plan(&[
+            levelled(&[850, 500], &["tmp850", "tmp500"]),
+            json!({"id": "tmp2m", "predictor": "previous", "members": [series_member("tmp2m")]}),
+            json!({"id": "prate", "predictor": "raw", "members": [series_member("prate")]}),
+        ])
+        .to_string();
+        let output = root.join("columns.zarr");
+        write_columns(root, &document, &output, 2).expect("a column store");
+        let held = files(&output);
+        let parallel = root.join("parallel.zarr");
+        write_columns(root, &document, &parallel, 1).expect("a column store");
+        assert!(held == files(&parallel), "the bytes depend on the number of workers");
+
+        let text = String::from_utf8(held[Path::new("zarr.json")].clone()).expect("UTF-8");
+        let group: Value = serde_json::from_str(&text).expect("JSON");
+        let consolidated = &group["consolidated_metadata"]["metadata"];
+        let codecs = |id: &str| consolidated[id]["codecs"][0]["configuration"]["codecs"].clone();
+        let zstd = json!({"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}});
+        let little = json!({"name": "bytes", "configuration": {"endian": "little"}});
+        assert_eq!(consolidated["tmp"]["data_type"], "uint8");
+        assert_eq!(consolidated["tmp"]["fill_value"], 255);
+        assert_eq!(codecs("tmp")[1], json!({"name": "bytes"}));
+        for (id, delta) in [("tmp2m", true), ("prate", false)] {
+            let array = &consolidated[id];
+            assert_eq!((&array["data_type"], &array["fill_value"]), (&json!("uint16"), &json!(65535)));
+            let mut expected = vec![little.clone(), zstd.clone()];
+            if delta {
+                expected.insert(0, json!({"name": "xue.delta", "configuration": {"axis": 0}}));
+            }
+            assert_eq!(codecs(id), Value::Array(expected), "{id}");
+            assert_eq!(array["attributes"]["_FillValue"], 65535);
+            assert_eq!(array["attributes"]["scale_factor"], 0.1);
+            assert_eq!(array["attributes"]["add_offset"], -90.0);
+        }
+        let entries = group["attributes"]["xue_columns"]["arrays"].as_array().expect("arrays");
+        for (id, metadata) in [("tmp2m", &tmp2m), ("prate", &prate)] {
+            let entry = entries.iter().find(|entry| entry["id"] == id).expect("entry");
+            assert_eq!(entry["members"][0]["variable"], metadata["variables"][0], "{id}'s member");
+        }
+
+        let mut reader = ColumnReader::new(ColumnGroup::parse(&text).expect("the group reads"));
+        for (id, salt) in [("tmp2m", 3), ("prate", 4)] {
+            let array = reader.group().array(id).expect("array").clone();
+            let shards: Vec<&Vec<u8>> =
+                (0..array.layout.shard_count).map(|shard| &held[Path::new(&array.shard_path(shard))]).collect();
+            for (shard, bytes) in shards.iter().enumerate() {
+                reader.set_shard_index(id, shard as u32, &bytes[..array.layout.index_length()]).expect("index");
+            }
+            for row in 0..HEIGHT {
+                for column in 0..WIDTH {
+                    let span = reader.chunk_range(id, row as u32, column as u32).expect("range").expect("written");
+                    let shard = shards[row / SHARD_ROWS];
+                    let payload = &shard[span.offset as usize..(span.offset + span.length) as usize];
+                    let expected: Vec<u16> = (0..FRAMES).map(|frame| wide_code(salt, frame, row, column)).collect();
+                    let codes = reader.column_u16(id, row as u32, column as u32, payload).expect("column");
+                    assert_eq!(codes, expected, "{id} at {row}, {column}");
+                }
+            }
+        }
+    }
+
+    /// A levelled array of sixteen-bit codes, and an array whose codebook
+    /// contradicts its data type, are refused and leave nothing behind.
+    #[test]
+    fn sixteen_bit_codes_are_a_surface_arrays_alone() {
+        let scratch = Scratch::new("wide-refused");
+        let root = scratch.0.as_path();
+        write_map(root, &metadata("tmp850", FRAMES, 0.0), 1, false);
+        write_series(root, &metadata("tmp500", FRAMES, 0.0), 2, true);
+        write_series(root, &metadata("tmp2m", FRAMES, 0.0), 3, true);
+        // The group's codebook says bytes, the array is uint16.
+        let path = root.join("tmp2m.series.zarr/zarr.json");
+        let mut group: Value = serde_json::from_slice(&fs::read(&path).expect("group")).expect("JSON");
+        group["attributes"]["xue"]["variables"][0]["quantization"] =
+            metadata("tmp2m", FRAMES, 0.0)["variables"][0]["quantization"].clone();
+        fs::write(&path, dumps_indented(&group)).expect("group");
+
+        let output = root.join("columns.zarr");
+        let mut levelled_wide = levelled(&[850, 500], &["tmp850", "tmp500"]);
+        levelled_wide["members"][1] = series_member("tmp500");
+        for (what, document) in [
+            ("a levelled uint16 member", plan(&[levelled_wide])),
+            (
+                "a codebook of bytes on a uint16 array",
+                plan(&[json!({"id": "tmp2m", "predictor": "previous", "members": [series_member("tmp2m")]})]),
+            ),
+        ] {
+            assert!(write_columns(root, &document.to_string(), &output, 2).is_err(), "{what} was accepted");
+            assert!(!output.exists(), "{what} left a directory behind");
+        }
+        // The same series store cut as a surface array is accepted.
+        let document = plan(&[json!({"id": "tmp500", "predictor": "previous", "members": [series_member("tmp500")]})]);
+        write_columns(root, &document.to_string(), &output, 1).expect("a column store");
     }
 
     /// Every block of every array, decoded through the shard indices; `None`
