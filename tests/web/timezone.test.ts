@@ -20,7 +20,7 @@ import {
   zoneDisplayName,
   zoneOffsetLabel,
   zoneOffsetMinutes,
-} from "../../web/src/timezone";
+} from "../../web/src/ui/timezone";
 
 // 2026-09-12 15:00Z: a Saturday, and in Tokyo already Sunday.
 const AT = Date.UTC(2026, 8, 12, 15, 0);
@@ -110,39 +110,39 @@ describe("display zone", () => {
     let changes = 0;
     onDisplayZoneChange(() => (changes += 1));
     setPinnedZone(other);
-    const { displayZone: after } = await import("../../web/src/timezone");
+    const { displayZone: after } = await import("../../web/src/ui/timezone");
     expect(after).toBe(other);
     expect(changes).toBe(1);
     setPinnedZone(other);
     expect(changes).toBe(1);
     setPinnedZone(null);
-    const { displayZone: reset } = await import("../../web/src/timezone");
+    const { displayZone: reset } = await import("../../web/src/ui/timezone");
     expect(reset).toBe(browserZone());
   });
 
   it("holds the clock under a choice other than auto, whatever is pinned", async () => {
     setPinnedZone(other);
     setZonePref("utc");
-    expect((await import("../../web/src/timezone")).displayZone).toBe("UTC");
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe("UTC");
     setZonePref("local");
-    expect((await import("../../web/src/timezone")).displayZone).toBe(browserZone());
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe(browserZone());
     setZonePref("Asia/Kolkata");
-    expect((await import("../../web/src/timezone")).displayZone).toBe("Asia/Kolkata");
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe("Asia/Kolkata");
     setZonePref("auto");
-    expect((await import("../../web/src/timezone")).displayZone).toBe(other);
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe(other);
   });
 
   it("reads an open case in its own zone under auto, with a pin over it", async () => {
     setCaseZone("Asia/Kolkata");
-    expect((await import("../../web/src/timezone")).displayZone).toBe("Asia/Kolkata");
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe("Asia/Kolkata");
     setPinnedZone(other);
-    expect((await import("../../web/src/timezone")).displayZone).toBe(other);
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe(other);
     setPinnedZone(null);
     setZonePref("local");
-    expect((await import("../../web/src/timezone")).displayZone).toBe(browserZone());
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe(browserZone());
     setZonePref("auto");
     setCaseZone("Mars/Olympus_Mons");
-    expect((await import("../../web/src/timezone")).displayZone).toBe(browserZone());
+    expect((await import("../../web/src/ui/timezone")).displayZone).toBe(browserZone());
     expect(resolveZone("auto", null, "Asia/Kolkata")).toBe("Asia/Kolkata");
   });
 
@@ -177,7 +177,7 @@ describe("display zone", () => {
   it("ignores a zone the engine cannot format in", async () => {
     setPinnedZone(other);
     setPinnedZone("Mars/Olympus_Mons");
-    const { displayZone: after } = await import("../../web/src/timezone");
+    const { displayZone: after } = await import("../../web/src/ui/timezone");
     expect(after).toBe(browserZone());
   });
 

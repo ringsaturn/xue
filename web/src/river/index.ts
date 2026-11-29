@@ -10,9 +10,9 @@
  * still plays its field. Nothing here touches the map.
  */
 
-import { fetchImmutable } from "../fetchimmutable";
+import { fetchImmutable } from "../data/fetchimmutable";
 import { fetchSpanBytes } from "../stations/fetch";
-import type { ShowcaseRiver } from "../showcase-catalog";
+import type { ShowcaseRiver } from "../case/showcase-catalog";
 
 export const RIVER_INDEX_VERSION = 1;
 export const GAUGES_FILENAME = "gauges.jsonl";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { axisPosition } from "../../web/src/meteogram";
+import { axisPosition } from "../../web/src/probe/meteogram";
 import {
   MODEL_PROFILE_TOLERANCE_MS,
   modelProfileBundles,

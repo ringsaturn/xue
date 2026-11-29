@@ -21,8 +21,8 @@ import {
   SMOOTH_VERTEX_SHADER,
   VERTEX_SHADER,
   gaussianWeights,
-} from "../../web/src/layer";
-import { gridForm, gridMapFor, gridTable, parseGrid, type LambertGrid } from "../../web/src/gridmap";
+} from "../../web/src/render/layer";
+import { gridForm, gridMapFor, gridTable, parseGrid, type LambertGrid } from "../../web/src/data/gridmap";
 
 const GRID_WIDTH = 8;
 const GRID_HEIGHT = 4;

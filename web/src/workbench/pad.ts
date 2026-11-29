@@ -11,8 +11,8 @@
  */
 
 import { pressureY, yPressure } from "../crosssection/chart";
-import { element } from "../dom";
-import { escapes } from "../escapestack";
+import { element } from "../ui/dom";
+import { escapes } from "../ui/escapestack";
 
 /** A coordinate along a chart: places by index, in order from the left. */
 export interface PadAxis {

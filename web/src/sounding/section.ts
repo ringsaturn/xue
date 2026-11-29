@@ -31,9 +31,9 @@
  * would be the whole screen — fetches nothing and opens no session.
  */
 
-import { element } from "../dom";
-import { intlLocale, t } from "../i18n";
-import { formatDistance, formatTemperature, units } from "../units";
+import { element } from "../ui/dom";
+import { intlLocale, t } from "../ui/i18n/i18n";
+import { formatDistance, formatTemperature, units } from "../ui/units";
 import { fetchSoundingStation, type LoadedSoundingIndex } from "../stations/fetch";
 import type { SoundingStation, SoundingStationEntry } from "../stations/schema";
 import { analyseProfile, liftParcel } from "./analysis";

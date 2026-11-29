@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { GIBS_LAYERS, GIBS_MAX_LEVEL, GIBS_PLATFORMS, gibsDate, gibsDays, gibsLayer, gibsLayerFor, gibsLayerOnDay, gibsTileUrl } from "../../web/src/gibs";
-import { parseGibsFromSearch, parseModelFromSearch, searchWithGibs } from "../../web/src/urlstate";
-import { parseView, searchForView } from "../../web/src/viewstate";
+import { GIBS_LAYERS, GIBS_MAX_LEVEL, GIBS_PLATFORMS, gibsDate, gibsDays, gibsLayer, gibsLayerFor, gibsLayerOnDay, gibsTileUrl } from "../../web/src/gibs/gibs";
+import { parseGibsFromSearch, parseModelFromSearch, searchWithGibs } from "../../web/src/app/urlstate";
+import { parseView, searchForView } from "../../web/src/app/viewstate";
 
 describe("the GIBS layers", () => {
   it("have unique ids, and a true and a false colour picture per platform", () => {

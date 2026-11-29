@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { identityForBundleId } from "../../web/src/identity";
+import { identityForBundleId } from "../../web/src/data/identity";
 import {
   CAPE_CHART_MAX,
   CIN_CHART_RANGE,
@@ -9,15 +9,15 @@ import {
   PWAT_CHART_MAX,
   familyOf,
   scalarLegendRange,
-} from "../../web/src/levels";
+} from "../../web/src/data/levels";
 import {
   KNOWN_BUNDLE_IDS,
   SURFACE_DIAGNOSTIC_IDS,
   isVectorBundle,
   type BundleVariable,
-} from "../../web/src/manifest";
-import { CAPE_STOPS, buildPalette, buildWindFieldPalette, decodeValue, legendGradient, windFieldStops } from "../../web/src/palettes";
-import { variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/manifest";
+import { CAPE_STOPS, buildPalette, buildWindFieldPalette, decodeValue, legendGradient, windFieldStops } from "../../web/src/render/palettes";
+import { variableSpec } from "../../web/src/data/variables";
 import { registryEntries, registryVariable } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`). */

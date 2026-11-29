@@ -4,9 +4,9 @@
 import type { PadAxis } from "./pad";
 import { axisDistance } from "../crosssection/displayunits";
 import { pointX, xPoint } from "../crosssection/chart";
-import { element } from "../dom";
-import { intlLocale } from "../i18n";
-import { displayZone, formatDayMark, zoneOffsetMinutes } from "../timezone";
+import { element } from "../ui/dom";
+import { intlLocale } from "../ui/i18n/i18n";
+import { displayZone, formatDayMark, zoneOffsetMinutes } from "../ui/timezone";
 
 export const HOUR = 3600;
 const DAY_MS = 86_400_000;

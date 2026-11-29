@@ -6,7 +6,7 @@ import {
   terrariumElevation,
   terrainTileUrl,
   TERRAIN_TILE_SIZE,
-} from "../../web/src/terrain";
+} from "../../web/src/map/terrain/terrain";
 
 /** Pack one elevation the way a Terrarium tile carries it. */
 function packed(elevation: number): [number, number, number] {

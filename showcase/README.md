@@ -36,7 +36,7 @@ retires a case.
    ```
 
    - `title` and `summary` must carry every UI locale — the thirteen in
-     `web/src/i18n.ts` (`zh`, `zh-Hant`, `en`, `ja`, `ko`, `de`, `fr`, `es`,
+     `web/src/ui/i18n/i18n.ts` (`zh`, `zh-Hant`, `en`, `ja`, `ko`, `de`, `fr`, `es`,
      `pt`, `tr`, `ru`, `ne`, `ar`; `tests/fixtures/locales.json` holds the two lists
      to one). A case is published content: a shell that speaks thirteen
      languages must not show ten of them an English card.
@@ -198,7 +198,7 @@ retires a case.
    block plays the field alone.
 
    A case may also name a **daily picture**: `imagery` is one of the NASA
-   GIBS layers the shell draws (`web/src/gibs.ts`, the `?gibs=` spellings),
+   GIBS layers the shell draws (`web/src/gibs/gibs.ts`, the `?gibs=` spellings),
    which the viewer offers beside the case's fields in true and false
    colour and opens on, in place of the field, on the playhead's UTC day,
    unless the link names a field (`?type=`). Nothing is built for it; the

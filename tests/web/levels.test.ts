@@ -19,8 +19,8 @@ import {
   temperaturePaletteDomain,
   thetaEPaletteDomain,
   vectorMaxMagnitude,
-} from "../../web/src/levels";
-import { identityForBundleId } from "../../web/src/identity";
+} from "../../web/src/data/levels";
+import { identityForBundleId } from "../../web/src/data/identity";
 import {
   KNOWN_BUNDLE_IDS,
   ISOBARIC_LEVELS,
@@ -29,10 +29,10 @@ import {
   vectorComponents,
   type IsobaricScalarBundleId,
   type LinearQuantization,
-} from "../../web/src/manifest";
-import { buildPalette, buildVapourFluxPalette, buildWindFieldPalette, legendGradient } from "../../web/src/palettes";
-import { PRESSURE_BUNDLE_IDS } from "../../web/src/pressure";
-import type { BundleVariable } from "../../web/src/manifest";
+} from "../../web/src/data/manifest";
+import { buildPalette, buildVapourFluxPalette, buildWindFieldPalette, legendGradient } from "../../web/src/render/palettes";
+import { PRESSURE_BUNDLE_IDS } from "../../web/src/data/pressure";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import { REGISTRY_DOCUMENT, registryEntries } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): every

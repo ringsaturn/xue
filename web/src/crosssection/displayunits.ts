@@ -6,8 +6,8 @@
  * axis and the levels are named so.
  */
 
-import { formatDistance } from "../measure";
-import { convertHeight, convertTemperature, convertWind, formatTemperature, UNIT_LABELS, units, type WindUnit } from "../units";
+import { formatDistance } from "../map/measure";
+import { convertHeight, convertTemperature, convertWind, formatTemperature, UNIT_LABELS, units, type WindUnit } from "../ui/units";
 import { pressureY } from "./chart";
 import type { SectionLegend, SectionUnit } from "./ramps";
 import type { SectionDrawn, SectionDrawUnits } from "./types";

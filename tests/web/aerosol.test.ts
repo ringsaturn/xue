@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, type ChartFamily } from "../../web/src/identity";
+import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, type ChartFamily } from "../../web/src/data/identity";
 import {
   AEROSOL_CHARTS,
   FAMILIES,
@@ -15,7 +15,7 @@ import {
   levelCode,
   logLegend,
   scalarLegendRange,
-} from "../../web/src/levels";
+} from "../../web/src/data/levels";
 import {
   AEROSOL_IDS,
   FORECAST_MODELS,
@@ -26,12 +26,12 @@ import {
   type BundleParameter,
   type BundleVariable,
   type LogQuantization,
-} from "../../web/src/manifest";
-import { meteogramRows } from "../../web/src/meteogram";
-import { buildPalette, decodeValue, encodeLog } from "../../web/src/palettes";
-import { displayUnit } from "../../web/src/units";
-import { parseModelFromSearch } from "../../web/src/urlstate";
-import { FIELD_GROUPS, variableIds, variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/manifest";
+import { meteogramRows } from "../../web/src/probe/meteogram";
+import { buildPalette, decodeValue, encodeLog } from "../../web/src/render/palettes";
+import { displayUnit } from "../../web/src/ui/units";
+import { parseModelFromSearch } from "../../web/src/app/urlstate";
+import { FIELD_GROUPS, variableIds, variableSpec } from "../../web/src/data/variables";
 import { metadataJson, registryEntries, registryVariable, rgba, type RegistryEntry } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the

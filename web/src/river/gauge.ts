@@ -12,8 +12,8 @@
  * a track switch or a frame landing is just a repaint.
  */
 
-import { element } from "../dom";
-import { intlLocale, t } from "../i18n";
+import { element } from "../ui/dom";
+import { intlLocale, t } from "../ui/i18n/i18n";
 import { drawHydrograph, valueNear, type HydrographData, type HydrographPeak, type TimedSeries } from "./hydrograph";
 import { fetchGaugeSeries, type GaugeSeries, type LoadedRiverIndex, type RiverGauge } from "./index";
 

@@ -12,8 +12,8 @@ import {
   WHOLE_PLANE_COVERAGE,
   type TileGeometry,
   type TileRect,
-} from "../../web/src/tiles";
-import type { BundleMetadata } from "../../web/src/manifest";
+} from "../../web/src/render/tiles";
+import type { BundleMetadata } from "../../web/src/data/manifest";
 import { globalGrid } from "./helpers";
 
 /** A showcase crop over the western Pacific: 10 degrees square, no wrap. */

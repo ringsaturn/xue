@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { setLocale, t } from "../../web/src/i18n";
-import { setUnitOverride, setUnitPreset } from "../../web/src/units";
+import { setLocale, t } from "../../web/src/ui/i18n/i18n";
+import { setUnitOverride, setUnitPreset } from "../../web/src/ui/units";
 
 describe("copy that names a quantity", () => {
   it("reads in the viewer's units", () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { identityForParameter } from "../../web/src/identity";
-import { aerosolChart, familyMembers, familyOf } from "../../web/src/levels";
-import { FORECAST_MODELS, KNOWN_BUNDLE_IDS, SMOKE_DUST_IDS, type BundleAerosol, type BundleParameter } from "../../web/src/manifest";
-import { REGISTRY } from "../../web/src/registry";
+import { identityForParameter } from "../../web/src/data/identity";
+import { aerosolChart, familyMembers, familyOf } from "../../web/src/data/levels";
+import { FORECAST_MODELS, KNOWN_BUNDLE_IDS, SMOKE_DUST_IDS, type BundleAerosol, type BundleParameter } from "../../web/src/data/manifest";
+import { REGISTRY } from "../../web/src/data/registry";
 
 type Entry = { parameter: BundleParameter; aerosol?: BundleAerosol };
 const entry = (id: (typeof SMOKE_DUST_IDS)[number]) => REGISTRY.variables[id] as unknown as Entry;

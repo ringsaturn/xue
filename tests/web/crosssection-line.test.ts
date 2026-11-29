@@ -10,8 +10,8 @@ import {
   type SectionGrid,
 } from "../../web/src/crosssection/line";
 import type { LonLat, SectionPlan } from "../../web/src/crosssection/types";
-import { gridMapFor, parseGrid } from "../../web/src/gridmap";
-import { distance } from "../../web/src/measure";
+import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
+import { distance } from "../../web/src/map/measure";
 
 function gridOf(block: Record<string, unknown>): SectionGrid {
   const grid = parseGrid(block);

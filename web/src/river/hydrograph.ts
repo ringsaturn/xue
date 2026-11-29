@@ -12,7 +12,7 @@
  * an airport's reports. A missing reading is a gap, never bridged.
  */
 
-import { axisPosition, columnX } from "../meteogram";
+import { axisPosition, columnX } from "../probe/meteogram";
 
 /** A series by its own clock: epoch milliseconds and m³/s, null a gap. */
 export interface TimedSeries {

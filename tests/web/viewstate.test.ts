@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCaseFromLocation, parseTimeFromSearch } from "../../web/src/urlstate";
+import { parseCaseFromLocation, parseTimeFromSearch } from "../../web/src/app/urlstate";
 import {
   compositionForPrimary,
   compositionPrimary,
@@ -9,7 +9,7 @@ import {
   setupInView,
   volumeOverField,
   type ViewDefaults,
-} from "../../web/src/viewstate";
+} from "../../web/src/app/viewstate";
 
 const SETUP_LAYERS = { inflow: true, front: true };
 const DEFAULTS: ViewDefaults = { field: "prate", lines: null, particles: true, setupLayers: SETUP_LAYERS };

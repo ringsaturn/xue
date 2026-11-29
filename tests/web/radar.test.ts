@@ -14,8 +14,8 @@ import { windowFeed } from "../../web/src/radar/feed";
 import { hourPrefix, keyTime, LIVE_SITES, parseListing } from "../../web/src/radar/live";
 import { siteFeatures } from "../../web/src/radar/overlay";
 import { parseNexradPointer, parseRadarWindow } from "../../web/src/radar/schema";
-import { validateCatalog } from "../../web/src/showcase-catalog";
-import { parseRadarFromSearch, searchWithRadar } from "../../web/src/urlstate";
+import { validateCatalog } from "../../web/src/case/showcase-catalog";
+import { parseRadarFromSearch, searchWithRadar } from "../../web/src/app/urlstate";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

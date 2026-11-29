@@ -4,7 +4,7 @@ Twenty-two variables that add nothing to the container — no version bump, no n
 metadata key — and everything to the registries: a GRIB2 identity, a linear
 codebook, a record matcher, a bundle id. What holds them together across the
 three implementations is the registry document (`rust/xue/registry.json`,
-and the shell's copy `web/src/registry.ts`, which carries the contour
+and the shell's copy `web/src/data/registry.ts`, which carries the contour
 intervals too), so a number can only move in all three at once.
 
 The rule with no other home is **half-code alignment**: every standard

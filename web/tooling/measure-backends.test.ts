@@ -27,10 +27,10 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { parseBundleMetadata } from "../src/manifest";
-import type { TileRect } from "../src/tiles";
-import { ZarrSession } from "../src/zarr/session";
-import { ZarrStore } from "../src/zarr/store";
+import { parseBundleMetadata } from "../src/data/manifest";
+import type { TileRect } from "../src/render/tiles";
+import { ZarrSession } from "../src/decode/zarr/session";
+import { ZarrStore } from "../src/decode/zarr/store";
 import { localFetch, newFetchLog, type LocalFetchLog } from "./localfetch";
 
 function repositoryRoot(): string {

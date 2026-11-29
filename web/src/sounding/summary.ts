@@ -6,8 +6,8 @@
  * them here.
  */
 
-import { element } from "../dom";
-import { t } from "../i18n";
+import { element } from "../ui/dom";
+import { t } from "../ui/i18n/i18n";
 import {
   UNIT_LABELS,
   convertHeight,
@@ -16,7 +16,7 @@ import {
   formatTemperature,
   formatWind,
   units,
-} from "../units";
+} from "../ui/units";
 import type { ProfileAnalysis } from "./analysis";
 import { interpolateAtPressure, type ConvectiveCondensation, type Profile } from "./profile";
 import { pressureAtHeight, type SkewTMark } from "./skewt";

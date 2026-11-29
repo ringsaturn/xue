@@ -5,7 +5,7 @@ Like the pressure family before them (`tests/test_pressure.py`), these add
 nothing to the container — no version bump, no new metadata key — and
 everything to the registries: a GRIB2 identity, a linear codebook, a record
 matcher, a bundle id. The registry document (`rust/xue/registry.json`, and
-the shell's copy `web/src/registry.ts`) holds the three implementations to
+the shell's copy `web/src/data/registry.ts`) holds the three implementations to
 one set of numbers, so a codebook can only move in all three at once.
 
 The one rule with no other home is the **vapour flux derivation**: `q·V/g`

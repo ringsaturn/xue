@@ -7,8 +7,8 @@
  * precipitation is bars, one per report, because each value is a total
  * over its own period rather than a reading at an instant. */
 
-import { element } from "../dom";
-import { t } from "../i18n";
+import { element } from "../ui/dom";
+import { t } from "../ui/i18n/i18n";
 import {
   convertPrecipitation,
   convertPressure,
@@ -18,8 +18,8 @@ import {
   formatPressure,
   formatTemperature,
   formatWind,
-} from "../units";
-import { displayZone } from "../timezone";
+} from "../ui/units";
+import { displayZone } from "../ui/timezone";
 import type { SynopStationSeries } from "./schema";
 
 const SVG = "http://www.w3.org/2000/svg";

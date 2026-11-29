@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CRC32_INITIAL, crc32Hex, crc32Of, crc32Update } from "../../web/src/crc32";
+import { CRC32_INITIAL, crc32Hex, crc32Of, crc32Update } from "../../web/src/data/crc32";
 import {
   adoptColumns,
   axisUnitSeconds,
@@ -35,10 +35,10 @@ import {
   isVectorBundle,
   vectorComponents,
   zarrSegments,
-} from "../../web/src/manifest";
-import { identifyBundle, identityForBundleId } from "../../web/src/identity";
-import { buildPalette, buildWindSpeedPalette, decodeLinear, decodeLog } from "../../web/src/palettes";
-import type { BundleVariable, LogQuantization, VariantDescriptor, ZarrStoreDescriptor } from "../../web/src/manifest";
+} from "../../web/src/data/manifest";
+import { identifyBundle, identityForBundleId } from "../../web/src/data/identity";
+import { buildPalette, buildWindSpeedPalette, decodeLinear, decodeLog } from "../../web/src/render/palettes";
+import type { BundleVariable, LogQuantization, VariantDescriptor, ZarrStoreDescriptor } from "../../web/src/data/manifest";
 
 function videoMetadataFixture() {
   return JSON.stringify({

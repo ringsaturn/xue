@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gridMapFor, parseGrid } from "../../../web/src/gridmap";
+import { gridMapFor, parseGrid } from "../../../web/src/data/gridmap";
 import type { SectionGrid } from "../../../web/src/crosssection/line";
 import { planPoint } from "../../../web/src/workbench/plan";
 import { globalGrid } from "../helpers";

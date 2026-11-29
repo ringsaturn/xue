@@ -14,7 +14,7 @@
  * that a lookup is one index either way.
  */
 
-import type { ColumnQuantity } from "../identity";
+import type { ColumnQuantity } from "../data/identity";
 import type { SectionArray, SectionFill, SectionStore } from "./types";
 
 /** The levelled quantities a section reads. */

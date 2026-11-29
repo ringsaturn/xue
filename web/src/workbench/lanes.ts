@@ -5,8 +5,8 @@
  * the column between the two, in elements.
  */
 
-import { element } from "../dom";
-import { convertPrecipitation, convertPressure, convertTemperature, convertWind } from "../units";
+import { element } from "../ui/dom";
+import { convertPrecipitation, convertPressure, convertTemperature, convertWind } from "../ui/units";
 import type { LaneValues } from "./engine";
 import { LANES, ROWS } from "./layout";
 import { Pad, type PadAxis, type PadHandlers } from "./pad";

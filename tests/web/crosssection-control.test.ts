@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCrossSection, type CrossSectionDeps } from "../../web/src/crosssection/control";
 import { SectionError, type SectionSource } from "../../web/src/crosssection/source";
 import type { SectionArray, SectionDrawState, SectionDrawn, SectionStore } from "../../web/src/crosssection/types";
-import { escapes } from "../../web/src/escapestack";
-import { gridMapFor, parseGrid } from "../../web/src/gridmap";
-import type { ColumnQuantity } from "../../web/src/identity";
-import type { ForecastManifest } from "../../web/src/manifest";
-import { setUnitOverride } from "../../web/src/units";
-import { parseView } from "../../web/src/viewstate";
+import { escapes } from "../../web/src/ui/escapestack";
+import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
+import type { ColumnQuantity } from "../../web/src/data/identity";
+import type { ForecastManifest } from "../../web/src/data/manifest";
+import { setUnitOverride } from "../../web/src/ui/units";
+import { parseView } from "../../web/src/app/viewstate";
 
 /** What the page's renderer was asked, in place of the one that draws. */
 const renderer = vi.hoisted(() => ({

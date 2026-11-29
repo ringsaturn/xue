@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes } from "../../web/src/format";
+import { formatBytes } from "../../web/src/ui/format";
 
 describe("formatBytes", () => {
   it("counts in decimal units on every page", () => {

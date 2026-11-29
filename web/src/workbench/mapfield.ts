@@ -12,19 +12,19 @@
 
 import type { Map as MaplibreMap } from "maplibre-gl";
 
-import { FIELD_ANCHOR_LAYER, FORECAST_ANCHOR_LAYER } from "../basemap";
-import { decodeTable } from "../composite";
+import { FIELD_ANCHOR_LAYER, FORECAST_ANCHOR_LAYER } from "../map/basemap";
+import { decodeTable } from "../derive/composite";
 import { equivalentPotentialTemperature } from "../crosssection/derive";
 import { sectionBands, sectionLegend } from "../crosssection/ramps";
 import type { SectionFill, SectionStore } from "../crosssection/types";
-import type { ColumnQuantity } from "../identity";
-import { geoGrid } from "../gridmap";
-import { ForecastLayer, type ContourStyle } from "../layer";
+import type { ColumnQuantity } from "../data/identity";
+import { geoGrid } from "../data/gridmap";
+import { ForecastLayer, type ContourStyle } from "../render/layer";
 import { MapBarbs } from "./mapbarbs";
-import { axisUnitSeconds, frameOffsets, parseBundleMetadata, type BundleMetadata, type LoadedManifest } from "../manifest";
-import type { DecodeChannel } from "../session";
-import { coverageBox, parseTileGeometry, sameTileRects, viewportTileRects, WHOLE_PLANE_COVERAGE, type TileGeometry, type TileRect } from "../tiles";
-import { openZarrHubChannel, zarrInitMessage, zarrStoreFor } from "../zarr/channel";
+import { axisUnitSeconds, frameOffsets, parseBundleMetadata, type BundleMetadata, type LoadedManifest } from "../data/manifest";
+import type { DecodeChannel } from "../app/session";
+import { coverageBox, parseTileGeometry, sameTileRects, viewportTileRects, WHOLE_PLANE_COVERAGE, type TileGeometry, type TileRect } from "../render/tiles";
+import { openZarrHubChannel, zarrInitMessage, zarrStoreFor } from "../decode/zarr/channel";
 
 /** What the map is asked to show. */
 export interface MapFieldView {

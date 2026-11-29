@@ -3,8 +3,8 @@ paths:
   - "xuebuild/**/*.py"
   - "rust/xue/src/**/*.rs"
   - "rust/xue-wasm/**/*.rs"
-  - "web/src/{manifest,identity,sessionkeys}.ts"
-  - "web/src/zarr/**"
+  - "web/src/data/{manifest,identity,sessionkeys}.ts"
+  - "web/src/decode/zarr/**"
   - "docs/{format,zarr-profile}.md"
   - "tests/**/*.py"
   - "tests/fixtures/**"
@@ -40,9 +40,9 @@ and the TypeScript frontend (`web/src/`). They must agree. Background:
 | Observation ingest | — | `observation.py` | `encode/observation.rs` | — |
 | Composite inputs, analysis-optional ids | — | `discover.py` | `encode/convert.rs` | — |
 | GRIB matching / template parsing | — | `gdal.py`, `grib2.py` | `inspect.rs`, `gribindex.rs` | — |
-| Zarr group and array documents | `store-group`, `store-array`, `polar-group`, `network-group` | `zarrstore.py`, `nexrad/store.py`, `river/network.py` (writers) | `zarr.rs`, `network.rs`, `encode/zarrstore.rs` | grid store: `zarr.rs` via wasm, behind the generated validators in `zarr/documents.ts`; network store: its array through `network.rs` via wasm, its group block in `river/store.ts` |
+| Zarr group and array documents | `store-group`, `store-array`, `polar-group`, `network-group` | `zarrstore.py`, `nexrad/store.py`, `river/network.py` (writers) | `zarr.rs`, `network.rs`, `encode/zarrstore.rs` | grid store: `zarr.rs` via wasm, behind the generated validators in `decode/zarr/documents.ts`; network store: its array through `network.rs` via wasm, its group block in `river/store.ts` |
 | Zarr shard reading | — | `zarrstore.py` (writer) | `zarr.rs` | via wasm |
-| Column store (`xue_columns` group block, shard layout, the `columns` manifest entry) | `column-group` | `columns.py` (reference writer), `columnbuild.py`, `columnarrays.py` | `encode/columns.rs` (native writer), `column.rs` (reader, via wasm) | `zarr/columns.ts` (hub worker); the block is read twice, by `columnsource.ts` (a pin's series, by bundle) and `crosssection/source.ts` (a section's cells, by quantity: `identity.ts::columnQuantity` is `columnarrays.py`'s rule) |
+| Column store (`xue_columns` group block, shard layout, the `columns` manifest entry) | `column-group` | `columns.py` (reference writer), `columnbuild.py`, `columnarrays.py` | `encode/columns.rs` (native writer), `column.rs` (reader, via wasm) | `decode/zarr/columns.ts` (hub worker); the block is read twice, by `columnsource.ts` (a pin's series, by bundle) and `crosssection/source.ts` (a section's cells, by quantity: `identity.ts::columnQuantity` is `columnarrays.py`'s rule) |
 | Tropical cyclone archive and scores | `tc-archive-catalog`, `tc-archive-month-index`, `tc-archive-season-index`, `tc-archive-overview`, `tc-archive-forecast-line`, `tc-archive-best-line`, `tc-scores`, `tc-errors-line` | `tc/archive.py`, `tc/score.py` (writers) | — | `tc/archive.ts` |
 | Alerts archive | `alerts-archive-catalog`, `alerts-archive-index`, `alerts-archive-line` | `alerts/archive.py` (writer) | — | — |
 
@@ -59,14 +59,14 @@ fixtures: `rust/xue/registry.json` is the whole registry document
 (`docs/registry.md`: every variable's identity, codebooks, unit rule, GDAL
 rules, predictor, decimation and companions; every bundle; every source),
 printed by `xue registry` and read by the native encoder in place of a
-table of its own; `web/src/registry.ts` is its trimmed copy for the shell,
+table of its own; `web/src/data/registry.ts` is its trimmed copy for the shell,
 written by the same command (`--shell`), which the frontend reads in place
 of tables of its own.
 The Python encoder never selects behaviour by a variable or bundle id: a
 rule is a field of `VariableSpec` / `BundleSpec`, named out of the closed
 sets of `xuebuild/rules.py`. When a test reports that a registry moved,
 regenerate both snapshots deliberately (`xue registry --output
-rust/xue/registry.json --shell web/src/registry.ts`, said in the commit)
+rust/xue/registry.json --shell web/src/data/registry.ts`, said in the commit)
 and change every implementation that reads them, never only a snapshot.
 
 ## Invariants that are easy to break

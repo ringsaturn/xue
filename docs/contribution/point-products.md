@@ -106,7 +106,7 @@ Parsers: `atcf.py`, `tcw.py`, `bufrtracks.py`, `ibtracs.py` → `track.py`.
 `identity.py` keys on the ATCF id; invests and model-found systems get
 `x-<basin>-<hour>-<n>` ids carried forward from the previous index by alias
 and proximity. `web/src/tc/agencies.ts` reads `registry.py`'s agency
-table out of the shell's registry (`web/src/registry.ts`).
+table out of the shell's registry (`web/src/data/registry.ts`).
 
 ## Airports
 

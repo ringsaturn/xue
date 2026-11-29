@@ -5,9 +5,9 @@ import { SectionField } from "../../web/src/crosssection/field";
 import { fieldSpec } from "../../web/src/crosssection/renderer";
 import { createSectionSource, sectionStore, SectionError, type SectionSourceDeps } from "../../web/src/crosssection/source";
 import type { SectionPlan } from "../../web/src/crosssection/types";
-import type { ForecastManifest, LinearQuantization } from "../../web/src/manifest";
-import { decodeValue } from "../../web/src/palettes";
-import type { DecodeChannel } from "../../web/src/session";
+import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
+import { decodeValue } from "../../web/src/render/palettes";
+import type { DecodeChannel } from "../../web/src/app/session";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
 const RUN_TIME = "2026-08-15T06:00:00Z";

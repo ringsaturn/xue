@@ -5,7 +5,7 @@
  * which is the same question on the plane, on the globe and under a tilt.
  */
 
-import type { ScreenBox } from "../probelayout";
+import type { ScreenBox } from "../probe/probelayout";
 
 export interface ScreenPoint {
   x: number;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTOUR_EMPHASIS_WIDTH, CONTOUR_WIDTH, contourStyleFor } from "../../web/src/contourstyle";
-import { identityForBundleId } from "../../web/src/identity";
-import type { BundleVariable } from "../../web/src/manifest";
-import { contourSmoothingCells, pressureLevelForIdentity } from "../../web/src/pressure";
+import { CONTOUR_EMPHASIS_WIDTH, CONTOUR_WIDTH, contourStyleFor } from "../../web/src/render/contourstyle";
+import { identityForBundleId } from "../../web/src/data/identity";
+import type { BundleVariable } from "../../web/src/data/manifest";
+import { contourSmoothingCells, pressureLevelForIdentity } from "../../web/src/data/pressure";
 
 function variable(id: string, quantization: BundleVariable["quantization"]): BundleVariable {
   return { id, quantization } as unknown as BundleVariable;

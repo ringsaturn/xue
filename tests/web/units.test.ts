@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { BundleVariable } from "../../web/src/manifest";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import {
   browserRegion,
   convertDistance,
@@ -35,7 +35,7 @@ import {
   units,
   variableDisplayUnit,
   variableDisplayValue,
-} from "../../web/src/units";
+} from "../../web/src/ui/units";
 
 /** 500 hPa geopotential height and 850 hPa θe, as the encoders write them. */
 const HGT500 = { discipline: 0, parameterCategory: 3, parameterNumber: 5, typeOfFirstFixedSurface: 100 };

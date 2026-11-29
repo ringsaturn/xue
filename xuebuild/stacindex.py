@@ -27,7 +27,7 @@ from . import stac
 
 INDEX_HTML_FILENAME = "index.html"
 
-# Where the site and its data live, as `web/src/site.ts` states them for the
+# Where the site and its data live, as `web/src/site/site.ts` states them for the
 # frontend; `tests/test_stac.py` holds the two in agreement. The catalog's
 # own documents name no host (docs/stac.md), and the page names these two
 # only where a reader needs an absolute address: the snippet to paste and

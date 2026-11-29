@@ -30,9 +30,9 @@ version that fits, so each file keeps exactly one valid encoding.
 4. **Rust**: `rust/xue/src/format.rs` (byte layout only),
    `decode/metadata.rs`, `zarr.rs`, and the native encoder under
    `rust/xue/src/encode/` (`metadata.rs`, `binformat.rs`, `manifest.rs`).
-5. **Frontend**: `web/src/manifest.ts::parseBundleMetadata` and the manifest
+5. **Frontend**: `web/src/data/manifest.ts::parseBundleMetadata` and the manifest
    validator. A grid store is read by `rust/xue/src/zarr.rs` through
-   `rust/xue-wasm/src/zarr.rs`; `web/src/zarr/documents.ts` only runs the
+   `rust/xue-wasm/src/zarr.rs`; `web/src/decode/zarr/documents.ts` only runs the
    generated validators in front of it.
 6. **Fixtures**: `.venv/bin/python tests/prepare_bin_fixture.py` (Rust
    golden), the registry fixtures if an identity or codebook moved,

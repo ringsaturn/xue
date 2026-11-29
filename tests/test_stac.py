@@ -691,7 +691,7 @@ class LandingPageTests(unittest.TestCase):
                         self.assertIn(f'<a href="{link["href"]}">', page)
 
     def test_the_hostnames_are_the_frontends(self) -> None:
-        site = (Path(__file__).resolve().parent.parent / "web" / "src" / "site.ts").read_text(encoding="utf-8")
+        site = (Path(__file__).resolve().parent.parent / "web" / "src" / "site" / "site.ts").read_text(encoding="utf-8")
         constants = dict(re.findall(r'export const (\w+) = "([^"]+)";', site))
         self.assertEqual(stacindex.SITE_ORIGIN, constants["SITE_ORIGIN"])
         self.assertEqual(stacindex.REPO_URL, constants["REPO_URL"])

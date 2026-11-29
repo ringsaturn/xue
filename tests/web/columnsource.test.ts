@@ -7,10 +7,10 @@ import {
   readingFrom,
   type ColumnSeriesReply,
   type ColumnSourceDeps,
-} from "../../web/src/columnsource";
-import type { ForecastManifest, LinearQuantization } from "../../web/src/manifest";
-import { decodeValue } from "../../web/src/palettes";
-import type { DecodeChannel, PointSession } from "../../web/src/session";
+} from "../../web/src/decode/columnsource";
+import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
+import { decodeValue } from "../../web/src/render/palettes";
+import type { DecodeChannel, PointSession } from "../../web/src/app/session";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
 const RUN_TIME = "2026-08-15T06:00:00Z";

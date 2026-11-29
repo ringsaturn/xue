@@ -5,9 +5,9 @@ import { dirname, join } from "node:path";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { columnBundles, levelSeries } from "../../web/src/columnsource";
-import { ColumnSession, type ColumnCodec } from "../../web/src/zarr/columns";
-import { ZarrStore, type FetchLike } from "../../web/src/zarr/store";
+import { columnBundles, levelSeries } from "../../web/src/decode/columnsource";
+import { ColumnSession, type ColumnCodec } from "../../web/src/decode/zarr/columns";
+import { ZarrStore, type FetchLike } from "../../web/src/decode/zarr/store";
 import { localFetch, newFetchLog, type LocalFetchLog } from "../../web/tooling/localfetch";
 
 function repositoryRoot(): string {

@@ -4,7 +4,7 @@
  * pin on the map reads.
  */
 
-import { wrap } from "../gridmap";
+import { wrap } from "../data/gridmap";
 import type { LonLat, SectionPlan } from "../crosssection/types";
 import type { SectionGrid } from "../crosssection/line";
 

@@ -4,7 +4,7 @@
  * canvas is handed to, or here where a canvas cannot be handed over.
  */
 
-import { decodeValue } from "../palettes";
+import { decodeValue } from "../render/palettes";
 import type { SectionEngine, SectionReply, SectionRequest } from "./engine";
 import { sectionArrays, type FieldSpec, type SectionArrayId } from "./field";
 import { sectionBands } from "./ramps";

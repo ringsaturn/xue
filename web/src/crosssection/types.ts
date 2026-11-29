@@ -4,9 +4,9 @@
  * (`source.ts`), and the state a frame is drawn from (`renderer.ts`).
  */
 
-import type { GridMap } from "../gridmap";
-import type { ColumnQuantity } from "../identity";
-import type { BundleVariable } from "../manifest";
+import type { GridMap } from "../data/gridmap";
+import type { ColumnQuantity } from "../data/identity";
+import type { BundleVariable } from "../data/manifest";
 
 /** A longitude/latitude pair, degrees. */
 export type LonLat = [number, number];

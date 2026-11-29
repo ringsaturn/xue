@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bngSquareId, fromBng, gridToOsgb36, osgb36ToGrid, parseBngReference, toBng, toBngReference } from "../../web/src/bng";
+import { bngSquareId, fromBng, gridToOsgb36, osgb36ToGrid, parseBngReference, toBng, toBngReference } from "../../web/src/map/grid/bng";
 
 const dms = (d: number, m: number, s: number) => d + m / 60 + s / 3600;
 

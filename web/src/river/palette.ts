@@ -19,9 +19,9 @@
  * computes the same per vertex); the tests hold the two to the table.
  */
 
-import { DISRP_CLASSES } from "../levels";
-import type { LinearQuantization, LogQuantization } from "../manifest";
-import { encodeLog } from "../palettes";
+import { DISRP_CLASSES } from "../data/levels";
+import type { LinearQuantization, LogQuantization } from "../data/manifest";
+import { encodeLog } from "../render/palettes";
 
 /** Ratios at which the class steps up. */
 export const RIVER_RATIO_BREAKS = [2, 10, 100] as const;

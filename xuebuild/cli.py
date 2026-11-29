@@ -362,7 +362,7 @@ def parser() -> argparse.ArgumentParser:
     )
     registry_parser.add_argument("--output", type=Path, help="write the document here instead of standard output")
     registry_parser.add_argument(
-        "--shell", type=Path, help="also write the shell's trimmed copy here (web/src/registry.ts, docs/registry.md)"
+        "--shell", type=Path, help="also write the shell's trimmed copy here (web/src/data/registry.ts, docs/registry.md)"
     )
 
     stac_parser = commands.add_parser(

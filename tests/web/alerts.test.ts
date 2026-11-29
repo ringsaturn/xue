@@ -30,7 +30,7 @@ import {
   type AlertLine,
   type AlertsIndex,
 } from "../../web/src/alerts/schema";
-import { pickLanguageTag } from "../../web/src/langtag";
+import { pickLanguageTag } from "../../web/src/ui/i18n/langtag";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

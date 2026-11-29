@@ -7,11 +7,11 @@
  * text and stay English — a threshold is named in knots whatever the wind
  * unit; the valid time is the shell's, read in its display zone. */
 
-import { element } from "../dom";
-import { t } from "../i18n";
-import { coordinateFormat } from "../mapprefs";
-import { formatCoordinate } from "../coordinates";
-import { convertDistance, formatDistance, formatPressure, formatWind as formatSpeed, UNIT_LABELS, units } from "../units";
+import { element } from "../ui/dom";
+import { t } from "../ui/i18n/i18n";
+import { coordinateFormat } from "../map/mapprefs";
+import { formatCoordinate } from "../map/grid/coordinates";
+import { convertDistance, formatDistance, formatPressure, formatWind as formatSpeed, UNIT_LABELS, units } from "../ui/units";
 import { agencyColor, TC_AGENCIES } from "./agencies";
 import type { TcPointData } from "./layers";
 import { QUADRANT_CODES } from "./schema";

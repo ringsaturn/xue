@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { digitsFor, formatCoordinate, garsPrecisionFor } from "../../web/src/coordinates";
+import { digitsFor, formatCoordinate, garsPrecisionFor } from "../../web/src/map/grid/coordinates";
 
 // Big Ben: MGRS / UTM per PROJ (EPSG:32630 699565.6780 5709430.7186), the
 // National Grid per PROJ's Helmert pipeline (530268.09 179643.90), GARS

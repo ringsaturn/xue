@@ -11,7 +11,7 @@ import {
   seriesState,
   TAF_ROW_SPEC,
   TERRAIN_ROW_SPEC,
-} from "../../web/src/meteogram";
+} from "../../web/src/probe/meteogram";
 
 function published(...ids: string[]): (id: string) => boolean {
   const set = new Set(ids);

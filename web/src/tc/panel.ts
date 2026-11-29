@@ -5,7 +5,7 @@
  * rows that are buttons — so it opens under the rail tile on desktop and
  * docks to the bottom on phones without a stylesheet of its own. */
 
-import { t } from "../i18n";
+import { t } from "../ui/i18n/i18n";
 import { agencyCode, TC_AGENCIES, TC_MODELS } from "./agencies";
 import type { TcIndex, TcIndexEntry } from "./schema";
 import { localStormName } from "./names";

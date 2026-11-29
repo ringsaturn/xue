@@ -114,7 +114,7 @@ Adding a channel is: a `VariableSpec` in `variables.py` and its entry in
 the registry document (parameter block, codebook, label), the id in the
 source's `input_variable_ids` and `bundle_scalar_ids`, the regenerated
 registry snapshots (`xue registry --output rust/xue/registry.json --shell
-web/src/registry.ts`), and a row of the shell's variable table with a
+web/src/data/registry.ts`), and a row of the shell's variable table with a
 palette. Nothing in the fetch
 stage, the converter or the format changes: the fetch warps every channel
 a source lists, and the ingest reads one series file per variable. A
@@ -1004,7 +1004,7 @@ naming its ancillary); the satellite and GOES suites stage the same
 fixtures under the raw root (`stage_ancillary`) so no test reaches the
 GFS bucket.
 The registry document (`rust/xue/registry.json`, and its trimmed shell
-copy `web/src/registry.ts`) holds each channel's and gun's label, unit,
+copy `web/src/data/registry.ts`) holds each channel's and gun's label, unit,
 parameter block, band block or producer id and codebooks, and each
 composite's components in order, identical across the Python encoder,
 the Rust encoder and the shell (`docs/registry.md`).

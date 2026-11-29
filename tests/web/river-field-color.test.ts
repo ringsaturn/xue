@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { LambertDomain } from "../../web/src/domain";
-import { ForecastLayer, type ScalarColorTextures } from "../../web/src/layer";
-import type { BundleMetadata } from "../../web/src/manifest";
-import type { GridForm, GridTable } from "../../web/src/gridmap";
+import type { LambertDomain } from "../../web/src/data/domain";
+import { ForecastLayer, type ScalarColorTextures } from "../../web/src/render/layer";
+import type { BundleMetadata } from "../../web/src/data/manifest";
+import type { GridForm, GridTable } from "../../web/src/data/gridmap";
 
 function field() {
   const layer = new ForecastLayer(() => {});

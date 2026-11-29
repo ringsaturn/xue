@@ -23,9 +23,9 @@ import {
   windowCode,
   windowFits,
   windowParam,
-} from "../../web/src/accumulation";
-import type { BundleVariable } from "../../web/src/manifest";
-import { decodeValue } from "../../web/src/palettes";
+} from "../../web/src/totals/accumulation";
+import type { BundleVariable } from "../../web/src/data/manifest";
+import { decodeValue } from "../../web/src/render/palettes";
 
 const HOUR = 3600;
 

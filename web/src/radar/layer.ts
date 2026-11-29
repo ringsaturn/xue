@@ -19,7 +19,7 @@
 
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
-import { PROJECTION_UNIFORM_NAMES, mercatorYUnclamped, projectionPrelude, setProjectionUniforms } from "../projection";
+import { PROJECTION_UNIFORM_NAMES, mercatorYUnclamped, projectionPrelude, setProjectionUniforms } from "../render/projection";
 import { BEAMS, GATE_KM, type RadarProduct } from "./schema";
 
 const EARTH_RADIUS_KM = 6371.0088;

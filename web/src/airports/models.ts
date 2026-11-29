@@ -8,9 +8,9 @@
  * be read is left out of the chart; the block says so only when none is. */
 
 import { fetchModelRun, publishedOf, readPointSeries, seriesValues, type PointSeries } from "../compare/series";
-import type { ForecastBundleId, ForecastModelId, LoadedManifest } from "../manifest";
+import type { ForecastBundleId, ForecastModelId, LoadedManifest } from "../data/manifest";
 import type { Metar } from "../stations/schema";
-import { convertTemperature, convertWind, variableDisplayUnit, variableDisplayValue } from "../units";
+import { convertTemperature, convertWind, variableDisplayUnit, variableDisplayValue } from "../ui/units";
 import { airportModelLabel, airportModels, renderModelChart, type ChartPoint, type ChartRow } from "./modelchart";
 import type { LiveConfig } from "./pages";
 

@@ -10,8 +10,8 @@ import {
   contextFeatures,
   contextInk,
   contextLayerSpecs,
-} from "../../web/src/casecontext";
-import { contextBlock, MAX_CONTEXT_BYTES, validateCatalog } from "../../web/src/showcase-catalog";
+} from "../../web/src/case/casecontext";
+import { contextBlock, MAX_CONTEXT_BYTES, validateCatalog } from "../../web/src/case/showcase-catalog";
 
 const BLOCK = {
   file: "context/context.geojson",

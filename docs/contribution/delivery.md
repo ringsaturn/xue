@@ -59,11 +59,11 @@ bundle's share), validated by all three validators and stamped by
 exception to the validators' unique-path rule. The container fields are present whole or absent whole; an
 entry with neither delivery is refused.
 
-Browser (`web/src/zarr/`, the default channel unless `?backend=xue`):
+Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
 
 - Fallback order: store by ranges → `.xue` by ranges → `.xue` whole → store
   by whole objects (only when there is no container). Probes stream or fail.
-- `zarr/worker.ts` speaks the `worker.ts` protocol. The format is read in
+- `decode/zarr/worker.ts` speaks the `worker.ts` protocol. The format is read in
   wasm (`rust/xue/src/zarr.rs` through `rust/xue-wasm`): the group and array
   documents, the CRC-32C-checked index once per shard, the span of a
   frame's tile (a chunk may straddle container groups), the decoded tiles of
@@ -83,8 +83,8 @@ Browser (`web/src/zarr/`, the default channel unless `?backend=xue`):
   byte is read rather than cancelled.
 - A layer's session has a worker to itself. A pinned point's sessions —
   one per meteogram row, and four per pressure level with a model column on
-  the chart — share at most four hub workers (`zarr/hub.worker.ts`), each
-  hosting many channels: the loop is the same one (`zarr/endpoint.ts`), the
+  the chart — share at most four hub workers (`decode/zarr/hub.worker.ts`), each
+  hosting many channels: the loop is the same one (`decode/zarr/endpoint.ts`), the
   messages travel in an envelope naming the channel, and `channel.ts` hands
   the session a `DecodeChannel` that hides it. `probepanel.ts` opens them
   six at a time. A hub outlives its channels, so closing one frees its
@@ -117,7 +117,7 @@ products'.
   (`relocate_item`) so its path outlives the run.
 - Licence and provider prose: `xuebuild/stac_prose.json`, held
   to the registry by `tests/test_stac.py`. `stacindex.py` renders the root
-  `index.html` from the same prose; its hostnames mirror `web/src/site.ts`.
+  `index.html` from the same prose; its hostnames mirror `web/src/site/site.ts`.
 - Uploads: the run Item no-cache with the manifest; Collection, live Item
   and root through `upload-r2-stac-collection` (run by
   `upload-r2-pointer`); showcase documents by `upload-r2-showcase`; a point

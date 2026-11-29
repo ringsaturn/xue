@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DecodeChannel } from "../../web/src/session";
-import type { ZarrHubEndpoint } from "../../web/src/zarr/protocol";
+import type { DecodeChannel } from "../../web/src/app/session";
+import type { ZarrHubEndpoint } from "../../web/src/decode/zarr/protocol";
 
 /** A hub worker that records what it is sent and lets the test answer. */
 class FakeHub {
@@ -25,7 +25,7 @@ class FakeHub {
 async function opener(cores: number): Promise<(endpoint?: ZarrHubEndpoint) => DecodeChannel> {
   vi.stubGlobal("navigator", { hardwareConcurrency: cores });
   vi.resetModules();
-  const { openZarrHubChannel } = await import("../../web/src/zarr/channel");
+  const { openZarrHubChannel } = await import("../../web/src/decode/zarr/channel");
   return openZarrHubChannel;
 }
 

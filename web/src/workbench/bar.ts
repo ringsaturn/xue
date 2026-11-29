@@ -4,8 +4,8 @@
 import type { SectionFill } from "../crosssection/types";
 import { legendTicks, legendUnit } from "../crosssection/displayunits";
 import { sectionLegend } from "../crosssection/ramps";
-import { element } from "../dom";
-import { t, type MessageKey } from "../i18n";
+import { element } from "../ui/dom";
+import { t, type MessageKey } from "../ui/i18n/i18n";
 import { MAP_SIZES, type MapSize } from "./layout";
 import { FILLS, SPANS, TOPS } from "./state";
 

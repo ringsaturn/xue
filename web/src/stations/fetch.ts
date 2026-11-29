@@ -3,8 +3,8 @@
  * and the one range request that reads a single station out of the `.jsonl`
  * beside the index. Nothing here touches the map. */
 
-import { fetchImmutable } from "../fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../pointerindex";
+import { fetchImmutable } from "../data/fetchimmutable";
+import { loadPointerIndex, type LoadedIndex } from "../data/pointerindex";
 import {
   AIRPORT_POINTER_FILENAME,
   SOUNDING_POINTER_FILENAME,

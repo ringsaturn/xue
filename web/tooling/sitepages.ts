@@ -28,10 +28,10 @@ import { join, normalize } from "node:path";
 import type { Connect, Plugin } from "vite";
 
 import { airportIndexPath } from "../src/airports/pages";
-import { MARKER_GLYPHS } from "../src/casemarkers";
-import { formatBytes, formatRegion, formatUtcHour } from "../src/format";
-import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/i18n";
-import { FORECAST_MODELS, isObservationModel, modelDefaultVariable, type ForecastModelId } from "../src/manifest";
+import { MARKER_GLYPHS } from "../src/case/casemarkers";
+import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
+import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
+import { FORECAST_MODELS, isObservationModel, modelDefaultVariable, type ForecastModelId } from "../src/data/manifest";
 import {
   fieldLabel,
   modelEyebrowText,
@@ -41,11 +41,11 @@ import {
   SITE_DATASET_ID,
   type DatasetProvenance,
   type ModelPageHead,
-} from "../src/modelpage";
-import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/modelpaths";
-import { alternateUrls, pageUrl } from "../src/pagemeta";
-import { caseParts, listedCases, localizedText, type ShowcaseCase, type ShowcaseMarker } from "../src/showcase-catalog";
-import { SITE_NAME, SITE_ORIGIN } from "../src/site";
+} from "../src/site/modelpage";
+import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/data/modelpaths";
+import { alternateUrls, pageUrl } from "../src/site/pagemeta";
+import { caseParts, listedCases, localizedText, type ShowcaseCase, type ShowcaseMarker } from "../src/case/showcase-catalog";
+import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import {
   caseFromPath,
   casePathname,
@@ -58,7 +58,7 @@ import {
   SHOWCASE_PATH,
   splitLocalePath,
   type Locale,
-} from "../src/sitepaths";
+} from "../src/site/sitepaths";
 import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/tc/pages";
 
 // --- words -------------------------------------------------------------------

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORECAST_MODELS, isCaseOnlyModel, liveModelIds, pageModelIds, type ForecastModelId } from "../../web/src/manifest";
+import { FORECAST_MODELS, isCaseOnlyModel, liveModelIds, pageModelIds, type ForecastModelId } from "../../web/src/data/manifest";
 
 import {
   legacyModelUrl,
@@ -24,8 +24,8 @@ import {
   searchWithParticles,
   searchWithScene,
   searchWithVolume,
-} from "../../web/src/urlstate";
-import type { KnownBundleId } from "../../web/src/manifest";
+} from "../../web/src/app/urlstate";
+import type { KnownBundleId } from "../../web/src/data/manifest";
 
 describe("parseVariableFromSearch", () => {
   it("resolves the canonical type names", () => {

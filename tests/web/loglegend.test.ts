@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { LogQuantization } from "../../web/src/manifest";
-import { compactTick, decodeLog, encodeLog, logCodebookLegend, readHostPalettes } from "../../web/src/palettes";
+import type { LogQuantization } from "../../web/src/data/manifest";
+import { compactTick, decodeLog, encodeLog, logCodebookLegend, readHostPalettes } from "../../web/src/render/palettes";
 
 // A codebook spanning seven decades, as a storage volume in m³ might.
 const STORAGE: LogQuantization = {

@@ -8,10 +8,10 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOCALES, normalizeLocale } from "../../web/src/i18n";
-import { FORECAST_MODEL_IDS } from "../../web/src/modelpaths";
-import type { ShowcaseCase } from "../../web/src/showcase-catalog";
-import { SITE_ORIGIN } from "../../web/src/site";
+import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
+import { FORECAST_MODEL_IDS } from "../../web/src/data/modelpaths";
+import type { ShowcaseCase } from "../../web/src/case/showcase-catalog";
+import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
   caseFromPath,
   isShellPath,
@@ -22,7 +22,7 @@ import {
   relocalizePath,
   splitLocalePath,
   type Locale,
-} from "../../web/src/sitepaths";
+} from "../../web/src/site/sitepaths";
 import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/tc/pages";
 import {
   absolutizeUrls,

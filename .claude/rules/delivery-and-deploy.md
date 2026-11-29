@@ -28,7 +28,7 @@ Background: [`docs/contribution/delivery.md`](../../docs/contribution/delivery.m
   would decode the wrong bytes. Rolling windows publish each rebuild under
   a new `--round HHMM` directory for this reason.
 - Manifest paths resolve relative to the manifest URL. Production hostnames
-  appear in the frontend only through `web/src/site.ts` (and are mirrored in
+  appear in the frontend only through `web/src/site/site.ts` (and are mirrored in
   `xuebuild/stacindex.py`).
 - R2 bills per operation: publish few, large objects. Point products are
   one JSONL per issue plus byte offsets in the index, never one object per
@@ -41,7 +41,7 @@ before publishing data** that:
 
 - widens the manifest schema, bumps the container version or bumps the
   bundle metadata version;
-- comes from a **new source id** (`FORECAST_MODELS` in `web/src/manifest.ts`
+- comes from a **new source id** (`FORECAST_MODELS` in `web/src/data/manifest.ts`
   must know it);
 - needs new frontend chart knowledge to render well. (An unknown bundle id
   is rendered generically, so it is not strictly required.)

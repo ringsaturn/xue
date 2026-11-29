@@ -7,10 +7,10 @@
 
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 
-import { nearestCell } from "../composite";
-import type { GeoGrid } from "../gridmap";
+import { nearestCell } from "../derive/composite";
+import type { GeoGrid } from "../data/gridmap";
 import { drawBarb } from "../sounding/skewt";
-import type { CoverageBox } from "../tiles";
+import type { CoverageBox } from "../render/tiles";
 
 /** What the barbs are read from. */
 export interface BarbPlanes {

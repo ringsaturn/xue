@@ -103,7 +103,7 @@ CASE_SIDECAR = "case.json"
 
 LOCALES = ("zh", "zh-Hant", "en", "ja", "ko", "de", "fr", "es", "pt", "tr", "ru", "ne", "ar")
 """Locales every human-facing case string must provide: the UI's thirteen
-(`web/src/i18n.ts`, held to this tuple by ``tests/fixtures/locales.json``).
+(`web/src/ui/i18n/i18n.ts`, held to this tuple by ``tests/fixtures/locales.json``).
 A case is published content, and a shell that speaks thirteen languages must
 not show a card in English to ten of them. The frontend still falls back
 onto English (Traditional Chinese onto Simplified first) for a catalog row
@@ -190,7 +190,7 @@ class CaseSpec:
     colour the reaches by their flow in place of the ratio classes."""
     imagery: dict[str, Any] | None = None
     """The NASA GIBS daily picture the shell offers in place of the case's
-    field and opens on (``web/src/gibs.ts``): ``layer``, one of
+    field and opens on (``web/src/gibs/gibs.ts``): ``layer``, one of
     :data:`GIBS_LAYERS`, and optionally ``days``, UTC dates mapped to the
     layer whose platform is drawn on that day instead. Nothing is built for
     it: the tiles come from GIBS."""
@@ -533,7 +533,7 @@ GIBS_LAYERS = (
     "terra-721",
     "aqua-721",
 )
-"""The GIBS pictures the shell draws (``web/src/gibs.ts`` ``GIBS_LAYERS``),
+"""The GIBS pictures the shell draws (``web/src/gibs/gibs.ts`` ``GIBS_LAYERS``),
 by their ``?gibs=`` spelling."""
 
 

@@ -7,8 +7,8 @@ import {
   lambertCone,
   lambertForward,
   regionShareOfView,
-} from "../../web/src/domain";
-import { FORECAST_MODELS } from "../../web/src/manifest";
+} from "../../web/src/data/domain";
+import { FORECAST_MODELS } from "../../web/src/data/manifest";
 
 describe("the HRRR domain", () => {
   const cone = lambertCone(HRRR_DOMAIN);

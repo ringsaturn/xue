@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { worldPixels, zoomForSpan } from "../../web/src/mercator";
+import { worldPixels, zoomForSpan } from "../../web/src/render/mercator";
 
 describe("zoomForSpan", () => {
   it("is the zoom at which a span fills the given pixels", () => {

@@ -19,7 +19,7 @@
  * Arithmetic and tables; no DOM, no sessions, no fetching.
  */
 
-import { identityForBundleId } from "../identity";
+import { identityForBundleId } from "../data/identity";
 
 /** The quantities a column is made of. An overlay beside an ascent is drawn
  * on pressure and needs the first three; a column that is the profile

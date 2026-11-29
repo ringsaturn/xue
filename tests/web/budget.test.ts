@@ -11,9 +11,9 @@ import {
   volumeBudget,
   VOLUME_SHARE_FLOOR,
   zarrPayloadBudgetBytes,
-} from "../../web/src/budget";
-import { VOLUME_BUNDLE_LEVELS, type ForecastManifest } from "../../web/src/manifest";
-import { MEBIBYTE } from "../../web/src/planecache";
+} from "../../web/src/app/budget";
+import { VOLUME_BUNDLE_LEVELS, type ForecastManifest } from "../../web/src/data/manifest";
+import { MEBIBYTE } from "../../web/src/app/planecache";
 
 type Descriptor = ForecastManifest["bundles"][number];
 

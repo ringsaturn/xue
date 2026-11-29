@@ -3,10 +3,10 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { identityForBundleId, registeredBundleId } from "../../web/src/identity";
-import { FAMILIES, UNTILED_BUNDLE_IDS, familyMembers, familyOf } from "../../web/src/levels";
-import { KNOWN_BUNDLE_IDS } from "../../web/src/manifest";
-import { FIELD_GROUPS, specForIdentity, statisticBase, variableIds, variableSpec } from "../../web/src/variables";
+import { identityForBundleId, registeredBundleId } from "../../web/src/data/identity";
+import { FAMILIES, UNTILED_BUNDLE_IDS, familyMembers, familyOf } from "../../web/src/data/levels";
+import { KNOWN_BUNDLE_IDS } from "../../web/src/data/manifest";
+import { FIELD_GROUPS, specForIdentity, statisticBase, variableIds, variableSpec } from "../../web/src/data/variables";
 
 // Read off disk rather than imported: the markup is what the rail is
 // built from, and this holds it to the table.

@@ -24,9 +24,9 @@
  * Arithmetic and tables; no DOM, no canvas, no fetching.
  */
 
-import type { MeteogramBand, MeteogramObservation, MeteogramRowId } from "../meteogram";
+import type { MeteogramBand, MeteogramObservation, MeteogramRowId } from "../probe/meteogram";
 import type { CloudLayer, Metar, Taf, TafPeriod } from "./schema";
-import { formatDistance, formatHeight, formatWind as formatWindSpeed, units } from "../units";
+import { formatDistance, formatHeight, formatWind as formatWindSpeed, units } from "../ui/units";
 
 /**
  * Sky cover in eighths, by the code a layer is reported under.

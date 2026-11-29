@@ -8,14 +8,14 @@
  * never draws it again.
  */
 
-import { formatCoordinate } from "../coordinates";
-import { element } from "../dom";
-import { formatPointDegrees } from "../format";
-import { t } from "../i18n";
-import { coordinateFormat } from "../mapprefs";
-import { formatDistance } from "../measure";
-import { formatHeight, formatTemperature, formatWind, units } from "../units";
-import { followLink } from "../workbenchlink";
+import { formatCoordinate } from "../map/grid/coordinates";
+import { element } from "../ui/dom";
+import { formatPointDegrees } from "../ui/format";
+import { t } from "../ui/i18n/i18n";
+import { coordinateFormat } from "../map/mapprefs";
+import { formatDistance } from "../map/measure";
+import { formatHeight, formatTemperature, formatWind, units } from "../ui/units";
+import { followLink } from "../workbench/workbenchlink";
 import { axisPressures, pointX, pressureY, xPoint, yPressure } from "./chart";
 import { axisDistance, axisHeight, axisHeights, legendTicks, legendUnit } from "./displayunits";
 import { sectionLegend } from "./ramps";

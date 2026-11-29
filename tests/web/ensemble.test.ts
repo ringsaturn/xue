@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, sameChart, sameIdentity } from "../../web/src/identity";
-import { FAMILIES, familyLevels, familyOf, levelCode, probabilityLabel, scalarLegendRange } from "../../web/src/levels";
+import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, sameChart, sameIdentity } from "../../web/src/data/identity";
+import { FAMILIES, familyLevels, familyOf, levelCode, probabilityLabel, scalarLegendRange } from "../../web/src/data/levels";
 import {
   ENSEMBLE_IDS,
   FORECAST_MODELS,
@@ -11,11 +11,11 @@ import {
   type BundleEnsemble,
   type BundleVariable,
   type LinearQuantization,
-} from "../../web/src/manifest";
-import { meteogramRowBundles, meteogramRows } from "../../web/src/meteogram";
-import { buildPalette } from "../../web/src/palettes";
-import { statisticKey, statisticNote } from "../../web/src/statistics";
-import { statisticBase, statisticMembers, variableSpec } from "../../web/src/variables";
+} from "../../web/src/data/manifest";
+import { meteogramRowBundles, meteogramRows } from "../../web/src/probe/meteogram";
+import { buildPalette } from "../../web/src/render/palettes";
+import { statisticKey, statisticNote } from "../../web/src/data/statistics";
+import { statisticBase, statisticMembers, variableSpec } from "../../web/src/data/variables";
 import { metadataJson, publishedBundleIds, registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): every
