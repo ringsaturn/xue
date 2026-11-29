@@ -1176,35 +1176,16 @@ fn cadence_offsets(
         .collect()
 }
 
-/// Convert a GRIB run (or one observation NetCDF file) into per-variable Xue
-/// bundles.
-///
-/// Writes `<output_dir>/<variable>.xue` for every scalar variable plus the
-/// two-variable `wind10m.xue` bundle when the input files carry the 10 m wind
-/// components, per-variable posters, the reduced `<bundle>.<tier>.xue`
-/// variants of the source's resolution ladder (`.half.xue`, and `.quarter`
-/// on the satellite disks), and returns build statistics. It writes no live
-/// pointer: `xuebuild/native.py` writes that once the manifest is final.
-///
-/// `bbox` crops every plane to a region and `bundle_ids` restricts which
-/// bundles are built — the two knobs the historical showcase cases use.
-/// `last_hour` trims an observation source's series to a leading window.
-///
-/// The optional H.264 companion artifacts are not built here; this
-/// experimental encoder leaves them to the Python pipeline, and the frontend
-/// treats them as optional by design.
-pub fn convert_bin(
-    inputs: &[PathBuf],
-    output_dir: &Path,
+/// Whether this encoder builds `options.model` from `registry` with the
+/// profile and bundles `options` asks for, decided from the document alone:
+/// the source, the profile, a codebook for every published variable and the
+/// requested bundles. Nothing is read or written. `convert_bin` runs it
+/// first, so a build and the question asked before it cannot disagree.
+pub fn validate_build<'a>(
     options: &ConvertOptions,
-    registry: &Registry,
-) -> Result<Value> {
+    registry: &'a Registry,
+) -> Result<(&'a SourceSpec, Vec<&'a str>)> {
     let source = registry.source(&options.model)?;
-    if !options.container && !options.zarr {
-        return Err(EncodeError::conversion(
-            "a build without the container needs the store: pass zarr=True",
-        ));
-    }
     if !registry.knows_profile(&options.profile) {
         return Err(EncodeError::conversion(format!(
             "unknown profile: {}",
@@ -1230,6 +1211,38 @@ pub fn convert_bin(
             )));
         }
     }
+    Ok((source, published))
+}
+
+/// Convert a GRIB run (or one observation NetCDF file) into per-variable Xue
+/// bundles.
+///
+/// Writes `<output_dir>/<variable>.xue` for every scalar variable plus the
+/// two-variable `wind10m.xue` bundle when the input files carry the 10 m wind
+/// components, per-variable posters, the reduced `<bundle>.<tier>.xue`
+/// variants of the source's resolution ladder (`.half.xue`, and `.quarter`
+/// on the satellite disks), and returns build statistics. It writes no live
+/// pointer: `xuebuild/native.py` writes that once the manifest is final.
+///
+/// `bbox` crops every plane to a region and `bundle_ids` restricts which
+/// bundles are built — the two knobs the historical showcase cases use.
+/// `last_hour` trims an observation source's series to a leading window.
+///
+/// The optional H.264 companion artifacts are not built here; this
+/// experimental encoder leaves them to the Python pipeline, and the frontend
+/// treats them as optional by design.
+pub fn convert_bin(
+    inputs: &[PathBuf],
+    output_dir: &Path,
+    options: &ConvertOptions,
+    registry: &Registry,
+) -> Result<Value> {
+    if !options.container && !options.zarr {
+        return Err(EncodeError::conversion(
+            "a build without the container needs the store: pass zarr=True",
+        ));
+    }
+    let (source, published) = validate_build(options, registry)?;
 
     // -- frame discovery ----------------------------------------------------
     let Discovered {
@@ -2303,5 +2316,39 @@ mod store_dimension_tests {
         assert!(cadence_offsets(&registry, source, "apcp24gt10", &[0, 3, 6], HOUR_SECONDS).is_empty());
         // Offsets in minutes keep only whole hours on the cadence.
         assert_eq!(cadence_offsets(&registry, source, "apcp24gt10", &[1410, 1440, 2160], 60), [1440, 2160]);
+    }
+}
+
+#[cfg(test)]
+mod validate_tests {
+    use super::{validate_build, ConvertOptions};
+    use crate::encode::registry::Registry;
+
+    fn options(model: &str) -> ConvertOptions {
+        ConvertOptions { model: model.into(), ..ConvertOptions::default() }
+    }
+
+    /// The document alone answers: a known source with every bundle it
+    /// publishes passes, and the same refusals a build would give come back
+    /// without an input in sight.
+    #[test]
+    fn a_build_is_validated_from_the_document_alone() {
+        let registry = Registry::embedded();
+        let (source, published) = validate_build(&options("gfs"), &registry).expect("gfs builds");
+        assert_eq!(source.manifest_model, "GFS");
+        let every = ConvertOptions {
+            bundle_ids: Some(published.iter().map(|id| (*id).to_string()).collect()),
+            ..options("gfs")
+        };
+        assert!(validate_build(&every, &registry).is_ok());
+
+        let refusal = |options: &ConvertOptions| validate_build(options, &registry).unwrap_err().to_string();
+        assert_eq!(refusal(&options("nosuchmodel")), "unsupported model: nosuchmodel");
+        let profile = ConvertOptions { profile: "nosuchprofile".into(), ..options("gfs") };
+        assert_eq!(refusal(&profile), "unknown profile: nosuchprofile");
+        let bundles = ConvertOptions { bundle_ids: Some(vec!["nosuchbundle".into()]), ..options("gfs") };
+        assert!(refusal(&bundles).starts_with("GFS publishes "));
+        let none = ConvertOptions { bundle_ids: Some(Vec::new()), ..options("gfs") };
+        assert!(refusal(&none).starts_with("GFS publishes "));
     }
 }

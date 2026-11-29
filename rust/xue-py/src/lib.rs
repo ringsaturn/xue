@@ -12,7 +12,9 @@
 //!   `xuebuild/temporal.py` without running a whole build.
 //!
 //! Errors surface as `RuntimeError` carrying the encoder's own message, the
-//! same text the Python CLI prints after `error: `.
+//! same text the Python CLI prints after `error: `. [`validate_build`]'s
+//! refusal is `UnsupportedRegistry`, a `RuntimeError` of its own, so a
+//! caller can tell "this wheel does not build that" from a failure.
 
 use std::path::PathBuf;
 
@@ -25,7 +27,8 @@ use std::sync::{Arc, Mutex};
 
 use xue::encode::columns;
 use xue::encode::convert::{
-    convert_bin as native_convert, decimate_codes, zstd_version, ConvertOptions,
+    convert_bin as native_convert, decimate_codes, validate_build as native_validate_build,
+    zstd_version, ConvertOptions,
 };
 use xue::encode::gdalio::info_json;
 use xue::encode::grid::GridInfo;
@@ -37,6 +40,13 @@ use xue::encode::zarrstore;
 fn to_py_error(error: xue::encode::EncodeError) -> PyErr {
     PyRuntimeError::new_err(error.to_string())
 }
+
+pyo3::create_exception!(
+    _native,
+    UnsupportedRegistry,
+    PyRuntimeError,
+    "This wheel does not build the source from the registry document it was handed."
+);
 
 /// The registry document (`docs/registry.md`) a caller hands in as JSON
 /// text — `xuebuild.registry.document_json()` — parsed and validated whole
@@ -354,6 +364,32 @@ fn convert_bin(
     to_python(python, &report)
 }
 
+/// Whether this wheel builds `model` from `registry` with `profile` and
+/// `bundle_ids` (every bundle the document publishes when `None`).
+///
+/// Decided from the document alone, by the same checks `convert_bin` makes
+/// before it reads anything: nothing is read or written. Returns `None`
+/// when it does; raises `UnsupportedRegistry` naming the reason when the
+/// document, the source, the profile or a bundle is one this wheel does not
+/// implement. The caller hands in its own tree's document, so every refusal
+/// here means an older wheel, never a wrong argument; anything else that
+/// escapes is a bug.
+#[pyfunction]
+#[pyo3(signature = (*, registry, model, profile = "quality".to_string(), bundle_ids = None))]
+fn validate_build(
+    registry: &str,
+    model: String,
+    profile: String,
+    bundle_ids: Option<Vec<String>>,
+) -> PyResult<()> {
+    let registry = Registry::parse(registry)
+        .map_err(|error| UnsupportedRegistry::new_err(error.to_string()))?;
+    let options = ConvertOptions { model, profile, bundle_ids, ..ConvertOptions::default() };
+    native_validate_build(&options, &registry)
+        .map(|_| ())
+        .map_err(|error| UnsupportedRegistry::new_err(error.to_string()))
+}
+
 /// One plane of codes as `write_store` takes it: the byte codes of every map
 /// codebook, or a series codebook's sixteen-bit ones.
 #[derive(FromPyObject)]
@@ -591,6 +627,8 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__doc__", "Xue bundle decoder and experimental native encoder")?;
     module.add_class::<Bundle>()?;
     module.add_function(wrap_pyfunction!(convert_bin, module)?)?;
+    module.add_function(wrap_pyfunction!(validate_build, module)?)?;
+    module.add("UnsupportedRegistry", module.py().get_type::<UnsupportedRegistry>())?;
     module.add_function(wrap_pyfunction!(quantize, module)?)?;
     module.add_function(wrap_pyfunction!(encode_residual, module)?)?;
     module.add_function(wrap_pyfunction!(decimate, module)?)?;

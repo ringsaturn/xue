@@ -92,12 +92,21 @@ take hours longer and look identical in the logs. `publish-jma.yml` and the
 other rolling windows are the exception: a wheel ships on the crate's
 tags, so the wheel on PyPI can predate a rule the registry document now
 names, and a scheduled run cannot pass an input. Their `Resolve the
-encoder` step asks `native.knows_source(model)` (an empty conversion with
-the document, refused before any input is read) and sets
+encoder` step asks `native.knows_source(model)` and sets
 `XUE_ENCODER=native` when the installed wheel implements the document,
 else `python` with GDAL installed and a `::warning::` on the run, so the
 fall back is explicit rather than silent; a dispatch can still insist on
-either.
+either. The question is the wheel's `validate_build(registry=..., model=...,
+bundle_ids=...)`: the checks `convert_bin` makes before it reads any input
+(the document, the source, the profile's codebooks, the bundle list), run
+alone. It returns `None`, or raises `xue.UnsupportedRegistry` (a
+`RuntimeError`) naming what this wheel does not implement, which is the one
+answer that falls back. Anything else it raises fails the step: the
+reference pipeline runs through the same wheel, so a broken wheel would
+fail that build too. A wheel without `validate_build` is asked with an
+empty conversion instead, and only its refusal of the empty input list
+(`no GRIB files given`, or a series-file source's `a <model> build takes
+one NetCDF series, …`) counts as a yes.
 
 ## The registry document
 
@@ -115,8 +124,8 @@ The document reaches the encoder two ways:
 
 - the wheel's `convert_bin(..., registry=...)` takes it as a required
   keyword argument carrying the JSON text, and `xuebuild/native.py` passes
-  `xuebuild.registry.document_json()` on every call, including the
-  empty-input probe `knows_source` makes; `xue.quantize` takes the same
+  `xuebuild.registry.document_json()` on every call, and
+  `validate_build(registry=...)` takes it the same way; `xue.quantize` takes the same
   `registry=` keyword, since a codebook is a block of the document;
 - `xue-encode convert-bin` takes `--registry <path>`, and without one
   reads the snapshot embedded at build time, `rust/xue/registry.json`,

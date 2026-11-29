@@ -30,24 +30,28 @@ if "PROJ_DATA" in _os.environ:
 
 from ._native import (  # noqa: E402  (must follow the data-path setup)
     Bundle,
+    UnsupportedRegistry,
     convert_bin,
     decimate,
     encode_poster,
     encode_residual,
     gdal_info,
     quantize,
+    validate_build,
     write_columns,
     write_store,
 )
 
 __all__ = [
     "Bundle",
+    "UnsupportedRegistry",
     "convert_bin",
     "decimate",
     "encode_poster",
     "encode_residual",
     "gdal_info",
     "quantize",
+    "validate_build",
     "write_columns",
     "write_store",
 ]
