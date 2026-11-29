@@ -926,6 +926,16 @@ def _check_document(
         all(zarrstore.code_data_type(member["variable"]["quantization"]) == data_type for member in entry["members"]),
         f"{where}: a {data_type} array whose members' codes are not",
     )
+    code_maximum = int(np.iinfo(zarrstore.CODE_TYPES[data_type]).max)
+    _require(
+        all(
+            isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= code_maximum
+            for member in entry["members"]
+            for key, value in member["variable"]["quantization"].items()
+            if key.endswith("Code")
+        ),
+        f"{where}: a member's code keys do not fit a {data_type} array",
+    )
     configuration = document["codecs"][0]["configuration"]
     chain = configuration.get("codecs")
     _require(
