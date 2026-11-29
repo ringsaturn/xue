@@ -522,12 +522,19 @@ repository, so both halves are always built together. A pull request that
 touches them builds the site without deploying it.
 
 The documents stay plain GitHub Markdown, with no front matter.
-`site/content/_content.gotmpl` makes each one a page: the first H1 is its
-title, a `README.md` is its directory's section page, and the sidebar order
-is the list at the top of that file (a document missing from it sorts last).
+`site/data/xue_nav.yaml` arranges them: two trees, the specifications at
+`/spec/` (from `docs/`) and the developer documentation at `/dev/` (from
+`docs/contribution/`), each split into groups that are sidebar headings only,
+so a document's URL is `/<tree>/<file name>/`. A document missing from the
+file is still published, at the end of its tree, and the build warns.
+`site/content/_content.gotmpl` makes the pages: the first H1 is a page's
+title, and a tree's `README.md` is its section page.
 `site/layouts/_markup/render-link.html` resolves each relative link against
 the document's path in the repository: another document becomes its page, a
-schema the copy the site serves, anything else a link to GitHub.
+schema the copy the site serves, anything else a link to GitHub. The site
+takes the viewer's palette (`site/assets/css/project.css`), its icons and its
+monospace face, the last two mounted from `web/`.
 
 To preview, from `site/`: `hugo server` (Hugo 0.170 or later; the theme is a
-Go module pinned in `site/go.mod`, so Go is needed too).
+Go module pinned in `site/go.mod`, so Go is needed too). Restart it after
+changing `data/` or the adapter: its incremental rebuild can miss them.
