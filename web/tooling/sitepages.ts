@@ -332,6 +332,7 @@ function modelNoscript(head: ModelPageHead, ids: readonly ForecastModelId[], own
     link(localizedPath(locale, SHOWCASE_PATH), say(locale, "showcaseHeading")),
     link(airportIndexPath(locale), say(locale, "airportIndexHeading")),
     link(archivePagePath(locale), say(locale, "tcHistoryHeading")),
+    link("/docs/", "Documentation"),
     link("/llms.txt", "llms.txt"),
   ].join(" · ");
   return `<noscript>
