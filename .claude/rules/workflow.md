@@ -37,6 +37,11 @@ Regenerate a fixture only on purpose, and say so in the commit.
 
 - `docs/*.md` are normative specs. Change them with the code, in the same
   commit.
+- `docs/` is also published as a site (`site/`, see
+  [`publishing.md`](../../docs/contribution/publishing.md#the-documentation-site)).
+  Keep the documents front-matter-free GitHub Markdown with one H1 and
+  relative links; a new document goes into the order list in
+  `site/content/_content.gotmpl`.
 - `docs/contribution/` holds developer knowledge (how and why). Update it
   when you change a mechanism it describes. Do not duplicate it in comments.
 - Code comments say *why* something non-obvious holds. They do not narrate
