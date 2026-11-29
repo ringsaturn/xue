@@ -39,6 +39,13 @@ echo "==> collecting licence texts"
 cp "$PREFIX"/share/licenses/* "$PACKAGE/licenses/"
 cp "$ROOT/LICENSE-MIT" "$PACKAGE/licenses/xue.LICENSE-MIT"
 cp "$ROOT/LICENSE-APACHE" "$PACKAGE/licenses/xue.LICENSE-APACHE"
+# The Rust crates statically linked into the extension module (zstd-sys
+# carries libzstd's C sources, numpy and libbz2-rs-sys their own terms).
+(cd "$ROOT/rust" && cargo about generate --fail -m xue-py/Cargo.toml \
+  licenses/about.hbs -o "$PACKAGE/licenses/rust-crates.txt")
+# proj.db embeds the EPSG Geodetic Parameter Dataset, which has terms of its
+# own on top of PROJ's licence.
+cp "$ROOT/rust/licenses/EPSG-terms.txt" "$PACKAGE/licenses/proj.EPSG-terms.txt"
 ls "$PACKAGE/licenses" | sed 's/^/    /'
 
 echo "==> building the wheel"

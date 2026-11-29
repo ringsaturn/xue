@@ -99,6 +99,11 @@ jobs:
         with:
           workspaces: rust
 
+      # build-encoder-wheel.sh puts the crates' licences into licenses/.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       - name: Build the wheel
         run: ./scripts/build-encoder-wheel.sh "${GITHUB_WORKSPACE}/wheels"
 
