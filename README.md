@@ -204,85 +204,24 @@ Three things are licensed separately.
   specification (github.com/ringsaturn/xue)".
 - **Published data** on `https://dataset.ringsaturn.me/xue/` (the stores,
   the catalog, pointers, indexes and point products) is derived from the
-  sources below and keeps each source's terms, which every STAC Collection
-  names under `license` and `providers`. Xue's own contribution to those
+  sources listed below and keeps each source's terms, which every STAC
+  Collection names under `license` and `providers`. Xue's own contribution to those
   objects (the layout, the quantization, the catalog) is licensed under
   [CC BY 4.0](LICENSE-CC-BY): credit the source as it asks and add "via
   Xue (xue.ringsaturn.me)", for example *Contains modified ECMWF open data
   (CC BY 4.0), via Xue*.
 
-The sources. Weather data comes from
-[NOAA GFS](https://registry.opendata.aws/noaa-gfs-bdp-pds/),
-[NOAA GEFS](https://registry.opendata.aws/noaa-gefs-bdp-pds/) (the
-GEFS-Aerosols member) and
-[NCEP CFSv2](https://registry.opendata.aws/noaa-cfs/) (all three works of
-the United States government and so in the public domain; NOAA requests
-attribution and does not endorse this use)
-and [ECMWF open data](https://www.ecmwf.int/en/forecasts/datasets/open-data),
-the IFS and the AIFS (CC BY 4.0, © European Centre for Medium-Range Weather
-Forecasts; this project distributes converted derivatives: "Contains
-modified ECMWF open data"). The IFS HRES surface fields (`ifshres`) are
-ECMWF's ~9 km operational forecast as [Open-Meteo](https://open-meteo.com)
-forwards it under CC BY 4.0: "Adapted from ECMWF IFS by ECMWF, licensed
-under CC BY 4.0", via Open-Meteo. Neither ECMWF nor Open-Meteo endorses
-this use.
-
-The other sources:
-
-- ICON-EU (`iconeu`): Source: [Deutscher Wetterdienst](https://opendata.dwd.de/)
-  open data, under CC BY 4.0; based on data from Deutscher Wetterdienst,
-  gridded data quantized and reproduced graphically.
-- ARPEGE (`arpege`): Source: Météo-France, the
-  [data.gouv.fr ARPEGE 0.25° packages](https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/),
-  under the Licence Ouverte / Etalab 2.0; quantized derivative.
-- WOOF-NAM (`woofnam`): [WOOF-NAM by Recast](https://woof-nam.recastsystems.com/README.txt),
-  licensed under CC BY 4.0; quantized derivative. Not an official forecast
-  of NOAA or the National Weather Service.
-
-- HRRR, MRMS, GOES-East / GOES-West imagery and the SWPC OVATION aurora
-  model are NOAA products, works of the United States government in the
-  public domain; NOAA requests attribution and does not endorse this use.
-- JMA precipitation nowcast: Source: Japan Meteorological Agency website
-  (出典：気象庁ホームページ), regridded and reclassified by
-  [jma-radar](https://github.com/ringsaturn/jma-radar).
-- HKO rainfall nowcast (`hkonowcast`): Source: Hong Kong Observatory
-  (DATA.GOV.HK), under the
-  [DATA.GOV.HK terms](https://data.gov.hk/en/terms-and-conditions);
-  resampled onto a regular grid and converted to a rate.
-- CWA radar composite (`cwa`): Source: Central Weather Administration
-  (中央氣象署), [dataset O-A0059-001](https://opendata.cwa.gov.tw/dataset/observation/O-A0059-001),
-  under the [Open Government Data License, version 1.0](https://data.gov.tw/license);
-  quantized, and its grid moved from TWD67 onto WGS84.
-- CMA radar mosaic: a product of the China Meteorological Administration
-  (中国气象局国家气象中心, www.nmc.cn).
-- CMA GRAPES GEPS (`cmageps`): Source: China Meteorological Administration
-  (CMA), via WMO WIS2, where its ensemble products are exchanged as core
-  data under the WMO Unified Data Policy (free and unrestricted); what is
-  published are statistics of the members (median or mean, quartiles,
-  spread, 24-hour precipitation probabilities), not a member.
-- CMA-CW/DUST sand and dust forecast: the China Meteorological
-  Administration's CMA-CW v1.0/DUST, run for the WMO SDS-WAS Asian Center,
-  obtained through the WMO WIS2 global caches, where it is exchanged as
-  core data under the WMO Unified Data Policy (free and unrestricted).
-- SILAM global air-quality forecast: Source: Finnish Meteorological
-  Institute, SILAM (silam.fmi.fi), licensed under CC BY 4.0; obtained from
-  FMI's open data on AWS.
-- Himawari-9 imagery is the Japan Meteorological Agency's, distributed by
-  NOAA; reprojected here, no endorsement implied by either agency.
-- Meteosat: Contains modified EUMETSAT Meteosat data 2026 (the year of
-  distribution is stamped wherever the attribution is shown). Only the
-  hourly Level 1 cycle, released by EUMETSAT under CC BY 4.0, is
-  published; no endorsement implied.
-- Radiosonde soundings are WMO core data under the WMO Unified Data Policy
-  — free and unrestricted, attribution of the original source requested.
-  The originating national meteorological and hydrological services are
-  the source of every ascent; the WMO WIS2 Global Cache and, for Canada and
-  India, NOAA's National Weather Service are the distribution.
-- Airport METARs and TAFs come from the NOAA Aviation Weather Center's
-  cache files (public domain).
-
-The basemap is [Protomaps](https://protomaps.com)-hosted vector tiles,
-© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Each source's terms, the wording Xue credits it with, the services the
+viewer calls (Protomaps and OpenStreetMap, Mapterhorn, NASA GIBS,
+Wikidata) and the licences of the bundled software (including the ODbL
+time-zone data in the viewer and the API) are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). In brief: NOAA, NASA
+and the other US agencies' products are public domain (attribution
+requested, no endorsement); ECMWF open data, ERA5, CAMS, DWD, FMI,
+EUMETSAT and Recast data are CC BY 4.0; EFAS is under the CEMS-FLOODS
+licence; Météo-France's are Licence Ouverte 2.0; WMO
+core data (CMA, radiosondes) are free and unrestricted; JMA, HKO, CWA and
+the warning services publish under their own open-data terms.
 
 ## Acknowledgments
 
