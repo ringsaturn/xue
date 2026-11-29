@@ -1,7 +1,7 @@
 /**
  * Mapterhorn's Terrarium relief, sampled at a point.
  *
- * The map draws this source as a hillshade (`main.ts::buildBasemapStyle`); the
+ * The map draws this source as a hillshade (`basemap.ts::buildBasemapStyle`); the
  * pin reads it here, one tile at a time, so the DEM's own elevation can stand
  * beside the model's orography — the two numbers a terrain correction is the
  * difference of.
