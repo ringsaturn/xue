@@ -41,15 +41,10 @@ import { gibsDays, gibsLayer } from "./gibs";
 import {
   FORECAST_MODEL_IDS,
   FORECAST_MODELS,
-  fetchLatestPointer,
-  adoptColumns,
   borrowBundles,
   fetchManifest,
-  fetchPointedManifest,
   fetchRunManifest,
   ManifestRejectedError,
-  pointedManifestUrl,
-  sameColumns,
   hasBundle,
   isBundleVariableId,
   modelDefaultVariable,
@@ -61,7 +56,6 @@ import {
   frameOffsets,
   DAY_SECONDS,
   HOUR_SECONDS,
-  isObservationModel,
   isServedModel,
   sameTimeAxis,
   type BundleMetadata,
@@ -70,8 +64,6 @@ import {
   type ForecastManifest,
   type ForecastModelId,
   type KnownBundleId,
-  type LatestPointer,
-  type LoadedManifest,
   type ResolutionPreference,
   type VariantDescriptor,
 } from "./manifest";
@@ -218,6 +210,7 @@ import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
 import { contourStyleFor } from "./contourstyle";
+import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import { createTotals, type TotalsState } from "./totalsview";
 import { createVolumeView, type VolumeState } from "./volumeview";
 import { createParticles, PARTICLES_KEY, type WindState } from "./particlesview";
@@ -313,16 +306,6 @@ const {
   formatLead,
   frameStampLine,
 } = frameAxisControl;
-/** How often the live pointer is re-checked for a new run: a forecast
- * cycle lands every hour at most, an observation window is rebuilt every
- * five minutes, and the pointer is a 200-byte no-cache object, so the
- * observation feed is polled more often than the forecasts (the storm
- * product keeps the forecasts' cadence). */
-const LATEST_POLL_MS = 5 * 60_000;
-const OBSERVATION_POLL_MS = 2 * 60_000;
-function latestPollMs(): number {
-  return isObservationModel(page.selectedModelId) ? OBSERVATION_POLL_MS : LATEST_POLL_MS;
-}
 
 /** The map's view as `visibleGridShare` reads it. */
 function viewportBounds(): { west: number; east: number; south: number; north: number } {
@@ -4517,93 +4500,36 @@ attachExportSheet();
 particlesToggle.addEventListener("click", () => setParticlesEnabled(!view.particles));
 phaseToggle.addEventListener("click", () => setPhaseShown(!view.phase));
 volumeTile.addEventListener("click", () => setVolumeShown(volumeOverField(view) === null));
-/** Take up the run on screen's manifest published again under the same path,
- * where nothing in it moved but the column store, which is cut and named after
- * the run is live: no session is closed and no frame moves, and a pin reads
- * the store from here on. False when the run is to be opened again. A manifest
- * this build refuses is left to that open, which knows what to do with it. */
-async function adoptRepublishedManifest(model: ForecastModelId, latest: LatestPointer): Promise<boolean> {
-  const sequence = page.initializeSequence;
-  const crc = page.currentManifestCrc;
-  const path = page.manifestUrl?.split("?")[0];
-  if (latest.run !== page.currentRun || pointedManifestUrl(dataBaseUrl(), latest).href !== path) return false;
-  let loaded: LoadedManifest;
-  try {
-    loaded = await fetchPointedManifest(dataBaseUrl(), model, latest);
-  } catch (error) {
-    if (error instanceof ManifestRejectedError) return sequence !== page.initializeSequence;
-    throw error;
-  }
-  // The page moved on meanwhile, by an open or by another poll's answer, or
-  // is between two fields: the next poll asks again.
-  if (sequence !== page.initializeSequence || model !== page.selectedModelId || page.currentManifestCrc !== crc || switchingVariable) return true;
-  const adopted = page.manifest && adoptColumns(page.manifest, loaded.manifest);
-  if (!page.manifest || !adopted) return false;
-  const moved = !sameColumns(page.manifest, adopted);
-  page.manifest = adopted;
-  page.manifestUrl = loaded.manifestUrl;
-  page.currentManifestCrc = latest.manifestCrc32;
-  embedHub?.emitSource();
-  if (moved) {
-    sessionRegistry.columns.end();
-    ensureProbeSessions();
-    crossSection.runOpened();
-  }
-  return true;
-}
 
-/** Poll the live pointer; a changed manifest re-initializes onto the new
- * run ("排播型电视直播" — the client tunes itself to the newest broadcast),
- * unless only its column store moved.
- * The manifest's crc is what says "new": a forecast's changes with its run
- * id, an observation window's every few minutes under the same id. */
-async function checkForNewRun(): Promise<void> {
-  // A case is a fixed historical run; there is no newer one to move to.
-  if (page.activeCase || !page.currentRun || page.currentManifestCrc === null || document.hidden || switchingVariable) return;
-  if (page.mosaic) {
-    try {
-      await checkMosaicForNewRuns();
-    } catch {
-      // Transient poll failures never disturb the running app.
-    }
-    return;
-  }
-  try {
-    const model = page.selectedModelId;
-    const latest = await fetchLatestPointer(dataBaseUrl(), model);
-    if (model !== page.selectedModelId || page.activeCase || page.currentManifestCrc === null) return;
-    if (latest.manifestCrc32 === page.currentManifestCrc) return;
-    if (await adoptRepublishedManifest(model, latest)) return;
-    // A rolling window moves under the viewer: the playhead keeps its
-    // place by observation time, and one left at the newest frame follows
-    // the window's end — the live default. The same run topped up with a
-    // bundle keeps its place too (the axis is the same). A new forecast
-    // cycle opens at its analysis as it always has.
-    if ((showingObservations() || latest.run === page.currentRun) && page.metadata) {
-      const index = page.activeFrameIndex ?? Number(slider.value);
-      resumeOnNewRun = {
-        validTime: frameValidTime(index),
-        atEnd: index >= frameCount() - 1,
-        playing: page.playing,
-      };
-    }
-    void initialize();
-  } catch {
-    // Transient poll failures never disturb the running app.
-  }
-}
-/** Where the playhead goes once a new run of the same dataset has opened
- * from the pointer poll; null for every other open. */
 /** Where the next open puts the playhead; `hold` keeps the map's picture
  * through the open (`detachSlot`), for a case an embedding page steps on to. */
 let resumeOnNewRun: { validTime: number; atEnd: boolean; playing: boolean; hold?: boolean } | null = null;
-/** The pointer poll, rescheduled after each check so the interval follows
- * the dataset on screen. */
-function schedulePointerPoll(): void {
-  window.setTimeout(() => {
-    void checkForNewRun().finally(schedulePointerPoll);
-  }, latestPollMs());
-}
+/** The live pointer poll (`runpoll.ts`). */
+const runPoll = createRunPoll({
+  page,
+  slider,
+  crossSection,
+  sessionRegistry,
+  get embedHub() {
+    return embedHub;
+  },
+  get switchingVariable() {
+    return switchingVariable;
+  },
+  get resumeOnNewRun() {
+    return resumeOnNewRun;
+  },
+  set resumeOnNewRun(value) {
+    resumeOnNewRun = value;
+  },
+  checkMosaicForNewRuns,
+  ensureProbeSessions,
+  frameCount,
+  frameValidTime,
+  initialize,
+  showingObservations,
+});
+const { checkForNewRun, schedulePointerPoll } = runPoll;
 schedulePointerPoll();
 window.setInterval(() => void loadTc(), LATEST_POLL_MS);
 window.setInterval(() => void loadStations(), LATEST_POLL_MS);
