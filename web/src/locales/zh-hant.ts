@@ -222,6 +222,7 @@ export const zhHant: Record<MessageKey, string> = {
   creditsTerrain: "地形暈渲：© Mapterhorn，高程資料來源一覽",
   creditsPeaks: "山峰名稱與海拔：CC0",
   creditsCode: "原始碼：ringsaturn/xue",
+  creditsLicences: "隨附軟體與資料的授權",
   caseTag: "個案",
   caseSummaryAria: "個案摘要",
   runCycle: "模式週期",

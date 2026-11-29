@@ -227,6 +227,7 @@ export const ru: Record<MessageKey, string> = {
   creditsTerrain: "Рельеф: © Mapterhorn, источники данных о высотах",
   creditsPeaks: "Названия и высоты вершин: CC0",
   creditsCode: "Исходный код: ringsaturn/xue",
+  creditsLicences: "Лицензии встроенного ПО и данных",
   caseTag: "Случай",
   caseSummaryAria: "Описание случая",
   runCycle: "Исходный срок",

@@ -222,6 +222,7 @@ export const ja: Record<MessageKey, string> = {
   creditsTerrain: "地形陰影：© Mapterhorn、標高データ出典一覧",
   creditsPeaks: "山名と標高：CC0",
   creditsCode: "ソースコード：ringsaturn/xue",
+  creditsLicences: "同梱ソフトウェアとデータのライセンス",
   caseTag: "事例",
   caseSummaryAria: "事例の概要",
   runCycle: "初期時刻",

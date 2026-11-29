@@ -225,6 +225,7 @@ export const de: Record<MessageKey, string> = {
   creditsTerrain: "Geländerelief: © Mapterhorn, Höhendaten-Quellen",
   creditsPeaks: "Gipfelnamen & Höhen: CC0",
   creditsCode: "Quellcode: ringsaturn/xue",
+  creditsLicences: "Lizenzen der mitgelieferten Software und Daten",
   caseTag: "Fall",
   caseSummaryAria: "Fallbeschreibung",
   runCycle: "Modelllauf",
