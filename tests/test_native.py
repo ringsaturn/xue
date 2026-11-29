@@ -445,5 +445,113 @@ class NativeJpeg2000Tests(ClassTempRoot, unittest.TestCase):
         assert_trees_identical(self, self.reference, self.subject)
 
 
+def _widened():
+    """The series codebooks switched on for the duration: the reference
+    widens through ``SERIES_CODEBOOKS``, and the wheel is handed the
+    document computed under the same table. ``source_document_json`` is
+    cached for the process, so the build is handed the uncached slice."""
+    from contextlib import ExitStack  # noqa: PLC0415
+
+    from xuebuild import quantize  # noqa: PLC0415
+
+    stack = ExitStack()
+    stack.enter_context(mock.patch.dict(quantize.SERIES_CODEBOOKS, quantize.SERIES_CODEBOOK_TABLE))
+    stack.enter_context(
+        mock.patch.object(native, "source_document_json", registry.source_document_json.__wrapped__)
+    )
+    return stack
+
+
+@requires_native
+class NativeWidenedSeriesParityTests(ClassTempRoot, unittest.TestCase):
+    """The sixteen-bit series stores (docs/zarr-profile.md, "Series store")
+    through both encoders, with the series codebooks switched on: a whole
+    GFS build and a cropped one-bundle build, every artifact byte for byte,
+    and each widened variable's series array really ``uint16``, so the
+    comparison cannot pass by both sides writing byte codes."""
+
+    root_prefix = "xue-native-wide-series-"
+    restricted = ("wind10m",)
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from tests._support import native_writes_wide_series  # noqa: PLC0415
+
+        if not native_writes_wide_series():
+            raise unittest.SkipTest(f"the installed {native.DISTRIBUTION} wheel predates sixteen-bit series stores")
+        super().setUpClass()
+        with _widened():
+            cls.document = json.loads(native.source_document_json("gfs"))
+            cls.widened = binconvert.series_widened_ids(source_spec("gfs"))
+            cls.restricted_widened = binconvert.series_widened_ids(source_spec("gfs"), cls.restricted)
+            cls.builds = {
+                (name, restricted): cls._build(implementation, name, restricted)
+                for name, implementation in (("reference", binconvert), ("subject", native))
+                for restricted in (False, True)
+            }
+
+    @classmethod
+    def _build(cls, implementation, name: str, restricted: bool) -> tuple[Path, dict]:
+        directory = cls.root / f"{name}-{'restricted' if restricted else 'whole'}" / "gfs.2026081406"
+        options: dict = (
+            {"bundle_ids": cls.restricted, "bbox": (119.0, 30.0, 125.0, 36.0), "skip_variants": True}
+            if restricted
+            else {}
+        )
+        report = implementation.convert_bin(
+            FIXTURE_GRIB,
+            directory,
+            work_root=directory.parent / "work",
+            manifest_path=directory / "manifest.json",
+            model="gfs",
+            zarr=True,
+            container=False,
+            **options,
+        )
+        return directory, report
+
+    def test_the_document_carries_the_series_codebooks(self) -> None:
+        from xuebuild.quantize import SERIES_CODEBOOK_TABLE  # noqa: PLC0415
+
+        self.assertTrue(self.widened, "gfs widens nothing: the patch did not reach the reference")
+        self.assertEqual(list(self.restricted_widened), ["ugrd10m", "vgrd10m"])
+        for variable_id in self.widened:
+            with self.subTest(variable=variable_id):
+                self.assertEqual(
+                    self.document["variables"][variable_id]["seriesQuantization"],
+                    SERIES_CODEBOOK_TABLE[variable_id].metadata(),
+                )
+
+    def test_the_widened_arrays_are_sixteen_bit(self) -> None:
+        for restricted, widened in ((False, self.widened), (True, self.restricted_widened)):
+            for name in ("reference", "subject"):
+                directory, _ = self.builds[name, restricted]
+                stores = sorted(directory.glob("*.series.zarr"))
+                with self.subTest(build=name, restricted=restricted):
+                    self.assertTrue(stores, "no series store was written")
+                    wide = []
+                    for store in stores:
+                        for variable in zarrstore.bundle_metadata(store)["variables"]:
+                            document = zarrstore.read_json(store / variable["id"] / "zarr.json")
+                            expected = "uint16" if variable["id"] in widened else "uint8"
+                            self.assertEqual(document["data_type"], expected, f"{store.name}/{variable['id']}")
+                            if expected == "uint16":
+                                wide.append(variable["id"])
+                    self.assertTrue(wide, "no series array is sixteen-bit")
+                    leftovers = [path.name for path in directory.rglob("xue-series-*")]
+                    self.assertEqual(leftovers, [], "the series spool outlived the build")
+
+    def test_every_artifact_is_byte_identical(self) -> None:
+        for restricted in (False, True):
+            with self.subTest(restricted=restricted):
+                reference, reference_report = self.builds["reference", restricted]
+                subject, subject_report = self.builds["subject", restricted]
+                require_comparable_compression(self, reference_report, subject_report)
+                manifest = json.loads((reference / "manifest.json").read_text(encoding="utf-8"))
+                expect = [f"{bundle['series']['path']}/zarr.json" for bundle in manifest["bundles"] if "series" in bundle]
+                self.assertTrue(expect, "the reference wrote no series store")
+                assert_trees_identical(self, reference, subject, expect=expect)
+
+
 if __name__ == "__main__":
     unittest.main()

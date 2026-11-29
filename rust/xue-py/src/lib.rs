@@ -354,22 +354,32 @@ fn convert_bin(
     to_python(python, &report)
 }
 
+/// One plane of codes as `write_store` takes it: the byte codes of every map
+/// codebook, or a series codebook's sixteen-bit ones.
+#[derive(FromPyObject)]
+enum CodePlane<'py> {
+    Bytes(PyReadonlyArray1<'py, u8>),
+    Wide(PyReadonlyArray1<'py, u16>),
+}
+
 /// Write one bundle's Zarr v3 store straight from its codes.
 ///
 /// The native counterpart of `xuebuild.zarrstore.write_store` over a
 /// `CodesSource`, for holding the two writers to the same bytes without a
 /// whole build. `metadata_json` is the bundle's metadata document;
 /// `variables` lists `(id, previous, planes)` in the metadata's order, each
-/// plane a flat `uint8` array of `width * height` codes; `tile` is the
-/// `(width, height)` the bundle is cut with. `series` writes the series
-/// layout over `block` instead. Returns the store report.
+/// plane a flat array of `width * height` codes: `uint8`, or `uint16` for a
+/// series store's widened variable, whose metadata names its sixteen-bit
+/// codebook (`zarrstore.series_metadata`); one variable's planes share one
+/// type. `tile` is the `(width, height)` the bundle is cut with. `series`
+/// writes the series layout over `block` instead. Returns the store report.
 #[pyfunction]
 #[pyo3(signature = (metadata_json, variables, tile, path, *, delta = false, series = false, block = None, workers = None))]
 #[allow(clippy::too_many_arguments)]
 fn write_store<'py>(
     python: Python<'py>,
     metadata_json: &str,
-    variables: Vec<(String, bool, Vec<PyReadonlyArray1<'py, u8>>)>,
+    variables: Vec<(String, bool, Vec<CodePlane<'py>>)>,
     tile: (usize, usize),
     path: PathBuf,
     delta: bool,
@@ -379,13 +389,25 @@ fn write_store<'py>(
 ) -> PyResult<Py<PyAny>> {
     let metadata: serde_json::Value = serde_json::from_str(metadata_json)
         .map_err(|error| PyValueError::new_err(format!("metadata is not JSON: {error}")))?;
-    let mut owned: Vec<(String, bool, Vec<Vec<u8>>)> = Vec::with_capacity(variables.len());
+    // Each variable's planes copied out of the interpreter: byte planes, or
+    // sixteen-bit ones for a widened variable.
+    let mut owned: Vec<(String, bool, Vec<Vec<u8>>, Option<Vec<Vec<u16>>>)> = Vec::with_capacity(variables.len());
     for (id, previous, planes) in &variables {
-        let mut copies = Vec::with_capacity(planes.len());
+        let mut bytes = Vec::new();
+        let mut wide = Vec::new();
         for plane in planes {
-            copies.push(plane.as_slice()?.to_vec());
+            match plane {
+                CodePlane::Bytes(plane) => bytes.push(plane.as_slice()?.to_vec()),
+                CodePlane::Wide(plane) => wide.push(plane.as_slice()?.to_vec()),
+            }
         }
-        owned.push((id.clone(), *previous, copies));
+        if !bytes.is_empty() && !wide.is_empty() {
+            return Err(PyValueError::new_err(format!(
+                "{id}: uint8 and uint16 planes in one variable; its codebook's codes are one type"
+            )));
+        }
+        let wide = (!wide.is_empty()).then_some(wide);
+        owned.push((id.clone(), *previous, bytes, wide));
     }
     let workers = workers.unwrap_or_else(|| {
         std::thread::available_parallelism().map_or(4, std::num::NonZeroUsize::get)
@@ -396,7 +418,7 @@ fn write_store<'py>(
                 metadata: &metadata,
                 variables: owned
                     .iter()
-                    .map(|(id, previous, planes)| zarrstore::StoreVariable {
+                    .map(|(id, previous, planes, _)| zarrstore::StoreVariable {
                         id: id.clone(),
                         previous: *previous,
                         planes: planes.iter().map(Vec::as_slice).collect(),
@@ -404,9 +426,23 @@ fn write_store<'py>(
                     .collect(),
                 tile,
             };
+            let held: Vec<(&str, zarrstore::WidePlanes<'_>)> = owned
+                .iter()
+                .filter_map(|(id, _, _, wide)| {
+                    wide.as_ref()
+                        .map(|planes| (id.as_str(), zarrstore::WidePlanes(planes.iter().map(Vec::as_slice).collect())))
+                })
+                .collect();
+            let wide: Vec<zarrstore::WideVariable<'_>> = held
+                .iter()
+                .map(|(id, planes)| zarrstore::WideVariable {
+                    id: (*id).to_owned(),
+                    codes: planes,
+                })
+                .collect();
             let pool = zarrstore::compression_pool(workers)?;
             let layout = series.then(|| block.unwrap_or(zarrstore::SERIES_BLOCK));
-            zarrstore::write_store(&codes, &path, delta, layout, &pool)
+            zarrstore::write_store_widened(&codes, &wide, &path, delta, layout, &pool)
         })
         .map_err(to_py_error)?;
     let mut value = report.to_value();
