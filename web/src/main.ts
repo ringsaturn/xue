@@ -27,7 +27,6 @@ import {
 } from "./i18n";
 import { createSheet } from "./sheet";
 import { mountSettingsSheet } from "./settingssheet";
-import { formatBytes } from "./format";
 import { dataBaseUrl } from "./site";
 import { ViewControl } from "./viewcontrol";
 import {
@@ -207,6 +206,7 @@ import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
 import { contourStyleFor } from "./contourstyle";
 import { resayAll, say, sayText } from "./livecopy";
+import { createPreloadCard } from "./preloadcard";
 import { createMapDecor } from "./mapdecor";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import { createTotals, type TotalsState } from "./totalsview";
@@ -1082,6 +1082,18 @@ let switchingVariable = false;
 /** The embed API (`embed.ts`), installed once the map has loaded. */
 let embedHub: EmbedHub | null = null;
 
+/** The data card's download readout (`preloadcard.ts`). */
+const { resetPreloadCard, buildPreloadSegments, updateDownloadProgress } = createPreloadCard({
+  dataCard,
+  dataCardIndex,
+  preloadBytes,
+  preloadFormat,
+  preloadFrames,
+  preloadPercent,
+  preloadSegments,
+  preloadState,
+});
+
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
 const sessionRegistry = createSessionRegistry({
   page,
@@ -1389,45 +1401,9 @@ function hideError(): void {
   errorPanel.hidden = true;
 }
 
-/** The data card's progress bar is a row of cells, one per frame — but the
- * bar is a couple of hundred pixels wide and the cells are a grid with a
- * pixel between them, so past this many the gaps alone are wider than the
- * card and nothing is drawn at all. A long axis (a seasonal run is 1092
- * frames) fills a fixed number of cells proportionally instead; the frame
- * count itself is read beside the bar. */
-const PRELOAD_SEGMENT_LIMIT = 120;
 
-function buildPreloadSegments(total: number): void {
-  const cells = Math.max(1, Math.min(total, PRELOAD_SEGMENT_LIMIT));
-  preloadSegments.replaceChildren();
-  preloadSegments.style.setProperty("--frame-count", String(cells));
-  for (let index = 0; index < cells; index += 1) {
-    preloadSegments.append(document.createElement("i"));
-  }
-  preloadSegments.setAttribute("aria-valuemax", String(cells));
-}
 
-function resetPreloadCard(total: number): void {
-  dataCard.classList.remove("is-complete", "is-error");
-  dataCardIndex.textContent = `${total}F`;
-  buildPreloadSegments(total);
-  updateDownloadProgress(0, 1);
-  preloadFrames.value = `0 / ${total}`;
-  preloadFormat.value = "--";
-  say(preloadState, "awaitingManifest");
-}
 
-function updateDownloadProgress(bytes: number, total: number): void {
-  const fraction = total === 0 ? 0 : Math.min(1, bytes / total);
-  const segments = preloadSegments.children.length;
-  const filled = Math.floor(fraction * segments);
-  preloadBytes.value = formatBytes(bytes);
-  preloadPercent.value = `${Math.round(fraction * 100)}%`;
-  preloadSegments.setAttribute("aria-valuenow", String(filled));
-  [...preloadSegments.children].forEach((segment, index) => {
-    segment.classList.toggle("is-loaded", index < filled);
-  });
-}
 
 function cachedFrameCount(): number {
   if (!page.activeVariable || !page.activeSession) return 0;
