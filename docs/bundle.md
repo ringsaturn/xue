@@ -980,7 +980,11 @@ codebook: a cell's series is read as a line, where a byte step shows as a
 staircase. Each is a linear codebook (the formulas above), one per variable
 whatever the profile, carried in the registry as the variable's
 `seriesQuantization` ([`registry.md`](registry.md)) and, inside a series
-store, as that variable's `quantization`:
+store, as that variable's `quantization`. The codebooks defined for it are
+below (`quantize.SERIES_CODEBOOK_TABLE`); a variable is widened once its
+codebook is entered in `quantize.SERIES_CODEBOOKS`, which puts it in the
+registry, and none is yet, so every series store written today holds byte
+codes:
 
 | Variable | offset | scale | maximumCode | nodataCode | Error budget |
 |---|---|---|---:|---:|---|

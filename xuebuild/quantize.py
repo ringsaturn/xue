@@ -1098,7 +1098,7 @@ del _books, _base_id, _percentile, _threshold
 # observed extreme; the rate is linear here (0.01 mm/h to 655 mm/h, past any
 # hourly record) where its byte codebook is logarithmic. The nodata code is
 # 65535 throughout, which is what makes each of them uint16 (`code_dtype`).
-SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = {
+SERIES_CODEBOOK_TABLE: dict[str, TemperatureCodebook] = {
     "tmp2m": TemperatureCodebook(minimum=-90.0, maximum=60.0, step=0.1, nodata_code=0xFFFF, name="tmp2m series"),
     "ugrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="ugrd10m series"),
     "vgrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="vgrd10m series"),
@@ -1107,8 +1107,13 @@ SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = {
 }
 assert all(
     codebook.dtype == np.uint16 and codebook.maximum_code < codebook.nodata_code
-    for codebook in SERIES_CODEBOOKS.values()
+    for codebook in SERIES_CODEBOOK_TABLE.values()
 )
+# The series codebooks the registry carries, and so the variables a series
+# store widens: none while the published wheel writes byte codes only, since
+# a build through either encoder must write the same bytes. Switching one on
+# is entering it here from the table.
+SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = {}
 
 
 def codebook_from_metadata(
