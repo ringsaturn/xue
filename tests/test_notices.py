@@ -1,20 +1,24 @@
-"""THIRD-PARTY-NOTICES.md's data table agrees with xuebuild/stac_prose.json.
+"""The source lists outside the STAC prose agree with xuebuild/stac_prose.json.
 
-The STAC prose is the one structured record of every source's licence; the
-notices file summarises it. This holds the summary to the same ids and the
-same `license` values, so adding a source or changing its terms in one
-place and not the other fails here.
+The STAC prose is the one structured record of every source's licence.
+THIRD-PARTY-NOTICES.md summarises it in a table, and the viewer's JSON-LD
+names every source under the dataset's `isBasedOn` (one `identifier` per
+source id). This holds both to the same ids, and the table to the same
+`license` values, so adding a source or changing its terms in one place
+and not the others fails here.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTICES = ROOT / "THIRD-PARTY-NOTICES.md"
 PROSE = ROOT / "xuebuild" / "stac_prose.json"
+INDEX = ROOT / "web" / "index.html"
 
 
 def table_rows() -> dict[str, str]:
@@ -42,6 +46,22 @@ def prose_licences() -> dict[str, str]:
     }
 
 
+def json_ld_ids() -> list[str]:
+    """Every `identifier` under the `#data` Dataset's `isBasedOn`."""
+    text = INDEX.read_text(encoding="utf-8")
+    found = re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)
+    assert found, "web/index.html has no JSON-LD block"
+    document = json.loads(found.group(1))
+    nodes = document.get("@graph", [document])
+    (dataset,) = [node for node in nodes if str(node.get("@id", "")).endswith("#data")]
+    ids: list[str] = []
+    for work in dataset["isBasedOn"]:
+        identifier = work.get("identifier")
+        assert identifier, f"{work.get('name')} has no identifier"
+        ids.extend(identifier if isinstance(identifier, list) else [identifier])
+    return ids
+
+
 class NoticesTableCase(unittest.TestCase):
     def test_same_ids(self) -> None:
         self.assertEqual(sorted(table_rows()), sorted(prose_licences()))
@@ -51,6 +71,13 @@ class NoticesTableCase(unittest.TestCase):
         for ident, licence in prose_licences().items():
             with self.subTest(ident):
                 self.assertEqual(rows.get(ident), licence)
+
+
+class JsonLdCase(unittest.TestCase):
+    def test_every_source_once(self) -> None:
+        ids = json_ld_ids()
+        self.assertEqual(len(ids), len(set(ids)), "an id is named twice")
+        self.assertEqual(sorted(ids), sorted(prose_licences()))
 
 
 if __name__ == "__main__":
