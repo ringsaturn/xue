@@ -17,6 +17,12 @@ hero:
   actions:
     - { label: Specifications, url: spec/, style: primary }
     - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
+  # The image is a background the theme does not link, so the view it was
+  # recorded from is opened from here.
+  detail:
+    label: "This view: ECMWF 250 hPa wind on the globe"
+    url: "https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120"
+    external: true
 
 cards:
   columns: 3
