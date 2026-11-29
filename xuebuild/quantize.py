@@ -1091,8 +1091,9 @@ del _books, _base_id, _percentile, _threshold
 # The series store's codebooks (docs/zarr-profile.md, "Series store"): a
 # pinned point's chart and the point API read a cell's series, where a byte
 # step shows as a staircase, so the variables a point is read for most take
-# sixteen-bit codes there, and only there — map stores, containers, tiers and
-# column stores keep the profile's byte codebooks. One codebook per variable,
+# sixteen-bit codes there — map stores, containers and tiers keep the
+# profile's byte codebooks, and a column store takes a surface field's codes
+# from its series store where that one is widened. One codebook per variable,
 # whatever the profile: a series store has no smaller sibling to trade
 # precision against. Ranges are the map codebooks' widened to hold every
 # observed extreme; the rate is linear here (0.01 mm/h to 655 mm/h, past any
@@ -1100,6 +1101,8 @@ del _books, _base_id, _percentile, _threshold
 # 65535 throughout, which is what makes each of them uint16 (`code_dtype`).
 SERIES_CODEBOOK_TABLE: dict[str, TemperatureCodebook] = {
     "tmp2m": TemperatureCodebook(minimum=-90.0, maximum=60.0, step=0.1, nodata_code=0xFFFF, name="tmp2m series"),
+    "dpt2m": TemperatureCodebook(minimum=-90.0, maximum=60.0, step=0.1, nodata_code=0xFFFF, name="dpt2m series"),
+    "prmsl": TemperatureCodebook(minimum=850.0, maximum=1100.0, step=0.1, nodata_code=0xFFFF, name="prmsl series"),
     "ugrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="ugrd10m series"),
     "vgrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="vgrd10m series"),
     "prate": TemperatureCodebook(minimum=0.0, maximum=655.0, step=0.01, nodata_code=0xFFFF, name="prate series"),
@@ -1110,10 +1113,9 @@ assert all(
     for codebook in SERIES_CODEBOOK_TABLE.values()
 )
 # The series codebooks the registry carries, and so the variables a series
-# store widens: none while the published wheel writes byte codes only, since
-# a build through either encoder must write the same bytes. Switching one on
-# is entering it here from the table.
-SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = {}
+# store widens. A build through either encoder must write the same bytes, so
+# a codebook enters here only with a wheel that writes it.
+SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = dict(SERIES_CODEBOOK_TABLE)
 
 
 def codebook_from_metadata(

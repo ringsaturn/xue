@@ -1093,7 +1093,7 @@ SOURCES: dict[str, SourceSpec] = {
         # Series companions for the point API's core rows, so
         # `/point?variables=tmp2m,wind10m` and the pinned temperature/wind
         # rows read one chunk each. Other sources opt in the same way.
-        series_bundle_ids=("tmp2m", "prate", "wind10m"),
+        series_bundle_ids=("tmp2m", "dpt2m", "prate", "wind10m", "prmsl"),
         # ln TI1 over |lat| <= 85°, cos(lat)-weighted: ten 00Z/12Z runs
         # 2024-03 to 2026-06, F000/F024/F048, 29.4 million cells per level.
         cat_calibration=((300, -15.5314, 1.1545), (250, -15.8164, 1.1271), (200, -15.6885, 1.1422)),

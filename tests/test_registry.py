@@ -210,6 +210,8 @@ class SeriesQuantizationTests(unittest.TestCase):
     def test_the_rows_docs_bundle_md_lists(self) -> None:
         rows = {
             "tmp2m": (-90.0, 0.1, 1500),
+            "dpt2m": (-90.0, 0.1, 1500),
+            "prmsl": (850.0, 0.1, 2500),
             "ugrd10m": (-100.0, 0.1, 2000),
             "vgrd10m": (-100.0, 0.1, 2000),
             "prate": (0.0, 0.01, 65500),

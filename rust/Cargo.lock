@@ -2316,7 +2316,6 @@ dependencies = [
  "js-sys",
  "percent-encoding",
  "reqwest",
- "ruzstd",
  "serde",
  "serde_json",
  "tokio",

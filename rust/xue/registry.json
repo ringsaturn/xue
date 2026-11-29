@@ -38,6 +38,14 @@
           "nodataCode": 255
         }
       },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": -90.0,
+        "scale": 0.1,
+        "minimumCode": 0,
+        "maximumCode": 1500,
+        "nodataCode": 65535
+      },
       "valueRange": [
         -60,
         50
@@ -135,6 +143,14 @@
           "overflowCode": 126,
           "nodataCode": 127
         }
+      },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": 0.0,
+        "scale": 0.01,
+        "minimumCode": 0,
+        "maximumCode": 65500,
+        "nodataCode": 65535
       },
       "valueRange": [
         0,
@@ -418,6 +434,14 @@
           "nodataCode": 255
         }
       },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": 0.0,
+        "scale": 1.0,
+        "minimumCode": 0,
+        "maximumCode": 1500,
+        "nodataCode": 65535
+      },
       "valueRange": [
         0,
         1270
@@ -503,6 +527,14 @@
           "nodataCode": 255
         }
       },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": -100.0,
+        "scale": 0.1,
+        "minimumCode": 0,
+        "maximumCode": 2000,
+        "nodataCode": 65535
+      },
       "valueRange": [
         -64,
         64
@@ -584,6 +616,14 @@
           "maximumCode": 254,
           "nodataCode": 255
         }
+      },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": -100.0,
+        "scale": 0.1,
+        "minimumCode": 0,
+        "maximumCode": 2000,
+        "nodataCode": 65535
       },
       "valueRange": [
         -64,
@@ -994,6 +1034,14 @@
           "maximumCode": 254,
           "nodataCode": 255
         }
+      },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": 850.0,
+        "scale": 0.1,
+        "minimumCode": 0,
+        "maximumCode": 2500,
+        "nodataCode": 65535
       },
       "valueRange": [
         870,
@@ -2523,6 +2571,14 @@
           "maximumCode": 220,
           "nodataCode": 255
         }
+      },
+      "seriesQuantization": {
+        "type": "linear",
+        "offset": -90.0,
+        "scale": 0.1,
+        "minimumCode": 0,
+        "maximumCode": 1500,
+        "nodataCode": 65535
       },
       "valueRange": [
         -70,
@@ -32004,8 +32060,10 @@
       ],
       "seriesBundleIds": [
         "tmp2m",
+        "dpt2m",
         "prate",
-        "wind10m"
+        "wind10m",
+        "prmsl"
       ],
       "fetchConcurrency": 4,
       "observation": false,
