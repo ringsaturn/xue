@@ -34,7 +34,7 @@ from tests._support import (
 from xuebuild import binconvert, encoder, native, registry, zarrstore
 from xuebuild.ladder import playback_bandwidth
 from xuebuild.discover import published_bundle_ids
-from xuebuild.errors import ConversionError
+from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.sources import SOURCES, source_spec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +183,104 @@ class RegistryHandoverTests(unittest.TestCase):
         (call,) = calls
         self.assertEqual(call["registry"], registry.source_document_json("gfs"))
         self.assertEqual(call["series_bundle_ids"], list(source_spec("gfs").series_bundle_ids))
+
+
+class _Unsupported(RuntimeError):
+    """The fake wheel's ``UnsupportedRegistry``."""
+
+
+class ValidateBuildTests(unittest.TestCase):
+    """A wheel with ``validate_build`` is asked directly: its
+    ``UnsupportedRegistry`` is the one no, and anything else it raises is
+    a failure that reaches the caller."""
+
+    def _wheel(self, raising: BaseException | None) -> tuple[object, list[dict]]:
+        calls: list[dict] = []
+
+        class Module:
+            UnsupportedRegistry = _Unsupported
+
+            @staticmethod
+            def validate_build(**kwargs):
+                calls.append(kwargs)
+                if raising is not None:
+                    raise raising
+
+            @staticmethod
+            def convert_bin(*args, **kwargs):
+                raise AssertionError("a wheel with validate_build is not probed with an empty build")
+
+        return Module(), calls
+
+    def _knows(self, module: object, model: str = "gfs") -> bool:
+        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
+            native, "require", return_value=module
+        ):
+            return native.knows_source(model)
+
+    def test_a_valid_build_is_known_from_the_document(self) -> None:
+        module, calls = self._wheel(None)
+        self.assertTrue(self._knows(module))
+        self.assertEqual(
+            calls,
+            [
+                {
+                    "registry": registry.source_document_json("gfs"),
+                    "model": "gfs",
+                    "bundle_ids": list(published_bundle_ids(source_spec("gfs"))),
+                }
+            ],
+        )
+
+    def test_the_wheels_refusal_is_a_no(self) -> None:
+        module, _calls = self._wheel(_Unsupported("registry document: registrySchema 9"))
+        with self.assertLogs("xue.native", "WARNING"):
+            self.assertFalse(self._knows(module))
+
+    def test_any_other_failure_reaches_the_caller(self) -> None:
+        for raising in (RuntimeError("unexpected initialization failure"), MemoryError(), OSError("disk full")):
+            with self.subTest(raising=raising):
+                module, _calls = self._wheel(raising)
+                with self.assertRaises(type(raising)):
+                    self._knows(module)
+
+    def test_a_model_this_tree_does_not_know_is_an_error(self) -> None:
+        module, calls = self._wheel(None)
+        with self.assertRaises(DownloadError):
+            self._knows(module, "nosuchmodel")
+        self.assertEqual(calls, [])
+
+
+@requires_native
+class InstalledValidateBuildTests(unittest.TestCase):
+    """The installed wheel's own ``validate_build``, where it has one."""
+
+    def setUp(self) -> None:
+        self.module = native.require()
+        if not hasattr(self.module, "validate_build"):
+            self.skipTest(f"the installed {native.DISTRIBUTION} wheel predates validate_build")
+
+    def test_it_builds_this_trees_gfs(self) -> None:
+        self.assertIsNone(
+            self.module.validate_build(
+                registry=registry.source_document_json("gfs"),
+                model="gfs",
+                bundle_ids=list(published_bundle_ids(source_spec("gfs"))),
+            )
+        )
+
+    def test_it_refuses_what_it_does_not_implement(self) -> None:
+        document = json.loads(registry.source_document_json("gfs"))
+        document["registrySchema"] = document["registrySchema"] + 1
+        for kwargs in (
+            {"registry": json.dumps(document), "model": "gfs"},
+            {"registry": registry.source_document_json("gfs"), "model": "nosuchmodel"},
+            {"registry": registry.source_document_json("gfs"), "model": "gfs", "profile": "nosuchprofile"},
+            {"registry": registry.source_document_json("gfs"), "model": "gfs", "bundle_ids": ["nosuchbundle"]},
+        ):
+            with self.subTest(kwargs=sorted(kwargs)), self.assertRaises(self.module.UnsupportedRegistry):
+                self.module.validate_build(**kwargs)
+        self.assertTrue(issubclass(self.module.UnsupportedRegistry, RuntimeError))
 
 
 @requires_native

@@ -113,11 +113,17 @@ jobs:
               encoder=native
               for case in $CASE; do
                 model=$(jq -r .model "showcase/cases/$case.json")
-                if ! .venv/bin/python -c "import sys; from xuebuild import native; sys.exit(0 if native.knows_source('$model') else 1)"; then
-                  wheel=$(.venv/bin/python -c "from xuebuild import native; print(native.version() or 'unknown')")
-                  echo "::warning::xuepy ${wheel} does not know the ${model} source of case ${case}; converting through the reference pipeline (slower)."
-                  encoder=python
-                fi
+                # 0: the wheel builds it; 3: it does not; anything else fails.
+                status=0
+                .venv/bin/python -c "import sys; from xuebuild import native; sys.exit(0 if native.knows_source('$model') else 3)" || status=$?
+                case "$status" in
+                  0) ;;
+                  3)
+                    wheel=$(.venv/bin/python -c "from xuebuild import native; print(native.version() or 'unknown')")
+                    echo "::warning::xuepy ${wheel} does not know the ${model} source of case ${case}; converting through the reference pipeline (slower)."
+                    encoder=python ;;
+                  *) echo "::error::asking xuepy whether it builds ${model} failed (exit ${status})"; exit 1 ;;
+                esac
               done ;;
             *) echo "::error::encoder must be auto, native or python, not '$ENCODER'"; exit 1 ;;
           esac
