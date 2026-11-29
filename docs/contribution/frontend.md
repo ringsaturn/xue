@@ -17,6 +17,7 @@ Storms, soundings and airports: [point-products.md](point-products.md).
 | `planecache.ts` | The decoded-plane (frame) cache (`createPlaneCache`): planes by `cacheKey` in LRU order under a byte budget sized to the primary's frame, eviction that spares what `main.ts` reports on screen and recycles a container's buffers into its worker, and the windowed prefetch (`sendPrefetchWindow`) with its per-session memo. |
 | `decodequeue.ts` | The decode request queue (`createDecodeQueue`): requests in flight by id (one per key), the newest request held back at the inflight cap (twice the planes a frame of the view needs) and sent when a plane lands, the key the primary frame waits on, landed planes filed into the plane cache, and the decode timings the stats graph reads. What a landed plane changes on screen, and which planes to ask for, stay in `main.ts`. |
 | `stats.ts` | The data card's "stats for nerds" rows and decode graph, the debug copy and the map's context menu (`createStats`). |
+| `budget.ts` | What a view may spend: the connection and device probes, the grid width a zoom can show, the cell budgets `pickBundleVariant` weighs a bundle's, a volume's and a mosaic's tiers against, and the Zarr worker's chunk budget. Pure apart from `navigator`; `main.ts` passes the view bounds. |
 | `manifest.ts` | Pointer/manifest validation, `FORECAST_MODELS`, bundle metadata, tier picks. |
 | `identity.ts`, `sessionkeys.ts` | Variable identity from the GRIB2 `parameter` block (and the `band`, `aerosol`, `producer` and `ensemble` blocks beside it); session-scoped keys. |
 | `statistics.ts` | An `ensemble` block folded into one statistic key (`q75`, `mean`, `spread`, `p3:10:`), which statistics chart as their quantity, the spread families, and the probe's note. |
@@ -154,7 +155,7 @@ primary and takes the layer itself, and the overlay empties.
 
 `manifest.ts::pickBundleVariant` chooses the rung from viewport, connection
 and the bundle's longitude span, then a cell budget
-(`main.ts::planeCellBudget`: 2.5 M cells, halved on ≤ 4 GB, quartered on a
+(`budget.ts::planeCellBudget`: 2.5 M cells, halved on ≤ 4 GB, quartered on a
 constrained connection) against rung cells × `visibleGridShare`. A full
 satellite disk thus plays at lower rungs zoomed out but full on a storm.
 `?res=half|full` pins. Overlays take the half tier unless `?res=full`;
