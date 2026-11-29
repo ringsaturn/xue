@@ -10,6 +10,7 @@ deploy-build: ## Build the shell into dist-deploy/
 	rm -rf dist-deploy
 	mkdir -p dist-deploy
 	rsync -a --exclude 'data/' dist/ dist-deploy/
+	node scripts/third-party-licenses.mjs web dist-deploy/third-party-licenses.txt
 
 deploy-pages: ## Publish dist-deploy/ to Cloudflare Pages
 	npx wrangler pages deploy --branch main dist-deploy
