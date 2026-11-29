@@ -47,9 +47,17 @@ from .variables import (
 )
 
 
+def code_dtype(nodata_code: int) -> np.dtype:
+    """The integer type a codebook's codes are held in: ``uint16`` when its
+    nodata code does not fit a byte (a series codebook, ``SERIES_CODEBOOKS``),
+    ``uint8`` otherwise — every map, container and column codebook."""
+    return np.dtype(np.uint16 if nodata_code > 0xFF else np.uint8)
+
+
 @dataclass(frozen=True)
 class TemperatureCodebook:
-    """Linear uint8 codebook. Not temperature-specific: it quantizes any
+    """Linear codebook, uint8 unless its nodata code needs sixteen bits (then
+    uint16, :func:`code_dtype`). Not temperature-specific: it quantizes any
     linear field; the wind components reuse it with a symmetric m/s range."""
 
     minimum: float = -60.0
@@ -61,6 +69,10 @@ class TemperatureCodebook:
     @property
     def maximum_code(self) -> int:
         return int(math.floor((self.maximum - self.minimum) / self.step + 0.5))
+
+    @property
+    def dtype(self) -> np.dtype:
+        return code_dtype(self.nodata_code)
 
     def metadata(self) -> dict[str, object]:
         return {
@@ -77,7 +89,7 @@ class TemperatureCodebook:
             raise ConversionError(f"{self.name} plane contains non-finite values")
         clamped = np.clip(values.astype(np.float64), self.minimum, self.maximum)
         codes = np.floor((clamped - self.minimum) / self.step + 0.5)
-        return codes.astype(np.uint8)
+        return codes.astype(self.dtype)
 
     def decode(self, codes: np.ndarray) -> np.ndarray:
         if (codes == self.nodata_code).any():
@@ -101,6 +113,10 @@ class PrecipitationCodebook:
     overflow_code: int = 254
     nodata_code: int = 255
     name: str = "precipitation"
+
+    @property
+    def dtype(self) -> np.dtype:
+        return code_dtype(self.nodata_code)
 
     @property
     def _lo(self) -> float:
@@ -133,7 +149,7 @@ class PrecipitationCodebook:
         rates = values.astype(np.float64)
         unit = (np.log1p(np.clip(rates, 0.0, self.maximum) / self.scale) - self._lo) / (self._hi - self._lo)
         codes = 1 + np.floor(self._span * unit + 0.5)
-        codes = np.clip(codes, 1, self.maximum_code).astype(np.uint8)
+        codes = np.clip(codes, 1, self.maximum_code).astype(self.dtype)
         codes[rates < self.trace] = 0
         codes[rates > self.maximum] = self.overflow_code
         return codes
@@ -1072,6 +1088,28 @@ for _books in PROFILES.values():
         _books[ensemble_probability_id(_threshold)] = PROBABILITY
 del _books, _base_id, _percentile, _threshold
 
+# The series store's codebooks (docs/zarr-profile.md, "Series store"): a
+# pinned point's chart and the point API read a cell's series, where a byte
+# step shows as a staircase, so the variables a point is read for most take
+# sixteen-bit codes there, and only there — map stores, containers, tiers and
+# column stores keep the profile's byte codebooks. One codebook per variable,
+# whatever the profile: a series store has no smaller sibling to trade
+# precision against. Ranges are the map codebooks' widened to hold every
+# observed extreme; the rate is linear here (0.01 mm/h to 655 mm/h, past any
+# hourly record) where its byte codebook is logarithmic. The nodata code is
+# 65535 throughout, which is what makes each of them uint16 (`code_dtype`).
+SERIES_CODEBOOKS: dict[str, TemperatureCodebook] = {
+    "tmp2m": TemperatureCodebook(minimum=-90.0, maximum=60.0, step=0.1, nodata_code=0xFFFF, name="tmp2m series"),
+    "ugrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="ugrd10m series"),
+    "vgrd10m": TemperatureCodebook(minimum=-100.0, maximum=100.0, step=0.1, nodata_code=0xFFFF, name="vgrd10m series"),
+    "prate": TemperatureCodebook(minimum=0.0, maximum=655.0, step=0.01, nodata_code=0xFFFF, name="prate series"),
+    "dswrf": TemperatureCodebook(minimum=0.0, maximum=1500.0, step=1.0, nodata_code=0xFFFF, name="dswrf series"),
+}
+assert all(
+    codebook.dtype == np.uint16 and codebook.maximum_code < codebook.nodata_code
+    for codebook in SERIES_CODEBOOKS.values()
+)
+
 
 def codebook_from_metadata(
     quantization: dict[str, object], *, name: str = "codebook"
@@ -1089,10 +1127,13 @@ def codebook_from_metadata(
             raise ConversionError(f"{name} quantization {key} must be a finite number")
         return float(value)
 
+    # Any code a uint16 array can hold: a series codebook's run to 65535.
+    # Whether the codes fit the array or container they sit in is for the
+    # reader of that array to check, where the width is known.
     def code(key: str) -> int:
         value = quantization.get(key)
-        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 255:
-            raise ConversionError(f"{name} quantization {key} must be a byte")
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 0xFFFF:
+            raise ConversionError(f"{name} quantization {key} must be a code from 0 to 65535")
         return value
 
     kind = quantization.get("type")

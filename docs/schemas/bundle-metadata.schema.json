@@ -289,6 +289,6 @@
         "nodataCode": {"$ref": "#/$defs/Code"}
       }
     },
-    "Code": {"description": "A uint8 code.", "type": "integer", "minimum": 0, "maximum": 255}
+    "Code": {"description": "A code. At most 65535, which a series store's uint16 array holds (docs/zarr-profile.md, \"Series store\"); the readers' own check is that it fits where it sits: at most 255 in a container and in every uint8 array.", "type": "integer", "minimum": 0, "maximum": 65535}
   }
 }

@@ -223,7 +223,16 @@ commit). Widening a source's inputs means recutting its crop fixture
   one-bundle (profile 1, `write_store`); the readers open both profiles,
   a shared one by bundle id (`bundle_metadata`). Every writer takes its
   codes from a `CodesSource`, the planes the build holds in memory; no
-  store is derived from a finished `.xue`.
+  store is derived from a finished `.xue`. The one exception to "in
+  memory" is a series store's widened variables (`seriesQuantization`,
+  `binconvert.series_widened_ids`): `_quantize_file` quantizes each of them
+  a second time, from the same float plane, under its sixteen-bit series
+  codebook, and writes the codes straight into a per-variable spool file
+  (`_SeriesSpool`, a `np.memmap` in a scratch directory under the work
+  root, frame-major on the run axis); the series writer reads it back a
+  block row at a time, and each spool file is removed once its store is
+  written. Holding a whole run's sixteen-bit codes beside its byte codes
+  would add twice the byte codes' memory for a handful of variables.
 - **`assemble.py`**: `publish.yml` fans a run out: `bundle-groups` packs
   bundles into at most `max_jobs` jobs of similar cost; each job runs
   `build-bin --bundles …` (`partial=True`) into `data/raw/partial/<group>/`

@@ -7,7 +7,7 @@ import { checkQuantization, type Quantization, checkVariable, type Variable } fr
 const PATTERN_1 = new RegExp("^[a-z][a-z0-9]*$", "u");
 const PATTERN_2 = new RegExp("^[a-z][a-z_]*$", "u");
 
-export type Codec = { name: "sharding_indexed" | "bytes" | "zstd" | "crc32c" | "xue.delta"; configuration?: Record<string, unknown> };
+export type Codec = { name: "sharding_indexed" | "bytes" | "zstd" | "crc32c" | "xue.delta"; configuration?: { endian?: "little" } };
 
 export function checkCodec(v: unknown, at: string): asserts v is Codec {
   isObject(v, at);
@@ -17,6 +17,11 @@ export function checkCodec(v: unknown, at: string): asserts v is Codec {
   const v2 = v["configuration"];
   if (v2 !== undefined) {
     isObject(v2, at + ".configuration");
+    const v3 = v2["endian"];
+    if (v3 !== undefined) {
+      isString(v3, at + ".configuration.endian");
+      isOneOf(v3, at + ".configuration.endian", ["little"]);
+    }
   }
 }
 
@@ -25,101 +30,101 @@ export type Attributes = { xue?: GridArrayBlock; xue_polar?: PolarArrayBlock; xu
 
 export function checkAttributes(v: unknown, at: string): asserts v is Attributes {
   isObject(v, at);
-  const v3 = v["xue"];
-  if (v3 !== undefined) {
-    checkGridArrayBlock(v3, at + ".xue");
-  }
-  const v4 = v["xue_polar"];
+  const v4 = v["xue"];
   if (v4 !== undefined) {
-    checkPolarArrayBlock(v4, at + ".xue_polar");
+    checkGridArrayBlock(v4, at + ".xue");
   }
-  const v5 = v["xue_network"];
+  const v5 = v["xue_polar"];
   if (v5 !== undefined) {
-    checkNetworkArrayBlock(v5, at + ".xue_network");
+    checkPolarArrayBlock(v5, at + ".xue_polar");
   }
-  const v6 = v["xue_columns"];
+  const v6 = v["xue_network"];
   if (v6 !== undefined) {
-    checkColumnArrayBlock(v6, at + ".xue_columns");
+    checkNetworkArrayBlock(v6, at + ".xue_network");
   }
-  const v7 = v["scale_factor"];
+  const v7 = v["xue_columns"];
   if (v7 !== undefined) {
-    isNumber(v7, at + ".scale_factor");
+    checkColumnArrayBlock(v7, at + ".xue_columns");
   }
-  const v8 = v["add_offset"];
+  const v8 = v["scale_factor"];
   if (v8 !== undefined) {
-    isNumber(v8, at + ".add_offset");
+    isNumber(v8, at + ".scale_factor");
   }
-  const v9 = v["_FillValue"];
+  const v9 = v["add_offset"];
   if (v9 !== undefined) {
-    isInteger(v9, at + "._FillValue", 0, 255);
+    isNumber(v9, at + ".add_offset");
   }
-  const v10 = v["flag_values"];
+  const v10 = v["_FillValue"];
   if (v10 !== undefined) {
-    isList(v10, at + ".flag_values");
-    for (let i11 = 0; i11 < v10.length; i11++) {
-      const v12: unknown = v10[i11];
-      isInteger(v12, at + ".flag_values[" + i11 + "]", 0, 255);
+    isInteger(v10, at + "._FillValue", 0, 65535);
+  }
+  const v11 = v["flag_values"];
+  if (v11 !== undefined) {
+    isList(v11, at + ".flag_values");
+    for (let i12 = 0; i12 < v11.length; i12++) {
+      const v13: unknown = v11[i12];
+      isInteger(v13, at + ".flag_values[" + i12 + "]", 0, 255);
     }
   }
-  const v13 = v["flag_meanings"];
-  if (v13 !== undefined) {
-    isString(v13, at + ".flag_meanings");
-  }
-  const v14 = v["units"];
+  const v14 = v["flag_meanings"];
   if (v14 !== undefined) {
-    isString(v14, at + ".units");
+    isString(v14, at + ".flag_meanings");
   }
-  const v15 = v["calendar"];
+  const v15 = v["units"];
   if (v15 !== undefined) {
-    isString(v15, at + ".calendar");
+    isString(v15, at + ".units");
   }
-  const v16 = v["standard_name"];
+  const v16 = v["calendar"];
   if (v16 !== undefined) {
-    isString(v16, at + ".standard_name");
+    isString(v16, at + ".calendar");
   }
-  const v17 = v["positive"];
+  const v17 = v["standard_name"];
   if (v17 !== undefined) {
-    isString(v17, at + ".positive");
-    isOneOf(v17, at + ".positive", ["down"]);
+    isString(v17, at + ".standard_name");
   }
-  const v18 = v["long_name"];
+  const v18 = v["positive"];
   if (v18 !== undefined) {
-    isString(v18, at + ".long_name");
+    isString(v18, at + ".positive");
+    isOneOf(v18, at + ".positive", ["down"]);
   }
-  const v19 = v["grid_mapping"];
+  const v19 = v["long_name"];
   if (v19 !== undefined) {
-    isString(v19, at + ".grid_mapping");
-    isOneOf(v19, at + ".grid_mapping", ["crs"]);
+    isString(v19, at + ".long_name");
   }
-  const v20 = v["grid_mapping_name"];
+  const v20 = v["grid_mapping"];
   if (v20 !== undefined) {
-    isString(v20, at + ".grid_mapping_name");
-    isOneOf(v20, at + ".grid_mapping_name", ["lambert_conformal_conic"]);
+    isString(v20, at + ".grid_mapping");
+    isOneOf(v20, at + ".grid_mapping", ["crs"]);
   }
-  const v21 = v["latitude_of_projection_origin"];
+  const v21 = v["grid_mapping_name"];
   if (v21 !== undefined) {
-    isNumber(v21, at + ".latitude_of_projection_origin");
+    isString(v21, at + ".grid_mapping_name");
+    isOneOf(v21, at + ".grid_mapping_name", ["lambert_conformal_conic"]);
   }
-  const v22 = v["longitude_of_central_meridian"];
+  const v22 = v["latitude_of_projection_origin"];
   if (v22 !== undefined) {
-    isNumber(v22, at + ".longitude_of_central_meridian");
+    isNumber(v22, at + ".latitude_of_projection_origin");
   }
-  const v23 = v["standard_parallel"];
+  const v23 = v["longitude_of_central_meridian"];
   if (v23 !== undefined) {
-    isList(v23, at + ".standard_parallel", 1, 2);
-    for (let i24 = 0; i24 < v23.length; i24++) {
-      const v25: unknown = v23[i24];
-      isNumber(v25, at + ".standard_parallel[" + i24 + "]");
+    isNumber(v23, at + ".longitude_of_central_meridian");
+  }
+  const v24 = v["standard_parallel"];
+  if (v24 !== undefined) {
+    isList(v24, at + ".standard_parallel", 1, 2);
+    for (let i25 = 0; i25 < v24.length; i25++) {
+      const v26: unknown = v24[i25];
+      isNumber(v26, at + ".standard_parallel[" + i25 + "]");
     }
   }
-  const v26 = v["earth_radius"];
-  if (v26 !== undefined) {
-    isNumber(v26, at + ".earth_radius");
-    isAbove(v26, at + ".earth_radius", 0);
-  }
-  const v27 = v["crs_wkt"];
+  const v27 = v["earth_radius"];
   if (v27 !== undefined) {
-    isString(v27, at + ".crs_wkt", undefined, 1);
+    isNumber(v27, at + ".earth_radius");
+    isAbove(v27, at + ".earth_radius", 0);
+  }
+  const v28 = v["crs_wkt"];
+  if (v28 !== undefined) {
+    isString(v28, at + ".crs_wkt", undefined, 1);
   }
 }
 
@@ -128,18 +133,18 @@ export type GridArrayBlock = { bundle?: string; variable?: Variable; predictor?:
 
 export function checkGridArrayBlock(v: unknown, at: string): asserts v is GridArrayBlock {
   isObject(v, at);
-  const v28 = v["bundle"];
-  if (v28 !== undefined) {
-    isString(v28, at + ".bundle", PATTERN_1);
-  }
-  const v29 = v["variable"];
+  const v29 = v["bundle"];
   if (v29 !== undefined) {
-    checkVariable(v29, at + ".variable");
+    isString(v29, at + ".bundle", PATTERN_1);
   }
-  const v30 = v["predictor"];
+  const v30 = v["variable"];
   if (v30 !== undefined) {
-    isString(v30, at + ".predictor");
-    isOneOf(v30, at + ".predictor", ["previous","raw"]);
+    checkVariable(v30, at + ".variable");
+  }
+  const v31 = v["predictor"];
+  if (v31 !== undefined) {
+    isString(v31, at + ".predictor");
+    isOneOf(v31, at + ".predictor", ["previous","raw"]);
   }
 }
 
@@ -148,8 +153,8 @@ export type NetworkArrayBlock = { variable: NetworkVariable };
 
 export function checkNetworkArrayBlock(v: unknown, at: string): asserts v is NetworkArrayBlock {
   isObject(v, at);
-  const v31 = field(v, "variable", at);
-  checkNetworkVariable(v31, at + ".variable");
+  const v32 = field(v, "variable", at);
+  checkNetworkVariable(v32, at + ".variable");
 }
 
 /** A column store's data array: its id, which the group's xue_columns block describes it by. */
@@ -157,8 +162,8 @@ export type ColumnArrayBlock = { array: string };
 
 export function checkColumnArrayBlock(v: unknown, at: string): asserts v is ColumnArrayBlock {
   isObject(v, at);
-  const v32 = field(v, "array", at);
-  isString(v32, at + ".array", PATTERN_1);
+  const v33 = field(v, "array", at);
+  isString(v33, at + ".array", PATTERN_1);
 }
 
 /** A network store's variable: a bundle variable without a GRIB2 identity. */
@@ -166,16 +171,16 @@ export type NetworkVariable = { numericId: number; id: string; label: string; un
 
 export function checkNetworkVariable(v: unknown, at: string): asserts v is NetworkVariable {
   isObject(v, at);
-  const v33 = field(v, "numericId", at);
-  isInteger(v33, at + ".numericId", 1, 255);
-  const v34 = field(v, "id", at);
-  isString(v34, at + ".id", undefined, 1);
-  const v35 = field(v, "label", at);
-  isString(v35, at + ".label");
-  const v36 = field(v, "unit", at);
-  isString(v36, at + ".unit");
-  const v37 = field(v, "quantization", at);
-  checkQuantization(v37, at + ".quantization");
+  const v34 = field(v, "numericId", at);
+  isInteger(v34, at + ".numericId", 1, 255);
+  const v35 = field(v, "id", at);
+  isString(v35, at + ".id", undefined, 1);
+  const v36 = field(v, "label", at);
+  isString(v36, at + ".label");
+  const v37 = field(v, "unit", at);
+  isString(v37, at + ".unit");
+  const v38 = field(v, "quantization", at);
+  checkQuantization(v38, at + ".quantization");
 }
 
 /** A polar store's data array: the variable with its source's codebook and reserved codes, and the beam and gate geometry. */
@@ -183,33 +188,33 @@ export type PolarArrayBlock = { variable: PolarVariable; geometry: PolarGeometry
 
 export function checkPolarArrayBlock(v: unknown, at: string): asserts v is PolarArrayBlock {
   isObject(v, at);
-  const v38 = field(v, "variable", at);
-  checkPolarVariable(v38, at + ".variable");
-  const v39 = field(v, "geometry", at);
-  checkPolarGeometry(v39, at + ".geometry");
+  const v39 = field(v, "variable", at);
+  checkPolarVariable(v39, at + ".variable");
+  const v40 = field(v, "geometry", at);
+  checkPolarGeometry(v40, at + ".geometry");
 }
 
 export type PolarVariable = { id: string; label: string; unit: string; quantization: PolarQuantization; reservedCodes: Record<string, string>; signConvention?: "positive_away" };
 
 export function checkPolarVariable(v: unknown, at: string): asserts v is PolarVariable {
   isObject(v, at);
-  const v40 = field(v, "id", at);
-  isString(v40, at + ".id", PATTERN_1);
-  const v41 = field(v, "label", at);
-  isString(v41, at + ".label");
-  const v42 = field(v, "unit", at);
-  isString(v42, at + ".unit");
-  const v43 = field(v, "quantization", at);
-  checkPolarQuantization(v43, at + ".quantization");
-  const v44 = field(v, "reservedCodes", at);
-  isObject(v44, at + ".reservedCodes");
-  for (const [k45, v46] of Object.entries(v44)) {
-    isString(v46, at + ".reservedCodes." + k45, PATTERN_2);
+  const v41 = field(v, "id", at);
+  isString(v41, at + ".id", PATTERN_1);
+  const v42 = field(v, "label", at);
+  isString(v42, at + ".label");
+  const v43 = field(v, "unit", at);
+  isString(v43, at + ".unit");
+  const v44 = field(v, "quantization", at);
+  checkPolarQuantization(v44, at + ".quantization");
+  const v45 = field(v, "reservedCodes", at);
+  isObject(v45, at + ".reservedCodes");
+  for (const [k46, v47] of Object.entries(v45)) {
+    isString(v47, at + ".reservedCodes." + k46, PATTERN_2);
   }
-  const v47 = v["signConvention"];
-  if (v47 !== undefined) {
-    isString(v47, at + ".signConvention");
-    isOneOf(v47, at + ".signConvention", ["positive_away"]);
+  const v48 = v["signConvention"];
+  if (v48 !== undefined) {
+    isString(v48, at + ".signConvention");
+    isOneOf(v48, at + ".signConvention", ["positive_away"]);
   }
 }
 
@@ -218,18 +223,18 @@ export type PolarQuantization = { type: "linear"; offset: number; scale: number;
 
 export function checkPolarQuantization(v: unknown, at: string): asserts v is PolarQuantization {
   isObject(v, at);
-  const v48 = field(v, "type", at);
-  isString(v48, at + ".type");
-  isOneOf(v48, at + ".type", ["linear"]);
-  const v49 = field(v, "offset", at);
-  isNumber(v49, at + ".offset");
-  const v50 = field(v, "scale", at);
-  isNumber(v50, at + ".scale");
-  isAbove(v50, at + ".scale", 0);
-  const v51 = field(v, "minimumCode", at);
-  isInteger(v51, at + ".minimumCode", 0, 255);
-  const v52 = field(v, "maximumCode", at);
-  isInteger(v52, at + ".maximumCode", 0, 255);
+  const v49 = field(v, "type", at);
+  isString(v49, at + ".type");
+  isOneOf(v49, at + ".type", ["linear"]);
+  const v50 = field(v, "offset", at);
+  isNumber(v50, at + ".offset");
+  const v51 = field(v, "scale", at);
+  isNumber(v51, at + ".scale");
+  isAbove(v51, at + ".scale", 0);
+  const v52 = field(v, "minimumCode", at);
+  isInteger(v52, at + ".minimumCode", 0, 255);
+  const v53 = field(v, "maximumCode", at);
+  isInteger(v53, at + ".maximumCode", 0, 255);
 }
 
 /** Beam j covers azimuths [azimuthStart + j azimuthStep, ...) degrees clockwise from true north; gate i covers slant ranges [rangeStart + i rangeStep, ...) km. */
@@ -237,67 +242,67 @@ export type PolarGeometry = { azimuthStart: number; azimuthStep: number; rangeSt
 
 export function checkPolarGeometry(v: unknown, at: string): asserts v is PolarGeometry {
   isObject(v, at);
-  const v53 = field(v, "azimuthStart", at);
-  isNumber(v53, at + ".azimuthStart");
-  const v54 = field(v, "azimuthStep", at);
-  isNumber(v54, at + ".azimuthStep");
-  isAbove(v54, at + ".azimuthStep", 0);
-  const v55 = field(v, "rangeStart", at);
-  isNumber(v55, at + ".rangeStart", 0);
-  const v56 = field(v, "rangeStep", at);
-  isNumber(v56, at + ".rangeStep");
-  isAbove(v56, at + ".rangeStep", 0);
+  const v54 = field(v, "azimuthStart", at);
+  isNumber(v54, at + ".azimuthStart");
+  const v55 = field(v, "azimuthStep", at);
+  isNumber(v55, at + ".azimuthStep");
+  isAbove(v55, at + ".azimuthStep", 0);
+  const v56 = field(v, "rangeStart", at);
+  isNumber(v56, at + ".rangeStart", 0);
+  const v57 = field(v, "rangeStep", at);
+  isNumber(v57, at + ".rangeStep");
+  isAbove(v57, at + ".rangeStep", 0);
 }
 
-/** An array's zarr.json in a store of the Xue Zarr profile (docs/zarr-profile.md, "Array metadata", "Array attributes", "Coordinates", and the polar, network and column branches): a variable array of uint8 codes, carrying the xue, xue_polar, xue_network or xue_columns block that says what its codes mean, or a coordinate or side array, or the scalar crs array of a projected grid (shape []; zarr.json only, no chunk). The readers' own checks on a variable array: that it is uint8, carries exactly one sharding_indexed codec whose inner chain is [bytes, zstd] or [xue.delta{axis: 0}, bytes, zstd] and whose index chain is [bytes little-endian, crc32c], and that the outer chunk is whole inner chunks. */
-export type StoreArray = { zarr_format: 3; node_type: "array"; shape: number[]; data_type: "uint8" | "int32" | "int64" | "float32" | "float64"; chunk_grid: { name: "regular"; configuration: { chunk_shape: number[] } }; chunk_key_encoding: { name: "default"; configuration?: { separator?: "/" } }; fill_value: (number) | ("NaN"); codecs: Codec[]; attributes?: Attributes; dimension_names?: string[] };
+/** An array's zarr.json in a store of the Xue Zarr profile (docs/zarr-profile.md, "Array metadata", "Array attributes", "Coordinates", and the polar, network and column branches): a variable array of uint8 codes (uint16 on a series store's widened variable, docs/zarr-profile.md "Series store"), carrying the xue, xue_polar, xue_network or xue_columns block that says what its codes mean, or a coordinate or side array, or the scalar crs array of a projected grid (shape []; zarr.json only, no chunk). The readers' own checks on a variable array: that it is uint8, or uint16 on a grid store's series array only; that it carries exactly one sharding_indexed codec whose inner chain is [bytes, zstd] or [xue.delta{axis: 0}, bytes, zstd] and whose index chain is [bytes little-endian, crc32c]; that the inner bytes codec is little-endian, which a uint8 array may leave unsaid; that fill_value is the variable's nodataCode and every code of its quantization fits the data_type; and that the outer chunk is whole inner chunks. */
+export type StoreArray = { zarr_format: 3; node_type: "array"; shape: number[]; data_type: "uint8" | "uint16" | "int32" | "int64" | "float32" | "float64"; chunk_grid: { name: "regular"; configuration: { chunk_shape: number[] } }; chunk_key_encoding: { name: "default"; configuration?: { separator?: "/" } }; fill_value: (number) | ("NaN"); codecs: Codec[]; attributes?: Attributes; dimension_names?: string[] };
 
 export function checkStoreArray(v: unknown, at: string): asserts v is StoreArray {
   isObject(v, at);
-  const v57 = field(v, "zarr_format", at);
-  isInteger(v57, at + ".zarr_format");
-  isOneOf(v57, at + ".zarr_format", [3]);
-  const v58 = field(v, "node_type", at);
-  isString(v58, at + ".node_type");
-  isOneOf(v58, at + ".node_type", ["array"]);
-  const v59 = field(v, "shape", at);
-  isList(v59, at + ".shape");
-  for (let i60 = 0; i60 < v59.length; i60++) {
-    const v61: unknown = v59[i60];
-    isInteger(v61, at + ".shape[" + i60 + "]", 0);
+  const v58 = field(v, "zarr_format", at);
+  isInteger(v58, at + ".zarr_format");
+  isOneOf(v58, at + ".zarr_format", [3]);
+  const v59 = field(v, "node_type", at);
+  isString(v59, at + ".node_type");
+  isOneOf(v59, at + ".node_type", ["array"]);
+  const v60 = field(v, "shape", at);
+  isList(v60, at + ".shape");
+  for (let i61 = 0; i61 < v60.length; i61++) {
+    const v62: unknown = v60[i61];
+    isInteger(v62, at + ".shape[" + i61 + "]", 0);
   }
-  const v62 = field(v, "data_type", at);
-  isString(v62, at + ".data_type");
-  isOneOf(v62, at + ".data_type", ["uint8","int32","int64","float32","float64"]);
-  const v63 = field(v, "chunk_grid", at);
-  isObject(v63, at + ".chunk_grid");
-  const v64 = field(v63, "name", at + ".chunk_grid");
-  isString(v64, at + ".chunk_grid.name");
-  isOneOf(v64, at + ".chunk_grid.name", ["regular"]);
-  const v65 = field(v63, "configuration", at + ".chunk_grid");
-  isObject(v65, at + ".chunk_grid.configuration");
-  const v66 = field(v65, "chunk_shape", at + ".chunk_grid.configuration");
-  isList(v66, at + ".chunk_grid.configuration.chunk_shape");
-  for (let i67 = 0; i67 < v66.length; i67++) {
-    const v68: unknown = v66[i67];
-    isInteger(v68, at + ".chunk_grid.configuration.chunk_shape[" + i67 + "]", 1);
+  const v63 = field(v, "data_type", at);
+  isString(v63, at + ".data_type");
+  isOneOf(v63, at + ".data_type", ["uint8","uint16","int32","int64","float32","float64"]);
+  const v64 = field(v, "chunk_grid", at);
+  isObject(v64, at + ".chunk_grid");
+  const v65 = field(v64, "name", at + ".chunk_grid");
+  isString(v65, at + ".chunk_grid.name");
+  isOneOf(v65, at + ".chunk_grid.name", ["regular"]);
+  const v66 = field(v64, "configuration", at + ".chunk_grid");
+  isObject(v66, at + ".chunk_grid.configuration");
+  const v67 = field(v66, "chunk_shape", at + ".chunk_grid.configuration");
+  isList(v67, at + ".chunk_grid.configuration.chunk_shape");
+  for (let i68 = 0; i68 < v67.length; i68++) {
+    const v69: unknown = v67[i68];
+    isInteger(v69, at + ".chunk_grid.configuration.chunk_shape[" + i68 + "]", 1);
   }
-  const v69 = field(v, "chunk_key_encoding", at);
-  isObject(v69, at + ".chunk_key_encoding");
-  const v70 = field(v69, "name", at + ".chunk_key_encoding");
-  isString(v70, at + ".chunk_key_encoding.name");
-  isOneOf(v70, at + ".chunk_key_encoding.name", ["default"]);
-  const v71 = v69["configuration"];
-  if (v71 !== undefined) {
-    isObject(v71, at + ".chunk_key_encoding.configuration");
-    const v72 = v71["separator"];
-    if (v72 !== undefined) {
-      isString(v72, at + ".chunk_key_encoding.configuration.separator");
-      isOneOf(v72, at + ".chunk_key_encoding.configuration.separator", ["/"]);
+  const v70 = field(v, "chunk_key_encoding", at);
+  isObject(v70, at + ".chunk_key_encoding");
+  const v71 = field(v70, "name", at + ".chunk_key_encoding");
+  isString(v71, at + ".chunk_key_encoding.name");
+  isOneOf(v71, at + ".chunk_key_encoding.name", ["default"]);
+  const v72 = v70["configuration"];
+  if (v72 !== undefined) {
+    isObject(v72, at + ".chunk_key_encoding.configuration");
+    const v73 = v72["separator"];
+    if (v73 !== undefined) {
+      isString(v73, at + ".chunk_key_encoding.configuration.separator");
+      isOneOf(v73, at + ".chunk_key_encoding.configuration.separator", ["/"]);
     }
   }
-  const v73 = field(v, "fill_value", at);
-  isAnyOf(v73, at + ".fill_value", [
+  const v74 = field(v, "fill_value", at);
+  isAnyOf(v74, at + ".fill_value", [
     (x: unknown, a: string): void => {
       isNumber(x, a);
     },
@@ -306,22 +311,22 @@ export function checkStoreArray(v: unknown, at: string): asserts v is StoreArray
       isOneOf(x, a, ["NaN"]);
     },
   ]);
-  const v74 = field(v, "codecs", at);
-  isList(v74, at + ".codecs", 1);
-  for (let i75 = 0; i75 < v74.length; i75++) {
-    const v76: unknown = v74[i75];
-    checkCodec(v76, at + ".codecs[" + i75 + "]");
+  const v75 = field(v, "codecs", at);
+  isList(v75, at + ".codecs", 1);
+  for (let i76 = 0; i76 < v75.length; i76++) {
+    const v77: unknown = v75[i76];
+    checkCodec(v77, at + ".codecs[" + i76 + "]");
   }
-  const v77 = v["attributes"];
-  if (v77 !== undefined) {
-    checkAttributes(v77, at + ".attributes");
-  }
-  const v78 = v["dimension_names"];
+  const v78 = v["attributes"];
   if (v78 !== undefined) {
-    isList(v78, at + ".dimension_names");
-    for (let i79 = 0; i79 < v78.length; i79++) {
-      const v80: unknown = v78[i79];
-      isString(v80, at + ".dimension_names[" + i79 + "]", undefined, 1);
+    checkAttributes(v78, at + ".attributes");
+  }
+  const v79 = v["dimension_names"];
+  if (v79 !== undefined) {
+    isList(v79, at + ".dimension_names");
+    for (let i80 = 0; i80 < v79.length; i80++) {
+      const v81: unknown = v79[i80];
+      isString(v81, at + ".dimension_names[" + i80 + "]", undefined, 1);
     }
   }
 }

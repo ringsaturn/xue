@@ -1,7 +1,8 @@
 # Xue Bundle Metadata and Codes
 
 A Xue bundle is one or more variables of one forecast run or observation
-window, quantized to single-byte codes on the source's native grid. This
+window, quantized to single-byte codes on the source's native grid (a
+series store's widened variables to sixteen-bit ones, "Series codebooks"). This
 document is normative for what every bundle carries whatever writes it down:
 the metadata JSON and its schema versions, the quantization codebooks, and
 the modulo-256 residual arithmetic. The published layout is a Zarr v3 store
@@ -971,6 +972,33 @@ Registered precipitation codebooks (`trace = 0.01 mm/h`,
 The 128-level codebook still uses full R8 bytes; the smaller symbol
 alphabet improves entropy coding, and the GPU needs no bit unpacking.
 
+### Series codebooks
+
+A series store ([`zarr-profile.md`](zarr-profile.md), "Series store") holds
+some variables as sixteen-bit codes, in place of the profile's byte
+codebook: a cell's series is read as a line, where a byte step shows as a
+staircase. Each is a linear codebook (the formulas above), one per variable
+whatever the profile, carried in the registry as the variable's
+`seriesQuantization` ([`registry.md`](registry.md)) and, inside a series
+store, as that variable's `quantization`:
+
+| Variable | offset | scale | maximumCode | nodataCode | Error budget |
+|---|---|---|---:|---:|---|
+| `tmp2m` | −90 °C | 0.1 | 1500 | 65535 | 0.05 °C |
+| `ugrd10m` / `vgrd10m` | −100 m/s | 0.1 | 2000 | 65535 | 0.05 m/s |
+| `prate` | 0 mm/h | 0.01 | 65500 | 65535 | 0.005 mm/h |
+| `dswrf` | 0 W/m² | 1 | 1500 | 65535 | 0.5 W/m² |
+
+The rate is linear here, where its byte codebook is logarithmic. A codebook
+whose `nodataCode` is above 255 is a sixteen-bit one: its codes are held as
+`uint16` and fit only a `uint16` array. Every code key of a quantization
+block (`minimumCode`, `maximumCode`, `zeroCode`, `overflowCode`,
+`nodataCode`) is an integer from 0 to 65535; that every code fits a byte is
+checked where the codes sit, by the reader of a `uint8` array or of a
+container, which carry byte codes only. A series code is quantized from the
+same value as the variable's byte code, in the same pass, never from the
+byte code.
+
 
 ## Residuals
 
@@ -988,7 +1016,8 @@ current  = (residual + base) mod 256
 
 Wrapping subtraction and addition are lossless for every byte pair, so there
 is no residual range check, no signed interpretation, and no RAW fallback
-for out-of-range differences.
+for out-of-range differences. Sixteen-bit codes (a series store's widened
+variables) wrap the same way modulo 65536.
 
 ## Complete planes
 

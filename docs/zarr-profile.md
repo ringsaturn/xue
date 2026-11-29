@@ -95,7 +95,10 @@ applies to both profiles except where it names one.
 
 Every variable array is `uint8` of shape `[frameCount, height, width]`
 (time, then the grid in the metadata grid's row-major, north-to-south,
-west-to-east order) and carries exactly one codec, `sharding_indexed`.
+west-to-east order) and carries exactly one codec, `sharding_indexed`. The
+one exception is a series store's widened variable, which is `uint16`
+(*[Series store](#series-store)*); everything below holds for it with the
+differences that section lists.
 
 ```json
 {
@@ -164,8 +167,9 @@ west-to-east order) and carries exactly one codec, `sharding_indexed`.
 ## The `xue.delta` codec
 
 Array-to-array. Along `axis` the first slice is stored whole and every later
-slice as its modulo-256 difference against the slice before it; decoding is
-the running sum, modulo 256: the residual arithmetic of
+slice as its wrapping difference against the slice before it, modulo 256 on
+a `uint8` array and modulo 65536 on a `uint16` one; decoding is the running
+sum in the same width. On `uint8` that is the residual arithmetic of
 [`bundle.md`](bundle.md), "Residuals", the `.xue` container's PREVIOUS
 predictor moved into the codec chain: an inner chunk under `[xue.delta, bytes, zstd]` compresses to
 the same bytes as the bundle's chunk over the same frames and the same
@@ -499,11 +503,15 @@ profile's.
 2. Each array. Fetch `<id>/zarr.json` for every variable the bundle's
    metadata lists (the array's name is the variable's `id`; `numericId` is
    the handle a player's own protocol uses), exactly as for a one-bundle
-   store. Validate before trusting: `uint8`, three
+   store. Validate before trusting: `uint8` (or `uint16`, on a series
+   store only), three
    dimensions, a regular chunk grid, exactly one `sharding_indexed` codec,
    an inner chain of `[bytes, zstd]` or `[xue.delta{axis: 0}, bytes,
-   zstd]`, index codecs `[bytes, crc32c]` little-endian, `index_location`
-   `start` or `end`, `fill_value` a byte, and an outer chunk equal to
+   zstd]` whose `bytes` is little-endian (`{"endian": "little"}`, which a
+   `uint8` array may leave out; `big` is refused), index codecs `[bytes,
+   crc32c]` little-endian, `index_location` `start` or `end`, `fill_value`
+   the variable's `nodataCode`, every code of its codebook within the
+   `data_type`'s range (255 or 65535), and an outer chunk equal to
    `[shardFrames, tileRows × tileHeight, tileColumns × tileWidth]` with
    `shardFrames` a positive multiple of the time chunk (the whole axis
    rounded up on a store this revision writes, six on one written before).
@@ -535,9 +543,11 @@ profile's.
    request. It is the container's structural prefix in Zarr's terms.
 5. Inner chunks. Fetch `[offset, offset + nbytes)` of the shard. Decompress
    the Zstandard frame to exactly `timeChunk × tileHeight × tileWidth`
-   bytes (refuse a frame without a content checksum, a checksum that does
-   not match, or an output of any other length) and, under the delta chain,
-   replay the modulo-256 running sum along the frame axis. This is the
+   elements of the `data_type` — bytes on `uint8`, twice as many bytes,
+   little-endian, on `uint16` (refuse a frame without a content checksum, a
+   checksum that does not match, or an output of any other length) and,
+   under the delta chain, replay the running sum along the frame axis,
+   modulo 256 or 65536. This is the
    container's chunk path; `decodeChunk` in the WASM decoder does exactly
    it for bytes that did not come out of a `.xue` index.
 6. Trimming the padding. An inner chunk is stored whole. Its rows past
@@ -570,13 +580,34 @@ access pattern: one cell's whole series. It is a one-bundle store
 applies unchanged; it is never shared, one bundle per store.
 
 - The store's root is `<bundle>.series.zarr`, and its group document carries
-  the bundle's metadata verbatim in `attributes.xue`, `xue_profile` 1. Both
-  stores name the same run of the same
+  the bundle's metadata in `attributes.xue`, each variable's `quantization`
+  the codes this store holds (below), `xue_profile` 1. Both stores name the
+  same run of the same
   bundle; a manifest entry carries the map store as `zarr` and the series
   store as `series`, each a `{path, byteLength, crc32}` descriptor. The
   series descriptor is full-resolution only and absent wherever the pipeline
-  does not derive one.
-- Every variable array is `uint8` of shape `[frameCount, height, width]` and
+  does not derive one. A reader dequantizes a series with this store's
+  metadata, never the map store's: the two may hold one variable under
+  different codebooks.
+- **Widened variables.** A variable whose registry entry carries a
+  `seriesQuantization` ([`registry.md`](registry.md)) is written into every
+  series store under that codebook, as sixteen-bit codes, in place of the
+  profile's byte codebook; every other variable keeps the map store's codes
+  byte for byte. Its entry of the group's `variables`, its array's
+  `attributes.xue.variable`, CF `scale_factor` / `add_offset` and
+  `_FillValue`, and the array's `fill_value` are all that codebook's. The
+  codes are quantized from the same field as the map store's byte codes,
+  in the same pass, never from the byte codes. Only series stores widen:
+  map stores, tiers, containers and column stores keep their byte codes.
+- An array's `data_type` is `uint16` exactly when its variable's
+  `quantization.nodataCode` is above 255, and `uint8` otherwise. A reader
+  takes the width from `data_type` and requires `fill_value` to be the
+  `nodataCode` and every code of the codebook to fit the type. A `uint16`
+  array's inner `bytes` codec is `{"name": "bytes", "configuration":
+  {"endian": "little"}}`; a `uint8` array keeps `{"name": "bytes"}`, so every
+  byte store's bytes are what they were. A reader accepts `endian` absent on
+  `uint8` only, or `little`, and refuses `big`.
+- Every variable array is `uint8` or `uint16` of shape `[frameCount, height, width]` and
   carries exactly one `sharding_indexed` codec, with `chunk_shape =
   [frameCount, blockHeight, blockWidth]` — the whole axis of one spatial
   block — and the outer chunk (shard) the whole array rounded up to whole
@@ -589,10 +620,17 @@ applies unchanged; it is never shared, one bundle per store.
   inner chunk is the variable's whole temporal residual cube for one block.
   Unlike the map store, which leaves `xue.delta` off so a generic Zarr client
   needs nothing registered, the series store defaults to it: it is the
-  layout's own predictor, and its only readers already decode it.
+  layout's own predictor, and its only readers already decode it. On a
+  `uint16` array the delta is element-wise modulo 65536: `stored[0] =
+  code[0]`, `stored[t] = code[t] − code[t−1] (mod 65536)` along the inner
+  chunk's time axis. Precipitation stays RAW, widened or not.
 - `fill_value` is the variable's `nodataCode`; the rows and columns past the
-  grid are written as it. There is no frame padding: the axis *is* the time
-  chunk.
+  grid are written as it, before the delta. There is no frame padding: the
+  axis *is* the time chunk.
+- An inner chunk's payload is the Zstandard frame (level 15, content
+  checksum) of the padded, delta-coded `[frameCount, blockHeight,
+  blockWidth]` block in row-major order: one byte per code on `uint8`, two
+  little-endian bytes on `uint16`.
 - The three coordinate arrays are the primary ones, over the bundle's own
   axis.
 
@@ -600,14 +638,16 @@ The block is a per-source registry value; 8 x 8 is what the reference
 pipeline writes. Which bundles ship a series store at all is the source
 registry's `series_bundle_ids` — opt-in per source, so a rollout can watch
 one dataset's storage and read counts before the next: the GFS
-0.25-degree run for `tmp2m`, `prate` and `wind10m`, HRRR for `tmp2m`,
-`wind10m`, `gust`, `tcdc` and `wind80m`, sflux for `tmp2m`, `dswrf` and
-`wind10m`. Measured
-on `gfs.2026090918` (161 frames, 0.25° global), an
-8 x 8 series store is 37.2 MB against the bundle's 37.0 MB for `tmp2m` (101.4
-MB against 100.8 for the two-variable `wind10m`), its shard index is 262 KB
-per array (16 bytes per inner chunk), and one cell's whole series is a 1.9 KB
-median chunk.
+0.25-degree run for `tmp2m`, `prate` and `wind10m`, and sflux for `tmp2m`,
+`prate`, `dswrf` and `wind10m`. Of those variables,
+`tmp2m`, `prate`, `dswrf`, `ugrd10m` and `vgrd10m` carry a
+`seriesQuantization` and are widened wherever they ship a series store; the
+rest are byte codes. Measured
+on `gfs.2026090918` (161 frames, 0.25° global), an 8 x 8 byte-coded series
+store is 37.2 MB against the bundle's 37.0 MB for `tmp2m` (101.4 MB against
+100.8 for the two-variable `wind10m`), its shard index is 262 KB per array
+(16 bytes per inner chunk), and one cell's whole series is a 1.9 KB median
+chunk.
 
 Reading one cell's series: one inner chunk of the block containing the cell,
 which holds every frame, plus the shard index once per store. A bilinear read
