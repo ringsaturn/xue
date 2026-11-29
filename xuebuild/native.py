@@ -108,6 +108,16 @@ def write_columns(
     return module.write_columns(str(run_directory), json.dumps(plan), str(output), jobs=jobs)
 
 
+def _no_input_refusals(model: str) -> tuple[str, ...]:
+    """What the wheel says to an empty input list once it has accepted the
+    document and the source: `discover_inputs` for a record source,
+    `discover_series` for a series-file one (rust/xue/src/encode/discover.rs)."""
+    spec = source_spec(model)
+    if spec.series_file:
+        return (f"a {spec.manifest_model} build takes one NetCDF series, or the directory holding them",)
+    return ("no GRIB files given",)
+
+
 def knows_source(model: str) -> bool:
     """Whether the installed wheel can build ``model`` from this tree's
     registry document, with every bundle the document publishes for it.
@@ -136,14 +146,16 @@ def knows_source(model: str) -> bool:
         # A wheel from before the document: its convert_bin has no
         # ``registry`` keyword, so it cannot build from this tree at all.
         return False
-    except Exception as exc:  # noqa: BLE001 - the wheel raises a plain RuntimeError
-        message = str(exc)
-        return (
-            "registry document" not in message
-            and "unsupported model" not in message
-            and "publishes" not in message
-        )
-    return True
+    except RuntimeError as exc:
+        # A wheel that accepts the document and the source goes on to look
+        # for input and refuses the empty list; that refusal is the only
+        # answer that means yes. Anything else (the document refused, a
+        # failure the probe did not foresee) keeps the reference path.
+        return str(exc) in _no_input_refusals(model)
+    except Exception:  # noqa: BLE001 - an unforeseen failure is a no, not a crash
+        return False
+    # Nothing refused an empty input list: not a wheel this probe understands.
+    return False
 
 
 def version() -> str | None:

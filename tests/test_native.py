@@ -33,7 +33,7 @@ from xuebuild import binconvert, encoder, native, registry, zarrstore
 from xuebuild.ladder import playback_bandwidth
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError
-from xuebuild.sources import source_spec
+from xuebuild.sources import SOURCES, source_spec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_GRIB = REPOSITORY_ROOT / "tests" / "fixtures" / "gfs.2026081406.f000.crop.grib2"
@@ -133,6 +133,42 @@ class RegistryHandoverTests(unittest.TestCase):
                     native, "require", return_value=module
                 ):
                     self.assertFalse(native.knows_source("gfs"))
+
+    def test_a_series_source_is_known_by_its_own_refusal(self) -> None:
+        model = next(model for model, spec in SOURCES.items() if spec.series_file)
+        spec = source_spec(model)
+        module, _calls = self._wheel(
+            RuntimeError(f"a {spec.manifest_model} build takes one NetCDF series, or the directory holding them")
+        )
+        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
+            native, "require", return_value=module
+        ):
+            self.assertTrue(native.knows_source(model))
+
+    def test_an_unforeseen_failure_does_not_know_the_source(self) -> None:
+        for raising in (
+            RuntimeError("unexpected initialization failure"),
+            RuntimeError("no GRIB files given, and something else"),
+            MemoryError(),
+            OSError("disk full"),
+        ):
+            with self.subTest(raising=raising):
+                module, _calls = self._wheel(raising)
+                with mock.patch.object(native, "available", return_value=True), mock.patch.object(
+                    native, "require", return_value=module
+                ):
+                    self.assertFalse(native.knows_source("gfs"))
+
+    def test_a_wheel_that_accepts_no_input_does_not_know_the_source(self) -> None:
+        class Module:
+            @staticmethod
+            def convert_bin(inputs, output_dir, **kwargs):
+                return {}
+
+        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
+            native, "require", return_value=Module()
+        ):
+            self.assertFalse(native.knows_source("gfs"))
 
     def test_without_the_wheel_no_source_is_known(self) -> None:
         with mock.patch.object(native, "available", return_value=False):
