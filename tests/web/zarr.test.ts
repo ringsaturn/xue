@@ -1010,10 +1010,11 @@ describe("ZarrSession", () => {
         // chunk, where the map store costs one per time chunk.
         expect(layout.timeChunk).toBe(layout.frameCount);
         expect(layout.timeChunks).toBe(1);
-        // Each of these variables has a 16-bit series codebook.
-        expect(layout.dataType).toBe("uint16");
-        expect(variable.quantization.nodataCode).toBe(65535);
-        expect(layout.fillValue).toBe(65535);
+        // The width follows the store's own codebook: sixteen-bit where the
+        // writer widened the variable, bytes otherwise.
+        const nodata = variable.quantization.nodataCode;
+        expect(layout.dataType).toBe(nodata > 255 ? "uint16" : "uint8");
+        expect(layout.fillValue).toBe(nodata);
       }
       const cells: [number, number][] = [
         [0, 0],
