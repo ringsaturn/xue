@@ -94,7 +94,7 @@ impl ColumnArray {
             .chunks_exact(self.members.len())
             .flat_map(|frame| frame.iter().zip(&self.members))
             .map(|(&code, member)| {
-                decode_value(&member.variable.quantization, code).unwrap_or(f64::NAN)
+                decode_value(&member.variable.quantization, u16::from(code)).unwrap_or(f64::NAN)
             })
             .collect())
     }
@@ -616,7 +616,8 @@ fn read_layout(
         chunks_per_shard: dimension(chunks_per_shard)?,
         delta: array.delta,
         index_location: array.index_location,
-        fill_value: array.fill_value,
+        // A uint8 array (`sharded_array`), so the fill fits a byte.
+        fill_value: array.fill_value as u8,
     })
 }
 

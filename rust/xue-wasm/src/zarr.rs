@@ -199,9 +199,19 @@ impl WasmZarrArray {
         self.inner.layout().index_location == IndexLocation::End
     }
 
+    /// The array's fill value: its codebook's no-data code, up to 65535 on a
+    /// `uint16` array.
     #[wasm_bindgen(getter, js_name = fillValue)]
-    pub fn fill_value(&self) -> u8 {
+    pub fn fill_value(&self) -> u16 {
         self.inner.layout().fill_value
+    }
+
+    /// The code width, `"uint8"` or `"uint16"`. A `uint16` array (a series
+    /// store's widened variable) reads only through `series`; feeding it
+    /// for a frame throws.
+    #[wasm_bindgen(getter, js_name = dataType)]
+    pub fn data_type(&self) -> String {
+        self.inner.layout().data_type.name().to_owned()
     }
 
     /// The bundle the array says it belongs to (`attributes.xue.bundle`,
@@ -302,9 +312,10 @@ impl WasmZarrArray {
     /// tile's chunk in each time chunk, concatenated in order, and `offsets`
     /// the `timeChunks + 1` boundaries between them; an empty span is a
     /// chunk the shard never held. The tiles held for frames are not
-    /// touched.
+    /// touched. Codes come back as a `Uint16Array` whatever the array's
+    /// width.
     #[wasm_bindgen]
-    pub fn series(&self, row: u32, column: u32, payloads: &[u8], offsets: &[u32]) -> Result<Vec<u8>, JsError> {
+    pub fn series(&self, row: u32, column: u32, payloads: &[u8], offsets: &[u32]) -> Result<Vec<u16>, JsError> {
         let layout = self.inner.layout();
         if offsets.len() != layout.time_chunks as usize + 1
             || offsets.first() != Some(&0)

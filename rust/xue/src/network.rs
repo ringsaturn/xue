@@ -500,7 +500,8 @@ pub fn parse_network_array(text: &str, group: &NetworkGroup) -> Result<NetworkLa
         chunk_count: chunk_count as u32,
         delta: array.delta,
         index_location: array.index_location,
-        fill_value: array.fill_value,
+        // A uint8 array (`sharded_array`), so the fill fits a byte.
+        fill_value: array.fill_value as u8,
     })
 }
 
@@ -743,7 +744,7 @@ pub fn decode_network_series(
 pub fn dequantize(quantization: &Quantization, codes: &[u8]) -> Vec<f64> {
     codes
         .iter()
-        .map(|&code| decode_value(quantization, code).unwrap_or(f64::NAN))
+        .map(|&code| decode_value(quantization, u16::from(code)).unwrap_or(f64::NAN))
         .collect()
 }
 

@@ -1,7 +1,8 @@
 //! Reading the Xue Zarr profile.
 //!
 //! `docs/zarr-profile.md` is normative. A store is one Zarr v3 group with one
-//! sharded `uint8` array per variable: on profile 1 it holds one bundle, its
+//! sharded `uint8` array per variable (`uint16` for a widened variable of a
+//! series store): on profile 1 it holds one bundle, its
 //! `attributes.xue` the bundle metadata verbatim; on profile 2 (a shared
 //! store) it holds every bundle of one resolution tier, each one's metadata
 //! verbatim under `attributes.xue_bundles[<bundle id>]`. This module is the format's read side in Rust: the two
@@ -283,8 +284,9 @@ fn lambert_cell(grid: &LambertGrid, column: u32, row: u32) -> Option<ProbeCell> 
 
 // -- quantisation --------------------------------------------------------------
 
-/// A codebook: how a stored `uint8` code maps back to a physical value
-/// (`docs/bundle.md`, "Codebooks").
+/// A codebook: how a stored code maps back to a physical value
+/// (`docs/bundle.md`, "Codebooks"). Its code keys are integers up to 65535;
+/// which of them fit is the width of the array or container that holds them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Quantization {
     Linear {
@@ -315,11 +317,40 @@ impl Quantization {
             Quantization::Log1p { .. } => None,
         }
     }
+
+    /// The codebook's no-data code.
+    pub fn nodata_code(&self) -> f64 {
+        match *self {
+            Quantization::Linear { nodata_code, .. } | Quantization::Log1p { nodata_code, .. } => {
+                nodata_code
+            }
+        }
+    }
+
+    /// Every code key the codebook names.
+    fn codes(&self) -> Vec<f64> {
+        match *self {
+            Quantization::Linear {
+                minimum_code,
+                maximum_code,
+                nodata_code,
+                ..
+            } => vec![minimum_code, maximum_code, nodata_code],
+            Quantization::Log1p {
+                minimum_code,
+                maximum_code,
+                zero_code,
+                overflow_code,
+                nodata_code,
+                ..
+            } => vec![minimum_code, maximum_code, zero_code, overflow_code, nodata_code],
+        }
+    }
 }
 
 /// Code → physical value, or `None` for a missing/overflow code
 /// (`web/src/palettes.ts::decodeValue`, and the schema v3 block beside it).
-pub fn decode_value(quantization: &Quantization, code: u8) -> Option<f64> {
+pub fn decode_value(quantization: &Quantization, code: u16) -> Option<f64> {
     let code = f64::from(code);
     match *quantization {
         Quantization::Linear {
@@ -364,24 +395,35 @@ pub fn decode_value(quantization: &Quantization, code: u8) -> Option<f64> {
 
 pub(crate) fn parse_quantization(value: &Value) -> Result<Quantization, DecodeError> {
     let kind = value.get("type").and_then(|v| v.as_str());
-    let code = |key: &str| -> Result<f64, DecodeError> {
+    let number = |key: &str| -> Result<f64, DecodeError> {
         value
             .get(key)
             .and_then(|v| v.as_f64())
             .ok_or_else(|| err(format!("quantization {key} is invalid")))
     };
+    // A code key is an integer a uint16 can hold; whether it also fits a
+    // uint8 is the holding array's rule ([`check_codebook`]).
+    let code = |key: &str| -> Result<f64, DecodeError> {
+        number(key).and_then(|code| {
+            if code.fract() == 0.0 && (0.0..=f64::from(u16::MAX)).contains(&code) {
+                Ok(code)
+            } else {
+                Err(err(format!("quantization {key} is not a code in 0..=65535")))
+            }
+        })
+    };
     match kind {
         Some("linear") => Ok(Quantization::Linear {
-            offset: code("offset")?,
-            scale: code("scale")?,
+            offset: number("offset")?,
+            scale: number("scale")?,
             minimum_code: code("minimumCode")?,
             maximum_code: code("maximumCode")?,
             nodata_code: code("nodataCode")?,
         }),
         Some("log1p") => Ok(Quantization::Log1p {
-            trace: code("trace")?,
-            scale: code("scale")?,
-            maximum: code("maximum")?,
+            trace: number("trace")?,
+            scale: number("scale")?,
+            maximum: number("maximum")?,
             minimum_code: code("minimumCode")?,
             maximum_code: code("maximumCode")?,
             zero_code: code("zeroCode")?,
@@ -690,6 +732,41 @@ pub enum IndexLocation {
     End,
 }
 
+/// The code width a variable array declares in `data_type`. Every map,
+/// column and network array is `uint8`; a series store's widened variable is
+/// `uint16`, little-endian on disk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DataType {
+    U8,
+    U16,
+}
+
+impl DataType {
+    /// The `data_type` string a document spells it with.
+    pub fn name(self) -> &'static str {
+        match self {
+            DataType::U8 => "uint8",
+            DataType::U16 => "uint16",
+        }
+    }
+
+    /// The largest code the type holds.
+    pub fn max_code(self) -> u16 {
+        match self {
+            DataType::U8 => u16::from(u8::MAX),
+            DataType::U16 => u16::MAX,
+        }
+    }
+
+    fn from_name(name: &str) -> Option<DataType> {
+        match name {
+            "uint8" => Some(DataType::U8),
+            "uint16" => Some(DataType::U16),
+            _ => None,
+        }
+    }
+}
+
 /// How one variable's array is cut (`docs/zarr-profile.md`, "Array
 /// metadata"). `time_chunk`, `tile_height` and `tile_width` are the inner
 /// chunk; `shard_frames` is the outer chunk's time extent, a positive multiple
@@ -711,7 +788,8 @@ pub struct ArrayLayout {
     pub chunks_per_shard: u32,
     pub delta: bool,
     pub index_location: IndexLocation,
-    pub fill_value: u8,
+    pub data_type: DataType,
+    pub fill_value: u16,
 }
 
 fn positive_ints(value: &Value, count: usize, what: &str) -> Result<Vec<u64>, DecodeError> {
@@ -746,14 +824,14 @@ fn codec_names(value: &Value, what: &str) -> Result<Vec<String>, DecodeError> {
     Ok(names)
 }
 
-/// The fields every sharded `uint8` array of the profile shares — a grid
+/// The fields every sharded array of the profile shares — a grid
 /// variable, a network store's `streamflow`, a column store's array — once the
 /// document is held to the codec rules: a regular chunk grid, the default key encoding, exactly one
 /// `sharding_indexed` codec, an inner chain of `[bytes, zstd]` or
 /// `[xue.delta{axis: 0}, bytes, zstd]`, index codecs `[bytes, crc32c]`
-/// little-endian at the `start` or `end`, and a `uint8` fill value. The
-/// shapes are checked for their rank and for being positive; how they relate
-/// is each branch's own rule.
+/// little-endian at the `start` or `end`, and a fill value the data type
+/// holds. The shapes are checked for their rank and for being positive; how
+/// they relate is each branch's own rule.
 #[derive(Debug, Clone)]
 pub(crate) struct ShardedArray {
     pub(crate) value: Value,
@@ -762,9 +840,11 @@ pub(crate) struct ShardedArray {
     pub(crate) inner_shape: Vec<u64>,
     pub(crate) delta: bool,
     pub(crate) index_location: IndexLocation,
-    pub(crate) fill_value: u8,
+    pub(crate) data_type: DataType,
+    pub(crate) fill_value: u16,
 }
 
+/// A `uint8` sharded array: what the network and column branches hold.
 pub(crate) fn parse_sharded_array(text: &str, rank: usize) -> Result<ShardedArray, DecodeError> {
     let value: Value =
         serde_json::from_str(text).map_err(|_| err("array metadata is not valid JSON"))?;
@@ -774,14 +854,29 @@ pub(crate) fn parse_sharded_array(text: &str, rank: usize) -> Result<ShardedArra
 /// [`parse_sharded_array`] over a document already parsed, as one out of a
 /// group's consolidated metadata is.
 pub(crate) fn sharded_array(value: Value, rank: usize) -> Result<ShardedArray, DecodeError> {
+    sharded_array_of(value, rank, &[DataType::U8])
+}
+
+/// A sharded array of one of the `widths` named.
+fn sharded_array_of(
+    value: Value,
+    rank: usize,
+    widths: &[DataType],
+) -> Result<ShardedArray, DecodeError> {
     if value.get("zarr_format").and_then(|v| v.as_u64()) != Some(3)
         || value.get("node_type").and_then(|v| v.as_str()) != Some("array")
     {
         return Err(err("not a Zarr v3 array"));
     }
-    if value.get("data_type").and_then(|v| v.as_str()) != Some("uint8") {
-        return Err(err("array data type must be uint8"));
-    }
+    let data_type = value
+        .get("data_type")
+        .and_then(|v| v.as_str())
+        .and_then(DataType::from_name)
+        .filter(|data_type| widths.contains(data_type))
+        .ok_or_else(|| {
+            let names: Vec<&str> = widths.iter().map(|width| width.name()).collect();
+            err(format!("array data type must be {}", names.join(" or ")))
+        })?;
     let shape = positive_ints(
         value
             .get("shape")
@@ -826,8 +921,8 @@ pub(crate) fn sharded_array(value: Value, rank: usize) -> Result<ShardedArray, D
     let fill_value = value
         .get("fill_value")
         .and_then(|v| v.as_u64())
-        .filter(|&fill| fill <= 255)
-        .ok_or_else(|| err("fill value must be a uint8 code"))?;
+        .filter(|&fill| fill <= u64::from(data_type.max_code()))
+        .ok_or_else(|| err(format!("fill value must be a {} code", data_type.name())))?;
 
     let outer = codec_names(
         value.get("codecs").ok_or_else(|| err("codecs missing"))?,
@@ -857,6 +952,22 @@ pub(crate) fn sharded_array(value: Value, rank: usize) -> Result<ShardedArray, D
         "inner codecs",
     )?;
     let inner_names: Vec<&str> = inner.iter().map(String::as_str).collect();
+    let bytes_codec = sharding
+        .get("codecs")
+        .and_then(|v| v.as_array())
+        .and_then(|list| list.iter().find(|codec| codec.get("name").and_then(|v| v.as_str()) == Some("bytes")));
+    // Codes wider than a byte are little-endian and must say so; a uint8
+    // array's `bytes` carries no configuration, and one that is there must
+    // say little-endian too.
+    match bytes_codec.and_then(|codec| codec.get("configuration")) {
+        None if data_type == DataType::U8 => {}
+        None => return Err(err("a uint16 array's bytes codec must say endian little")),
+        Some(configuration) => {
+            if configuration.get("endian").and_then(|v| v.as_str()) != Some("little") {
+                return Err(err("array bytes codec must be little-endian"));
+            }
+        }
+    }
     let delta = if inner_names == [DELTA_CODEC, "bytes", "zstd"] {
         let axis = sharding
             .get("codecs")
@@ -910,7 +1021,9 @@ pub(crate) fn sharded_array(value: Value, rank: usize) -> Result<ShardedArray, D
         inner_shape,
         delta,
         index_location,
-        fill_value: fill_value as u8,
+        data_type,
+        // Bounded by the data type above.
+        fill_value: fill_value as u16,
     })
 }
 
@@ -924,11 +1037,14 @@ pub struct ArrayDocument {
     pub bundle: Option<String>,
 }
 
-/// The array's `zarr.json`, held to the profile: `uint8`, three dimensions, a
-/// regular chunk grid, exactly one `sharding_indexed` codec, an inner chain of
-/// `[bytes, zstd]` or `[xue.delta{axis: 0}, bytes, zstd]`, index codecs
-/// `[bytes, crc32c]` little-endian, and an outer chunk of whole time chunks of
-/// whole tiles.
+/// The array's `zarr.json`, held to the profile: `uint8` (or `uint16`, a
+/// series store's widened variable), three dimensions, a regular chunk grid,
+/// exactly one `sharding_indexed` codec, an inner chain of `[bytes, zstd]` or
+/// `[xue.delta{axis: 0}, bytes, zstd]`, index codecs `[bytes, crc32c]`
+/// little-endian, and an outer chunk of whole time chunks of whole tiles.
+/// Where the array carries its variable's codebook
+/// (`attributes.xue.variable.quantization`) it is held to [`check_codebook`];
+/// a `uint16` array must carry one.
 pub fn parse_array_metadata(text: &str) -> Result<ArrayLayout, DecodeError> {
     parse_array_document(text).map(|document| document.layout)
 }
@@ -946,8 +1062,13 @@ pub fn parse_array_document(text: &str) -> Result<ArrayDocument, DecodeError> {
         inner_shape,
         delta,
         index_location,
+        data_type,
         fill_value,
-    } = parse_sharded_array(text, 3)?;
+    } = sharded_array_of(
+        serde_json::from_str(text).map_err(|_| err("array metadata is not valid JSON"))?,
+        3,
+        &[DataType::U8, DataType::U16],
+    )?;
     let [frames, height, width] = [shape[0], shape[1], shape[2]];
     let [time_chunk, tile_height, tile_width] = [inner_shape[0], inner_shape[1], inner_shape[2]];
     let within = |cells: Option<u64>| cells.is_some_and(|cells| cells <= MAX_PLANE_LENGTH);
@@ -995,12 +1116,49 @@ pub fn parse_array_document(text: &str) -> Result<ArrayDocument, DecodeError> {
         chunks_per_shard: chunks_per_shard as u32,
         delta,
         index_location,
+        data_type,
         fill_value,
     };
+    match array_codebook(&value)? {
+        Some(quantization) => check_codebook(&layout, &quantization)?,
+        None if data_type == DataType::U16 => {
+            return Err(err("a uint16 array must carry its variable's quantization"))
+        }
+        None => {}
+    }
     Ok(ArrayDocument {
         layout,
         bundle: array_bundle(&value)?,
     })
+}
+
+/// `attributes.xue.variable.quantization`, where an array carries one.
+fn array_codebook(array: &Value) -> Result<Option<Quantization>, DecodeError> {
+    array
+        .get("attributes")
+        .and_then(|attributes| attributes.get("xue"))
+        .and_then(|xue| xue.get("variable"))
+        .and_then(|variable| variable.get("quantization"))
+        .map(parse_quantization)
+        .transpose()
+}
+
+/// Hold a codebook to the array whose codes it reads: the array's fill value
+/// is the codebook's `nodataCode`, and every code key fits the array's data
+/// type. A reader dequantizing an array with metadata held elsewhere (the
+/// group's) checks that block against the array with this.
+pub fn check_codebook(layout: &ArrayLayout, quantization: &Quantization) -> Result<(), DecodeError> {
+    if quantization.nodata_code() != f64::from(layout.fill_value) {
+        return Err(err("array fill_value must be the codebook's nodataCode"));
+    }
+    let max = f64::from(layout.data_type.max_code());
+    if quantization.codes().into_iter().any(|code| code > max) {
+        return Err(err(format!(
+            "a codebook on a {} array names a code past {max}",
+            layout.data_type.name()
+        )));
+    }
+    Ok(())
 }
 
 /// `attributes.xue.bundle`, where an array carries one. Anything else in the
@@ -1159,8 +1317,35 @@ pub fn chunk_predictor(layout: &ArrayLayout) -> Predictor {
 
 /// One inner chunk's payload decoded to codes at the full inner shape,
 /// `time_chunk × tile_height × tile_width`, padding included: the container's
-/// chunk path, with the Zstandard frame's content checksum required.
-pub fn decode_inner_chunk(layout: &ArrayLayout, payload: &[u8]) -> Result<Vec<u8>, DecodeError> {
+/// chunk path, with the Zstandard frame's content checksum required. Codes
+/// come out as `u16` whatever the array's width, so a series reader reads
+/// both widths through one path.
+pub fn decode_inner_chunk(layout: &ArrayLayout, payload: &[u8]) -> Result<Vec<u16>, DecodeError> {
+    let (frames, height, width, predictor) =
+        (layout.time_chunk, layout.tile_height, layout.tile_width, chunk_predictor(layout));
+    match layout.data_type {
+        DataType::U8 => Ok(crate::decode_chunk(payload, frames, height, width, predictor)?
+            .into_iter()
+            .map(u16::from)
+            .collect()),
+        DataType::U16 => crate::decode_chunk_u16(payload, frames, height, width, predictor),
+    }
+}
+
+/// A map frame is a plane of bytes, which only a `uint8` array fills.
+fn require_map_array(layout: &ArrayLayout) -> Result<(), DecodeError> {
+    match layout.data_type {
+        DataType::U8 => Ok(()),
+        DataType::U16 => Err(err(
+            "a uint16 array is a series array: read it as a series, not as map frames",
+        )),
+    }
+}
+
+/// [`decode_inner_chunk`] for a map frame: the bytes of a `uint8` array's
+/// chunk, refused on a `uint16` one.
+pub fn decode_frame_chunk(layout: &ArrayLayout, payload: &[u8]) -> Result<Vec<u8>, DecodeError> {
+    require_map_array(layout)?;
     crate::decode_chunk(
         payload,
         layout.time_chunk,
@@ -1173,7 +1358,8 @@ pub fn decode_inner_chunk(layout: &ArrayLayout, payload: &[u8]) -> Result<Vec<u8
 /// Copy frame `frame_in_chunk` of one decoded inner chunk into a plane of
 /// `height × width` codes, trimming the padding past the grid's edge. `chunk`
 /// is `None` for a chunk the shard never held, which is the fill value
-/// throughout.
+/// throughout. `chunk` is [`decode_frame_chunk`]'s; a `uint16` array has no
+/// map frame and is refused.
 pub fn place_tile(
     plane: &mut [u8],
     layout: &ArrayLayout,
@@ -1181,6 +1367,9 @@ pub fn place_tile(
     chunk: Option<&[u8]>,
     frame_in_chunk: u32,
 ) -> Result<(), DecodeError> {
+    require_map_array(layout)?;
+    // Bounded by the data type, which the check above holds to uint8.
+    let fill = layout.fill_value as u8;
     let stride = layout.tile_height as usize * layout.tile_width as usize;
     if plane.len() != layout.height as usize * layout.width as usize {
         return Err(err("plane buffer does not fit the grid"));
@@ -1198,7 +1387,7 @@ pub fn place_tile(
         let target = (origin_row as usize + row) * layout.width as usize + origin_column as usize;
         let cells = &mut plane[target..target + columns];
         match chunk {
-            None => cells.fill(layout.fill_value),
+            None => cells.fill(fill),
             Some(chunk) => {
                 let source = frame_in_chunk as usize * stride + row * layout.tile_width as usize;
                 cells.copy_from_slice(&chunk[source..source + columns]);
@@ -1233,9 +1422,9 @@ impl TileCell {
     pub fn code(
         &self,
         layout: &ArrayLayout,
-        chunk: &[u8],
+        chunk: &[u16],
         frame_in_chunk: u32,
-    ) -> Result<u8, DecodeError> {
+    ) -> Result<u16, DecodeError> {
         let stride = layout.tile_height as usize * layout.tile_width as usize;
         if frame_in_chunk >= layout.time_chunk {
             return Err(err("frame is outside the time chunk"));
@@ -1251,12 +1440,13 @@ impl TileCell {
 /// the payload of the cell's tile ([`tile_cell`]) in each time chunk, in
 /// order, `None` for a chunk the shard never held, which reads as the fill
 /// value. Each chunk is decoded and let go: a series touches every one once.
+/// Codes come out as `u16` for either width.
 pub fn series_from_chunks<'a>(
     layout: &ArrayLayout,
     row: u32,
     column: u32,
     chunks: impl IntoIterator<Item = Option<&'a [u8]>>,
-) -> Result<Vec<u8>, DecodeError> {
+) -> Result<Vec<u16>, DecodeError> {
     let cell = tile_cell(layout, row, column)?;
     // Grown as chunks arrive, never sized from the frame count alone.
     let mut series = Vec::new();
@@ -1656,6 +1846,85 @@ mod tests {
             let text = array_document(edit);
             assert!(parse_array_metadata(&text).is_err(), "{text} was accepted");
         }
+    }
+
+    /// A series store's widened variable: uint16, little-endian bytes, its
+    /// codebook's no-data code as the fill.
+    fn uint16_document(edit: impl FnOnce(&mut Value)) -> String {
+        array_document(|d| {
+            d["data_type"] = json!("uint16");
+            d["fill_value"] = json!(65_535);
+            d["codecs"][0]["configuration"]["codecs"] = json!([
+                {"name": "xue.delta", "configuration": {"axis": 0}},
+                {"name": "bytes", "configuration": {"endian": "little"}},
+                {"name": "zstd", "configuration": {"level": 15, "checksum": true}}
+            ]);
+            d["attributes"] = json!({"xue": {"variable": {"numericId": 1, "id": "tmp2m",
+                "quantization": {"type": "linear", "offset": -90.0, "scale": 0.1,
+                    "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65_535}}}});
+            edit(d);
+        })
+    }
+
+    #[test]
+    fn reads_a_uint16_array() {
+        let layout = parse_array_metadata(&uint16_document(|_| {})).unwrap();
+        assert_eq!(layout.data_type, DataType::U16);
+        assert_eq!(layout.fill_value, 65_535);
+        assert!(layout.delta);
+        let narrow = parse_array_metadata(&array_document(|_| {})).unwrap();
+        assert_eq!(narrow.data_type, DataType::U8);
+        // A chunk the shard never held is the 16-bit fill on every frame.
+        let series = series_from_chunks(&layout, 0, 0, (0..layout.time_chunks).map(|_| None)).unwrap();
+        assert_eq!(series, vec![65_535; layout.frame_count as usize]);
+        // A uint16 chunk decodes as one, the delta replayed modulo 65536.
+        // The first frame is no-data, so the second frame's residuals wrap
+        // past 65535 to its codes.
+        let codes: Vec<u16> = (0..6 * 16 * 16).map(|i| if i < 256 { 65_535 } else { (i % 1501) as u16 }).collect();
+        let mut residuals = codes.clone();
+        for i in 256..codes.len() {
+            residuals[i] = codes[i].wrapping_sub(codes[i - 256]);
+        }
+        let bytes: Vec<u8> = residuals.iter().flat_map(|code| code.to_le_bytes()).collect();
+        let payload = ruzstd::encoding::compress_to_vec(&bytes[..], ruzstd::encoding::CompressionLevel::Fastest);
+        let chunk = decode_inner_chunk(&layout, &payload).unwrap();
+        assert_eq!(chunk, codes);
+        let cell = tile_cell(&layout, 0, 3).unwrap();
+        assert_eq!(cell.code(&layout, &chunk, 1).unwrap(), 259);
+        // It has no map frame.
+        assert!(decode_frame_chunk(&layout, &payload).is_err());
+        let mut plane = vec![0u8; 73 * 144];
+        assert!(place_tile(&mut plane, &layout, 0, None, 0).is_err());
+    }
+
+    #[test]
+    fn rejects_uint16_arrays_off_the_profile() {
+        for edit in [
+            |d: &mut Value| d["fill_value"] = json!(255),
+            |d: &mut Value| d["fill_value"] = json!(65_536),
+            |d: &mut Value| d["attributes"]["xue"]["variable"]["quantization"]["nodataCode"] = json!(65_536),
+            |d: &mut Value| d["attributes"]["xue"]["variable"]["quantization"]["minimumCode"] = json!(0.5),
+            |d: &mut Value| d["codecs"][0]["configuration"]["codecs"][1]["configuration"] = json!({"endian": "big"}),
+            |d: &mut Value| d["codecs"][0]["configuration"]["codecs"][1] = json!({"name": "bytes"}),
+            |d: &mut Value| d["attributes"] = json!({}),
+            |d: &mut Value| d["data_type"] = json!("int16"),
+        ] {
+            let text = uint16_document(edit);
+            assert!(parse_array_metadata(&text).is_err(), "{text} was accepted");
+        }
+        // The network and column branches stay uint8.
+        let value: Value = serde_json::from_str(&uint16_document(|_| {})).unwrap();
+        assert!(sharded_array(value, 3).is_err());
+        // A uint8 array's codebook must fit a byte.
+        let wide = array_document(|d| {
+            d["attributes"] = json!({"xue": {"variable": {"quantization": {"type": "linear",
+                "offset": 0.0, "scale": 1.0, "minimumCode": 0, "maximumCode": 1500, "nodataCode": 255}}}});
+        });
+        assert!(parse_array_metadata(&wide).is_err());
+        let big = array_document(|d| {
+            d["codecs"][0]["configuration"]["codecs"][0] = json!({"name": "bytes", "configuration": {"endian": "big"}});
+        });
+        assert!(parse_array_metadata(&big).is_err());
     }
 
     #[test]
@@ -2071,6 +2340,7 @@ mod schema_tie_tests {
         assert_named("store-array", "/$defs/Codec", &["name", "configuration"]);
         assert_named("store-array", "/$defs/Attributes", &["xue", "xue_network"]);
         assert_named("store-array", "/$defs/NetworkArrayBlock", &["variable"]);
+        assert_named("store-array", "/$defs/GridArrayBlock", &["bundle", "variable"]);
     }
 
     #[test]

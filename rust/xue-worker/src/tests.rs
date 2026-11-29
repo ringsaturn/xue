@@ -192,7 +192,7 @@ fn reference(bundle: &str, variable: &str, column: u32, row: u32) -> Vec<Option<
         .expect("series");
     codes
         .into_iter()
-        .map(|code| zarr::decode_value(&metadata.quantization, code))
+        .map(|code| zarr::decode_value(&metadata.quantization, u16::from(code)))
         .collect()
 }
 
@@ -843,4 +843,173 @@ fn bundles_on_different_axes_share_the_union_axis() {
         assert_eq!(prate[0], None, "{order}");
         assert_eq!(prate[1..], values(&baseline, "prate")[..], "{order}");
     }
+}
+
+/// tmp2m's series codebook: a tenth of a degree from -90 to 60, no-data at
+/// the top of the 16-bit range.
+const WIDE_OFFSET: f64 = -90.0;
+const WIDE_SCALE: f64 = 0.1;
+const WIDE_MAXIMUM: u16 = 1500;
+const WIDE_NODATA: u16 = 65_535;
+
+/// The bucket with `bundle`'s series store rewritten as a writer widens a
+/// variable (`docs/zarr-profile.md`, "Series store"): the group's codebook
+/// and the array's swapped for the 16-bit one, the array `uint16` with
+/// little-endian bytes, and every chunk re-quantized from the values its
+/// 8-bit codes stand for, delta'd modulo 65536 and recompressed.
+fn widen_series(mut objects: HashMap<String, Vec<u8>>, bundle: &str, variable: &str) -> HashMap<String, Vec<u8>> {
+    use ruzstd::encoding::{compress_to_vec, CompressionLevel};
+    let base = format!("{RUN}/{bundle}.series.zarr");
+    let wide = json!({"type": "linear", "offset": WIDE_OFFSET, "scale": WIDE_SCALE,
+        "minimumCode": 0, "maximumCode": WIDE_MAXIMUM, "nodataCode": WIDE_NODATA});
+
+    let group_key = format!("{base}/zarr.json");
+    let mut group: Value = serde_json::from_slice(&objects[&group_key]).expect("group");
+    let narrow = zarr::parse_bundle_metadata(&group["attributes"]["xue"].to_string())
+        .expect("series metadata")
+        .variables
+        .into_iter()
+        .find(|held| held.id == variable)
+        .expect("variable")
+        .quantization;
+    group["attributes"]["xue"]["variables"]
+        .as_array_mut()
+        .expect("variables")
+        .iter_mut()
+        .find(|held| held["id"] == variable)
+        .expect("variable in the series group")["quantization"] = wide.clone();
+    put_json(&mut objects, &group_key, &group);
+
+    let array_key = format!("{base}/{variable}/zarr.json");
+    let text = String::from_utf8(objects[&array_key].clone()).expect("UTF-8");
+    let layout = zarr::parse_array_metadata(&text).expect("the uint8 series array");
+    assert_eq!(layout.data_type, zarr::DataType::U8);
+    let mut array: Value = serde_json::from_str(&text).expect("array");
+    array["data_type"] = json!("uint16");
+    array["fill_value"] = json!(WIDE_NODATA);
+    for codec in array["codecs"][0]["configuration"]["codecs"].as_array_mut().expect("inner codecs") {
+        if codec["name"] == "bytes" {
+            *codec = json!({"name": "bytes", "configuration": {"endian": "little"}});
+        }
+    }
+    let attributes = &mut array["attributes"];
+    attributes["xue"]["variable"]["quantization"] = wide;
+    attributes["scale_factor"] = json!(WIDE_SCALE);
+    attributes["add_offset"] = json!(WIDE_OFFSET);
+    attributes["_FillValue"] = json!(WIDE_NODATA);
+    put_json(&mut objects, &array_key, &array);
+
+    let widen = |code: u16| -> u16 {
+        match zarr::decode_value(&narrow, code) {
+            None => WIDE_NODATA,
+            Some(value) => ((value - WIDE_OFFSET) / WIDE_SCALE).round().clamp(0.0, f64::from(WIDE_MAXIMUM)) as u16,
+        }
+    };
+    let stride = layout.tile_height as usize * layout.tile_width as usize;
+    let index_length = zarr::shard_index_length(layout.chunks_per_shard as usize);
+    for shard in 0..layout.shard_count {
+        let key = format!("{base}/{}", zarr::shard_path(variable, shard));
+        let bytes = &objects[&key];
+        let (index, payloads) = match layout.index_location {
+            zarr::IndexLocation::End => (&bytes[bytes.len() - index_length..], &bytes[..]),
+            zarr::IndexLocation::Start => (&bytes[..index_length], &bytes[..]),
+        };
+        let entries = zarr::parse_shard_index(index, layout.chunks_per_shard as usize).expect("index");
+        let mut body = Vec::new();
+        let mut spans = Vec::new();
+        for entry in entries {
+            let Some(entry) = entry else {
+                spans.push(None);
+                continue;
+            };
+            let payload = &payloads[entry.offset as usize..(entry.offset + entry.length) as usize];
+            let mut codes: Vec<u16> = zarr::decode_inner_chunk(&layout, payload)
+                .expect("chunk")
+                .into_iter()
+                .map(widen)
+                .collect();
+            if layout.delta {
+                for position in (stride..codes.len()).rev() {
+                    codes[position] = codes[position].wrapping_sub(codes[position - stride]);
+                }
+            }
+            let raw: Vec<u8> = codes.iter().flat_map(|code| code.to_le_bytes()).collect();
+            let compressed = compress_to_vec(&raw[..], CompressionLevel::Fastest);
+            spans.push(Some((body.len() as u64, compressed.len() as u64)));
+            body.extend(compressed);
+        }
+        let start = matches!(layout.index_location, zarr::IndexLocation::Start);
+        let shift = if start { index_length as u64 } else { 0 };
+        let mut index = Vec::new();
+        for span in &spans {
+            let (offset, length) = span.map_or((u64::MAX, u64::MAX), |(offset, length)| (offset + shift, length));
+            index.extend(offset.to_le_bytes());
+            index.extend(length.to_le_bytes());
+        }
+        index.extend(zarr::crc32c(&index).to_le_bytes());
+        let shard_bytes = if start { [index, body].concat() } else { [body, index].concat() };
+        objects.insert(key, shard_bytes);
+    }
+
+    // A crc of its own, so the isolate cache cannot answer with the 8-bit store.
+    let manifest_key = format!("{RUN}/manifest.json");
+    let mut manifest: Value = serde_json::from_slice(&objects[&manifest_key]).expect("manifest");
+    for entry in manifest["bundles"].as_array_mut().expect("bundles") {
+        if entry["variable"] == bundle {
+            entry["series"]["crc32"] = json!("f16e0001");
+        }
+    }
+    put_json(&mut objects, &manifest_key, &manifest);
+    objects
+}
+
+/// A uint16 series store answers with its own codebook: the values are the
+/// 8-bit store's on the finer grid, and the codes past a byte are integers.
+#[test]
+fn a_uint16_series_store_answers_on_its_own_codebook() {
+    let query = format!("source=gfs&run={RUN}&lat={LAT}&lon={LON}&variables=tmp2m");
+    let narrow = ok(&Data::in_memory(bucket()), &query);
+    let data = Data::in_memory(widen_series(bucket(), "tmp2m", "tmp2m"));
+    let body = ok(&data, &query);
+    assert_eq!(chunk_reads(&data, "tmp2m.series.zarr"), 1);
+    let quantization = &body["variables"]["tmp2m"]["quantization"];
+    assert_eq!(quantization["nodataCode"], json!(65_535));
+    assert!(quantization["nodataCode"].is_u64());
+    assert_eq!(quantization["maximumCode"], json!(1500));
+    assert!(quantization["maximumCode"].is_u64());
+    assert_eq!(quantization["scale"], json!(WIDE_SCALE));
+    let (wide, narrow) = (values(&body, "tmp2m"), values(&narrow, "tmp2m"));
+    assert_eq!(wide.len(), FRAMES);
+    for (frame, (wide, narrow)) in wide.iter().zip(&narrow).enumerate() {
+        match (wide, narrow) {
+            (Some(wide), Some(narrow)) => assert!((wide - narrow).abs() <= WIDE_SCALE / 2.0 + 1e-9, "frame {frame}: {wide} vs {narrow}"),
+            (None, None) => {}
+            other => panic!("frame {frame}: {other:?}"),
+        }
+    }
+    // Past 255 codes: the field's values sit well above the wide codebook's
+    // 25.5-degree floor.
+    assert!(wide.iter().flatten().any(|value| (value - WIDE_OFFSET) / WIDE_SCALE > 255.0));
+}
+
+/// The map store's 8-bit codebook does not read a widened array.
+#[test]
+fn a_uint16_array_under_an_8_bit_codebook_is_502() {
+    let mut objects = widen_series(bucket(), "tmp2m", "tmp2m");
+    let group_key = format!("{RUN}/tmp2m.series.zarr/zarr.json");
+    let original = bucket();
+    objects.insert(group_key.clone(), original[&group_key].clone());
+    let manifest_key = format!("{RUN}/manifest.json");
+    let mut manifest: Value = serde_json::from_slice(&objects[&manifest_key]).expect("manifest");
+    for entry in manifest["bundles"].as_array_mut().expect("bundles") {
+        if entry["variable"] == "tmp2m" {
+            entry["series"]["crc32"] = json!("f16e0002");
+        }
+    }
+    put_json(&mut objects, &manifest_key, &manifest);
+    let error = err(
+        &Data::in_memory(objects),
+        &format!("source=gfs&run={RUN}&lat={LAT}&lon={LON}&variables=tmp2m"),
+    );
+    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
 }
