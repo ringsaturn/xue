@@ -3,7 +3,8 @@ name: build api server
 # Build `xue-api-server` (the data API as a native binary, for a self-hosted
 # origin: docs/contribution/api-origin.md) on every change to the code it is
 # made of, and publish it as the rolling prerelease `api-server`: the binary,
-# its sha256 and a build provenance attestation. A host fetches it from there
+# its sha256, a build provenance attestation and the licences of the
+# crates compiled into it. A host fetches it from there
 # and checks both (`gh attestation verify <file> --repo ringsaturn/xue`), so
 # nothing here names or reaches a host; installing stays the host's job.
 #
@@ -18,6 +19,8 @@ on:
       - rust/xue/**
       - rust/Cargo.toml
       - rust/Cargo.lock
+      - rust/about.toml
+      - rust/licenses/**
       - .github/workflows/build-api-server.yml
   workflow_dispatch:
 
@@ -47,6 +50,10 @@ jobs:
         with:
           workspaces: rust
 
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       # cargo-zigbuild brings zig (the ziglang wheel) with it.
       - name: Install cargo-zigbuild
         run: pip install --user cargo-zigbuild
@@ -60,6 +67,8 @@ jobs:
             --release --locked --target "$TRIPLE.2.35"
           mkdir -p ../out
           cp "target/$TRIPLE/release/xue-api-server" "../out/$ASSET"
+          cargo about generate --fail -m xue-worker/Cargo.toml --features server \
+            licenses/about.hbs -o "../out/$ASSET.third-party-licenses.txt"
           cd ../out
           sha256sum "$ASSET" > "$ASSET.sha256"
           cat "$ASSET.sha256"
