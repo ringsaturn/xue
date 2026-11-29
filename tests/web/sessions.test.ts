@@ -214,14 +214,14 @@ describe("session registry", () => {
 
   it("abandons an open the page has moved past", async () => {
     let sequence = 1;
-    const page = deps({
+    const registryDeps = deps({
       initializeChannel: async (channel) => {
         sequence = 2;
         return { worker: channel, metadata: metadata(), tiles: null };
       },
     });
-    Object.defineProperty(page, "initializeSequence", { get: () => sequence });
-    const registry = createSessionRegistry(page);
+    Object.defineProperty(registryDeps.page, "initializeSequence", { get: () => sequence });
+    const registry = createSessionRegistry(registryDeps);
     await expect(registry.load("tmp2m", 1)).rejects.toMatchObject({ name: "AbortError" });
     expect(FakeWorker.spawned[0]!.terminated).toBe(1);
     expect(registry.sessions.size).toBe(0);
