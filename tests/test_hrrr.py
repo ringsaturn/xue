@@ -146,9 +146,8 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertFalse(_band_matches("ugrd10m", eighty, '80[m] HTGL="Specified height level above ground"'))
         self.assertFalse(_band_matches("ugrd100m", eighty, '80[m] HTGL="Specified height level above ground"'))
 
-    def test_the_series_companions(self) -> None:
-        self.assertEqual(HRRR.series_bundle_ids, ("tmp2m", "wind10m", "gust", "tcdc", "wind80m"))
-        self.assertTrue(set(HRRR.series_bundle_ids) <= set(published_bundle_ids(HRRR)))
+    def test_no_series_companion_ships(self) -> None:
+        self.assertEqual(HRRR.series_bundle_ids, ())
 
 
 class CycleTests(unittest.TestCase):
