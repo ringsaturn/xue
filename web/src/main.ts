@@ -67,7 +67,6 @@ import {
   frameOffsets,
   DAY_SECONDS,
   HOUR_SECONDS,
-  isNowcastModel,
   isObservationModel,
   isServedModel,
   sameTimeAxis,
@@ -109,8 +108,6 @@ import { createThicknessLabels } from "./thicknesslabels";
 import {
   DEFAULT_FPS,
   defaultFpsForLoop,
-  frameDwellScales,
-  loopDwellUnits,
   nextFps,
   parseStoredFps,
   type PlaybackFps,
@@ -246,6 +243,7 @@ import { createFieldSheet } from "./fieldsheet";
 import { createLevelRow } from "./levelrow";
 import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
+import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
 import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "./gibsview";
 import { createMosaic, MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "./mosaicview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
@@ -314,6 +312,37 @@ const EXPORT_FPS_KEY = "xue-export-fps";
 /** Pre-manifest placeholder frame count: the GFS 240-hour axis
  * (121 hourly frames, then 40 three-hourly). */
 const FRAME_COUNT = 161;
+
+/** The primary axis and its readouts (`frameaxis.ts`). */
+const frameAxisControl = createFrameAxis({
+  page,
+  FRAME_COUNT,
+  get frameIntervalMs() {
+    return frameIntervalMs;
+  },
+  formatCompactDate,
+  imageryMode: () => imageryMode(),
+  formatGibsDay: (index) => formatGibsDay(index),
+});
+const {
+  frameCount,
+  isStaticAxis,
+  frameAxis,
+  frameHoldMs,
+  loopUnits,
+  showingObservations,
+  showingDailyRecord,
+  showingNowcast,
+  showingCaseForecast,
+  frameOffset,
+  frameLeadSeconds,
+  frameIndexForOffset,
+  nearestFrameIndex,
+  frameValidTime,
+  nearestFrameIndexForValidTime,
+  formatLead,
+  frameStampLine,
+} = frameAxisControl;
 /** How often the live pointer is re-checked for a new run: a forecast
  * cycle lands every hour at most, an observation window is rebuilt every
  * five minutes, and the pointer is a 200-byte no-cache object, so the
@@ -1527,94 +1556,18 @@ function formatDayMark(value: number): string {
   return formatDayMarkIn(value, displayZone, intlLocale);
 }
 
-function frameCount(): number {
-  return page.metadata?.time.frameCount ?? FRAME_COUNT;
-}
-
-/** Whether the open session's axis holds a single frame — a static field
- * (the model terrain), which has nothing to scrub or play. The transport is
- * disabled rather than left as a dead slider and a PLAY button that cannot
- * advance. */
-function isStaticAxis(): boolean {
-  return frameCount() <= 1;
-}
-
-// The active session's materialized frame-offset axis. Non-uniform axes
-// (240-hour runs go 3-hourly past f120; the radar mosaic has gaps) make
-// index<->offset conversions table lookups, so both are memoized on the
-// time-block identity, along with the seconds one offset unit is worth.
-let frameOffsetsSource: BundleMetadata["time"] | null = null;
-let frameOffsetsCache: number[] = [];
-let frameUnitSeconds = HOUR_SECONDS;
-let frameScalesCache: number[] = [];
-let frameIndexCache = new Map<number, number>();
-
-function frameAxis(): number[] {
-  const time = page.metadata?.time;
-  if (!time) return [];
-  if (time !== frameOffsetsSource) {
-    frameOffsetsSource = time;
-    frameOffsetsCache = frameOffsets(time);
-    frameUnitSeconds = axisUnitSeconds(time);
-    frameScalesCache = frameDwellScales(frameOffsetsCache);
-    frameIndexCache = new Map(frameOffsetsCache.map((offset, index) => [offset, index]));
-  }
-  return frameOffsetsCache;
-}
-
-/** Wall-clock hold for the frame at `index`: the selected rate paces the
- * axis's shortest step, and a longer step holds proportionally longer so
- * forecast time keeps one apparent speed across the mixed-step tail. */
-function frameHoldMs(index: number): number {
-  frameAxis();
-  return frameIntervalMs * (frameScalesCache[index] ?? 1);
-}
-
-/** The loop's length in frame intervals — 161 GFS frames cost 240 of them. */
-function loopUnits(): number {
-  frameAxis();
-  return loopDwellUnits(frameScalesCache);
-}
 
 
-/** Whether the dataset on screen is observations rather than a forecast.
- * A radar mosaic has no run cycle and no lead time: its runTime is only
- * where the window starts, each frame is an observation, and the timeline
- * reads as the observation's clock time rather than a forecast hour. */
-function showingObservations(): boolean {
-  return isObservationModel(page.activeCase ? page.activeCase.modelId : page.selectedModelId);
-}
 
-/** Whether the case on screen is a record of days (`timeline: "daily"`):
- * each frame is read by its UTC date, not by a lead from a cycle nor by a
- * clock in the display zone — a day is not an instant. */
-function showingDailyRecord(): boolean {
-  return page.activeCase?.timeline === "daily";
-}
 
-/** The UTC day of the year, 1 to 366. */
-function dayOfYear(validTime: number): number {
-  const day = new Date(validTime);
-  return Math.floor((validTime - Date.UTC(day.getUTCFullYear(), 0, 1)) / 86_400_000) + 1;
-}
 
-/** A frame's UTC day, `2010-05-01`. */
-function formatUtcDay(validTime: number): string {
-  return new Date(validTime).toISOString().slice(0, 10);
-}
 
-/** Whether the observation window on screen runs ahead of the clock — a
- * nowcast whose newest frames are the near future (`leadsClock`). */
-function showingNowcast(): boolean {
-  return isNowcastModel(page.activeCase ? page.activeCase.modelId : page.selectedModelId);
-}
 
-/** Whether the case on screen replays a forecast run. Its frames are read
- * by their valid time, the event's own clock, the lead left to the
- * tooltip: a reader follows the event, not the run. */
-function showingCaseForecast(): boolean {
-  return page.activeCase !== null && !showingObservations() && !showingDailyRecord();
-}
+
+
+
+
+
 
 /** Retitle the timeline and station panel for the kind of dataset on screen.
  * The instrument-panel control label stays English in both locales, like
@@ -1652,48 +1605,11 @@ function applyDatasetWording(): void {
   forecastDays.setAttribute("aria-label", t(observations ? "observationDaysAria" : "forecastDaysAria"));
 }
 
-/** The frame's key on its bundle's axis — what the index and the decoders
- * address a plane by. */
-function frameOffset(index: number): number {
-  const offsets = frameAxis();
-  return offsets.length ? (offsets[index] ?? index) : index;
-}
 
-/** Seconds from the run time to the frame at `index`. */
-function frameLeadSeconds(index: number): number {
-  frameAxis();
-  return frameOffset(index) * frameUnitSeconds;
-}
 
-/** Frame index of an exact offset on the active axis, or -1. */
-function frameIndexForOffset(offset: number): number {
-  frameAxis();
-  return page.metadata ? (frameIndexCache.get(offset) ?? -1) : offset;
-}
 
-/** The frame whose lead time is nearest to `seconds` (ties go earlier). */
-function nearestFrameIndex(seconds: number): number {
-  const offsets = frameAxis();
-  if (offsets.length === 0) return 0;
-  let best = 0;
-  for (let index = 1; index < offsets.length; index += 1) {
-    if (Math.abs(frameLeadSeconds(index) - seconds) < Math.abs(frameLeadSeconds(best) - seconds)) best = index;
-  }
-  return best;
-}
 
-function frameValidTime(index: number): number {
-  const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
-  return base + frameLeadSeconds(index) * 1000;
-}
 
-/** The frame whose valid time is nearest to `validTime` (a millisecond
- * epoch), on the active axis — how a playhead keeps its place across runs
- * whose run times differ. */
-function nearestFrameIndexForValidTime(validTime: number): number {
-  const base = page.metadata ? Date.parse(page.metadata.runTime) : 0;
-  return nearestFrameIndex((validTime - base) / 1000);
-}
 
 /** The embed API's reads: the timeline pointer's valid time (the frame
  * asked for, which may lead the screen by a frame while it decodes), and
@@ -1744,41 +1660,8 @@ function embedSource(): EmbedSource | null {
   };
 }
 
-/** The instrument readout. A forecast reads as the forecast hour it has
- * always been ("F058"; a sub-hourly axis carries the minutes too,
- * "F058:06"). An observation has no run to count from, so it reads as the
- * frame's clock time in the display zone ("09:50"). */
-function formatLead(index: number): string {
-  // A day's picture is named by its UTC day.
-  if (imageryMode()) return formatGibsDay(index);
-  if (showingDailyRecord()) return formatUtcDay(frameValidTime(index));
-  if (showingObservations()) return formatClockStamp(frameValidTime(index), displayZone);
-  const seconds = frameLeadSeconds(index);
-  const hours = Math.floor(seconds / HOUR_SECONDS);
-  const label = `F${String(hours).padStart(3, "0")}`;
-  const minutes = Math.floor((seconds % HOUR_SECONDS) / 60);
-  return minutes === 0 && frameUnitSeconds >= HOUR_SECONDS
-    ? label
-    : `${label}:${String(minutes).padStart(2, "0")}`;
-}
 
-/** The readout with the frame's date beside it, for the tooltip and the
- * probe: a forecast's hour and valid time, an observation's stamp alone
- * (its readout is already that stamp's clock). */
-function frameStampLine(index: number): string {
-  if (imageryMode()) return `${formatGibsDay(index)} UTC`;
-  if (showingDailyRecord()) return `${formatUtcDay(frameValidTime(index))} UTC`;
-  const stamp = formatCompactDate(frameValidTime(index));
-  if (showingNowcast()) return `${stamp}${formatAheadOfClock(frameValidTime(index))}`;
-  return showingObservations() ? stamp : `${formatLead(index)} · ${stamp}`;
-}
 
-/** How far a nowcast frame lies ahead of the clock, as an instrument code
- * (" · +42M"); empty for a frame already past. */
-function formatAheadOfClock(validTime: number): string {
-  const minutes = Math.round((validTime - Date.now()) / 60_000);
-  return minutes > 0 ? ` · +${minutes}M` : "";
-}
 
 /** The pin's time line: the playhead's stamp, and on a mosaic the
  * spacecraft the reading comes from. */
