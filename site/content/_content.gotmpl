@@ -1,0 +1,64 @@
+{{- /*
+  Pages for the documents under docs/, mounted at assets/xuedocs.
+
+  The documents carry no front matter, so that they read the same on GitHub:
+  the title is the first H1 (dropped from the body, since the theme renders
+  the title itself), and a README.md is its directory's section page. The
+  repository path goes into params.xue_source, where the link render hook
+  resolves each relative link against it. The theme's edit and history links
+  are derived from a page's file, which for these pages is this adapter;
+  github_subdir and path_base_for_github_subdir point them at the document
+  instead ("/" collapses into the repository root).
+
+  The sidebar follows the order of the index tables in docs/README.md and
+  docs/contribution/README.md; a document missing from $order sorts after
+  them by title.
+*/ -}}
+{{- $order := slice
+  "docs/zarr-profile.md" "docs/bundle.md" "docs/format.md" "docs/stac.md"
+  "docs/registry.md" "docs/encoder.md" "docs/sources.md"
+  "docs/tc.md" "docs/airport.md" "docs/sounding.md" "docs/synop.md"
+  "docs/aq.md" "docs/alerts.md" "docs/nexrad.md" "docs/fire.md"
+  "docs/river.md" "docs/satellite.md" "docs/indicators.md"
+  "docs/metrics.md" "docs/api.md"
+  "docs/contribution/README.md"
+  "docs/contribution/architecture.md"
+  "docs/contribution/architecture-rationale.md"
+  "docs/contribution/pipeline.md" "docs/contribution/sources.md"
+  "docs/contribution/delivery.md" "docs/contribution/api-origin.md"
+  "docs/contribution/frontend.md" "docs/contribution/building-on-xue.md"
+  "docs/contribution/point-products.md" "docs/contribution/setup.md"
+  "docs/contribution/testing.md" "docs/contribution/publishing.md"
+  "docs/contribution/releasing.md"
+-}}
+{{- range resources.Match "xuedocs/**.md" -}}
+  {{- $source := strings.TrimPrefix "/" .Name | replaceRE `^xuedocs/` "docs/" -}}
+  {{- $body := .Content -}}
+  {{- $title := path.BaseName $source -}}
+  {{- with findRESubmatch `(?m)^# (.+)$` $body 1 -}}
+    {{- $title = index (index . 0) 1 | strings.TrimSpace -}}
+    {{- $body = replaceRE `(?m)^# .+\n` "" $body 1 -}}
+  {{- end -}}
+  {{- $dir := path.Dir $source -}}
+  {{- $kind := "page" -}}
+  {{- $path := strings.TrimSuffix ".md" $source -}}
+  {{- if eq (path.Base $source) "README.md" -}}
+    {{- $kind = "section" -}}
+    {{- $path = $dir -}}
+  {{- end -}}
+  {{- $weight := 1000 -}}
+  {{- range $i, $s := $order -}}
+    {{- if eq $s $source }}{{ $weight = mul (add $i 1) 10 }}{{ end -}}
+  {{- end -}}
+  {{- $.AddPage (dict
+    "kind" $kind
+    "path" $path
+    "title" $title
+    "weight" $weight
+    "content" (dict "mediaType" "text/markdown" "value" $body)
+    "params" (dict
+      "xue_source" $source
+      "github_subdir" "/"
+      "path_base_for_github_subdir" (dict "from" `^content/_content\.gotmpl$` "to" $source))
+  ) -}}
+{{- end -}}

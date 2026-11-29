@@ -1,0 +1,27 @@
+sections: [hero, cards]
+
+hero:
+  align: center
+  eyebrow: Xue documentation
+  title_lines:
+    - words: [{ text: "Xue (雪)" }]
+  lead: >-
+    Weather model runs, radar and satellite windows packed into Zarr v3 stores
+    laid out for playback, and played back in the browser by a WebGL layer and
+    a Rust/wasm decoder.
+  actions:
+    - { label: Specifications, url: docs/, style: primary }
+    - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
+
+cards:
+  columns: 3
+  items:
+    - title: Specifications
+      desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They win over the code.
+      url: docs/
+    - title: Developer documentation
+      desc: How the encoder, the decoders and the shell are built, tested, published and released.
+      url: docs/contribution/
+    - title: Rust API
+      desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
+      url: api/xue/

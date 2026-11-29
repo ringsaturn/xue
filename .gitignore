@@ -94,3 +94,8 @@ rust/xue-py/pysrc/xue/*.so
 
 # River case staging written by `python -m xuebuild.river build` before a case directory exists
 data/river-staging/
+
+# Hugo documentation site build outputs
+site/public/
+site/resources/
+site/.hugo_build.lock
