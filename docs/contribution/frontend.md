@@ -49,6 +49,7 @@ Storms, soundings and airports: [point-products.md](point-products.md).
 | `palettes.ts`, `units.ts`, `domain.ts` | Ramps, display units, Lambert conformal arithmetic and the footprints of resampled regional runs. |
 | `basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`GROUND_TONES`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
 | `playback.ts`, `timeline.ts` | Frame-rate ladder and dwell; transport geometry. |
+| `playbackloop.ts` | The transport (`createPlaybackLoop`): PLAY and PAUSE, the chosen rate and its storage, and the animation-frame loop stepping the playhead on each frame's hold and sweeping the blend between steps at 30 Hz. What a step and a blend draw stays in `main.ts`. |
 | `timelineview.ts` | The track's controller (`createTimelineView`): ticks and the day or month strip from `timelinePlan`, the now mark, the range a total is drawn over (dragged on the track, drawn as a band), and the placeholder track before a manifest. The plan on screen is `PageState.timeline`. |
 | `frameaxis.ts` | The primary axis (`createFrameAxis`): index, offset, lead and valid time memoized on the time block, the hold each frame plays for, the kind of dataset reading it (forecast, observations, nowcast, daily record, a case replaying a forecast) and the readouts (`F058`, a clock stamp, a UTC day). |
 | `probe.ts`, `meteogram.ts` | Point probe and its rows. |
