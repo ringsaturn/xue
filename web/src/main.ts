@@ -4428,7 +4428,9 @@ function renderFieldSheet(rows: FieldSheetRow[]): void {
     }
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.field = row.id;
+    // A chart row is named by its pair, so `data-field` stays one row per field.
+    if (row.chart) button.dataset.chart = `${row.chart.fill}+${row.chart.lines}`;
+    else button.dataset.field = row.id;
     button.disabled = variableButtonsDisabled || switchingVariable;
     button.setAttribute("aria-pressed", String(row.current));
     const icon = document.createElement("span");

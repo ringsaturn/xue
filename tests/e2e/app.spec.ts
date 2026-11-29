@@ -671,7 +671,13 @@ test("the rail is three sections, and MORE lists the fields the core tiles do no
   await expect(more).toHaveAttribute("aria-expanded", "true");
   await expect(sheet.locator("button[data-field]")).toHaveCount(4);
   await expect(sheet.locator('button[data-field="prate"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(sheet.locator(".field-group-heading")).toHaveText(["Temperature", "Moisture", "Wind"]);
+  // The charts come first: of the classic pairs, the fixture ships both
+  // halves of 850 hPa temperature under 500 hPa height alone.
+  await expect(sheet.locator(".field-group-heading")).toHaveText(["Charts", "Temperature", "Moisture", "Wind"]);
+  const chart = sheet.locator("button[data-chart]");
+  await expect(chart).toHaveCount(1);
+  await expect(chart).toHaveAttribute("data-chart", "tmp850+hgt500");
+  await expect(chart).toHaveAttribute("aria-pressed", "false");
   // A family's row carries a chip per surface the run publishes, the
   // second way onto a level; a chip opens its member and the tile's gloss
   // follows it.
@@ -699,6 +705,18 @@ test("the rail is three sections, and MORE lists the fields the core tiles do no
   await expect(fieldSection.locator('button[data-variable="tmp2m"] small')).toHaveText("850");
   await expect(gustTile).toBeHidden();
   await expect(fieldSection.locator("button:visible")).toHaveCount(4);
+  // A chart opens its fill under its lines in one press, and reads as
+  // pressed while that pair is on screen.
+  await more.click();
+  await chart.click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("body")).toHaveAttribute("data-variable", "tmp850");
+  await expect(page).toHaveURL(/type=tmp850/);
+  await expect(page).toHaveURL(/lines=hgt500/);
+  await more.click();
+  await expect(chart).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   // Escape closes the sheet and hands focus back to MORE.
   await more.click();
   await expect(sheet).toBeVisible();
