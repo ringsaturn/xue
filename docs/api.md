@@ -494,6 +494,15 @@ Errors are not cached.
   (attribution requested); ECMWF, EUMETSAT and JMA require attribution. The
   Collection's `license` and its `providers` (`/v1/sources/{source}`, or
   the STAC Collection) say which applies to a source.
+- Every `timezone` field contains information from
+  [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder),
+  which is made available here under the
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/)
+  (© OpenStreetMap contributors and timezone-boundary-builder
+  contributors). The server looks it up in the derived database
+  [tzf-rel](https://github.com/ringsaturn/tzf-rel), compiled in by
+  `tzf-rs` and published under the same licence. A client that shows or
+  republishes those zones keeps that notice with them.
 
 ## Not in this contract
 
