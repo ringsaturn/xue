@@ -118,7 +118,7 @@ export class ColumnSession {
   async readCells(
     array: string,
     cells: Uint32Array,
-    onBatch: (indices: Uint32Array, codes: Uint8Array) => void,
+    onBatch: (indices: Uint32Array, codes: Uint16Array) => void,
   ): Promise<boolean> {
     if (this.closed) return false;
     const epoch = this.epoch;
@@ -169,7 +169,7 @@ export class ColumnSession {
     array: string,
     shard: number,
     groups: CellGroup[],
-    onBatch: (indices: Uint32Array, codes: Uint8Array) => void,
+    onBatch: (indices: Uint32Array, codes: Uint16Array) => void,
     dropped: () => boolean,
   ): Promise<void> {
     const path = this.reader.shardPath(array, shard);

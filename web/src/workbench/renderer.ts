@@ -88,7 +88,7 @@ export class WorkbenchRenderer {
     this.post({ type: "section", epoch: this.epoch, spec });
   }
 
-  addCells(array: string, indices: Uint32Array, codes: Uint8Array): void {
+  addCells(array: string, indices: Uint32Array, codes: Uint8Array | Uint16Array): void {
     const quantity = this.quantities.get(array);
     if (this.destroyed || !quantity) return;
     const cells = owned(indices);

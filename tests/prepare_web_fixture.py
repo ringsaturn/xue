@@ -19,6 +19,7 @@ import numpy as np
 from xuebuild import binformat, columns, zarrstore, zstdcli
 from xuebuild.binconvert import _bundle_chunks, _store_source, series_widened_ids
 from xuebuild.bundles import WIND_COMPONENT_IDS
+from xuebuild.columnarrays import ColumnArraySpec
 from xuebuild.discover import store_dimensions
 from xuebuild.ladder import bundle_tile, decimate_codes, playback_bandwidth
 from xuebuild.poster import encode_poster
@@ -189,26 +190,29 @@ def _export_shared_stores(bundles: list[dict]) -> None:
         by_id[bundle_id]["variants"][0]["zarr"] = half[bundle_id].descriptor(WEB_FIXTURE_ROOT)
 
 
-def _export_columns() -> None:
-    """A column store of the shared store's bundles, ``columns.zarr``, and the
-    manifest descriptor that would name it, ``columns.json``. The manifest does
-    not: the case that reads it adds the descriptor, so every other case keeps
-    reading a run without one."""
+def _columns_plan(bundles: list[dict]) -> dict:
+    """The plan of ``columns.zarr`` over the manifest's ``bundles``: one
+    surface array per variable of the shared store's bundles, planned as a
+    GFS build plans its own (`columns.build_plan`), so a member its bundle's
+    series store widens is cut from that store, as the pin it is compared
+    with reads it, and every other member from the map store."""
+    members = (("tmp2m", "tmp2m"), ("prate", "prate"), *(("wind10m", id_) for id_ in WIND_COMPONENT_IDS))
+    source = replace(
+        source_spec("gfs"),
+        series_bundle_ids=FIXTURE_SERIES_BUNDLES,
+        column_arrays=tuple(ColumnArraySpec(variable_id, ((bundle_id, variable_id),)) for bundle_id, variable_id in members),
+    )
+    return columns.build_plan(source, {"bundles": bundles})
+
+
+def _export_columns(bundles: list[dict]) -> None:
+    """A column store of the shared store's bundles, ``columns.zarr``
+    (:func:`_columns_plan`), and the manifest descriptor that would name it,
+    ``columns.json``. The manifest does not: the case that reads it adds the
+    descriptor, so every other case keeps reading a run without one."""
     store = WEB_FIXTURE_ROOT / "columns.zarr"
     shutil.rmtree(store, ignore_errors=True)
-    members = (("tmp2m", "tmp2m"), ("prate", "prate"), *(("wind10m", id_) for id_ in WIND_COMPONENT_IDS))
-    plan = {
-        "columnsPlan": 1,
-        "arrays": [
-            {
-                "id": variable_id,
-                "predictor": "raw" if variable_spec(variable_id).predictor == "raw" else "previous",
-                "members": [{"bundle": bundle_id, "variable": variable_id, "store": zarrstore.shared_store_name()}],
-            }
-            for bundle_id, variable_id in members
-        ],
-    }
-    report = columns.write_column_store(WEB_FIXTURE_ROOT, plan, store, jobs=1)
+    report = columns.write_column_store(WEB_FIXTURE_ROOT, _columns_plan(bundles), store, jobs=1)
     descriptor = {"path": store.name, "byteLength": report["byteLength"], "crc32": report["crc32"]}
     (WEB_FIXTURE_ROOT / "columns.json").write_text(json.dumps(descriptor, indent=2) + "\n", encoding="utf-8")
 
@@ -633,7 +637,7 @@ def prepare_web_fixture() -> Path:
         }
     )
     _export_shared_stores(bundles)
-    _export_columns()
+    _export_columns(bundles)
     _export_section_columns(grid)
     # A delta-chain store with its index at the start of each shard, for the
     # unit tests alone — the manifest never names it. A one-bundle (profile

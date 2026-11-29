@@ -8,7 +8,10 @@
  * twice the points as there are cells.
  *
  * The codebooks come as tables, a value per code and NaN for the codes that
- * are none, so that a worker needs nothing of what reads a variable.
+ * are none, so that a worker needs nothing of what reads a variable. An array
+ * of bytes has 256 codes a member; a surface array cut from a series store
+ * that widens its variable has sixteen-bit ones, and its table all 65536, so
+ * that a lookup is one index either way.
  */
 
 import type { ColumnQuantity } from "../identity";
@@ -94,7 +97,10 @@ export interface FieldArray {
   levels: number[] | null;
   /** Lead time of each frame, seconds. */
   offsets: number[];
-  /** 256 values per member. */
+  /** Values per member in `tables`: 256 for an array of bytes, 65536 for
+   * one of sixteen-bit codes. */
+  codeCount: number;
+  /** `codeCount` values per member. */
   tables: Float32Array;
 }
 
@@ -133,8 +139,9 @@ interface Held {
   spec: FieldArray;
   frames: number;
   members: number;
-  /** Cell by cell, each frame by frame, each level by level. */
-  codes: Uint8Array;
+  /** Cell by cell, each frame by frame, each level by level; as wide as the
+   * array's codes, so a levelled array is held in bytes. */
+  codes: Uint8Array | Uint16Array;
   present: Uint8Array;
   arrived: number;
   /** Per point, whether every corner that weighs anything is here, and there
@@ -155,7 +162,7 @@ export class SectionField {
         spec: array,
         frames: array.offsets.length,
         members,
-        codes: new Uint8Array(spec.cells * array.offsets.length * members),
+        codes: new (array.codeCount > 256 ? Uint16Array : Uint8Array)(spec.cells * array.offsets.length * members),
         present: new Uint8Array(spec.cells),
         arrived: 0,
         ready: new Uint8Array(spec.points),
@@ -173,8 +180,9 @@ export class SectionField {
   }
 
   /** Take the codes of some cells of an array, cells × frames × levels. An
-   * array the section has no use for is ignored. */
-  add(id: string, indices: Uint32Array, codes: Uint8Array): void {
+   * array the section has no use for is ignored. An array of bytes arrives
+   * as wide as any other (`source.ts`) and is held narrow again. */
+  add(id: string, indices: Uint32Array, codes: Uint8Array | Uint16Array): void {
     const held = this.held.get(id);
     if (!held) return;
     const size = held.frames * held.members;
@@ -262,7 +270,7 @@ export class SectionField {
       return;
     }
     const { codes, members, frames } = held;
-    const { tables } = held.spec;
+    const { tables, codeCount } = held.spec;
     const size = frames * members;
     for (let point = first; point < end; point += 1) {
       const c = point * 4;
@@ -279,7 +287,7 @@ export class SectionField {
         continue;
       }
       for (let level = 0; level < members; level += 1) {
-        const table = level * 256;
+        const table = level * codeCount;
         let value =
           w0 * tables[table + codes[a0 + level]!]! +
           w1 * tables[table + codes[a1 + level]!]! +

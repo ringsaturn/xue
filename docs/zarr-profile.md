@@ -98,7 +98,8 @@ Every variable array is `uint8` of shape `[frameCount, height, width]`
 west-to-east order) and carries exactly one codec, `sharding_indexed`. The
 one exception is a series store's widened variable, which is `uint16`
 (*[Series store](#series-store)*); everything below holds for it with the
-differences that section lists.
+differences that section lists. A column store's surface array cut from such
+a variable is `uint16` too (*[Column store](#column-store)*).
 
 ```json
 {
