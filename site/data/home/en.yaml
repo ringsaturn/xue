@@ -1,7 +1,6 @@
-sections: [hero, cards]
+sections: [hero, cards, gallery]
 
 hero:
-  align: center
   eyebrow: Xue documentation
   title_lines:
     - words: [{ text: "Xue (雪)" }]
@@ -9,6 +8,12 @@ hero:
     Weather model runs, radar and satellite windows packed into Zarr v3 stores
     laid out for playback, and played back in the browser by a WebGL layer and
     a Rust/wasm decoder.
+  image:
+    light: media/globe-jet.gif
+    alt: ECMWF 250 hPa wind on the globe, five days of the East Asian jet
+  media:
+    ratio: '1fr 1fr'
+    hide_below: md
   actions:
     - { label: Specifications, url: spec/, style: primary }
     - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
@@ -25,3 +30,30 @@ cards:
     - title: Rust API
       desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
       url: api/xue/
+
+# The README's animations, each opening the view it was recorded from.
+gallery:
+  title: In the viewer
+  columns: 2
+  link_label: Open in the viewer
+  items:
+    - title: Water vapour flux
+      desc: ECMWF 850 hPa water vapour flux over the Pacific and North America.
+      image: media/ecmwf-qflux.gif
+      url: "https://xue.ringsaturn.me/ecmwf?type=qflux850&theme=dark#map=2.5/33/-115"
+      external: true
+    - title: Precipitation setup
+      desc: GFS rain rate, isobars, warm moist inflow and frontal zones over the eastern United States.
+      image: media/precip-setup.gif
+      url: "https://xue.ringsaturn.me/gfs?type=precipsetup#map=4.3/38/-80"
+      external: true
+    - title: Terrain
+      desc: IFS 0.1° 2 m temperature draped over 3D terrain around Mount Fuji.
+      image: media/fuji-tmp.gif
+      url: "https://xue.ringsaturn.me/ifs?type=tmp2m&terrain=2#map=10.2/35.36/138.73/-60/62"
+      external: true
+    - title: Workbench
+      desc: 250 hPa wind with a cross-section through the jet, a model sounding and a time-height section.
+      image: media/workbench-jet.gif
+      url: "https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark"
+      external: true

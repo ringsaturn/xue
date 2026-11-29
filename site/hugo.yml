@@ -82,6 +82,8 @@ module:
     # The JSON Schemas, served as files so the documents' links to them
     # resolve on the site.
     - { source: ../docs/schemas, target: static/schemas }
+    # The README's animations, for the home page.
+    - { source: ../docs/media, target: static/media }
     # The viewer's icons and its monospace face, used as they are.
     - { source: ../web/public/favicon.svg, target: static/favicon.svg }
     - { source: ../web/public/favicon-16.png, target: static/favicon-16x16.png }
