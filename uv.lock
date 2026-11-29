@@ -2349,7 +2349,7 @@ zarr = [
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
-    { name = "xuepy", specifier = ">=0.50,<0.51" },
+    { name = "xuepy", specifier = ">=0.51,<0.52" },
 ]
 
 [package.metadata.requires-dev]
@@ -2411,15 +2411,15 @@ zarr = [
 
 [[package]]
 name = "xuepy"
-version = "0.50.0"
+version = "0.51.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/44/568748801bb8311a46b69a95ce018a96ba530d4298b8ee5e37372cf16ed3/xuepy-0.50.0-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:2273cc8ab5a4a24d6ebb7d3a3604439feb9ae86c169469f863de7a0c8b87dc4f", size = 13377555, upload-time = "2026-11-27T03:24:38.029Z" },
-    { url = "https://files.pythonhosted.org/packages/86/54/80ecb3f99493c483cdf72de53db5e8c74d2aec34f44806c4ff5c2c973388/xuepy-0.50.0-cp314-abi3-manylinux_2_39_aarch64.whl", hash = "sha256:8e7ea2c4956d68cae84b331e0db295af9f552bae584230685f520440f7cf10e2", size = 17109934, upload-time = "2026-11-27T03:24:40.904Z" },
-    { url = "https://files.pythonhosted.org/packages/e6/c5/8aada4fd139bc8de7db844f5fc2f12d6aeea2d01e5aecd3ab00a78ac60f7/xuepy-0.50.0-cp314-abi3-manylinux_2_39_x86_64.whl", hash = "sha256:bb7b2738b4e4d69b29b3a621fc09852645bc53a89961a077bc2b9ef94970d8fd", size = 18247868, upload-time = "2026-11-27T03:24:43.506Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/40/4bdf1d8327990fd79bd8f0c2794a064df680f9351ff0ab9aa1b631c7af1c/xuepy-0.51.0-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:218109a432e300a30559b381163a892daf3a6df80ad8c93e2c894441596d84c3", size = 13423174, upload-time = "2026-11-29T09:51:56.628Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/4d/987c3e685dc745f563358a8059396401fa5e3f82e564128d144b98899692/xuepy-0.51.0-cp314-abi3-manylinux_2_39_aarch64.whl", hash = "sha256:552e0781b811427a80c0efbdd04813ec6858709d2fbd2633f1b9a177c00f0c4e", size = 17161329, upload-time = "2026-11-29T09:51:59.676Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/21/b5a02ad7c176bb1dc357f5750683b28b290966db6ea7514808b82c8e1f6a/xuepy-0.51.0-cp314-abi3-manylinux_2_39_x86_64.whl", hash = "sha256:0d092c67f7972229d104522fd429aae36c920993a8f55a436d8aaff09a096006", size = 18299812, upload-time = "2026-11-29T09:52:02.448Z" },
 ]
 
 [[package]]
