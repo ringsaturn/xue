@@ -122,7 +122,6 @@ import {
   parseModelFromLocation,
   parseResolutionFromSearch,
   parseSceneFromSearch,
-  parseVerticalExaggerationFromSearch,
   searchNamesTerrain,
   searchWithScene,
   DEFAULT_TERRAIN_EXAGGERATION,
@@ -193,8 +192,6 @@ import {
   fetchCatalog,
   type ShowcaseCase,
 } from "./showcase-catalog";
-import { VOLUME_BUNDLE_LEVELS, VolumeLayer, tileRegion } from "./volume";
-import { boxBounds, VolumeTool, type LonLat, type VolumeDrag, type VolumeToolKind } from "./volumetool";
 import { workbenchUrl, type WorkbenchPlace } from "./workbenchlink";
 import { MeasureTool, type MeasureKind } from "./measure";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
@@ -230,6 +227,7 @@ import { createLevelRow } from "./levelrow";
 import { createTimelineView } from "./timelineview";
 import { createRail } from "./railview";
 import { createCaseView } from "./caseview";
+import { createVolumeView, type VolumeState } from "./volumeview";
 import { createLegendView, variableUi } from "./legendview";
 import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
 import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
@@ -739,7 +737,7 @@ function pressMeasureTool(kind: MeasureKind): void {
     measureTool.setInk(document.body.dataset.ground === "dark");
   }
   // The volume tools' sheet would take the clicks the measure needs.
-  if (volumeTool?.armed) volumeTool.arm(null);
+  if (volumeState.tool?.armed) volumeState.tool.arm(null);
   measureTool.arm(measureTool.armed === kind ? null : kind);
 }
 
@@ -1242,29 +1240,15 @@ function slotSessions(): VariableSession[] {
 let windLayer: WindParticleLayer | null = null;
 let windLayerAdded = false;
 let windLayerGridSource: BundleMetadata | null = null;
-let volumeLayer: VolumeLayer | null = null;
-let volumeLayerAdded = false;
-/** The radar volume's close-up: the box dragged over a storm, whose tiles
- * alone the session decodes (and so reads by range) at the full grid, the
- * volume clipped to them. Null for the whole volume. */
-let volumeFocus: { west: number; east: number; south: number; north: number } | null = null;
-/** The vertical section's two ends, or null. */
-let volumeSection: [LonLat, LonLat] | null = null;
-let volumeTool: VolumeTool | null = null;
-
-/** The volume drawn over a 2D field (`view.volume`, `?volume=`): its
- * session — opened after the primary, at the overlay tier, like the
- * lines' — and the cache keys of the levels it is waiting on and showing.
- * It follows the primary's playhead by lead time on its own axis and never
- * gates it: until every level of the wanted frame is decoded the volume
- * layer keeps the frame it has. A volume chosen as the field is the
- * primary's and drawn through `configureSlotLayer`, never through this. */
-const volumeOverlay: { session: VariableSession | null; wantedKeys: Set<string>; shownKeys: string[] } = {
-  session: null,
-  wantedKeys: new Set(),
-  shownKeys: [],
+/** The radar volume's layer, tools and overlay (`volumeview.ts`). */
+const volumeState: VolumeState = {
+  layer: null,
+  layerAdded: false,
+  focus: null,
+  section: null,
+  tool: null,
+  overlay: { session: null, wantedKeys: new Set(), shownKeys: [] },
 };
-
 // An old link (`/?model=ecmwf&type=wind`) is moved to its dataset's path
 // before anything reads the model (`i18n.ts` has placed the language and the
 // case by now).
@@ -1322,7 +1306,7 @@ const sessionRegistry = createSessionRegistry({
   dataBackend,
   pickTier: (variableId, descriptor, run, role) => {
     const viewBox = viewportBounds();
-    let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles, viewBox), viewBox, volumeFocus);
+    let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles, viewBox), viewBox, volumeState.focus);
     if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
     return pickBundleVariant(
       descriptor.variants,
@@ -1877,8 +1861,49 @@ const crossSection = createCrossSectionShell({
   closeProbe,
   workbench: workbenchAddress,
   syncUrl,
-  onTool: syncVolumeTools,
+  onTool: () => syncVolumeTools(),
 });
+
+/** The radar volume's layer, overlay and tools (`volumeview.ts`). */
+const volumeView = createVolumeView({
+  page,
+  view,
+  map,
+  slider,
+  volumeTile,
+  volumeState,
+  viewControl,
+  crossSection,
+  decodeQueue,
+  planeCache,
+  sessionRegistry,
+  get measureTool() {
+    return measureTool;
+  },
+  showError,
+  syncUrl,
+  trySelectFrame,
+  refreshViewportTiles,
+  scheduleRetier,
+  volumeGridOf,
+  frameLeadSeconds,
+  syncRailDensity: () => syncRailDensity(),
+});
+const {
+  trySelectVolumeOverlay,
+  requestVolumeOverlayDecode,
+  blendVolumeOverlay,
+  volumeRegion,
+  pressDragTool,
+  clearVolumeSelection,
+  syncVolumeTools,
+  ensureVolumeLayer,
+  applyVolumeOverlay,
+  detachVolumeOverlay,
+  volumeOverlaySession,
+  syncVolumeTile,
+  setVolumeShown,
+} = volumeView;
 
 /** The data card's format readout, the tier's fraction beside it below
  * full resolution. The container's name is a literal the card has always
@@ -2002,8 +2027,8 @@ function blendFrames(index: number, next: number, weight: number): boolean {
       blended = true;
     }
   } else if (current && upcoming && session.volume && sameTileRects(current[0]!.tiles, upcoming[0]!.tiles)) {
-    volumeLayer?.setRegion(volumeRegion(session));
-    volumeLayer?.setBlend(
+    volumeState.layer?.setRegion(volumeRegion(session));
+    volumeState.layer?.setBlend(
       current.map((frame) => frame.plane),
       upcoming.map((frame) => frame.plane),
       weight,
@@ -2162,7 +2187,7 @@ function sessionViewportTiles(session: VariableSession): TileRect[] | null {
   // close-up, exactly the box's tiles, which the volume is clipped to.
   // The close-up is the primary's alone; an overlaid volume is held whole.
   if (session.volume) {
-    return volumeFocus && session === page.activeSession ? viewportTileRects(session.metadata, session.tiles, volumeFocus, 0) : null;
+    return volumeState.focus && session === page.activeSession ? viewportTileRects(session.metadata, session.tiles, volumeState.focus, 0) : null;
   }
   const bounds = map.getBounds();
   return viewportTileRects(session.metadata, session.tiles, {
@@ -2267,7 +2292,7 @@ async function retierPrimary(): Promise<void> {
     bundleLongitudeSpan(descriptor),
     mosaicBudget(
       session.id,
-      volumeBudget(session.id, bundleVariantBudget(descriptor, page.manifest.bundles, viewBox), viewBox, volumeFocus, geoGrid(session.metadata)),
+      volumeBudget(session.id, bundleVariantBudget(descriptor, page.manifest.bundles, viewBox), viewBox, volumeState.focus, geoGrid(session.metadata)),
       page.mosaic?.members ?? null,
       viewBox,
     ),
@@ -2397,8 +2422,8 @@ function trySelectFrame(index: number): boolean {
     }
     ensureSlotGrid(slot, session);
     if (session.volume) {
-      volumeLayer?.setRegion(volumeRegion(session));
-      volumeLayer?.setFrame(planes.map((plane) => plane!.plane));
+      volumeState.layer?.setRegion(volumeRegion(session));
+      volumeState.layer?.setFrame(planes.map((plane) => plane!.plane));
     } else if (session.composite) {
       // One coverage box serves the three guns, so it has to be a box all
       // three planes hold: their own tiles when they agree, the view's
@@ -2612,81 +2637,9 @@ function requestOverlayDecode(slot: RasterSlot, index: number): void {
   }
 }
 
-/** The cache keys of every level of the overlaid volume at the primary's
- * frame `index`, with the frame offset they are at; null when its axis has
- * no frame at that lead time. */
-function volumeOverlayFrame(session: VariableSession, index: number): { offset: number; keys: string[] } | null {
-  const offset = sessionOffsetForLead(session, frameLeadSeconds(index));
-  if (offset === null) return null;
-  return { offset, keys: session.variables.map((variable) => cacheKey(session, variable, offset)) };
-}
 
-/** Show the overlaid volume's frame for the primary frame at `index` when
- * every level of it is decoded; otherwise keep what is on screen and ask
- * for the missing levels, whose arrival retries this. A lead time the
- * volume's axis lacks hides it, as it hides the lines. */
-function trySelectVolumeOverlay(index: number): void {
-  const session = volumeOverlaySession();
-  if (!session || !volumeLayer) return;
-  volumeOverlay.wantedKeys.clear();
-  const frame = volumeOverlayFrame(session, index);
-  if (!frame) {
-    volumeLayer.setVisible(false);
-    volumeOverlay.shownKeys = [];
-    return;
-  }
-  // Whole planes only: a ray may cross any column of the box.
-  const planes = frame.keys.map((key) => {
-    const plane = planeCache.get(key);
-    return plane && plane.tiles === null ? plane : undefined;
-  });
-  let complete = true;
-  for (const [position, key] of frame.keys.entries()) {
-    if (planes[position]) continue;
-    complete = false;
-    volumeOverlay.wantedKeys.add(key);
-    decodeQueue.request(session, session.variables[position]!, frame.offset);
-  }
-  if (!complete) return;
-  for (const [position, key] of frame.keys.entries()) {
-    planeCache.refresh(key, planes[position]!);
-  }
-  volumeLayer.setFrame(planes.map((plane) => plane!.plane));
-  volumeLayer.setVisible(true);
-  volumeOverlay.shownKeys = frame.keys;
-}
 
-/** Ask for the overlaid volume's levels at a primary frame without showing
- * anything. */
-function requestVolumeOverlayDecode(index: number): void {
-  const session = volumeOverlaySession();
-  if (!session) return;
-  const frame = volumeOverlayFrame(session, index);
-  if (!frame) return;
-  for (const [position, key] of frame.keys.entries()) {
-    if (planeCache.get(key)?.tiles !== null) decodeQueue.request(session, session.variables[position]!, frame.offset);
-  }
-}
 
-/** Sweep the overlaid volume between its frames for two primary frames,
- * on the primary's clock, when it is showing exactly the first and holds
- * every level of the second. */
-function blendVolumeOverlay(index: number, next: number, weight: number): void {
-  const session = volumeOverlaySession();
-  if (!session || !volumeLayer) return;
-  const a = volumeOverlayFrame(session, index);
-  const b = volumeOverlayFrame(session, next);
-  if (!a || !b || volumeOverlay.shownKeys.length !== a.keys.length) return;
-  if (!a.keys.every((key, position) => volumeOverlay.shownKeys[position] === key)) return;
-  const planesA = a.keys.map((key) => planeCache.get(key));
-  const planesB = b.keys.map((key) => planeCache.get(key));
-  if ([...planesA, ...planesB].some((plane) => !plane || plane.tiles !== null)) return;
-  volumeLayer.setBlend(
-    planesA.map((plane) => plane!.plane),
-    planesB.map((plane) => plane!.plane),
-    weight,
-  );
-}
 
 /** Frames decoded ahead of the playhead during playback. One is not enough:
  * a single slow decode (byte-budget eviction forces perpetual re-decodes on
@@ -2735,7 +2688,7 @@ function displayedKeys(): Set<string> {
   for (const shown of fireDerived.shownKeys) displayedKeys.add(shown);
   for (const shown of thickness.shownKeys) displayedKeys.add(shown);
   for (const shown of fireWind.shownKeys) displayedKeys.add(shown);
-  for (const shown of volumeOverlay.shownKeys) displayedKeys.add(shown);
+  for (const shown of volumeState.overlay.shownKeys) displayedKeys.add(shown);
   return displayedKeys;
 }
 
@@ -2778,7 +2731,7 @@ function frameLanded(key: string, frameOffset: number, wanted: boolean): void {
   for (const overlay of overlaySlots()) {
     if (overlay.wantedKey === key && page.activeFrameIndex !== null) trySelectOverlayFrame(overlay, page.activeFrameIndex);
   }
-  if (volumeOverlay.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
+  if (volumeState.overlay.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
   if (composite.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
   if (fireDerived.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectFireDerived(page.activeFrameIndex);
   if (thickness.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectThickness(page.activeFrameIndex);
@@ -3772,111 +3725,12 @@ function setParticlesEnabled(next: boolean): void {
   if (target !== null) trySelectFrame(target);
 }
 
-/** The cells the volume layer holds: the close-up's tiles, or null for the
- * whole grid. Taken from the box, not from what a frame's planes were
- * decoded for: a session already resident decodes whole planes, which hold
- * the box as well as tiles decoded for it do. */
-function volumeRegion(session: VariableSession) {
-  if (!volumeFocus || !session.tiles) return null;
-  const grid = session.metadata.grid;
-  const rects = viewportTileRects(session.metadata, session.tiles, volumeFocus, 0);
-  return tileRegion(rects, session.tiles, grid.width, grid.height);
-}
 
-/** A press on one of the drag tools in the view tile: clear what it holds,
- * or arm it for the next drag, or disarm it. The section's is the volume's
- * over a volume and the cross-section's elsewhere. */
-function pressDragTool(button: "box" | "section"): void {
-  const kind: VolumeToolKind = button === "section" && !page.activeSession?.volume ? "cross" : button;
-  volumeTool ??= new VolumeTool(map, finishVolumeDrag, () => syncVolumeTools(), crossSection.preview);
-  if (kind === "box" && volumeFocus) {
-    volumeTool.arm(null);
-    setVolumeFocus(null);
-    return;
-  }
-  if (kind === "section" && volumeSection) {
-    volumeTool.arm(null);
-    volumeSection = null;
-    volumeLayer?.setSection(null);
-    syncVolumeTools();
-    return;
-  }
-  if (kind === "cross" && crossSection.active) {
-    volumeTool.arm(null);
-    crossSection.clear();
-    return;
-  }
-  if (volumeTool.armed !== kind) measureTool?.arm(null);
-  volumeTool.arm(volumeTool.armed === kind ? null : kind);
-  if (volumeTool.armed === "cross") crossSection.armed();
-}
 
-function finishVolumeDrag(drag: VolumeDrag): void {
-  if (drag.kind === "box") {
-    setVolumeFocus(boxBounds(drag.start, drag.end));
-  } else if (drag.kind === "cross") {
-    crossSection.drew(drag.start, drag.end);
-  } else {
-    volumeSection = [drag.start, drag.end];
-    volumeLayer?.setSection(volumeSection);
-    syncVolumeTools();
-  }
-}
 
-/** Close in on a box (the camera flies to it; its tiles are decoded at the
- * finest tier the budget allows) or open back out to the whole volume. */
-function setVolumeFocus(focus: typeof volumeFocus): void {
-  volumeFocus = focus;
-  if (focus) {
-    map.fitBounds(
-      [
-        [focus.west, focus.south],
-        [focus.east, focus.north],
-      ],
-      { padding: 96, pitch: 55, duration: 1200 },
-    );
-  } else {
-    volumeLayer?.setRegion(null);
-  }
-  // The move's own moveend re-tiers and refreshes the tiles; a cleared box
-  // with the camera at rest needs both now.
-  refreshViewportTiles();
-  scheduleRetier();
-  if (page.requestedFrameIndex !== null) trySelectFrame(page.requestedFrameIndex);
-  syncVolumeTools();
-}
 
-function clearVolumeSelection(): void {
-  volumeTool?.arm(null);
-  volumeFocus = null;
-  volumeSection = null;
-  volumeLayer?.setRegion(null);
-  volumeLayer?.setSection(null);
-}
 
-function syncVolumeTools(): void {
-  const volume = page.activeSession?.volume != null;
-  viewControl.setVolumeTools({
-    boxAvailable: volume,
-    sectionAvailable: volume || crossSection.offered,
-    box: volumeFocus !== null || volumeTool?.armed === "box",
-    section: volume ? volumeSection !== null || volumeTool?.armed === "section" : crossSection.active || volumeTool?.armed === "cross",
-  });
-}
 
-/** Create the volume layer on first use, above the plane layers and
- * below the boundary lines. `?vexag=` sets its vertical exaggeration; with
- * none, the volume's own default applies (volume.ts). */
-function ensureVolumeLayer(): VolumeLayer {
-  if (!volumeLayer) {
-    volumeLayer = new VolumeLayer((message) => showError(message), parseVerticalExaggerationFromSearch(window.location.search));
-  }
-  if (!volumeLayerAdded) {
-    map.addLayer(volumeLayer, FORECAST_ANCHOR_LAYER);
-    volumeLayerAdded = true;
-  }
-  return volumeLayer;
-}
 
 /** Create the wind particle layer on first use, above the scalar plane and
  * below the boundary lines. */
@@ -4022,7 +3876,7 @@ function applyVariable(session: VariableSession): void {
     windLayer?.setInk(particleInk());
   }
   windLayer?.setVisible(wind && view.particles);
-  volumeLayer?.setVisible(session.volume !== null);
+  volumeState.layer?.setVisible(session.volume !== null);
   if (!session.volume) clearVolumeSelection();
   syncVolumeTools();
   applyOverlays();
@@ -4184,113 +4038,13 @@ function attachOverlay(slot: RasterSlot, session: VariableSession): void {
   else requestOverlayDecode(slot, index);
 }
 
-/** The volume bundle the run ships for the overlay switch, or null: the
- * first of the volume bundles it publishes. */
-function shippedVolume(): ForecastBundleId | null {
-  if (!page.manifest) return null;
-  for (const id of VOLUME_BUNDLE_LEVELS.keys()) if (hasBundle(page.manifest, id)) return id;
-  return null;
-}
 
-/** Reconcile the overlaid volume with the view: over a 2D field it carries
- * the volume named in `volume`, loading it after the primary and never
- * blocking it; it empties when the view names none, when the field is
- * itself a volume, or when the run does not ship the one named (which then
- * leaves the view, so the address bar stops naming it). */
-function applyVolumeOverlay(): void {
-  if (view.volume !== null && page.manifest && !hasBundle(page.manifest, view.volume)) view.volume = null;
-  const wanted = volumeOverField(view);
-  if (wanted === null) {
-    detachVolumeOverlay();
-    syncVolumeTile();
-    return;
-  }
-  syncVolumeTile();
-  if (volumeOverlay.session?.id === wanted) {
-    // Back over a field after a volume was the field: the layer may hold
-    // that one's grid and levels.
-    configureVolumeOverlay(volumeOverlay.session);
-    if (page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
-    return;
-  }
-  detachVolumeOverlay();
-  const sequence = page.initializeSequence;
-  sessionRegistry.load(wanted, sequence, "overlay")
-    .then((session) => {
-      if (sequence !== page.initializeSequence || !page.ready) return;
-      if (volumeOverField(view) !== wanted || !session.volume) return;
-      attachVolumeOverlay(session);
-    })
-    .catch((error: unknown) => {
-      if (sequence !== page.initializeSequence) return;
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
-    });
-}
 
-/** Point the volume layer at the overlaid session: its grid, levels and
- * palette, the whole volume (the close-up and the section are the primary
- * volume's tools). */
-function configureVolumeOverlay(session: VariableSession): void {
-  const volumeGrid = volumeGridOf(session);
-  if (!volumeGrid) return;
-  const layer = ensureVolumeLayer();
-  layer.configure(volumeGrid, session.volume!);
-  layer.setPalette(buildPalette(session.variable, session.identity));
-  layer.setRegion(null);
-  layer.setSection(null);
-}
 
-/** Put a loaded volume session over the field and hand it the frame on
- * screen. */
-function attachVolumeOverlay(session: VariableSession): void {
-  volumeOverlay.session = session;
-  volumeOverlay.wantedKeys.clear();
-  volumeOverlay.shownKeys = [];
-  configureVolumeOverlay(session);
-  refreshViewportTiles();
-  const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(slider.value);
-  planeCache.sendPrefetchWindow(index);
-  if (page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
-  else requestVolumeOverlayDecode(index);
-}
 
-/** Take the volume off the field. The session stays resident, like every
- * session that leaves the screen; the layer goes dark unless the primary
- * is itself a volume, which owns it then. */
-function detachVolumeOverlay(): void {
-  if (volumeOverlay.session === null) return;
-  volumeOverlay.session = null;
-  volumeOverlay.wantedKeys.clear();
-  volumeOverlay.shownKeys = [];
-  if (!page.activeSession?.volume) volumeLayer?.setVisible(false);
-}
 
-/** The session the volume overlay is drawing, or null when there is none
- * or the volume is the primary itself. */
-function volumeOverlaySession(): VariableSession | null {
-  const session = volumeOverlay.session;
-  return session !== null && session !== page.activeSession ? session : null;
-}
 
-/** The overlay section's volume switch: shown over a 2D field on a run
- * that ships a volume, pressed while one is drawn over it. */
-function syncVolumeTile(): void {
-  const field = view.field;
-  volumeTile.hidden = shippedVolume() === null || field === null || VOLUME_BUNDLE_LEVELS.has(field);
-  volumeTile.setAttribute("aria-pressed", String(!volumeTile.hidden && volumeOverField(view) !== null));
-}
 
-/** Flip the volume over the field. */
-function setVolumeShown(shown: boolean): void {
-  const next = shown ? shippedVolume() : null;
-  if (view.volume === next) return;
-  view.volume = next;
-  syncVolumeTile();
-  syncRailDensity();
-  syncUrl();
-  applyVolumeOverlay();
-}
 
 const derivedControl = createDerived({
   page,
@@ -4447,7 +4201,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   probeCorners.clear();
   scheduleProbeRender();
   sessionRegistry.endRun();
-  volumeTool?.arm(null);
+  volumeState.tool?.arm(null);
   crossSection.runEnded();
   page.manifest = null;
   page.manifestUrl = null;
