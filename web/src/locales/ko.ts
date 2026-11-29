@@ -933,6 +933,7 @@ export const ko: Record<MessageKey, string> = {
   varUpstream: "유역",
   fieldGroupSpace: "우주기상",
   fieldGroupFire: "산불",
+  fieldGroupCharts: "일기도",
   modelGroupForecast: "수치예보 모델",
   modelGroupRadar: "레이더",
   modelGroupPages: "공항과 태풍",

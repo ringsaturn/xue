@@ -189,6 +189,7 @@ export const ne: Record<MessageKey, string> = {
   fieldGroupSatellite: "भू-उपग्रह",
   fieldGroupSpace: "अन्तरिक्ष मौसम",
   fieldGroupFire: "आगलागी",
+  fieldGroupCharts: "मौसम नक्सा",
   modelGroupForecast: "पूर्वानुमान मोडेल",
   modelGroupRadar: "रडार",
   modelGroupPages: "विमानस्थल र चक्रवात",

@@ -324,6 +324,9 @@ export const en = {
   fieldGroupSatellite: "Satellite",
   fieldGroupSpace: "Space weather",
   fieldGroupFire: "Fire",
+  /** The field sheet's first group: classic pairings of a fill and the
+   * contour lines read over it (`chartpresets.ts`), one press each. */
+  fieldGroupCharts: "Charts",
   modelGroupForecast: "Forecast models",
   modelGroupRadar: "Radar",
   /** The model sheet's last group: links to the site's static pages, the

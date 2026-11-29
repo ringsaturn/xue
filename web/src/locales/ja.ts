@@ -927,6 +927,7 @@ export const ja: Record<MessageKey, string> = {
   varUpstream: "集水",
   fieldGroupSpace: "宇宙天気",
   fieldGroupFire: "火災",
+  fieldGroupCharts: "天気図",
   modelGroupForecast: "数値予報モデル",
   modelGroupRadar: "レーダー",
   modelGroupPages: "空港と台風",

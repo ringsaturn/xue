@@ -941,6 +941,7 @@ export const fr: Record<MessageKey, string> = {
   varUpstream: "AIRE",
   fieldGroupSpace: "Météo spatiale",
   fieldGroupFire: "Feux",
+  fieldGroupCharts: "Cartes météo",
   modelGroupForecast: "Modèles de prévision",
   modelGroupRadar: "Radar",
   modelGroupPages: "Aéroports et cyclones",

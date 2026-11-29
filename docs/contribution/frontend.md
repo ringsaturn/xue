@@ -706,8 +706,10 @@ copy.
 
 Three rail sections, one kind of press each: **fields** (a radio: core
 tiles from `FORECAST_MODELS[].railCore`, the on-screen tile, and MORE →
-`#field-sheet`, whose fire group lists the three fire fields — only the
-hotspot is a core tile; on NASA GIBS its two colour tiles alone), **overlays** (switches: pressure lines, particles, a
+`#field-sheet`, which opens on the classic charts — a fill and the lines
+read over it, one press each, from `chartpresets.ts`, listing only those
+the run ships both halves of — and whose fire group lists the three fire
+fields — only the hotspot is a core tile; on NASA GIBS its two colour tiles alone), **overlays** (switches: pressure lines, particles, a
 volume, the precipitation setup's derived layers), **marks** (switches: storms,
 soundings, airports, stations, fires; the storms' options hang from a TC
 chip on the level row while tracks are drawn). Switches carry
