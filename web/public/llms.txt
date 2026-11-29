@@ -826,7 +826,7 @@ before the stores carry the legacy single-file `.xue` container
   `xue.Bundle` to read a legacy `.xue` file to NumPy arrays of quantized
   codes (the metadata's codebook dequantizes them).
   https://pypi.org/project/xuepy/
-- Rust: crate `xue` on crates.io, API docs at https://ringsaturn.github.io/xue/
+- Rust: crate `xue` on crates.io, API docs at https://ringsaturn.github.io/xue/api/xue/
 - The build pipeline itself (`xuebuild`, in the repository) fetches a run
   from the public NOAA / ECMWF buckets and writes all of the above.
 
