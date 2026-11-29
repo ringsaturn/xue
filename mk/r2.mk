@@ -383,9 +383,12 @@ endef
 # the attach path adds one on the next scheduled publish), so no cut ever changes
 # what a live run's ?v= names. First `check-live-run`: a re-run of a red job
 # must not cut for a run R2 has moved past. Then stop with no descriptor when the
-# assembled manifest already names the store; otherwise fetch only the SHARDS
-# `column-inputs` lists, never a group document, since the local ones are the
-# ones the new manifest will name (R2's may be absent), cut and check the store,
+# assembled manifest already names the store; otherwise fetch what
+# `column-inputs` lists except a group document already on disk: the local
+# shared stores' documents are the ones the new manifest will name (R2's may be
+# absent), while the series store a widened surface member is cut from is a
+# bundle's own, uploaded whole by its part job and never assembled here. Then
+# cut and check the store,
 # upload it, and write `columns.json` last: the run it was cut for and the CRC32
 # of every shared store's group document it was cut against beside the store's
 # own entry, which `assemble-run --columns` verifies against what finalize
@@ -405,8 +408,10 @@ cut-columns: ## Cut the assembled run's column store, upload it, write columns.j
 	[ "$$missing" = true ] || { \
 		echo "::notice::$(MODEL) run $(RUN): the assembled manifest already names its column store; nothing to cut"; exit 0; }; \
 	$(PYTHON) -m xuebuild column-inputs --manifest "$$dir/manifest.json" > column-inputs.all; \
-	grep -v '/zarr\.json$$' column-inputs.all > column-inputs.txt; \
-	echo "fetching $$(wc -l < column-inputs.txt | tr -d ' ') shards of $(MODEL).$(RUN)"; \
+	while IFS= read -r input; do \
+		case "$$input" in */zarr.json) [ -f "$$dir/$$input" ] || echo "$$input" ;; *) echo "$$input" ;; esac; \
+	done < column-inputs.all > column-inputs.txt; \
+	echo "fetching $$(wc -l < column-inputs.txt | tr -d ' ') objects of $(MODEL).$(RUN)"; \
 	fetch_inputs column-inputs.txt || { echo "fetching the column inputs failed"; exit 1; }; \
 	rm -f column-inputs.txt column-inputs.all; \
 	$(PYTHON) -m xuebuild -v build-columns --model $(MODEL) --run $(RUN) > columns-report.json; \
