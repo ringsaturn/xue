@@ -36,7 +36,9 @@ exists: `XUE_API_LISTEN` (default `127.0.0.1:8787`), `DATA_ORIGIN`,
 change to the code it is made of (`rust/xue-worker`, `rust/xue`, the
 workspace manifest and lock) and publishes it as the rolling prerelease
 `api-server`: `xue-api-server-x86_64-linux-gnu` (glibc 2.35+), its
-`.sha256`, and a build provenance attestation. The release is replaced on
+`.sha256`, a build provenance attestation and
+`….third-party-licenses.txt`, the licences of the crates and the ODbL
+time-zone data compiled into it (cargo-about, `rust/about.toml`). The release is replaced on
 each build, its tag moved to that commit; the binary reports the commit as
 `revision` (metrics, start-up line). A host installs from there after
 `sha256sum -c` (by itself: `xue-api-update.timer`, under Units) and, by
