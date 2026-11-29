@@ -927,6 +927,8 @@ export const zh: Record<MessageKey, string> = {
   fieldGroupSpace: "空间天气",
   fieldGroupFire: "火险",
   fieldGroupCharts: "天气图",
+  chartLinesHeight: "{level} 百帕高度",
+  chartLinesPrmsl: "海平面气压",
   modelGroupForecast: "模式预报",
   modelGroupRadar: "雷达",
   modelGroupPages: "机场与台风",

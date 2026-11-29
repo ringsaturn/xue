@@ -941,6 +941,8 @@ export const tr: Record<MessageKey, string> = {
   fieldGroupSpace: "Uzay havası",
   fieldGroupFire: "Yangın",
   fieldGroupCharts: "Hava haritaları",
+  chartLinesHeight: "{level} hPa yüksekliği",
+  chartLinesPrmsl: "Deniz seviyesi basıncı",
   modelGroupForecast: "Tahmin modelleri",
   modelGroupRadar: "Radar",
   modelGroupPages: "Havalimanları ve kasırgalar",

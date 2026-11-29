@@ -327,6 +327,10 @@ export const en = {
   /** The field sheet's first group: classic pairings of a fill and the
    * contour lines read over it (`chartpresets.ts`), one press each. */
   fieldGroupCharts: "Charts",
+  /** A chart row's lines, short: the code above already names the
+   * surface, so the row's second line drops "geopotential". */
+  chartLinesHeight: "{level} hPa height",
+  chartLinesPrmsl: "MSLP",
   modelGroupForecast: "Forecast models",
   modelGroupRadar: "Radar",
   /** The model sheet's last group: links to the site's static pages, the
