@@ -952,9 +952,12 @@ reach's row group.
 A **column store** carries a forecast run's isobaric families and the
 surface fields a profile stands on, cut so that one cell's column, every
 level over the whole axis, is one chunk per quantity. It is the profile's
-fourth branch. It is cut from the codes of the run's published map stores
-and holds exactly those codes: nothing in it is quantized again, so a value
-read from it and the value the map shows for that cell are the same. A run
+fourth branch. It is cut from the codes of the run's published stores and
+holds exactly those codes: nothing in it is quantized again. A `uint8` array
+is cut from the map stores, so a value read from it is the value the map
+shows for that cell; a `uint16` surface array is cut from its bundle's series
+store ("Series store"), so a value read from it is the one a pinned point
+reads there. A run
 without one is complete; a reader then takes a column from the map stores,
 one bundle at a time. Everything in "Array metadata" and "Reading" applies
 except where this section says otherwise.
@@ -967,7 +970,7 @@ except where this section says otherwise.
   the branches apart by which block is present and refuses a group carrying
   more than one, or a `version` it does not implement.
 
-**Arrays.** An array is `uint8` and is one quantity. A **levelled** array
+**Arrays.** An array is one quantity. A **levelled** array
 holds it on several isobaric surfaces, shape `[frameCount, levelCount,
 height, width]`, `dimension_names` `["time", "level", "latitude",
 "longitude"]`. A **surface** array holds one field that has no level, shape
@@ -977,6 +980,15 @@ dimension `time_<array>` in place of `time`, and a levelled array whose
 levels are not the first levelled array's has `level_<array>` in place of
 `level`, `<array>` being its id. Version 1 is for regular and Gaussian
 grids; a run on a projected grid has no column store.
+
+- `data_type` is `uint8`, except on a surface array whose variable its
+  bundle's series store widens to sixteen-bit codes and whose bundle the run
+  ships a series store of: that array is cut from the series store and is
+  `uint16`, as the series store's array is. A levelled array is always
+  `uint8`. As in a grid store, `data_type` is `uint16` exactly when the
+  members' `nodataCode` exceeds 255, and a reader refuses an array whose type
+  is not the one its members' codebook needs, a `uint16` levelled array, and
+  a code of the codebook or a `fill_value` the type does not hold.
 
 - Each array carries exactly one codec, `sharding_indexed`.
 - Inner chunk: `[frameCount, levelCount, blockHeight, blockWidth]` (surface
@@ -1011,7 +1023,10 @@ grids; a run on a projected grid has no column store.
 - Inner codec chain: `[xue.delta{axis: 0}, bytes, zstd]` (level 6, content
   checksum) on an array whose variables are all predicted from the previous
   frame, `[bytes, zstd]` on one whose variables are all RAW, and on a
-  one-frame array. The level is 6 where the other stores' is 15 for the cut
+  one-frame array. `bytes` is `{"name": "bytes"}` on a `uint8` array and
+  `{"name": "bytes", "configuration": {"endian": "little"}}` on a `uint16`
+  one; a reader accepts the order unsaid on `uint8` only and refuses `big`.
+  On `uint16` the delta is modulo 65536. The level is 6 where the other stores' is 15 for the cut
   time: a run's whole column store is compressed on one machine after the run is
   live. Measured on an M3 Max, level
   6 is 7 times faster than 15 for 8 % more bytes on an ECMWF temperature, and 4
@@ -1057,7 +1072,8 @@ grids; a run on a projected grid has no column store.
   surface array has exactly one member.
 - A member names the **bundle** its codes come from, which is the id a reader
   asks by, and carries that bundle's `variable` object verbatim ("Metadata
-  JSON"), codebook included. The codebooks of one array's levels may differ
+  JSON"), codebook included: on a `uint16` array the series store's variable,
+  its sixteen-bit `quantization` with it. The codebooks of one array's levels may differ
   in offset and scale. A variable id occurs once in a store. `numericId`
   inside a member is the bundle's own and means nothing here. Two arrays may
   name one bundle: a wind bundle's two components are the arrays `ugrd` and
@@ -1094,9 +1110,10 @@ each array, `s = floor(row / shardHeight)`; fetch that shard's index once
 and verify its CRC-32C; the cell's block is entry `floor((row − s ×
 shardHeight) / blockHeight) × (shardWidth / blockWidth) + floor(column /
 blockWidth)`. Fetch `[offset, offset + nbytes)`, decompress it to exactly
-`frameCount × levelCount × blockHeight × blockWidth` bytes, replay the
-running sum along time under the delta chain, and take the cell at (`row
-mod blockHeight`, `column mod blockWidth`): `frameCount × levelCount` codes.
+`frameCount × levelCount × blockHeight × blockWidth` codes (bytes, or
+little-endian `u16` on a `uint16` array), replay the running sum along time
+under the delta chain, and take the cell at (`row mod blockHeight`, `column
+mod blockWidth`): `frameCount × levelCount` codes.
 A value is the member's codebook applied to its level's codes. Neighbouring
 cells of a block need no further request.
 
@@ -1115,7 +1132,12 @@ document, read the rest from the map stores it names and write the same
 bytes for one libzstd version, whatever number of processes or threads cut
 the shards. `build-columns` builds the plan from the source's
 `column_arrays`, the registry and the run's manifest, runs either writer and
-attaches the store to the run. The plan:
+attaches the store to the run. A surface array's member names its bundle's
+series store (the manifest entry's `series` path) where that store widens
+the variable (it has a series codebook, docs/registry.md
+`seriesQuantization`, and its bundle is one of the source's series bundles)
+and the manifest names one; every other member names the map store. The
+plan:
 
 ```json
 { "columnsPlan": 1, "arrays": [
@@ -1126,9 +1148,11 @@ attaches the store to the run. The plan:
     "members": [ { "bundle": "orog", "variable": "orog", "store": "bundles.zarr" } ] } ] }
 ```
 
-`store` is a map store of either profile, relative to the run's directory;
-of it a writer opens `zarr.json`, whose consolidated metadata holds the
-array documents, and `<variable>/c/0/0/0`. `levels` is present on a levelled
+`store` is a map store of either profile, or a bundle's series store,
+relative to the run's directory; of it a writer opens `zarr.json`, whose
+consolidated metadata holds the array documents, and `<variable>/c/0/0/0`.
+A series store's array is read as any grid store's is: its tiles are its
+blocks and its one time chunk the whole axis. `levels` is present on a levelled
 array only. A writer refuses a plan whose `columnsPlan` is not the integer `1`, an unknown
 key or predictor, no array, an array id or a variable twice, an id the block
 would refuse, `levels` that are not strictly descending positive integers
@@ -1136,7 +1160,9 @@ of at most 2147483647, one per member, or a surface array whose one member is no
 whose `model`, `product`, `runTime`, `profile` or `grid` differ; members of
 one array whose `time` or `nodataCode` differs; a projected grid; a map array
 whose shape is not its bundle's `[frameCount, height, width]`, or that is
-more than one shard; a `nodataCode` that is not a byte; and an output
+more than one shard; a `nodataCode` the array's `data_type` does not hold,
+or a `data_type` that is not the one its codebook needs; a levelled array
+with a `uint16` member; and an output
 directory that exists. A cut that fails removes its output. Values are equal
 here when they are the same JSON: `1` and `1.0` differ, key order does not
 matter. An array that mixes predicted and RAW variables has no plan, nor has
@@ -1170,7 +1196,7 @@ Besides the codes, the bytes are fixed by these choices.
 - A shard is its index, then the payloads back to back in index order, the
   first at offset `16 × chunksPerShard + 4`, with nothing between or after
   them. A payload is one Zstandard frame over one whole block in C order
-  (frame, level, row, column), compressed alone, level 6, content checksum
+  (frame, level, row, column), little-endian on a `uint16` array, compressed alone, level 6, content checksum
   and content size on. Under the delta chain the block is differenced along
   frames with its padding cells included, which are `fill_value` in every
   frame. Every block the grid reaches is written, one that is all

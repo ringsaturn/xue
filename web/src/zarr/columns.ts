@@ -76,10 +76,12 @@ export class ColumnSession {
 
   /**
    * One array's column at a cell: the code of every level of every frame,
-   * frame by frame. Null for a read let go because the pin moved on
-   * (`supersede`) or the store was closed under it.
+   * frame by frame, sixteen bits wide whatever the array holds (a surface
+   * array cut from a series store holds sixteen-bit codes, every other one
+   * bytes). Null for a read let go because the pin moved on (`supersede`) or
+   * the store was closed under it.
    */
-  async read(array: string, row: number, column: number): Promise<Uint8Array | null> {
+  async read(array: string, row: number, column: number): Promise<Uint16Array | null> {
     if (this.closed) return null;
     const epoch = this.epoch;
     this.reading += 1;

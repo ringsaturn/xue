@@ -25,7 +25,7 @@ import numpy as np
 from tests import prepare_column_golden as golden
 from tests._support import ClassTempRoot, TempRoot, assert_trees_identical
 from tests.jsonschemas import errors as schema_errors
-from xuebuild import columnbuild, columns, encoder, native, registry, zarrcodec, zarrstore, zstdcli
+from xuebuild import binconvert, columnbuild, columns, encoder, native, quantize, registry, zarrcodec, zarrstore, zstdcli
 from xuebuild.cli import main
 from xuebuild.columnarrays import LEVELLED_QUANTITIES, ColumnArraySpec, column_arrays, column_bundle_ids
 from xuebuild.columns import ColumnGeometry, ColumnStore, ColumnStoreError
@@ -55,10 +55,10 @@ def cube(variable_id: str) -> np.ndarray:
     return np.stack([golden.codes(variable_id, hour) for hour in HOURS[variable_id]])
 
 
-def read_array(store: ColumnStore, array_id: str) -> np.ndarray:
+def read_array(store: ColumnStore, array_id: str, dtype: type = np.uint8) -> np.ndarray:
     """A whole array, ``[frames, levels, height, width]``, block by block."""
     geometry = store.geometry(array_id)
-    out = np.empty((geometry.frame_count, geometry.level_count, geometry.height, geometry.width), dtype=np.uint8)
+    out = np.empty((geometry.frame_count, geometry.level_count, geometry.height, geometry.width), dtype=dtype)
     for row in range(0, geometry.height, geometry.block_height):
         for column in range(0, geometry.width, geometry.block_width):
             block = store.block_codes(array_id, row, column)
@@ -598,6 +598,183 @@ class ReaderTests(TempRoot, unittest.TestCase):
             codes = cube("tmp2m").astype(np.float64)
             physical = np.where(codes == 255, np.nan, codes * quantization["scale"] + quantization["offset"])
             np.testing.assert_allclose(dataset["tmp2m"].values, physical)
+
+
+class WideSeriesTests(TempRoot, unittest.TestCase):
+    """A surface array whose variable its bundle's series store widens is cut
+    from that store's sixteen-bit codes; nothing else moves. The widening is
+    switched on by patching the series codebooks in, as the series stores'
+    own tests do (``quantize.SERIES_CODEBOOK_TABLE``)."""
+
+    WIDE = ("tmp2m", "prate")
+    """The fixture's surface arrays a gfs series store widens."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        patch = mock.patch.dict(SOURCES, gfs=replace(source_spec("gfs"), column_arrays=COLUMN_ARRAYS))
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.source = source_spec("gfs")
+        written = golden.write_map(self.root)
+        codebooks = {variable_id: quantize.SERIES_CODEBOOK_TABLE[variable_id].metadata() for variable_id in self.WIDE}
+        self.series = golden.write_series(self.root, codebooks)
+        self.manifest = {
+            "bundles": [
+                {
+                    "variable": bundle_id,
+                    "zarr": written[bundle_id].descriptor(self.root),
+                    **({"series": self.series[bundle_id].descriptor(self.root)} if bundle_id in self.series else {}),
+                }
+                for bundle_id, _, _ in golden.BUNDLES
+            ]
+        }
+
+    def widened(self) -> contextlib.AbstractContextManager[Any]:
+        return mock.patch.dict(quantize.SERIES_CODEBOOKS, quantize.SERIES_CODEBOOK_TABLE)
+
+    def wide_plan(self) -> dict[str, Any]:
+        with self.widened():
+            self.assertLessEqual(set(self.WIDE), set(binconvert.series_widened_ids(self.source)))
+            return columns.build_plan(self.source, self.manifest)
+
+    def stores(self, plan: dict[str, Any]) -> dict[str, str]:
+        return {member["variable"]: member["store"] for array in plan["arrays"] for member in array["members"]}
+
+    def test_the_plan_names_the_series_store_of_a_widened_surface_array(self) -> None:
+        stores = self.stores(self.wide_plan())
+        self.assertEqual({variable_id: stores[variable_id] for variable_id in self.WIDE}, {"tmp2m": "tmp2m.series.zarr", "prate": "prate.series.zarr"})
+        self.assertEqual({store for variable_id, store in stores.items() if variable_id not in self.WIDE}, {"bundles.zarr"})
+        inputs = columnbuild.plan_inputs(self.wide_plan())
+        self.assertIn("tmp2m.series.zarr/zarr.json", inputs)
+        self.assertIn("tmp2m.series.zarr/tmp2m/c/0/0/0", inputs)
+        self.assertNotIn("bundles.zarr/tmp2m/c/0/0/0", inputs)
+        self.assertTrue(all((self.root / path).is_file() for path in inputs))
+
+    def test_a_series_store_is_held_to_the_manifest_as_a_map_store_is(self) -> None:
+        plan = self.wide_plan()
+        columnbuild._check_inputs(self.root, self.manifest, plan)
+        with (self.root / "tmp2m.series.zarr" / "zarr.json").open("a") as handle:
+            handle.write("\n")
+        with self.assertRaisesRegex(ColumnStoreError, "tmp2m.series.zarr/zarr.json is not the group document"):
+            columnbuild._check_inputs(self.root, self.manifest, plan)
+
+    def test_without_the_widening_or_the_series_store_the_plan_is_the_map_stores(self) -> None:
+        self.assertEqual(columns.build_plan(self.source, self.manifest), golden.plan("bundles.zarr"))
+        for entry in self.manifest["bundles"]:
+            entry.pop("series", None)
+        with self.widened():
+            self.assertEqual(columns.build_plan(self.source, self.manifest), golden.plan("bundles.zarr"))
+
+    def test_a_widened_surface_array_holds_the_series_stores_codes(self) -> None:
+        plan = self.wide_plan()
+        output = self.root / columns.STORE_NAME
+        columns.write_column_store(self.root, plan, output, jobs=1)
+        store = ColumnStore(output)
+        group = zarrstore.read_json(output / "zarr.json")
+        entries = {entry["id"]: entry for entry in group["attributes"]["xue_columns"]["arrays"]}
+        for variable_id in self.WIDE:
+            with self.subTest(array=variable_id):
+                document = zarrstore.read_json(output / variable_id / "zarr.json")
+                series_store = self.root / f"{variable_id}.series.zarr"
+                variable = zarrstore.bundle_metadata(series_store)["variables"][0]
+                self.assertEqual(document["data_type"], "uint16")
+                self.assertEqual(document["fill_value"], 65535)
+                chain = document["codecs"][0]["configuration"]["codecs"]
+                self.assertEqual(chain[-2], {"name": "bytes", "configuration": {"endian": "little"}})
+                self.assertEqual(chain[-1], {"name": "zstd", "configuration": {"level": 6, "checksum": True}})
+                self.assertEqual(
+                    [codec["name"] for codec in chain],
+                    ["bytes", "zstd"] if variable_spec(variable_id).predictor == "raw" else ["xue.delta", "bytes", "zstd"],
+                )
+                self.assertEqual(entries[variable_id]["members"], [{"bundle": variable_id, "variable": variable}])
+                attributes = document["attributes"]
+                self.assertEqual(
+                    (attributes["scale_factor"], attributes["add_offset"], attributes["_FillValue"]),
+                    (variable["quantization"]["scale"], variable["quantization"]["offset"], 65535),
+                )
+                self.assertEqual(schema_errors("store-array", document), [])
+                codes = read_array(store, variable_id, np.uint16)[:, 0]
+                self.assertGreater(int(codes[codes != 65535].max()), 255)
+                np.testing.assert_array_equal(codes, np.stack(zarrstore.read_frames(series_store, variable_id)))
+                hours = HOURS[variable_id]
+                np.testing.assert_array_equal(codes, np.stack([golden.series_codes(variable_id, hour, 65535) for hour in hours]))
+                self.assertEqual(store.column(variable_id, 41, 20).tolist(), [[65535]] * len(hours))
+        self.assertEqual(schema_errors("column-group", group), [])
+        self.assertEqual(columnbuild.check_columns(self.root, plan, output), len(golden.ARRAYS) * columnbuild.CHECK_CELLS)
+
+    def test_every_other_array_is_the_one_cut_without_the_widening(self) -> None:
+        wide, plain = self.root / "wide.zarr", self.root / "plain.zarr"
+        columns.write_column_store(self.root, self.wide_plan(), wide, jobs=1)
+        columns.write_column_store(self.root, columns.build_plan(self.source, self.manifest), plain, jobs=2)
+        wide_documents = zarrstore.read_json(wide / "zarr.json")["consolidated_metadata"]["metadata"]
+        plain_documents = zarrstore.read_json(plain / "zarr.json")["consolidated_metadata"]["metadata"]
+        self.assertEqual(list(wide_documents), list(plain_documents))
+        for name in plain_documents:
+            if name in self.WIDE:
+                self.assertEqual(plain_documents[name]["data_type"], "uint8")
+                continue
+            with self.subTest(array=name):
+                self.assertEqual(wide_documents[name], plain_documents[name])
+                assert_trees_identical(self, plain / name, wide / name)
+        for name in self.WIDE:
+            np.testing.assert_array_equal(read_array(ColumnStore(plain), name)[:, 0], cube(name))
+
+    def test_with_no_codebook_switched_on_the_store_is_the_committed_one(self) -> None:
+        if not same_zstd():
+            raise unittest.SkipTest("the fixture was compressed with another libzstd")
+        output = self.root / columns.STORE_NAME
+        columns.write_column_store(self.root, columns.build_plan(self.source, self.manifest), output, jobs=1)
+        assert_trees_identical(self, STORE, output, ["zarr.json", "tmp2m/c/0/0/0", "prate/zarr.json"])
+
+    def test_a_levelled_array_is_not_cut_from_sixteen_bits(self) -> None:
+        plan = golden.plan("bundles.zarr")
+        plan["arrays"].append(
+            {"id": "x", "predictor": "previous", "levels": [2], "members": [{"bundle": "tmp2m", "variable": "tmp2m", "store": "tmp2m.series.zarr"}]}
+        )
+        plan["arrays"] = [array for array in plan["arrays"] if array["id"] != "tmp2m"]
+        with self.assertRaisesRegex(ColumnStoreError, "levelled array is cut from uint8"):
+            columns.write_column_store(self.root, plan, self.root / "levelled.zarr", jobs=1)
+        self.assertFalse((self.root / "levelled.zarr").exists())
+
+    def test_a_series_array_that_contradicts_its_codebook_is_refused(self) -> None:
+        group = self.root / "tmp2m.series.zarr" / "zarr.json"
+        edit_json(group, lambda g: g["consolidated_metadata"]["metadata"]["tmp2m"].update(data_type="uint8"))
+        with self.assertRaisesRegex(XueError, "tmp2m"):
+            columns.write_column_store(self.root, self.wide_plan(), self.root / "bad.zarr", jobs=1)
+
+    def test_the_reader_refuses_a_malformed_sixteen_bit_array(self) -> None:
+        output = self.root / columns.STORE_NAME
+        columns.write_column_store(self.root, self.wide_plan(), output, jobs=1)
+        pristine = (output / "zarr.json").read_bytes()
+        byte_codebook = zarrstore.bundle_metadata(self.root / "bundles.zarr", "tmp2m")["variables"][0]["quantization"]
+
+        def document(group: dict[str, Any], array_id: str = "tmp2m") -> dict[str, Any]:
+            return group["consolidated_metadata"]["metadata"][array_id]
+
+        def member(group: dict[str, Any]) -> dict[str, Any]:
+            entry = next(entry for entry in group["attributes"]["xue_columns"]["arrays"] if entry["id"] == "tmp2m")
+            return entry["members"][0]["variable"]["quantization"]
+
+        def bytes_codec(group: dict[str, Any]) -> dict[str, Any]:
+            return document(group)["codecs"][0]["configuration"]["codecs"][-2]
+
+        for message, change in (
+            ("endian 'big'", lambda g: bytes_codec(g).update(configuration={"endian": "big"})),
+            ("endian None", lambda g: bytes_codec(g).pop("configuration")),
+            ("fill_value", lambda g: document(g).update(fill_value=255)),
+            ("fill_value", lambda g: document(g).update(fill_value=70000)),
+            ("codes are not", lambda g: document(g).update(data_type="uint8")),
+            ("uint16 on a surface array", lambda g: document(g, "tmp").update(data_type="uint16")),
+            ("codes are not", lambda g: (member(g).clear(), member(g).update(byte_codebook), document(g).update(fill_value=255))),
+            ("(?i)code", lambda g: member(g).update(maximumCode=70000)),
+        ):
+            with self.subTest(message=message):
+                (output / "zarr.json").write_bytes(pristine)
+                edit_json(output / "zarr.json", change)
+                with self.assertRaisesRegex(ColumnStoreError, message):
+                    ColumnStore(output)
+        (output / "zarr.json").write_bytes(pristine)
+        self.assertEqual(ColumnStore(output).column("tmp2m", 3, 4).dtype, np.uint16)
 
 
 class ColumnArraysTests(unittest.TestCase):

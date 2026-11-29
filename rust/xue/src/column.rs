@@ -1,11 +1,13 @@
 //! Reading the Zarr profile's column store.
 //!
 //! `docs/zarr-profile.md`, "Column store", is normative. A column store holds
-//! the codes of a run's published map stores cut the other way: one `uint8`
-//! array per quantity, `[time, level, latitude, longitude]` (a surface array
-//! has no level axis), whose inner chunk is the whole axis and every level of
-//! one small block of cells. One cell's column over the run is then one chunk
-//! per quantity.
+//! the codes of a run's published stores cut the other way: one array per
+//! quantity, `[time, level, latitude, longitude]` (a surface array has no
+//! level axis), whose inner chunk is the whole axis and every level of one
+//! small block of cells. One cell's column over the run is then one chunk per
+//! quantity. An array is `uint8`, the map stores' codes, except a surface
+//! array cut from a series store that widens its variable, which is `uint16`:
+//! [`decode_cells_u16`] reads either, [`decode_cells`] the bytes alone.
 //!
 //! Like [`crate::zarr`], this module is IO-free: it takes the group document,
 //! the shard indices and the chunks' bytes, and returns codes and values. The
@@ -20,8 +22,8 @@ use serde_json::{json, Map, Value};
 
 use crate::format::{err, DecodeError, Predictor, MAX_PLANE_LENGTH};
 use crate::zarr::{
-    self, decode_value, parse_iso, Grid, IndexLocation, Quantization, ShardIndexEntry, StoreKind,
-    VariableMetadata, INDEX_ENTRY_BYTES,
+    self, decode_value, parse_iso, DataType, Grid, IndexLocation, Quantization, ShardIndexEntry,
+    StoreKind, VariableMetadata, INDEX_ENTRY_BYTES,
 };
 
 /// The `xue_columns` block's version this reader implements.
@@ -84,9 +86,10 @@ impl ColumnArray {
         }
     }
 
-    /// One cell's codes ([`decode_column`], `frames × levels`) as physical
-    /// values through each level's own codebook; `NaN` for no value.
-    pub fn values(&self, codes: &[u8]) -> Result<Vec<f64>, DecodeError> {
+    /// One cell's codes ([`decode_column`] or [`decode_column_u16`], `frames ×
+    /// levels`) as physical values through each level's own codebook; `NaN`
+    /// for no value.
+    pub fn values<C: Copy + Into<u16>>(&self, codes: &[C]) -> Result<Vec<f64>, DecodeError> {
         if codes.len() != self.layout.column_length() {
             return Err(err("column does not fit the array's frames and levels"));
         }
@@ -94,7 +97,7 @@ impl ColumnArray {
             .chunks_exact(self.members.len())
             .flat_map(|frame| frame.iter().zip(&self.members))
             .map(|(&code, member)| {
-                decode_value(&member.variable.quantization, u16::from(code)).unwrap_or(f64::NAN)
+                decode_value(&member.variable.quantization, code.into()).unwrap_or(f64::NAN)
             })
             .collect())
     }
@@ -232,6 +235,10 @@ impl ColumnGroup {
                     "array {}: fill_value must be every member's nodataCode",
                     entry.id
                 )));
+            }
+            for variable in &variables {
+                check_width(&variable.quantization, layout.data_type)
+                    .map_err(|error| err(format!("array {}: {}", entry.id, error.0)))?;
             }
             if entry.levels.is_none() && variables[0].id != entry.id {
                 return Err(err(format!(
@@ -468,6 +475,44 @@ fn nodata_code(quantization: &Quantization) -> f64 {
     }
 }
 
+/// A member's codebook held to its array's `data_type`: `uint16` exactly
+/// when the no-data code does not fit a byte, which only a series store's
+/// codebook's does, and every code it names within the type. Bundle metadata
+/// admits codes up to 65535 wherever they sit, so the width is checked here.
+fn check_width(quantization: &Quantization, data_type: DataType) -> Result<(), DecodeError> {
+    let wide = nodata_code(quantization) > f64::from(u8::MAX);
+    if wide != (data_type == DataType::U16) {
+        return Err(err(format!(
+            "a {} array of a codebook whose codes are not",
+            data_type.name()
+        )));
+    }
+    let codes: &[f64] = match quantization {
+        Quantization::Linear {
+            minimum_code,
+            maximum_code,
+            nodata_code,
+            ..
+        } => &[*minimum_code, *maximum_code, *nodata_code],
+        Quantization::Log1p {
+            minimum_code,
+            maximum_code,
+            zero_code,
+            overflow_code,
+            nodata_code,
+            ..
+        } => &[*minimum_code, *maximum_code, *zero_code, *overflow_code, *nodata_code],
+    };
+    let max = f64::from(data_type.max_code());
+    if codes.iter().any(|&code| code > max) {
+        return Err(err(format!(
+            "a codebook on a {} array names a code past {max}",
+            data_type.name()
+        )));
+    }
+    Ok(())
+}
+
 // -- array ---------------------------------------------------------------------
 
 /// How an array is cut: an inner chunk of the whole axis and every level of
@@ -489,7 +534,9 @@ pub struct ColumnLayout {
     pub chunks_per_shard: u32,
     pub delta: bool,
     pub index_location: IndexLocation,
-    pub fill_value: u8,
+    /// `U16` on a surface array cut from a series store's widened variable.
+    pub data_type: DataType,
+    pub fill_value: u16,
 }
 
 impl ColumnLayout {
@@ -542,7 +589,13 @@ fn read_layout(
     levels: Option<u64>,
     (height, width): (u64, u64),
 ) -> Result<ColumnLayout, DecodeError> {
-    let array = zarr::sharded_array(document, dimensions.len())?;
+    // A levelled array holds the maps' bytes; only a surface array may hold a
+    // series store's sixteen-bit codes.
+    let widths: &[DataType] = match levels {
+        Some(_) => &[DataType::U8],
+        None => &[DataType::U8, DataType::U16],
+    };
+    let array = zarr::sharded_array_of(document, dimensions.len(), widths)?;
     let names = array
         .value
         .get("dimension_names")
@@ -616,8 +669,9 @@ fn read_layout(
         chunks_per_shard: dimension(chunks_per_shard)?,
         delta: array.delta,
         index_location: array.index_location,
-        // A uint8 array (`sharded_array`), so the fill fits a byte.
-        fill_value: array.fill_value as u8,
+        data_type: array.data_type,
+        // Held to the data type by `sharded_array_of`.
+        fill_value: array.fill_value,
     })
 }
 
@@ -670,14 +724,82 @@ pub fn decode_column(
     decode_cells(layout, &[(row, column)], payload)
 }
 
-/// The codes of some cells, `(row, column)`, of one block: `cells × frames ×
-/// levels`, cell by cell in the order given, each frame by frame. `payload`
-/// is the block's chunk, `None` for one the shard never held.
+/// [`decode_column`] of an array of either type, the codes widened: what a
+/// cell's series is read with.
+pub fn decode_column_u16(
+    layout: &ColumnLayout,
+    row: u32,
+    column: u32,
+    payload: Option<&[u8]>,
+) -> Result<Vec<u16>, DecodeError> {
+    decode_cells_u16(layout, &[(row, column)], payload)
+}
+
+/// The codes of some cells, `(row, column)`, of one block of a `uint8`
+/// array: `cells × frames × levels`, cell by cell in the order given, each
+/// frame by frame. `payload` is the block's chunk, `None` for one the shard
+/// never held. A `uint16` array is refused: its codes are
+/// [`decode_cells_u16`]'s.
 pub fn decode_cells(
     layout: &ColumnLayout,
     cells: &[(u32, u32)],
     payload: Option<&[u8]>,
 ) -> Result<Vec<u8>, DecodeError> {
+    if layout.data_type != DataType::U8 {
+        return Err(err("a uint16 column array is read as sixteen-bit codes"));
+    }
+    check_cells(layout, cells)?;
+    let Some(payload) = payload else {
+        // A uint8 array's fill fits a byte (`sharded_array_of`).
+        return Ok(vec![layout.fill_value as u8; layout.column_length() * cells.len()]);
+    };
+    let chunk = crate::decode_chunk(
+        payload,
+        layout.frame_count,
+        layout.level_count * layout.block_height,
+        layout.block_width,
+        predictor(layout),
+    )?;
+    Ok(pick_cells(layout, cells, &chunk))
+}
+
+/// [`decode_cells`] of an array of either type: a `uint8` array's codes
+/// widened, a `uint16` one's (little-endian, the delta modulo 65536) as they
+/// are.
+pub fn decode_cells_u16(
+    layout: &ColumnLayout,
+    cells: &[(u32, u32)],
+    payload: Option<&[u8]>,
+) -> Result<Vec<u16>, DecodeError> {
+    if layout.data_type == DataType::U8 {
+        return decode_cells(layout, cells, payload)
+            .map(|codes| codes.into_iter().map(u16::from).collect());
+    }
+    check_cells(layout, cells)?;
+    let Some(payload) = payload else {
+        return Ok(vec![layout.fill_value; layout.column_length() * cells.len()]);
+    };
+    let chunk = crate::decode_chunk_u16(
+        payload,
+        layout.frame_count,
+        layout.level_count * layout.block_height,
+        layout.block_width,
+        predictor(layout),
+    )?;
+    Ok(pick_cells(layout, cells, &chunk))
+}
+
+fn predictor(layout: &ColumnLayout) -> Predictor {
+    if layout.delta {
+        Predictor::Previous
+    } else {
+        Predictor::Raw
+    }
+}
+
+/// The cells of one read: at least one, no more than a block holds, all in
+/// one block of the grid.
+fn check_cells(layout: &ColumnLayout, cells: &[(u32, u32)]) -> Result<(), DecodeError> {
     let &(first_row, first_column) = cells.first().ok_or_else(|| err("no cell to read"))?;
     // The layout holds a whole block to the decoded size limit, so a read of
     // no more cells than that needs no limit of its own.
@@ -694,32 +816,22 @@ pub fn decode_cells(
             return Err(err("cells of one read must lie in one block"));
         }
     }
-    let length = layout.column_length() * cells.len();
-    let Some(payload) = payload else {
-        return Ok(vec![layout.fill_value; length]);
-    };
-    // The delta runs along time only, so a frame's stride is every level of
-    // the block: the grid store's chunk with the levels stacked as rows. The
-    // layout holds the product to the decoded size limit.
-    let chunk = crate::decode_chunk(
-        payload,
-        layout.frame_count,
-        layout.level_count * layout.block_height,
-        layout.block_width,
-        if layout.delta {
-            Predictor::Previous
-        } else {
-            Predictor::Raw
-        },
-    )?;
+    Ok(())
+}
+
+/// The cells' codes out of a decoded block. The chunk is decoded as the grid
+/// store's with the levels stacked as rows: the delta runs along time only,
+/// so a frame's stride is every level of the block. The layout holds the
+/// product to the decoded size limit.
+fn pick_cells<T: Copy>(layout: &ColumnLayout, cells: &[(u32, u32)], chunk: &[T]) -> Vec<T> {
     let plane = layout.block_height as usize * layout.block_width as usize;
-    let mut out = Vec::with_capacity(length);
+    let mut out = Vec::with_capacity(layout.column_length() * cells.len());
     for &(row, column) in cells {
         let cell = (row % layout.block_height) as usize * layout.block_width as usize
             + (column % layout.block_width) as usize;
         out.extend(chunk.chunks_exact(plane).map(|codes| codes[cell]));
     }
-    Ok(out)
+    out
 }
 
 // -- reader --------------------------------------------------------------------
@@ -803,13 +915,48 @@ impl ColumnReader {
         cells: &[(u32, u32)],
         payload: &[u8],
     ) -> Result<Vec<u8>, DecodeError> {
+        let (layout, payload) = self.held_payload(id, cells, payload)?;
+        decode_cells(layout, cells, payload)
+    }
+
+    /// [`ColumnReader::column`] of an array of either type, the codes
+    /// widened ([`decode_column_u16`]).
+    pub fn column_u16(
+        &self,
+        id: &str,
+        row: u32,
+        column: u32,
+        payload: &[u8],
+    ) -> Result<Vec<u16>, DecodeError> {
+        self.cells_u16(id, &[(row, column)], payload)
+    }
+
+    /// [`ColumnReader::cells`] of an array of either type, the codes widened
+    /// ([`decode_cells_u16`]).
+    pub fn cells_u16(
+        &self,
+        id: &str,
+        cells: &[(u32, u32)],
+        payload: &[u8],
+    ) -> Result<Vec<u16>, DecodeError> {
+        let (layout, payload) = self.held_payload(id, cells, payload)?;
+        decode_cells_u16(layout, cells, payload)
+    }
+
+    /// The array's layout and the payload held to its index entry: `None`
+    /// for a block the shard never held.
+    fn held_payload<'a>(
+        &self,
+        id: &str,
+        cells: &[(u32, u32)],
+        payload: &'a [u8],
+    ) -> Result<(&ColumnLayout, Option<&'a [u8]>), DecodeError> {
         let &(row, column) = cells.first().ok_or_else(|| err("no cell to read"))?;
         let entry = self.chunk_range(id, row, column)?;
         if payload.len() as u64 != entry.map_or(0, |entry| entry.length) {
             return Err(err("chunk payload is not the length the shard index gives"));
         }
-        let layout = &self.group.array(id)?.layout;
-        decode_cells(layout, cells, entry.map(|_| payload))
+        Ok((&self.group.array(id)?.layout, entry.map(|_| payload)))
     }
 }
 
@@ -1123,15 +1270,191 @@ mod tests {
         assert!(refused.to_string().contains("more cells than the block holds"));
     }
 
+    const WIDE_FILL: u16 = 65_535;
+
+    /// [`group_document`] with a fourth array, `tmp2m`, a surface array of a
+    /// series store's sixteen-bit codes under its series codebook.
+    fn wide_document(edit: impl FnOnce(&mut Value)) -> String {
+        let text = group_document(|d| {
+            let mut variable = variable("tmp2m", None, -90.0, 0.1);
+            variable["quantization"]["maximumCode"] = json!(1500);
+            variable["quantization"]["nodataCode"] = json!(WIDE_FILL);
+            d["attributes"]["xue_columns"]["arrays"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"id": "tmp2m", "members": [{"bundle": "tmp2m", "variable": variable}]}));
+            let mut document = array("tmp2m", FRAMES, None, "time", true);
+            document["data_type"] = json!("uint16");
+            document["fill_value"] = json!(WIDE_FILL);
+            document["attributes"]["_FillValue"] = json!(WIDE_FILL);
+            document["codecs"][0]["configuration"]["codecs"][1] =
+                json!({"name": "bytes", "configuration": {"endian": "little"}});
+            d["consolidated_metadata"]["metadata"]["tmp2m"] = document;
+            edit(d);
+        });
+        text
+    }
+
+    /// Past a byte, and falling as often as rising along the axis, so the
+    /// delta wraps modulo 65536.
+    fn wide_code(frame: usize, row: usize, column: usize) -> u16 {
+        if row == 5 && column == 6 {
+            return WIDE_FILL;
+        }
+        (1500 - (frame * 611 + row * 37 + column * 11) % 1200) as u16
+    }
+
+    /// [`shard`] of the sixteen-bit array under [`wide_code`]: little-endian
+    /// codes, the delta modulo 65536.
+    fn wide_shard(layout: &ColumnLayout, shard: usize) -> Vec<u8> {
+        let mut index = Vec::new();
+        let mut data = Vec::new();
+        let across = SHARD_WIDTH / BLOCK;
+        for position in 0..layout.chunks_per_shard as usize {
+            let row = shard * SHARD_HEIGHT + position / across * BLOCK;
+            let column = position % across * BLOCK;
+            if row >= HEIGHT || column >= WIDTH {
+                index.extend_from_slice(&[0xff; 16]);
+                continue;
+            }
+            let mut chunk: Vec<u16> = Vec::new();
+            for frame in 0..layout.frame_count as usize {
+                for cell in 0..BLOCK * BLOCK {
+                    let (r, c) = (row + cell / BLOCK, column + cell % BLOCK);
+                    chunk.push(if r < HEIGHT && c < WIDTH {
+                        wide_code(frame, r, c)
+                    } else {
+                        WIDE_FILL
+                    });
+                }
+            }
+            let stride = BLOCK * BLOCK;
+            for at in (stride..chunk.len()).rev() {
+                chunk[at] = chunk[at].wrapping_sub(chunk[at - stride]);
+            }
+            let bytes: Vec<u8> = chunk.iter().flat_map(|code| code.to_le_bytes()).collect();
+            let payload = compress_to_vec(bytes.as_slice(), CompressionLevel::Fastest);
+            index.extend_from_slice(&((layout.index_length() + data.len()) as u64).to_le_bytes());
+            index.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            data.extend_from_slice(&payload);
+        }
+        let checksum = crc32c(&index);
+        index.extend_from_slice(&checksum.to_le_bytes());
+        [index, data].concat()
+    }
+
+    #[test]
+    fn a_surface_array_of_sixteen_bit_codes() {
+        let group = ColumnGroup::parse(&wide_document(|_| {})).unwrap();
+        let wide = group.array("tmp2m").unwrap();
+        let layout = wide.layout;
+        assert_eq!((layout.data_type, layout.fill_value), (DataType::U16, WIDE_FILL));
+        assert!(layout.delta);
+        assert_eq!(group.array("tmp").unwrap().layout.data_type, DataType::U8);
+        let shards = [wide_shard(&layout, 0), wide_shard(&layout, 1)];
+        let mut reader = ColumnReader::new(group.clone());
+        for (number, bytes) in shards.iter().enumerate() {
+            reader
+                .set_shard_index("tmp2m", number as u32, &bytes[..layout.index_length()])
+                .unwrap();
+        }
+        for row in 0..HEIGHT {
+            for column in 0..WIDTH {
+                let (r, c) = (row as u32, column as u32);
+                let entry = reader.chunk_range("tmp2m", r, c).unwrap();
+                let bytes = payload(&shards[row / SHARD_HEIGHT], entry);
+                let want: Vec<u16> = (0..FRAMES).map(|frame| wide_code(frame, row, column)).collect();
+                assert_eq!(reader.column_u16("tmp2m", r, c, bytes).unwrap(), want, "{row} {column}");
+                assert!(reader.column("tmp2m", r, c, bytes).is_err(), "a byte read of sixteen-bit codes");
+            }
+        }
+        let cells = [(1, 1), (0, 0), (3, 2), (1, 1)];
+        let bytes = payload(&shards[0], reader.chunk_range("tmp2m", 0, 0).unwrap());
+        let want: Vec<u16> = cells
+            .iter()
+            .flat_map(|&(row, column)| (0..FRAMES).map(move |frame| wide_code(frame, row as usize, column as usize)))
+            .collect();
+        assert_eq!(reader.cells_u16("tmp2m", &cells, bytes).unwrap(), want);
+        assert!(reader.cells("tmp2m", &cells, bytes).is_err());
+        assert_eq!(decode_cells_u16(&layout, &[(0, 4), (1, 5)], None).unwrap(), [WIDE_FILL; 6]);
+        // The member's codebook dequantizes the codes.
+        let values = wide.values(&[0u16, 1500, WIDE_FILL]).unwrap();
+        assert_eq!(values[0], -90.0);
+        assert!((values[1] - 60.0).abs() < 1e-9);
+        assert!(values[2].is_nan());
+    }
+
+    #[test]
+    fn a_byte_array_reads_widened_too() {
+        let group = ColumnGroup::parse(&wide_document(|_| {})).unwrap();
+        let layout = group.array("tmp").unwrap().layout;
+        let bytes = shard(&layout, 0, None);
+        let mut reader = ColumnReader::new(group);
+        reader.set_shard_index("tmp", 0, &bytes[..layout.index_length()]).unwrap();
+        for (row, column) in [(0, 0), (5, 6), (7, 9)] {
+            let chunk = payload(&bytes, reader.chunk_range("tmp", row, column).unwrap());
+            let narrow = reader.column("tmp", row, column, chunk).unwrap();
+            let wide = reader.column_u16("tmp", row, column, chunk).unwrap();
+            assert_eq!(wide, narrow.iter().map(|&code| u16::from(code)).collect::<Vec<u16>>());
+        }
+        assert_eq!(decode_cells_u16(&layout, &[(0, 4)], None).unwrap(), [u16::from(FILL); 6]);
+    }
+
+    #[test]
+    fn rejects_malformed_sixteen_bit_arrays() {
+        fn wide(d: &mut Value) -> &mut Value {
+            &mut d["consolidated_metadata"]["metadata"]["tmp2m"]
+        }
+        fn bytes_codec(d: &mut Value) -> &mut Value {
+            &mut wide(d)["codecs"][0]["configuration"]["codecs"][1]
+        }
+        fn codebook(d: &mut Value, array: usize) -> &mut Value {
+            &mut d["attributes"]["xue_columns"]["arrays"][array]["members"][0]["variable"]["quantization"]
+        }
+        let edits: Vec<fn(&mut Value)> = vec![
+            |d| bytes_codec(d)["configuration"]["endian"] = json!("big"),
+            |d| {
+                bytes_codec(d).as_object_mut().unwrap().remove("configuration");
+            },
+            |d| wide(d)["fill_value"] = json!(255),
+            |d| wide(d)["fill_value"] = json!(70_000),
+            |d| wide(d)["data_type"] = json!("uint8"),
+            |d| wide(d)["data_type"] = json!("uint32"),
+            // A byte codebook in a sixteen-bit array.
+            |d| {
+                codebook(d, 3)["nodataCode"] = json!(255);
+                codebook(d, 3)["maximumCode"] = json!(254);
+                wide(d)["fill_value"] = json!(255);
+            },
+            |d| codebook(d, 3)["maximumCode"] = json!(70_000),
+            // A code past a byte in a byte array.
+            |d| codebook(d, 2)["maximumCode"] = json!(300),
+            // A levelled array holds bytes only.
+            |d| {
+                let tmp = &mut d["consolidated_metadata"]["metadata"]["tmp"];
+                tmp["data_type"] = json!("uint16");
+                tmp["codecs"][0]["configuration"]["codecs"][1] =
+                    json!({"name": "bytes", "configuration": {"endian": "little"}});
+            },
+        ];
+        assert!(ColumnGroup::parse(&wide_document(|_| {})).is_ok());
+        for (position, edit) in edits.into_iter().enumerate() {
+            assert!(
+                ColumnGroup::parse(&wide_document(edit)).is_err(),
+                "edit {position} was accepted"
+            );
+        }
+    }
+
     #[test]
     fn each_level_reads_through_its_own_codebook() {
         let group = ColumnGroup::parse(&group_document(|_| {})).unwrap();
         let tmp = group.array("tmp").unwrap();
-        let values = tmp.values(&[100, 100, 0, 254, 255, 1]).unwrap();
+        let values = tmp.values(&[100u8, 100, 0, 254, 255, 1]).unwrap();
         assert_eq!(&values[..4], [0.0, 20.0, -50.0, 174.0]);
         assert!(values[4].is_nan());
         assert_eq!(values[5], -79.0);
-        assert!(tmp.values(&[0; 5]).is_err());
+        assert!(tmp.values(&[0u8; 5]).is_err());
     }
 
     #[test]

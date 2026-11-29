@@ -1,5 +1,5 @@
 """Attaching a column store to a published run (``build-columns``): cut it
-through the selected encoder from the map stores on disk, read a sample back,
+through the selected encoder from the stores on disk, read a sample back,
 and only then name it in the manifest and rewrite the pointer. The writer is
 ``columns.py``; the publish job is in ``docs/contribution/publishing.md``.
 """
@@ -40,9 +40,10 @@ CHECK_CELLS = 6
 
 
 def plan_inputs(plan: dict[str, Any]) -> list[str]:
-    """The run-relative objects a cut of ``plan`` reads: each map store's group
+    """The run-relative objects a cut of ``plan`` reads: each store's group
     document, whose consolidated metadata holds every array's, and each
-    member's shard."""
+    member's shard. A store is a map store, or the series store a widened
+    surface member is cut from (``columns.build_plan``)."""
     inputs: dict[str, None] = {}
     for array in plan["arrays"]:
         for member in array["members"]:
@@ -91,7 +92,7 @@ def sample_cells(height: int, width: int, count: int = CHECK_CELLS) -> list[tupl
 
 
 def check_columns(run_directory: Path, plan: dict[str, Any], store_path: Path) -> int:
-    """Hold a sample of a written store's cells to the map stores it was cut
+    """Hold a sample of a written store's cells to the stores it was cut
     from; the number of columns compared."""
     layout = resolve_plan(run_directory, plan)
     store = ColumnStore(store_path)
@@ -154,7 +155,12 @@ def _check_inputs(run_directory: Path, manifest: dict[str, Any], plan: dict[str,
     missing = [path for path in plan_inputs(plan) if not (run_directory / path).is_file()]
     if missing:
         raise ColumnStoreError(f"{run_directory} lacks {len(missing)} inputs, {missing[0]} the first")
-    named = {entry["zarr"]["path"]: entry["zarr"]["crc32"] for entry in manifest["bundles"] if "path" in entry.get("zarr", {})}
+    named = {
+        entry[kind]["path"]: entry[kind]["crc32"]
+        for entry in manifest["bundles"]
+        for kind in ("zarr", "series")
+        if "path" in entry.get(kind, {})
+    }
     for store in {member["store"] for array in plan["arrays"] for member in array["members"]}:
         document = run_directory / store / "zarr.json"
         if crc32_hex(document.read_bytes()) != named[store]:

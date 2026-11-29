@@ -8,7 +8,8 @@ import {
   type ColumnSeriesReply,
   type ColumnSourceDeps,
 } from "../../web/src/columnsource";
-import type { ForecastManifest } from "../../web/src/manifest";
+import type { ForecastManifest, LinearQuantization } from "../../web/src/manifest";
+import { decodeValue } from "../../web/src/palettes";
 import type { DecodeChannel, PointSession } from "../../web/src/session";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
@@ -131,8 +132,26 @@ function ask(session: PointSession, requestId: number, variable = 0, column = 3,
   });
 }
 
-/** Three frames of two levels. */
-const COLUMN = Uint8Array.from([1, 2, 3, 4, 5, 6]);
+/** Three frames of two levels, sixteen bits a code as the hub posts every
+ * column. */
+const COLUMN = Uint16Array.from([1, 2, 3, 4, 5, 6]);
+
+/** The 2 m temperature's codebook in a series store that widens it. */
+const WIDE_TMP2M: LinearQuantization = {
+  type: "linear",
+  offset: -90,
+  scale: 0.1,
+  minimumCode: 0,
+  maximumCode: 1500,
+  nodataCode: 65535,
+};
+
+/** A block whose one array is a surface array cut from a widened series
+ * store: its member carries the sixteen-bit codebook. */
+function wideBlock(): string {
+  const entry = registryEntries(["tmp2m"]).tmp2m!;
+  return block({ arrays: [{ id: "tmp2m", members: [{ bundle: "tmp2m", variable: registryVariable("tmp2m", entry, WIDE_TMP2M) }] }] });
+}
 
 describe("the bundles a block describes", () => {
   it("numbers a bundle's variables itself and gives an array its own axis", () => {
@@ -215,6 +234,22 @@ describe("the column source", () => {
     expect(source.session("wind850")).toBeDefined();
     expect(replies).toEqual([]);
     expect(changes()).toBe(2);
+  });
+
+  it("serves a surface array of sixteen-bit codes through its member's codebook", async () => {
+    const { source, channels, replies } = await opened({}, wideBlock());
+    const session = source.session("tmp2m")!;
+    expect(session.variable.quantization).toEqual(WIDE_TMP2M);
+    ask(session, 1);
+    expect(channels[0]!.reads.map(({ array }) => array)).toEqual(["tmp2m"]);
+    const codes = Uint16Array.from([1200, 0, 65535]);
+    channels[0]!.emit({ type: "column", requestId: channels[0]!.reads[0]!.requestId, buffer: codes.slice().buffer });
+    expect(replies).toHaveLength(1);
+    const series = new Uint16Array(replies[0]!.reply.buffer);
+    expect([...series]).toEqual([1200, 0, 65535]);
+    expect(decodeValue(session.variable, series[0]!)).toBeCloseTo(30, 6);
+    expect(decodeValue(session.variable, series[1]!)).toBe(-90);
+    expect(decodeValue(session.variable, series[2]!)).toBeNull();
   });
 
   it("withdraws a bundle whose column is not its axis's", async () => {

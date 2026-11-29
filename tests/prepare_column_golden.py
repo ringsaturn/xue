@@ -115,6 +115,43 @@ def write_map(root: Path) -> dict[str, zarrstore.BundleWrite]:
     return zarrstore.write_shared_store(root / "bundles.zarr", members)
 
 
+def series_codes(variable_id: str, hour: int, nodata: int) -> np.ndarray:
+    """A sixteen-bit plane for a series store that widens the variable: the
+    byte plane spread out past 255, nodata where it is, so each code is told
+    apart from the byte code of its cell and a delta wraps modulo 65536."""
+    plane = codes(variable_id, hour)
+    wide = (plane.astype(np.uint16) * 7 + (hour * 37) % 5).astype(np.uint16)
+    wide[plane == NODATA] = nodata
+    return wide
+
+
+def write_series(root: Path, quantizations: dict[str, dict[str, Any]]) -> dict[str, zarrstore.ExportReport]:
+    """The series store ``<root>/<bundle>.series.zarr`` of each bundle with a
+    variable in ``quantizations`` (its series codebook's metadata), written
+    as a build writes one: the bundle's metadata with each such variable's
+    codebook in place, its codes :func:`series_codes`, the delta chain on its
+    PREVIOUS variables. Only the run's bundles of one variable are cut so."""
+    written = {}
+    for bundle_id, variable_ids, hours in BUNDLES:
+        widened = {variable_id: quantizations[variable_id] for variable_id in variable_ids if variable_id in quantizations}
+        if not widened:
+            continue
+        source = zarrstore.CodesSource(
+            zarrstore.series_metadata(build_metadata(RUN_TIME, hours, GRID, PROFILE, variable_ids), widened),
+            {
+                variable_id: [series_codes(variable_id, hour, widened[variable_id]["nodataCode"]) for hour in hours]
+                for variable_id in variable_ids
+            },
+            {
+                variable_id: "raw" if variable_spec(variable_id).predictor == "raw" else "previous"
+                for variable_id in variable_ids
+            },
+            TILE,
+        )
+        written[bundle_id] = zarrstore.write_store(source, root / f"{bundle_id}.series.zarr", delta=True, series=True)
+    return written
+
+
 def plan(store: str = "map/bundles.zarr") -> dict[str, Any]:
     """The plan of the fixture's column store, its map store at ``store``."""
     arrays = []

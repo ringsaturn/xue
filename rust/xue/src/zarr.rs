@@ -858,7 +858,7 @@ pub(crate) fn sharded_array(value: Value, rank: usize) -> Result<ShardedArray, D
 }
 
 /// A sharded array of one of the `widths` named.
-fn sharded_array_of(
+pub(crate) fn sharded_array_of(
     value: Value,
     rank: usize,
     widths: &[DataType],

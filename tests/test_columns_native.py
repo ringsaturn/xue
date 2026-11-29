@@ -7,8 +7,10 @@ predictors and codebooks are the awkward cases.
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
+import tempfile
 import unittest
 from collections.abc import Callable, Sequence
 from dataclasses import replace
@@ -24,6 +26,7 @@ from xuebuild import columns, native, zarrstore, zstdcli
 from xuebuild.errors import XueError
 from xuebuild.grid import GaussianRows, GridInfo
 from xuebuild.metadata import build_metadata
+from xuebuild.quantize import SERIES_CODEBOOK_TABLE
 from xuebuild.variables import variable_spec
 
 RUN_TIME = datetime(2026, 11, 24, 0, tzinfo=UTC)
@@ -40,6 +43,31 @@ TILE = (16, 24)
 requires_write_columns = unittest.skipUnless(
     native.columns_available(), f"the installed {native.DISTRIBUTION} wheel has no write_columns"
 )
+
+WIDE_CODEBOOKS = {variable_id: SERIES_CODEBOOK_TABLE[variable_id].metadata() for variable_id in ("tmp2m", "prate")}
+"""The fixture's surface arrays a widened gfs series store holds in sixteen bits."""
+
+
+@functools.lru_cache(maxsize=None)
+def native_cuts_wide_columns() -> bool:
+    """Whether the installed wheel's ``write_columns`` cuts a surface array
+    from a series store's sixteen-bit codes into a ``uint16`` array. A wheel
+    that predates it refuses the series store or writes bytes; either way a
+    parity test over such a plan cannot hold until the wheel that does ships."""
+    if not native.columns_available():
+        return False
+    import xue
+
+    with tempfile.TemporaryDirectory(prefix="xue-wide-columns-probe-") as scratch:
+        root = Path(scratch)
+        golden.write_series(root, {"tmp2m": WIDE_CODEBOOKS["tmp2m"]})
+        document = plan(array("tmp2m", [("tmp2m", "tmp2m")], store="tmp2m.series.zarr"))
+        try:
+            xue.write_columns(str(root), json.dumps(document), str(root / columns.STORE_NAME))
+        except Exception:  # noqa: BLE001 - any refusal means the wheel predates it
+            return False
+        written = zarrstore.read_json(root / columns.STORE_NAME / "tmp2m" / "zarr.json")
+        return written.get("data_type") == "uint16"
 
 
 def predictor(variable_id: str) -> str:
@@ -243,6 +271,20 @@ class NativeColumnWriterTests(TempRoot, unittest.TestCase):
         data[-4:] = zarrstore._INDEX_CHECKSUM.pack(zarrstore.crc32c(bytes(data[start:-4])))
         shard.write_bytes(bytes(data))
         self.assert_parity(plan(array("tmp2m", [("tmp2m", "tmp2m")])))
+
+    def test_surface_arrays_cut_from_series_stores(self) -> None:
+        if not native_cuts_wide_columns():
+            self.skipTest(
+                f"the installed {native.DISTRIBUTION} wheel predates the sixteen-bit surface arrays "
+                "the reference cuts from a widened series store"
+            )
+        golden.write_map(self.root)
+        golden.write_series(self.root, WIDE_CODEBOOKS)
+        document = golden.plan("bundles.zarr")
+        for entry in document["arrays"]:
+            if entry["id"] in WIDE_CODEBOOKS:
+                entry["members"][0]["store"] = f"{entry['id']}.series.zarr"
+        self.assert_parity(document)
 
 
 @requires_write_columns

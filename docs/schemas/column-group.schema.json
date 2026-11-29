@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/column-group.schema.json",
   "title": "ColumnGroup",
-  "description": "A column store's root zarr.json (docs/zarr-profile.md, \"Column store\"): the codes of a run's isobaric families and surface fields, cut by cell, the xue_columns block in place of xue and xue_profile. The readers' own checks: that the group carries no other branch's block and the grid no projection, not even null, that array ids and variable ids are unique, that levels are strictly descending and index for index with members, that an array without levels has one member and is named for its variable, that an array's own time is not the store's and some array is on the store's, that fill_value is every member's nodataCode, the time axis rules of bundle metadata beyond its shape (docs/bundle.md, \"Time Axis\"), and that each data array's consolidated document is the one its entry describes.",
+  "description": "A column store's root zarr.json (docs/zarr-profile.md, \"Column store\"): the codes of a run's isobaric families and surface fields, cut by cell, the xue_columns block in place of xue and xue_profile. The readers' own checks: that the group carries no other branch's block and the grid no projection, not even null, that array ids and variable ids are unique, that levels are strictly descending and index for index with members, that an array without levels has one member and is named for its variable, that an array's own time is not the store's and some array is on the store's, that fill_value is every member's nodataCode, that a data array is uint8, or uint16 on a surface array whose member's codebook is a series store's sixteen-bit one, its bytes codec then little-endian, the time axis rules of bundle metadata beyond its shape (docs/bundle.md, \"Time Axis\"), and that each data array's consolidated document is the one its entry describes.",
   "type": "object",
   "required": ["zarr_format", "node_type", "attributes", "consolidated_metadata"],
   "properties": {
@@ -56,7 +56,7 @@
       }
     },
     "Member": {
-      "description": "The bundle the codes come from and, verbatim, that bundle's variable.",
+      "description": "The bundle the codes come from and, verbatim, the variable of the store they were cut from: the map store's, or on a uint16 surface array the bundle's series store's, its sixteen-bit codebook with it.",
       "type": "object",
       "required": ["bundle", "variable"],
       "properties": {
