@@ -38,7 +38,11 @@ added it to both lists.
   The compressed form they embed is the derived database
   [tzf-rel](https://github.com/ringsaturn/tzf-rel), published with its
   build under the same licence; the ODbL text travels in both licence
-  files above.
+  files above. The notice is shown wherever a zone from it is: the
+  viewer's credits sheet (a pinned point's or a case's clock), the
+  airport pages' footer (each airport's zone, looked up once with tzf
+  into `web/tooling/airports.json`), and the API's OpenAPI document and
+  [`docs/api.md`](docs/api.md#limits-and-attribution).
 - **The EPSG dataset.** The wheel's `proj.db` contains the
   [EPSG Geodetic Parameter Dataset](https://epsg.org/terms-of-use.html),
   © IOGP, which has its own terms of use on top of PROJ's MIT licence;

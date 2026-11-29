@@ -4,7 +4,7 @@
     "title": "Xue data API",
     "version": "0.1.0",
     "summary": "Read-only JSON over the published Xue weather stores.",
-    "description": "**Experimental.** Routes, parameters and response shapes may change without notice, and there is no guarantee of availability or freshness. For anything that must keep working, read the static STAC catalog and Zarr stores directly.\n\nA stateless facade over the public Xue dataset on Cloudflare R2. It resolves a run the way the STAC catalog does (Collection -> live pointer -> manifest), reads the bundle's Zarr v3 store and decodes the quantized codes. The point products — radiosonde soundings, airport reports, surface stations, tropical cyclones — are read through their pointer and index, one station per ranged read, and answered in physical units. It never writes data, and the viewer does not depend on it.\n\nTimes are UTC ISO 8601. `variables` is a flat map keyed by variable id, whatever bundle was requested: a vector bundle's components are separate entries carrying the `bundle` they belong to. Every field is present; `null` marks a missing code or an absent label/unit.",
+    "description": "**Experimental.** Routes, parameters and response shapes may change without notice, and there is no guarantee of availability or freshness. For anything that must keep working, read the static STAC catalog and Zarr stores directly.\n\nA stateless facade over the public Xue dataset on Cloudflare R2. It resolves a run the way the STAC catalog does (Collection -> live pointer -> manifest), reads the bundle's Zarr v3 store and decodes the quantized codes. The point products — radiosonde soundings, airport reports, surface stations, tropical cyclones — are read through their pointer and index, one station per ranged read, and answered in physical units. It never writes data, and the viewer does not depend on it.\n\nTimes are UTC ISO 8601. `variables` is a flat map keyed by variable id, whatever bundle was requested: a vector bundle's components are separate entries carrying the `bundle` they belong to. Every field is present; `null` marks a missing code or an absent label/unit. Every `timezone` field contains information from [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), which is made available here under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).",
     "license": { "name": "MIT OR Apache-2.0" }
   },
   "servers": [
@@ -892,7 +892,7 @@
           },
           "timezone": {
             "type": ["string", "null"],
-            "description": "The IANA zone of the requested point (tzf-rs); the nautical Etc/GMT±N zone on open sea, null only where no polygon covers the point.",
+            "description": "The IANA zone of the requested point (tzf-rs, timezone-boundary-builder data under the ODbL); the nautical Etc/GMT±N zone on open sea, null only where no polygon covers the point.",
             "example": "Asia/Tokyo"
           },
           "cell": { "$ref": "#/components/schemas/Cell" },
@@ -926,7 +926,7 @@
           },
           "timezone": {
             "type": ["string", "null"],
-            "description": "The IANA zone of the cell centre (tzf-rs).",
+            "description": "The IANA zone of the cell centre (tzf-rs, timezone-boundary-builder data under the ODbL).",
             "example": "Asia/Tokyo"
           },
           "cell": { "$ref": "#/components/schemas/Cell" },
