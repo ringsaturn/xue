@@ -137,14 +137,37 @@ cannot say: a new rule name under `conversion` or `match.gdal`, a new
 `derivation.kind` or codebook `type`, a new ingest path (a file shape the
 converter does not read), or a `registrySchema` bump, each of which the
 installed wheel refuses, for the sources that use it, until the wheel that
-implements it ships.
+implements it ships. A `seriesQuantization` is the exception that is not
+refused: a wheel that predates it ignores the key and writes the series
+store on byte codes, so a codebook enters `SERIES_CODEBOOKS` only once the
+wheel the builds run writes sixteen-bit series stores.
 
 The native encoder writes the Zarr stores' arrays itself, straight from its
 codes (`rust/xue/src/encode/zarrstore.rs`, the counterpart of
 `zarrstore.write_bundle_arrays` over a `CodesSource`), with the series
 stores for the bundles the caller names (`SourceSpec.series_bundle_ids`,
-passed in by `native.py`). It does not write two artifacts, and
-`xuebuild/native.py` supplies them:
+passed in by `native.py`). A series store's widened variables
+([`zarr-profile.md`](zarr-profile.md), "Series store") follow the
+reference's rule over the same document: every variable of those bundles
+(of `bundle_ids` alone on a restricted build) whose registry entry carries
+a `seriesQuantization` is quantized a second time in the per-file stage,
+from the float plane its byte codes come from, with the same round-half-up
+and clamp, into sixteen-bit codes. Those go to a spool, one file per
+variable in a scratch directory of the build's own under the system
+temporary directory (`xue-series-<pid>-<n>`; the wheel takes no work
+directory, and the output is never used, since a publish uploads it),
+frame-major and little-endian, by positioned writes as each file finishes;
+the series writer reads them back one block row (every frame of eight grid
+rows) at a time, writes the variable as a `uint16` array under the series
+metadata (the bundle's, the block as that variable's `quantization`), and
+deletes the variable's file once its store is written; the directory goes
+when the build returns, failed or not (only a process killed outright
+leaves it, in the temporary directory). Every other variable of a series
+store, and every map store, container and tier, keeps its byte codes
+exactly. The wheel's `write_store` takes `uint16` planes for such a
+variable too, which is what `tests/_support.py::native_writes_wide_series`
+asks before a parity test over widened series stores runs. It does not
+write two artifacts, and `xuebuild/native.py` supplies them:
 
 - The shared stores' group documents. See "Shared stores" below.
 

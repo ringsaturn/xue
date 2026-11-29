@@ -33,6 +33,7 @@ use crate::encode::quantize::Book;
 use crate::encode::registry::{Companion, DerivationKind, Registry};
 use crate::encode::reproject::{lambert_conformal_from_wkt, rotate_winds, ProjectedGrid};
 use crate::encode::sources::{family_frame_path, SourceSpec};
+use crate::encode::spool::SeriesSpool;
 use crate::encode::temporal::build_chunks;
 use crate::encode::zarrstore;
 use crate::encode::derive::{
@@ -591,6 +592,63 @@ impl PlaneSlot {
     }
 }
 
+/// A bundle's series store (`_series_source` in the reference): the map
+/// store's codes and metadata exactly where no variable of the bundle is
+/// widened; otherwise each widened variable's spooled sixteen-bit planes on
+/// the bundle's axis, under its series codebook in the store's metadata.
+fn write_series_store(
+    codes: &zarrstore::StoreCodes<'_>,
+    variables: &[&str],
+    bundle_offsets: &[i64],
+    spool: Option<&SeriesSpool>,
+    path: &Path,
+    pool: &rayon::ThreadPool,
+) -> Result<zarrstore::StoreReport> {
+    let widened: Vec<&str> = variables
+        .iter()
+        .copied()
+        .filter(|variable_id| spool.is_some_and(|spool| spool.contains(variable_id)))
+        .collect();
+    let Some(spool) = spool.filter(|_| !widened.is_empty()) else {
+        return zarrstore::write_store(codes, path, true, Some(zarrstore::SERIES_BLOCK), pool);
+    };
+    let quantizations: Vec<(&str, Map<String, Value>)> = widened
+        .iter()
+        .map(|variable_id| (*variable_id, spool.codebook(variable_id).expect("spooled").metadata()))
+        .collect();
+    let metadata = zarrstore::series_metadata(codes.metadata, &quantizations);
+    let planes = widened
+        .iter()
+        .map(|variable_id| spool.planes(variable_id, bundle_offsets))
+        .collect::<Result<Vec<_>>>()?;
+    let wide: Vec<zarrstore::WideVariable<'_>> = widened
+        .iter()
+        .zip(&planes)
+        .map(|(variable_id, planes)| zarrstore::WideVariable {
+            id: (*variable_id).to_owned(),
+            codes: planes,
+        })
+        .collect();
+    let series_codes = zarrstore::StoreCodes {
+        metadata: &metadata,
+        variables: codes
+            .variables
+            .iter()
+            .map(|variable| zarrstore::StoreVariable {
+                id: variable.id.clone(),
+                previous: variable.previous,
+                planes: if widened.contains(&variable.id.as_str()) {
+                    Vec::new()
+                } else {
+                    variable.planes.clone()
+                },
+            })
+            .collect(),
+        tile: codes.tile,
+    };
+    zarrstore::write_store_widened(&series_codes, &wide, path, true, Some(zarrstore::SERIES_BLOCK), pool)
+}
+
 /// One file's quantized planes: its lead time, the codes per variable, and the
 /// per-variable quantization statistics the acceptance gate reads.
 type QuantizedFile = (i64, Vec<(String, Vec<u8>)>, Vec<PlaneStats>);
@@ -618,6 +676,7 @@ fn quantize_file(
     derived_scalar_ids: &[&str],
     rotated_vector_ids: &[&str],
     registry: &Registry,
+    series_spool: Option<&SeriesSpool>,
 ) -> Result<QuantizedFile> {
     let lead = frames[0].1.lead_seconds;
     // The precipitation derivations below are GRIB-only, and every GRIB record
@@ -883,6 +942,13 @@ fn quantize_file(
             }
         }
         codes.push((variable_id.clone(), plane_codes));
+        // A widened variable is quantized a second time, from the same float
+        // plane, under its series codebook, and the sixteen-bit codes go
+        // straight to the spool: never derived from the byte codes, whose
+        // rounding they would inherit.
+        if let Some(spool) = series_spool.filter(|spool| spool.contains(variable_id)) {
+            spool.quantize_and_write(variable_id, lead, plane_values)?;
+        }
     }
     Ok((lead, codes, stats))
 }
@@ -1349,6 +1415,29 @@ pub fn convert_bin(
         .collect();
     let derived_scalar_ids: Vec<&str> = available_derived_ids.clone();
     let rotated_vector_ids = grid_relative_vectors(registry, source, &available_vector_ids)?;
+    // The series stores' sixteen-bit codes, spooled to files as each file is
+    // quantized and read back a block row at a time when the series stores
+    // are written; removed with the spool, on every way out of the build.
+    // The system temporary directory, never the output: a publish uploads
+    // that directory, and a build killed outright would leave the spool in it.
+    let widened = if options.zarr {
+        registry.series_widened_ids(&options.series_bundle_ids, options.bundle_ids.as_deref())
+    } else {
+        Vec::new()
+    };
+    let series_spool = SeriesSpool::create(
+        &std::env::temp_dir(),
+        widened
+            .iter()
+            .map(|variable_id| {
+                let grid = grid_for(family_of(variable_id));
+                let codebook = registry.series_codebook(variable_id).expect("a widened variable has one").clone();
+                (variable_id.clone(), codebook, grid.width * grid.height)
+            })
+            .collect(),
+        &offsets,
+        unit_seconds,
+    )?;
     let results = for_each_ordered(per_file.len(), options.extract_workers, |index| {
         let (previous, own) = plan[index].clone();
         quantize_file(
@@ -1367,6 +1456,7 @@ pub fn convert_bin(
             &derived_scalar_ids,
             &rotated_vector_ids,
             registry,
+            series_spool.as_ref(),
         )
     })?;
 
@@ -1708,15 +1798,16 @@ pub fn convert_bin(
             if tier.factor == 1 && options.series_bundle_ids.iter().any(|id| id == tier.bundle_id) {
                 // The series companion is a full-resolution artifact: a
                 // pinned point reads the canonical bundle, never a tier. Its
-                // codec chain carries the bundle's own predictor.
+                // codec chain carries the bundle's own predictor, and its
+                // widened variables their sixteen-bit codes.
                 let series_path = output_dir.join(format!("{}.series.zarr", tier.bundle_id));
-                let series = zarrstore::write_store(
-                    &codes,
-                    &series_path,
-                    true,
-                    Some(zarrstore::SERIES_BLOCK),
-                    &pool,
-                )?;
+                let series = write_series_store(&codes, &variables, bundle_offsets, series_spool.as_ref(), &series_path, &pool);
+                if let Some(spool) = &series_spool {
+                    for variable_id in &variables {
+                        spool.release(variable_id);
+                    }
+                }
+                let series = series?;
                 log!(
                     options,
                     "wrote {} ({:.2} MB)",
@@ -1746,6 +1837,8 @@ pub fn convert_bin(
         Ok((report, bundle_write))
     };
     let written = for_each_ordered(tiers.len(), BUNDLE_WRITERS, |index| write_tier(&tiers[index]))?;
+    // Every series store is written: the spool's directory goes now.
+    drop(series_spool);
 
     let mut full_reports: BTreeMap<&str, Value> = BTreeMap::new();
     let mut variant_reports: BTreeMap<&str, Vec<Value>> = BTreeMap::new();

@@ -210,6 +210,10 @@ pub struct VariableSpec {
     /// One codebook per profile; empty for a variable read and never
     /// published (`tp`, the categorical precipitation flags).
     pub codebooks: HashMap<String, Codebook>,
+    /// The sixteen-bit codebook a series store holds this variable in, in
+    /// place of the profile's (`seriesQuantization`); `None` keeps the
+    /// profile's byte codes there too.
+    pub series_codebook: Option<Codebook>,
     pub matching: MatchSpec,
 }
 

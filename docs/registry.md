@@ -378,7 +378,9 @@ that a source sets at most one precipitation flag, and a
 that a `vector` has two members; that a published variable (one with
 `quantization`) has every profile the reader is asked for; that a
 `seriesQuantization` is a linear codebook whose code range follows from its
-parameters, every code from 0 to 65535. Any failure
+parameters, every code from 0 to 65535 and its `nodataCode` above 255, so
+its codes are sixteen-bit; and that every profile codebook under
+`quantization` keeps every code from 0 to 255. Any failure
 refuses the whole build. A build is handed one source's part of the document:
 that source, the bundles it publishes and the variables they read
 (`registry.source_document_json`), so these checks stop only the sources

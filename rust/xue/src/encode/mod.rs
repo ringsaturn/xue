@@ -66,6 +66,7 @@ pub mod registry;
 pub(crate) mod report;
 pub(crate) mod reproject;
 pub(crate) mod sources;
+pub(crate) mod spool;
 pub mod temporal;
 pub(crate) mod units;
 pub(crate) mod variables;

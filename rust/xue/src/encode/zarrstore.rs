@@ -82,6 +82,80 @@ pub struct StoreCodes<'a> {
     pub tile: (usize, usize),
 }
 
+/// A code array's `data_type`: `uint16` exactly when the codebook's nodata
+/// code does not fit a byte, which only a series codebook's does
+/// (`docs/zarr-profile.md`, "Series store"); `uint8` otherwise. The
+/// reference's `code_data_type`.
+pub fn code_data_type(quantization: &Value) -> &'static str {
+    if quantization["nodataCode"].as_u64().is_some_and(|code| code > 0xFF) {
+        "uint16"
+    } else {
+        "uint8"
+    }
+}
+
+/// A series store's metadata: the bundle's, with each variable named in
+/// `quantizations` holding that block as its `quantization`, the codes the
+/// store holds for it. The key keeps its place, so everything else, key
+/// order included, is the bundle's, and a series store with no widened
+/// variable carries the bundle's metadata exactly. The reference's
+/// `series_metadata`.
+pub fn series_metadata(metadata: &Value, quantizations: &[(&str, Map<String, Value>)]) -> Value {
+    let mut copied = metadata.clone();
+    if let Some(variables) = copied.get_mut("variables").and_then(Value::as_array_mut) {
+        for variable in variables {
+            let id = variable["id"].as_str().unwrap_or_default().to_owned();
+            if let Some((_, block)) = quantizations.iter().find(|(name, _)| *name == id) {
+                if let Some(object) = variable.as_object_mut() {
+                    object.insert("quantization".into(), Value::Object(block.clone()));
+                }
+            }
+        }
+    }
+    copied
+}
+
+/// A widened variable's sixteen-bit codes, which a series store reads a band
+/// of rows at a time rather than holding the whole axis: planes in memory
+/// ([`WidePlanes`]), or a build's spool on disk.
+pub trait WideCodes: Sync {
+    /// The planes on the axis.
+    fn frame_count(&self) -> usize;
+    /// The codes one plane holds, `width * height` on its grid.
+    fn plane_length(&self, frame: usize) -> usize;
+    /// `out.len()` codes of plane `frame` from cell `start` on, row-major.
+    fn read_cells(&self, frame: usize, start: usize, out: &mut [u16]) -> Result<()>;
+}
+
+/// Sixteen-bit planes held in memory, in axis order.
+pub struct WidePlanes<'a>(pub Vec<&'a [u16]>);
+
+impl WideCodes for WidePlanes<'_> {
+    fn frame_count(&self) -> usize {
+        self.0.len()
+    }
+
+    fn plane_length(&self, frame: usize) -> usize {
+        self.0[frame].len()
+    }
+
+    fn read_cells(&self, frame: usize, start: usize, out: &mut [u16]) -> Result<()> {
+        let plane = self.0[frame];
+        let cells = plane
+            .get(start..start + out.len())
+            .ok_or_else(|| EncodeError::bundle("a band of rows runs past its plane"))?;
+        out.copy_from_slice(cells);
+        Ok(())
+    }
+}
+
+/// One widened variable of a series store: its codes, by the id its
+/// [`StoreVariable`] (whose byte planes are then empty) names.
+pub struct WideVariable<'a> {
+    pub id: String,
+    pub codes: &'a dyn WideCodes,
+}
+
 /// What one store write produced: the manifest descriptor's three values
 /// plus the report fields `ExportReport.to_dict` carries.
 #[derive(Debug, Clone)]
@@ -213,17 +287,24 @@ fn array_metadata(
     if projected {
         attributes.insert("grid_mapping".into(), json!(CRS_ARRAY));
     }
+    let data_type = code_data_type(quantization);
     let mut inner = Vec::new();
     if delta {
         inner.push(json!({"name": DELTA_CODEC, "configuration": {"axis": 0}}));
     }
-    inner.push(json!({"name": "bytes"}));
+    // A byte has no order, so a uint8 array keeps the bare `bytes` every
+    // store has been written with; a uint16 one spells its order out.
+    if data_type == "uint8" {
+        inner.push(json!({"name": "bytes"}));
+    } else {
+        inner.push(json!({"name": "bytes", "configuration": {"endian": "little"}}));
+    }
     inner.push(json!({"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}}));
     json!({
         "zarr_format": 3,
         "node_type": "array",
         "shape": [geometry.frame_count, geometry.height, geometry.width],
-        "data_type": "uint8",
+        "data_type": data_type,
         "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [
             geometry.shard_frames(),
             geometry.tile_rows() * geometry.tile_height,
@@ -480,6 +561,61 @@ fn inner_chunk(
     block
 }
 
+/// One block row of a series geometry over every frame of the axis:
+/// `[frames, rows, width]`, the rows the block row covers and nothing more.
+fn wide_band(codes: &dyn WideCodes, geometry: &Geometry, tile_row: usize) -> Result<Vec<u16>> {
+    let first = tile_row * geometry.tile_height;
+    let rows = geometry.tile_height.min(geometry.height - first);
+    let cells = rows * geometry.width;
+    let mut band = vec![0u16; geometry.frame_count * cells];
+    for (frame, out) in band.chunks_exact_mut(cells).enumerate() {
+        codes.read_cells(frame, first * geometry.width, out)?;
+    }
+    Ok(band)
+}
+
+/// [`inner_chunk`] on sixteen-bit codes, from a block row's band
+/// ([`wide_band`]): the clipped tile's codes, `fill` beyond the grid, then
+/// the `xue.delta` encode over the padded block modulo 65536.
+fn wide_inner_chunk(
+    band: &[u16],
+    geometry: &Geometry,
+    tile_row: usize,
+    tile: usize,
+    fill: u16,
+    delta: bool,
+) -> Vec<u16> {
+    let mut block = vec![fill; geometry.inner_length()];
+    let (row, column) = geometry.tile_origin(tile);
+    debug_assert_eq!(row, tile_row * geometry.tile_height);
+    let (height, width) = geometry.tile_shape(tile);
+    let band_rows = geometry.tile_height.min(geometry.height - tile_row * geometry.tile_height);
+    let frame_cells = geometry.tile_height * geometry.tile_width;
+    for frame in 0..geometry.frame_count.min(geometry.time_chunk) {
+        for line in 0..height {
+            let source = (frame * band_rows + line) * geometry.width + column;
+            let target = frame * frame_cells + line * geometry.tile_width;
+            block[target..target + width].copy_from_slice(&band[source..source + width]);
+        }
+    }
+    if delta {
+        for index in (frame_cells..block.len()).rev() {
+            block[index] = block[index].wrapping_sub(block[index - frame_cells]);
+        }
+    }
+    block
+}
+
+/// The `bytes` codec's order for sixteen-bit codes: little-endian, whatever
+/// the machine's.
+fn wide_bytes(block: &[u16]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(block.len() * 2);
+    for code in block {
+        bytes.extend_from_slice(&code.to_le_bytes());
+    }
+    bytes
+}
+
 /// Compress one inner chunk and prove the frame decodes back to it.
 pub(super) fn compress_chunk(block: &[u8], level: i32) -> Result<Vec<u8>> {
     let payload = crate::encode::convert::zstd_compress(block, level)?;
@@ -494,13 +630,19 @@ pub(super) fn compress_chunk(block: &[u8], level: i32) -> Result<Vec<u8>> {
 /// One variable's array: its document and its one shard, the inner chunks in
 /// row-major order (time chunk, then tile) followed by the index. `bundle`
 /// and `dimensions` are a shared store's ([`write_bundle_arrays`]).
+///
+/// A variable whose codebook is sixteen-bit ([`code_data_type`]) is written
+/// from `wide`, which only a series geometry takes: map frames are bytes on
+/// every reader's frame path.
 #[allow(clippy::too_many_arguments)]
 fn write_array(
     variable: &StoreVariable<'_>,
+    wide: Option<&dyn WideCodes>,
     document_variable: &Value,
     geometry: &Geometry,
     directory: &Path,
     delta: bool,
+    series: bool,
     pool: &rayon::ThreadPool,
     bundle: Option<&str>,
     dimensions: &[String; 3],
@@ -508,25 +650,64 @@ fn write_array(
 ) -> Result<(u64, u64, Value)> {
     let predictor = if variable.previous { "previous" } else { "raw" };
     let use_delta = delta && variable.previous;
-    let fill = document_variable["quantization"]["nodataCode"]
+    let nodata = document_variable["quantization"]["nodataCode"]
         .as_u64()
-        .and_then(|code| u8::try_from(code).ok())
-        .ok_or_else(|| EncodeError::conversion(format!("{}: nodataCode is not a byte", variable.id)))?;
-    if variable.planes.len() != geometry.frame_count {
+        .and_then(|code| u16::try_from(code).ok())
+        .ok_or_else(|| EncodeError::conversion(format!("{}: nodataCode is not a code", variable.id)))?;
+    let widened = code_data_type(&document_variable["quantization"]) == "uint16";
+    let frame_count = if widened {
+        if !series {
+            return Err(EncodeError::bundle(format!("{}: a uint16 array is a series array", variable.id)));
+        }
+        let Some(wide) = wide else {
+            return Err(EncodeError::bundle(format!(
+                "{}: its codebook's codes are sixteen-bit, and no sixteen-bit codes were given",
+                variable.id
+            )));
+        };
+        if !variable.planes.is_empty() {
+            return Err(EncodeError::bundle(format!(
+                "{}: holds byte codes besides its sixteen-bit ones",
+                variable.id
+            )));
+        }
+        if let Some(frame) =
+            (0..wide.frame_count()).find(|&frame| wide.plane_length(frame) != geometry.width * geometry.height)
+        {
+            return Err(EncodeError::conversion(format!(
+                "{}: a plane of {} codes on a {}x{} grid",
+                variable.id,
+                wide.plane_length(frame),
+                geometry.width,
+                geometry.height
+            )));
+        }
+        wide.frame_count()
+    } else {
+        if wide.is_some() {
+            // Codes of the other width are another codebook's: refused
+            // rather than cast, which would keep the numbers and change
+            // their meaning.
+            return Err(EncodeError::bundle(format!(
+                "{}: holds sixteen-bit codes where its codebook's are uint8",
+                variable.id
+            )));
+        }
+        if let Some(plane) = variable.planes.iter().find(|plane| plane.len() != geometry.width * geometry.height) {
+            return Err(EncodeError::conversion(format!(
+                "{}: a plane of {} codes on a {}x{} grid",
+                variable.id,
+                plane.len(),
+                geometry.width,
+                geometry.height
+            )));
+        }
+        variable.planes.len()
+    };
+    if frame_count != geometry.frame_count {
         return Err(EncodeError::conversion(format!(
             "{}: {} planes for an axis of {} frames",
-            variable.id,
-            variable.planes.len(),
-            geometry.frame_count
-        )));
-    }
-    if let Some(plane) = variable.planes.iter().find(|plane| plane.len() != geometry.width * geometry.height) {
-        return Err(EncodeError::conversion(format!(
-            "{}: a plane of {} codes on a {}x{} grid",
-            variable.id,
-            plane.len(),
-            geometry.width,
-            geometry.height
+            variable.id, frame_count, geometry.frame_count
         )));
     }
     let document = array_metadata(geometry, document_variable, predictor, use_delta, bundle, dimensions, projected);
@@ -554,23 +735,58 @@ fn write_array(
         Ok(())
     };
     let mut chunks = 0u64;
-    for time_chunk in 0..geometry.time_chunks() {
-        let payloads = pool.install(|| {
-            (0..geometry.tile_count())
-                .into_par_iter()
-                .map(|tile| {
-                    compress_chunk(&inner_chunk(&variable.planes, geometry, time_chunk, tile, fill, use_delta), ZSTD_LEVEL)
-                })
-                .collect::<Result<Vec<_>>>()
-        })?;
-        chunks += payloads.len() as u64;
-        append(payloads, &mut shard)?;
+    match wide {
+        Some(wide) if widened => {
+            if geometry.time_chunks() != 1 {
+                return Err(EncodeError::bundle("a series geometry has one time chunk"));
+            }
+            // Cut a block row at a time, every frame of it read in one band,
+            // so the whole axis of the whole grid is never held at once; the
+            // payloads still arrive in the tile order the index names them in.
+            for tile_row in 0..geometry.tile_rows() {
+                let band = wide_band(wide, geometry, tile_row)?;
+                let tiles = tile_row * geometry.tile_columns()..(tile_row + 1) * geometry.tile_columns();
+                let payloads = pool.install(|| {
+                    tiles
+                        .into_par_iter()
+                        .map(|tile| {
+                            let block = wide_inner_chunk(&band, geometry, tile_row, tile, nodata, use_delta);
+                            compress_chunk(&wide_bytes(&block), ZSTD_LEVEL)
+                        })
+                        .collect::<Result<Vec<_>>>()
+                })?;
+                chunks += payloads.len() as u64;
+                append(payloads, &mut shard)?;
+            }
+        }
+        _ => {
+            let fill = nodata as u8;
+            for time_chunk in 0..geometry.time_chunks() {
+                let payloads = pool.install(|| {
+                    (0..geometry.tile_count())
+                        .into_par_iter()
+                        .map(|tile| {
+                            compress_chunk(
+                                &inner_chunk(&variable.planes, geometry, time_chunk, tile, fill, use_delta),
+                                ZSTD_LEVEL,
+                            )
+                        })
+                        .collect::<Result<Vec<_>>>()
+                })?;
+                chunks += payloads.len() as u64;
+                append(payloads, &mut shard)?;
+            }
+        }
     }
     // Every inner chunk the shard's shape names is stored; a time chunk past
     // the axis (none, with the shard cut to the axis) would be fill.
     let remaining = geometry.chunks_per_shard().saturating_sub(chunks as usize);
     if remaining > 0 {
-        let fill_chunk = compress_chunk(&vec![fill; geometry.inner_length()], ZSTD_LEVEL)?;
+        let fill_chunk = if widened {
+            compress_chunk(&wide_bytes(&vec![nodata; geometry.inner_length()]), ZSTD_LEVEL)?
+        } else {
+            compress_chunk(&vec![nodata as u8; geometry.inner_length()], ZSTD_LEVEL)?
+        };
         append(vec![fill_chunk; remaining], &mut shard)?;
     }
     drop(append);
@@ -687,8 +903,26 @@ pub fn write_store(
     series: Option<(usize, usize)>,
     pool: &rayon::ThreadPool,
 ) -> Result<StoreReport> {
+    write_store_widened(codes, &[], store, delta, series, pool)
+}
+
+/// [`write_store`] for a series store whose `wide` variables hold
+/// sixteen-bit codes: the metadata names their series codebooks
+/// ([`series_metadata`]), their [`StoreVariable`]s carry no byte planes,
+/// and their arrays are `uint16`.
+pub fn write_store_widened(
+    codes: &StoreCodes<'_>,
+    wide: &[WideVariable<'_>],
+    store: &Path,
+    delta: bool,
+    series: Option<(usize, usize)>,
+    pool: &rayon::ThreadPool,
+) -> Result<StoreReport> {
     let metadata = codes.metadata;
     let (geometry, document_variables) = store_geometry(codes, series)?;
+    if let Some(stray) = wide.iter().find(|held| !codes.variables.iter().any(|variable| variable.id == held.id)) {
+        return Err(EncodeError::bundle(format!("{}: sixteen-bit codes for no variable of the bundle", stray.id)));
+    }
     let projected = is_projected(metadata);
     let dimensions = primary_dimensions(projected);
 
@@ -710,12 +944,15 @@ pub fn write_store(
     };
     let mut documents: Vec<(String, Value)> = Vec::new();
     for (variable, document_variable) in codes.variables.iter().zip(document_variables) {
+        let held = wide.iter().find(|held| held.id == variable.id).map(|held| held.codes);
         let (written, chunks, document) = write_array(
             variable,
+            held,
             document_variable,
             &geometry,
             &store.join(&variable.id),
             delta,
+            series.is_some(),
             pool,
             None,
             &dimensions,
@@ -931,9 +1168,11 @@ pub fn write_bundle_arrays(
         }
         let (written, chunks, document) = write_array(
             variable,
+            None,
             document_variable,
             &geometry,
             &store.join(&variable.id),
+            false,
             false,
             pool,
             Some(bundle_id),
@@ -1338,6 +1577,168 @@ mod tests {
         write_store(&codes, &root.join("tmp2m.zarr"), false, None, &pool()).expect("store");
         let latitude = fs::read(root.join("tmp2m.zarr").join("latitude").join("c").join("0")).expect("latitude");
         assert_eq!(latitude[8..16], crate::projection::gaussian_latitude(95, 6).to_le_bytes());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The pair a series store holds, `tmp2m` under the sixteen-bit
+    /// codebook of the reference's `SERIES_CODEBOOK_TABLE` and `ugrd10m` on
+    /// its byte codes.
+    fn widened_metadata(frame_count: u64) -> Value {
+        let block = json!({"type": "linear", "offset": -90.0, "scale": 0.1, "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65535});
+        series_metadata(
+            &bundle_metadata(&["tmp2m", "ugrd10m"], frame_count),
+            &[("tmp2m", block.as_object().unwrap().clone())],
+        )
+    }
+
+    /// Codes that run the codebook and fall from its top to its bottom
+    /// between frames, so the delta wraps modulo 65536, with one nodata cell.
+    fn wide_planes(frame_count: usize) -> Vec<Vec<u16>> {
+        (0..frame_count)
+            .map(|frame| {
+                let mut plane: Vec<u16> = (0..15usize)
+                    .map(|cell| ((cell * 41 + frame * 911) % 1501) as u16)
+                    .map(|code| if frame % 2 == 1 { 1500 - code } else { code })
+                    .collect();
+                plane[0] = 65535;
+                plane
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_widened_series_store_holds_sixteen_bit_codes_little_endian() {
+        let frame_count = 7;
+        let metadata = widened_metadata(frame_count as u64);
+        // The key keeps its place: the block is the variable's last, as the
+        // bundle's own quantization was.
+        let keys: Vec<&String> = metadata["variables"][0].as_object().unwrap().keys().collect();
+        assert_eq!(keys.last().map(|key| key.as_str()), Some("quantization"));
+        assert_eq!(metadata["variables"][0]["quantization"]["nodataCode"], json!(65535));
+        assert_eq!(metadata["variables"][1], bundle_metadata(&["tmp2m", "ugrd10m"], 7)["variables"][1]);
+
+        let wide = wide_planes(frame_count);
+        let bytes: Vec<Vec<u8>> = (0..frame_count as u8).map(|frame| (0..15u8).map(|cell| cell * 5 + frame).collect()).collect();
+        let codes = StoreCodes {
+            metadata: &metadata,
+            variables: vec![
+                StoreVariable { id: "tmp2m".into(), previous: true, planes: Vec::new() },
+                StoreVariable { id: "ugrd10m".into(), previous: true, planes: bytes.iter().map(Vec::as_slice).collect() },
+            ],
+            tile: (2, 2),
+        };
+        let planes = WidePlanes(wide.iter().map(Vec::as_slice).collect());
+        let held = [WideVariable { id: "tmp2m".into(), codes: &planes }];
+        let root = std::env::temp_dir().join(format!("xue-zarrstore-wide-{}", std::process::id()));
+        let store = root.join("pair.series.zarr");
+        // A 2x2 block over a 5x3 grid: three block columns, two block rows,
+        // the last of them one row high.
+        let report = write_store_widened(&codes, &held, &store, true, Some((2, 2)), &pool()).expect("series store");
+        assert_eq!(report.chunk_count, 12);
+
+        let group: Value = serde_json::from_slice(&fs::read(store.join("zarr.json")).unwrap()).unwrap();
+        assert_eq!(group["attributes"]["xue"], metadata, "the group carries the series metadata");
+        let text = fs::read_to_string(store.join("tmp2m").join("zarr.json")).unwrap();
+        let document: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(document["data_type"], json!("uint16"));
+        assert_eq!(document["fill_value"], json!(65535));
+        assert_eq!(document["attributes"]["_FillValue"], json!(65535));
+        assert_eq!(document["attributes"]["scale_factor"], json!(0.1));
+        assert_eq!(document["attributes"]["add_offset"], json!(-90.0));
+        assert_eq!(document["attributes"]["xue"]["variable"], metadata["variables"][0]);
+        assert_eq!(
+            document["codecs"][0]["configuration"]["codecs"],
+            json!([
+                {"name": "xue.delta", "configuration": {"axis": 0}},
+                {"name": "bytes", "configuration": {"endian": "little"}},
+                {"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}},
+            ])
+        );
+        let narrow: Value = serde_json::from_slice(&fs::read(store.join("ugrd10m").join("zarr.json")).unwrap()).unwrap();
+        assert_eq!(narrow["data_type"], json!("uint8"));
+        assert_eq!(narrow["codecs"][0]["configuration"]["codecs"][1], json!({"name": "bytes"}));
+
+        // Every chunk decodes, through the decoder's own reader, to the
+        // codes at the full inner shape, the nodata code beyond the grid.
+        let layout = zarr::parse_array_metadata(&text).unwrap();
+        assert_eq!(layout.data_type, zarr::DataType::U16);
+        let shard = fs::read(store.join("tmp2m").join("c").join("0").join("0").join("0")).unwrap();
+        let count = layout.chunks_per_shard as usize;
+        let index = zarr::parse_shard_index(&shard[shard.len() - zarr::shard_index_length(count)..], count).unwrap();
+        for tile in 0..layout.tile_count {
+            let entry = index[tile as usize].expect("stored");
+            let payload = &shard[entry.offset as usize..(entry.offset + entry.length) as usize];
+            let block = zarr::decode_inner_chunk(&layout, payload).unwrap();
+            let (row, column) = zarr::tile_origin(&layout, tile);
+            let (height, width) = zarr::tile_shape(&layout, tile);
+            for frame in 0..frame_count {
+                for line in 0..2usize {
+                    for cell in 0..2usize {
+                        let held = block[frame * 4 + line * 2 + cell];
+                        let expected = if line < height as usize && cell < width as usize {
+                            wide[frame][(row as usize + line) * 5 + column as usize + cell]
+                        } else {
+                            65535
+                        };
+                        assert_eq!(held, expected, "tile {tile} frame {frame} cell {line},{cell}");
+                    }
+                }
+            }
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sixteen_bit_codes_are_a_series_store_s_and_their_codebook_s_alone() {
+        let metadata = widened_metadata(2);
+        let wide = wide_planes(2);
+        let bytes: Vec<Vec<u8>> = vec![vec![1; 15]; 2];
+        let planes = WidePlanes(wide.iter().map(Vec::as_slice).collect());
+        let root = std::env::temp_dir().join(format!("xue-zarrstore-wide-refused-{}", std::process::id()));
+        let byte_planes: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
+        let pair = |metadata| StoreCodes {
+            metadata,
+            variables: vec![
+                StoreVariable { id: "tmp2m".into(), previous: true, planes: Vec::new() },
+                StoreVariable { id: "ugrd10m".into(), previous: true, planes: byte_planes.clone() },
+            ],
+            tile: (2, 2),
+        };
+        let mut codes = pair(&metadata);
+        let held = [WideVariable { id: "tmp2m".into(), codes: &planes }];
+        // A map layout never holds them.
+        let message = write_store_widened(&codes, &held, &root.join("map.zarr"), true, None, &pool())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(message.contains("a uint16 array is a series array"), "{message}");
+        // A sixteen-bit codebook with no sixteen-bit codes.
+        let message = write_store(&codes, &root.join("none.zarr"), true, Some((2, 2)), &pool())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(message.contains("no sixteen-bit codes"), "{message}");
+        // Byte codes beside them.
+        codes.variables[0].planes = byte_planes.clone();
+        let message = write_store_widened(&codes, &held, &root.join("both.zarr"), true, Some((2, 2)), &pool())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(message.contains("byte codes besides"), "{message}");
+        // Sixteen-bit codes under a byte codebook, or for no variable.
+        let narrow = bundle_metadata(&["tmp2m", "ugrd10m"], 2);
+        let codes = pair(&narrow);
+        let message = write_store_widened(&codes, &held, &root.join("narrow.zarr"), true, Some((2, 2)), &pool())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(message.contains("where its codebook's are uint8"), "{message}");
+        let stray = [WideVariable { id: "prmsl".into(), codes: &planes }];
+        let message = write_store_widened(&codes, &stray, &root.join("stray.zarr"), true, Some((2, 2)), &pool())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(message.contains("prmsl"), "{message}");
         let _ = fs::remove_dir_all(&root);
     }
 

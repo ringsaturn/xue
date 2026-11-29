@@ -6,6 +6,13 @@
 //! store's `attributes.xue` is the document's block byte for byte. The port
 //! of `codebook_from_metadata` in `xuebuild/quantize.py`, refusals included.
 //!
+//! A code is a byte unless the codebook's nodata code is above 255: a
+//! series codebook (the registry's `seriesQuantization`) holds sixteen-bit
+//! codes, quantized by [`LinearCodebook::quantize_wide`]. Which width a
+//! block may take is for its reader to say (a profile's codebook is bytes,
+//! `Registry`), so the parse here accepts any code from 0 to 65535, as
+//! `codebook_from_metadata` does.
+//!
 //! All rounding is round-half-up: `round(x) = floor(x + 0.5)`. Every rounded
 //! quantity here is non-negative, so this equals round-half-away-from-zero.
 //! Round-half-even (Rust's `f64::round_ties_even`, and the IEEE 754 default)
@@ -16,8 +23,9 @@ use serde_json::{Map, Value};
 
 use crate::encode::errors::{EncodeError, Result};
 
-/// Linear uint8 codebook. Not temperature-specific: it quantizes any linear
-/// field; the wind components reuse it with a symmetric m/s range.
+/// Linear codebook, uint8 unless its nodata code needs sixteen bits. Not
+/// temperature-specific: it quantizes any linear field; the wind components
+/// reuse it with a symmetric m/s range.
 #[derive(Debug, Clone)]
 pub struct LinearCodebook {
     pub minimum: f64,
@@ -49,7 +57,29 @@ impl LinearCodebook {
         Ok(())
     }
 
+    /// Sixteen-bit codes: the arithmetic of [`quantize`](Self::quantize),
+    /// rounding and clamp included, with the wider cast the reference's
+    /// `code_dtype` picks for a nodata code above 255.
+    pub fn quantize_wide(&self, values: &[f64], codes: &mut [u16]) -> Result<()> {
+        debug_assert_eq!(values.len(), codes.len());
+        for (value, code) in values.iter().zip(codes.iter_mut()) {
+            if !value.is_finite() {
+                return Err(EncodeError::conversion(format!(
+                    "{} plane contains non-finite values",
+                    self.name
+                )));
+            }
+            let clamped = value.clamp(self.minimum, self.maximum);
+            *code = ((clamped - self.minimum) / self.step + 0.5).floor() as u16;
+        }
+        Ok(())
+    }
+
     pub fn decode(&self, code: u8) -> f64 {
+        self.decode_wide(u16::from(code))
+    }
+
+    pub fn decode_wide(&self, code: u16) -> f64 {
         self.minimum + f64::from(code) * self.step
     }
 }
@@ -139,9 +169,11 @@ impl Codebook {
             block
                 .get(key)
                 .and_then(Value::as_u64)
-                .filter(|value| *value <= 255)
+                .filter(|value| *value <= u64::from(u16::MAX))
                 .map(|value| value as u16)
-                .ok_or_else(|| EncodeError::conversion(format!("{name} quantization {key} must be a byte")))
+                .ok_or_else(|| {
+                    EncodeError::conversion(format!("{name} quantization {key} must be a code from 0 to 65535"))
+                })
         };
         let book = match block.get("type").and_then(Value::as_str) {
             Some("linear") => {
@@ -212,7 +244,47 @@ impl Codebook {
         self.block.clone()
     }
 
+    /// The code no value maps to, which pads a chunk past the grid.
+    pub fn nodata_code(&self) -> u16 {
+        match &self.book {
+            Book::Linear(codebook) => codebook.nodata_code,
+            Book::Precipitation(codebook) => codebook.nodata_code,
+        }
+    }
+
+    fn name(&self) -> &str {
+        match &self.book {
+            Book::Linear(codebook) => &codebook.name,
+            Book::Precipitation(codebook) => &codebook.name,
+        }
+    }
+
+    /// Sixteen-bit codes, for a series codebook: linear only, as the
+    /// registry's `seriesQuantization` is.
+    pub fn quantize_wide(&self, values: &[f64], codes: &mut [u16]) -> Result<()> {
+        match &self.book {
+            Book::Linear(codebook) => codebook.quantize_wide(values, codes),
+            Book::Precipitation(_) => Err(EncodeError::conversion(format!(
+                "{}: a sixteen-bit codebook is linear",
+                self.name()
+            ))),
+        }
+    }
+
+    /// Whether the codes need sixteen bits (`code_dtype` in the reference):
+    /// every other code of a consistent block is below its nodata code.
+    pub fn is_wide(&self) -> bool {
+        self.nodata_code() > 0xFF
+    }
+
     pub fn quantize(&self, values: &[f64], codes: &mut [u8]) -> Result<()> {
+        if self.is_wide() {
+            return Err(EncodeError::conversion(format!(
+                "{}: a codebook with nodataCode {} quantizes into sixteen-bit codes, not bytes",
+                self.name(),
+                self.nodata_code()
+            )));
+        }
         match &self.book {
             Book::Linear(codebook) => codebook.quantize(values, codes),
             Book::Precipitation(codebook) => codebook.quantize(values, codes),
@@ -301,5 +373,45 @@ mod tests {
         let mut wrong = log.clone();
         wrong.insert("type".into(), json!("cubic"));
         assert!(Codebook::from_metadata(&wrong, "prate").unwrap_err().to_string().contains("cubic"));
+        let mut wrong = linear.clone();
+        wrong.insert("nodataCode".into(), json!(65536));
+        assert!(Codebook::from_metadata(&wrong, "clw").unwrap_err().to_string().contains("65535"));
+    }
+
+    /// A series codebook (`SERIES_CODEBOOK_TABLE` in the reference): codes
+    /// to 65535, the same round-half-up and clamp as a byte codebook, and
+    /// never quantized into bytes.
+    #[test]
+    fn a_sixteen_bit_codebook_rounds_half_up_and_clamps() {
+        let wide = block(json!({"type": "linear", "offset": -90.0, "scale": 0.1, "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65535}));
+        let book = Codebook::from_metadata(&wide, "tmp2m").unwrap();
+        assert!(book.is_wide());
+        assert_eq!(book.nodata_code(), 65535);
+        assert_eq!(book.metadata(), wide);
+        let linear = book.as_linear().unwrap();
+        // The clamp's top is the reference's given maximum, 60.0, exactly.
+        assert_eq!(linear.maximum, 60.0);
+        let values = [-120.0, -90.0, -89.95, 0.0, 21.37, 60.0, 75.0];
+        let mut codes = [0u16; 7];
+        book.quantize_wide(&values, &mut codes).unwrap();
+        let expected: Vec<u16> = values
+            .iter()
+            .map(|value: &f64| ((value.clamp(-90.0, 60.0) + 90.0) / 0.1 + 0.5).floor() as u16)
+            .collect();
+        assert_eq!(codes.to_vec(), expected);
+        assert_eq!((codes[0], codes[1], codes[3], codes[5], codes[6]), (0, 0, 900, 1500, 1500));
+        assert!(book.quantize_wide(&[f64::INFINITY], &mut [0]).is_err());
+        assert!(book.quantize(&[0.0], &mut [0u8]).is_err(), "sixteen-bit codes never fit a byte");
+
+        let prate = block(json!({"type": "linear", "offset": 0.0, "scale": 0.01, "minimumCode": 0, "maximumCode": 65500, "nodataCode": 65535}));
+        let book = Codebook::from_metadata(&prate, "prate").unwrap();
+        assert_eq!(book.as_linear().unwrap().maximum, 655.0);
+        let mut codes = [0u16; 3];
+        book.quantize_wide(&[0.004, 0.006, 1000.0], &mut codes).unwrap();
+        assert_eq!(codes, [0, 1, 65500]);
+
+        let narrow = Registry::embedded().codebook("quality", "prate").unwrap();
+        assert!(!narrow.is_wide());
+        assert!(narrow.quantize_wide(&[1.0], &mut [0]).is_err(), "a series codebook is linear");
     }
 }

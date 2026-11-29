@@ -244,6 +244,8 @@ struct VariableEntry {
     ensemble: Option<Map<String, Value>>,
     #[serde(default)]
     quantization: Option<Map<String, Value>>,
+    #[serde(default)]
+    series_quantization: Option<Value>,
     value_range: (f64, f64),
     fill_values: Vec<f64>,
     #[serde(rename = "static")]
@@ -352,9 +354,40 @@ fn variable_spec(id: &str, entry: VariableEntry) -> Result<VariableSpec> {
                 .ok_or_else(|| refused(format!("variables.{id}: quantization.{profile} must be an object")))?;
             let book = Codebook::from_metadata(block, id)
                 .map_err(|error| refused(format!("variables.{id}: quantization.{profile}: {error}")))?;
+            // A profile's codes are what every map store, container and
+            // tier holds: bytes.
+            if book.is_wide() {
+                return Err(refused(format!(
+                    "variables.{id}: quantization.{profile}: a profile codebook's codes are bytes, \
+                     every code from 0 to 255"
+                )));
+            }
             codebooks.insert(profile.clone(), book);
         }
     }
+    // The codebook a series store holds the variable in, whatever the
+    // profile (`docs/registry.md`): linear, and sixteen-bit, since a block
+    // whose codes fit a byte would leave the store's width to the profile.
+    let series_codebook = entry
+        .series_quantization
+        .as_ref()
+        .map(|block| -> Result<Codebook> {
+            let block = block
+                .as_object()
+                .ok_or_else(|| refused(format!("variables.{id}: seriesQuantization must be an object")))?;
+            let book = Codebook::from_metadata(block, &format!("{id} series"))
+                .map_err(|error| refused(format!("variables.{id}: seriesQuantization: {error}")))?;
+            if book.as_linear().is_none() {
+                return Err(refused(format!("variables.{id}: seriesQuantization is a linear codebook")));
+            }
+            if !book.is_wide() {
+                return Err(refused(format!(
+                    "variables.{id}: seriesQuantization holds sixteen-bit codes, a nodataCode above 255"
+                )));
+            }
+            Ok(book)
+        })
+        .transpose()?;
     Ok(VariableSpec {
         id: id.to_string(),
         label: entry.label,
@@ -377,6 +410,7 @@ fn variable_spec(id: &str, entry: VariableEntry) -> Result<VariableSpec> {
         grib2_aerosol,
         ensemble,
         codebooks,
+        series_codebook,
         matching: entry.matching,
     })
 }
@@ -603,6 +637,31 @@ impl Registry {
             .get(profile)
             .cloned()
             .ok_or_else(|| EncodeError::conversion(format!("no {profile} codebook for {variable_id}")))
+    }
+
+    /// The variable's series codebook (`seriesQuantization`), if it has one;
+    /// an unregistered id has none.
+    pub fn series_codebook(&self, variable_id: &str) -> Option<&Codebook> {
+        self.variables.get(variable_id).and_then(|spec| spec.series_codebook.as_ref())
+    }
+
+    /// The variables whose series-store codes are sixteen-bit: every
+    /// variable of `series_bundle_ids` (those of `bundle_ids` alone on a
+    /// restricted build) that has a series codebook, in that order. The
+    /// reference's `series_widened_ids`, over the same document.
+    pub fn series_widened_ids(&self, series_bundle_ids: &[String], bundle_ids: Option<&[String]>) -> Vec<String> {
+        let mut widened: Vec<String> = Vec::new();
+        for bundle_id in series_bundle_ids {
+            if bundle_ids.is_some_and(|wanted| !wanted.contains(bundle_id)) {
+                continue;
+            }
+            for variable_id in self.bundle_variable_ids(bundle_id) {
+                if self.series_codebook(&variable_id).is_some() && !widened.contains(&variable_id) {
+                    widened.push(variable_id);
+                }
+            }
+        }
+        widened
     }
 
     /// Whether any published variable has a codebook under `profile`.
@@ -1222,5 +1281,59 @@ mod tests {
         document["sources"]["gfs"]["mascot"] = json!("goose");
         document["bundles"]["wind10m"]["note"] = json!("gusty");
         assert!(Registry::parse(&document.to_string()).is_ok());
+    }
+
+    /// The reference's series codebook table, as the document carries it
+    /// once switched on.
+    fn series_block(offset: f64, scale: f64, maximum_code: u64) -> Value {
+        json!({"type": "linear", "offset": offset, "scale": scale, "minimumCode": 0, "maximumCode": maximum_code, "nodataCode": 65535})
+    }
+
+    #[test]
+    fn a_series_codebook_is_sixteen_bit_and_linear() {
+        let mut document = snapshot();
+        let tmp2m = series_block(-90.0, 0.1, 1500);
+        document["variables"]["tmp2m"]["seriesQuantization"] = tmp2m.clone();
+        document["variables"]["ugrd10m"]["seriesQuantization"] = series_block(-100.0, 0.1, 2000);
+        document["variables"]["vgrd10m"]["seriesQuantization"] = series_block(-100.0, 0.1, 2000);
+        document["variables"]["prate"]["seriesQuantization"] = series_block(0.0, 0.01, 65500);
+        let registry = Registry::parse(&document.to_string()).unwrap();
+        let book = registry.series_codebook("tmp2m").expect("tmp2m is widened");
+        assert!(book.is_wide());
+        assert_eq!(Value::Object(book.metadata()), tmp2m);
+        assert!(registry.series_codebook("prmsl").is_none());
+
+        // The rule of `series_widened_ids`: the series bundles' variables
+        // with a codebook, those of a restricted build alone.
+        let series: Vec<String> = ["tmp2m", "prmsl", "wind10m", "prate"].map(String::from).to_vec();
+        assert_eq!(registry.series_widened_ids(&series, None), ["tmp2m", "ugrd10m", "vgrd10m", "prate"]);
+        let restricted: Vec<String> = vec!["wind10m".into(), "tcdc".into()];
+        assert_eq!(registry.series_widened_ids(&series, Some(&restricted)), ["ugrd10m", "vgrd10m"]);
+        assert!(registry.series_widened_ids(&[], None).is_empty());
+
+        // A profile codebook stays bytes; a series one is linear and wide,
+        // every code to 65535 and consistent.
+        let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["quantization"]["quality"] = series_block(-90.0, 0.1, 1500);
+        let message = refusal(&wrong);
+        assert!(message.contains("quantization.quality") && message.contains("bytes"), "{message}");
+        let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["seriesQuantization"] =
+            json!({"type": "linear", "offset": -60.0, "scale": 0.5, "minimumCode": 0, "maximumCode": 220, "nodataCode": 255});
+        assert!(refusal(&wrong).contains("sixteen-bit"));
+        let mut wrong = snapshot();
+        wrong["variables"]["prate"]["seriesQuantization"] =
+            json!({"type": "log1p", "trace": 0.01, "scale": 0.05, "maximum": 128.0, "minimumCode": 1, "maximumCode": 65533, "zeroCode": 0, "overflowCode": 65534, "nodataCode": 65535});
+        assert!(refusal(&wrong).contains("linear"));
+        let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["seriesQuantization"] = series_block(-90.0, 0.1, 1500);
+        wrong["variables"]["tmp2m"]["seriesQuantization"]["minimumCode"] = json!(1);
+        assert!(refusal(&wrong).contains("seriesQuantization"));
+        let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["seriesQuantization"]["nodataCode"] = json!(65536);
+        assert!(refusal(&wrong).contains("65535"));
+        let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["seriesQuantization"] = json!([1, 2]);
+        assert!(refusal(&wrong).contains("must be an object"));
     }
 }
