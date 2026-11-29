@@ -12,7 +12,7 @@ import {
   type LinearQuantization,
   type LogQuantization,
 } from "../../web/src/data/manifest";
-import { METEOGRAM_BUNDLE_IDS, meteogramRowCode, meteogramRows } from "../../web/src/probe/meteogram";
+import { METEOGRAM_BUNDLE_IDS, meteogramRowCode, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue, encodeLog, readingValue } from "../../web/src/render/palettes";
 import { displayUnit, formatValueReadout } from "../../web/src/ui/units";
 import { parseModelFromSearch, parseVariableFromSearch } from "../../web/src/app/urlstate";

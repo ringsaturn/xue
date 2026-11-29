@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LANES, ROWS, workbenchLayout } from "../../../web/src/workbench/layout";
+import { LANES, ROWS, workbenchLayout } from "../../../web/src/pages/workbench/layout";
 
 describe("the workbench's layout", () => {
   it("has both charts beside the profile where there is room, else one of them", () => {

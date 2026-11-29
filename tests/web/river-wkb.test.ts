@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeWkbLineString, encodeWkbLineString } from "../../web/src/river/wkb";
+import { decodeWkbLineString, encodeWkbLineString } from "../../web/src/products/river/wkb";
 
 describe("WKB LineString", () => {
   it("round-trips a line", () => {

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { P_BOTTOM, axisPressures, pointX, pressureY, xPoint, yPressure } from "../../web/src/crosssection/chart";
-import { DrawBuffers, barbLevels, paintFill } from "../../web/src/crosssection/draw";
-import { SectionEngine, type SectionReply } from "../../web/src/crosssection/engine";
-import { sectionBands, sectionLegend } from "../../web/src/crosssection/ramps";
-import { drawBarb } from "../../web/src/sounding/skewt";
-import { SectionRenderer, fieldSpec } from "../../web/src/crosssection/renderer";
-import type { SectionDrawState, SectionFill, SectionPlan, SectionStore } from "../../web/src/crosssection/types";
+import { P_BOTTOM, axisPressures, pointX, pressureY, xPoint, yPressure } from "../../web/src/features/crosssection/chart";
+import { DrawBuffers, barbLevels, paintFill } from "../../web/src/features/crosssection/draw";
+import { SectionEngine, type SectionReply } from "../../web/src/features/crosssection/engine";
+import { sectionBands, sectionLegend } from "../../web/src/features/crosssection/ramps";
+import { drawBarb } from "../../web/src/products/sounding/skewt";
+import { SectionRenderer, fieldSpec } from "../../web/src/features/crosssection/renderer";
+import type { SectionDrawState, SectionFill, SectionPlan, SectionStore } from "../../web/src/features/crosssection/types";
 import type { ColumnQuantity } from "../../web/src/data/identity";
 import type { GridMap } from "../../web/src/data/gridmap";
 import type { BundleVariable } from "../../web/src/data/manifest";

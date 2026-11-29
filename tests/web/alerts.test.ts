@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import alertsPointerJson from "../fixtures/alerts/expected/latest-alerts.json";
 
-import { alertBody, alertHeadline } from "../../web/src/alerts/card";
+import { alertBody, alertHeadline } from "../../web/src/products/alerts/card";
 import {
   areaColorExpression,
   areaFilter,
@@ -20,8 +20,8 @@ import {
   inlineFeatures,
   sortHits,
   type AlertHit,
-} from "../../web/src/alerts/layer";
-import { pmtilesSourceUrl } from "../../web/src/alerts/pmtiles";
+} from "../../web/src/products/alerts/layer";
+import { pmtilesSourceUrl } from "../../web/src/products/alerts/pmtiles";
 import {
   parseAlertLine,
   parseAlertLines,
@@ -29,7 +29,7 @@ import {
   parseAlertsPointer,
   type AlertLine,
   type AlertsIndex,
-} from "../../web/src/alerts/schema";
+} from "../../web/src/products/alerts/schema";
 import { pickLanguageTag } from "../../web/src/ui/i18n/langtag";
 
 function repositoryRoot(): string {

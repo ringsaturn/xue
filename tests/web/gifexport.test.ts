@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { GIF_MAX_FRAMES, gifFileName, gifFrameWindow, gifSize } from "../../web/src/export/gifexport";
+import { GIF_MAX_FRAMES, gifFileName, gifFrameWindow, gifSize } from "../../web/src/features/export/gifexport";
 
 describe("gifFrameWindow", () => {
   it("runs from the frame on screen onward", () => {

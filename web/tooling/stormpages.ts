@@ -18,7 +18,7 @@
 
 import { createHash } from "node:crypto";
 
-import { airportIndexPath } from "../src/airports/pages";
+import { airportIndexPath } from "../src/products/airports/pages";
 import { localeMessages } from "../src/ui/i18n/i18n";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath, SHOWCASE_PATH } from "../src/site/sitepaths";
@@ -34,11 +34,11 @@ import {
   validateMonthIndex,
   validateScores,
   validateSeasonIndex,
-} from "../src/tc/archive";
-import { SSHS_CLASSES, sshsClass } from "../src/tc/intensity";
-import { stormNameIn } from "../src/tc/namestable";
-import { archivePagePath, PAGE_PREFIXES, pagePrefix, seasonPagePath, stormSlug } from "../src/tc/pages";
-import type { TcPoint, TcTrack } from "../src/tc/schema";
+} from "../src/products/tc/archive";
+import { SSHS_CLASSES, sshsClass } from "../src/products/tc/intensity";
+import { stormNameIn } from "../src/products/tc/namestable";
+import { archivePagePath, PAGE_PREFIXES, pagePrefix, seasonPagePath, stormSlug } from "../src/products/tc/pages";
+import type { TcPoint, TcTrack } from "../src/products/tc/schema";
 
 // --- languages ---------------------------------------------------------------
 

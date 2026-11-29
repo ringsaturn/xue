@@ -41,7 +41,7 @@ import { zarrInitMessage } from "../../web/src/decode/zarr/channel";
 import { localFetch, newFetchLog } from "../../web/tooling/localfetch";
 import { parseBundleMetadata, type BundleVariable } from "../../web/src/data/manifest";
 import { decodeLog, decodeValue } from "../../web/src/render/palettes";
-import { probeSeriesValues, ProbeSeries } from "../../web/src/probe/probe";
+import { probeSeriesValues, ProbeSeries } from "../../web/src/features/probe/probe";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the repository is
  * found from the working directory: the directory holding pyproject.toml. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ProbeSeries } from "../../web/src/probe/probe";
+import { ProbeSeries } from "../../web/src/features/probe/probe";
 import { frameCacheKey, parseFrameCacheKey, variableKey } from "../../web/src/data/sessionkeys";
 import type { BundleMetadata, BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
 

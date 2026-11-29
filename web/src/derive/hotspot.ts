@@ -18,7 +18,7 @@
 import { DERIVED_MAX_CODE, decodeTable, nearestCell, ramp, sameGrid } from "./composite";
 import type { BundleVariable } from "../data/manifest";
 import { forEachCell, gridMapFor } from "../data/gridmap";
-import type { GeoGrid } from "../probe/probe";
+import type { GeoGrid } from "../features/probe/probe";
 import { hourAngle, solarEphemeris } from "../map/shadow/shadow";
 
 /** One decoded scalar plane on its own grid. */

@@ -95,7 +95,7 @@ export default defineConfig(({ mode }) => {
           api: resolve(import.meta.dirname, "web/api.html"),
           // The static airport pages' live block (web/tooling/airportpages.ts
           // writes the pages and links this entry's file).
-          airport: resolve(import.meta.dirname, "web/src/airports/live.ts"),
+          airport: resolve(import.meta.dirname, "web/src/products/airports/live.ts"),
         },
       },
     },

@@ -2,7 +2,7 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { formatBytes } from "../ui/format";
 import { t } from "../ui/i18n/i18n";
-import type { ProbePanel } from "../probe/probepanel";
+import type { ProbePanel } from "../features/probe/probepanel";
 import type { VariableSession } from "./session";
 import { tileCount } from "../render/tiles";
 import { displayZone, zonePref } from "../ui/timezone";

@@ -20,10 +20,10 @@
  * every parameter the shell understands.
  */
 
-import type { Accumulation } from "../totals/accumulation";
+import type { Accumulation } from "../features/totals/accumulation";
 import { VOLUME_BUNDLE_LEVELS, type ForecastBundleId } from "../data/manifest";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
-import type { SectionLine } from "../crosssection/types";
+import type { SectionLine } from "../features/crosssection/types";
 import {
   parseAccumulationFromSearch,
   parseGibsFromSearch,

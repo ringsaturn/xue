@@ -184,7 +184,7 @@ The shell's live single-site view reads the source (§5) directly; no
 pointer, round or store is published for it.
 
 - **Sites.** The marks are a static table in the shell,
-  `web/src/radar/sites.json`: the window manifest's site rows (§4) for
+  `web/src/products/radar/sites.json`: the window manifest's site rows (§4) for
   every station in NCEI's table that published N0B on the day before
   `xue nexrad-sites` wrote it. Rerun it when the network changes. They
   are offered only while the field on screen is the reflectivity `cref`;
@@ -203,7 +203,7 @@ pointer, round or store is published for it.
   on the same beam grid a polar store holds, so §2 applies unchanged.
 - **Cross-origin.** The bucket answers objects, listings and `Range`
   preflights with `Access-Control-Allow-Origin: *`. Should it stop, the
-  bucket URL in `web/src/radar/live.ts` is the one place a pass-through
+  bucket URL in `web/src/products/radar/live.ts` is the one place a pass-through
   proxy would go.
 
 ---

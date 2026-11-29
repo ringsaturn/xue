@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseState } from "../../web/src/workbench/state";
-import { workbenchUrl } from "../../web/src/workbench/workbenchlink";
+import { parseState } from "../../web/src/pages/workbench/state";
+import { workbenchUrl } from "../../web/src/pages/workbench/workbenchlink";
 
 const TIME = Date.UTC(2026, 10, 27, 18);
 

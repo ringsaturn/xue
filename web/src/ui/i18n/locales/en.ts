@@ -614,7 +614,7 @@ export const en = {
   /** The profile card's chart, with the 3D terrain on: its accessible
    * name. */
   measureProfileAria: "Elevation along the line",
-  /** The vertical cross-section's panel (crosssection/panel.ts). The title
+  /** The vertical cross-section's panel (features/crosssection/panel.ts). The title
    * is the words of the tool's name; the notices beside it say what the
    * chart is waiting for or lacks, and the ones a drag shows (shortened, too
    * short, ends opposite, off the map) are read beside the pointer: short.

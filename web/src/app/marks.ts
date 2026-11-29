@@ -3,19 +3,19 @@
 // Those directories hold the layers, cards and fetches; this is the
 // controller that loads, draws and follows the playhead.
 import { type Map as MaplibreMap, Popup } from "maplibre-gl";
-import { buildAlertsCard } from "../alerts/card";
-import { fetchAlertLines, fetchAlertsIndex, type LoadedAlertsIndex } from "../alerts/fetch";
-import { type AlertHit, AlertLayers } from "../alerts/layer";
-import type { AlertLine } from "../alerts/schema";
-import { buildAqCard } from "../aq/card";
-import { fetchAqIndex, fetchAqStation, type LoadedAqIndex } from "../aq/fetch";
+import { buildAlertsCard } from "../products/alerts/card";
+import { fetchAlertLines, fetchAlertsIndex, type LoadedAlertsIndex } from "../products/alerts/fetch";
+import { type AlertHit, AlertLayers } from "../products/alerts/layer";
+import type { AlertLine } from "../products/alerts/schema";
+import { buildAqCard } from "../products/aq/card";
+import { fetchAqIndex, fetchAqStation, type LoadedAqIndex } from "../products/aq/fetch";
 import { cardPopup } from "../ui/cardpopup";
-import type { CaseMarkerLayers } from "../case/casemarkers";
+import type { CaseMarkerLayers } from "../features/case/casemarkers";
 import { nearestCell } from "../derive/composite";
-import { buildFireCard } from "../fire/card";
-import { fetchFireIndex, type LoadedFireIndex } from "../fire/fetch";
-import { FIRE_CLICKABLE_LAYERS, type FireDetection, FireLayers } from "../fire/layer";
-import { FireWindArrow, meanWind } from "../fire/windarrow";
+import { buildFireCard } from "../products/fire/card";
+import { fetchFireIndex, type LoadedFireIndex } from "../products/fire/fetch";
+import { FIRE_CLICKABLE_LAYERS, type FireDetection, FireLayers } from "../products/fire/layer";
+import { FireWindArrow, meanWind } from "../products/fire/windarrow";
 import { t } from "../ui/i18n/i18n";
 import {
   axisUnitSeconds,
@@ -25,18 +25,18 @@ import {
   frameOffsets,
   hasBundle,
 } from "../data/manifest";
-import type { LongitudeBand } from "../mosaic/mosaic";
+import type { LongitudeBand } from "../features/mosaic/mosaic";
 import { decodeValue } from "../render/palettes";
-import type { WindParticleLayer } from "../particles/particles";
-import { geoGrid } from "../probe/probe";
-import type { ProbePanel } from "../probe/probepanel";
-import type { RiverGauge } from "../river/index";
+import type { WindParticleLayer } from "../features/particles/particles";
+import { geoGrid } from "../features/probe/probe";
+import type { ProbePanel } from "../features/probe/probepanel";
+import type { RiverGauge } from "../products/river/index";
 import type { VariableSession } from "./session";
 import type { createSheet } from "../ui/sheet";
-import { fetchCaseManifest, fetchCatalog } from "../case/showcase-catalog";
+import { fetchCaseManifest, fetchCatalog } from "../features/case/showcase-catalog";
 import { dataBaseUrl } from "../site/site";
-import type { SoundingSection } from "../sounding/section";
-import { buildAirportCard, buildSoundingCard, buildSynopCard } from "../stations/card";
+import type { SoundingSection } from "../products/sounding/section";
+import { buildAirportCard, buildSoundingCard, buildSynopCard } from "../products/stations/card";
 import {
   fetchAirportIndex,
   fetchAirportStation,
@@ -46,16 +46,16 @@ import {
   type LoadedAirportIndex,
   type LoadedSoundingIndex,
   type LoadedSynopIndex,
-} from "../stations/fetch";
-import { STATION_CLICKABLE_LAYERS, stationDataOf, StationLayers, type StationPointData } from "../stations/layers";
-import { TC_MODELS } from "../tc/agencies";
-import { buildTcCard } from "../tc/card";
+} from "../products/stations/fetch";
+import { STATION_CLICKABLE_LAYERS, stationDataOf, StationLayers, type StationPointData } from "../products/stations/layers";
+import { TC_MODELS } from "../products/tc/agencies";
+import { buildTcCard } from "../products/tc/card";
 import { onMapPrefsChange } from "../map/mapprefs";
-import { pointDataOf, StormLayers, type StormView, TC_CLICKABLE_LAYERS, type TcPointData } from "../tc/layers";
-import { renderTcPanel } from "../tc/panel";
-import type { TcIndexEntry, TcStorm } from "../tc/schema";
-import { fetchTcIndex, fetchTcStorm, type LoadedTcIndex, resolveTcStormId, stormBounds } from "../tc/tracks";
-import type { AirportStationHistory, SynopStationSeries } from "../stations/schema";
+import { pointDataOf, StormLayers, type StormView, TC_CLICKABLE_LAYERS, type TcPointData } from "../products/tc/layers";
+import { renderTcPanel } from "../products/tc/panel";
+import type { TcIndexEntry, TcStorm } from "../products/tc/schema";
+import { fetchTcIndex, fetchTcStorm, type LoadedTcIndex, resolveTcStormId, stormBounds } from "../products/tc/tracks";
+import type { AirportStationHistory, SynopStationSeries } from "../products/stations/schema";
 import type { TileRect } from "../render/tiles";
 import { displayZone, formatCompactStamp } from "../ui/timezone";
 import { onUnitsChange } from "../ui/units";
@@ -464,7 +464,7 @@ export function createMarks(deps: MarksDeps) {
    * nothing new rebuilds nothing. */
   let alertsDrawn: { indexUrl: string; lines: AlertLine[][] } | null = null;
 
-  /** The wind a case's fire marks are read against (`fire/windarrow.ts`):
+  /** The wind a case's fire marks are read against (`products/fire/windarrow.ts`):
    * the case's own `wind10m`, or the one its `wind` block borrows from
    * another case — which then also runs the particles over the case's own
    * fields, on this case's clock. */

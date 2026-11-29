@@ -46,7 +46,7 @@ import {
   splitLocalePath,
   type Locale,
 } from "../../site/sitepaths";
-import { isStaticPagePath, pagePrefix } from "../../tc/pages";
+import { isStaticPagePath, pagePrefix } from "../../products/tc/pages";
 import { convertTemperature, formatWind, UNIT_LABELS, units } from "../units";
 
 export type { Locale, MessageKey };
@@ -259,7 +259,7 @@ export function applyStaticMessages(): void {
 /** A root-relative link to one of the site's pages, in the page's
  * language, or the link as it was: `/showcase` on a Japanese page is
  * `/ja/showcase`, a storm or airport page the one in that language or,
- * where there is none, in English (`tc/pages.ts::pagePrefix`). A build
+ * where there is none, in English (`products/tc/pages.ts::pagePrefix`). A build
  * with no language copies (`LANGUAGE_PATHS`) keeps every link. */
 export function localizedHref(href: string): string {
   if (!LANGUAGE_PATHS || !href.startsWith("/") || href.startsWith("//")) return href;

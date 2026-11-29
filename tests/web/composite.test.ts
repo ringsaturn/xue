@@ -18,7 +18,7 @@ import {
 } from "../../web/src/derive/composite";
 import type { BundleVariable, LogQuantization } from "../../web/src/data/manifest";
 import { decodeValue, precipitationColor } from "../../web/src/render/palettes";
-import type { GeoGrid } from "../../web/src/probe/probe";
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 
 function linear(id: string, offset: number, scale: number, unit = ""): BundleVariable {
   return {

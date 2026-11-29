@@ -3,24 +3,24 @@
 // the setup's, a fire field's, a radar's), the page's title and summary,
 // and the eyebrow naming the dataset. `variableUi` and `legendGradientFor`
 // read a session alone.
-import { accumulationLegend, type TotalOn, windowCode } from "../totals/accumulation";
+import { accumulationLegend, type TotalOn, windowCode } from "../features/totals/accumulation";
 import { steppedPrecipitationLegend } from "../derive/composite";
 import { locale, type MessageKey, t } from "../ui/i18n/i18n";
 import { familyOf, type IsobaricFamily, niceStep, rangeLegend, scalarLegendRange } from "../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, HOUR_SECONDS } from "../data/manifest";
 import { modelEyebrowText } from "../site/modelpage";
-import { MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES } from "../mosaic/mosaicview";
+import { MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES } from "../features/mosaic/mosaicview";
 import { applyPageMeta } from "../site/pagemeta";
 import { buildPalette, encodeLog, hostPaletteCodes, hostPaletteLegend, legendGradient, logCodebookLegend } from "../render/palettes";
 import { pressureLevelForIdentity } from "../data/pressure";
 import { type VariableSession } from "./session";
 import { vectorPalette } from "./sessions";
-import { localizedText } from "../case/showcase-catalog";
+import { localizedText } from "../features/case/showcase-catalog";
 import { casePathname } from "../site/sitepaths";
 import { convertFileLegendLabel, convertLegendLabel, displayUnit, isDifferenceStatistic, variableDisplayUnit } from "../ui/units";
 import { type DerivedFireId, SETUP_ANCHOR } from "./urlstate";
 import { type LegendSwatch, variableSpec } from "../data/variables";
-import { type RadarReadout } from "../radar/overlay";
+import { type RadarReadout } from "../products/radar/overlay";
 import type { PageState } from "./pagestate";
 import type { ViewState } from "./viewstate";
 

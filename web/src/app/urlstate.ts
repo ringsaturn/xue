@@ -1,5 +1,5 @@
-import { type Accumulation, accumulationParam, parseAccumulation } from "../totals/accumulation";
-import { gibsLayer } from "../gibs/gibs";
+import { type Accumulation, accumulationParam, parseAccumulation } from "../features/totals/accumulation";
+import { gibsLayer } from "../products/gibs/gibs";
 import {
   isBundleVariableId,
   FORECAST_MODEL_IDS,
@@ -16,7 +16,7 @@ import { hasModelPage, legacyModelLocation, modelForAlias, modelFromPathname, mo
 import { caseFromPath, splitLocalePath } from "../site/sitepaths";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { GLOBE_MIN_ZOOM } from "../render/projection";
-import type { SectionLine } from "../crosssection/types";
+import type { SectionLine } from "../features/crosssection/types";
 import { variableIds, variableSpec } from "../data/variables";
 
 /** Default model when the URL names none (or names one this app does not

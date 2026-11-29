@@ -661,7 +661,7 @@ def parser() -> argparse.ArgumentParser:
         help="write the shell's static radar site table: every NEXRAD station that published N0B yesterday (UTC)",
     )
     nexrad_sites.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
-    nexrad_sites.add_argument("--output", type=Path, default=Path("web/src/radar/sites.json"))
+    nexrad_sites.add_argument("--output", type=Path, default=Path("web/src/products/radar/sites.json"))
 
     synop_build = commands.add_parser(
         "synop-build",

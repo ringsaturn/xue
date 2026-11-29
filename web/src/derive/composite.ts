@@ -29,7 +29,7 @@ import type { BundleVariable } from "../data/manifest";
 import { decodeValue, PHASE_ROW_COUNT, phaseColor, precipitationColor } from "../render/palettes";
 import { lambertCone, lambertMapFactor } from "../data/domain";
 import { gridMapFor, sameGrid, wrap } from "../data/gridmap";
-import type { GeoGrid } from "../probe/probe";
+import type { GeoGrid } from "../features/probe/probe";
 
 /** One decoded scalar plane on its own grid. */
 interface ScalarPlane {

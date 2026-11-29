@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
 import { FORECAST_MODEL_IDS } from "../../web/src/data/modelpaths";
-import type { ShowcaseCase } from "../../web/src/case/showcase-catalog";
+import type { ShowcaseCase } from "../../web/src/features/case/showcase-catalog";
 import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
   caseFromPath,
@@ -23,7 +23,7 @@ import {
   splitLocalePath,
   type Locale,
 } from "../../web/src/site/sitepaths";
-import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/tc/pages";
+import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/products/tc/pages";
 import {
   absolutizeUrls,
   buildSitePages,

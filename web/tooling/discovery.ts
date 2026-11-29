@@ -25,7 +25,7 @@ import { join, posix } from "node:path";
 import type { Plugin } from "vite";
 
 import type { ForecastModelId } from "../src/data/manifest";
-import { CATALOG_FILENAME, validateCatalog, type ShowcaseCase } from "../src/case/showcase-catalog";
+import { CATALOG_FILENAME, validateCatalog, type ShowcaseCase } from "../src/features/case/showcase-catalog";
 import { REPO_URL, SITE_ORIGIN } from "../src/site/site";
 import { splitLocalePath } from "../src/site/sitepaths";
 import { buildAirportSite, liveScript, loadAirportCards, loadAirports } from "./airportpages";
@@ -72,7 +72,7 @@ export function renderSitemap(urls: readonly string[], lastmod: Readonly<Record<
 }
 
 /** The catalog's filename at the data root; `xuebuild/showcase.py` writes it
- * and `web/src/case/showcase-catalog.ts` reads it. */
+ * and `web/src/features/case/showcase-catalog.ts` reads it. */
 export { CATALOG_FILENAME };
 
 /** The catalog's text, as the deployed page will read it. `dataBaseUrl` is

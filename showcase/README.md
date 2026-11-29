@@ -198,7 +198,7 @@ retires a case.
    block plays the field alone.
 
    A case may also name a **daily picture**: `imagery` is one of the NASA
-   GIBS layers the shell draws (`web/src/gibs/gibs.ts`, the `?gibs=` spellings),
+   GIBS layers the shell draws (`web/src/products/gibs/gibs.ts`, the `?gibs=` spellings),
    which the viewer offers beside the case's fields in true and false
    colour and opens on, in place of the field, on the playhead's UTC day,
    unless the link names a field (`?type=`). Nothing is built for it; the

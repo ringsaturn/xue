@@ -12,7 +12,7 @@ import {
   type BundleVariable,
   type LinearQuantization,
 } from "../../web/src/data/manifest";
-import { meteogramRowBundles, meteogramRows } from "../../web/src/probe/meteogram";
+import { meteogramRowBundles, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette } from "../../web/src/render/palettes";
 import { statisticKey, statisticNote } from "../../web/src/data/statistics";
 import { statisticBase, statisticMembers, variableSpec } from "../../web/src/data/variables";

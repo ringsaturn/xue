@@ -3,7 +3,7 @@
 // the thickness switch and the precipitation's rate, totals and range. It
 // is rebuilt from the manifest and the view on every change; what a press
 // does goes back to `main.ts` through the deps.
-import { type Accumulation, parseWindow, type RateKind, type TotalOn, windowCode } from "../totals/accumulation";
+import { type Accumulation, parseWindow, type RateKind, type TotalOn, windowCode } from "../features/totals/accumulation";
 import { t } from "../ui/i18n/i18n";
 import { bundleLevel, FAMILIES, familyLabel, familyLevels, familyOf, isobaricCode, levelCode, levelLabel, offeredMembers } from "../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, hasBundle, modelDefaultVariable } from "../data/manifest";

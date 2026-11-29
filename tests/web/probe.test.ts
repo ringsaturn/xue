@@ -8,7 +8,7 @@ import {
   ProbeSeries,
   probeSeriesValues,
   probeWindDirection,
-} from "../../web/src/probe/probe";
+} from "../../web/src/features/probe/probe";
 import type { BundleMetadata, BundleVariable } from "../../web/src/data/manifest";
 import { globalGrid } from "./helpers";
 

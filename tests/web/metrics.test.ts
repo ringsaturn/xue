@@ -15,7 +15,7 @@ import {
   parseLatencyMetrics,
   runTime,
   type DeadlineDay,
-} from "../../web/src/metrics/latency";
+} from "../../web/src/pages/metrics/latency";
 
 const deadline = (days: DeadlineDay[]) => ({
   id: "ercot-day-ahead",

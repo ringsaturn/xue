@@ -31,7 +31,7 @@
  * use, never capture it, and repaint from `onDisplayZoneChange`.
  */
 
-import { normalizeLongitude } from "../probe/probe";
+import { normalizeLongitude } from "../features/probe/probe";
 
 /** The IANA zone the browser's own clock keeps, `UTC` when that cannot be
  * read (very old engines resolve to `undefined`). */

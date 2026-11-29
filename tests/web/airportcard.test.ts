@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAirportCard } from "../../web/src/stations/card";
-import type { AirportStation } from "../../web/src/stations/schema";
+import { buildAirportCard } from "../../web/src/products/stations/card";
+import type { AirportStation } from "../../web/src/products/stations/schema";
 
 const station = (icao: string): AirportStation => ({
   icao,

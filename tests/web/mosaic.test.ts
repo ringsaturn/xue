@@ -9,7 +9,7 @@ import {
   offsetNotLater,
   primaryMember,
   wrapLongitude,
-} from "../../web/src/mosaic/mosaic";
+} from "../../web/src/features/mosaic/mosaic";
 
 const HOUR = 3600 * 1000;
 const TEN_MINUTES = 600 * 1000;

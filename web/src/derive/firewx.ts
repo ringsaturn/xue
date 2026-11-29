@@ -10,7 +10,7 @@
 import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
 import type { BundleVariable } from "../data/manifest";
 import { forEachCell } from "../data/gridmap";
-import type { GeoGrid } from "../probe/probe";
+import type { GeoGrid } from "../features/probe/probe";
 
 /** One decoded scalar plane on its own grid. */
 export interface ScalarInput {

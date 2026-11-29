@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SETTLE_MS, createHistory } from "../../../web/src/workbench/history";
+import { SETTLE_MS, createHistory } from "../../../web/src/pages/workbench/history";
 
 describe("the workbench's history", () => {
   let search: string;

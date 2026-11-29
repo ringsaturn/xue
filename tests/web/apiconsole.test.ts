@@ -8,7 +8,7 @@ import {
   manifestGrids,
   parseGrid,
   runDirectory,
-} from "../../web/src/apiconsole/locate";
+} from "../../web/src/pages/apiconsole/locate";
 
 const GFS = {
   width: 1440,

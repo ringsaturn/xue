@@ -1,10 +1,10 @@
-/** The wind arrow over a case's fire marks (`fire/windarrow.ts`): the mean
+/** The wind arrow over a case's fire marks (`products/fire/windarrow.ts`): the mean
  * wind since the newest pass, and the arrow drawn downwind at a fixed
  * ground scale. */
 
 import { describe, expect, it } from "vitest";
 
-import { ARROW_KM_PER_MS, arrowFeatures, meanWind } from "../../web/src/fire/windarrow";
+import { ARROW_KM_PER_MS, arrowFeatures, meanWind } from "../../web/src/products/fire/windarrow";
 
 const HOUR = 3600_000;
 const T0 = Date.parse("2026-10-11T00:00:00Z");

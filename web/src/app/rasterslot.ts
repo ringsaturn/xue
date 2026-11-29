@@ -3,7 +3,7 @@
 // fill one (the phase, the mosaic) take it as a `RasterSlot`.
 import { ForecastLayer } from "../render/layer";
 import type { BundleMetadata, ForecastBundleId, ForecastManifest, ForecastModelId } from "../data/manifest";
-import type { LongitudeBand } from "../mosaic/mosaic";
+import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { VariableSession } from "./session";
 
 /** A slot's raster layer and what it is showing. Two exist for the life

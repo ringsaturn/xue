@@ -8,16 +8,16 @@ import {
   moistLayers,
   precipitationReading,
   surfaceLevel,
-} from "../../web/src/sounding/analysis";
-import type { LiftedParcel } from "../../web/src/sounding/analysis";
+} from "../../web/src/products/sounding/analysis";
+import type { LiftedParcel } from "../../web/src/products/sounding/analysis";
 import {
   dryAdiabat,
   mixingRatioLine,
   moistAdiabatFrom,
   profileFromSounding,
-} from "../../web/src/sounding/profile";
-import type { Profile } from "../../web/src/sounding/profile";
-import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/sounding/sample";
+} from "../../web/src/products/sounding/profile";
+import type { Profile } from "../../web/src/products/sounding/profile";
+import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/products/sounding/sample";
 
 const RD = 287.04;
 const KAPPA = RD / 1005.7;

@@ -1,10 +1,10 @@
 /** The column store as a section reads it, over fake channels. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SectionField } from "../../web/src/crosssection/field";
-import { fieldSpec } from "../../web/src/crosssection/renderer";
-import { createSectionSource, sectionStore, SectionError, type SectionSourceDeps } from "../../web/src/crosssection/source";
-import type { SectionPlan } from "../../web/src/crosssection/types";
+import { SectionField } from "../../web/src/features/crosssection/field";
+import { fieldSpec } from "../../web/src/features/crosssection/renderer";
+import { createSectionSource, sectionStore, SectionError, type SectionSourceDeps } from "../../web/src/features/crosssection/source";
+import type { SectionPlan } from "../../web/src/features/crosssection/types";
 import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
 import type { DecodeChannel } from "../../web/src/app/session";

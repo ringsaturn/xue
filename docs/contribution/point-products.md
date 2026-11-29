@@ -105,7 +105,7 @@ normative in [../tc.md](../tc.md), [../airport.md](../airport.md),
 Parsers: `atcf.py`, `tcw.py`, `bufrtracks.py`, `ibtracs.py` → `track.py`.
 `identity.py` keys on the ATCF id; invests and model-found systems get
 `x-<basin>-<hour>-<n>` ids carried forward from the previous index by alias
-and proximity. `web/src/tc/agencies.ts` reads `registry.py`'s agency
+and proximity. `web/src/products/tc/agencies.ts` reads `registry.py`'s agency
 table out of the shell's registry (`web/src/data/registry.ts`).
 
 ## Airports
@@ -226,11 +226,11 @@ queue, which an hourly job does not keep.
 
 ## In the shell
 
-Marks (`web/src/tc/`, `web/src/stations/`) take no session, fetch nothing
+Marks (`web/src/products/tc/`, `web/src/products/stations/`) take no session, fetch nothing
 per frame and never gate the playhead; a showcase case hides them, and
 `main.ts` polls their pointers with the runs.
 
-- `stations/fetch.ts` resolves a 404 to null (a data root without the
+- `products/stations/fetch.ts` resolves a 404 to null (a data root without the
   product costs nothing) and reads one station with
   `Range: bytes=<offset>-<offset+length-1>`; a 206 must answer exactly that
   span, a 200 is sliced at the same offsets.
@@ -241,25 +241,25 @@ per frame and never gate the playhead; a showcase case hides them, and
   the ascent never reached 500 hPa.
 - Surface stations thin by `rank` (principal always, automatic from zoom
   5, gauges from 7) and are filled by their current temperature.
-- Active fires (`web/src/fire/`) are not stations but ride the same
+- Active fires (`web/src/products/fire/`) are not stations but ride the same
   switch and poll. They show the 24 h ending at the playhead, read per
   sensor as one range over consecutive hour lines with a margin, so a
   playing run does not refetch; age colour and the after-playhead filter
   are expressions, and a clustered GeoJSON source keeps the world view
   cheap.
-- Air-quality stations (`web/src/aq/`) are station marks on the same
-  layers (`stations/layers.ts`), filled on fixed PM2.5 steps in µg/m³ —
+- Air-quality stations (`web/src/products/aq/`) are station marks on the same
+  layers (`products/stations/layers.ts`), filled on fixed PM2.5 steps in µg/m³ —
   never an index, which AirNow's terms forbid deriving — and hollow
   without PM2.5; they fade 3 h from the playhead. Every network's stations
   file loads with the index; the card reads the station's window by one
   range request when it opens, for the day's range and the network's own
   spelling of the name, and says "preliminary" for such networks.
-- Warnings (`web/src/alerts/`) are areas, not marks, and a snapshot of now:
+- Warnings (`web/src/products/alerts/`) are areas, not marks, and a snapshot of now:
   the playhead never touches them. The index is polled with the rest; the
   network files (one GET each) are read only while the tile is pressed,
   once per round. A polygon warning is a feature of one GeoJSON source; an
   area-coded one is drawn from its boundary set through the `pmtiles://`
-  protocol (the `pmtiles` package's, registered in `alerts/pmtiles.ts`),
+  protocol (the `pmtiles` package's, registered in `products/alerts/pmtiles.ts`),
   one vector source per set and a fill and an outline
   layer per set layer, filtered to the codes in force and coloured by the
   highest level on each code. NWS fire weather events go to the `fire`
@@ -278,18 +278,18 @@ per frame and never gate the playhead; a showcase case hides them, and
 ### In the probe panel
 
 A pin reads the station products whether or not their tiles are pressed:
-`stations/nearest.ts` takes the nearest ascent within 150 km, airport
+`products/stations/nearest.ts` takes the nearest ascent within 150 km, airport
 within 40 km, up to six surface stations within 20 km, and the nearest
 air-quality station with PM2.5 within 20 km, whose value is a chip beside
 the airport's. The warnings are read off the rendered areas, so the
 highest one under the pin is a chip only while the warnings are drawn.
 
-- **Skew-T** (`sounding/`): behind a disclosure, which on a wide window
+- **Skew-T** (`web/src/products/sounding/`): behind a disclosure, which on a wide window
   opens a card beside the map and on a narrow one is a page of the panel
   ([frontend.md](frontend.md#probe-panel)); open on its own only above
   phone width, with the sounding marks on.
   Opening it fetches the station's line and opens probe sessions for the
-  run's isobaric `tmp` / `rh` / wind bundles (`sounding/model.ts`,
+  run's isobaric `tmp` / `rh` / wind bundles (`products/sounding/model.ts`,
   `probeBundleIds`). The model column is read at the frame nearest the
   ascent's nominal time, within 12 h, else the legend says there is none;
   from 6 h the legend warns that the gap is weather as much as error, and
@@ -329,7 +329,7 @@ highest one under the pin is a chip only while the warnings are drawn.
   section's own body moved into the sheet (`enterSheet` / `leaveSheet`),
   not a second chart; the skew-T / emagram switch lives there and only
   changes the skew and the temperature range.
-- **Model column as the profile** (`sounding/column.ts`,
+- **Model column as the profile** (`products/sounding/column.ts`,
   `model.ts::modelColumnPossible`): on a run with the ground fields and at
   least five levels of temperature and height, three of them with
   humidity, the section shows on every pin, and where an ascent is near a
@@ -342,15 +342,15 @@ highest one under the pin is a chip only while the warnings are drawn.
   inversion is looked for, nothing is shaded, and CAPE / CIN are the run's
   own fields. It stays folded on a pin with no ascent until the viewer
   opens it, because opening it reads four bundles per level.
-- **Airport** (`stations/observations.ts`): each METAR is a mark at its own
+- **Airport** (`products/stations/observations.ts`): each METAR is a mark at its own
   lead seconds (`axisPosition`), the TAF a `taf` row of bands hatched for
   `TEMPO` / `PROB`, and readouts gain the nearest report within 90 minutes.
   None of it moves the playhead.
-- **Surface station** (`stations/synopobs.ts`): the nearest candidate within
+- **Surface station** (`products/stations/synopobs.ts`): the nearest candidate within
   300 m of the DEM height under the pin (the nearest outright until the DEM
   answers) replaces the airport on the temperature, wind and pressure rows;
   its temperature goes on the terrain row when there is one. Its window is
   one range request, made the first time a render picks the station. The
   rows reach back only to the run's first frame, so the whole window is
-  also drawn under them (`stations/obssection.ts`, the cards' charts from
-  `stations/sparkline.ts`).
+  also drawn under them (`products/stations/obssection.ts`, the cards' charts from
+  `products/stations/sparkline.ts`).

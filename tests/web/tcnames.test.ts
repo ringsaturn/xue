@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { RADII_COLORS, sshsClass } from "../../web/src/tc/intensity";
-import { localStormName } from "../../web/src/tc/names";
+import { RADII_COLORS, sshsClass } from "../../web/src/products/tc/intensity";
+import { localStormName } from "../../web/src/products/tc/names";
 
 describe("local storm names", () => {
   it("names a western Pacific storm the way the reader's agency does", () => {

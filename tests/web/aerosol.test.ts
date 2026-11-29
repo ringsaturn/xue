@@ -27,7 +27,7 @@ import {
   type BundleVariable,
   type LogQuantization,
 } from "../../web/src/data/manifest";
-import { meteogramRows } from "../../web/src/probe/meteogram";
+import { meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue, encodeLog } from "../../web/src/render/palettes";
 import { displayUnit } from "../../web/src/ui/units";
 import { parseModelFromSearch } from "../../web/src/app/urlstate";

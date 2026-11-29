@@ -3,9 +3,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { liveFeed } from "../../web/src/radar/live";
-import { BEAMS, GATES, type RadarProduct } from "../../web/src/radar/schema";
-import { RadarSession } from "../../web/src/radar/session";
+import { liveFeed } from "../../web/src/products/radar/live";
+import { BEAMS, GATES, type RadarProduct } from "../../web/src/products/radar/schema";
+import { RadarSession } from "../../web/src/products/radar/session";
 
 const NOW = Date.UTC(2026, 9, 6, 7, 50);
 

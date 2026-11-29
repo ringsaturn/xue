@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { equivalentPotentialTemperature } from "../../../web/src/crosssection/derive";
-import { sectionLegend } from "../../../web/src/crosssection/ramps";
-import { fillCodes, mapFill } from "../../../web/src/workbench/mapfield";
+import { equivalentPotentialTemperature } from "../../../web/src/features/crosssection/derive";
+import { sectionLegend } from "../../../web/src/features/crosssection/ramps";
+import { fillCodes, mapFill } from "../../../web/src/pages/workbench/mapfield";
 
 /** A codebook of `value = offset + code * scale`, the top code none. */
 function table(offset: number, scale: number): Float32Array {

@@ -18,7 +18,7 @@ import {
   stationFileUrl,
   type LoadedAirportIndex,
   type LoadedSoundingIndex,
-} from "../../web/src/stations/fetch";
+} from "../../web/src/products/stations/fetch";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 
 import {
@@ -38,7 +38,7 @@ import {
   stationDataOf,
   stationLayerSpecs,
   stationSourceSpecs,
-} from "../../web/src/stations/layers";
+} from "../../web/src/products/stations/layers";
 import {
   parseAirportIndex,
   parseAirportPointer,
@@ -49,7 +49,7 @@ import {
   parseSynopIndex,
   parseSynopPointer,
   type AirportStation,
-} from "../../web/src/stations/schema";
+} from "../../web/src/products/stations/schema";
 import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the two `.jsonl`

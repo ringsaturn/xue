@@ -10,7 +10,7 @@ import {
   traceContours,
   type Field,
 } from "../../web/src/render/isolines";
-import type { GeoGrid } from "../../web/src/probe/probe";
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
 
 /** A small global grid: 36 columns of ten degrees, 19 rows pole to pole. */

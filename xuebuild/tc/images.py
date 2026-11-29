@@ -52,7 +52,7 @@ KINDS = ("light", "dark", "card")
 SEASON_KEY = "season"
 PATH_RE = re.compile(r"^\d{4}/(?:[A-Z]{2}\d{6}|season)/(?:light|dark|card)-[0-9a-f]{8}\.(?:webp|png)$")
 
-# The storm map's Saffir-Simpson colours (`web/src/tc/intensity.ts`, held to
+# The storm map's Saffir-Simpson colours (`web/src/products/tc/intensity.ts`, held to
 # it by tests/test_tc_images.py), TD to H5 over SSHS_FLOORS_KT.
 SSHS_CODES = ("TD", "TS", "H1", "H2", "H3", "H4", "H5")
 SSHS_COLORS = ("#5ebaff", "#00c8c0", "#f0e080", "#ffd24a", "#ffa530", "#ff7020", "#e8303a")

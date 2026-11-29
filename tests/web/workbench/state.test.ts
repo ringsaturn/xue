@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_POINT, defaultState, nearestFrame, nearestLevel, parseState, probeOnLine, searchForState, stepLevel } from "../../../web/src/workbench/state";
-import type { SectionPoint } from "../../../web/src/crosssection/types";
+import { DEFAULT_POINT, defaultState, nearestFrame, nearestLevel, parseState, probeOnLine, searchForState, stepLevel } from "../../../web/src/pages/workbench/state";
+import type { SectionPoint } from "../../../web/src/features/crosssection/types";
 
 const LINE = "?section=39.90,116.40,35.70,139.70";
 

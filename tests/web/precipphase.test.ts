@@ -15,7 +15,7 @@ import {
   PHASE_ROWS,
   PHASE_SNOW,
   type PhasePlane,
-} from "../../web/src/precipphase/precipphase";
+} from "../../web/src/features/precipphase/precipphase";
 import type { RegularGrid } from "../../web/src/data/gridmap";
 
 const TYPE: BundleVariable = {

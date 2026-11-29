@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { P_BOTTOM } from "../../web/src/crosssection/chart";
+import { P_BOTTOM } from "../../web/src/features/crosssection/chart";
 import {
   SectionDeriver,
   acrossLine,
@@ -9,10 +9,10 @@ import {
   relativeHumidity,
   roundHeights,
   smoothAlong,
-} from "../../web/src/crosssection/derive";
-import { SECTION_ARRAYS, SectionField, type FieldSpec, type SectionArrayId } from "../../web/src/crosssection/field";
-import { modelColumn, surfacePressure } from "../../web/src/sounding/column";
-import { dewPointFromRelativeHumidity } from "../../web/src/sounding/profile";
+} from "../../web/src/features/crosssection/derive";
+import { SECTION_ARRAYS, SectionField, type FieldSpec, type SectionArrayId } from "../../web/src/features/crosssection/field";
+import { modelColumn, surfacePressure } from "../../web/src/products/sounding/column";
+import { dewPointFromRelativeHumidity } from "../../web/src/products/sounding/profile";
 
 const LEVELS = [1000, 850, 700, 500, 300, 200, 100];
 

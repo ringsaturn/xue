@@ -10,7 +10,7 @@ import type { BundleMetadata, BundleVariable, ForecastBundleId, ForecastManifest
 import type { PlaybackFps } from "../ui/playback";
 import type { MosaicMember } from "./rasterslot";
 import type { VariableSession } from "./session";
-import type { ShowcaseCase, ShowcasePart } from "../case/showcase-catalog";
+import type { ShowcaseCase, ShowcasePart } from "../features/case/showcase-catalog";
 import type { TimelinePlan } from "../ui/timeline";
 
 export interface PageState {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { analyseProfile } from "../../web/src/sounding/analysis";
-import { fillHeights } from "../../web/src/sounding/heights";
-import { SIG, profileFromSounding } from "../../web/src/sounding/profile";
-import type { Profile } from "../../web/src/sounding/profile";
-import { SAMPLE_URUMQI } from "../../web/src/sounding/sample";
+import { analyseProfile } from "../../web/src/products/sounding/analysis";
+import { fillHeights } from "../../web/src/products/sounding/heights";
+import { SIG, profileFromSounding } from "../../web/src/products/sounding/profile";
+import type { Profile } from "../../web/src/products/sounding/profile";
+import { SAMPLE_URUMQI } from "../../web/src/products/sounding/sample";
 
 const NAN = Number.NaN;
 

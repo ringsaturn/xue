@@ -50,7 +50,7 @@ def stub_draw(subject, kind):
 
 class TableTest(unittest.TestCase):
     def test_colours_are_the_storm_maps(self):
-        source = (ROOT / "web/src/tc/intensity.ts").read_text()
+        source = (ROOT / "web/src/products/tc/intensity.ts").read_text()
         rows = re.findall(r'\{ code: "(\w+)", minKt: (\d+), color: "(#[0-9a-f]{6})" \}', source)
         self.assertEqual([code for code, _, _ in rows], list(images.SSHS_CODES))
         self.assertEqual(tuple(int(kt) for _, kt, _ in rows), SSHS_FLOORS_KT)
