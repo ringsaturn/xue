@@ -107,3 +107,13 @@
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* The home page's gallery: the recordings are 16:9, shown whole, and the
+   first one spans the row. */
+.td-landing-gallery-card__media {
+  aspect-ratio: 16 / 9;
+}
+
+.td-landing-gallery > .td-landing-gallery-card:first-child {
+  grid-column: 1 / -1;
+}
