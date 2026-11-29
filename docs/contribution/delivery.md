@@ -91,7 +91,7 @@ Browser (`web/src/zarr/`, the default channel unless `?backend=xue`):
   reader's WASM memory (`ZarrReader.dispose`) once its reads in flight have
   returned; a dedicated worker frees everything by being terminated.
 - Compressed chunks sit in an LRU under `payloadBudgetBytes`
-  (`main.ts::zarrPayloadBudgetBytes`), bounding memory by the prefetch
+  (`budget.ts::zarrPayloadBudgetBytes`), bounding memory by the prefetch
   window rather than the axis; a decode re-fetches what eviction took.
 - A tab that refuses a live manifest or cannot open a live store reloads
   once per manifest (`main.ts::reloadForNewerShell`), the insurance behind

@@ -93,7 +93,6 @@ import {
   isObservationModel,
   isServedModel,
   sameTimeAxis,
-  visibleGridShare,
   type BundleMetadata,
   type LinearQuantization,
   type BundleVariable,
@@ -103,7 +102,6 @@ import {
   type KnownBundleId,
   type LatestPointer,
   type LoadedManifest,
-  type VariantBudget,
   type ResolutionPreference,
   type VariantDescriptor,
 } from "./manifest";
@@ -205,7 +203,7 @@ import type { ProbeVariable } from "./probe";
 import { convertFileLegendLabel, convertLegendLabel, displayUnit, formatTemperature, isDifferenceStatistic, onUnitsChange, variableDisplayUnit } from "./units";
 import { fetchPoster, isPosterSupported } from "./poster";
 import { GLOBE_MIN_ZOOM, globeProjection, isGlobeProjection, PLANE_MIN_ZOOM } from "./projection";
-import { cacheKey, createPlaneCache, MEBIBYTE } from "./planecache";
+import { cacheKey, createPlaneCache } from "./planecache";
 import { createDecodeQueue, DECODE_GRAPH_BUCKET_MS, DECODE_GRAPH_WINDOW_MS, type DecodedFrameMessage } from "./decodequeue";
 import { variableKey } from "./sessionkeys";
 import {
@@ -302,6 +300,17 @@ import { createStats } from "./stats";
 import { createOverlays } from "./overlays";
 import { createContourLabels } from "./contourlabels";
 import { genericRailGlyph, genericRailTileIds } from "./railtiles";
+import {
+  bundleLongitudeSpan,
+  bundleVariantBudget,
+  constrainedConnection,
+  gridWidthAtZoom,
+  lowMemoryDevice,
+  mosaicBudget,
+  slowConnection,
+  volumeBudget,
+  zarrPayloadBudgetBytes,
+} from "./budget";
 
 // Rewrite the static shell into the detected locale and appearance before
 // anything renders.
@@ -341,190 +350,15 @@ function latestPollMs(): number {
   return isObservationModel(selectedModelId) ? OBSERVATION_POLL_MS : LATEST_POLL_MS;
 }
 
-/** True on connections where downloads should be frugal (Save-Data or 2G). */
-function constrainedConnection(): boolean {
-  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (!connection) return false;
-  return connection.saveData === true || /(^|-)2g$/.test(connection.effectiveType ?? "");
-}
-
-/** Connections where the smallest resolution tier should win outright —
- * one notch wider than constrainedConnection(), since 3G can render the app
- * fine but should not pay for full-resolution bundles. */
-function slowConnection(): boolean {
-  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (!connection) return false;
-  return connection.saveData === true || /(^|-)[23]g$/.test(connection.effectiveType ?? "");
-}
-
-/** Horizontal grid samples the current view can actually display across
- * the whole world — its CSS pixel width at the current zoom times
- * devicePixelRatio (capped: beyond 2x extra grid columns are invisible). A
- * global 0.25 degree grid is 1440 columns over 360 degrees, so this is
- * directly comparable to a global variant's width; a regional grid's
- * columns cover only its own span, which `pickBundleVariant` scales the
- * need by (`bundleLongitudeSpan`). */
-function neededGridWidth(): number {
-  const worldCssWidth = 512 * 2 ** map.getZoom();
-  return worldCssWidth * Math.min(2, window.devicePixelRatio || 1);
-}
-
-/** A bundle's grid as a poster's metadata describes it — the same grid at
- * a coarser step, and in the manifest before any bundle byte is — or null
- * when there is no poster to read (or an unreadable one). Given the run's
- * bundles, a bundle without a poster of its own (a vector, a composite,
- * the pressure family) reads a sibling's: every bundle of a run is cut on
- * the run's one grid, so the extent is the same wherever it is read. */
-function posterGrid(
-  descriptor: ForecastManifest["bundles"][number],
-  siblings: readonly ForecastManifest["bundles"][number][] = [],
-): ReturnType<typeof geoGrid> | null {
-  const poster = descriptor.poster ?? siblings.find((bundle) => bundle.poster)?.poster;
-  if (!poster) return null;
-  try {
-    return geoGrid(parseBundleMetadata(poster.metadataJson));
-  } catch {
-    return null;
-  }
-}
-
-/** The degrees of longitude a bundle's grid covers, read off its poster,
- * or the world's when the bundle ships none. */
-function bundleLongitudeSpan(descriptor: ForecastManifest["bundles"][number]): number {
-  const grid = posterGrid(descriptor);
-  if (!grid) return 360;
-  return Math.min(360, grid.width * gridMapFor(grid).nominalStepDegrees());
-}
-
-/** True on a device that reports four gigabytes of memory or less. Only
- * Chromium exposes the figure; a browser that keeps it to itself is taken
- * for a roomy one, as it always has been. */
-function lowMemoryDevice(): boolean {
-  const memory = (navigator as { deviceMemory?: number }).deviceMemory;
-  return typeof memory === "number" && memory <= 4;
-}
-
-/** Grid cells one plane of the primary session may hold, the ceiling
- * `pickBundleVariant` steps down the resolution ladder against: 2.5 M, so a
- * full global 0.25° plane (1440 × 721 = 1.04 M) always fits, a full
- * satellite disk (3000 × 3000 = 9 M) never does zoomed out, its half
- * (2.25 M) does on a desktop, and a four-gigabyte phone lands on the
- * quarter (0.56 M). A constrained connection quarters it again, since the
- * bytes the cells cost on the wire are the scarcer resource there. */
-function planeCellBudget(): number {
-  let cells = 2_500_000;
-  if (lowMemoryDevice()) cells /= 2;
-  if (constrainedConnection()) cells /= 4;
-  return cells;
-}
-
-/** A volume's tiers weighed for the whole stack: five planes' worth of the
- * cell budget spread over its levels, so CONUS at 0.05° (33 levels of
- * 0.98 M cells) takes the half tier until the view narrows to a quarter of
- * it, with room for `settleBundleVariant`'s dead band there. A volume is
- * held whole whatever the view shows, so the view's share stands only for
- * how much detail it can use, and is floored: below a quarter the stack
- * would cost more than the share says, and a phone's halved budget never
- * reaches the full tier. */
-const VOLUME_PLANE_EQUIVALENT = 5;
-const VOLUME_SHARE_FLOOR = 0.25;
-
-function volumeBudget(
-  bundleId: string,
-  budget: VariantBudget | undefined,
-  grid?: ReturnType<typeof geoGrid>,
-): VariantBudget | undefined {
-  const levels = VOLUME_BUNDLE_LEVELS.get(bundleId);
-  if (!budget || levels === undefined) return budget;
-  const cells = (budget.cells * VOLUME_PLANE_EQUIVALENT) / levels;
-  // A close-up decodes the box's tiles alone, so the box is the share, with
-  // no floor: that is what lets it take the full grid.
-  if (grid && volumeFocus) return { ...budget, cells, visibleShare: visibleGridShare(grid, volumeFocus) };
-  // A volume ships no poster to weigh the view against; once it is open,
-  // its own grid is the extent.
-  let share = budget.visibleShare;
-  if (grid) {
-    const bounds = map.getBounds();
-    share = visibleGridShare(grid, {
-      west: bounds.getWest(),
-      east: bounds.getEast(),
-      south: bounds.getSouth(),
-      north: bounds.getNorth(),
-    });
-  }
-  return { ...budget, cells, visibleShare: Math.max(share, VOLUME_SHARE_FLOOR) };
-}
-
-/** What `pickBundleVariant` needs to weigh a bundle's tiers against
- * `planeCellBudget()`, or undefined when the run has no poster and the
- * bundle no variants, in which case there is nothing to choose between.
- * The full grid's dimensions are not in the manifest: the poster is the
- * full grid decimated 2:1 (width = ⌈full / 2⌉, `GridInfo.decimated`), so
- * twice its size is at most one row and one column over, noise against a
- * cell budget; the widest variant is the same decimation when there is no
- * poster. The visible share is read at session open against the poster's
- * extent — the bundle's own or a sibling's, since the Dust RGB composite,
- * the bundle the budget is for, ships none itself and must take the full
- * tier over a storm exactly as the window beside it does — and a run with
- * no poster at all is taken as wholly in view. */
-function bundleVariantBudget(
-  descriptor: ForecastManifest["bundles"][number],
-  siblings: readonly ForecastManifest["bundles"][number][],
-): VariantBudget | undefined {
-  const grid = posterGrid(descriptor, siblings);
-  const widest = (descriptor.variants ?? []).reduce<{ width: number; height: number } | null>(
-    (best, variant) => (best && best.width >= variant.width ? best : variant),
-    null,
-  );
-  const decimated = grid ?? widest;
-  if (!decimated) return undefined;
-  const fullGrid = { width: decimated.width * 2, height: decimated.height * 2 };
-  let visibleShare = 1;
-  if (grid) {
-    const bounds = map.getBounds();
-    visibleShare = visibleGridShare(grid, {
-      west: bounds.getWest(),
-      east: bounds.getEast(),
-      south: bounds.getSouth(),
-      north: bounds.getNorth(),
-    });
-  }
-  return { cells: planeCellBudget(), fullGrid, visibleShare };
-}
-
-/** A geostationary mosaic's budget: the disks share one rung
- * (`applyMosaicMembers`) and one plane's cell budget between them, so the
- * share weighed is the sum of every member's share of its own grid. Zoomed
- * out to the world all of them are in view and the rung is the one whose
- * disks together fit the budget a lone disk had; zoomed in on one disk the
- * others drop out of the sum and the rung climbs. Outside a mosaic, the
- * budget as given. */
-function mosaicBudget(variableId: ForecastBundleId, budget: VariantBudget | undefined): VariantBudget | undefined {
-  if (!mosaic || !budget) return budget;
+/** The map's view as `visibleGridShare` reads it. */
+function viewportBounds(): { west: number; east: number; south: number; north: number } {
   const bounds = map.getBounds();
-  const view = { west: bounds.getWest(), east: bounds.getEast(), south: bounds.getSouth(), north: bounds.getNorth() };
-  let share = 0;
-  for (const member of mosaic.members) {
-    const descriptor = member.manifest.bundles.find((bundle) => bundle.variable === variableId);
-    if (!descriptor) continue;
-    const grid = posterGrid(descriptor, member.manifest.bundles);
-    share += grid ? visibleGridShare(grid, view) : 1;
-  }
-  return { ...budget, visibleShare: Math.max(budget.visibleShare, share) };
+  return { west: bounds.getWest(), east: bounds.getEast(), south: bounds.getSouth(), north: bounds.getNorth() };
 }
 
-/** Compressed chunk bytes one Zarr worker may hold
- * (`ZarrSession.payloadBudgetBytes`), beyond which it drops the least
- * recently used. The window ahead of the playhead is what has to fit: a
- * full satellite disk's Dust RGB is some 12 MB of chunks a frame, so
- * 192 MB holds the desktop window (twelve frames) with room for the pair
- * on screen, rather than the whole 400 MB axis accumulating in the worker
- * over one pass of playback. A four-gigabyte device keeps half of
- * that; a constrained connection, already on the smallest tier, needs
- * far less. */
-function zarrPayloadBudgetBytes(): number {
-  if (constrainedConnection()) return 64 * MEBIBYTE;
-  return (lowMemoryDevice() ? 96 : 192) * MEBIBYTE;
+/** Grid columns the current view can display (`budget.ts::gridWidthAtZoom`). */
+function neededGridWidth(): number {
+  return gridWidthAtZoom(map.getZoom());
 }
 
 
@@ -1653,8 +1487,9 @@ const sessionRegistry = createSessionRegistry({
   },
   dataBackend,
   pickTier: (variableId, descriptor, run, role) => {
-    let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles));
-    if (role === "primary") budget = mosaicBudget(variableId, budget);
+    const viewBox = viewportBounds();
+    let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles, viewBox), viewBox, volumeFocus);
+    if (role === "primary") budget = mosaicBudget(variableId, budget, mosaic?.members ?? null, viewBox);
     return pickBundleVariant(
       descriptor.variants,
       neededGridWidth(),
@@ -2893,6 +2728,7 @@ async function retierPrimary(): Promise<void> {
   if (sessionRegistry.loading(session.id)) return;
   const descriptor = manifest.bundles.find((bundle) => bundle.variable === session.id);
   if (!descriptor?.variants?.length) return;
+  const viewBox = viewportBounds();
   const wanted = settleBundleVariant(
     session.variant,
     descriptor.variants,
@@ -2902,7 +2738,9 @@ async function retierPrimary(): Promise<void> {
     bundleLongitudeSpan(descriptor),
     mosaicBudget(
       session.id,
-      volumeBudget(session.id, bundleVariantBudget(descriptor, manifest.bundles), geoGrid(session.metadata)),
+      volumeBudget(session.id, bundleVariantBudget(descriptor, manifest.bundles, viewBox), viewBox, volumeFocus, geoGrid(session.metadata)),
+      mosaic?.members ?? null,
+      viewBox,
     ),
   );
   if (sameTier(wanted, session.variant)) return;
