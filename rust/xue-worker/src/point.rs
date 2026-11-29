@@ -213,6 +213,42 @@ fn code(value: f64) -> Value {
     }
 }
 
+/// The most decimals a linear codebook's offset and scale are looked for in.
+const MAX_DECIMALS: i32 = 9;
+
+/// How many decimals spell every value of a linear codebook: the fewest in
+/// which both its offset and its scale are whole, or None when neither nine
+/// do (the value is then left as computed).
+fn linear_decimals(offset: f64, scale: f64) -> Option<i32> {
+    (0..=MAX_DECIMALS).find(|&decimals| {
+        let factor = 10f64.powi(decimals);
+        [offset, scale].iter().all(|&term| {
+            let scaled = term * factor;
+            (scaled - scaled.round()).abs() <= 1e-9 * scaled.abs().max(1.0)
+        })
+    })
+}
+
+/// A code's value as the reply spells it. `offset + k × scale` in binary
+/// lands a hair off the decimal the codebook names (12.900000000000006 for
+/// 12.9), so a linear value is rounded to the codebook's own decimals, which
+/// is the nearest double to that decimal and moves it by far less than
+/// `scale / 2`. A log1p value is no decimal of the codebook's and is left as
+/// computed.
+pub(crate) fn point_value(quantization: &Quantization, code: u16) -> Option<f64> {
+    let value = zarr::decode_value(quantization, code)?;
+    match *quantization {
+        Quantization::Linear { offset, scale, .. } => Some(match linear_decimals(offset, scale) {
+            Some(decimals) => {
+                let factor = 10f64.powi(decimals);
+                (value * factor).round() / factor
+            }
+            None => value,
+        }),
+        Quantization::Log1p { .. } => Some(value),
+    }
+}
+
 /// The variable's codebook in the shape of the STAC Item's
 /// `xue:quantization`, so a client knows how fine `values` are: a linear
 /// codebook's values are within half its `scale` of the field, a log1p one's
@@ -358,7 +394,7 @@ async fn read_bundle_series(
                     let code = tile_cell
                         .code(&layout, &codes, frame_in_chunk)
                         .map_err(storage_error)?;
-                    chunk_values.push(zarr::decode_value(&variable.quantization, code));
+                    chunk_values.push(point_value(&variable.quantization, code));
                 }
                 Ok((positions, chunk_values))
             }

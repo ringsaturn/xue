@@ -192,7 +192,7 @@ fn reference(bundle: &str, variable: &str, column: u32, row: u32) -> Vec<Option<
         .expect("series");
     codes
         .into_iter()
-        .map(|code| zarr::decode_value(&metadata.quantization, u16::from(code)))
+        .map(|code| crate::point::point_value(&metadata.quantization, u16::from(code)))
         .collect()
 }
 
@@ -925,4 +925,25 @@ fn a_uint16_array_under_an_8_bit_codebook_is_502() {
         &format!("source=gfs&run={RUN}&lat={LAT}&lon={LON}&variables=tmp2m"),
     );
     assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+}
+
+#[test]
+fn a_linear_value_is_spelled_with_its_codebooks_decimals() {
+    let linear = |offset: f64, scale: f64| zarr::Quantization::Linear {
+        offset,
+        scale,
+        minimum_code: 0.0,
+        maximum_code: 65534.0,
+        nodata_code: 65535.0,
+    };
+    let spell = |quantization: &zarr::Quantization, code: u16| {
+        json!(crate::point::point_value(quantization, code)).to_string()
+    };
+    // -90 + 1029 × 0.1 is 12.900000000000006 in binary.
+    assert_eq!(spell(&linear(-90.0, 0.1), 1029), "12.9");
+    assert_eq!(spell(&linear(-90.0, 0.1), 831), "-6.9");
+    assert_eq!(spell(&linear(850.0, 0.1), 1770), "1027.0");
+    assert_eq!(spell(&linear(0.0, 0.01), 1234), "12.34");
+    assert_eq!(spell(&linear(-100.0, 0.5), 3), "-98.5");
+    assert_eq!(spell(&linear(-90.0, 0.1), 65535), "null");
 }
