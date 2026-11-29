@@ -8,12 +8,13 @@
 //   node scripts/third-party-licenses.mjs web <out.txt>
 //     Writes the notice file published beside the site: the JS packages with
 //     their licence texts (from node_modules), the fonts in web/src/fonts,
-//     the crates compiled into the wasm decoder (cargo-about,
-//     rust/about.toml), and the data embedded in tzf-wasm.
+//     the crates compiled into the wasm decoder and into tzf-wasm
+//     (cargo-about, rust/about.toml), and the data embedded in tzf-wasm.
 //
 // The allow-list matches rust/deny.toml, plus OFL-1.1 for a font package.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -78,7 +79,37 @@ function licenceText(name, dir) {
 
 const RULE = "=".repeat(80);
 
-function web(outPath) {
+/** cargo-about's summary for one crate, from the workspace's config. */
+function crateLicences(manifest) {
+  return execFileSync(
+    "cargo",
+    ["about", "generate", "--fail", "-c", "about.toml", "-m", manifest, "licenses/about.hbs"],
+    { cwd: join(ROOT, "rust"), encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  ).trim();
+}
+
+/** The crates compiled into tzf-wasm's own wasm. The npm package carries
+ * only its MIT LICENSE, so this reads the manifest and lockfile of the
+ * release the lockfile pins from its repository and runs cargo-about over
+ * them. */
+async function tzfWasmCrates(version) {
+  const dir = mkdtempSync(join(tmpdir(), "tzf-wasm-"));
+  try {
+    for (const file of ["Cargo.toml", "Cargo.lock"]) {
+      const url = `https://raw.githubusercontent.com/ringsaturn/tzf-wasm/v${version}/${file}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      writeFileSync(join(dir, file), await response.text());
+    }
+    mkdirSync(join(dir, "src"));
+    writeFileSync(join(dir, "src/lib.rs"), "");
+    return crateLicences(join(dir, "Cargo.toml"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function web(outPath) {
   const parts = [];
   parts.push(`Third-party software and data in the Xue viewer
 
@@ -137,16 +168,20 @@ ${text}
 `);
   }
 
-  const crates = execFileSync(
-    "cargo",
-    ["about", "generate", "--fail", "-m", "xue-wasm/Cargo.toml", "licenses/about.hbs"],
-    { cwd: join(ROOT, "rust"), encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
-  );
   parts.push(`${RULE}
 Rust crates in the wasm decoder (rust/xue-wasm)
 ${RULE}
-${crates.trim()}
+${crateLicences("xue-wasm/Cargo.toml")}
 `);
+
+  const tzf = packages.find((p) => p.name === "tzf-wasm");
+  if (tzf) {
+    parts.push(`${RULE}
+Rust crates in tzf-wasm ${tzf.version} (github.com/ringsaturn/tzf-wasm)
+${RULE}
+${await tzfWasmCrates(tzf.version)}
+`);
+  }
 
   writeFileSync(outPath, parts.join("\n"));
   console.log(`wrote ${outPath}`);
@@ -154,7 +189,7 @@ ${crates.trim()}
 
 const [command, arg] = process.argv.slice(2);
 if (command === "check") check();
-else if (command === "web" && arg) web(resolve(arg));
+else if (command === "web" && arg) await web(resolve(arg));
 else {
   console.error("usage: third-party-licenses.mjs check | web <out.txt>");
   process.exit(2);
