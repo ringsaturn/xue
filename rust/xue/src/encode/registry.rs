@@ -1291,7 +1291,11 @@ mod tests {
 
     #[test]
     fn a_series_codebook_is_sixteen_bit_and_linear() {
+        // Starts from no series codebook, whatever the snapshot ships.
         let mut document = snapshot();
+        for variable in document["variables"].as_object_mut().expect("variables").values_mut() {
+            variable.as_object_mut().expect("variable").remove("seriesQuantization");
+        }
         let tmp2m = series_block(-90.0, 0.1, 1500);
         document["variables"]["tmp2m"]["seriesQuantization"] = tmp2m.clone();
         document["variables"]["ugrd10m"]["seriesQuantization"] = series_block(-100.0, 0.1, 2000);

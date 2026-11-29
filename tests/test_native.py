@@ -21,6 +21,8 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 from tests._support import (
     ClassTempRoot,
     assert_trees_identical,
@@ -551,6 +553,31 @@ class NativeWidenedSeriesParityTests(ClassTempRoot, unittest.TestCase):
                 expect = [f"{bundle['series']['path']}/zarr.json" for bundle in manifest["bundles"] if "series" in bundle]
                 self.assertTrue(expect, "the reference wrote no series store")
                 assert_trees_identical(self, reference, subject, expect=expect)
+
+    def test_the_series_stores_agree_under_any_libzstd(self) -> None:
+        """What compression leaves alone: every document byte for byte (a
+        series store's carry no shard checksum) and every decoded code, so
+        the two encoders are held together where the reference's libzstd and
+        the wheel's differ and the byte comparison above skips."""
+        for restricted in (False, True):
+            reference, _ = self.builds["reference", restricted]
+            subject, _ = self.builds["subject", restricted]
+            stores = sorted(path.name for path in reference.glob("*.series.zarr"))
+            self.assertTrue(stores, "the reference wrote no series store")
+            self.assertEqual(sorted(path.name for path in subject.glob("*.series.zarr")), stores)
+            for name in stores:
+                documents = sorted(path.relative_to(reference / name) for path in (reference / name).rglob("zarr.json"))
+                for document in documents:
+                    with self.subTest(restricted=restricted, document=f"{name}/{document}"):
+                        self.assertEqual((subject / name / document).read_bytes(), (reference / name / document).read_bytes())
+                for variable in zarrstore.bundle_metadata(reference / name)["variables"]:
+                    with self.subTest(restricted=restricted, store=name, variable=variable["id"]):
+                        expected = zarrstore.read_frames(reference / name, variable["id"])
+                        actual = zarrstore.read_frames(subject / name, variable["id"])
+                        self.assertEqual(len(actual), len(expected))
+                        for frame, (got, want) in enumerate(zip(actual, expected, strict=True)):
+                            self.assertEqual(got.dtype, want.dtype, f"frame {frame}")
+                            np.testing.assert_array_equal(got, want, f"frame {frame}")
 
 
 if __name__ == "__main__":

@@ -632,6 +632,14 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
     def widened(self) -> contextlib.AbstractContextManager[Any]:
         return mock.patch.dict(quantize.SERIES_CODEBOOKS, quantize.SERIES_CODEBOOK_TABLE)
 
+    def narrowed(self) -> contextlib.AbstractContextManager[Any]:
+        """No series codebook switched on, whatever the tree ships."""
+        return mock.patch.dict(quantize.SERIES_CODEBOOKS, {}, clear=True)
+
+    def narrow_plan(self) -> dict[str, Any]:
+        with self.narrowed():
+            return columns.build_plan(self.source, self.manifest)
+
     def wide_plan(self) -> dict[str, Any]:
         with self.widened():
             self.assertLessEqual(set(self.WIDE), set(binconvert.series_widened_ids(self.source)))
@@ -659,7 +667,7 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
             columnbuild._check_inputs(self.root, self.manifest, plan)
 
     def test_without_the_widening_or_the_series_store_the_plan_is_the_map_stores(self) -> None:
-        self.assertEqual(columns.build_plan(self.source, self.manifest), golden.plan("bundles.zarr"))
+        self.assertEqual(self.narrow_plan(), golden.plan("bundles.zarr"))
         for entry in self.manifest["bundles"]:
             entry.pop("series", None)
         with self.widened():
@@ -705,7 +713,7 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
     def test_every_other_array_is_the_one_cut_without_the_widening(self) -> None:
         wide, plain = self.root / "wide.zarr", self.root / "plain.zarr"
         columns.write_column_store(self.root, self.wide_plan(), wide, jobs=1)
-        columns.write_column_store(self.root, columns.build_plan(self.source, self.manifest), plain, jobs=2)
+        columns.write_column_store(self.root, self.narrow_plan(), plain, jobs=2)
         wide_documents = zarrstore.read_json(wide / "zarr.json")["consolidated_metadata"]["metadata"]
         plain_documents = zarrstore.read_json(plain / "zarr.json")["consolidated_metadata"]["metadata"]
         self.assertEqual(list(wide_documents), list(plain_documents))
@@ -723,7 +731,7 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
         if not same_zstd():
             raise unittest.SkipTest("the fixture was compressed with another libzstd")
         output = self.root / columns.STORE_NAME
-        columns.write_column_store(self.root, columns.build_plan(self.source, self.manifest), output, jobs=1)
+        columns.write_column_store(self.root, self.narrow_plan(), output, jobs=1)
         assert_trees_identical(self, STORE, output, ["zarr.json", "tmp2m/c/0/0/0", "prate/zarr.json"])
 
     def test_a_levelled_array_is_not_cut_from_sixteen_bits(self) -> None:

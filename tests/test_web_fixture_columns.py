@@ -37,7 +37,8 @@ def _stores(plan: dict[str, Any]) -> dict[str, str]:
 
 class WebFixtureColumnsPlanTests(unittest.TestCase):
     def test_off_every_member_is_the_map_stores(self) -> None:
-        stores = _stores(fixture._columns_plan(_bundles()))
+        with mock.patch.dict(quantize.SERIES_CODEBOOKS, {}, clear=True):
+            stores = _stores(fixture._columns_plan(_bundles()))
         self.assertEqual(set(stores), {"tmp2m", "prate", "ugrd10m", "vgrd10m"})
         self.assertEqual(set(stores.values()), {zarrstore.shared_store_name()})
 
