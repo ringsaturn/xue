@@ -175,7 +175,7 @@ export function createZarrEndpoint(post: ZarrPost): ZarrEndpoint {
     }
   }
 
-  async function decodeSeries(message: ZarrSeriesMessage): Promise<Uint8Array> {
+  async function decodeSeries(message: ZarrSeriesMessage): Promise<Uint16Array> {
     const active = session;
     if (!active) throw new Error("store is not initialized");
     decodeFetchCount += 1;
@@ -221,9 +221,11 @@ export function createZarrEndpoint(post: ZarrPost): ZarrEndpoint {
         return;
       }
       if (message.type === "series") {
+        // A Uint16Array's own buffer, whatever the array's width: the
+        // receivers read every series as 16-bit codes.
         const codes = await decodeSeries(message);
         const buffer = new ArrayBuffer(codes.byteLength);
-        new Uint8Array(buffer).set(codes);
+        new Uint16Array(buffer).set(codes);
         post(
           {
             type: "series",

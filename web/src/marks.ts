@@ -11,7 +11,7 @@ import { buildAqCard } from "./aq/card";
 import { fetchAqIndex, fetchAqStation, type LoadedAqIndex } from "./aq/fetch";
 import { cardPopup } from "./cardpopup";
 import type { CaseMarkerLayers } from "./casemarkers";
-import { decodeTable, nearestCell } from "./composite";
+import { nearestCell } from "./composite";
 import { buildFireCard } from "./fire/card";
 import { fetchFireIndex, type LoadedFireIndex } from "./fire/fetch";
 import { FIRE_CLICKABLE_LAYERS, type FireDetection, FireLayers } from "./fire/layer";
@@ -27,6 +27,7 @@ import {
   hasBundle,
 } from "./manifest";
 import type { LongitudeBand } from "./mosaic";
+import { decodeValue } from "./palettes";
 import type { WindParticleLayer } from "./particles";
 import { geoGrid } from "./probe";
 import type { ProbePanel } from "./probepanel";
@@ -821,10 +822,11 @@ export function createMarks(deps: MarksDeps) {
     const variable = session.variables.find((item) => item.numericId === message.variableId);
     const entry = fireWind.series.get(request.cell);
     if (session !== fireWind.session || message.generation !== deps.generation || !variable || !entry) return true;
-    const table = decodeTable(variable);
-    const codes = new Uint8Array(message.buffer);
+    // A series reply is 16-bit codes, so it is decoded code by code rather
+    // than through a 256-entry table.
+    const codes = new Uint16Array(message.buffer);
     const values = new Float32Array(codes.length);
-    for (let i = 0; i < codes.length; i++) values[i] = table[codes[i]!]!;
+    for (let i = 0; i < codes.length; i++) values[i] = decodeValue(variable, codes[i]!) ?? Number.NaN;
     if (request.component === 0) entry.u = values;
     else entry.v = values;
     syncFireWindArrow();

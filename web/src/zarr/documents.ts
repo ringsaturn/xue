@@ -4,9 +4,11 @@
  *
  * A store is one Zarr v3 group carrying a bundle's metadata JSON verbatim —
  * so the same `parseBundleMetadata` the `.xue` path uses reads it — and one
- * `uint8` array per variable. Under profile 1 the group is one bundle's and
- * `attributes.xue` is its metadata; under profile 2 the group is shared by
- * every bundle of one resolution tier and `attributes.xue_bundles` holds
+ * array of codes per variable: `uint8`, or `uint16` for a variable a series
+ * store holds under a 16-bit codebook (its `nodataCode` past 255), whose
+ * codes the group's metadata, not the map store's, says how to read. Under
+ * profile 1 the group is one bundle's and `attributes.xue` is its metadata;
+ * under profile 2 the group is shared by every bundle of one resolution tier and `attributes.xue_bundles` holds
  * each bundle's metadata by bundle id, so a store is opened by (path,
  * bundle id). Either way an array is sharded:
  * the inner chunk is one six-frame time chunk of one of the bundle's tiles,
@@ -27,8 +29,8 @@
  * What stays here is what the shell adds: both documents are first held to
  * the validators generated from docs/schemas/, and the bundle's block is
  * read by the same `parseBundleMetadata` the `.xue` path uses. An array that
- * is not `uint8`, not sharded, or chained through codecs this profile does
- * not name is refused at open.
+ * is neither `uint8` nor `uint16`, not sharded, or chained through codecs
+ * this profile does not name is refused at open.
  *
  * The reader takes the shard's frame count from the array's own chunk shape
  * and handles any multiple of the time chunk, so a store cut one shard per
@@ -103,6 +105,20 @@ export interface ZarrArrayLayout {
   bundle: string | null;
   indexLocation: IndexLocation;
   fillValue: number;
+  /** The codes' width. A `uint16` array is only ever a series store's, read
+   * a cell's series at a time: the reader refuses to assemble a frame of
+   * it, since a map plane is 8-bit codes. */
+  dataType: ZarrDataType;
+}
+
+export type ZarrDataType = "uint8" | "uint16";
+
+/** The width a variable's codes are stored at: a codebook whose no-data code
+ * fits a byte is `uint8`, any other `uint16`. An array's `data_type` must be
+ * the width its group's codebook says, or the codes would be read through
+ * the wrong book. */
+export function codeWidth(quantization: { nodataCode: number }): ZarrDataType {
+  return quantization.nodataCode > 255 ? "uint16" : "uint8";
 }
 
 // -- metadata ------------------------------------------------------------------
@@ -133,8 +149,8 @@ export function readGroup(codec: ZarrCodec, text: string, bundle?: string): Zarr
 }
 
 /** One variable array's `zarr.json`, held to docs/schemas/store-array.schema.json
- * and then to the profile: a `uint8` array of three dimensions on a regular
- * chunk grid, exactly one `sharding_indexed` codec whose inner chain is
+ * and then to the profile: a `uint8` or `uint16` array of three dimensions
+ * on a regular chunk grid, exactly one `sharding_indexed` codec whose inner chain is
  * `[bytes, zstd]` or `[xue.delta{axis: 0}, bytes, zstd]`, whose index chain
  * is `[bytes, crc32c]`, and whose outer chunk is whole time chunks of whole
  * tiles. The layout is the reader's, copied out once: it never changes. */
@@ -161,6 +177,12 @@ export function readArray(codec: ZarrCodec, text: string): { reader: ZarrArrayRe
       delta: reader.delta,
       indexLocation: reader.indexAtEnd ? "end" : "start",
       fillValue: reader.fillValue,
+      dataType: dataTypeOf(reader.dataType),
     },
   };
+}
+
+function dataTypeOf(value: string): ZarrDataType {
+  if (value !== "uint8" && value !== "uint16") throw new Error(`unsupported array data type ${value}`);
+  return value;
 }

@@ -285,7 +285,10 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
    * quietly on the streaming path alone: it exists to read one cell's series
    * out of one tile, so it never downloads a bundle whole — where the origin cannot serve ranges it is not opened at
    * all. The session it makes is otherwise the one a layer would have made,
-   * and the rail reuses it should the viewer switch to that field. */
+   * and the rail reuses it should the viewer switch to that field — unless
+   * it was opened on the bundle's series store, which holds no frames a layer
+   * can draw: a layer then opens the map store, the new session takes the
+   * bundle id, and the series store's is ended. */
   function load(
     variableId: ForecastBundleId,
     sequence: number,
@@ -297,10 +300,16 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
     // manifest, and is filed beside the run's own sessions under the
     // member's key.
     const memberKey = member ? memberSessionKey(member.id, variableId) : null;
-    const resident = options.replace ? undefined : memberKey !== null ? memberSessions.get(memberKey) : sessions.get(variableId);
+    const held = memberKey !== null ? memberSessions.get(memberKey) : sessions.get(variableId);
+    // A series store's session answers a pin and nothing else.
+    const usable = (session: VariableSession) => role === "probe" || session.seriesStore !== true;
+    const resident = options.replace || (held && !usable(held)) ? undefined : held;
     if (resident) return Promise.resolve(resident);
     const pending = memberKey !== null ? memberSessionLoads.get(memberKey) : sessionLoads.get(variableId);
-    if (pending) return pending;
+    if (pending) {
+      return pending.then((session) => (usable(session) ? session : load(variableId, sequence, role, member, options)));
+    }
+    const displaced = held && !usable(held) && !options.replace ? held : null;
     const run = member?.manifest ?? deps.manifest;
     const runUrl = member?.manifestUrl ?? deps.manifestUrl;
     // The session's cache identity, taken now so the channel's progress can
@@ -459,6 +468,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         viewTiles: null,
         leadOffsets: null,
         volume,
+        ...(seriesStore !== undefined ? { seriesStore: true as const } : {}),
       };
       // Streaming progress may have raced ahead of session registration.
       const early = pendingStream.get(variableKey);
@@ -472,6 +482,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       }
       if (memberKey !== null) memberSessions.set(memberKey, session);
       else sessions.set(variableId, session);
+      if (displaced) release(displaced);
       streamSessions.set(variableKey, session);
       deps.bindChannel(session, sequence);
       return session;

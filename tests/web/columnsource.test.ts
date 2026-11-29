@@ -196,7 +196,7 @@ describe("the column source", () => {
       ["tmp", 2, 4],
     ]);
     channels[0]!.emit({ type: "column", requestId: channels[0]!.reads[0]!.requestId, buffer: COLUMN.slice().buffer });
-    expect(replies.map(({ session, reply }) => [session.id, reply.column, reply.row, [...new Uint8Array(reply.buffer)]])).toEqual([
+    expect(replies.map(({ session, reply }) => [session.id, reply.column, reply.row, [...new Uint16Array(reply.buffer)]])).toEqual([
       ["tmp850", 3, 2, [1, 3, 5]],
       ["tmp500", 3, 2, [2, 4, 6]],
     ]);

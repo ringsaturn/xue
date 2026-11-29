@@ -79,6 +79,10 @@ export interface VariableSession {
    * narrowed to — a narrowed session never fetches the rest, so it never
    * reaches whole-bundle residency, and the data card says which it is. */
   residentScope: "bundle" | "viewport";
+  /** Opened on the bundle's series store for a pin's rows: its metadata is
+   * that store's, whose codebooks may be 16-bit, and it reads series and
+   * never frames, so no layer is ever drawn from it. */
+  seriesStore?: true;
   /** The tiles this session decodes for the current view, or null for the
    * whole plane. Every session on screen has its own: the filled field and
    * the lines over it come from different bundles, with different grids and

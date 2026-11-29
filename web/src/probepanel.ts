@@ -1097,7 +1097,9 @@ export function createProbePanel(deps: ProbePanelDeps) {
     const variable = session.variables.find((item) => item.numericId === message.variableId);
     if (!probe || !variable) return;
     const offsets = frameOffsets(session.metadata.time);
-    const codes = new Uint8Array(message.buffer);
+    // Every series reply is 16-bit codes, whatever the store holds; the
+    // session's own variables are the codebook they are in.
+    const codes = new Uint16Array(message.buffer);
     const key = probeKey(session, variable);
     let adopted = false;
     // The cell is the pin's own, or one of the four a bilinear read takes —

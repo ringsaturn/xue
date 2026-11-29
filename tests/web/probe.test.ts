@@ -36,6 +36,15 @@ function temperature(numericId = 1): BundleVariable {
   } as BundleVariable;
 }
 
+/** `tmp2m` as a series store holds it: tenths of a degree from -90 °C in
+ * 16-bit codes. */
+function seriesTemperature(numericId = 1): BundleVariable {
+  return {
+    ...temperature(numericId),
+    quantization: { type: "linear", offset: -90, scale: 0.1, minimumCode: 0, maximumCode: 1500, nodataCode: 65535 },
+  } as BundleVariable;
+}
+
 function windComponent(numericId: number, id: string): BundleVariable {
   return {
     numericId,
@@ -220,6 +229,34 @@ describe("probeSeriesValues", () => {
     expect(values[0]).toBeCloseTo(25, 9);
     expect(values[1]).toBeUndefined();
     expect(values[2]).toBeNull();
+  });
+
+  it("reads a series store's 16-bit series through that store's codebook, not the map's", () => {
+    const metadata = globalGrid();
+    const series = new ProbeSeries(116.4, 39.9);
+    // As the worker posts it: a Uint16Array's buffer, 65535 the no-data code.
+    const posted = Uint16Array.from([1234, 65535, 0, 1500, 1501]).buffer;
+    expect(series.adopt(metadata, "s:1", [0, 1, 2, 3, 4], new Uint16Array(posted))).toBe(true);
+    // The map's book reads the same code as nothing: 1234 is past its last.
+    expect(probeSeriesValues(series, [{ key: "s:1", variable: temperature() }], [0])[0]).toBeNull();
+    const values = probeSeriesValues(series, [{ key: "s:1", variable: seriesTemperature() }], [0, 1, 2, 3, 4]);
+    expect(values[0]).toBeCloseTo(33.4, 9);
+    expect(values[1]).toBeNull();
+    expect(values[2]).toBeCloseTo(-90, 9);
+    expect(values[3]).toBeCloseTo(60, 9);
+    // Past the book's maximum, short of no data: no reading either.
+    expect(values[4]).toBeNull();
+  });
+
+  it("reads a container's series widened to 16 bits as it read the bytes", () => {
+    const metadata = globalGrid();
+    const series = new ProbeSeries(116.4, 39.9);
+    const codes = Uint8Array.from([170, 255, 0]);
+    expect(series.adopt(metadata, "a:1", [0, 1, 2], Uint16Array.from(codes))).toBe(true);
+    const values = probeSeriesValues(series, [{ key: "a:1", variable: temperature() }], [0, 1, 2]);
+    expect(values[0]).toBeCloseTo(25, 9);
+    expect(values[1]).toBeNull();
+    expect(values[2]).toBeCloseTo(-60, 9);
   });
 
   it("reads the wind pair as a speed, and only once both components landed", () => {

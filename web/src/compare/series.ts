@@ -47,7 +47,7 @@ export interface PointSeries {
   cell: ProbeCell;
   /** Epoch milliseconds of each frame's valid time, ascending. */
   validTimesMs: number[];
-  codes: Uint8Array[];
+  codes: Uint16Array[];
 }
 
 /** Physical values of one series, `null` where the codebook says no data. */
@@ -129,7 +129,7 @@ export function readPointSeries(
     let metadata: BundleMetadata | null = null;
     let cell: ProbeCell | null = null;
     let pending = new Map<number, number>();
-    const codes: Uint8Array[] = [];
+    const codes: Uint16Array[] = [];
     let settled = false;
     const finish = (error?: Error, value?: PointSeries | null) => {
       if (settled) return;
@@ -182,7 +182,7 @@ export function readPointSeries(
           const index = pending.get(message.variableId as number);
           if (index === undefined || !metadata || !cell) return;
           pending.delete(message.variableId as number);
-          codes[index] = new Uint8Array(message.buffer as ArrayBuffer);
+          codes[index] = new Uint16Array(message.buffer as ArrayBuffer);
           if (pending.size > 0) return;
           const unit = axisUnitSeconds(metadata.time) * 1000;
           const runMs = Date.parse(metadata.runTime);

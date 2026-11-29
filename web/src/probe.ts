@@ -156,14 +156,17 @@ export class ProbeSeries {
     return this.cell;
   }
 
-  /** Take a whole series read out of the container: one code per frame, in
-   * the axis order `frameOffsets` gives. Returns false when the point is off
-   * this bundle's grid or the series does not match the axis. */
+  /** Take a whole series read out of a container or a store: one code per
+   * frame, in the axis order `frameOffsets` gives. A series store's codes may
+   * be 16-bit, so they are only ever read back through the codebook of the
+   * session that read them, the one `variableKey` is scoped to. Returns false
+   * when the point is off this bundle's grid or the series does not match the
+   * axis. */
   adopt(
     metadata: BundleMetadata,
     variableKey: string,
     frameOffsets: readonly number[],
-    codes: Uint8Array,
+    codes: ArrayLike<number>,
   ): boolean {
     if (!this.cellFor(metadata) || codes.length !== frameOffsets.length) return false;
     for (const [index, offset] of frameOffsets.entries()) {

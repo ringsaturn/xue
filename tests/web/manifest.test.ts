@@ -1557,6 +1557,48 @@ describe("parseBundleMetadata", () => {
     variables: [{ ...metadata.variables[0], parameter }],
   };
 
+  it("accepts a 16-bit codebook, as a series store's widened variable carries", () => {
+    const series = {
+      ...v3Metadata,
+      variables: [
+        {
+          ...v3Metadata.variables[0],
+          quantization: { type: "linear", offset: -90, scale: 0.1, minimumCode: 0, maximumCode: 1500, nodataCode: 65535 },
+        },
+      ],
+    };
+    const parsed = parseBundleMetadata(JSON.stringify(series));
+    expect(parsed.variables[0]!.quantization).toMatchObject({ maximumCode: 1500, nodataCode: 65535 });
+    const rate = {
+      ...series,
+      variables: [
+        {
+          ...series.variables[0],
+          quantization: { type: "linear", offset: 0, scale: 0.01, minimumCode: 0, maximumCode: 65500, nodataCode: 65535 },
+        },
+      ],
+    };
+    expect(parseBundleMetadata(JSON.stringify(rate)).variables[0]!.quantization.maximumCode).toBe(65500);
+  });
+
+  it("rejects a code past 16 bits, negative or not an integer", () => {
+    for (const [key, code] of [
+      ["nodataCode", 65536],
+      ["maximumCode", 70000],
+      ["minimumCode", -1],
+      ["maximumCode", 1500.5],
+    ] as const) {
+      const broken = {
+        ...v3Metadata,
+        variables: [{ ...v3Metadata.variables[0], quantization: { ...v3Metadata.variables[0]!.quantization, [key]: code } }],
+      };
+      expect(() => parseBundleMetadata(JSON.stringify(broken)), `${key} ${code}`).toThrow();
+      // The hand check holds the versions no schema covers to it too.
+      const legacy = { ...metadata, variables: [{ ...metadata.variables[0], quantization: { ...metadata.variables[0]!.quantization, [key]: code } }] };
+      expect(() => parseBundleMetadata(JSON.stringify(legacy)), `v1 ${key} ${code}`).toThrow(/quantization/);
+    }
+  });
+
   it("still reads the schemaVersion 1 and 2 whole-hour axes", () => {
     // Published runs carry these; their offsets are their forecast hours.
     const mixed = parseBundleMetadata(JSON.stringify(mixedMetadata));
