@@ -102,7 +102,7 @@ jobs:
       # build-encoder-wheel.sh puts the crates' licences into licenses/.
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-about
+          tool: cargo-about@0.9.3
 
       - name: Build the wheel
         run: ./scripts/build-encoder-wheel.sh "${GITHUB_WORKSPACE}/wheels"

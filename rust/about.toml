@@ -27,7 +27,3 @@ targets = [
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-# Only the licence files in the crate sources; no network lookups, so the
-# output depends on Cargo.lock alone.
-no-clearly-defined = true
-filter-noassertion = true

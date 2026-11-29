@@ -52,7 +52,7 @@ jobs:
 
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-about
+          tool: cargo-about@0.9.3
 
       # cargo-zigbuild brings zig (the ziglang wheel) with it.
       - name: Install cargo-zigbuild
