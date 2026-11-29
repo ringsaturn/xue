@@ -41,6 +41,7 @@ function field(points: number, column: Partial<Record<SectionArrayId, number[]>>
         id,
         levels: levelled ? LEVELS : null,
         offsets: Array.from({ length: id === "orog" ? 1 : frames }, (_, frame) => frame * 3600),
+        codeCount: 256,
         tables: Float32Array.from({ length: values.length * 256 }, (_, at) => values[at >> 8]!),
       };
     }),
@@ -233,6 +234,7 @@ function changing(points: number): SectionField {
         id,
         levels: values.length > 1 ? LEVELS : null,
         offsets: id === "orog" ? [0] : HOURS.map((hour) => hour * 3600),
+        codeCount: 256,
         tables: Float32Array.from({ length: values.length * 256 }, (_, at) => values[at >> 8]! + (at & 255)),
       };
     }),

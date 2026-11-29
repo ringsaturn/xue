@@ -14,7 +14,7 @@ import type { SectionDrawState, SectionDrawn, SectionReading } from "./types";
  * carries its own, so nothing of the last is taken for the one on screen. */
 export type SectionRequest =
   | { type: "section"; epoch: number; spec: FieldSpec | null }
-  | { type: "cells"; array: string; indices: Uint32Array; codes: Uint8Array }
+  | { type: "cells"; array: string; indices: Uint32Array; codes: Uint8Array | Uint16Array }
   | { type: "resize"; width: number; height: number; dpr: number }
   | { type: "draw"; state: SectionDrawState; bands: SectionBands }
   | { type: "probe"; epoch: number; id: number; point: number; pressure: number };

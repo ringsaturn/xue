@@ -53,7 +53,7 @@ export interface PlaceReading {
 /** `epoch` counts sections, and what is said of one carries its own. */
 export type EngineRequest =
   | { type: "section"; epoch: number; spec: FieldSpec | null }
-  | { type: "cells"; array: string; indices: Uint32Array; codes: Uint8Array }
+  | { type: "cells"; array: string; indices: Uint32Array; codes: Uint8Array | Uint16Array }
   | { type: "size"; plane: Plane; width: number; height: number; dpr: number }
   | { type: "draw"; state: WorkbenchDraw }
   | { type: "place"; epoch: number; id: number; point: number; lead: number; pressure: number }

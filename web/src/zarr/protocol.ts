@@ -114,7 +114,11 @@ export interface ColumnInitMessage {
 }
 
 /** Read one array's column at one cell; answered with `column`, whose
- * buffer holds the code of every level of every frame, frame by frame. */
+ * buffer is a `Uint16Array`'s holding the code of every level of every
+ * frame, frame by frame. Sixteen bits whatever the array holds: a surface
+ * array cut from a series store that widens its variable holds sixteen-bit
+ * codes, every other array bytes, and the receiver decodes both through the
+ * member's own codebook. */
 export interface ColumnReadMessage {
   type: "column";
   requestId: number;
@@ -138,8 +142,8 @@ export interface ColumnCellsReply {
   requestId: number;
   /** Which of the request's cells these are. */
   indices: Uint32Array;
-  /** Their codes, cell by cell, each the code of every level of every frame,
-   * frame by frame. */
+  /** A `Uint16Array`'s buffer, as the `column` reply's: their codes, cell by
+   * cell, each the code of every level of every frame, frame by frame. */
   buffer: ArrayBuffer;
   /** Every cell asked for has been answered. */
   done: boolean;

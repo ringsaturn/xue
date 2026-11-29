@@ -48,13 +48,13 @@ export function createColumnEndpoint(post: ZarrPost): ColumnEndpoint {
     const { requestId, array, cells } = message;
     const count = cells.length / 2;
     let answered = 0;
-    const answer = (indices: Uint32Array, codes: Uint8Array): void => {
+    const answer = (indices: Uint32Array, codes: Uint16Array): void => {
       answered += indices.length;
       const buffer = codes.buffer as ArrayBuffer;
       const reply: ColumnCellsReply = { type: "cells", requestId, indices, buffer, done: answered === count };
       post(reply, [indices.buffer as ArrayBuffer, buffer]);
     };
-    if (count === 0) answer(new Uint32Array(0), new Uint8Array(0));
+    if (count === 0) answer(new Uint32Array(0), new Uint16Array(0));
     else await session.readCells(array, cells, answer);
   }
 

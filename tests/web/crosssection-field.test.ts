@@ -20,7 +20,7 @@ function spec(arrays: FieldArray[], cells = 4): FieldSpec {
   };
 }
 
-const TMP: FieldArray = { id: "tmp", levels: [1000, 500], offsets: [0, 3600, 7200], tables: tables(2) };
+const TMP: FieldArray = { id: "tmp", levels: [1000, 500], offsets: [0, 3600, 7200], codeCount: 256, tables: tables(2) };
 
 describe("frameAt", () => {
   const offsets = [0, 3600, 7200, 18000];
@@ -61,7 +61,7 @@ describe("SectionField", () => {
   });
 
   it("leaves a corner without a reading out, and has none where there is none", () => {
-    const array: FieldArray = { id: "tmp", levels: [1000], offsets: [0], tables: tables(1) };
+    const array: FieldArray = { id: "tmp", levels: [1000], offsets: [0], codeCount: 256, tables: tables(1) };
     const field = new SectionField(spec([array]));
     const out = new Float32Array(1);
     field.add("tmp", new Uint32Array([0, 1, 2, 3]), new Uint8Array([10, 40, 255, 255]));
@@ -108,7 +108,7 @@ describe("SectionField", () => {
   });
 
   it("holds a surface field of one frame at every lead time", () => {
-    const orog: FieldArray = { id: "orog", levels: null, offsets: [0], tables: tables(1) };
+    const orog: FieldArray = { id: "orog", levels: null, offsets: [0], codeCount: 256, tables: tables(1) };
     const field = new SectionField(spec([TMP, orog]));
     expect(field.frame("orog", 7200)).toBe(0);
     expect(field.frame("tmp", 7200)).toBe(2);

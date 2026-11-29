@@ -54,9 +54,10 @@ export interface SectionRead {
 }
 
 /** `codes` are those of the plan's cells `indices` names: cell by cell, each
- * frame by frame, the code of every level. Both are the receiver's to keep or
- * to transfer. */
-export type SectionCells = (array: string, indices: Uint32Array, codes: Uint8Array<ArrayBuffer>) => void;
+ * frame by frame, the code of every level, sixteen bits wide whatever the
+ * array holds (`ColumnCellsReply`). Both are the receiver's to keep or to
+ * transfer. */
+export type SectionCells = (array: string, indices: Uint32Array, codes: Uint16Array<ArrayBuffer>) => void;
 
 /** The parts of the `xue_columns` block read here, which the worker has held
  * to its schema and to the array documents. */
@@ -202,12 +203,12 @@ export function createSectionSource(deps: SectionSourceDeps) {
     if (!read || !array) return;
     heard(run, read);
     const length = message.indices.length * array.offsets.length * array.members.length;
-    if (message.buffer.byteLength !== length) {
+    if (message.buffer.byteLength !== length * Uint16Array.BYTES_PER_ELEMENT) {
       stopRead(run, new Error(`${array.id} does not match its axis and levels`));
       return;
     }
     try {
-      if (length > 0) read.onCells(array.id, message.indices, new Uint8Array(message.buffer));
+      if (length > 0) read.onCells(array.id, message.indices, new Uint16Array(message.buffer));
     } catch (error) {
       stopRead(run, error instanceof Error ? error : new Error(String(error)));
       return;

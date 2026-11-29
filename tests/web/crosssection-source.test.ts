@@ -1,9 +1,12 @@
 /** The column store as a section reads it, over fake channels. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SectionField } from "../../web/src/crosssection/field";
+import { fieldSpec } from "../../web/src/crosssection/renderer";
 import { createSectionSource, sectionStore, SectionError, type SectionSourceDeps } from "../../web/src/crosssection/source";
 import type { SectionPlan } from "../../web/src/crosssection/types";
-import type { ForecastManifest } from "../../web/src/manifest";
+import type { ForecastManifest, LinearQuantization } from "../../web/src/manifest";
+import { decodeValue } from "../../web/src/palettes";
 import type { DecodeChannel } from "../../web/src/session";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
@@ -263,7 +266,7 @@ describe("reading a section", () => {
       type: "cells",
       requestId: channel.reads[at]!.requestId,
       indices: Uint32Array.from(indices),
-      buffer: new Uint8Array(indices.length * perCell).buffer,
+      buffer: new Uint16Array(indices.length * perCell).buffer,
       done,
     });
   }
@@ -407,5 +410,68 @@ describe("reading a section", () => {
     await source.read(PLAN, ["rh"], () => {}).done;
     await source.read({ cells: new Uint32Array(0) } as unknown as SectionPlan, ["tmp"], () => {}).done;
     expect(channel.reads).toEqual([]);
+  });
+});
+
+describe("a section reading a sixteen-bit surface member", () => {
+  /** The 2 m temperature's codebook in a series store that widens it, which
+   * the surface array cut from that store carries on its member. */
+  const WIDE_TMP2M: LinearQuantization = { type: "linear", offset: -90, scale: 0.1, minimumCode: 0, maximumCode: 1500, nodataCode: 65535 };
+
+  function wideBlock(): string {
+    const entry = registryEntries(["tmp2m"]).tmp2m!;
+    const [tmp] = (JSON.parse(block()) as { arrays: unknown[] }).arrays;
+    return block({
+      arrays: [tmp, { id: "tmp2m", members: [{ bundle: "tmp2m", variable: { ...registryVariable("tmp2m", entry, WIDE_TMP2M), numericId: 3 } }] }],
+    });
+  }
+
+  /** One point halfway between the plan's two cells. */
+  const HALFWAY = {
+    ...PLAN,
+    points: [{ lon: 0, lat: 0, along: 0, bearing: 0 }],
+    corners: Uint32Array.from([0, 1, 0, 1]),
+    weights: Float32Array.from([0.5, 0.5, 0, 0]),
+  } as unknown as SectionPlan;
+
+  it("decodes codes past a byte through the member's own codebook, beside a levelled array of bytes", async () => {
+    const { source, channel, store } = await opened({}, wideBlock());
+    expect(store.arrays.get("tmp2m")!.quantity).toBe("tmp2m");
+    const spec = fieldSpec(store, HALFWAY);
+    const codeCounts = Object.fromEntries(spec.arrays.map(({ id, codeCount }) => [id, codeCount]));
+    expect(codeCounts).toEqual({ tmp: 256, tmp2m: 65536 });
+    const field = new SectionField(spec);
+    const read = source.read(HALFWAY, ["tmp", "tmp2m"], (array, indices, codes) => {
+      expect(codes).toBeInstanceOf(Uint16Array);
+      field.add(array, indices, codes);
+    });
+    // Cell by cell, three frames each: 120.0 and 110.0 steps above the
+    // minimum at the first frame, no value at the second, the codebook's ends
+    // at the third.
+    const wide = Uint16Array.from([1200, 65535, 0, 1100, 65535, 1500]);
+    channel.emit({ type: "cells", requestId: channel.reads[1]!.requestId, indices: Uint32Array.from([0, 1]), buffer: wide.buffer, done: true });
+    // A levelled array's bytes arrive as wide as any other's.
+    const bytes = Uint16Array.from({ length: 2 * 3 * 2 }, (_, at) => 100 + at);
+    channel.emit({ type: "cells", requestId: channel.reads[0]!.requestId, indices: Uint32Array.from([0, 1]), buffer: bytes.buffer, done: true });
+    await read.done;
+    const out = new Float32Array(1);
+    field.blend("tmp2m", 0, out);
+    expect(out[0]).toBeCloseTo(25, 4);
+    field.blend("tmp2m", 1, out);
+    expect(Number.isNaN(out[0])).toBe(true);
+    field.blend("tmp2m", 2, out);
+    expect(out[0]).toBeCloseTo(-15, 4);
+    const levels = new Float32Array(2);
+    field.blend("tmp", 0, levels);
+    const [first, second] = store.arrays.get("tmp")!.members;
+    expect(levels[0]).toBeCloseTo((decodeValue(first!, 100)! + decodeValue(first!, 106)!) / 2, 4);
+    expect(levels[1]).toBeCloseTo((decodeValue(second!, 101)! + decodeValue(second!, 107)!) / 2, 4);
+  });
+
+  it("refuses a reply the width of bytes", async () => {
+    const { source, channel } = await opened({}, wideBlock());
+    const read = source.read(PLAN, ["tmp2m"], () => {});
+    channel.emit({ type: "cells", requestId: channel.reads[0]!.requestId, indices: Uint32Array.from([0, 1]), buffer: new Uint8Array(6).buffer, done: true });
+    await expect(read.done).rejects.toThrow(/does not match its axis and levels/);
   });
 });

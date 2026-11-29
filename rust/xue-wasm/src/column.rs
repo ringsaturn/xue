@@ -150,14 +150,15 @@ impl WasmColumnStore {
 
     /// The codes of cells of one block, `[row, column, row, column, ...]`:
     /// cell by cell in that order, each `frames × levels`, frame by frame.
-    /// `payload` is the block's chunk, as `column` takes it. Bytes, so a
-    /// `uint16` array throws.
+    /// `payload` is the block's chunk, as `column` takes it. A `Uint16Array`
+    /// whatever the array's type, as `column`'s: a section reads the surface
+    /// fields a series store widens beside levelled arrays of bytes.
     #[wasm_bindgen]
-    pub fn cells(&self, id: &str, cells: &[u32], payload: &[u8]) -> Result<Vec<u8>, JsError> {
+    pub fn cells(&self, id: &str, cells: &[u32], payload: &[u8]) -> Result<Vec<u16>, JsError> {
         if cells.len() % 2 != 0 {
             return Err(JsError::new("cells must be row and column pairs"));
         }
         let cells: Vec<(u32, u32)> = cells.chunks_exact(2).map(|at| (at[0], at[1])).collect();
-        self.inner.cells(id, &cells, payload).map_err(js_error)
+        self.inner.cells_u16(id, &cells, payload).map_err(js_error)
     }
 }

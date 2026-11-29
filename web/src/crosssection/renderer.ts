@@ -8,7 +8,7 @@ import { decodeValue } from "../palettes";
 import type { SectionEngine, SectionReply, SectionRequest } from "./engine";
 import { sectionArrays, type FieldSpec, type SectionArrayId } from "./field";
 import { sectionBands } from "./ramps";
-import type { SectionDrawState, SectionDrawn, SectionPlan, SectionReading, SectionStore } from "./types";
+import type { SectionArray, SectionDrawState, SectionDrawn, SectionPlan, SectionReading, SectionStore } from "./types";
 
 export { SECTION_ARRAYS, fillAvailable, sectionArrays } from "./field";
 
@@ -20,15 +20,32 @@ export interface SectionHandlers {
   onFailed?(message: string): void;
 }
 
+/** An array's codebooks as the value of every code it can hold. A member
+ * whose nodata code is past a byte is of an array of sixteen-bit codes, and the
+ * reader holds every member of such an array to that (`column.rs`). */
+export function codeTables(array: SectionArray): { codeCount: number; tables: Float32Array } {
+  const codeCount = array.members.some((variable) => variable.quantization.nodataCode > 255) ? 65536 : 256;
+  const tables = new Float32Array(array.members.length * codeCount);
+  for (const [member, variable] of array.members.entries()) {
+    for (let code = 0; code < codeCount; code += 1) tables[member * codeCount + code] = decodeValue(variable, code) ?? Number.NaN;
+  }
+  return { codeCount, tables };
+}
+
+/** A store's tables, built once: a line drawn anew is a section anew over the
+ * same arrays, and a sixteen-bit table is 65536 values. */
+const tablesOf = new WeakMap<SectionArray, { codeCount: number; tables: Float32Array }>();
+
 /** What the engine reads of a store and a plan. The store's grid is functions
  * and cannot be posted; its codebooks go as the value of every code. */
 export function fieldSpec(store: SectionStore, plan: SectionPlan): FieldSpec {
   const arrays = [...sectionArrays(store)].map(([id, array]) => {
-    const tables = new Float32Array(array.members.length * 256);
-    for (const [member, variable] of array.members.entries()) {
-      for (let code = 0; code < 256; code += 1) tables[member * 256 + code] = decodeValue(variable, code) ?? Number.NaN;
+    let built = tablesOf.get(array);
+    if (!built) {
+      built = codeTables(array);
+      tablesOf.set(array, built);
     }
-    return { id, levels: array.levels, offsets: array.offsets, tables };
+    return { id, levels: array.levels, offsets: array.offsets, ...built };
   });
   return {
     arrays,
@@ -43,7 +60,7 @@ export function fieldSpec(store: SectionStore, plan: SectionPlan): FieldSpec {
 
 /** A view that is the whole of a buffer of its own, which can be posted away
  * without taking anything else along. */
-export function owned<T extends Uint8Array | Uint32Array>(view: T): T {
+export function owned<T extends Uint8Array | Uint16Array | Uint32Array>(view: T): T {
   return view.byteLength === view.buffer.byteLength ? view : (view.slice() as T);
 }
 
@@ -118,7 +135,7 @@ export class SectionRenderer {
 
   /** Give the section some cells of an array, as `source.ts` reads them. The
    * arrays given are the renderer's from here on. */
-  addCells(array: string, indices: Uint32Array, codes: Uint8Array): void {
+  addCells(array: string, indices: Uint32Array, codes: Uint8Array | Uint16Array): void {
     const quantity = this.quantities.get(array);
     if (this.destroyed || !quantity) return;
     const cells = owned(indices);

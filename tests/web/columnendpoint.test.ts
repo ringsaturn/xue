@@ -58,8 +58,8 @@ describe("a column channel", () => {
     expect(replies.map((reply) => reply.done)).toEqual([false, false, true]);
     expect(replies.flatMap((reply) => [...(reply.indices as Uint32Array)]).sort()).toEqual([0, 1, 2, 3]);
     for (const reply of replies) {
-      // Seven frames of three levels.
-      expect((reply.buffer as ArrayBuffer).byteLength).toBe((reply.indices as Uint32Array).length * 21);
+      // Seven frames of three levels, two bytes a code.
+      expect((reply.buffer as ArrayBuffer).byteLength).toBe((reply.indices as Uint32Array).length * 21 * 2);
     }
     await endpoint.handle({ type: "cells", requestId: 10, array: "tmp", cells: new Uint32Array(0) });
     expect(posted.at(-1)).toMatchObject({ type: "cells", requestId: 10, done: true });
