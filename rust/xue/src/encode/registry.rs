@@ -1330,6 +1330,7 @@ mod tests {
         wrong["variables"]["tmp2m"]["seriesQuantization"]["minimumCode"] = json!(1);
         assert!(refusal(&wrong).contains("seriesQuantization"));
         let mut wrong = snapshot();
+        wrong["variables"]["tmp2m"]["seriesQuantization"] = series_block(-90.0, 0.1, 1500);
         wrong["variables"]["tmp2m"]["seriesQuantization"]["nodataCode"] = json!(65536);
         assert!(refusal(&wrong).contains("65535"));
         let mut wrong = snapshot();
