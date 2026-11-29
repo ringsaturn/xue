@@ -55,7 +55,7 @@ pub mod zarr;
 #[cfg(test)]
 mod schematie;
 
-pub use decode::{decode_chunk, Bundle, StreamingBundle};
+pub use decode::{decode_chunk, decode_chunk_u16, Bundle, StreamingBundle};
 pub use level3::{read_level3, Level3Sweep, LEVEL3_BEAMS};
 pub use format::{
     align8, ChunkEntry, Compression, DecodeError, FixedHeader, FrameRequest, GroupEntry,

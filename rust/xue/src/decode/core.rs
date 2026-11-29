@@ -106,6 +106,58 @@ pub fn decode_chunk(
     width: u32,
     predictor: Predictor,
 ) -> Result<Vec<u8>, DecodeError> {
+    let (total, stride) = chunk_cells(frames, height, width, predictor)?;
+    let mut chunk = decompress_zstd(bytes, total, ContentChecksum::Require)?;
+    if predictor == Predictor::Previous {
+        replay_previous(&mut chunk, frames as usize, stride);
+    }
+    Ok(chunk)
+}
+
+/// [`decode_chunk`] for a chunk of 16-bit codes: the Zstandard frame holds
+/// `frames × height × width` little-endian `u16`s in the same order, and the
+/// PREVIOUS chain is a modulo-65536 residual along the frame axis. The size
+/// limit counts codes, so the frame may decompress to twice
+/// [`MAX_PLANE_LENGTH`] bytes.
+pub fn decode_chunk_u16(
+    bytes: &[u8],
+    frames: u32,
+    height: u32,
+    width: u32,
+    predictor: Predictor,
+) -> Result<Vec<u16>, DecodeError> {
+    let (total, stride) = chunk_cells(frames, height, width, predictor)?;
+    let raw = decompress_zstd(bytes, total * 2, ContentChecksum::Require)?;
+    let mut chunk: Vec<u16> = raw
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    if predictor == Predictor::Previous {
+        replay_previous_u16(&mut chunk, frames as usize, stride);
+    }
+    Ok(chunk)
+}
+
+/// [`replay_previous`] over 16-bit codes, modulo 65536.
+pub(crate) fn replay_previous_u16(chunk: &mut [u16], frames: usize, stride: usize) {
+    for frame in 1..frames {
+        let (previous, current) = chunk.split_at_mut(frame * stride);
+        let previous = &previous[(frame - 1) * stride..];
+        for (target, base) in current[..stride].iter_mut().zip(previous.iter()) {
+            *target = target.wrapping_add(*base);
+        }
+    }
+}
+
+/// A chunk's shape held to the decoder's rules: non-zero, at most
+/// [`MAX_PLANE_LENGTH`] codes, RAW or PREVIOUS. Returns the code count and one
+/// frame's.
+fn chunk_cells(
+    frames: u32,
+    height: u32,
+    width: u32,
+    predictor: Predictor,
+) -> Result<(usize, usize), DecodeError> {
     if frames == 0 || height == 0 || width == 0 {
         return Err(err("chunk shape must be non-zero"));
     }
@@ -120,11 +172,7 @@ pub fn decode_chunk(
             return Err(err("a chunk is RAW or PREVIOUS; ANCHOR and ZERO are plane predictors"))
         }
     }
-    let mut chunk = decompress_zstd(bytes, total as usize, ContentChecksum::Require)?;
-    if predictor == Predictor::Previous {
-        replay_previous(&mut chunk, frames as usize, stride as usize);
-    }
-    Ok(chunk)
+    Ok((total as usize, stride as usize))
 }
 
 /// Where payload bytes live: the whole file, or per-payload sparse buffers
@@ -507,6 +555,43 @@ mod tests {
     #[test]
     fn oversized_shape_is_refused_before_decoding() {
         assert!(decode_chunk(&FRAME, 255, 65_536, 65_536, Predictor::Raw).is_err());
+    }
+
+    /// Codes as the little-endian payload a uint16 array's chunk holds.
+    fn u16_frame(codes: &[u16]) -> Vec<u8> {
+        let bytes: Vec<u8> = codes.iter().flat_map(|code| code.to_le_bytes()).collect();
+        ruzstd::encoding::compress_to_vec(&bytes[..], ruzstd::encoding::CompressionLevel::Fastest)
+    }
+
+    #[test]
+    fn a_u16_chunk_round_trips_raw_and_previous() {
+        let codes: Vec<u16> = vec![0, 300, 65_535, 1500, 7, 8];
+        let frame = u16_frame(&codes);
+        assert_eq!(decode_chunk_u16(&frame, 3, 1, 2, Predictor::Raw).unwrap(), codes);
+        // Residuals stored mod 65536 replay to the codes, through the wrap.
+        let series: Vec<u16> = vec![65_534, 2, 65_535, 0, 1, 65_000];
+        let mut residuals = series.clone();
+        for frame in 1..3 {
+            for cell in 0..2 {
+                residuals[frame * 2 + cell] =
+                    series[frame * 2 + cell].wrapping_sub(series[(frame - 1) * 2 + cell]);
+            }
+        }
+        let decoded = decode_chunk_u16(&u16_frame(&residuals), 3, 1, 2, Predictor::Previous).unwrap();
+        assert_eq!(decoded, series);
+        // The shape counts codes, not bytes.
+        assert!(decode_chunk_u16(&frame, 6, 1, 2, Predictor::Raw).is_err());
+        assert!(decode_chunk(&frame, 6, 1, 2, Predictor::Raw).is_ok());
+        assert!(decode_chunk_u16(&frame, 3, 1, 2, Predictor::Zero).is_err());
+        assert!(decode_chunk_u16(&FRAME_WITHOUT_CHECKSUM, 3, 1, 2, Predictor::Raw).is_err());
+        assert!(decode_chunk_u16(&FRAME, 255, 65_536, 65_536, Predictor::Raw).is_err());
+    }
+
+    #[test]
+    fn running_sum_wraps_modulo_65536() {
+        let mut chunk = vec![65_530u16, 10, 10];
+        replay_previous_u16(&mut chunk, 3, 1);
+        assert_eq!(chunk, vec![65_530, 4, 14]);
     }
 
     #[test]

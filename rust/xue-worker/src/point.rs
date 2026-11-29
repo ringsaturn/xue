@@ -204,9 +204,10 @@ fn storage_error(error: DecodeError) -> HttpError {
 }
 
 /// A code index as JSON: an integer, as the STAC `xue:quantization` spells it.
+/// A series store's widened codebook names codes up to 65535.
 fn code(value: f64) -> Value {
-    if value.fract() == 0.0 && (0.0..=255.0).contains(&value) {
-        json!(value as u8)
+    if value.fract() == 0.0 && (0.0..=f64::from(u16::MAX)).contains(&value) {
+        json!(value as u16)
     } else {
         json!(value)
     }
@@ -285,6 +286,10 @@ async fn read_bundle_series(
             .await?,
     )
     .map_err(storage_error)?;
+    // The codebook is the group's of the store being read: a series store's
+    // widened variable is a uint16 array whose codes only its own codebook
+    // reads.
+    zarr::check_codebook(&layout, &variable.quantization).map_err(storage_error)?;
     let tile_cell = zarr::tile_cell(&layout, cell.row, cell.column).map_err(storage_error)?;
     let tile = tile_cell.tile;
 

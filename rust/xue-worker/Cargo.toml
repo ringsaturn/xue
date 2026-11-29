@@ -48,3 +48,5 @@ flate2 = { version = "1", optional = true }
 
 [dev-dependencies]
 futures-executor = "0.3"
+# A widened series store built in the tests, compressed as the writer does.
+ruzstd = "0.8"

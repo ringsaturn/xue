@@ -224,13 +224,14 @@ impl MapArray {
                 for tile_column in 0..layout.tile_columns as usize {
                     let entry = first_entry as usize + tile_row * layout.tile_columns as usize + tile_column;
                     let chunk = match self.index.get(entry).copied().flatten() {
-                        None => vec![layout.fill_value; tile_cells * layout.time_chunk as usize],
+                        // A map store's array: uint8, which decode_frame_chunk holds it to.
+                        None => vec![layout.fill_value as u8; tile_cells * layout.time_chunk as usize],
                         Some(span) => {
                             // Held to the file's length when the index was read.
                             payload.resize(span.length as usize, 0);
                             file.seek(SeekFrom::Start(span.offset)).map_err(|error| fail(&error))?;
                             file.read_exact(&mut payload).map_err(|error| fail(&error))?;
-                            zarr::decode_inner_chunk(layout, &payload)
+                            zarr::decode_frame_chunk(layout, &payload)
                                 .map_err(|error| invalid(format!("{}: {}", self.path.display(), error.0)))?
                         }
                     };

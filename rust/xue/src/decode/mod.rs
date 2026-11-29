@@ -9,7 +9,8 @@
 //!   dispatches on.
 //! * `core` replays residuals over payload bytes, wherever they came from,
 //!   and assembles planes and cell series out of tiles. Its chunk path is
-//!   also exposed on its own as [`decode_chunk`], for a chunk that did not
+//!   also exposed on its own as [`decode_chunk`] ([`decode_chunk_u16`] for
+//!   16-bit codes), for a chunk that did not
 //!   come out of a container index — an inner chunk of the Zarr store.
 //! * `bundle` is the public surface: [`Bundle`] and [`StreamingBundle`].
 
@@ -19,4 +20,4 @@ pub(crate) mod metadata;
 mod structure;
 
 pub use bundle::{Bundle, StreamingBundle};
-pub use core::decode_chunk;
+pub use core::{decode_chunk, decode_chunk_u16};

@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
-    decode_inner_chunk, parse_shard_index, place_tile, shard_of, ArrayLayout, ShardIndexEntry,
+    decode_frame_chunk, parse_shard_index, place_tile, shard_of, ArrayLayout, ShardIndexEntry,
 };
 use crate::format::{err, DecodeError, TileRect};
 
@@ -135,7 +135,9 @@ impl ArrayReader {
 
     /// Decode one inner chunk and hold it. `payload` is the chunk's bytes as
     /// the shard holds them, or `None` for a chunk the shard never held.
-    /// Moving to another time chunk drops the tiles of the one held.
+    /// Moving to another time chunk drops the tiles of the one held. Frames
+    /// are planes of bytes, so a `uint16` array is refused here; its cells
+    /// are read with [`super::series_from_chunks`].
     pub fn feed_chunk(
         &mut self,
         time_chunk: u32,
@@ -148,8 +150,9 @@ impl ArrayReader {
         if tile >= self.layout.tile_count {
             return Err(err("tile is outside the grid"));
         }
+        super::require_map_array(&self.layout)?;
         let chunk = payload
-            .map(|payload| decode_inner_chunk(&self.layout, payload))
+            .map(|payload| decode_frame_chunk(&self.layout, payload))
             .transpose()?;
         if self.decoded_time_chunk != Some(time_chunk) {
             self.decoded.clear();
