@@ -1,10 +1,11 @@
-# The documentation site published to GitHub Pages: the documents under
-# docs/ rendered with the OINK theme, and the rust/xue API reference beside
-# them under api/ (copied in by .github/workflows/pages.yml after hugo runs).
+# The documentation site, published under the viewer's origin at /docs/: the
+# documents under docs/ rendered with the OINK theme, and the rust/xue API
+# reference beside them under api/ (copied in by `make deploy-docs` after
+# hugo runs).
 # docs/*.md stay the source and still read as plain GitHub Markdown; nothing
 # here is copied into them. content/_content.gotmpl turns them into pages.
 title: Xue
-baseURL: https://ringsaturn.github.io/xue/
+baseURL: https://xue.ringsaturn.me/docs/
 defaultContentLanguage: en
 disableKinds: [taxonomy, term]
 # The footer line. Set as the plain copyright, not params.copyright, which

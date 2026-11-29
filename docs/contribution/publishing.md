@@ -509,17 +509,22 @@ local tree. Authoring: [`showcase/README.md`](../../showcase/README.md).
 ## The shell
 
 `deploy-pages.yml` deploys the shell on every push to `main` that touches
-the frontend, Rust or the documents `llms-full.txt` is built from;
-`make deploy` does it by hand. It never touches the bucket.
+the frontend, Rust, the documents or `site/`; `make deploy` does it by hand.
+It never touches the bucket. The deploy carries the documentation site
+under `/docs/` (below): a Pages deploy replaces the whole site, so
+`make deploy-build` always builds both.
 
 ## The documentation site
 
-`pages.yml` publishes <https://ringsaturn.github.io/xue/> on every push to
-`main` that touches `docs/`, `site/` or `rust/`: the documents rendered by
-Hugo with the [OINK](https://github.com/pgsty/oink) theme, and the `rust/xue`
-API reference for `main` under `api/`. GitHub Pages keeps one artifact per
-repository, so both halves are always built together. A pull request that
-touches them builds the site without deploying it.
+<https://xue.ringsaturn.me/docs/> is part of the shell deploy:
+`make deploy-docs` (run by `make deploy-build`) renders the documents with
+Hugo and the [OINK](https://github.com/pgsty/oink) theme into
+`dist-deploy/docs/`, and adds the `rust/xue` API reference for `main` under
+`api/`, built the way docs.rs builds it (nightly, `--cfg docsrs`), so a
+manual deploy needs Hugo, Go and a nightly toolchain. The site has its own
+sitemap at `/docs/sitemap.xml`, listed in `robots.txt` beside the shell's,
+and its own `llms.txt`. A pull request that touches `docs/` or `site/`
+builds the site in `site.yml` without deploying it.
 
 The documents stay plain GitHub Markdown, with no front matter.
 `site/data/xue_nav.yaml` arranges them: two trees, the specifications at

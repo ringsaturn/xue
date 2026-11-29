@@ -42,3 +42,4 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: https://xue.ringsaturn.me/sitemap.xml
+Sitemap: https://xue.ringsaturn.me/docs/sitemap.xml
