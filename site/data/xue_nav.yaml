@@ -1,0 +1,67 @@
+# Not docs_nav: OINK reads data/docs_nav as its own navigation tree.
+# The site's two documentation trees, built from docs/ by
+# content/_content.gotmpl. Each root is a section at /<path>/ whose page is
+# its README; each group is a heading in the sidebar only, so a document's
+# URL is /<root path>/<file name>/ whatever group it sits in. A document under
+# docs/ missing from this file is still published, at the end of its root,
+# and the build warns.
+roots:
+  - path: spec
+    readme: docs/README.md
+    groups:
+      - title: Stores and bundles
+        docs:
+          - docs/zarr-profile.md
+          - docs/bundle.md
+          - docs/format.md
+          - docs/registry.md
+          - docs/encoder.md
+      - title: Catalog
+        docs:
+          - docs/stac.md
+          - docs/sources.md
+          - docs/metrics.md
+      - title: Point products
+        docs:
+          - docs/tc.md
+          - docs/airport.md
+          - docs/sounding.md
+          - docs/synop.md
+          - docs/aq.md
+          - docs/alerts.md
+          - docs/nexrad.md
+          - docs/fire.md
+      - title: Gridded and case products
+        docs:
+          - docs/satellite.md
+          - docs/river.md
+          - docs/indicators.md
+      - title: Data API
+        docs:
+          - docs/api.md
+  - path: dev
+    readme: docs/contribution/README.md
+    groups:
+      - title: Architecture
+        docs:
+          - docs/contribution/architecture.md
+          - docs/contribution/architecture-rationale.md
+      - title: Encoder
+        docs:
+          - docs/contribution/pipeline.md
+          - docs/contribution/sources.md
+          - docs/contribution/point-products.md
+      - title: Frontend
+        docs:
+          - docs/contribution/frontend.md
+          - docs/contribution/building-on-xue.md
+      - title: Delivery
+        docs:
+          - docs/contribution/delivery.md
+          - docs/contribution/publishing.md
+          - docs/contribution/api-origin.md
+          - docs/contribution/releasing.md
+      - title: Working locally
+        docs:
+          - docs/contribution/setup.md
+          - docs/contribution/testing.md

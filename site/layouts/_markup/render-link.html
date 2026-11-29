@@ -19,10 +19,8 @@
   {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
   {{- $isDir := hasSuffix $u.Path "/" -}}
   {{- if and (hasPrefix $target "docs/") (hasSuffix $target ".md") -}}
-    {{- $page := strings.TrimSuffix ".md" $target -}}
-    {{- if eq (path.Base $target) "README.md" }}{{ $page = path.Dir $target }}{{ end -}}
-    {{- with site.GetPage (printf "/%s" $page) -}}
-      {{- $dest = printf "%s%s" .RelPermalink $frag -}}
+    {{- with where site.Pages "Params.xue_source" $target -}}
+      {{- $dest = printf "%s%s" (index . 0).RelPermalink $frag -}}
     {{- else -}}
       {{- warnf "%s: no page for link %q" $source .Destination -}}
     {{- end -}}

@@ -10,7 +10,7 @@ hero:
     laid out for playback, and played back in the browser by a WebGL layer and
     a Rust/wasm decoder.
   actions:
-    - { label: Specifications, url: docs/, style: primary }
+    - { label: Specifications, url: spec/, style: primary }
     - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
 
 cards:
@@ -18,10 +18,10 @@ cards:
   items:
     - title: Specifications
       desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They win over the code.
-      url: docs/
+      url: spec/
     - title: Developer documentation
       desc: How the encoder, the decoders and the shell are built, tested, published and released.
-      url: docs/contribution/
+      url: dev/
     - title: Rust API
       desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
       url: api/xue/
