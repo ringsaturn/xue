@@ -10,6 +10,8 @@
 **Live weather models, radar and satellite, played back in the browser:
 <https://xue.ringsaturn.me>**
 
+Documentation: <https://ringsaturn.github.io/xue/>.
+
 - Forecasts from GFS, ECMWF IFS and AIFS, HRRR, ICON-EU, ARPEGE, the CMA GRAPES GEPS
   ensemble (median, quartiles, spread, precipitation probabilities) and CFSv2: temperature,
   precipitation, wind particles, isobars, upper-air charts, clear-air
@@ -176,6 +178,13 @@ Xue's format and plays them in its viewer. How to build such a site:
 [`docs/contribution/building-on-xue.md`](docs/contribution/building-on-xue.md).
 
 ## Documentation
+
+The documents below are also published as a site,
+<https://ringsaturn.github.io/xue/>: the specifications at
+[`/spec/`](https://ringsaturn.github.io/xue/spec/), the developer
+documentation at [`/dev/`](https://ringsaturn.github.io/xue/dev/) and the
+`xue` crate's API for `main` at
+[`/api/xue/`](https://ringsaturn.github.io/xue/api/xue/).
 
 - Specifications: [`docs/zarr-profile.md`](docs/zarr-profile.md),
   [`docs/bundle.md`](docs/bundle.md) (bundle metadata and codebooks),

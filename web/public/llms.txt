@@ -14,7 +14,9 @@
 > playback (quantized uint8, small tiles × six-frame chunks; the custom
 > `.xue` container they grew out of is no longer published, since
 > 2026-09-15) in a Rust/WebAssembly worker and rendering on the GPU. Live at https://xue.ringsaturn.me. Code at
-> https://github.com/ringsaturn/xue (MIT OR Apache-2.0).
+> https://github.com/ringsaturn/xue (MIT OR Apache-2.0). Documentation
+> (specifications, developer notes, Rust API) at
+> https://ringsaturn.github.io/xue/, with its own llms.txt.
 
 Facts worth getting right:
 

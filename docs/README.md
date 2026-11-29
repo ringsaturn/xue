@@ -5,7 +5,8 @@ writes and what every reader must accept. They win over the code, over the
 developer documentation ([`contribution/`](contribution/README.md)) and
 over any comment. They are licensed under [CC BY 4.0](../LICENSE-CC-BY);
 the code is MIT / Apache-2.0 and the published data keeps its sources'
-terms (see the [README](../README.md#data-and-licensing)).
+terms (see the [README](../README.md#data-and-licensing)). They are also
+published at <https://ringsaturn.github.io/xue/spec/>.
 
 | Document | Specifies |
 |---|---|
