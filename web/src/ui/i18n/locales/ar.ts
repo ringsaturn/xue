@@ -275,6 +275,7 @@ export const ar: Record<MessageKey, string> = {
   creditsTerrain: "التضاريس: © Mapterhorn، مصادر نماذج الارتفاع",
   creditsPeaks: "أسماء القمم الجبلية وارتفاعاتها: CC0",
   creditsTimezones: "المناطق الزمنية للنقاط المثبّتة والحالات: © مساهمو OpenStreetMap عبر timezone-boundary-builder وtzf-dist وtzf-rs وtzf-wasm ‏(ODbL)",
+  creditsDocs: "المواصفات وملاحظات المطورين وواجهة Rust البرمجية (بالإنجليزية)",
   creditsCode: "الشيفرة المصدرية: ringsaturn/xue",
   creditsLicences: "تراخيص البرمجيات والبيانات المضمّنة",
   caseTag: "حالة",

@@ -225,6 +225,7 @@ export const es: Record<MessageKey, string> = {
   creditsTerrain: "Relieve del terreno: © Mapterhorn, fuentes de datos de elevación",
   creditsPeaks: "Nombres y altitudes de cumbres: CC0",
   creditsTimezones: "Zonas horarias de puntos fijados y casos: © colaboradores de OpenStreetMap vía timezone-boundary-builder, tzf-dist, tzf-rs y tzf-wasm (ODbL)",
+  creditsDocs: "Especificaciones, notas para desarrolladores y API de Rust (en inglés)",
   creditsCode: "Código fuente: ringsaturn/xue",
   creditsLicences: "Licencias del software y los datos incluidos",
   caseTag: "Caso",

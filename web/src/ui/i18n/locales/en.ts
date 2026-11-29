@@ -458,6 +458,9 @@ export const en = {
    * packaged by tzf-dist and read by tzf-rs; all of it is ODbL, which asks
    * the notice to sit where the zone is used. */
   creditsTimezones: "Time zones of pinned points and cases: © OpenStreetMap contributors via timezone-boundary-builder, tzf-dist, tzf-rs and tzf-wasm (ODbL)",
+  /** The documentation site under /docs/: written in English only, which
+   * the row says in every language. */
+  creditsDocs: "Specifications, developer notes and the Rust API (English)",
   creditsCode: "Source code: ringsaturn/xue",
   creditsLicences: "Licences of the bundled software and data",
   caseTag: "Case",

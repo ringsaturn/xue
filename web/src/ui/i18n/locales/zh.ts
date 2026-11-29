@@ -222,6 +222,7 @@ export const zh: Record<MessageKey, string> = {
   creditsTerrain: "地形晕渲：© Mapterhorn，高程数据来源一览",
   creditsPeaks: "山峰名称与海拔：CC0",
   creditsTimezones: "固定点与案例的时区：© OpenStreetMap 贡献者，经 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
+  creditsDocs: "规格、开发者文档与 Rust API（英文）",
   creditsCode: "源代码：ringsaturn/xue",
   creditsLicences: "随附软件与数据的许可",
   caseTag: "个例",

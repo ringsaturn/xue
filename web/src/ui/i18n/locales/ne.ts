@@ -250,6 +250,7 @@ export const ne: Record<MessageKey, string> = {
   creditsTerrain: "भू-बनोट: © Mapterhorn, उचाइ मोडेलका स्रोतहरू",
   creditsPeaks: "हिमशिखरका नाम र उचाइ: CC0",
   creditsTimezones: "पिन गरिएका बिन्दु र केसहरूको समय क्षेत्र: © OpenStreetMap योगदानकर्ता, timezone-boundary-builder, tzf-dist, tzf-rs र tzf-wasm मार्फत (ODbL)",
+  creditsDocs: "विशिष्टता, विकासकर्ता टिप्पणी र Rust API (अङ्ग्रेजीमा)",
   creditsCode: "स्रोत कोड: ringsaturn/xue",
   creditsLicences: "समावेश गरिएका सफ्टवेयर र डेटाका इजाजतपत्र",
   caseTag: "केस",

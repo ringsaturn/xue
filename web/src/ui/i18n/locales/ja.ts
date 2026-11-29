@@ -222,6 +222,7 @@ export const ja: Record<MessageKey, string> = {
   creditsTerrain: "地形陰影：© Mapterhorn、標高データ出典一覧",
   creditsPeaks: "山名と標高：CC0",
   creditsTimezones: "ピン留めした地点と事例のタイムゾーン：© OpenStreetMap contributors、timezone-boundary-builder・tzf-dist・tzf-rs・tzf-wasm 経由（ODbL）",
+  creditsDocs: "仕様、開発者向け資料、Rust API（英語）",
   creditsCode: "ソースコード：ringsaturn/xue",
   creditsLicences: "同梱ソフトウェアとデータのライセンス",
   caseTag: "事例",
