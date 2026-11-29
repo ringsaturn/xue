@@ -6,7 +6,11 @@ from __future__ import annotations
 import json
 import unittest
 
+import numpy as np
+
 from tests._support import FIXTURES
+from xuebuild.errors import ConversionError
+from xuebuild.quantize import PROFILES, SERIES_CODEBOOKS, codebook_from_metadata
 from xuebuild.registry import REGISTRY_SCHEMA, _source_slice, document, document_json, source_document_json, shell_document, shell_module
 
 # Inside the crate, so the native encoder can embed it; one copy only.
@@ -177,6 +181,73 @@ class RegistryDocumentTests(unittest.TestCase):
             if "quantization" in entry:
                 with self.subTest(variable=variable_id):
                     self.assertEqual(set(entry["quantization"]), {"quality", "compact", "balanced"})
+
+
+class SeriesQuantizationTests(unittest.TestCase):
+    """The series codebooks (docs/bundle.md, "Series codebooks"): data in the
+    document, one linear sixteen-bit block per variable that has one."""
+
+    def test_the_document_carries_exactly_the_series_codebooks(self) -> None:
+        variables = document()["variables"]
+        carried = {variable_id for variable_id, entry in variables.items() if "seriesQuantization" in entry}
+        self.assertEqual(carried, set(SERIES_CODEBOOKS))
+        self.assertEqual(carried, {"tmp2m", "ugrd10m", "vgrd10m", "prate", "dswrf"})
+        for variable_id in carried:
+            with self.subTest(variable=variable_id):
+                block = variables[variable_id]["seriesQuantization"]
+                self.assertEqual(block, SERIES_CODEBOOKS[variable_id].metadata())
+                self.assertEqual(block["type"], "linear")
+                self.assertEqual((block["minimumCode"], block["nodataCode"]), (0, 65535))
+                self.assertLess(block["maximumCode"], block["nodataCode"])
+                self.assertEqual(codebook_from_metadata(block).metadata(), block)
+                # It follows the profile codebooks, so the variable block a
+                # store copies stays one run of keys.
+                keys = list(variables[variable_id])
+                self.assertEqual(keys.index("seriesQuantization"), keys.index("quantization") + 1)
+
+    def test_the_rows_docs_bundle_md_lists(self) -> None:
+        rows = {
+            "tmp2m": (-90.0, 0.1, 1500),
+            "ugrd10m": (-100.0, 0.1, 2000),
+            "vgrd10m": (-100.0, 0.1, 2000),
+            "prate": (0.0, 0.01, 65500),
+            "dswrf": (0.0, 1.0, 1500),
+        }
+        for variable_id, (offset, scale, maximum_code) in rows.items():
+            with self.subTest(variable=variable_id):
+                block = SERIES_CODEBOOKS[variable_id].metadata()
+                self.assertEqual((block["offset"], block["scale"], block["maximumCode"]), (offset, scale, maximum_code))
+
+    def test_a_series_codebook_quantizes_to_uint16(self) -> None:
+        codebook = SERIES_CODEBOOKS["tmp2m"]
+        codes = codebook.quantize(np.array([-120.0, -90.0, 20.02, 20.08, 60.0, 75.0]))
+        self.assertEqual(codes.dtype, np.uint16)
+        self.assertEqual(codes.tolist(), [0, 0, 1100, 1101, 1500, 1500])
+        self.assertEqual(SERIES_CODEBOOKS["prate"].quantize(np.array([-1.0, 0.003, 0.007, 700.0])).tolist(), [0, 0, 1, 65500])
+        # The profile codebooks stay bytes.
+        self.assertEqual(PROFILES["quality"]["tmp2m"].quantize(np.array([20.0])).dtype, np.uint8)
+
+    def test_code_keys_run_to_65535(self) -> None:
+        block = SERIES_CODEBOOKS["prate"].metadata()
+        self.assertEqual(codebook_from_metadata(block).maximum_code, 65500)
+        for key, value in (("nodataCode", 65536), ("maximumCode", 65536), ("maximumCode", 65535)):
+            with self.subTest(key=key, value=value), self.assertRaises(ConversionError):
+                codebook_from_metadata({**block, key: value})
+
+    def test_the_shell_copy_carries_no_series_codebook(self) -> None:
+        """The shell dequantizes a series with the series store's own
+        metadata, never a table."""
+        for variable_id, entry in shell_document()["variables"].items():
+            with self.subTest(variable=variable_id):
+                self.assertNotIn("seriesQuantization", entry)
+
+    def test_a_source_slice_carries_its_series_codebooks(self) -> None:
+        slice_ = json.loads(source_document_json("gfs"))
+        for variable_id in ("tmp2m", "prate", "ugrd10m", "vgrd10m"):
+            with self.subTest(variable=variable_id):
+                self.assertEqual(
+                    slice_["variables"][variable_id]["seriesQuantization"], SERIES_CODEBOOKS[variable_id].metadata()
+                )
 
 
 class SourceSliceTests(unittest.TestCase):

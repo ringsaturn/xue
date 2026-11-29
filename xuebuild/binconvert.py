@@ -22,6 +22,8 @@ import os
 import shutil
 import tempfile
 import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
@@ -79,7 +81,7 @@ from .ladder import build_ladder, bundle_tile, playback_bandwidth, variant_tier
 from .metadata import axis_unit_seconds, build_metadata
 from .model import GRIB_PLANE_SOURCE, PlaneSource, SourceFrame
 from .poster import encode_poster
-from .quantize import PROFILES, PrecipitationCodebook, TemperatureCodebook
+from .quantize import PROFILES, SERIES_CODEBOOKS, PrecipitationCodebook, TemperatureCodebook
 from .report import build_report, delivered_byte_length, write_manifest
 from .reproject import rotate_winds
 from .sources import SourceSpec, family_frame_path, source_spec
@@ -264,8 +266,14 @@ def _quantize_file(
     rotated_vector_ids: tuple[str, ...] = (),
     interval_pairs: tuple[tuple[str, str], ...] = (),
     interval_start: int | None = None,
+    series_spool: _SeriesSpool | None = None,
 ) -> tuple[int, dict[str, np.ndarray], list[PlaneStats]]:
     """Extract and quantize every variable of one file; runs on a worker thread.
+
+    A variable ``series_spool`` holds is quantized a second time, from the
+    same float plane, under its series codebook, and the sixteen-bit codes go
+    straight to the spool: never derived from the byte codes, whose rounding
+    they would inherit.
 
     ``precipitation`` names the raw precipitation input and the mode that
     turns it into the rate (:func:`_precipitation_plan`); None reads the
@@ -411,6 +419,8 @@ def _quantize_file(
             overflow = int(np.count_nonzero(plane_codes == codebook.overflow_code))
             stats.append(PlaneStats(variable_id, hour, 0.0, 0, overflow))
         codes[variable_id] = plane_codes
+        if series_spool is not None and variable_id in series_spool:
+            series_spool.write(variable_id, lead, series_spool.codebooks[variable_id].quantize(plane_values))
     return lead, codes, stats
 
 
@@ -464,6 +474,133 @@ def _store_source(
             variable_id: "raw" if variable_spec(variable_id).predictor == "raw" else "previous"
             for variable_id in variable_ids
         },
+        tile,
+    )
+
+
+def series_widened_ids(source: SourceSpec, bundle_ids: Sequence[str] | None = None) -> tuple[str, ...]:
+    """The variables whose series-store codes are sixteen-bit: every
+    variable of the source's ``series_bundle_ids`` (those of ``bundle_ids``
+    alone on a restricted build) that has a series codebook
+    (``quantize.SERIES_CODEBOOKS``, the registry's ``seriesQuantization``).
+    Every other variable of a series store keeps its byte codes. The native
+    encoder applies the same rule to the same document."""
+    return tuple(
+        variable_id
+        for bundle_id in source.series_bundle_ids
+        if bundle_ids is None or bundle_id in bundle_ids
+        for variable_id in bundle_variable_ids(bundle_id)
+        if variable_id in SERIES_CODEBOOKS
+    )
+
+
+class _SeriesSpool:
+    """The widened variables' sixteen-bit codes on disk while a build runs:
+    one file per variable, frame-major, little-endian, the plane of the run
+    axis's ``i``-th frame at ``i x plane length x 2`` bytes. Written by the
+    quantization workers as each file finishes, read back by the series
+    writer a block row at a time through the memory map, so the run's
+    sixteen-bit codes are never all held in memory beside its byte codes."""
+
+    def __init__(
+        self, directory: Path, plane_lengths: Mapping[str, int], offsets: Sequence[int], unit_seconds: int
+    ) -> None:
+        self.directory = directory
+        self.codebooks = {variable_id: SERIES_CODEBOOKS[variable_id] for variable_id in plane_lengths}
+        self._unit_seconds = unit_seconds
+        self._rows = {offset: row for row, offset in enumerate(offsets)}
+        self._written: set[tuple[str, int]] = set()
+        self._planes: dict[str, np.memmap] = {
+            variable_id: np.memmap(
+                directory / f"{variable_id}.u16", dtype="<u2", mode="w+", shape=(len(offsets), plane_length)
+            )
+            for variable_id, plane_length in plane_lengths.items()
+        }
+
+    @classmethod
+    @contextmanager
+    def open(
+        cls, parent: Path, plane_lengths: Mapping[str, int], offsets: Sequence[int], unit_seconds: int
+    ) -> Iterator[_SeriesSpool | None]:
+        """A spool in a scratch directory under ``parent``, removed on exit
+        whatever happens; ``None`` when no variable is widened."""
+        if not plane_lengths:
+            yield None
+            return
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="xue-series-", dir=parent) as temporary:
+            spool = cls(Path(temporary), plane_lengths, offsets, unit_seconds)
+            try:
+                yield spool
+            finally:
+                for variable_id in list(spool._planes):
+                    spool.release(variable_id)
+
+    def __contains__(self, variable_id: object) -> bool:
+        return variable_id in self._planes
+
+    def write(self, variable_id: str, lead_seconds: int, codes: np.ndarray) -> None:
+        offset = lead_seconds // self._unit_seconds
+        row = self._rows.get(offset)
+        if row is None:
+            # A frame off the run's axis is published by nothing.
+            return
+        self._planes[variable_id][row] = codes
+        self._written.add((variable_id, row))
+
+    def planes(self, variable_id: str, offsets: Sequence[int]) -> list[np.ndarray]:
+        """The variable's planes on ``offsets``, as rows of the map."""
+        planes = self._planes.get(variable_id)
+        if planes is None:
+            raise AssertionError(f"{variable_id} is not spooled, or was released")
+        rows = [self._rows[offset] for offset in offsets]
+        missing = [offsets[index] for index, row in enumerate(rows) if (variable_id, row) not in self._written]
+        if missing:
+            raise AssertionError(f"{variable_id}: no series codes were spooled for offsets {missing}")
+        return [planes[row] for row in rows]
+
+    def release(self, variable_id: str) -> None:
+        """Drop one variable's spool once its series store is written."""
+        planes = self._planes.pop(variable_id, None)
+        if planes is None:
+            return
+        # A store just written may still hold views of the map; unlinking a
+        # mapped file leaves them readable until they go.
+        filename = Path(planes.filename) if planes.filename else None
+        del planes
+        if filename is not None:
+            filename.unlink(missing_ok=True)
+
+
+def _series_source(
+    store_source: zarrstore.CodesSource,
+    variable_ids: tuple[str, ...],
+    offsets: list[int],
+    codes: dict[int, dict[str, np.ndarray]],
+    metadata: dict[str, Any],
+    tile: tuple[int, int],
+    spool: _SeriesSpool | None,
+) -> zarrstore.CodesSource:
+    """What a bundle's series store is written from: the map store's source
+    where no variable of the bundle is widened, so such a store is the bundle's
+    codes and metadata exactly; otherwise each widened variable's spooled
+    sixteen-bit planes, under its series codebook in the store's metadata
+    (``zarrstore.series_metadata``)."""
+    widened = [variable_id for variable_id in variable_ids if spool is not None and variable_id in spool]
+    if not widened:
+        return store_source
+    assert spool is not None
+    return zarrstore.CodesSource(
+        zarrstore.series_metadata(
+            metadata, {variable_id: spool.codebooks[variable_id].metadata() for variable_id in widened}
+        ),
+        {
+            variable_id: spool.planes(variable_id, offsets)
+            if variable_id in widened
+            else [codes[offset][variable_id] for offset in offsets]
+            for variable_id in variable_ids
+        },
+        {variable_id: store_source.predictor(variable_id) for variable_id in variable_ids},
         tile,
     )
 
@@ -702,10 +839,12 @@ def _quantize_run(
     *,
     unit_seconds: int,
     run_time: datetime,
+    series_spool: _SeriesSpool | None = None,
 ) -> tuple[dict[int, dict[str, np.ndarray]], list[PlaneStats]]:
     """Extract and quantize every file of the run in parallel
     (:func:`_quantize_file`): the codes of every variable by frame offset,
-    and each plane's quantization statistics."""
+    and each plane's quantization statistics; a widened variable's series
+    codes into ``series_spool`` besides."""
     per_file = discovered.per_file
     variable_ids = discovered.variable_ids
     plane_source = discovered.plane_source
@@ -759,6 +898,7 @@ def _quantize_run(
                     rotated_vector_ids,
                     interval_pairs,
                     item[3],
+                    series_spool,
                 ),
                 _sharing_plan(per_file, raw_precipitation_id, source, run_time),
             )
@@ -892,6 +1032,7 @@ def _write_bundles(
     variant_factors: tuple[int, ...],
     submit_order: tuple[str, ...],
     report_order: tuple[str, ...],
+    series_spool: _SeriesSpool | None = None,
 ) -> tuple[
     list[dict[str, Any]],
     dict[str, list[dict[str, Any]]],
@@ -899,7 +1040,8 @@ def _write_bundles(
 ]:
     """Write every bundle of every tier, concurrently: the full tier's
     reports in ``report_order``, each bundle's rung reports in ascending
-    factor order, and the store write of each (tier, bundle)."""
+    factor order, and the store write of each (tier, bundle). A series
+    store takes its widened variables' codes from ``series_spool``."""
     store_writes: dict[tuple[int, str], zarrstore.BundleWrite] = {}
 
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as compressor, ThreadPoolExecutor(
@@ -975,14 +1117,20 @@ def _write_bundles(
                         # The series companion is a full-resolution artifact:
                         # a pinned point reads the canonical bundle, never a
                         # tier, so no variant ships one. Its codec chain
-                        # carries the bundle's own predictor (`xue.delta`).
+                        # carries the bundle's own predictor (`xue.delta`),
+                        # and its widened variables their sixteen-bit codes.
                         companion = zarrstore.write_store(
-                            store_source,
+                            _series_source(
+                                store_source, bundle_variables, bundle_offsets, codes, metadata, tile, series_spool
+                            ),
                             output_dir / f"{bundle_id}.series.zarr",
                             delta=True,
                             series=True,
                             executor=compressor,
                         )
+                        if series_spool is not None:
+                            for variable_id in bundle_variables:
+                                series_spool.release(variable_id)
                         LOG.info("wrote %s (%.2f MB)", companion.path, companion.byte_length / 1e6)
                         report["series"] = companion.to_dict()
                     del store_source
@@ -1176,117 +1324,130 @@ def convert_bin(
 
     read_grids = {variable_id: grid_for(variable_id) for variable_id in variable_ids}
 
-    codes_by_offset, stats = _quantize_run(
-        discovered,
-        read_grids,
+    # The series stores' sixteen-bit codes, spooled to files beside the
+    # build's other scratch as each file is quantized, and read back a
+    # block row at a time when the series stores are written; removed
+    # with the directory once they are.
+    widened = series_widened_ids(source, bundle_ids) if zarr and series else ()
+    with _SeriesSpool.open(
         work_root or output_dir,
-        codebooks,
-        source,
-        unit_seconds=unit_seconds,
-        run_time=run_time,
-    )
+        {variable_id: grid_for(variable_id).width * grid_for(variable_id).height for variable_id in widened},
+        offsets,
+        unit_seconds,
+    ) as series_spool:
+        codes_by_offset, stats = _quantize_run(
+            discovered,
+            read_grids,
+            work_root or output_dir,
+            codebooks,
+            source,
+            unit_seconds=unit_seconds,
+            run_time=run_time,
+            series_spool=series_spool,
+        )
 
-    # The encoded (bundle) variables — the raw tp / prate_ave inputs have
-    # already been derived into prate by this point, and a derived scalar
-    # whose inputs the run lacked is left out like a vector bundle is.
-    scalar_variable_ids = tuple(
-        variable_id
-        for variable_id in source.bundle_scalar_ids
-        if variable_id not in DERIVED_SCALARS or variable_id in available_derived_ids
-    )
-    if bundle_ids is not None:
+        # The encoded (bundle) variables — the raw tp / prate_ave inputs have
+        # already been derived into prate by this point, and a derived scalar
+        # whose inputs the run lacked is left out like a vector bundle is.
         scalar_variable_ids = tuple(
-            variable_id for variable_id in scalar_variable_ids if variable_id in bundle_ids
+            variable_id
+            for variable_id in source.bundle_scalar_ids
+            if variable_id not in DERIVED_SCALARS or variable_id in available_derived_ids
         )
-    encoded_variable_ids = scalar_variable_ids + tuple(
-        variable_id
-        for bundle_id in available_vector_ids + available_composite_ids + available_volume_ids
-        for variable_id in bundle_variable_ids(bundle_id)
-    )
-    variable_offsets = _variable_offsets(source, offsets, scalar_variable_ids, encoded_variable_ids, unit_seconds)
-    # A scalar the source writes only from an hour this build ends before
-    # (``variable_first_hours``) has no frame to publish.
-    beyond = tuple(variable_id for variable_id in scalar_variable_ids if not variable_offsets[variable_id])
-    if beyond:
-        LOG.warning(
-            "building without %s: %s writes them only past the last frame of this build",
-            ", ".join(beyond),
-            source.manifest_model,
+        if bundle_ids is not None:
+            scalar_variable_ids = tuple(
+                variable_id for variable_id in scalar_variable_ids if variable_id in bundle_ids
+            )
+        encoded_variable_ids = scalar_variable_ids + tuple(
+            variable_id
+            for bundle_id in available_vector_ids + available_composite_ids + available_volume_ids
+            for variable_id in bundle_variable_ids(bundle_id)
         )
-        scalar_variable_ids = tuple(variable_id for variable_id in scalar_variable_ids if variable_id not in beyond)
-        encoded_variable_ids = tuple(variable_id for variable_id in encoded_variable_ids if variable_id not in beyond)
-    # Scalars that also ship a poster — every published scalar whose
-    # companions name one, which leaves out the contour-drawn pressure
-    # family.
-    companion_variable_ids = tuple(
-        variable_id for variable_id in scalar_variable_ids if "poster" in variable_spec(variable_id).companions
-    )
+        variable_offsets = _variable_offsets(source, offsets, scalar_variable_ids, encoded_variable_ids, unit_seconds)
+        # A scalar the source writes only from an hour this build ends before
+        # (``variable_first_hours``) has no frame to publish.
+        beyond = tuple(variable_id for variable_id in scalar_variable_ids if not variable_offsets[variable_id])
+        if beyond:
+            LOG.warning(
+                "building without %s: %s writes them only past the last frame of this build",
+                ", ".join(beyond),
+                source.manifest_model,
+            )
+            scalar_variable_ids = tuple(variable_id for variable_id in scalar_variable_ids if variable_id not in beyond)
+            encoded_variable_ids = tuple(variable_id for variable_id in encoded_variable_ids if variable_id not in beyond)
+        # Scalars that also ship a poster — every published scalar whose
+        # companions name one, which leaves out the contour-drawn pressure
+        # family.
+        companion_variable_ids = tuple(
+            variable_id for variable_id in scalar_variable_ids if "poster" in variable_spec(variable_id).companions
+        )
 
-    poster_reports = _write_posters(
-        output_dir,
-        companion_variable_ids,
-        codes_by_offset,
-        variable_offsets,
-        grid_for,
-        run_time=run_time,
-        profile=profile,
-        source=source,
-        unit_seconds=unit_seconds,
-        producer_versions=producer_versions,
-    )
+        poster_reports = _write_posters(
+            output_dir,
+            companion_variable_ids,
+            codes_by_offset,
+            variable_offsets,
+            grid_for,
+            run_time=run_time,
+            profile=profile,
+            source=source,
+            unit_seconds=unit_seconds,
+            producer_versions=producer_versions,
+        )
 
-    # Full-resolution canonical bundles (one per scalar variable plus one per
-    # two-variable vector bundle) and the resolution ladder: one rendition
-    # per factor of the source's `variant_factors` (the half alone for most
-    # sources; half and quarter on the satellite disks), each
-    # decimated from the already-quantized full codes exactly like the
-    # posters, same temporal structure; the rung's grid is embedded in the
-    # variant bundle's own metadata, the manifest carries the tier list in
-    # ascending factor order.
-    #
-    # All bundles are written concurrently: compression funnels through one
-    # shared machine-sized zstd pool, while the writer pool lets one bundle's
-    # serial tail (container write, read-back verify) overlap another's
-    # compression. Each job materializes its raw payloads itself, so at most
-    # _BUNDLE_WRITERS bundles' payloads are alive at once.
-    variant_factors = source.variant_factors if not skip_variants else ()
-    variant_grids, variant_codes_by_offset = build_ladder(
-        variant_factors, grids, codes_by_offset, offsets, grid_for, profile
-    )
-    shared_stores = _open_shared_stores(output_dir, variant_factors, zarr=zarr, partial=partial)
+        # Full-resolution canonical bundles (one per scalar variable plus one per
+        # two-variable vector bundle) and the resolution ladder: one rendition
+        # per factor of the source's `variant_factors` (the half alone for most
+        # sources; half and quarter on the satellite disks), each
+        # decimated from the already-quantized full codes exactly like the
+        # posters, same temporal structure; the rung's grid is embedded in the
+        # variant bundle's own metadata, the manifest carries the tier list in
+        # ascending factor order.
+        #
+        # All bundles are written concurrently: compression funnels through one
+        # shared machine-sized zstd pool, while the writer pool lets one bundle's
+        # serial tail (container write, read-back verify) overlap another's
+        # compression. Each job materializes its raw payloads itself, so at most
+        # _BUNDLE_WRITERS bundles' payloads are alive at once.
+        variant_factors = source.variant_factors if not skip_variants else ()
+        variant_grids, variant_codes_by_offset = build_ladder(
+            variant_factors, grids, codes_by_offset, offsets, grid_for, profile
+        )
+        shared_stores = _open_shared_stores(output_dir, variant_factors, zarr=zarr, partial=partial)
 
-    # Submit largest first — the full tier, then each rung of the
-    # ladder in turn — so the volume, composite and vector bundles' long
-    # compression starts at once; reports keep the
-    # scalars-vectors-composites-volumes manifest order and, within a
-    # bundle, the ladder's ascending factor order regardless.
-    submit_order = available_volume_ids + available_composite_ids + available_vector_ids + scalar_variable_ids
-    report_order = scalar_variable_ids + available_vector_ids + available_composite_ids + available_volume_ids
-    bundle_reports, variant_reports, store_writes = _write_bundles(
-        source=source,
-        run_time=run_time,
-        profile=profile,
-        unit_seconds=unit_seconds,
-        producer_versions=producer_versions,
-        output_dir=output_dir,
-        zstd_level=zstd_level,
-        container=container,
-        zarr=zarr,
-        series=series,
-        shared_stores=shared_stores,
-        grids=grids,
-        variant_grids=variant_grids,
-        variable_families=variable_families,
-        variable_offsets=variable_offsets,
-        codes_by_offset=codes_by_offset,
-        variant_codes_by_offset=variant_codes_by_offset,
-        variant_factors=variant_factors,
-        submit_order=submit_order,
-        report_order=report_order,
-    )
-    _finalize_stores(
-        shared_stores, store_writes, report_order, bundle_reports, variant_reports, variant_factors, partial=partial
-    )
+        # Submit largest first — the full tier, then each rung of the
+        # ladder in turn — so the volume, composite and vector bundles' long
+        # compression starts at once; reports keep the
+        # scalars-vectors-composites-volumes manifest order and, within a
+        # bundle, the ladder's ascending factor order regardless.
+        submit_order = available_volume_ids + available_composite_ids + available_vector_ids + scalar_variable_ids
+        report_order = scalar_variable_ids + available_vector_ids + available_composite_ids + available_volume_ids
+        bundle_reports, variant_reports, store_writes = _write_bundles(
+            source=source,
+            run_time=run_time,
+            profile=profile,
+            unit_seconds=unit_seconds,
+            producer_versions=producer_versions,
+            output_dir=output_dir,
+            zstd_level=zstd_level,
+            container=container,
+            zarr=zarr,
+            series=series,
+            shared_stores=shared_stores,
+            grids=grids,
+            variant_grids=variant_grids,
+            variable_families=variable_families,
+            variable_offsets=variable_offsets,
+            codes_by_offset=codes_by_offset,
+            variant_codes_by_offset=variant_codes_by_offset,
+            variant_factors=variant_factors,
+            submit_order=submit_order,
+            report_order=report_order,
+            series_spool=series_spool,
+        )
+        _finalize_stores(
+            shared_stores, store_writes, report_order, bundle_reports, variant_reports, variant_factors, partial=partial
+        )
 
     report = build_report(
         output_dir=output_dir,

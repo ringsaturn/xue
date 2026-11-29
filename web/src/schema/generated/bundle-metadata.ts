@@ -500,11 +500,11 @@ export function checkLogQuantization(v: unknown, at: string): asserts v is LogQu
   checkCode(v106, at + ".nodataCode");
 }
 
-/** A uint8 code. */
+/** A code. At most 65535, which a series store's uint16 array holds (docs/zarr-profile.md, "Series store"); the readers' own check is that it fits where it sits: at most 255 in a container and in every uint8 array. */
 export type Code = number;
 
 export function checkCode(v: unknown, at: string): asserts v is Code {
-  isInteger(v, at, 0, 255);
+  isInteger(v, at, 0, 65535);
 }
 
 /** A bundle's metadata JSON, schemaVersion 3, or 4 on a projected grid (docs/bundle.md, "Metadata JSON"): the document a .xue container embeds, a grid store's group carries as attributes.xue or attributes.xue_bundles[<bundle id>], and a manifest poster's metadataJson holds as a string. Versions 1 and 2 are read forever and published by nothing; they are the readers' own checks. Also the readers': that the declared version is the lowest the metadata needs, that exactly one of frameStep and frameOffsets is present, that frameOffsets has frameCount strictly increasing elements beginning with firstFrameOffset and does not hold one step throughout, that the last offset of a uniform axis is at most 65534, that unitSeconds divides 3600 and is the coarsest unit that fits, that the numericIds are unique, that a fixed surface value or an aerosol limit is wholly present or wholly null, that an aerosol interval of type 255 carries null limits and any other type integer ones, that a projection's latitudes are strictly between the poles, its two standard parallels do not sum to zero and its dy is not zero, that no field of the other grid kind is present even as null, and that a gaussian block's rows firstRow + row x rowStride stay below 2n. */

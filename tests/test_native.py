@@ -25,6 +25,7 @@ from tests._support import (
     ClassTempRoot,
     assert_trees_identical,
     require_comparable_compression,
+    require_native_wide_series,
     requires_native,
     stored_bundle,
 )
@@ -192,6 +193,7 @@ class NativeContainerParityTests(ClassTempRoot, unittest.TestCase):
         self.assertTrue(all("zarr" in variant for variant in self.subject_report["variants"]))
 
     def test_every_object_of_every_store_is_byte_identical(self) -> None:
+        require_native_wide_series(self, "gfs")
         require_comparable_compression(self, self.reference_report, self.subject_report)
         assert_trees_identical(self, self.reference, self.subject)
 
@@ -264,6 +266,7 @@ class NativeStoreOnlyParityTests(ClassTempRoot, unittest.TestCase):
                 )
 
     def test_every_object_is_byte_identical(self) -> None:
+        require_native_wide_series(self, "gfs")
         require_comparable_compression(self, self.reference_report, self.subject_report)
         assert_trees_identical(self, self.reference, self.subject)
 
@@ -320,6 +323,7 @@ class NativePartialParityTests(ClassTempRoot, unittest.TestCase):
                     self.assertEqual(named, {crc32})
 
     def test_every_object_is_byte_identical(self) -> None:
+        require_native_wide_series(self, "gfs", self.group)
         require_comparable_compression(self, self.reference_report, self.subject_report)
         assert_trees_identical(self, self.reference, self.subject)
 
@@ -393,6 +397,7 @@ class NativeRestrictedBuildTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual([bundle["variable"] for bundle in manifest["bundles"]], ["tmp2m"])
 
     def test_the_cropped_build_is_byte_identical(self) -> None:
+        require_native_wide_series(self, "gfs", ("tmp2m",))
         require_comparable_compression(self, self.reference_report, self.subject_report)
         assert_trees_identical(self, self.reference, self.subject)
 

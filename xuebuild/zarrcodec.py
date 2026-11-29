@@ -1,11 +1,13 @@
 """The ``xue.delta`` codec for zarr-python.
 
 An array-to-array codec: along one axis, the first slice is kept whole and
-every later slice is stored as its modulo-256 difference against the slice
-before it; decoding is a running sum, modulo 256. On ``uint8`` that is
-the residual arithmetic of docs/bundle.md, "Residuals" (the ``.xue``
-container's PREVIOUS predictor), lifted into a Zarr codec chain so a chunk's compressed bytes
-come out the same as the bundle's. It is *not* numcodecs' ``Delta``, which
+every later slice is stored as its wrapping difference against the slice
+before it; decoding is a running sum, wrapping the same way — modulo 256 on
+``uint8`` and modulo 65536 on ``uint16``, the two types a code array takes.
+On ``uint8`` that is the residual arithmetic of docs/bundle.md, "Residuals"
+(the ``.xue`` container's PREVIOUS predictor), lifted into a Zarr codec chain
+so a chunk's compressed bytes come out the same as the bundle's; ``uint16``
+is a series store's widened variable (docs/zarr-profile.md, "Series store"). It is *not* numcodecs' ``Delta``, which
 differences the flattened buffer — on a C-ordered ``(time, y, x)`` chunk
 that is a spatial difference along x with one stray residual per row.
 
@@ -24,6 +26,7 @@ from typing import Any
 import numpy as np
 
 CODEC_NAME = "xue.delta"
+CODE_TYPES = (np.dtype(np.uint8), np.dtype(np.uint16))
 
 try:
     from zarr.abc.codec import ArrayArrayCodec
@@ -40,22 +43,23 @@ def available() -> bool:
 
 def delta_encode(block: np.ndarray, axis: int = 0) -> np.ndarray:
     """First slice whole, every later slice its wrapping difference."""
-    if block.dtype != np.uint8:
-        raise TypeError(f"{CODEC_NAME} codes uint8 arrays, not {block.dtype}")
+    if block.dtype not in CODE_TYPES:
+        raise TypeError(f"{CODEC_NAME} codes uint8 and uint16 arrays, not {block.dtype}")
     stored = block.copy()
     ahead = [slice(None)] * block.ndim
     behind = [slice(None)] * block.ndim
     ahead[axis] = slice(1, None)
     behind[axis] = slice(None, -1)
-    stored[tuple(ahead)] = (block[tuple(ahead)] - block[tuple(behind)]).astype(np.uint8)
+    stored[tuple(ahead)] = (block[tuple(ahead)] - block[tuple(behind)]).astype(block.dtype)
     return stored
 
 
 def delta_decode(stored: np.ndarray, axis: int = 0) -> np.ndarray:
-    """The running sum, modulo 256 — NumPy's uint8 accumulation wraps."""
-    if stored.dtype != np.uint8:
-        raise TypeError(f"{CODEC_NAME} codes uint8 arrays, not {stored.dtype}")
-    return np.cumsum(stored, axis=axis, dtype=np.uint8)
+    """The running sum in the array's own width — NumPy's unsigned
+    accumulation wraps, modulo 256 on uint8 and 65536 on uint16."""
+    if stored.dtype not in CODE_TYPES:
+        raise TypeError(f"{CODEC_NAME} codes uint8 and uint16 arrays, not {stored.dtype}")
+    return np.cumsum(stored, axis=axis, dtype=stored.dtype)
 
 
 if ArrayArrayCodec is not None:
@@ -84,8 +88,8 @@ if ArrayArrayCodec is not None:
         def validate(self, shape: tuple[int, ...], dtype: Any, chunk_grid: Any) -> None:
             if self.axis >= len(shape):
                 raise ValueError(f"{CODEC_NAME} axis {self.axis} is outside a {len(shape)}-dimensional array")
-            if np.dtype(dtype.to_native_dtype()) != np.uint8:
-                raise ValueError(f"{CODEC_NAME} is defined on uint8, not {dtype}")
+            if np.dtype(dtype.to_native_dtype()) not in CODE_TYPES:
+                raise ValueError(f"{CODEC_NAME} is defined on uint8 and uint16, not {dtype}")
 
         def resolve_metadata(self, chunk_spec: Any) -> Any:
             return chunk_spec

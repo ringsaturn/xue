@@ -11,8 +11,9 @@ The document is not a published artifact and not part of the format. What
 reaches a store is the variable block of `docs/bundle.md`, which the
 `label`, `unit`, `parameter`, `producer`, `aerosol`, `ensemble` and
 `quantization` keys of a variable entry are, key for key: an encoder copies them into
-`attributes.xue`, it never computes them. Everything else in an entry is
-how to obtain the field and what to do with it.
+`attributes.xue`, it never computes them. `seriesQuantization` reaches a
+series store the same way, as that store's `quantization`. Everything else
+in an entry is how to obtain the field and what to do with it.
 
 ## Shape
 
@@ -52,6 +53,8 @@ changing what a reader must do with an existing key raises it.
     "compact":  { … },
     "balanced": { … }
   },
+  "seriesQuantization": { "type": "linear", "offset": -90.0, "scale": 0.1,  // optional
+                          "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65535 },
   "valueRange": [-60, 50],
   "fillValues": [],
   "static": false,
@@ -67,6 +70,7 @@ changing what a reader must do with an existing key raises it.
 |---|---|
 | `label`, `unit`, `parameter`, `producer`, `aerosol`, `ensemble` | Exactly the metadata blocks of `docs/bundle.md`. `producer` carries the `id` alone; the version is stamped on the series the producer wrote and read off it at build time. `ensemble` is the variable's own statistic (a quartile, a spread, a probability); a shared variable whose record a source reads as an ensemble's centre has none, and the source names the block it writes (`ensembles`, below). |
 | `quantization` | One codebook block per profile, each exactly as the metadata writes it. The `type` is one of the closed set below. A variable without this key is read and never published (`tp`, the categorical precipitation flags). |
+| `seriesQuantization` | *Optional.* The codebook a series store holds this variable's codes in (`docs/bundle.md`, "Series codebooks"; `docs/zarr-profile.md`, "Series store"): one `linear` block whatever the profile, with a `nodataCode` above 255, so its codes are `uint16`. An encoder that writes a source's `seriesBundleIds` writes every variable of those bundles that carries this key under it, quantized from the same plane as the profile's codes, and puts the block in the series store's metadata as the variable's `quantization`; every other variable of a series store keeps its profile codebook. Absent: the series store holds the profile's byte codes. Present exactly for `tmp2m`, `ugrd10m`, `vgrd10m`, `prate` and `dswrf`. |
 | `valueRange` | `[low, high]` in `unit`: the range the pipeline treats as the field's own. |
 | `fillValues` | Values GDAL hands back where the record carries no data; folded to `valueRange[0]` before anything else touches the plane. |
 | `static` | True for a field read at the analysis alone and published as one frame. |
@@ -350,6 +354,7 @@ existing name on a new entry does not.
 | Field | Names |
 |---|---|
 | `quantization.<profile>.type` | `linear`, `log1p` |
+| `seriesQuantization.type` | `linear` |
 | `conversion.rule` | the thirteen rules above |
 | `match.gdal[].rule` | the fifteen rules above |
 | `predictor` | `delta`, `raw` |
@@ -371,7 +376,9 @@ above 0;
 that a source sets at most one precipitation flag, and a
 `windowedPrecipitation` source an `accumulationWindowHours` above 0;
 that a `vector` has two members; that a published variable (one with
-`quantization`) has every profile the reader is asked for. Any failure
+`quantization`) has every profile the reader is asked for; that a
+`seriesQuantization` is a linear codebook whose code range follows from its
+parameters, every code from 0 to 65535. Any failure
 refuses the whole build. A build is handed one source's part of the document:
 that source, the bundles it publishes and the variables they read
 (`registry.source_document_json`), so these checks stop only the sources

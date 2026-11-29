@@ -12,8 +12,11 @@ The half of a variable entry that describes the published field (``label``,
 ``unit``, ``parameter``, ``producer``, ``aerosol``, ``ensemble``,
 ``quantization``) is the
 variable block a store's ``attributes.xue`` carries, key for key: the
-encoders copy it, the readers read it. The rest is how to obtain the field
-and what to do with it, and never reaches a store.
+encoders copy it, the readers read it. ``seriesQuantization`` is the codebook
+a series store holds the variable's codes in, in place of the profile's; it
+reaches a store as that store's ``quantization``, never under its own name.
+The rest is how to obtain the field and what to do with it, and never
+reaches a store.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from functools import lru_cache
 from typing import Any
 
 from .bundles import BUNDLES
-from .quantize import PROFILES
+from .quantize import PROFILES, SERIES_CODEBOOKS
 from .sources import SOURCES
 from .variables import VARIABLES, VariableSpec
 
@@ -83,6 +86,8 @@ def variable_entry(spec: VariableSpec) -> dict[str, Any]:
     }
     if quantization:
         entry["quantization"] = quantization
+    if spec.id in SERIES_CODEBOOKS:
+        entry["seriesQuantization"] = SERIES_CODEBOOKS[spec.id].metadata()
     entry.update(
         {
             "valueRange": list(spec.value_range),

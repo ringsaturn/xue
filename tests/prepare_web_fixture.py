@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import zlib
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from xuebuild import binformat, columns, zarrstore, zstdcli
-from xuebuild.binconvert import _bundle_chunks, _store_source
+from xuebuild.binconvert import _bundle_chunks, _store_source, series_widened_ids
 from xuebuild.bundles import WIND_COMPONENT_IDS
 from xuebuild.discover import store_dimensions
 from xuebuild.ladder import bundle_tile, decimate_codes, playback_bandwidth
@@ -31,6 +32,7 @@ from xuebuild.quantize import (
     QUALITY_TEMPERATURE,
     QUALITY_WIND,
     PROFILES,
+    SERIES_CODEBOOKS,
 )
 from xuebuild.reproject import LambertConformal, ProjectedGrid
 from xuebuild.sources import source_spec
@@ -60,6 +62,11 @@ FIXTURE_ZARR_BUNDLES = ("tmp2m", "prate", "wind10m")
 # point-read layout) — the full-resolution ones only, matching the GFS source's
 # `series_bundle_ids` (`xuebuild/sources.py`), which is the rollout switch.
 FIXTURE_SERIES_BUNDLES = ("tmp2m", "prate", "wind10m")
+# Their variables that carry a series codebook, by the rule a GFS build
+# applies: every one of them, so the run's series stores are uint16
+# throughout. `tmp2m.uint8.series.zarr`, named by no manifest, keeps a byte
+# series store for the readers' older path.
+FIXTURE_WIDENED_IDS = series_widened_ids(source_spec("gfs"), FIXTURE_SERIES_BUNDLES)
 # The column store a cross-section is drawn from: the isobaric surfaces it
 # holds, and its axis, which is short because every array is all of it.
 SECTION_LEVELS = (1000, 850, 500, 300, 200, 100)
@@ -109,8 +116,10 @@ GAUSSIAN_GRID = GridInfo(
 
 
 
-# Each container's codes, by path, for the stores written beside it.
+# Each container's codes, by path, for the stores written beside it, and
+# what they were cut from, for its series store.
 _CODES: dict[Path, zarrstore.CodesSource] = {}
+_PLANES: dict[Path, tuple[tuple[str, ...], list[int], dict[int, dict[str, np.ndarray]], dict, tuple[int, int]]] = {}
 
 
 def write_v2_bundle(
@@ -149,6 +158,7 @@ def write_v2_bundle(
     # The stores beside the containers are written from these same codes,
     # as a build writes them (`_codes_source`).
     _CODES[path] = _store_source(variable_ids, hours, planes_by_hour, metadata, tile)
+    _PLANES[path] = (variable_ids, hours, planes_by_hour, metadata, tile)
     return path.read_bytes()
 
 
@@ -277,22 +287,54 @@ def _export_section_columns(grid: GridInfo) -> None:
     (WEB_FIXTURE_ROOT / "section.json").write_text(json.dumps(descriptor, indent=2) + "\n", encoding="utf-8")
 
 
+def _series_source(bundle_path: Path) -> zarrstore.CodesSource:
+    """What the bundle's series store is written from, by the rule a build
+    applies (`binconvert.series_widened_ids`): each variable with a series
+    codebook as sixteen-bit codes quantized from the same field its byte
+    codes were (`_SERIES_VALUES`), under that codebook in the store's
+    metadata; every other variable the bundle's own codes."""
+    variable_ids, hours, planes_by_hour, metadata, tile = _PLANES[bundle_path]
+    widened = [variable_id for variable_id in variable_ids if variable_id in FIXTURE_WIDENED_IDS]
+    codes = _codes_source(bundle_path)
+    if not widened:
+        return codes
+    return zarrstore.CodesSource(
+        zarrstore.series_metadata(
+            metadata, {variable_id: SERIES_CODEBOOKS[variable_id].metadata() for variable_id in widened}
+        ),
+        {
+            variable_id: [
+                SERIES_CODEBOOKS[variable_id].quantize(_SERIES_VALUES[variable_id](hour))
+                if variable_id in widened
+                else planes_by_hour[hour][variable_id]
+                for hour in hours
+            ]
+            for variable_id in variable_ids
+        },
+        {variable_id: codes.predictor(variable_id) for variable_id in variable_ids},
+        tile,
+    )
+
+
 def _export_series(bundle_path: Path) -> dict:
     """The bundle's series companion beside it, and the manifest descriptor
-    that names it — written from the bundle's codes with the `xue.delta`
-    chain, as a build writes it."""
+    that names it — written with the `xue.delta` chain and the widened
+    variables' sixteen-bit codes, as a build writes it."""
     report = zarrstore.write_store(
-        _codes_source(bundle_path), bundle_path.with_suffix(".series.zarr"), delta=True, series=True
+        _series_source(bundle_path), bundle_path.with_suffix(".series.zarr"), delta=True, series=True
     )
     return report.descriptor(WEB_FIXTURE_ROOT)
 
 
-def _temperature_plane(hour: int) -> np.ndarray:
+def _temperature_values(hour: int) -> np.ndarray:
     longitude = np.linspace(-180, 177.5, WIDTH)
     latitude = np.linspace(90, -90, HEIGHT)
     lon_grid, lat_grid = np.meshgrid(longitude, latitude)
-    values = 30 * np.cos(np.radians(lat_grid)) - 10 + 8 * np.sin(np.radians(lon_grid + hour * 3))
-    return QUALITY_TEMPERATURE.quantize(values.ravel())
+    return (30 * np.cos(np.radians(lat_grid)) - 10 + 8 * np.sin(np.radians(lon_grid + hour * 3))).ravel()
+
+
+def _temperature_plane(hour: int) -> np.ndarray:
+    return QUALITY_TEMPERATURE.quantize(_temperature_values(hour))
 
 
 def _upper_temperature_plane(hour: int) -> np.ndarray:
@@ -315,13 +357,16 @@ def _gust_plane(hour: int) -> np.ndarray:
     return PROFILES["quality"]["gust"].quantize(values.ravel())
 
 
-def _precipitation_plane(hour: int) -> np.ndarray:
+def _precipitation_values(hour: int) -> np.ndarray:
     longitude = np.linspace(-180, 177.5, WIDTH)
     latitude = np.linspace(90, -90, HEIGHT)
     lon_grid, lat_grid = np.meshgrid(longitude, latitude)
     band = np.exp(-((lat_grid - 10 * np.sin(np.radians(lon_grid * 2 + hour * 5))) ** 2) / 60)
-    values = np.where(band > 0.4, band * 12.0, 0.0)
-    return QUALITY_PRECIPITATION.quantize(values.ravel())
+    return np.where(band > 0.4, band * 12.0, 0.0).ravel()
+
+
+def _precipitation_plane(hour: int) -> np.ndarray:
+    return QUALITY_PRECIPITATION.quantize(_precipitation_values(hour))
 
 
 def _solar_plane(hour: int) -> np.ndarray:
@@ -349,7 +394,7 @@ def _height_plane(hour: int) -> np.ndarray:
     return QUALITY_PRESSURE["hgt500"].quantize(values.ravel())
 
 
-def _wind_plane(hour: int, component: str) -> np.ndarray:
+def _wind_values(hour: int, component: str) -> np.ndarray:
     longitude = np.linspace(-180, 177.5, WIDTH)
     latitude = np.linspace(90, -90, HEIGHT)
     lon_grid, lat_grid = np.meshgrid(longitude, latitude)
@@ -357,7 +402,21 @@ def _wind_plane(hour: int, component: str) -> np.ndarray:
         values = 10 * np.cos(np.radians(lat_grid)) + 8 * np.sin(np.radians(lon_grid * 2 + hour * 4))
     else:
         values = 6 * np.sin(np.radians(lon_grid * 3 - hour * 3)) * np.cos(np.radians(lat_grid))
-    return QUALITY_WIND.quantize(values.ravel())
+    return values.ravel()
+
+
+def _wind_plane(hour: int, component: str) -> np.ndarray:
+    return QUALITY_WIND.quantize(_wind_values(hour, component))
+
+
+# The field behind each widened variable's codes, so its series codes come
+# from the same values as its byte codes, as a build's do.
+_SERIES_VALUES: dict[str, Callable[[int], np.ndarray]] = {
+    "tmp2m": _temperature_values,
+    "prate": _precipitation_values,
+    "ugrd10m": lambda hour: _wind_values(hour, "ugrd10m"),
+    "vgrd10m": lambda hour: _wind_values(hour, "vgrd10m"),
+}
 
 
 def _entry(variable_id: int, predictor: int, hour: int, dependency: int, group: int, plane: np.ndarray, payload: bytes) -> binformat.PlaneEntry:
@@ -586,6 +645,16 @@ def prepare_web_fixture() -> Path:
         WEB_FIXTURE_ROOT / "tmp2m.delta.zarr",
         delta=True,
         index_location="start",
+    )
+    # A series store of byte codes, as every series store was before the
+    # widening and as one of a variable without a series codebook still is,
+    # for the unit tests alone: the readers keep reading it. The same codes
+    # as `tmp2m.xue`, under its metadata exactly.
+    zarrstore.write_store(
+        _codes_source(WEB_FIXTURE_ROOT / "tmp2m.xue"),
+        WEB_FIXTURE_ROOT / "tmp2m.uint8.series.zarr",
+        delta=True,
+        series=True,
     )
 
     # A real run writes scalars before vectors; the fixture mirrors that,

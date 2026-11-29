@@ -11,8 +11,9 @@ series store still is, and what every map store was before shared stores;
 the readers here open both.
 
 Either writer packs a bundle's quantized codes from the planes a build holds
-in memory (:class:`CodesSource`). The metadata, shard bytes, index and
-CRC-32C are assembled with NumPy alone, so the build gains no dependency.
+(:class:`CodesSource`): in memory, or for a series store's sixteen-bit codes
+spooled to a file. The metadata, shard bytes, index and CRC-32C are assembled
+with NumPy alone, so the build gains no dependency.
 """
 
 from __future__ import annotations
@@ -100,6 +101,9 @@ _PRIMARY_COORDINATES = (*_DIMENSIONS, "y", "x", CRS_ARRAY)
 
 _CODEC_BYTES = {"name": "bytes"}
 _CODEC_BYTES_LITTLE = {"name": "bytes", "configuration": {"endian": "little"}}
+# A code array's element type by its `data_type`: uint8 everywhere but a
+# series store's widened variables, which are uint16.
+CODE_TYPES = {"uint8": np.dtype(np.uint8), "uint16": np.dtype("<u2")}
 _CODEC_ZSTD = {"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": True}}
 _CODEC_CRC32C = {"name": "crc32c"}
 _CODEC_DELTA = {"name": DELTA_CODEC, "configuration": {"axis": 0}}
@@ -322,10 +326,30 @@ def _write(path: Path, data: bytes) -> int:
     return len(data)
 
 
+def code_data_type(quantization: dict[str, Any]) -> str:
+    """A code array's ``data_type``: ``uint16`` exactly when the codebook's
+    nodata code does not fit a byte, which only a series codebook's does
+    (docs/zarr-profile.md, "Series store"); ``uint8`` otherwise."""
+    return "uint16" if int(quantization["nodataCode"]) > 0xFF else "uint8"
+
+
+def series_metadata(metadata: dict[str, Any], quantizations: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """A series store's metadata: the bundle's, with each variable named in
+    ``quantizations`` holding that codebook as its ``quantization`` — the
+    codes the store holds for it. Everything else, key order included, is
+    the bundle's, so a series store with no widened variable carries the
+    bundle's metadata exactly."""
+    copied = json.loads(json.dumps(metadata))
+    for variable in copied["variables"]:
+        if variable["id"] in quantizations:
+            variable["quantization"] = dict(quantizations[variable["id"]])
+    return copied
+
+
 def _pad_block(block: np.ndarray, geometry: ArrayGeometry, nodata: int) -> np.ndarray:
     """A clipped block at the full inner-chunk shape, nodata beyond the grid
     and beyond the axis: a Zarr chunk is always stored whole."""
-    padded = np.full(geometry.inner_shape, nodata, dtype=np.uint8)
+    padded = np.full(geometry.inner_shape, nodata, dtype=block.dtype)
     frames, height, width = block.shape
     padded[:frames, :height, :width] = block
     return padded
@@ -333,15 +357,16 @@ def _pad_block(block: np.ndarray, geometry: ArrayGeometry, nodata: int) -> np.nd
 
 def _delta_encode(block: np.ndarray) -> np.ndarray:
     """The ``xue.delta`` codec's encode: the first frame whole, every later
-    one its modulo-256 difference against the frame before it — the same
-    two lines the container's PREVIOUS predictor is (docs/format.md)."""
+    one its wrapping difference against the frame before it — modulo 256 on
+    uint8, the same two lines the container's PREVIOUS predictor is
+    (docs/format.md), and modulo 65536 on uint16."""
     stored = block.copy()
-    stored[1:] = (block[1:] - block[:-1]).astype(np.uint8)
+    stored[1:] = (block[1:] - block[:-1]).astype(block.dtype)
     return stored
 
 
 def _delta_decode(stored: np.ndarray) -> np.ndarray:
-    return np.cumsum(stored, axis=0, dtype=np.uint8)
+    return np.cumsum(stored, axis=0, dtype=stored.dtype)
 
 
 def _pack_shard(payloads: list[bytes], index_location: str) -> bytes:
@@ -411,7 +436,9 @@ class _ShardWriter:
 
 
 def _compress_block(block: np.ndarray) -> bytes:
-    return zstdcli.compress(block.tobytes(), level=ZSTD_LEVEL, checksum=True)
+    # The `bytes` codec's order is little-endian, whatever the machine's.
+    little = block.astype(block.dtype.newbyteorder("<"), copy=False)
+    return zstdcli.compress(little.tobytes(), level=ZSTD_LEVEL, checksum=True)
 
 
 def _array_metadata(
@@ -442,12 +469,16 @@ def _array_metadata(
     attributes["_FillValue"] = quantization["nodataCode"]
     if projected:
         attributes["grid_mapping"] = CRS_ARRAY
-    inner_codecs = ([_CODEC_DELTA] if delta else []) + [_CODEC_BYTES, _CODEC_ZSTD]
+    data_type = code_data_type(quantization)
+    # A byte has no order, so a uint8 array keeps the bare `bytes` every
+    # store has been written with; a uint16 one spells its order out.
+    bytes_codec = _CODEC_BYTES if data_type == "uint8" else _CODEC_BYTES_LITTLE
+    inner_codecs = ([_CODEC_DELTA] if delta else []) + [bytes_codec, _CODEC_ZSTD]
     return {
         "zarr_format": 3,
         "node_type": "array",
         "shape": list(geometry.shape),
-        "data_type": "uint8",
+        "data_type": data_type,
         "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": list(geometry.shard_shape)}},
         "chunk_key_encoding": {"name": "default"},
         "fill_value": quantization["nodataCode"],
@@ -575,13 +606,16 @@ class CodesSource:
     codes, its tile and each variable's predictor, nothing else.
 
     ``planes`` maps each variable id to its planes in frame order (one
-    ``height x width`` or flat ``uint8`` array per frame of the axis);
-    ``predictors`` maps it to ``previous`` or ``raw``; ``tile`` is the
-    ``(width, height)`` the bundle is cut with. The metadata is taken through
-    the bytes a container embeds (:func:`binformat.metadata_json_bytes`), so
-    the store's ``xue`` block is the document a bundle of the same codes
-    would carry. ``array_names`` lists the variables in the metadata's
-    order, which is the store's array order."""
+    ``height x width`` or flat array per frame of the axis, of the type its
+    codebook's codes take (:func:`code_data_type`): ``uint8``, or ``uint16``
+    for a series store's widened variable, whose planes may be rows of a
+    memory-mapped spool); ``predictors`` maps it to ``previous`` or ``raw``;
+    ``tile`` is the ``(width, height)`` the bundle is cut with. The metadata
+    is taken through the bytes a container embeds
+    (:func:`binformat.metadata_json_bytes`), so the store's ``xue`` block is
+    the document a bundle of the same codes would carry. ``array_names``
+    lists the variables in the metadata's order, which is the store's array
+    order."""
 
     def __init__(
         self,
@@ -600,6 +634,10 @@ class CodesSource:
         self.array_names = [variable["id"] for variable in self.metadata["variables"]]
         if sorted(planes) != sorted(self.array_names) or sorted(predictors) != sorted(self.array_names):
             raise BundleError("the codes do not name the metadata's variables")
+        self._dtypes = {
+            variable["id"]: CODE_TYPES[code_data_type(variable["quantization"])]
+            for variable in self.metadata["variables"]
+        }
         for name in self.array_names:
             if len(planes[name]) != self.frame_count:
                 raise BundleError(f"{name}: {len(planes[name])} planes for an axis of {self.frame_count} frames")
@@ -609,10 +647,25 @@ class CodesSource:
         self._predictors = predictors
 
     def _plane(self, name: str, frame: int) -> np.ndarray:
-        plane = np.asarray(self._planes[name][frame], dtype=np.uint8)
+        dtype = self._dtypes[name]
+        held = self._planes[name][frame]
+        # Codes of the other width are another codebook's: refused rather
+        # than cast, which would keep the numbers and change their meaning.
+        if (
+            isinstance(held, np.ndarray)
+            and held.dtype.kind == "u"
+            and held.dtype.itemsize in (1, 2)
+            and held.dtype.itemsize != dtype.itemsize
+        ):
+            raise BundleError(f"{name}: frame {frame} holds {held.dtype} codes where its codebook's are {dtype}")
+        plane = np.asarray(held, dtype=dtype)
         if plane.size != self.width * self.height:
             raise BundleError(f"{name}: frame {frame} is not one plane of the grid")
         return plane.reshape(self.height, self.width)
+
+    def dtype(self, name: str) -> np.dtype:
+        """The type of a variable's codes, which is its array's element type."""
+        return self._dtypes[name]
 
     def predictor(self, name: str) -> str:
         return self._predictors[name]
@@ -628,10 +681,22 @@ class CodesSource:
     def tile_blocks(self, name: str, geometry: ArrayGeometry, frames: range) -> list[np.ndarray]:
         return self._cut(np.stack([self._plane(name, frame) for frame in frames]), geometry)
 
-    def series_blocks(self, name: str, geometry: ArrayGeometry) -> list[np.ndarray]:
+    def series_blocks(self, name: str, geometry: ArrayGeometry, tile_row: int) -> list[np.ndarray]:
+        """One row of a series geometry's blocks over every frame of the
+        axis, in tile order. Only that block row's rows are read out of each
+        plane, so the whole axis of the whole grid is never held at once —
+        and a spooled plane is read a block row at a time."""
         if geometry.time_chunks != 1:
             raise AssertionError("a series geometry has one time chunk")
-        return self._cut(np.stack([self._plane(name, frame) for frame in range(self.frame_count)]), geometry)
+        first = tile_row * geometry.tile_height
+        last = min(first + geometry.tile_height, self.height)
+        rows = np.stack([self._plane(name, frame)[first:last] for frame in range(self.frame_count)])
+        blocks = []
+        for tile in range(tile_row * geometry.tile_columns, (tile_row + 1) * geometry.tile_columns):
+            _row, column = geometry.tile_origin(tile)
+            _height, width = geometry.tile_shape(tile)
+            blocks.append(rows[:, :, column : column + width])
+        return blocks
 
 
 # -- the writer ----------------------------------------------------------------
@@ -651,12 +716,16 @@ def _write_array(
     dimensions: tuple[str, str, str] = _DIMENSIONS,
 ) -> tuple[int, int]:
     """One variable's array: its metadata and its one shard. Returns bytes
-    and inner chunks written. ``series`` reads the source a plane at a time,
-    the way a series geometry's thousands of tiny blocks want. ``bundle``
+    and inner chunks written. ``series`` reads the source a block row at a
+    time, the way a series geometry's thousands of tiny blocks want. ``bundle``
     and ``dimensions`` are a shared store's (:func:`write_bundle_arrays`)."""
     predictor = source.predictor(name)
     use_delta = delta and predictor == "previous"
     nodata = variable["quantization"]["nodataCode"]
+    dtype = source.dtype(name)
+    if dtype != np.uint8 and not series:
+        # Map frames are bytes on every reader's frame path.
+        raise BundleError(f"{name}: a uint16 array is a series array")
     written = _write(
         array_dir / "zarr.json",
         _dump_json(
@@ -676,11 +745,13 @@ def _write_array(
         raise AssertionError("the exporter writes one shard per array")
     chunks = 0
     shard = _ShardWriter(array_dir / "c" / "0" / "0" / "0", geometry.chunks_per_shard, index_location)
-    for time_chunk in range(geometry.time_chunks):
+    # A series geometry's one time chunk is cut a block row at a time; the
+    # payloads still arrive in the tile order the index names them in.
+    for step in range(geometry.tile_rows if series else geometry.time_chunks):
         blocks = (
-            source.series_blocks(name, geometry)
+            source.series_blocks(name, geometry, step)
             if series
-            else source.tile_blocks(name, geometry, geometry.frames(time_chunk))
+            else source.tile_blocks(name, geometry, geometry.frames(step))
         )
         stored = [_pad_block(block, geometry, nodata) for block in blocks]
         del blocks
@@ -693,7 +764,7 @@ def _write_array(
     # The axis rounded up to whole time chunks: the index names every inner
     # chunk of the shard's shape, and a time chunk past the axis is padding
     # the exporter still stores (at the fill value, a few bytes each).
-    nodata_block = _compress_block(np.full(geometry.inner_shape, nodata, dtype=np.uint8))
+    nodata_block = _compress_block(np.full(geometry.inner_shape, nodata, dtype=dtype))
     shard.extend([nodata_block] * max(0, geometry.chunks_per_shard - shard.count))
     written += shard.close()
     return written, chunks
@@ -1281,24 +1352,67 @@ def array_dimensions(zarr_dir: Path, variable_id: str) -> tuple[str, str, str]:
     return names[0], names[1], names[2]
 
 
+_CODE_KEYS = ("minimumCode", "maximumCode", "zeroCode", "overflowCode", "nodataCode")
+
+
 def _array_layout(zarr_dir: Path, variable_id: str) -> tuple[ArrayGeometry, bool, str, int]:
     return array_layout(read_json(zarr_dir / variable_id / "zarr.json"))
 
 
+def _array_reading(zarr_dir: Path, variable_id: str) -> tuple[ArrayGeometry, bool, str, int, np.dtype]:
+    """:func:`array_layout` and the code type, from one read of the document."""
+    metadata = read_json(zarr_dir / variable_id / "zarr.json")
+    geometry, delta, index_location, fill_value = array_layout(metadata)
+    return geometry, delta, index_location, fill_value, array_code_type(metadata)
+
+
+def array_code_type(metadata: dict[str, Any]) -> np.dtype:
+    """The element type of a code array, from its ``data_type``: ``uint8``,
+    or ``uint16`` on a series store's widened variable. Anything else is
+    refused (:func:`array_layout` checks the rest of what the type implies)."""
+    data_type = metadata.get("data_type")
+    if data_type not in CODE_TYPES:
+        raise BundleError(f"a code array is uint8 or uint16, not {data_type!r}")
+    return CODE_TYPES[data_type]
+
+
 def array_layout(metadata: dict[str, Any]) -> tuple[ArrayGeometry, bool, str, int]:
-    """What a map array's document says of reading it: the geometry, whether
-    the delta chain applies, where the index is and the fill value."""
+    """What a code array's document says of reading it: the geometry, whether
+    the delta chain applies, where the index is and the fill value.
+
+    The width is the ``data_type``'s (:func:`array_code_type`). The fill value
+    and every code the array's ``xue.variable.quantization`` names must fit
+    it, and the fill value must be that codebook's nodata code. The ``bytes``
+    codec may leave its order unsaid only on uint8, whose bytes have none;
+    a uint16 array says ``little``, and ``big`` is refused everywhere."""
     geometry = ArrayGeometry.from_metadata(metadata)
+    dtype = array_code_type(metadata)
+    largest = int(np.iinfo(dtype).max)
     configuration = metadata["codecs"][0]["configuration"]
-    names = [codec.get("name") for codec in configuration.get("codecs", [])]
+    codecs = configuration.get("codecs", [])
+    names = [codec.get("name") for codec in codecs]
     if names not in ([DELTA_CODEC, "bytes", "zstd"], ["bytes", "zstd"]):
         raise BundleError(f"unexpected inner codec chain {names}")
+    endian = (codecs[names.index("bytes")].get("configuration") or {}).get("endian")
+    if endian not in (("little", None) if dtype == np.uint8 else ("little",)):
+        raise BundleError(f"a {dtype.name} array's bytes codec cannot be endian {endian!r}")
     index_location = configuration.get("index_location", "end")
     if index_location not in INDEX_LOCATIONS:
         raise BundleError(f"unexpected index location {index_location!r}")
     fill_value = metadata.get("fill_value")
-    if not isinstance(fill_value, int) or not 0 <= fill_value <= 255:
-        raise BundleError("fill_value must be a uint8 code")
+    if isinstance(fill_value, bool) or not isinstance(fill_value, int) or not 0 <= fill_value <= largest:
+        raise BundleError(f"fill_value must be a {dtype.name} code")
+    attributes = metadata.get("attributes")
+    block = attributes.get("xue") if isinstance(attributes, dict) else None
+    variable = block.get("variable") if isinstance(block, dict) else None
+    quantization = variable.get("quantization") if isinstance(variable, dict) else None
+    if isinstance(quantization, dict):
+        for key in _CODE_KEYS:
+            code = quantization.get(key)
+            if code is not None and (isinstance(code, bool) or not isinstance(code, int) or not 0 <= code <= largest):
+                raise BundleError(f"quantization {key} {code!r} is not a {dtype.name} code")
+        if quantization.get("nodataCode") != fill_value:
+            raise BundleError("fill_value must be the variable's nodataCode")
     return geometry, names[0] == DELTA_CODEC, index_location, fill_value
 
 
@@ -1326,19 +1440,37 @@ def _shard_index(shard: bytes, count: int, index_location: str) -> list[tuple[in
     return _parse_index(shard_index_bytes(shard, count, index_location), count)
 
 
-def _read_shard(zarr_dir: Path, variable_id: str, time_chunk: int) -> tuple[ArrayGeometry, int, list[np.ndarray | None]]:
+def _decode_payload(payload: bytes, geometry: ArrayGeometry, dtype: np.dtype, delta: bool) -> np.ndarray:
+    """One inner chunk's Zstandard frame back to codes at the full inner
+    shape: exactly ``inner elements x element size`` little-endian bytes, the
+    running sum replayed under the delta chain in the array's own width."""
+    if not zstdcli.frame_has_checksum(payload):
+        raise BundleError("an inner chunk must be a Zstandard frame with a content checksum")
+    expected = math.prod(geometry.inner_shape) * dtype.itemsize
+    stored = (
+        np.frombuffer(zstdcli.decompress(payload, expected_length=expected), dtype=dtype.newbyteorder("<"))
+        .astype(dtype.newbyteorder("="), copy=False)
+        .reshape(geometry.inner_shape)
+    )
+    return _delta_decode(stored) if delta else stored
+
+
+def _read_shard(
+    zarr_dir: Path, variable_id: str, time_chunk: int
+) -> tuple[ArrayGeometry, int, np.dtype, list[np.ndarray | None]]:
     """One time chunk's inner chunks back to codes at the full inner shape,
     in tile order; ``None`` for a chunk the shard never held (or a shard that
     was never written), which reads as the fill value. The shard is whichever
     the array's chunk shape puts the time chunk in, and the chunk's entries
-    are the run of the shard's index at the time chunk's position."""
-    geometry, delta, index_location, fill_value = _array_layout(zarr_dir, variable_id)
+    are the run of the shard's index at the time chunk's position. The codes
+    are the array's ``data_type``, uint8 or uint16."""
+    geometry, delta, index_location, fill_value, dtype = _array_reading(zarr_dir, variable_id)
     if not 0 <= time_chunk < geometry.time_chunks:
         raise BundleError("time chunk is outside the array")
     shard_number, position = geometry.shard_of(time_chunk)
     shard_path = zarr_dir / variable_id / "c" / str(shard_number) / "0" / "0"
     if not shard_path.is_file():
-        return geometry, fill_value, [None] * geometry.tile_count
+        return geometry, fill_value, dtype, [None] * geometry.tile_count
     shard = shard_path.read_bytes()
     entries = _shard_index(shard, geometry.chunks_per_shard, index_location)[position : position + geometry.tile_count]
     blocks: list[np.ndarray | None] = []
@@ -1348,47 +1480,51 @@ def _read_shard(zarr_dir: Path, variable_id: str, time_chunk: int) -> tuple[Arra
             continue
         if offset + length > len(shard):
             raise BundleError("shard index entry exceeds the shard")
-        payload = shard[offset : offset + length]
-        if not zstdcli.frame_has_checksum(payload):
-            raise BundleError("an inner chunk must be a Zstandard frame with a content checksum")
-        stored = np.frombuffer(
-            zstdcli.decompress(payload, expected_length=math.prod(geometry.inner_shape)), dtype=np.uint8
-        ).reshape(geometry.inner_shape)
-        blocks.append(_delta_decode(stored) if delta else stored)
-    return geometry, fill_value, blocks
+        blocks.append(_decode_payload(shard[offset : offset + length], geometry, dtype, delta))
+    return geometry, fill_value, dtype, blocks
 
 
-def _trim(block: np.ndarray | None, geometry: ArrayGeometry, time_chunk: int, tile: int, fill_value: int) -> np.ndarray:
+def _trim(
+    block: np.ndarray | None,
+    geometry: ArrayGeometry,
+    time_chunk: int,
+    tile: int,
+    fill_value: int,
+    dtype: np.dtype = np.dtype(np.uint8),
+) -> np.ndarray:
     frames = geometry.frames(time_chunk)
     height, width = geometry.tile_shape(tile)
     if block is None:
-        return np.full((len(frames), height, width), fill_value, dtype=np.uint8)
+        return np.full((len(frames), height, width), fill_value, dtype=dtype.newbyteorder("="))
     return block[: len(frames), :height, :width]
 
 
 def read_array_chunk(zarr_dir: Path, variable_id: str, time_chunk: int, tile: int) -> np.ndarray:
     """One inner chunk back to codes, ``(frames, height, width)`` trimmed to
-    the frames and the cells that lie inside the array."""
-    geometry, fill_value, blocks = _read_shard(zarr_dir, variable_id, time_chunk)
+    the frames and the cells that lie inside the array; ``uint16`` on a
+    widened series array, ``uint8`` otherwise."""
+    geometry, fill_value, dtype, blocks = _read_shard(zarr_dir, variable_id, time_chunk)
     if not 0 <= tile < geometry.tile_count:
         raise BundleError("tile is outside the array")
-    return _trim(blocks[tile], geometry, time_chunk, tile, fill_value)
+    return _trim(blocks[tile], geometry, time_chunk, tile, fill_value, dtype)
 
 
 def read_plane(zarr_dir: Path, variable_id: str, frame_index: int) -> np.ndarray:
-    """One frame of one array as a ``(height, width)`` plane of codes."""
+    """One frame of one array as a ``(height, width)`` plane of codes, of the
+    array's ``data_type``. A series array reads too, one block at a time:
+    slow, and only ever a tool's or a test's way in."""
     geometry, _delta, _index_location, _fill_value = _array_layout(zarr_dir, variable_id)
     if not 0 <= frame_index < geometry.frame_count:
         raise BundleError("frame index is outside the array")
     time_chunk, frame_in_chunk = divmod(frame_index, geometry.time_chunk)
-    geometry, fill_value, blocks = _read_shard(zarr_dir, variable_id, time_chunk)
-    plane = np.empty((geometry.height, geometry.width), dtype=np.uint8)
+    geometry, fill_value, dtype, blocks = _read_shard(zarr_dir, variable_id, time_chunk)
+    plane = np.empty((geometry.height, geometry.width), dtype=dtype.newbyteorder("="))
     for tile, block in enumerate(blocks):
         row, column = geometry.tile_origin(tile)
         height, width = geometry.tile_shape(tile)
-        plane[row : row + height, column : column + width] = _trim(block, geometry, time_chunk, tile, fill_value)[
-            frame_in_chunk
-        ]
+        plane[row : row + height, column : column + width] = _trim(
+            block, geometry, time_chunk, tile, fill_value, dtype
+        )[frame_in_chunk]
     return plane
 
 
@@ -1397,33 +1533,26 @@ def read_frames(zarr_dir: Path, variable_id: str) -> list[np.ndarray]:
     axis order, each inner chunk decoded once: what a reader of the whole
     axis (a window cut into segments) takes, where :func:`read_plane` would
     decode a time chunk once per frame."""
-    geometry, delta, index_location, fill_value = _array_layout(zarr_dir, variable_id)
+    geometry, delta, index_location, fill_value, dtype = _array_reading(zarr_dir, variable_id)
     if geometry.shard_count != 1:
         return [read_plane(zarr_dir, variable_id, frame) for frame in range(geometry.frame_count)]
     shard = (zarr_dir / variable_id / "c" / "0" / "0" / "0").read_bytes()
     entries = _shard_index(shard, geometry.chunks_per_shard, index_location)
-    inner_length = math.prod(geometry.inner_shape)
     frames: list[np.ndarray] = []
     for time_chunk in range(geometry.time_chunks):
         span = geometry.frames(time_chunk)
-        stack = np.empty((len(span), geometry.height, geometry.width), dtype=np.uint8)
+        stack = np.empty((len(span), geometry.height, geometry.width), dtype=dtype.newbyteorder("="))
         for tile in range(geometry.tile_count):
             offset, length = entries[time_chunk * geometry.tile_count + tile]
             block: np.ndarray | None = None
             if not (offset == _EMPTY_ENTRY and length == _EMPTY_ENTRY):
                 if offset + length > len(shard):
                     raise BundleError("shard index entry exceeds the shard")
-                payload = shard[offset : offset + length]
-                if not zstdcli.frame_has_checksum(payload):
-                    raise BundleError("an inner chunk must be a Zstandard frame with a content checksum")
-                stored = np.frombuffer(
-                    zstdcli.decompress(payload, expected_length=inner_length), dtype=np.uint8
-                ).reshape(geometry.inner_shape)
-                block = _delta_decode(stored) if delta else stored
+                block = _decode_payload(shard[offset : offset + length], geometry, dtype, delta)
             row, column = geometry.tile_origin(tile)
             height, width = geometry.tile_shape(tile)
             stack[:, row : row + height, column : column + width] = _trim(
-                block, geometry, time_chunk, tile, fill_value
+                block, geometry, time_chunk, tile, fill_value, dtype
             )
         frames.extend(stack)
     return frames
