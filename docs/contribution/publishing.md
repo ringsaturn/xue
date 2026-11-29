@@ -122,9 +122,11 @@ attach path below is the exception.
   manifest, the shared stores' group documents and the pointer on disk are the
   ones finalize will write. If that manifest already names the store (a
   top-up that keeps its base's) it stops with no descriptor. Otherwise it
-  fetches only the shards `xuebuild column-inputs` lists (never a group
-  document: the local ones are authoritative, R2's may be absent or, on a
-  top-up, the old run's), runs `xuebuild build-columns` (which checks each
+  fetches what `xuebuild column-inputs` lists except a group document already
+  on disk (the local shared ones are authoritative, R2's may be absent or, on a
+  top-up, the old run's; the series store a widened surface member is cut from
+  is a bundle's own, which its part job uploaded whole and `assemble-run` never
+  writes), runs `xuebuild build-columns` (which checks each
   group document against the manifest's CRC-32 and the local pointer against
   the run, cuts into the hidden `.columns.zarr` and renames it), uploads the
   store with three attempts (immutable; shards `application/octet-stream`,
