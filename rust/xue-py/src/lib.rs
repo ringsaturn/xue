@@ -454,7 +454,8 @@ fn write_store<'py>(
     to_python(python, &value)
 }
 
-/// Cut a run's column store from its finished map stores.
+/// Cut a run's column store from its finished map stores, and from the
+/// series store a widened surface member's plan entry names.
 ///
 /// The native counterpart of `xuebuild.columns.write_column_store`
 /// (`docs/zarr-profile.md`, "Column store"). `plan` is the plan document as
