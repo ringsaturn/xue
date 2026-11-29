@@ -35,6 +35,7 @@
 import { frameOffsets } from "../manifest";
 import type { TileRect } from "../tiles";
 import {
+  codeWidth,
   readArray,
   readGroup,
   type ZarrArrayLayout,
@@ -151,7 +152,10 @@ export interface ZarrReader {
   /** One frame as a plane of its own. With `rects`, only their tiles are
    * valid. */
   decodeFrame(variableId: number, frameOffset: number, rects?: readonly TileRect[] | null): Promise<Uint8Array>;
-  decodeSeries(variableId: number, column: number, row: number): Promise<Uint8Array>;
+  /** One cell's codes on every frame, widened to 16 bits whatever the
+   * array's width: a series store may hold uint16 codes, and the caller
+   * reads both through the store's own codebook. */
+  decodeSeries(variableId: number, column: number, row: number): Promise<Uint16Array>;
   /** Give back what the reader holds in WASM memory: each array's shard
    * indices and the decoded tiles of the time chunk it last read. A worker
    * torn down with its session frees them by dying; one that outlives its
@@ -249,6 +253,12 @@ export class ZarrSession implements ZarrReader, PoolMember {
         }
         if (layout.frameCount !== metadata.time.frameCount) {
           throw new Error(`array ${variable.id} does not match the bundle's time axis`);
+        }
+        // The group's codebook is what a reader decodes the codes with, so
+        // it must be the book the array was written in: a series store's
+        // widened variable is uint16 under its own book, never the map's.
+        if (layout.dataType !== codeWidth(variable.quantization)) {
+          throw new Error(`array ${variable.id} is ${layout.dataType} but the bundle's codebook is ${codeWidth(variable.quantization)}`);
         }
         return { numericId: variable.numericId, id: variable.id, layout, reader };
       }),
@@ -523,7 +533,7 @@ export class ZarrSession implements ZarrReader, PoolMember {
    * the reader in one call, joined end to end with the boundaries between
    * them, and decoded there one after another: each is touched once, so
    * none is kept. */
-  async decodeSeries(variableId: number, column: number, row: number): Promise<Uint8Array> {
+  async decodeSeries(variableId: number, column: number, row: number): Promise<Uint16Array> {
     const { reader } = this.array(variableId);
     const keys = this.seriesChunks(variableId, column, row);
     await this.ensureChunks(keys);

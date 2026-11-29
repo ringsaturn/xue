@@ -209,9 +209,9 @@ export class SegmentedZarrSession implements ZarrReader {
 
   /** One cell's codes on every frame of the joined axis, segment after
    * segment. */
-  async decodeSeries(variableId: number, column: number, row: number): Promise<Uint8Array> {
+  async decodeSeries(variableId: number, column: number, row: number): Promise<Uint16Array> {
     const parts = await Promise.all(this.segments.map((segment) => segment.decodeSeries(variableId, column, row)));
-    const series = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+    const series = new Uint16Array(parts.reduce((sum, part) => sum + part.length, 0));
     let at = 0;
     for (const part of parts) {
       series.set(part, at);

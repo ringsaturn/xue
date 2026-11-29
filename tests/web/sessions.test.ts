@@ -107,6 +107,65 @@ describe("session registry", () => {
     expect(registry.sessions.get("tmp2m")).toBe(replacement);
   });
 
+  it("draws no layer from a pin's series store session: a layer opens the map store in its place", async () => {
+    const run = {
+      runTime: RUN_TIME,
+      bundles: [
+        {
+          variable: "tmp2m",
+          zarr: { path: "tmp2m.zarr", byteLength: 1000, crc32: "0000abcd" },
+          series: { path: "tmp2m.series.zarr", byteLength: 900, crc32: "0000beef" },
+        },
+      ],
+    } as unknown as ForecastManifest;
+    const opened: string[] = [];
+    const registry = createSessionRegistry(
+      deps({
+        manifest: run,
+        initializeChannel: async (channel, message) => {
+          opened.push(String((message as { url: string }).url));
+          return { worker: channel, metadata: metadata(), tiles: null };
+        },
+      }),
+    );
+    const pin = await registry.load("tmp2m", 1, "probe");
+    expect(pin.seriesStore).toBe(true);
+    expect(opened.at(-1)).toMatch(/tmp2m\.series\.zarr/);
+    // Another of the pin's reads takes it as it is.
+    expect(await registry.load("tmp2m", 1, "probe")).toBe(pin);
+    const layer = await registry.load("tmp2m", 1, "primary");
+    expect(layer).not.toBe(pin);
+    expect(layer.seriesStore).toBeUndefined();
+    expect(opened.at(-1)).toMatch(/tmp2m\.zarr/);
+    expect(opened.at(-1)).not.toMatch(/series/);
+    expect(registry.sessions.get("tmp2m")).toBe(layer);
+    // The series store's session is ended with its stream.
+    expect(registry.noteStream({ type: "progress", variableKey: pin.streamKey, bytes: 10 })).toBeNull();
+    // The map store's session then answers the pin too.
+    expect(await registry.load("tmp2m", 1, "probe")).toBe(layer);
+  });
+
+  it("does not hand a layer the series store session a pin is still opening", async () => {
+    const run = {
+      runTime: RUN_TIME,
+      bundles: [
+        {
+          variable: "tmp2m",
+          zarr: { path: "tmp2m.zarr", byteLength: 1000, crc32: "0000abcd" },
+          series: { path: "tmp2m.series.zarr", byteLength: 900, crc32: "0000beef" },
+        },
+      ],
+    } as unknown as ForecastManifest;
+    const registry = createSessionRegistry(deps({ manifest: run }));
+    const pin = registry.load("tmp2m", 1, "probe");
+    const layer = registry.load("tmp2m", 1, "primary");
+    const [pinSession, layerSession] = await Promise.all([pin, layer]);
+    expect(pinSession.seriesStore).toBe(true);
+    expect(layerSession).not.toBe(pinSession);
+    expect(layerSession.seriesStore).toBeUndefined();
+    expect(registry.sessions.get("tmp2m")).toBe(layerSession);
+  });
+
   it("credits progress that raced registration to the session once it registers", async () => {
     const registry = createSessionRegistry(
       deps({

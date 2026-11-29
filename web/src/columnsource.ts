@@ -115,8 +115,8 @@ export function columnBundles(blockJson: string): Map<ForecastBundleId, ColumnBu
 }
 
 /** A whole series out of a column: the codes of one level, frame by frame. */
-export function levelSeries(codes: Uint8Array, member: ColumnMember): Uint8Array<ArrayBuffer> {
-  const series = new Uint8Array(Math.floor(codes.length / member.levels));
+export function levelSeries(codes: Uint8Array, member: ColumnMember): Uint16Array<ArrayBuffer> {
+  const series = new Uint16Array(Math.floor(codes.length / member.levels));
   for (let frame = 0; frame < series.length; frame += 1) series[frame] = codes[frame * member.levels + member.level]!;
   return series;
 }

@@ -382,9 +382,12 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     }
     if (message.type === "series") {
       if (!bundle && !streaming) throw new Error("bundle is not initialized");
+      // A container holds 8-bit codes; the reply is 16-bit all the same, the
+      // one form every receiver reads (the Zarr worker's series may be
+      // uint16).
       const codes = await decodeSeries(message);
-      const buffer = new ArrayBuffer(codes.byteLength);
-      new Uint8Array(buffer).set(codes);
+      const buffer = new ArrayBuffer(codes.length * Uint16Array.BYTES_PER_ELEMENT);
+      new Uint16Array(buffer).set(codes);
       post(
         {
           type: "series",

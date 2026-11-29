@@ -2291,6 +2291,10 @@ function validateEnsemble(variable: Record<string, unknown>, schemaVersion: numb
   }
 }
 
+const MAX_CODE = 0xffff;
+const LINEAR_CODE_KEYS = ["minimumCode", "maximumCode", "nodataCode"] as const;
+const LOG_CODE_KEYS = ["minimumCode", "maximumCode", "zeroCode", "overflowCode", "nodataCode"] as const;
+
 export function parseBundleMetadata(json: string): BundleMetadata {
   const value = object(JSON.parse(json));
   const schemaVersion = value.schemaVersion;
@@ -2325,6 +2329,18 @@ export function parseBundleMetadata(json: string): BundleMetadata {
     const quantization = object(variable.quantization);
     if (quantization.type !== "linear" && quantization.type !== "log1p") {
       throw new Error("unsupported bundle quantization");
+    }
+    // A code is 16-bit at most: a series store holds some variables in
+    // uint16 under a book of their own. Whether a book fits the 8-bit codes
+    // of a map store or a container is the reader's of those to say, where
+    // the width is known. Which keys a book must carry is the schema's
+    // (versions 3 and 4); versions 1 and 2 are held only to what they carry.
+    for (const key of quantization.type === "linear" ? LINEAR_CODE_KEYS : LOG_CODE_KEYS) {
+      if (!(key in quantization)) continue;
+      const code = quantization[key];
+      if (typeof code !== "number" || !Number.isInteger(code) || code < 0 || code > MAX_CODE) {
+        throw new Error(`invalid bundle quantization ${key}`);
+      }
     }
   }
   // Every axis and every variable set has exactly one valid encoding: the

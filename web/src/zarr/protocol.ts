@@ -61,6 +61,11 @@ export interface ZarrDecodeMessage {
   tiles?: TileRect[];
 }
 
+/** One cell across the whole axis; answered with `series`, whose buffer is
+ * a `Uint16Array`'s, one code per frame, from the `.xue` worker as from this
+ * one: a series store may hold 16-bit codes, a map store and a container
+ * 8-bit ones, and the receiver reads both alike through the codebook of the
+ * store that answered. */
 export interface ZarrSeriesMessage {
   type: "series";
   requestId: number;

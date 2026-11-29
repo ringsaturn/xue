@@ -12,8 +12,11 @@
  * store by id. The one-bundle form every published run and case still
  * carries (profile 1) is served out of the same objects by a fetch that
  * rewrites the group document into that bundle's own.
- * Every frame and series the session assembles is compared byte for byte
- * to what the WASM `.xue` decoder gives for the same bundle, through the
+ * Every frame and series the session assembles out of a map store is
+ * compared code for code to what the WASM `.xue` decoder gives for the same
+ * bundle; a series store's widened variables hold 16-bit codes under books
+ * of their own, so their series are compared as values, within the two
+ * books' half steps. Both go through the
  * same WASM reader the worker uses, over a fetch that reads the fixture
  * directory with byte ranges. An array is one shard whose index is read
  * once as a suffix range; the profile's earlier form, one shard per time
@@ -22,8 +25,10 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { constants as zlibConstants, zstdCompressSync } from "node:zlib";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -34,7 +39,9 @@ import { ZarrSession } from "../../web/src/zarr/session";
 import { coalesceRanges, ZarrStore, type FetchLike } from "../../web/src/zarr/store";
 import { zarrInitMessage } from "../../web/src/zarr/channel";
 import { localFetch, newFetchLog } from "../../web/tooling/localfetch";
-import { parseBundleMetadata } from "../../web/src/manifest";
+import { parseBundleMetadata, type BundleVariable } from "../../web/src/manifest";
+import { decodeLog, decodeValue } from "../../web/src/palettes";
+import { probeSeriesValues, ProbeSeries } from "../../web/src/probe";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the repository is
  * found from the working directory: the directory holding pyproject.toml. */
@@ -225,6 +232,59 @@ function arrayMetadata(overrides: (document: Record<string, unknown>) => void = 
   return JSON.stringify(document);
 }
 
+/** The 16-bit codebook a series store holds `tmp2m` under: tenths of a
+ * degree from -90 °C, its no-data code past every byte. */
+const TMP2M_SERIES_QUANTIZATION = {
+  type: "linear",
+  offset: -90.0,
+  scale: 0.1,
+  minimumCode: 0,
+  maximumCode: 1500,
+  nodataCode: 65535,
+} as const;
+
+/** The fixture's `tmp2m` variable as a series store's metadata carries it:
+ * its own identity, the 16-bit codebook. */
+const TMP2M_SERIES_VARIABLE = {
+  numericId: 1,
+  id: "tmp2m",
+  label: "2 meter temperature",
+  unit: "°C",
+  parameter: {
+    discipline: 0,
+    parameterCategory: 0,
+    parameterNumber: 0,
+    typeOfFirstFixedSurface: 103,
+    scaleFactorOfFirstFixedSurface: 0,
+    scaledValueOfFirstFixedSurface: 2,
+  },
+  quantization: TMP2M_SERIES_QUANTIZATION,
+};
+
+/** A series store's uint16 array document: the whole axis one time chunk,
+ * little-endian codes, the codebook's no-data code as the fill. */
+function uint16ArrayMetadata(overrides: (document: Record<string, unknown>) => void = () => {}, delta = false): string {
+  return arrayMetadata((document) => {
+    document.data_type = "uint16";
+    document.fill_value = 65535;
+    (document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [121, 80, 144];
+    const sharding = shardingConfiguration(document);
+    sharding.chunk_shape = [121, 8, 8];
+    sharding.codecs = [
+      ...(delta ? [{ name: "xue.delta", configuration: { axis: 0 } }] : []),
+      { name: "bytes", configuration: { endian: "little" } },
+      { name: "zstd", configuration: { level: 15, checksum: true } },
+    ];
+    document.attributes = {
+      xue: { variable: structuredClone(TMP2M_SERIES_VARIABLE), predictor: delta ? "previous" : "raw" },
+      scale_factor: TMP2M_SERIES_QUANTIZATION.scale,
+      add_offset: TMP2M_SERIES_QUANTIZATION.offset,
+      _FillValue: 65535,
+    };
+    overrides(document);
+  });
+}
+
 function shardingConfiguration(document: Record<string, unknown>): Record<string, unknown> {
   return (document.codecs as { configuration: Record<string, unknown> }[])[0]!.configuration;
 }
@@ -304,8 +364,68 @@ describe("readArray", () => {
     expect(layout.indexLocation).toBe("start");
   });
 
-  it("rejects a data type other than uint8", () => {
-    expect(() => arrayLayout(arrayMetadata((document) => (document.data_type = "float32")))).toThrow(/uint8/);
+  it("reads the width of a uint8 array, with or without the bytes codec's endian", () => {
+    expect(arrayLayout(arrayMetadata()).dataType).toBe("uint8");
+    const little = arrayLayout(
+      arrayMetadata((document) => {
+        const sharding = shardingConfiguration(document);
+        sharding.codecs = [{ name: "bytes", configuration: { endian: "little" } }, { name: "zstd" }];
+      }),
+    );
+    expect(little.dataType).toBe("uint8");
+  });
+
+  it("reads a uint16 series array, plain and through the delta chain", () => {
+    const plain = readArray(wasm, uint16ArrayMetadata());
+    expect(plain.layout).toMatchObject({ dataType: "uint16", fillValue: 65535, delta: false, timeChunk: 121, timeChunks: 1 });
+    const delta = arrayLayout(
+      uint16ArrayMetadata((document) => {
+        shardingConfiguration(document).codecs = [
+          { name: "xue.delta", configuration: { axis: 0 } },
+          { name: "bytes", configuration: { endian: "little" } },
+          { name: "zstd", configuration: { level: 15, checksum: true } },
+        ];
+      }),
+    );
+    expect(delta).toMatchObject({ dataType: "uint16", delta: true });
+  });
+
+  it("rejects a data type other than uint8 or uint16", () => {
+    for (const type of ["float32", "int32", "int16", "uint32"]) {
+      expect(() => arrayLayout(arrayMetadata((document) => (document.data_type = type)))).toThrow();
+    }
+  });
+
+  it("rejects a malformed uint16 array", () => {
+    const variable = (document: Record<string, unknown>) =>
+      ((document.attributes as { xue: { variable: { quantization: Record<string, unknown> } } }).xue.variable.quantization);
+    for (const [why, override] of [
+      // The fill must be the codebook's no-data code.
+      ["a fill that is not the no-data code", (document: Record<string, unknown>) => (document.fill_value = 255)],
+      // 16-bit codes are little-endian on disk, and say so.
+      [
+        "big-endian codes",
+        (document: Record<string, unknown>) =>
+          (shardingConfiguration(document).codecs = [{ name: "bytes", configuration: { endian: "big" } }, { name: "zstd" }]),
+      ],
+      [
+        "a bytes codec that names no endian",
+        (document: Record<string, unknown>) => (shardingConfiguration(document).codecs = [{ name: "bytes" }, { name: "zstd" }]),
+      ],
+      // No code key past the type's range.
+      ["a code key past 65535", (document: Record<string, unknown>) => (variable(document).maximumCode = 65536)],
+    ] as const) {
+      expect(() => arrayLayout(uint16ArrayMetadata(override)), why).toThrow();
+    }
+    // A 16-bit codebook does not fit a uint8 array.
+    expect(() =>
+      arrayLayout(
+        uint16ArrayMetadata((document) => {
+          document.data_type = "uint8";
+          shardingConfiguration(document).codecs = [{ name: "bytes" }, { name: "zstd" }];
+        }),
+      ),
+    ).toThrow();
   });
 
   it("rejects an array that is not sharded", () => {
@@ -749,6 +869,41 @@ function region(plane: Uint8Array, width: number, rect: { row: number; column: n
   return out;
 }
 
+/** What one code of a codebook stands for: the values that round to it, or
+ * null for a code that says no more than "at or past the edge" — a linear
+ * book's first and last codes and a logarithmic one's last and overflow,
+ * where a clamp may hide any distance. */
+function codeBin(variable: BundleVariable, code: number): [number, number] | null {
+  const quantization = variable.quantization;
+  if (quantization.type === "linear") {
+    if (code <= quantization.minimumCode || code >= quantization.maximumCode) return null;
+    const value = decodeValue(variable, code)!;
+    return [value - quantization.scale / 2, value + quantization.scale / 2];
+  }
+  if (code === quantization.zeroCode) return [0, quantization.trace];
+  if (code >= quantization.maximumCode) return null;
+  // The book's grid is continuous in the code; the half codes either side
+  // bound what rounds to this one.
+  const at = (fractional: number) => decodeLog(quantization, fractional)!;
+  return [code === quantization.minimumCode ? quantization.trace : at(code - 0.5), at(code + 0.5)];
+}
+
+/** The same quantity read through a series store's 16-bit codebook and the
+ * container's 8-bit one, both quantized from one float: no data in both or
+ * neither, and otherwise within the two books' half steps of each other. */
+function expectSameReading(wide: BundleVariable, wideCode: number, narrow: BundleVariable, narrowCode: number, where: string): void {
+  const wideValue = decodeValue(wide, wideCode);
+  const narrowValue = decodeValue(narrow, narrowCode);
+  expect(wideValue === null, `${where}: no data in one book only`).toBe(narrowValue === null);
+  if (wideValue === null || wideCode === wide.quantization.minimumCode || wideCode >= wide.quantization.maximumCode) return;
+  const bin = codeBin(narrow, narrowCode);
+  if (bin === null) return;
+  const half = wide.quantization.type === "linear" ? wide.quantization.scale / 2 : 0;
+  const slack = half + 1e-6;
+  expect(wideValue, where).toBeGreaterThanOrEqual(bin[0] - slack);
+  expect(wideValue, where).toBeLessThanOrEqual(bin[1] + slack);
+}
+
 describe("ZarrSession", () => {
   it("opens a shared store as one bundle's metadata and tiling", async () => {
     for (const [bundleId, bundleFile, ids] of [
@@ -826,7 +981,7 @@ describe("ZarrSession", () => {
       for (const [column, row] of cells) {
         for (const variable of variables) {
           const series = await session.decodeSeries(variable, column, row);
-          expect(Buffer.from(series)).toEqual(Buffer.from(bundle.decodeSeries(variable, column, row)));
+          expect([...series]).toEqual([...bundle.decodeSeries(variable, column, row)]);
         }
       }
     });
@@ -837,17 +992,29 @@ describe("ZarrSession", () => {
     ["prate.series.zarr", "prate", "prate.xue", [1]],
     ["wind10m.series.zarr", "wind10m", "wind10m.xue", [1, 2]],
   ] as const) {
-    it(`reads ${storeName} series as the container does, from one chunk`, async () => {
+    it(`reads ${storeName} series as the container's values, from one chunk, through its own codebook`, async () => {
       const { session, bundle } = await open(storeName, bundleId, bundleFile);
       const metadata = parseBundleMetadata(session.metadataJson);
+      const container = parseBundleMetadata(bundle.metadataJson());
+      // The store's metadata is the bundle's but for the codebooks of the
+      // variables it widens.
+      const withoutCodebooks = (value: typeof metadata) => ({
+        ...value,
+        variables: value.variables.map(({ quantization: _, ...rest }) => rest),
+      });
+      expect(withoutCodebooks(metadata)).toEqual(withoutCodebooks(container));
       const { width, height } = metadata.grid;
-      const layout = arrayLayout(
-        readFileSync(`${FIXTURE_ROOT}/${storeName}/${metadata.variables[0]!.id}/zarr.json`, "utf8"),
-      );
-      // The whole axis is one time chunk, so a cell's series is one inner
-      // chunk, where the map store costs one per time chunk.
-      expect(layout.timeChunk).toBe(layout.frameCount);
-      expect(layout.timeChunks).toBe(1);
+      for (const variable of metadata.variables) {
+        const layout = arrayLayout(readFileSync(`${FIXTURE_ROOT}/${storeName}/${variable.id}/zarr.json`, "utf8"));
+        // The whole axis is one time chunk, so a cell's series is one inner
+        // chunk, where the map store costs one per time chunk.
+        expect(layout.timeChunk).toBe(layout.frameCount);
+        expect(layout.timeChunks).toBe(1);
+        // Each of these variables has a 16-bit series codebook.
+        expect(layout.dataType).toBe("uint16");
+        expect(variable.quantization.nodataCode).toBe(65535);
+        expect(layout.fillValue).toBe(65535);
+      }
       const cells: [number, number][] = [
         [0, 0],
         [width - 1, height - 1],
@@ -855,9 +1022,16 @@ describe("ZarrSession", () => {
         [Math.floor(width / 8) + 1, height - 2],
       ];
       for (const [column, row] of cells) {
-        for (const variable of variables) {
-          const series = await session.decodeSeries(variable, column, row);
-          expect(Buffer.from(series)).toEqual(Buffer.from(bundle.decodeSeries(variable, column, row)));
+        for (const numericId of variables) {
+          const wide = metadata.variables.find((item) => item.numericId === numericId)!;
+          const narrow = container.variables.find((item) => item.numericId === numericId)!;
+          const series = await session.decodeSeries(numericId, column, row);
+          const codes = bundle.decodeSeries(numericId, column, row);
+          expect(series).toBeInstanceOf(Uint16Array);
+          expect(series.length).toBe(codes.length);
+          for (const [frame, code] of codes.entries()) {
+            expectSameReading(wide, series[frame]!, narrow, code, `${storeName} ${wide.id} (${column}, ${row}) frame ${frame}`);
+          }
         }
       }
     });
@@ -884,7 +1058,7 @@ describe("ZarrSession", () => {
     // A series touches every time chunk of one tile — more than this budget
     // holds at once — and still reads as the container does.
     session.payloadBudgetBytes = 1;
-    expect(Buffer.from(await session.decodeSeries(1, 3, 4))).toEqual(Buffer.from(bundle.decodeSeries(1, 3, 4)));
+    expect([...(await session.decodeSeries(1, 3, 4))]).toEqual([...bundle.decodeSeries(1, 3, 4)]);
     // The budget also governs what `residentBytes` reports: nothing held
     // is counted twice, and nothing evicted is still counted.
     expect(session.residentBytes).toBeGreaterThanOrEqual(session.payloadBytes);
@@ -943,7 +1117,7 @@ describe("ZarrSession", () => {
     // Range header.
     expect(log.requests - opened).toBe(1);
     expect(log.entries.every((entry) => entry.range === null)).toBe(true);
-    expect(Buffer.from(await session.decodeSeries(1, 3, 4))).toEqual(Buffer.from(bundle.decodeSeries(1, 3, 4)));
+    expect([...(await session.decodeSeries(1, 3, 4))]).toEqual([...bundle.decodeSeries(1, 3, 4)]);
   });
 
   it("decodes only the tiles asked for, with the same coverage the container gives", async () => {
@@ -1108,7 +1282,7 @@ describe("ZarrSession", () => {
     for (const offset of [0, 5, 6, 64, 120]) {
       expect(Buffer.from(await session.decodeFrame(1, offset))).toEqual(Buffer.from(bundle.decodeFrame(1, offset)));
     }
-    expect(Buffer.from(await session.decodeSeries(1, 37, 20))).toEqual(Buffer.from(bundle.decodeSeries(1, 37, 20)));
+    expect([...(await session.decodeSeries(1, 37, 20))]).toEqual([...bundle.decodeSeries(1, 37, 20)]);
     // Every shard's index was read as its own suffix range.
     expect(log.entries.filter((entry) => entry.range === `bytes=-${indexLength(45)}`)).toHaveLength(21);
   });
@@ -1246,8 +1420,8 @@ describe("SegmentedZarrSession", () => {
       expect(Buffer.from(await session.decodeFrame(1, offset + 121))).toEqual(Buffer.from(bundle.decodeFrame(1, offset)));
     }
     const series = await session.decodeSeries(1, 37, 20);
-    const one = Buffer.from(bundle.decodeSeries(1, 37, 20));
-    expect(Buffer.from(series)).toEqual(Buffer.concat([one, one]));
+    const one = [...bundle.decodeSeries(1, 37, 20)];
+    expect([...series]).toEqual([...one, ...one]);
     await expect(session.decodeFrame(1, 242)).rejects.toThrow(/no plane/);
   });
 
@@ -1302,5 +1476,171 @@ describe("SegmentedZarrSession", () => {
 
   it("refuses segments that overlap in time", async () => {
     await expect(SegmentedZarrSession.open([shiftedStore(0), shiftedStore(100)], wasm, TMP2M)).rejects.toThrow(/time order/);
+  });
+});
+
+// -- a series store's widths -------------------------------------------------------
+
+/** The cell the stores below carry a series at, inside the first 8 x 8 block. */
+const SERIES_CELL = { column: 3, row: 2 } as const;
+const SERIES_BLOCK = 8;
+const SERIES_FRAMES = 121;
+
+interface SeriesStoreOptions {
+  /** uint16 codes under the 16-bit book, or uint8 under the map's. */
+  wide: boolean;
+  delta: boolean;
+  /** The cell's code on every frame. */
+  codes: readonly number[];
+  /** The codebook the group names for the variable, where it is to differ
+   * from the one the array is written in. */
+  groupQuantization?: Record<string, unknown>;
+}
+
+/** The fixture container's `tmp2m` metadata, the map's 8-bit book in it. */
+function containerMetadata(): Record<string, any> {
+  return JSON.parse(new wasm.WasmBundle(readFileSync(`${FIXTURE_ROOT}/tmp2m.xue`)).metadataJson()) as Record<string, any>;
+}
+
+/** Write a one-bundle series store of the fixture's `tmp2m` to a directory
+ * of its own and return a store over it. Only the first block's chunk is
+ * written — the cell's series, every other cell no data — and the rest of
+ * the index names chunks the shard never held. */
+function seriesStore(options: SeriesStoreOptions): ZarrStore {
+  const container = containerMetadata();
+  const narrowQuantization = container.variables[0].quantization as { nodataCode: number };
+  const quantization = options.wide ? TMP2M_SERIES_QUANTIZATION : narrowQuantization;
+  const metadata = structuredClone(container);
+  metadata.variables[0].quantization = options.groupQuantization ?? quantization;
+  const group = { zarr_format: 3, node_type: "group", attributes: { xue: metadata, xue_profile: 1 } };
+  const array = options.wide
+    ? uint16ArrayMetadata(() => {}, options.delta)
+    : arrayMetadata((document) => {
+        (document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [121, 80, 144];
+        const sharding = shardingConfiguration(document);
+        sharding.chunk_shape = [SERIES_FRAMES, SERIES_BLOCK, SERIES_BLOCK];
+        sharding.codecs = [
+          ...(options.delta ? [{ name: "xue.delta", configuration: { axis: 0 } }] : []),
+          { name: "bytes" },
+          { name: "zstd", configuration: { level: 15, checksum: true } },
+        ];
+        document.fill_value = narrowQuantization.nodataCode;
+        document.attributes = {
+          xue: { variable: container.variables[0], predictor: options.delta ? "previous" : "raw" },
+          _FillValue: narrowQuantization.nodataCode,
+        };
+      });
+  const nodata = quantization.nodataCode;
+  const modulus = options.wide ? 0x10000 : 0x100;
+  const cells = SERIES_BLOCK * SERIES_BLOCK;
+  const codes = new Uint32Array(SERIES_FRAMES * cells).fill(nodata);
+  const cell = SERIES_CELL.row * SERIES_BLOCK + SERIES_CELL.column;
+  options.codes.forEach((code, frame) => (codes[frame * cells + cell] = code));
+  // PREVIOUS: each frame stored as its difference from the one before,
+  // modulo the type's range, cell by cell along the time axis.
+  const stored = Uint32Array.from(codes, (code, at) =>
+    options.delta && at >= cells ? (code - codes[at - cells]! + modulus) % modulus : code,
+  );
+  const raw = new Uint8Array(stored.length * (options.wide ? 2 : 1));
+  const view = new DataView(raw.buffer);
+  stored.forEach((code, at) => (options.wide ? view.setUint16(at * 2, code, true) : view.setUint8(at, code)));
+  const payload = new Uint8Array(zstdCompressSync(raw, { params: { [zlibConstants.ZSTD_c_checksumFlag]: 1 } }));
+  const tiles = Math.ceil(73 / SERIES_BLOCK) * Math.ceil(144 / SERIES_BLOCK);
+  const index = buildIndex(
+    Array.from({ length: tiles }, (_, position) => (position === 0 ? { offset: 0, length: payload.byteLength } : null)),
+  );
+  const root = mkdtempSync(join(tmpdir(), "xue-series-"));
+  mkdirSync(join(root, "series.zarr/tmp2m/c/0/0"), { recursive: true });
+  writeFileSync(join(root, "series.zarr/zarr.json"), JSON.stringify(group));
+  writeFileSync(join(root, "series.zarr/tmp2m/zarr.json"), array);
+  writeFileSync(join(root, "series.zarr/tmp2m/c/0/0/0"), Buffer.concat([payload, index]));
+  return new ZarrStore("local://series.zarr", "deadbeef", { fetch: localFetch(root) });
+}
+
+/** A series of tmp2m codes in the 16-bit book: 1234 (33.4 °C) and its
+ * neighbours, with no data on frame 5 and code 0 on frame 6, a step down
+ * that wraps the delta's modulus. */
+const WIDE_CODES = Array.from({ length: SERIES_FRAMES }, (_, frame) => (frame === 5 ? 65535 : frame === 6 ? 0 : 1234 + (frame % 7)));
+/** The same in the map's book, for a uint8 store as published so far. */
+const NARROW_CODES = Array.from({ length: SERIES_FRAMES }, (_, frame) => (frame === 5 ? 255 : 186 + (frame % 7)));
+
+/** The centre of `SERIES_CELL` on the fixture's grid, which a pin there
+ * reads. */
+function seriesCellCentre(metadata: ReturnType<typeof parseBundleMetadata>): { longitude: number; latitude: number } {
+  const grid = metadata.grid as unknown as { firstLongitude: number; firstLatitude: number; longitudeStep: number; latitudeStep: number };
+  return {
+    longitude: grid.firstLongitude + SERIES_CELL.column * grid.longitudeStep,
+    latitude: grid.firstLatitude + SERIES_CELL.row * grid.latitudeStep,
+  };
+}
+
+describe("a series store", () => {
+  for (const delta of [false, true]) {
+    const chain = delta ? "through the delta chain" : "under [bytes, zstd]";
+
+    it(`reads a uint16 series ${chain} through the store's own 16-bit codebook`, async () => {
+      const session = await ZarrSession.open(seriesStore({ wide: true, delta, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+      const series = await session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row);
+      expect(series).toBeInstanceOf(Uint16Array);
+      expect([...series]).toEqual(WIDE_CODES);
+      // Elsewhere in the block, and in a block the shard never held: no data.
+      expect([...(await session.decodeSeries(1, 0, 0))].every((code) => code === 65535)).toBe(true);
+      expect([...(await session.decodeSeries(1, 100, 50))].every((code) => code === 65535)).toBe(true);
+      // The values come out of the store's book, not the map's.
+      const variable = parseBundleMetadata(session.metadataJson).variables[0]!;
+      expect(variable.quantization).toEqual(TMP2M_SERIES_QUANTIZATION);
+      expect(decodeValue(variable, series[0]!)).toBeCloseTo(33.4, 6);
+      expect(decodeValue(variable, series[5]!)).toBeNull();
+      expect(decodeValue(variable, series[6]!)).toBeCloseTo(-90, 6);
+    });
+
+    it(`still reads a uint8 series store ${chain}`, async () => {
+      const session = await ZarrSession.open(seriesStore({ wide: false, delta, codes: NARROW_CODES }), wasm, { bundle: "tmp2m" });
+      const series = await session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row);
+      expect(series).toBeInstanceOf(Uint16Array);
+      expect([...series]).toEqual(NARROW_CODES);
+      const variable = parseBundleMetadata(session.metadataJson).variables[0]!;
+      // The map's book: half degrees from -60 °C.
+      expect(decodeValue(variable, series[0]!)).toBeCloseTo(33, 6);
+      expect(decodeValue(variable, series[5]!)).toBeNull();
+    });
+  }
+
+  it("draws no frame out of a uint16 array", async () => {
+    const session = await ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+    await expect(session.decodeFrame(1, 0)).rejects.toThrow();
+  });
+
+  it("refuses an array whose width is not its group's codebook", async () => {
+    const narrow = containerMetadata().variables[0].quantization as Record<string, unknown>;
+    // 16-bit codes under the map's book, and 8-bit ones under the series book.
+    await expect(
+      ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES, groupQuantization: narrow }), wasm, { bundle: "tmp2m" }),
+    ).rejects.toThrow(/codebook/);
+    await expect(
+      ZarrSession.open(
+        seriesStore({ wide: false, delta: false, codes: NARROW_CODES, groupQuantization: { ...TMP2M_SERIES_QUANTIZATION } }),
+        wasm,
+        { bundle: "tmp2m" },
+      ),
+    ).rejects.toThrow(/codebook/);
+  });
+
+  it("gives a pin the 16-bit reading, and no data where the code is 65535", async () => {
+    const session = await ZarrSession.open(seriesStore({ wide: true, delta: true, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+    const metadata = parseBundleMetadata(session.metadataJson);
+    const offsets = [...session.frameOffsets];
+    // What the worker posts, a Uint16Array's buffer, read back as the panel
+    // reads it.
+    const posted = new Uint16Array(await session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row)).buffer;
+    const centre = seriesCellCentre(metadata);
+    const probe = new ProbeSeries(centre.longitude, centre.latitude);
+    expect(probe.cellFor(metadata)).toMatchObject(SERIES_CELL);
+    expect(probe.adopt(metadata, "series", offsets, new Uint16Array(posted))).toBe(true);
+    const values = probeSeriesValues(probe, [{ key: "series", variable: metadata.variables[0]! }], offsets);
+    expect(values[0]).toBeCloseTo(33.4, 6);
+    expect(values[1]).toBeCloseTo(33.5, 6);
+    expect(values[5]).toBeNull();
+    expect(values[6]).toBeCloseTo(-90, 6);
   });
 });
