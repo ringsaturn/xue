@@ -64,13 +64,18 @@ _published = pointproduct.published_source
 def _read_network(
     network: Network, raw_root: Path, moment: datetime, record_statuses: dict[str, SourceStatus]
 ) -> tuple[NetworkRead, list[SourceStatus]]:
-    statuses = {source: record_statuses.get(source) or SourceStatus(source, False, error="not fetched") for source in network.sources}
+    statuses = {
+        source: record_statuses.get(source) or SourceStatus(source, False, error="not fetched")
+        for source in network.sources
+    }
     try:
         result = network.read(raw_root, moment, statuses)
     except (XueError, OSError, ValueError, KeyError, TypeError) as exc:
         LOG.warning("alerts %s: read failed: %s", network.id, exc)
         first = network.sources[0]
-        statuses[first] = SourceStatus(first, False, fetched=statuses[first].fetched, url=statuses[first].url, error=f"parse: {exc}")
+        statuses[first] = SourceStatus(
+            first, False, fetched=statuses[first].fetched, url=statuses[first].url, error=f"parse: {exc}"
+        )
         result = NetworkRead([], False)
     return result, [statuses[source] for source in network.sources]
 
@@ -79,10 +84,14 @@ def _previous_lines(output_root: Path, previous_index: dict[str, Any], network_i
     """The previous round's lines of one network by id, as published; None
     when the previous round did not list the network or its file cannot be
     read (the network then has nothing to carry over)."""
-    described = next((network for network in previous_index.get("networks", []) if network.get("id") == network_id), None)
+    described = next(
+        (network for network in previous_index.get("networks", []) if network.get("id") == network_id), None
+    )
     if described is None:
         return None
-    path = local_round_directory(output_root, datetime.fromisoformat(previous_index["issued"])) / described["file"]["path"]
+    path = (
+        local_round_directory(output_root, datetime.fromisoformat(previous_index["issued"])) / described["file"]["path"]
+    )
     try:
         body = path.read_bytes()
     except OSError as exc:
@@ -114,7 +123,9 @@ def _union(
     return (min(box[0], other[0]), min(box[1], other[1]), max(box[2], other[2]), max(box[3], other[3]))
 
 
-def _row(payload: dict[str, Any], network: int, box: tuple[float, float, float, float] | None, offset: int, length: int) -> list[Any]:
+def _row(
+    payload: dict[str, Any], network: int, box: tuple[float, float, float, float] | None, offset: int, length: int
+) -> list[Any]:
     west, south, east, north = box if box is not None else (None, None, None, None)
     return [
         payload["id"],
@@ -308,7 +319,8 @@ def build_product(
         "ended": len(index_payload["ended"]),
         "carried": carried,
         "networks": [
-            {"id": network["id"], "latest": network["latest"], "byteLength": network["file"]["byteLength"]} for network in published
+            {"id": network["id"], "latest": network["latest"], "byteLength": network["file"]["byteLength"]}
+            for network in published
         ],
         "sources": index_payload["sources"],
         "pointer": None if pointer_path is None else str(pointer_path),

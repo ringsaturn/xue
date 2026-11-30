@@ -111,6 +111,7 @@ _CODEC_DELTA = {"name": DELTA_CODEC, "configuration": {"axis": 0}}
 
 # -- CRC-32C -------------------------------------------------------------------
 
+
 def _crc32c_table() -> np.ndarray:
     table = np.empty(256, dtype=np.uint32)
     for byte in range(256):
@@ -136,6 +137,7 @@ def crc32c(data: bytes) -> int:
 
 
 # -- geometry ------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class ArrayGeometry:
@@ -280,6 +282,7 @@ class ArrayGeometry:
 
 # -- report --------------------------------------------------------------------
 
+
 @dataclass
 class ExportReport:
     """What one one-bundle store write wrote."""
@@ -315,6 +318,7 @@ class ExportReport:
 
 
 # -- writing -------------------------------------------------------------------
+
 
 def _dump_json(payload: dict[str, Any]) -> bytes:
     return (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
@@ -498,7 +502,9 @@ def _array_metadata(
     }
 
 
-def _coordinate_metadata(length: int, data_type: str, fill_value: Any, attributes: dict[str, Any], name: str) -> dict[str, Any]:
+def _coordinate_metadata(
+    length: int, data_type: str, fill_value: Any, attributes: dict[str, Any], name: str
+) -> dict[str, Any]:
     return {
         "zarr_format": 3,
         "node_type": "array",
@@ -572,8 +578,18 @@ def _write_coordinates(
     if projection is not None:
         rows = projection["y0"] + np.arange(source.height, dtype=np.float64) * projection["dy"]
         columns = projection["x0"] + np.arange(source.width, dtype=np.float64) * projection["dx"]
-        coordinates[names[1]] = (rows.astype("<f8"), "float64", "NaN", {"units": "m", "standard_name": "projection_y_coordinate"})
-        coordinates[names[2]] = (columns.astype("<f8"), "float64", "NaN", {"units": "m", "standard_name": "projection_x_coordinate"})
+        coordinates[names[1]] = (
+            rows.astype("<f8"),
+            "float64",
+            "NaN",
+            {"units": "m", "standard_name": "projection_y_coordinate"},
+        )
+        coordinates[names[2]] = (
+            columns.astype("<f8"),
+            "float64",
+            "NaN",
+            {"units": "m", "standard_name": "projection_x_coordinate"},
+        )
     else:
         if "gaussian" in grid:
             latitudes = gaussian_latitudes(grid["gaussian"]["n"])
@@ -582,8 +598,18 @@ def _write_coordinates(
         else:
             latitude = grid["firstLatitude"] + np.arange(source.height, dtype=np.float64) * grid["latitudeStep"]
         longitude = grid["firstLongitude"] + np.arange(source.width, dtype=np.float64) * grid["longitudeStep"]
-        coordinates[names[1]] = (latitude.astype("<f8"), "float64", "NaN", {"units": "degrees_north", "standard_name": "latitude"})
-        coordinates[names[2]] = (longitude.astype("<f8"), "float64", "NaN", {"units": "degrees_east", "standard_name": "longitude"})
+        coordinates[names[1]] = (
+            latitude.astype("<f8"),
+            "float64",
+            "NaN",
+            {"units": "degrees_north", "standard_name": "latitude"},
+        )
+        coordinates[names[2]] = (
+            longitude.astype("<f8"),
+            "float64",
+            "NaN",
+            {"units": "degrees_east", "standard_name": "longitude"},
+        )
     write = _write_atomic if atomic else _write
     sizes = {}
     for name, (values, data_type, fill_value, attributes) in coordinates.items():
@@ -599,6 +625,7 @@ def _write_coordinates(
 
 
 # -- chunk sources -------------------------------------------------------------
+
 
 class CodesSource:
     """Where the writers take a bundle's codes from: the planes a build
@@ -700,6 +727,7 @@ class CodesSource:
 
 
 # -- the writer ----------------------------------------------------------------
+
 
 def _write_array(
     source: CodesSource,
@@ -878,6 +906,7 @@ def write_store(
 
 
 # -- the shared store (profile 2) ----------------------------------------------
+
 
 def shared_store_name(tier: str | None = None) -> str:
     """``bundles.zarr`` for the full tier, ``bundles.<tier>.zarr`` for a rung
@@ -1291,6 +1320,7 @@ def write_shared_store(
 
 
 # -- reading (NumPy only, for tests and inspection) -----------------------------
+
 
 def read_json(path: Path) -> dict[str, Any]:
     try:

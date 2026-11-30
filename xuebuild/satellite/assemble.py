@@ -339,7 +339,18 @@ def read_frame(frame: Path, grid: TargetGrid) -> np.ndarray:
     packing, so the arithmetic is this module's and not a GDAL version's."""
     raw = frame.with_suffix(".codes.bin")
     run_command(
-        [require_command("gdal_translate"), "-q", "-of", "ENVI", "-ot", "Int16", "-co", "INTERLEAVE=BSQ", str(frame), str(raw)],
+        [
+            require_command("gdal_translate"),
+            "-q",
+            "-of",
+            "ENVI",
+            "-ot",
+            "Int16",
+            "-co",
+            "INTERLEAVE=BSQ",
+            str(frame),
+            str(raw),
+        ],
         description=f"read {frame.name}",
     )
     try:

@@ -223,7 +223,9 @@ class Painter:
                     continue
                 patches.append(self.Polygon([(x + shift, y) for x, y in ring], closed=True))
         ax.add_collection(
-            self.PatchCollection(patches, facecolor=palette["land"], edgecolor=palette["coast"], linewidth=linewidth, zorder=1)
+            self.PatchCollection(
+                patches, facecolor=palette["land"], edgecolor=palette["coast"], linewidth=linewidth, zorder=1
+            )
         )
 
     def _chrome(self, fig: Any, palette: dict[str, Any], title: str, sub: str) -> None:
@@ -233,8 +235,14 @@ class Painter:
         for code, color in zip(SSHS_CODES, SSHS_COLORS):
             fig.patches.append(
                 self.FancyBboxPatch(
-                    (x, 0.045), 0.022, 0.018, boxstyle="round,pad=0,rounding_size=0.008", transform=fig.transFigure,
-                    facecolor=color, edgecolor=palette["dot_edge"], linewidth=0.5,
+                    (x, 0.045),
+                    0.022,
+                    0.018,
+                    boxstyle="round,pad=0,rounding_size=0.008",
+                    transform=fig.transFigure,
+                    facecolor=color,
+                    edgecolor=palette["dot_edge"],
+                    linewidth=0.5,
                 )
             )
             fig.text(x + 0.027, 0.054, code, color=palette["ink"], fontsize=12, va="center", family=FONT)
@@ -266,7 +274,13 @@ class Painter:
         colors = [self._color(palette, knots(point["vmax"])) for point in track]
         segments = [[(xs[i], ys[i]), (xs[i + 1], ys[i + 1])] for i in range(len(xs) - 1)]
         ax.add_collection(
-            self.LineCollection(segments, colors=[palette["halo"]], linewidths=4.2 + palette["halo_width"] * 2, capstyle="round", zorder=3)
+            self.LineCollection(
+                segments,
+                colors=[palette["halo"]],
+                linewidths=4.2 + palette["halo_width"] * 2,
+                capstyle="round",
+                zorder=3,
+            )
         )
         ax.add_collection(self.LineCollection(segments, colors=colors[:-1], linewidths=4.2, capstyle="round", zorder=4))
         ax.scatter(xs, ys, s=20, c=colors, edgecolors=palette["dot_edge"], linewidths=0.7, zorder=5)
@@ -299,7 +313,9 @@ class Painter:
                     continue
                 segments.append([(xs[i], track[i]["lat"]), (xs[i + 1], track[i + 1]["lat"])])
                 colors.append(self._color(palette, knots(track[i]["vmax"])))
-            ax.add_collection(self.LineCollection(segments, colors=[palette["halo"]], linewidths=2.6, capstyle="round", zorder=3))
+            ax.add_collection(
+                self.LineCollection(segments, colors=[palette["halo"]], linewidths=2.6, capstyle="round", zorder=3)
+            )
             ax.add_collection(self.LineCollection(segments, colors=colors, linewidths=1.6, capstyle="round", zorder=4))
         southern = any(record["storm"].startswith("SH") for record in records)
         self._chrome(fig, palette, *season_label(season, len(drawn), southern))
@@ -362,12 +378,16 @@ def subjects(seasons: Iterable[tuple[int, str, list[bytes]]]) -> list[Subject]:
 
 def entry_valid(entry: object) -> bool:
     return isinstance(entry, dict) and all(
-        isinstance(entry.get(kind), dict) and isinstance(entry[kind].get("path"), str) and PATH_RE.match(entry[kind]["path"])
+        isinstance(entry.get(kind), dict)
+        and isinstance(entry[kind].get("path"), str)
+        and PATH_RE.match(entry[kind]["path"])
         for kind in KINDS
     )
 
 
-def plan(live: dict[str, Any] | None, wanted: list[Subject], force: bool = False) -> tuple[list[Subject], dict[str, Any]]:
+def plan(
+    live: dict[str, Any] | None, wanted: list[Subject], force: bool = False
+) -> tuple[list[Subject], dict[str, Any]]:
     """What to draw, and the entries of the live index to keep as they are."""
     storms = (live or {}).get("storms") or {}
     seasons = (live or {}).get("seasons") or {}
@@ -495,7 +515,9 @@ def live_index(base_url: str) -> dict[str, Any] | None:
     """The published index, or None before the first."""
     url = base_url.rstrip("/") + "/tc-images/index.json"
     try:
-        raw = get_ok(f"{url}?t={int(time.time())}", headers={"User-Agent": USER_AGENT}, timeout=60, attempts=3, max_elapsed=120)
+        raw = get_ok(
+            f"{url}?t={int(time.time())}", headers={"User-Agent": USER_AGENT}, timeout=60, attempts=3, max_elapsed=120
+        )
     except DownloadError as exc:
         if _http_error_code(exc) == 404:
             return None

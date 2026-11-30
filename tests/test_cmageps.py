@@ -34,7 +34,15 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import cmageps, grib2, quantize
 from xuebuild.assemble import group_needs_eccodes
 from xuebuild.binformat import BundleError, parse_metadata
@@ -271,7 +279,10 @@ class SourceRegistryTests(unittest.TestCase):
     def test_the_published_set(self) -> None:
         self.assertEqual(published_bundle_ids(SPEC), BUNDLES)
         self.assertEqual(SPEC.input_variable_ids, INPUTS)
-        self.assertEqual((SPEC.manifest_model, SPEC.product, SPEC.latest_filename), ("CMA-GEPS", "cma-geps-0p25", "latest-cmageps.json"))
+        self.assertEqual(
+            (SPEC.manifest_model, SPEC.product, SPEC.latest_filename),
+            ("CMA-GEPS", "cma-geps-0p25", "latest-cmageps.json"),
+        )
         self.assertTrue(SPEC.interval_precipitation)
         self.assertFalse(SPEC.accumulated_precipitation)
         # The analysis carries no precipitation, and its gust and cloud
@@ -365,16 +376,40 @@ class VariableRegistryTests(unittest.TestCase):
                     self.assertEqual(spec.output_unit, base.output_unit)
                     self.assertEqual(spec.label, f"{base.label}, {percentile}th percentile")
                     self.assertEqual(spec.grib2_ensemble, EnsembleIdentity.percentile_of(percentile))
-                    self.assertEqual((spec.predictor, spec.decimation, spec.companions), (base.predictor, base.decimation, base.companions))
+                    self.assertEqual(
+                        (spec.predictor, spec.decimation, spec.companions),
+                        (base.predictor, base.decimation, base.companions),
+                    )
                     for profile, codebooks in PROFILES.items():
                         self.assertEqual(codebooks[variable_id], codebooks[base_id], profile)
 
     def test_the_spreads_and_the_probabilities_have_codebooks_of_their_own(self) -> None:
         expected = {
-            "prmslsd": {"type": "linear", "offset": 0.0, "scale": 0.1, "minimumCode": 0, "maximumCode": 250, "nodataCode": 255},
-            "hgt500sd": {"type": "linear", "offset": 0.0, "scale": 1.0, "minimumCode": 0, "maximumCode": 250, "nodataCode": 255},
+            "prmslsd": {
+                "type": "linear",
+                "offset": 0.0,
+                "scale": 0.1,
+                "minimumCode": 0,
+                "maximumCode": 250,
+                "nodataCode": 255,
+            },
+            "hgt500sd": {
+                "type": "linear",
+                "offset": 0.0,
+                "scale": 1.0,
+                "minimumCode": 0,
+                "maximumCode": 250,
+                "nodataCode": 255,
+            },
             **{
-                variable_id: {"type": "linear", "offset": 0.0, "scale": 0.5, "minimumCode": 0, "maximumCode": 200, "nodataCode": 255}
+                variable_id: {
+                    "type": "linear",
+                    "offset": 0.0,
+                    "scale": 0.5,
+                    "minimumCode": 0,
+                    "maximumCode": 200,
+                    "nodataCode": 255,
+                }
                 for variable_id in PROBABILITIES
             },
         }
@@ -492,7 +527,9 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(cmageps.parse_file_name(cmageps.file_name(RUN, 360)), (RUN.time, 360))
         # A partial upload's numeric suffix stands where the extension would.
         self.assertIsNone(cmageps.parse_file_name(name.replace(".grib2", ".29509")))
-        self.assertTrue(cmageps.object_url(RUN, 6).endswith("/medium-range/probabilistic/global/" + cmageps.file_name(RUN, 6)))
+        self.assertTrue(
+            cmageps.object_url(RUN, 6).endswith("/medium-range/probabilistic/global/" + cmageps.file_name(RUN, 6))
+        )
 
     def test_a_run_is_complete_once_the_two_listings_together_name_every_step(self) -> None:
         noaa, jma = cmageps.CACHES[:2]
@@ -550,11 +587,16 @@ class WalkTests(unittest.TestCase):
         record = cmageps.parse_head(message[: cmageps.HEAD_BYTES], 0, "file")
         self.assertEqual(record.length, len(message))
         identity = record.identity
-        self.assertEqual((identity.template, identity.ensemble, identity.statistical_process, identity.interval_hours), (10, EnsembleIdentity.percentile_of(50), 1, 6))
+        self.assertEqual(
+            (identity.template, identity.ensemble, identity.statistical_process, identity.interval_hours),
+            (10, EnsembleIdentity.percentile_of(50), 1, 6),
+        )
         self.assertEqual(identity.valid_time, RUN.time + timedelta(hours=24))
         self.assertIsNone(identity.level_value)
         spread = cmageps.parse_head(_mean((0, 3, 5), (100, 0, 50000), 24, derived=4), 0, "file").identity
-        self.assertEqual((spread.template, spread.ensemble, spread.level_value), (2, EnsembleIdentity.derived(4), 50000.0))
+        self.assertEqual(
+            (spread.template, spread.ensemble, spread.level_value), (2, EnsembleIdentity.derived(4), 50000.0)
+        )
         # A probability keeps the limit its type uses: CMA writes both.
         probability = cmageps.parse_head(_interval_probability(APCP, SURFACE, 0, 24, 1000), 0, "file").identity
         self.assertEqual(probability.ensemble, EnsembleIdentity(probability_type=3, lower_limit=(2, 1000)))
@@ -621,7 +663,9 @@ class MatcherTests(unittest.TestCase):
         by_band = {message.band: message for message in messages}
         frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[-1], INPUTS)
         apcp = by_band[frames["apcp"].band]
-        self.assertEqual((apcp.template, apcp.parameter_number, apcp.statistical_process, apcp.interval_hours), (10, 8, 1, 6))
+        self.assertEqual(
+            (apcp.template, apcp.parameter_number, apcp.statistical_process, apcp.interval_hours), (10, 8, 1, 6)
+        )
         self.assertEqual(apcp.ensemble, EnsembleIdentity.percentile_of(50))
         self.assertEqual(apcp.valid_time, RUN.time + timedelta(hours=24))
         self.assertEqual(frames["apcp"].unit, "kg/(m^2)")
@@ -633,11 +677,19 @@ class MatcherTests(unittest.TestCase):
         gust = by_band[frames["gust"].band]
         self.assertEqual((gust.level_type, gust.level_value), (103, 10.0))
         hgt, spread = by_band[frames["hgt500"].band], by_band[frames["hgt500sd"].band]
-        self.assertEqual((hgt.template, hgt.ensemble, spread.ensemble), (2, EnsembleIdentity.derived(0), EnsembleIdentity.derived(4)))
+        self.assertEqual(
+            (hgt.template, hgt.ensemble, spread.ensemble), (2, EnsembleIdentity.derived(0), EnsembleIdentity.derived(4))
+        )
         # A single-forecast variable matches no ensemble product, and a
         # statistic matches no record but its own.
         for variable_id in ("tmp2m", "prmsl", "hgt500"):
-            self.assertFalse(any(grib2._matches(variable_spec(variable_id), message) for message in messages if message.band != frames[variable_id].band))
+            self.assertFalse(
+                any(
+                    grib2._matches(variable_spec(variable_id), message)
+                    for message in messages
+                    if message.band != frames[variable_id].band
+                )
+            )
         self.assertFalse(any(grib2._matches(variable_spec("dpt2m"), message) for message in messages))
 
     @requires_gdalinfo
@@ -684,14 +736,21 @@ class ConversionTests(unittest.TestCase):
     def test_the_rates_are_the_six_hour_totals_over_six(self) -> None:
         for bundle_id in ("prate", "prateq25", "prateq75"):
             metadata = stored_bundle(self.output, bundle_id).metadata
-            self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 4, "frameStep": 6}, bundle_id)
+            self.assertEqual(
+                metadata["time"],
+                {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 4, "frameStep": 6},
+                bundle_id,
+            )
             self.assertEqual(metadata["variables"][0]["parameter"]["typeOfStatisticalProcessing"], 0, bundle_id)
         rates = self._values("prate", 6)
         # The window's wettest cell has a median of 16.2 mm over the six hours.
         self.assertGreater(float(rates.max()), 2.5)
         self.assertLess(float(rates.max()), 2.9)
         for offset in (6, 12, 18, 24):
-            q25, q50, q75 = (stored_bundle(self.output, bundle_id).decode_plane(1, offset) for bundle_id in ("prateq25", "prate", "prateq75"))
+            q25, q50, q75 = (
+                stored_bundle(self.output, bundle_id).decode_plane(1, offset)
+                for bundle_id in ("prateq25", "prate", "prateq75")
+            )
             self.assertTrue(np.all(q25 <= q50) and np.all(q50 <= q75), offset)
 
     def test_the_quartiles_bracket_the_median(self) -> None:
@@ -707,7 +766,11 @@ class ConversionTests(unittest.TestCase):
         previous = None
         for bundle_id in PROBABILITIES:
             metadata = stored_bundle(self.output, bundle_id).metadata
-            self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 24, "frameCount": 1, "frameStep": 1}, bundle_id)
+            self.assertEqual(
+                metadata["time"],
+                {"unitSeconds": 3600, "firstFrameOffset": 24, "frameCount": 1, "frameStep": 1},
+                bundle_id,
+            )
             self.assertEqual(metadata["variables"][0]["parameter"]["typeOfStatisticalProcessing"], 1, bundle_id)
             codes = stored_bundle(self.output, bundle_id).decode_plane(1, 24).astype(int)
             self.assertLessEqual(int(codes.max()), 200, bundle_id)
@@ -781,8 +844,11 @@ class MetadataValidationTests(unittest.TestCase):
             5: ((2, 100), None),
         }
         for probability_type, (lower, upper) in limits.items():
+
             def edit(variable, probability_type=probability_type, lower=lower, upper=upper):
-                variable["ensemble"] = EnsembleIdentity(probability_type=probability_type, lower_limit=lower, upper_limit=upper).metadata()
+                variable["ensemble"] = EnsembleIdentity(
+                    probability_type=probability_type, lower_limit=lower, upper_limit=upper
+                ).metadata()
 
             with self.subTest(type=probability_type):
                 parse_metadata(self._edited(self.probability, edit))

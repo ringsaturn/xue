@@ -109,7 +109,9 @@ class PlanTest(unittest.TestCase):
     def test_redraws_what_changed_and_drops_what_left(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            gone = record("WP012025", [point("2025-01-01T00:00:00Z", 10, 130, 30), point("2025-01-01T06:00:00Z", 11, 131, 35)])
+            gone = record(
+                "WP012025", [point("2025-01-01T00:00:00Z", 10, 130, 30), point("2025-01-01T06:00:00Z", 11, 131, 35)]
+            )
             images.run(season_input(RAGASA, gone), None, out, stub_draw)
             index = json.loads((out / "tc-images/index.json").read_text())
             moved = json.loads(json.dumps(RAGASA))

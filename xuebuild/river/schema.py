@@ -69,7 +69,12 @@ def _time(value: object, label: str) -> datetime:
 
 
 def _number(value: object, label: str, low: float = -math.inf, high: float = math.inf) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or not low <= value <= high
+    ):
         _fail(f"{label} must be a finite number in [{low}, {high}]")
     return float(value)
 
@@ -266,7 +271,7 @@ def _line(data: bytes, span: dict[str, Any], label: str) -> dict[str, Any]:
         _fail(f"{label} does not end where its line does")
     try:
         line = json.loads(data[span["offset"] : end])
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except json.JSONDecodeError, UnicodeDecodeError:
         _fail(f"{label} is not one JSON object")
     validate_line(line, label)
     return line

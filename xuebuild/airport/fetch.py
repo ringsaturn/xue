@@ -182,7 +182,7 @@ def fetch_stations(raw_root: Path, *, force: bool = False, now: datetime | None 
     if record_path.exists():
         try:
             record = json.loads(record_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except OSError, json.JSONDecodeError:
             record = {}
     fetched = record.get("fetched")
     age: timedelta | None = None
@@ -203,7 +203,9 @@ def fetch_stations(raw_root: Path, *, force: bool = False, now: datetime | None 
         )
     modified_since = record.get("modified") if destination.exists() else None
     try:
-        body, last_modified = _get(STATIONS_URL, modified_since=modified_since if isinstance(modified_since, str) else None)
+        body, last_modified = _get(
+            STATIONS_URL, modified_since=modified_since if isinstance(modified_since, str) else None
+        )
     except (XueError, urllib.error.URLError, OSError, ValueError) as exc:
         if destination.exists():
             # A day-old table names the same airports; the round publishes.
@@ -244,9 +246,7 @@ def fetch_stations(raw_root: Path, *, force: bool = False, now: datetime | None 
     )
 
 
-def fetch_round(
-    raw_root: Path, moment: datetime, *, force: bool = False, now: datetime | None = None
-) -> FetchRecord:
+def fetch_round(raw_root: Path, moment: datetime, *, force: bool = False, now: datetime | None = None) -> FetchRecord:
     """Fetch the round's three files, writing ``fetch.json``. A round
     already fetched is left alone unless ``force`` — a rebuild of a round
     must read the bytes that round was built from."""
@@ -283,7 +283,7 @@ def read_fetch_record(raw_root: Path, moment: datetime) -> FetchRecord | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         sources = [SourceStatus.from_json(status) for status in payload.get("sources", [])]
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+    except OSError, json.JSONDecodeError, AttributeError, TypeError:
         return FetchRecord(
             round_name(moment),
             [SourceStatus(source_id, False, error="fetch.json unreadable") for source_id in SOURCE_IDS],

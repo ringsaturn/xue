@@ -334,9 +334,7 @@ def deadline_days(
     return days
 
 
-def summarize_source(
-    records: Sequence[Mapping[str, Any]], *, now: datetime, window_days: int
-) -> dict[str, Any]:
+def summarize_source(records: Sequence[Mapping[str, Any]], *, now: datetime, window_days: int) -> dict[str, Any]:
     window_start = now - timedelta(days=window_days)
     arrivals = [item for item in landings(records) if parse_time(item["landedAt"]) >= window_start]
     latencies = [item["latencyMinutes"] for item in arrivals]

@@ -188,7 +188,9 @@ def _composite(bundle_id: str, members: tuple[str, ...]) -> BundleSpec:
 
 
 def _wave_vector(bundle_id: str, members: tuple[str, str], height_id: str, direction_id: str) -> BundleSpec:
-    return BundleSpec(bundle_id, "vector", members=members, derivation=Derivation("wave-vector", (height_id, direction_id)))
+    return BundleSpec(
+        bundle_id, "vector", members=members, derivation=Derivation("wave-vector", (height_id, direction_id))
+    )
 
 
 BUNDLES: dict[str, BundleSpec] = {
@@ -197,7 +199,10 @@ BUNDLES: dict[str, BundleSpec] = {
         BundleSpec(WIND_BUNDLE_ID, "vector", members=WIND_COMPONENT_IDS),
         BundleSpec(WIND_80M_BUNDLE_ID, "vector", members=WIND_80M_COMPONENT_IDS),
         BundleSpec(WIND_100M_BUNDLE_ID, "vector", members=WIND_100M_COMPONENT_IDS),
-        *(BundleSpec(f"wind{level}", "vector", members=(f"ugrd{level}", f"vgrd{level}")) for level in ISOBARIC_LEVELS_HPA),
+        *(
+            BundleSpec(f"wind{level}", "vector", members=(f"ugrd{level}", f"vgrd{level}"))
+            for level in ISOBARIC_LEVELS_HPA
+        ),
         # A vapour flux pair is derived from the specific humidity and both
         # wind components on its surface.
         *(
@@ -244,7 +249,9 @@ BUNDLES: dict[str, BundleSpec] = {
             )
             for level in ISOBARIC_LEVELS_HPA
         ),
-        BundleSpec("ptype", "scalar", derivation=Derivation("precipitation-type", ("crain", "cfrzr", "cicep", "csnow"))),
+        BundleSpec(
+            "ptype", "scalar", derivation=Derivation("precipitation-type", ("crain", "cfrzr", "cicep", "csnow"))
+        ),
         *(
             BundleSpec(
                 f"cat{level}",
@@ -258,7 +265,9 @@ BUNDLES: dict[str, BundleSpec] = {
         # Open-Meteo apcp), so the bundle's input is the first of these the
         # source lists, de-accumulated, de-averaged or taken as is by the
         # source's precipitation flags.
-        BundleSpec("prate", "scalar", derivation=Derivation("precipitation-rate", ("prate", "tp", "prate_ave", "apcp"))),
+        BundleSpec(
+            "prate", "scalar", derivation=Derivation("precipitation-rate", ("prate", "tp", "prate_ave", "apcp"))
+        ),
     )
 }
 
@@ -345,10 +354,16 @@ VECTOR_BUNDLES: dict[str, tuple[str, str]] = {
     spec.id: (spec.members[0], spec.members[1]) for spec in BUNDLES.values() if spec.kind == "vector"
 }
 DERIVED_VECTORS: dict[str, tuple[str, ...]] = {
-    spec.id: spec.derivation.inputs for spec in BUNDLES.values() if spec.kind == "vector" and spec.derivation is not None
+    spec.id: spec.derivation.inputs
+    for spec in BUNDLES.values()
+    if spec.kind == "vector" and spec.derivation is not None
 }
-COMPOSITE_BUNDLES: dict[str, tuple[str, ...]] = {spec.id: spec.members for spec in BUNDLES.values() if spec.kind == "composite"}
-VOLUME_BUNDLES: dict[str, tuple[str, ...]] = {spec.id: spec.members for spec in BUNDLES.values() if spec.kind == "volume"}
+COMPOSITE_BUNDLES: dict[str, tuple[str, ...]] = {
+    spec.id: spec.members for spec in BUNDLES.values() if spec.kind == "composite"
+}
+VOLUME_BUNDLES: dict[str, tuple[str, ...]] = {
+    spec.id: spec.members for spec in BUNDLES.values() if spec.kind == "volume"
+}
 DERIVED_SCALARS: dict[str, tuple[str, ...]] = {
     spec.id: spec.derivation.inputs
     for spec in BUNDLES.values()

@@ -32,7 +32,14 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.discover import published_bundle_ids
 from xuebuild.efas import series as efas_series
@@ -109,24 +116,43 @@ class SourceRegistryTests(unittest.TestCase):
                 self.assertEqual(spec.core_bundle_ids, ("dis06",))
                 self.assertEqual(spec.statistical_processes, (("dis06", 0),))
                 self.assertEqual(spec.optional_at_analysis, ())
-                self.assertFalse(spec.accumulated_precipitation or spec.averaged_precipitation or spec.interval_precipitation)
+                self.assertFalse(
+                    spec.accumulated_precipitation or spec.averaged_precipitation or spec.interval_precipitation
+                )
 
     def test_the_identities(self) -> None:
         dis06, disrp, upstream = (variable_spec(variable_id) for variable_id in BUNDLES)
-        self.assertEqual((dis06.label, dis06.output_unit, dis06.value_range), ("River discharge, 6 h mean", "m³/s", (0, 100000)))
         self.assertEqual(
-            (dis06.grib2_discipline, dis06.grib2_category, dis06.grib2_number, dis06.grib2_level_type, dis06.grib2_level_value),
+            (dis06.label, dis06.output_unit, dis06.value_range), ("River discharge, 6 h mean", "m³/s", (0, 100000))
+        )
+        self.assertEqual(
+            (
+                dis06.grib2_discipline,
+                dis06.grib2_category,
+                dis06.grib2_number,
+                dis06.grib2_level_type,
+                dis06.grib2_level_value,
+            ),
             (1, 0, 7, 1, None),
         )
         self.assertEqual(dis06.grib2_statistical, 0)
         self.assertIsNone(dis06.producer_id)
         self.assertEqual((disrp.label, disrp.output_unit, disrp.value_range), ("Return-period class", "1", (0, 5)))
-        self.assertEqual((disrp.grib2_discipline, disrp.grib2_category, disrp.grib2_number, disrp.grib2_level_type), (1, 192, 1, 1))
-        self.assertEqual((upstream.label, upstream.output_unit, upstream.value_range), ("Upstream area", "km²", (0, 10000000)))
-        self.assertEqual((upstream.grib2_discipline, upstream.grib2_category, upstream.grib2_number, upstream.grib2_level_type), (1, 192, 2, 1))
+        self.assertEqual(
+            (disrp.grib2_discipline, disrp.grib2_category, disrp.grib2_number, disrp.grib2_level_type), (1, 192, 1, 1)
+        )
+        self.assertEqual(
+            (upstream.label, upstream.output_unit, upstream.value_range), ("Upstream area", "km²", (0, 10000000))
+        )
+        self.assertEqual(
+            (upstream.grib2_discipline, upstream.grib2_category, upstream.grib2_number, upstream.grib2_level_type),
+            (1, 192, 2, 1),
+        )
         self.assertEqual((disrp.producer_id, upstream.producer_id), ("xue", "xue"))
         for variable_id in BUNDLES:
-            self.assertEqual(observation.accepted_series_units(variable_spec(variable_id)), (variable_spec(variable_id).output_unit,))
+            self.assertEqual(
+                observation.accepted_series_units(variable_spec(variable_id)), (variable_spec(variable_id).output_unit,)
+            )
             # The series' fill is declared, and lands on the bottom of the
             # range: no river is zero discharge and zero area, an
             # unevaluated cell class 0.
@@ -146,20 +172,29 @@ class SourceRegistryTests(unittest.TestCase):
                 self.assertEqual(disrp.maximum_code, 5)
                 compact = profile == "compact"
                 for book in (dis06, upstream):
-                    self.assertEqual((book.maximum_code, book.overflow_code, book.nodata_code), (125, 126, 127) if compact else (253, 254, 255))
+                    self.assertEqual(
+                        (book.maximum_code, book.overflow_code, book.nodata_code),
+                        (125, 126, 127) if compact else (253, 254, 255),
+                    )
         self.assertEqual(PROFILES["balanced"]["dis06"], PROFILES["quality"]["dis06"])
         # The class codes are the classes, and the fill is code 0.
         np.testing.assert_array_equal(PROFILES["quality"]["disrp"].quantize(np.arange(6.0)), np.arange(6))
         fold = PlaneSource(fill_values=variable_spec("disrp").fill_values, fill_replacement=0.0)
-        self.assertEqual(int(PROFILES["quality"]["disrp"].quantize(fold.apply_fill(np.array([EFAS_SERIES_FILL])))[0]), 0)
+        self.assertEqual(
+            int(PROFILES["quality"]["disrp"].quantize(fold.apply_fill(np.array([EFAS_SERIES_FILL])))[0]), 0
+        )
 
     def test_the_catalog_prose_carries_the_licence_credit_and_disclaimer(self) -> None:
         for source_id in RUNS:
             prose = _source_prose(source_spec(source_id))
             with self.subTest(source=source_id):
                 self.assertIn("EFAS v5", prose["title"])
-                self.assertIn("Contains modified Copernicus Emergency Management Service information 2024", prose["description"])
-                self.assertIn("EFAS data are for information only and do not constitute a flood warning", prose["description"])
+                self.assertIn(
+                    "Contains modified Copernicus Emergency Management Service information 2024", prose["description"]
+                )
+                self.assertIn(
+                    "EFAS data are for information only and do not constitute a flood warning", prose["description"]
+                )
                 self.assertIn("showcase cases only", prose["description"])
                 self.assertEqual(prose["license"], "other")
                 self.assertEqual([link["title"] for link in prose["links"]], ["CEMS-FLOODS datasets licence"])
@@ -211,7 +246,9 @@ class WindowTests(unittest.TestCase):
         self.assertAlmostEqual(float(whole.latitudes[-1]), 72.25 - 1 / 120)
         self.assertLess(float(whole.latitudes[0]), float(whole.latitudes[-1]), "the series' latitudes ascend")
         window = Window.from_bbox((-0.75, 39.3, -0.4, 39.55))
-        self.assertEqual((window.row_start, window.column_start, window.width, window.height), (1962, 1470, WIDTH, HEIGHT))
+        self.assertEqual(
+            (window.row_start, window.column_start, window.width, window.height), (1962, 1470, WIDTH, HEIGHT)
+        )
         self.assertTrue((window.longitudes >= -0.75).all() and (window.longitudes <= -0.4).all())
         plane = np.arange(4530 * 2970, dtype=np.float64).reshape(2970, 4530)
         cut = window.take(plane)
@@ -235,7 +272,9 @@ class FrameTimeTests(unittest.TestCase):
         return Message(index, reference, valid, 2, np.empty(0))
 
     def test_a_forecast_is_its_cycle_and_the_ends_of_its_intervals(self) -> None:
-        messages = [self.message(index, self.CYCLE, self.CYCLE + timedelta(hours=6 * (index + 1))) for index in range(3)]
+        messages = [
+            self.message(index, self.CYCLE, self.CYCLE + timedelta(hours=6 * (index + 1))) for index in range(3)
+        ]
         run, valid = efas_series._frame_times(messages, "efas", None)
         self.assertEqual(run, self.CYCLE)
         self.assertEqual([(time - run) / timedelta(hours=1) for time in valid], [6, 12, 18])
@@ -353,7 +392,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                     self.assertEqual(metadata["time"]["frameStep"] * metadata["time"]["unitSeconds"], 6 * 3600)
                     self.assertEqual(metadata["time"]["frameCount"], 20)
                     grid = metadata["grid"]
-                    self.assertEqual((grid["width"], grid["height"], grid["rowOrder"]), (WIDTH, HEIGHT, "north-to-south"))
+                    self.assertEqual(
+                        (grid["width"], grid["height"], grid["rowOrder"]), (WIDTH, HEIGHT, "north-to-south")
+                    )
                     self.assertAlmostEqual(grid["longitudeStep"], 1 / 60, places=9)
                     self.assertAlmostEqual(grid["latitudeStep"], -1 / 60, places=9)
                     self.assertAlmostEqual(grid["firstLongitude"], -0.75 + 1 / 120, places=9)
@@ -429,7 +470,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
     @requires_native_source("efas")
     def test_the_native_encoder_writes_the_same_bytes_for_the_forecast(self) -> None:
         directory, _, _ = RUNS["efas"]
-        assert_native_matches(self, directory, self.root / "efas", self.reports["efas"], self.root / "native-efas", model="efas")
+        assert_native_matches(
+            self, directory, self.root / "efas", self.reports["efas"], self.root / "native-efas", model="efas"
+        )
 
     @requires_native_source("efaswb")
     def test_the_native_encoder_writes_the_same_bytes_for_the_water_balance(self) -> None:

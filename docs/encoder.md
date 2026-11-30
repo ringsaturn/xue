@@ -292,7 +292,7 @@ Planes come back as `uint8` NumPy arrays of quantized codes:
 import xue
 
 bundle = xue.Bundle.open("web/public/data/gfs.2026082006/tmp2m.xue")
-plane = bundle.decode(variable_id=1, frame_offset=24)   # uint8, width * height
+plane = bundle.decode(variable_id=1, frame_offset=24)  # uint8, width * height
 codebook = bundle.metadata["variables"][0]["quantization"]
 celsius = codebook["offset"] + plane * codebook["scale"]
 ```

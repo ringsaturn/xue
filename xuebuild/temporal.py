@@ -86,10 +86,7 @@ def tile_stack(planes: list[np.ndarray], tiles: TileGeometry, tile: int) -> np.n
     row, column = tiles.origin(tile)
     height, width = tiles.shape(tile)
     return np.stack(
-        [
-            plane.reshape(tiles.height, tiles.width)[row : row + height, column : column + width]
-            for plane in planes
-        ]
+        [plane.reshape(tiles.height, tiles.width)[row : row + height, column : column + width] for plane in planes]
     )
 
 
@@ -129,8 +126,7 @@ def build_chunks(
     """
     variable_ids = sorted(predictors)
     variables = [
-        VariableEntry(variable_id=variable_id, predictor=predictors[variable_id])
-        for variable_id in variable_ids
+        VariableEntry(variable_id=variable_id, predictor=predictors[variable_id]) for variable_id in variable_ids
     ]
     groups: list[GroupEntry] = []
     chunks: list[tuple[ChunkEntry, np.ndarray]] = []

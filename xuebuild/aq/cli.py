@@ -56,6 +56,10 @@ def run(arguments: argparse.Namespace) -> None:
             raise AqProductError(f"unknown aq networks {unknown}; choose from {', '.join(known)}")
     previous = load_previous_index(arguments.previous_index, arguments.output_dir)
     if not arguments.offline:
-        fetch_round(arguments.raw_dir, moment, previous_index=previous, networks=networks, force=arguments.force_download)
-    report = build_product(moment, arguments.raw_dir, arguments.output_dir, previous_index=previous, force=arguments.force)
+        fetch_round(
+            arguments.raw_dir, moment, previous_index=previous, networks=networks, force=arguments.force_download
+        )
+    report = build_product(
+        moment, arguments.raw_dir, arguments.output_dir, previous_index=previous, force=arguments.force
+    )
     print(json.dumps(report, indent=2, ensure_ascii=False))

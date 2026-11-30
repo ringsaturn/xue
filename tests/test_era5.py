@@ -29,7 +29,14 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.discover import published_bundle_ids
 from xuebuild.era5 import series as era5_series
@@ -64,7 +71,9 @@ def _netcdf4():
     return netCDF4
 
 
-def write_cds_file(path: Path, variables: dict[str, tuple[str, np.ndarray]], times: list[datetime], latitudes, longitudes) -> None:
+def write_cds_file(
+    path: Path, variables: dict[str, tuple[str, np.ndarray]], times: list[datetime], latitudes, longitudes
+) -> None:
     """One file the way the Data Store writes it: ``valid_time`` in seconds
     since 1970, latitudes north first, the ERA5 short names and units."""
     netcdf4 = _netcdf4()
@@ -103,7 +112,9 @@ class CdsDownload:
         }
         instant = root / "data_stream-oper_stepType-instant.nc"
         maximum = root / "data_stream-oper_stepType-max.nc"
-        write_cds_file(instant, {k: v for k, v in self.values.items() if k != "fg10"}, self.times, self.LATITUDES, self.LONGITUDES)
+        write_cds_file(
+            instant, {k: v for k, v in self.values.items() if k != "fg10"}, self.times, self.LATITUDES, self.LONGITUDES
+        )
         write_cds_file(maximum, {"fg10": self.values["fg10"]}, self.times, self.LATITUDES, self.LONGITUDES)
         self.zip = root / "download.zip"
         with zipfile.ZipFile(self.zip, "w") as archive:
@@ -129,7 +140,9 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual(list(SOURCES).index("era5"), list(SOURCES).index("efaswb") + 1)
 
     def test_the_axis_is_hourly_from_the_window_s_first_hour(self) -> None:
-        self.assertEqual((SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((1440, 1),), 0, 1440, 1))
+        self.assertEqual(
+            (SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((1440, 1),), 0, 1440, 1)
+        )
         self.assertEqual(SPEC.forecast_hours(3), [0, 1, 2, 3])
         with self.assertRaises(DownloadError):
             SPEC.forecast_hours(1441)
@@ -190,7 +203,10 @@ class ToolTests(unittest.TestCase):
         self.assertEqual([summary.variable_id for summary in summaries], list(INPUTS))
         netcdf4 = _netcdf4()
         for variable_id, short in (("tmp2m", "t2m"), ("dpt2m", "d2m"), ("ugrd10m", "u10"), ("gust", "fg10")):
-            with self.subTest(variable=variable_id), netcdf4.Dataset(self.root / "out" / f"era5.2026100800.{variable_id}.nc") as dataset:
+            with (
+                self.subTest(variable=variable_id),
+                netcdf4.Dataset(self.root / "out" / f"era5.2026100800.{variable_id}.nc") as dataset,
+            ):
                 self.assertEqual(dataset["time"].units, "hours since 2026-10-08 00:00:00")
                 self.assertEqual(list(dataset["time"][:]), [0, 1, 2])
                 self.assertEqual(dataset[variable_id].units, "degC" if variable_id in ("tmp2m", "dpt2m") else "m s-1")
@@ -203,7 +219,9 @@ class ToolTests(unittest.TestCase):
 
     def test_the_box_keeps_the_cells_whose_centres_lie_inside(self) -> None:
         download = CdsDownload(self.root)
-        summaries = era5_series.convert(download.zip, self.root / "out", start=RUN_TIME, hours=1, bbox=(119.2, 47.0, 119.6, 47.3))
+        summaries = era5_series.convert(
+            download.zip, self.root / "out", start=RUN_TIME, hours=1, bbox=(119.2, 47.0, 119.6, 47.3)
+        )
         self.assertEqual({(summary.width, summary.height, summary.frames) for summary in summaries}, {(2, 2, 2)})
 
     def test_the_window_may_start_after_the_download_does(self) -> None:
@@ -221,7 +239,9 @@ class ToolTests(unittest.TestCase):
         with zipfile.ZipFile(self.root / "download.zip") as archive:
             archive.extract("data_stream-oper_stepType-instant.nc", self.root)
         with self.assertRaisesRegex(Era5Error, "lacks fg10"):
-            era5_series.convert(self.root / "data_stream-oper_stepType-instant.nc", self.root / "out", start=RUN_TIME, hours=1)
+            era5_series.convert(
+                self.root / "data_stream-oper_stepType-instant.nc", self.root / "out", start=RUN_TIME, hours=1
+            )
 
     def test_existing_series_are_kept_without_force(self) -> None:
         download = CdsDownload(self.root)
@@ -240,7 +260,10 @@ class SeriesTests(unittest.TestCase):
 
     def test_every_input_is_a_series_of_its_own(self) -> None:
         files = observation.series_files(SERIES_DIR, SPEC.input_variable_ids)
-        self.assertEqual({variable_id: path.name for variable_id, path in files.items()}, {v: f"era5.2026100800.{v}.nc" for v in INPUTS})
+        self.assertEqual(
+            {variable_id: path.name for variable_id, path in files.items()},
+            {v: f"era5.2026100800.{v}.nc" for v in INPUTS},
+        )
 
 
 @requires_gdal
@@ -294,7 +317,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 values = np.asarray(dataset[name][:], dtype=np.float64)[:, ::-1]  # north first in the bundle
             for hour in (0, 2):
                 with self.subTest(bundle=name, hour=hour):
-                    decoded = codebook.decode(np.asarray(self.bundle(name).decode_plane(1, hour)).reshape(HEIGHT, WIDTH))
+                    decoded = codebook.decode(
+                        np.asarray(self.bundle(name).decode_plane(1, hour)).reshape(HEIGHT, WIDTH)
+                    )
                     source = np.clip(values[hour], codebook.minimum, codebook.maximum)
                     self.assertLessEqual(float(np.abs(decoded - source).max()), codebook.metadata()["scale"] / 2 + 1e-6)
 

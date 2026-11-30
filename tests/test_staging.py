@@ -242,7 +242,9 @@ class StageMonthTest(TempRoot, unittest.TestCase):
 
         renamed = self.root / "granules" / "renamed.nc"
         renamed.write_bytes(self.granule.read_bytes())
-        path = staging.stage_month(GOBI, date(2026, 9, 1), self.root / "ancillary", fetch=lambda month, granules: renamed)
+        path = staging.stage_month(
+            GOBI, date(2026, 9, 1), self.root / "ancillary", fetch=lambda month, granules: renamed
+        )
         with xr.open_dataset(path) as staged:
             self.assertEqual(staged.attrs["source_month"], "2026-09")
 

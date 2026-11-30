@@ -67,7 +67,11 @@ def write_round(
                 zarrstore.SharedMember(
                     variable_id,
                     _source(variable_id, predictor, axis, salt),
-                    (f"time_{variable_id}" if prate_offsets and variable_id == "prate" else "time", "latitude", "longitude"),
+                    (
+                        f"time_{variable_id}" if prate_offsets and variable_id == "prate" else "time",
+                        "latitude",
+                        "longitude",
+                    ),
                     delta=True,
                 )
                 for variable_id, predictor, axis in layout
@@ -250,7 +254,12 @@ class SegmentedDescriptorTest(unittest.TestCase):
     def test_a_malformed_segmented_store_is_rejected(self) -> None:
         good = "../../gfs.segments/202610112200/0a1b2c3d/tmp2m.zarr"
         cases = {
-            "path beside segments": {"path": "tmp2m.zarr", "crc32": "deadbeef", "byteLength": 7, "segments": [self.segment(good)]},
+            "path beside segments": {
+                "path": "tmp2m.zarr",
+                "crc32": "deadbeef",
+                "byteLength": 7,
+                "segments": [self.segment(good)],
+            },
             "no segments": {"byteLength": 7, "segments": []},
             "sum mismatch": {"byteLength": 8, "segments": [self.segment(good)]},
             "three climbs": {"byteLength": 7, "segments": [self.segment("../../../gfs.segments/x/tmp2m.zarr")]},

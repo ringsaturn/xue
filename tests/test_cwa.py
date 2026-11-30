@@ -137,7 +137,9 @@ class PathTests(unittest.TestCase):
             "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/history/Observation/202611271920compref_mosaic.xml",
         )
         # 20:00 UTC is the next day in Taiwan.
-        self.assertTrue(cwaradar.history_url(datetime(2026, 11, 27, 20, 0, tzinfo=UTC)).endswith("/202611280400compref_mosaic.xml"))
+        self.assertTrue(
+            cwaradar.history_url(datetime(2026, 11, 27, 20, 0, tzinfo=UTC)).endswith("/202611280400compref_mosaic.xml")
+        )
 
     def test_floor_slot_takes_the_ten_minute_mark_at_or_before(self) -> None:
         self.assertEqual(cwaradar.floor_slot(datetime(2026, 11, 27, 11, 29, 59, tzinfo=UTC)), EARLY_TIME)
@@ -208,7 +210,9 @@ class LatestTests(unittest.TestCase):
         # 11:46: 11:40 is not written yet, 11:30 is.
         slot = cwaradar.latest_slot(now=datetime(2026, 11, 27, 11, 46, tzinfo=UTC), exists=bucket.exists)
         self.assertEqual(slot, LATE_TIME)
-        self.assertEqual(bucket.requests, [cwaradar.history_url(LATE_TIME + timedelta(minutes=10)), cwaradar.history_url(LATE_TIME)])
+        self.assertEqual(
+            bucket.requests, [cwaradar.history_url(LATE_TIME + timedelta(minutes=10)), cwaradar.history_url(LATE_TIME)]
+        )
 
     def test_an_hour_without_a_mosaic_is_an_error(self) -> None:
         with self.assertRaisesRegex(DownloadError, "no CWA radar mosaic"):
@@ -217,7 +221,9 @@ class LatestTests(unittest.TestCase):
     def test_a_window_starts_by_the_plain_rule(self) -> None:
         # The history reaches a whole window back from a cold cache.
         newest = datetime(2026, 11, 27, 11, 30, tzinfo=UTC)
-        self.assertEqual(observation_window_start(CWA, newest, 3, Path("/nonexistent")), datetime(2026, 11, 27, 9, 0, tzinfo=UTC))
+        self.assertEqual(
+            observation_window_start(CWA, newest, 3, Path("/nonexistent")), datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
+        )
 
 
 @unittest.skipUnless(NETCDF, "the cwa group (xarray + netCDF4) is not installed")
@@ -250,10 +256,14 @@ class FetchTests(TempRoot, unittest.TestCase):
 
         # The next round asks only for what the cache lacks: the gap and
         # the new slot.
-        bucket.documents[cwaradar.history_url(slots[-1] + timedelta(minutes=10))] = _full(slots[-1] + timedelta(minutes=10))
+        bucket.documents[cwaradar.history_url(slots[-1] + timedelta(minutes=10))] = _full(
+            slots[-1] + timedelta(minutes=10)
+        )
         bucket.requests.clear()
         record = self._fetch(bucket, datetime(2026, 11, 27, 11, 57, tzinfo=UTC))
-        self.assertEqual(bucket.requests, [cwaradar.history_url(slots[1]), cwaradar.history_url(slots[-1] + timedelta(minutes=10))])
+        self.assertEqual(
+            bucket.requests, [cwaradar.history_url(slots[1]), cwaradar.history_url(slots[-1] + timedelta(minutes=10))]
+        )
         self.assertEqual(len(record["frames"]), 5)
 
     def test_force_reads_the_cached_slots_again(self) -> None:
@@ -279,7 +289,9 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     def test_an_input_the_source_does_not_publish_is_refused(self) -> None:
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            cwaradar.fetch_run(CWA, RUN, 3, self.root, force=False, input_ids=("prate",), fetch_or_none=lambda url: None)
+            cwaradar.fetch_run(
+                CWA, RUN, 3, self.root, force=False, input_ids=("prate",), fetch_or_none=lambda url: None
+            )
 
 
 @requires_gdal
@@ -316,7 +328,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(manifest["runTime"], "2026-11-27T11:00:00Z")
         bundle = stored_bundle(out, "cref")
         # 11:20 and 11:30 from 11:00.
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 2, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 2, "frameCount": 2, "frameStep": 1}
+        )
         grid = bundle.metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (40, 40))
         self.assertAlmostEqual(grid["firstLongitude"], 122.6081, places=9)

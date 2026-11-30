@@ -177,7 +177,9 @@ def _parse_ensemble(template: int, body: bytes) -> EnsembleIdentity:
         return EnsembleIdentity.derived(body[34])
     if template in (6, 10):
         return EnsembleIdentity.percentile_of(body[34])
-    return EnsembleIdentity.probability(body[36], _parse_probability_limit(body, 37), _parse_probability_limit(body, 42))
+    return EnsembleIdentity.probability(
+        body[36], _parse_probability_limit(body, 37), _parse_probability_limit(body, 42)
+    )
 
 
 def _parse_product(body: bytes, reference_time: datetime, path: Path) -> _Product:

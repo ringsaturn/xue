@@ -85,14 +85,36 @@ class SourceIdentityTests(unittest.TestCase):
         # The WOOF nest and the two EFAS runs are the sources nothing
         # fetches: forecasts with no pointer, built from a local dataset by
         # a showcase case (tests/test_efas.py).
-        self.assertEqual([source_id for source_id, spec in SOURCES.items() if not spec.fetched], ["woof", "efas", "efaswb", "era5", "cams"])
-        self.assertEqual([source_id for source_id, spec in SOURCES.items() if not spec.live], ["woof", "efas", "efaswb", "era5", "cams"])
+        self.assertEqual(
+            [source_id for source_id, spec in SOURCES.items() if not spec.fetched],
+            ["woof", "efas", "efaswb", "era5", "cams"],
+        )
+        self.assertEqual(
+            [source_id for source_id, spec in SOURCES.items() if not spec.live],
+            ["woof", "efas", "efaswb", "era5", "cams"],
+        )
         woof = source_spec("woof")
         self.assertTrue(woof.series_file and not woof.observation)
         self.assertEqual((woof.first_hour, woof.steps, woof.horizon_hours), (1, ((72, 1),), 72))
         self.assertEqual(
             published_bundle_ids(woof),
-            ("tmp2m", "prate", "tmpsfc", "dpt2m", "tcdc", "lcdc", "mcdc", "hcdc", "hpbl", "dswrf", "orog", "prmsl", "wind10m", "wind80m", "cloud3d"),
+            (
+                "tmp2m",
+                "prate",
+                "tmpsfc",
+                "dpt2m",
+                "tcdc",
+                "lcdc",
+                "mcdc",
+                "hcdc",
+                "hpbl",
+                "dswrf",
+                "orog",
+                "prmsl",
+                "wind10m",
+                "wind80m",
+                "cloud3d",
+            ),
         )
 
     def test_series_companions_mirror_published_bundles(self) -> None:

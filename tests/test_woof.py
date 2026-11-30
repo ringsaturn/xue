@@ -47,7 +47,14 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.bundles import DERIVED_VECTORS, VOLUME_BUNDLES
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
@@ -110,8 +117,18 @@ def source_plane(variable_id: str, band: int) -> np.ndarray:
         raw = Path(work) / "plane.bin"
         subprocess.run(
             [
-                "gdal_translate", "-q", "-b", str(band), "-of", "ENVI", "-ot", "Float64",
-                "-co", "INTERLEAVE=BSQ", dataset, str(raw),
+                "gdal_translate",
+                "-q",
+                "-b",
+                str(band),
+                "-of",
+                "ENVI",
+                "-ot",
+                "Float64",
+                "-co",
+                "INTERLEAVE=BSQ",
+                dataset,
+                str(raw),
             ],
             check=True,
         )
@@ -135,8 +152,14 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertFalse(SPEC.video)
         # Nothing fetches it, nor the two EFAS runs (tests/test_efas.py);
         # every other source is fetched and live.
-        self.assertEqual([source_id for source_id, spec in SOURCES.items() if not spec.fetched], ["woof", "efas", "efaswb", "era5", "cams"])
-        self.assertEqual([source_id for source_id, spec in SOURCES.items() if not spec.live], ["woof", "efas", "efaswb", "era5", "cams"])
+        self.assertEqual(
+            [source_id for source_id, spec in SOURCES.items() if not spec.fetched],
+            ["woof", "efas", "efaswb", "era5", "cams"],
+        )
+        self.assertEqual(
+            [source_id for source_id, spec in SOURCES.items() if not spec.live],
+            ["woof", "efas", "efaswb", "era5", "cams"],
+        )
 
     def test_the_axis_is_hourly_from_the_first_hour_to_seventy_two(self) -> None:
         self.assertEqual(SPEC.steps, ((72, 1),))
@@ -191,11 +214,15 @@ class SourceRegistryTests(unittest.TestCase):
              3500, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 9000, 10000, 11000, 12000),
         )  # fmt: skip
         self.assertEqual(CLOUD_WATER_VARIABLE_IDS, tuple(f"clw{level}" for level in CLOUD_WATER_LEVELS_M))
-        self.assertEqual((cloud_water_level("clw1250"), cloud_water_level("clw1300"), cloud_water_level("cref")), (1250, None, None))
+        self.assertEqual(
+            (cloud_water_level("clw1250"), cloud_water_level("clw1300"), cloud_water_level("cref")), (1250, None, None)
+        )
         for variable_id, level in zip(CLOUD_WATER_VARIABLE_IDS, CLOUD_WATER_LEVELS_M):
             spec = variable_spec(variable_id)
             self.assertEqual(spec.label, f"Cloud water at {level / 1000:g} km MSL")
-            self.assertEqual((spec.output_unit, spec.gdal_unit, spec.value_range, spec.fill_values), ("g/kg", "g/kg", (0, 3), ()))
+            self.assertEqual(
+                (spec.output_unit, spec.gdal_unit, spec.value_range, spec.fill_values), ("g/kg", "g/kg", (0, 3), ())
+            )
             self.assertEqual(
                 spec.parameter_metadata(),
                 {
@@ -207,7 +234,9 @@ class SourceRegistryTests(unittest.TestCase):
                     "scaledValueOfFirstFixedSurface": level,
                 },
             )
-            self.assertEqual(observation.accepted_series_units(spec), ("g/kg",), "the tool writes g/kg; there is no unit rule")
+            self.assertEqual(
+                observation.accepted_series_units(spec), ("g/kg",), "the tool writes g/kg; there is no unit rule"
+            )
             # Linear in every profile, so the volume renderer can
             # interpolate codes; balanced keeps the quality step.
             self.assertEqual(PROFILES["quality"][variable_id].metadata()["maximumCode"], 253)
@@ -367,7 +396,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 self.assertLessEqual(float(np.abs(decoded - source).max()), codebook.metadata()["scale"] / 2 + 1e-9)
                 # A window around the summit on a quiet evening: a few
                 # hectopascals either side of 1018.
-                self.assertTrue(1010.0 < float(decoded.min()) and float(decoded.max()) < 1026.0, (decoded.min(), decoded.max()))
+                self.assertTrue(
+                    1010.0 < float(decoded.min()) and float(decoded.max()) < 1026.0, (decoded.min(), decoded.max())
+                )
 
     def test_the_80_m_wind_is_the_pair_the_tool_read_off_the_model_levels(self) -> None:
         bundle = self.bundle("wind80m")
@@ -378,7 +409,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         for numeric_id, variable_id in enumerate(("ugrd80m", "vgrd80m"), start=1):
             with self.subTest(component=variable_id):
                 decoded = codebook.decode(np.asarray(bundle.decode_plane(numeric_id, 1)).reshape(HEIGHT, WIDTH))
-                self.assertLessEqual(float(np.abs(decoded - source_plane(variable_id, 1)).max()), codebook.metadata()["scale"] / 2 + 1e-9)
+                self.assertLessEqual(
+                    float(np.abs(decoded - source_plane(variable_id, 1)).max()), codebook.metadata()["scale"] / 2 + 1e-9
+                )
         # Over the summit ridge the 80 m wind runs faster than the 10 m wind
         # in most cells, and never slower by more than the ridge's shelter.
         speed_80 = np.hypot(source_plane("ugrd80m", 1), source_plane("vgrd80m", 1))
@@ -424,7 +457,14 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 )
                 self.assertEqual(
                     variable["quantization"],
-                    {"type": "linear", "offset": 0.0, "scale": 0.01, "minimumCode": 0, "maximumCode": 253, "nodataCode": 255},
+                    {
+                        "type": "linear",
+                        "offset": 0.0,
+                        "scale": 0.01,
+                        "minimumCode": 0,
+                        "maximumCode": 253,
+                        "nodataCode": 255,
+                    },
                 )
         self.assertEqual(metadata["grid"], self.bundle("tmp2m").metadata["grid"])
 
@@ -440,7 +480,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 # No nodata code is ever written: under the terrain is 0 g/kg.
                 self.assertTrue((codes <= codebook.maximum_code).all(), variable_id)
                 np.testing.assert_array_equal(codes[below], 0, err_msg=variable_id)
-                np.testing.assert_array_equal(codes, codebook.quantize(np.nan_to_num(source, nan=0.0)), err_msg=variable_id)
+                np.testing.assert_array_equal(
+                    codes, codebook.quantize(np.nan_to_num(source, nan=0.0)), err_msg=variable_id
+                )
                 under_ground += int(below.sum())
                 wet += int((codes > 0).sum())
         self.assertGreater(under_ground, 0, "the fixture carries terrain above some levels")

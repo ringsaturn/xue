@@ -33,6 +33,7 @@ Library:
   prof = profile_at(col, "2026-11-26T12Z")
   sec = cs.section((30, 120), (45, 145), times=["2026-11-26T12Z"])
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,20 +62,24 @@ MAX_SECTION_BLOCKS = 160
 
 # --- codecs ----------------------------------------------------------------------
 
+
 def _zstd_decompress():
     try:
         from compression import zstd  # Python 3.14+
+
         return zstd.decompress
     except ImportError:
         pass
     try:
         import zstandard
+
         d = zstandard.ZstdDecompressor()
         return d.decompress
     except ImportError:
         pass
     try:
         from numcodecs import Zstd
+
         return Zstd().decode
     except ImportError:
         raise SystemExit("need a Zstandard decoder: Python 3.14+, or `pip install zstandard` (or numcodecs)")
@@ -99,6 +104,7 @@ def crc32c(data: bytes) -> int:
 
 
 # --- thermodynamics (Bolton 1980, as the viewer's sounding code) -----------------
+
 
 def saturation(t_c):
     """Saturation vapour pressure over water, hPa."""
@@ -145,11 +151,13 @@ def surface_pressure(p_levels, z_levels, prmsl, orog):
     lp = [math.log(prmsl)] if zs else []
     for p, z in zip(p_levels, z_levels):
         if np.isfinite(z) and p > 0:
-            zs.append(float(z)); lp.append(math.log(p))
+            zs.append(float(z))
+            lp.append(math.log(p))
     if len(zs) < 2:
         return np.nan
     order = np.argsort(zs, kind="stable")
-    zs = np.asarray(zs)[order]; lp = np.asarray(lp)[order]
+    zs = np.asarray(zs)[order]
+    lp = np.asarray(lp)[order]
     upper = int(np.searchsorted(zs, orog, side="left"))
     upper = min(max(upper, 1), len(zs) - 1)
     z0, z1 = zs[upper - 1], zs[upper]
@@ -165,6 +173,7 @@ def wind_from(u, v):
 
 
 # --- the store ---------------------------------------------------------------------
+
 
 def has_columns(source: str) -> bool:
     return "columns" in X.live_item(source)["assets"]
@@ -216,6 +225,7 @@ class ColumnStore:
             g = self.grid
             if "gaussian" in g:
                 import zarr  # the coordinate arrays are plain Zarr
+
                 grp = zarr.open_group(self.url, mode="r", use_consolidated=False)
                 self._lat = np.asarray(grp["latitude"][:], dtype=float)
             else:
@@ -313,7 +323,11 @@ class ColumnStore:
                     if off == 2**64 - 1:
                         self._blocks[(array, s, e)] = self._decode(array, None)
                         continue
-                    if cur and int(off) == int(idx[cur[-1]][0] + idx[cur[-1]][1]) and int(off) - int(idx[cur[0]][0]) < 8 << 20:
+                    if (
+                        cur
+                        and int(off) == int(idx[cur[-1]][0] + idx[cur[-1]][1])
+                        and int(off) - int(idx[cur[0]][0]) < 8 << 20
+                    ):
                         cur.append(e)
                     else:
                         if cur:
@@ -325,14 +339,15 @@ class ColumnStore:
 
         def get(job):
             array, s, run, idx = job
-            start = int(idx[run[0]][0]); end = int(idx[run[-1]][0] + idx[run[-1]][1])
+            start = int(idx[run[0]][0])
+            end = int(idx[run[-1]][0] + idx[run[-1]][1])
             r = X._session.get(self._shard_url(array, s), headers={"Range": f"bytes={start}-{end - 1}"}, timeout=120)
             r.raise_for_status()
             data = r.content if r.status_code == 206 else r.content[start:end]
             out = {}
             for e in run:
                 off, nb = int(idx[e][0]) - start, int(idx[e][1])
-                out[(array, s, e)] = self._decode(array, data[off:off + nb])
+                out[(array, s, e)] = self._decode(array, data[off : off + nb])
             return out
 
         with ThreadPoolExecutor(workers) as ex:
@@ -401,7 +416,9 @@ class ColumnStore:
         col["orog"] = float(col["orog"].ravel()[0]) if "orog" in col else np.nan
         col["time"] = self.times()
         col["p"] = self.levels()
-        col["psfc"] = np.array([surface_pressure(col["p"], col["hgt"][t], col["prmsl"][t], col["orog"]) for t in range(len(col["time"]))])
+        col["psfc"] = np.array(
+            [surface_pressure(col["p"], col["hgt"][t], col["prmsl"][t], col["orog"]) for t in range(len(col["time"]))]
+        )
         col["cell"] = self.cell_latlon(r, c)
         return col
 
@@ -424,13 +441,22 @@ class ColumnStore:
         frac = [self.fractional_cell(la, lo) for la, lo in zip(lat, lon)]
         need, weights = set(), []
         for r, c in frac:
-            r0 = int(math.floor(r)); c0 = int(math.floor(c)); fr = r - r0; fc = c - c0
+            r0 = int(math.floor(r))
+            c0 = int(math.floor(c))
+            fr = r - r0
+            fc = c - c0
             four = []
-            for dr, dc, w in ((0, 0, (1 - fr) * (1 - fc)), (0, 1, (1 - fr) * fc), (1, 0, fr * (1 - fc)), (1, 1, fr * fc)):
+            for dr, dc, w in (
+                (0, 0, (1 - fr) * (1 - fc)),
+                (0, 1, (1 - fr) * fc),
+                (1, 0, fr * (1 - fc)),
+                (1, 1, fr * fc),
+            ):
                 rr = min(max(r0 + dr, 0), g["height"] - 1)
                 cc = (c0 + dc) % g["width"] if g.get("wrapLongitude") else min(max(c0 + dc, 0), g["width"] - 1)
                 if w > 1e-9:
-                    need.add((rr, cc)); four.append(((rr, cc), w))
+                    need.add((rr, cc))
+                    four.append(((rr, cc), w))
             weights.append(four)
         blocks = {self._block_of("tmp", r, c)[:2] for r, c in need}
         if len(blocks) > MAX_SECTION_BLOCKS:
@@ -440,23 +466,38 @@ class ColumnStore:
         vals = self.cells(cells)
         all_t = self.times()
         ti = np.arange(len(all_t)) if times is None else np.array([_nearest(all_t, t) for t in times])
-        out = {"time": all_t[ti], "p": self.levels(), "lat": lat, "lon": lon, "bearing": bearing,
-               "dist": np.linspace(0, length, n), "a": np.array(a), "b": np.array(b)}
+        out = {
+            "time": all_t[ti],
+            "p": self.levels(),
+            "lat": lat,
+            "lon": lon,
+            "bearing": bearing,
+            "dist": np.linspace(0, length, n),
+            "a": np.array(a),
+            "b": np.array(b),
+        }
         W = np.zeros((n, len(cells)), dtype=np.float64)
         for i, four in enumerate(weights):
             tot = sum(w for _, w in four)
             for cell, w in four:
                 W[i, pos[cell]] = w / tot
+
         def interpolate(v):  # (cell, …) → (…, point); a nodata cell drops out of the weights
             ok = np.isfinite(v)
             num = np.tensordot(W, np.where(ok, v, 0.0), axes=(1, 0))
             den = np.tensordot(W, ok.astype(float), axes=(1, 0))
             return np.moveaxis(np.where(den > 0.5, num / np.maximum(den, 1e-9), np.nan), 0, -1)
+
         for k, v in vals.items():
             out[k] = interpolate(v.reshape(len(cells), -1)[:, 0]) if k == "orog" else interpolate(v[:, ti])
         p = out["p"]
         nt = len(ti)
-        out["psfc"] = np.array([[surface_pressure(p, out["hgt"][t, :, i], out["prmsl"][t, i], out["orog"][i]) for i in range(n)] for t in range(nt)])
+        out["psfc"] = np.array(
+            [
+                [surface_pressure(p, out["hgt"][t, :, i], out["prmsl"][t, i], out["orog"][i]) for i in range(n)]
+                for t in range(nt)
+            ]
+        )
         P = p[None, :, None]
         below = P > (out["psfc"][:, None, :] - GROUND_CLEARANCE_HPA)
         for k in LEVELLED:
@@ -473,6 +514,7 @@ class ColumnStore:
 
 # --- geometry ------------------------------------------------------------------
 
+
 def _km(lat1, lon1, lat2, lon2) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     d = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
@@ -481,9 +523,11 @@ def _km(lat1, lon1, lat2, lon2) -> float:
 
 def great_circle(a, b, n: int):
     """n points evenly along the great circle a→b; (lat, lon, bearing rad clockwise from north)."""
+
     def vec(lat, lon):
         p, l = math.radians(lat), math.radians(lon)
         return np.array([math.cos(p) * math.cos(l), math.cos(p) * math.sin(l), math.sin(p)])
+
     va, vb = vec(*a), vec(*b)
     omega = math.acos(float(np.clip(va @ vb, -1, 1)))
     f = np.linspace(0, 1, n)
@@ -494,7 +538,9 @@ def great_circle(a, b, n: int):
     along = np.cross(normal, pts)
     lam, phi = np.radians(lon), np.radians(lat)
     east = -np.sin(lam) * along[:, 0] + np.cos(lam) * along[:, 1]
-    north = -np.sin(phi) * np.cos(lam) * along[:, 0] - np.sin(phi) * np.sin(lam) * along[:, 1] + np.cos(phi) * along[:, 2]
+    north = (
+        -np.sin(phi) * np.cos(lam) * along[:, 0] - np.sin(phi) * np.sin(lam) * along[:, 1] + np.cos(phi) * along[:, 2]
+    )
     return lat, lon, np.arctan2(east, north) % (2 * math.pi)
 
 
@@ -508,6 +554,7 @@ def _nearest(times: np.ndarray, t) -> int:
 
 # --- diagnostics on a column ----------------------------------------------------
 
+
 def profile_at(col: dict, t) -> dict:
     """One frame of a column as a model sounding standing on the model's ground:
     levels above the ground (p, z, t, td, rh, wd, ws, theta, thetae) with the 2 m /
@@ -515,7 +562,8 @@ def profile_at(col: dict, t) -> dict:
     LCL m AGL, 850–500 lapse K/km, K index, total totals, 0–6 km bulk shear m/s,
     and the model's own CAPE / CIN."""
     i = _nearest(col["time"], t)
-    p = col["p"]; psfc = col["psfc"][i]
+    p = col["p"]
+    psfc = col["psfc"][i]
     keep = p < psfc - GROUND_CLEARANCE_HPA if np.isfinite(psfc) else np.ones_like(p, bool)
     tt, rh, z = col["tmp"][i][keep], col["rh"][i][keep], col["hgt"][i][keep]
     u, v = col["ugrd"][i][keep], col["vgrd"][i][keep]
@@ -524,22 +572,45 @@ def profile_at(col: dict, t) -> dict:
     u10, v10 = col["ugrd10m"][i], col["vgrd10m"][i]
     ground = np.isfinite(psfc) and np.isfinite(t2)
     if ground:
-        pp = np.r_[psfc, pp]; tt = np.r_[t2, tt]; z = np.r_[col["orog"], z]; u = np.r_[u10, u]; v = np.r_[v10, v]
-        td = np.r_[min(td2, t2), dewpoint_from_rh(tt[1:], rh)]; rh = np.r_[rh_from_dewpoint(t2, td2), rh]
+        pp = np.r_[psfc, pp]
+        tt = np.r_[t2, tt]
+        z = np.r_[col["orog"], z]
+        u = np.r_[u10, u]
+        v = np.r_[v10, v]
+        td = np.r_[min(td2, t2), dewpoint_from_rh(tt[1:], rh)]
+        rh = np.r_[rh_from_dewpoint(t2, td2), rh]
     else:
         td = dewpoint_from_rh(tt, rh)
     wd, ws = wind_from(u, v)
-    out = {"time": str(col["time"][i])[:16] + "Z", "cell": col.get("cell"), "psfc": psfc, "orog": col["orog"],
-           "p": pp, "z": z, "t": tt, "td": td, "rh": rh, "wd": wd, "ws": ws, "u": u, "v": v,
-           "theta": theta(tt, pp), "thetae": theta_e(tt, td, pp),
-           "cape": float(col["cape"][i]), "cin": float(col["cin"][i]), "prmsl": float(col["prmsl"][i])}
-    q = mixing_ratio(td, pp); q = q / (1 + q)
+    out = {
+        "time": str(col["time"][i])[:16] + "Z",
+        "cell": col.get("cell"),
+        "psfc": psfc,
+        "orog": col["orog"],
+        "p": pp,
+        "z": z,
+        "t": tt,
+        "td": td,
+        "rh": rh,
+        "wd": wd,
+        "ws": ws,
+        "u": u,
+        "v": v,
+        "theta": theta(tt, pp),
+        "thetae": theta_e(tt, td, pp),
+        "cape": float(col["cape"][i]),
+        "cin": float(col["cin"][i]),
+        "prmsl": float(col["prmsl"][i]),
+    }
+    q = mixing_ratio(td, pp)
+    q = q / (1 + q)
     out["pw"] = float(np.trapezoid(q, -pp * 100) / G) if len(pp) > 1 else np.nan
     below0 = np.where((tt[:-1] > 0) & (tt[1:] <= 0))[0]
     if tt[0] <= 0:
         out["freezing"] = float(z[0])
     elif len(below0):
-        k = below0[0]; out["freezing"] = float(z[k] + (z[k + 1] - z[k]) * tt[k] / (tt[k] - tt[k + 1]))
+        k = below0[0]
+        out["freezing"] = float(z[k] + (z[k + 1] - z[k]) * tt[k] / (tt[k] - tt[k + 1]))
     else:
         out["freezing"] = np.nan
     out["lcl"] = float(125 * (t2 - td2)) if ground else np.nan
@@ -547,6 +618,7 @@ def profile_at(col: dict, t) -> dict:
     def at(P, a):
         j = np.where(np.isclose(pp, P))[0]
         return float(a[j[0]]) if len(j) and (not ground or j[0] > 0) else np.nan
+
     t850, t700, t500 = at(850, tt), at(700, tt), at(500, tt)
     d850, d700 = at(850, td), at(700, td)
     z850, z500 = at(850, z), at(500, z)
@@ -563,16 +635,22 @@ def profile_at(col: dict, t) -> dict:
 
 def profile_table(prof: dict) -> str:
     lat, lon = prof["cell"] or (np.nan, np.nan)
-    lines = [f"model sounding {prof['time']}, cell {lat:.2f},{lon:.2f}, terrain {prof['orog']:.0f} m, "
-             f"surface {prof['psfc']:.0f} hPa, MSLP {prof['prmsl']:.0f} hPa",
-             f"{'p hPa':>6} {'z m':>6} {'T °C':>6} {'Td °C':>6} {'RH %':>5} {'wind':>9} {'θ K':>6} {'θe K':>6}"]
+    lines = [
+        f"model sounding {prof['time']}, cell {lat:.2f},{lon:.2f}, terrain {prof['orog']:.0f} m, "
+        f"surface {prof['psfc']:.0f} hPa, MSLP {prof['prmsl']:.0f} hPa",
+        f"{'p hPa':>6} {'z m':>6} {'T °C':>6} {'Td °C':>6} {'RH %':>5} {'wind':>9} {'θ K':>6} {'θe K':>6}",
+    ]
     for k in range(len(prof["p"])):
-        lines.append(f"{prof['p'][k]:6.0f} {prof['z'][k]:6.0f} {prof['t'][k]:6.1f} {prof['td'][k]:6.1f} {prof['rh'][k]:5.0f} "
-                     f"{prof['wd'][k]:4.0f}/{prof['ws'][k]:4.1f} {prof['theta'][k]:6.1f} {prof['thetae'][k]:6.1f}")
+        lines.append(
+            f"{prof['p'][k]:6.0f} {prof['z'][k]:6.0f} {prof['t'][k]:6.1f} {prof['td'][k]:6.1f} {prof['rh'][k]:5.0f} "
+            f"{prof['wd'][k]:4.0f}/{prof['ws'][k]:4.1f} {prof['theta'][k]:6.1f} {prof['thetae'][k]:6.1f}"
+        )
     f = lambda x, s="{:.0f}": "-" if x is None or not np.isfinite(x) else s.format(x)  # noqa: E731
-    lines.append(f"PW {f(prof['pw'], '{:.1f}')} mm · freezing level {f(prof['freezing'])} m · LCL {f(prof['lcl'])} m AGL · "
-                 f"850–500 lapse {f(prof['lapse'], '{:.1f}')} K/km · K {f(prof['k'])} · TT {f(prof['tt'])} · "
-                 f"0–6 km shear {f(prof['shear06'], '{:.1f}')} m/s · CAPE {f(prof['cape'])} J/kg · CIN {f(prof['cin'])} J/kg")
+    lines.append(
+        f"PW {f(prof['pw'], '{:.1f}')} mm · freezing level {f(prof['freezing'])} m · LCL {f(prof['lcl'])} m AGL · "
+        f"850–500 lapse {f(prof['lapse'], '{:.1f}')} K/km · K {f(prof['k'])} · TT {f(prof['tt'])} · "
+        f"0–6 km shear {f(prof['shear06'], '{:.1f}')} m/s · CAPE {f(prof['cape'])} J/kg · CIN {f(prof['cin'])} J/kg"
+    )
     return "\n".join(lines)
 
 
@@ -584,23 +662,43 @@ def timeheight_rows(col: dict, every_hours: int = 6, hours: int | None = None) -
         if h % every_hours or (hours is not None and h > hours):
             continue
         pr = profile_at(col, t)
+
         def lev(P, key):
             j = np.where(np.isclose(pr["p"], P))[0]
             return float(pr[key][j[-1]]) if len(j) and not (j[-1] == 0 and np.isfinite(pr["psfc"])) else np.nan
-        rows.append({"time": pr["time"], "psfc": pr["psfc"], "t850": lev(850, "t"), "rh850": lev(850, "rh"), "rh700": lev(700, "rh"),
-                     "rh500": lev(500, "rh"), "w850": (lev(850, "wd"), lev(850, "ws")), "w500": (lev(500, "wd"), lev(500, "ws")),
-                     "w250": (lev(250, "wd"), lev(250, "ws")), "freezing": pr["freezing"], "pw": pr["pw"], "k": pr["k"],
-                     "shear06": pr["shear06"], "cape": pr["cape"]})
+
+        rows.append(
+            {
+                "time": pr["time"],
+                "psfc": pr["psfc"],
+                "t850": lev(850, "t"),
+                "rh850": lev(850, "rh"),
+                "rh700": lev(700, "rh"),
+                "rh500": lev(500, "rh"),
+                "w850": (lev(850, "wd"), lev(850, "ws")),
+                "w500": (lev(500, "wd"), lev(500, "ws")),
+                "w250": (lev(250, "wd"), lev(250, "ws")),
+                "freezing": pr["freezing"],
+                "pw": pr["pw"],
+                "k": pr["k"],
+                "shear06": pr["shear06"],
+                "cape": pr["cape"],
+            }
+        )
     return rows
 
 
 def timeheight_table(rows: list[dict]) -> str:
     f = lambda x, s="{:.0f}": "-" if not np.isfinite(x) else s.format(x)  # noqa: E731
     w = lambda d: "-" if not np.isfinite(d[1]) else f"{d[0]:03.0f}/{d[1]:.0f}"  # noqa: E731
-    out = [f"{'valid':16} {'psfc':>5} {'T850':>5} {'RH850':>5} {'RH700':>5} {'RH500':>5} {'w850':>8} {'w500':>8} {'w250':>8} {'0°C m':>6} {'PW':>5} {'K':>4} {'shr6':>4} {'CAPE':>5}"]
+    out = [
+        f"{'valid':16} {'psfc':>5} {'T850':>5} {'RH850':>5} {'RH700':>5} {'RH500':>5} {'w850':>8} {'w500':>8} {'w250':>8} {'0°C m':>6} {'PW':>5} {'K':>4} {'shr6':>4} {'CAPE':>5}"
+    ]
     for r in rows:
-        out.append(f"{r['time']:16} {f(r['psfc']):>5} {f(r['t850'], '{:.1f}'):>5} {f(r['rh850']):>5} {f(r['rh700']):>5} {f(r['rh500']):>5} "
-                   f"{w(r['w850']):>8} {w(r['w500']):>8} {w(r['w250']):>8} {f(r['freezing']):>6} {f(r['pw'], '{:.1f}'):>5} {f(r['k']):>4} {f(r['shear06']):>4} {f(r['cape']):>5}")
+        out.append(
+            f"{r['time']:16} {f(r['psfc']):>5} {f(r['t850'], '{:.1f}'):>5} {f(r['rh850']):>5} {f(r['rh700']):>5} {f(r['rh500']):>5} "
+            f"{w(r['w850']):>8} {w(r['w500']):>8} {w(r['w250']):>8} {f(r['freezing']):>6} {f(r['pw'], '{:.1f}'):>5} {f(r['k']):>4} {f(r['shear06']):>4} {f(r['cape']):>5}"
+        )
     return "\n".join(out)
 
 
@@ -612,7 +710,7 @@ def baseline_gradient(a: np.ndarray, dist: np.ndarray, baseline_km: float = 150.
     h = max(1, int(round(baseline_km / 2 / step)))
     g = np.full(a.shape, np.nan)
     if len(a) > 2 * h:
-        g[h:-h] = (a[2 * h:] - a[:-2 * h]) / (dist[2 * h:] - dist[:-2 * h])
+        g[h:-h] = (a[2 * h :] - a[: -2 * h]) / (dist[2 * h :] - dist[: -2 * h])
     return g
 
 
@@ -621,13 +719,17 @@ def section_summary(sec: dict, ti: int = 0) -> str:
     across-line wind), the frontal zone (strongest along-line θ and θe gradient
     at 850 and 700 hPa), the deepest moist column (RH ≥ 90 %) and the terrain."""
     p, d = sec["p"], sec["dist"]
-    lines = [f"section {sec['a'][0]:.2f},{sec['a'][1]:.2f} → {sec['b'][0]:.2f},{sec['b'][1]:.2f}: {d[-1]:.0f} km, {len(d)} points, valid {str(sec['time'][ti])[:16]}Z"]
+    lines = [
+        f"section {sec['a'][0]:.2f},{sec['a'][1]:.2f} → {sec['b'][0]:.2f},{sec['b'][1]:.2f}: {d[-1]:.0f} km, {len(d)} points, valid {str(sec['time'][ti])[:16]}Z"
+    ]
     sp = sec["across"][ti]
     for sign, name in ((1, "out of page (right of A→B)"), (-1, "into page (left of A→B)")):
         v = sign * sp
         if np.isfinite(v).any() and np.nanmax(v) > 0:
             k, i = np.unravel_index(np.nanargmax(v), v.shape)
-            lines.append(f"  strongest across-line wind {name}: {np.nanmax(v):.0f} m/s at {p[k]:.0f} hPa, {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f})")
+            lines.append(
+                f"  strongest across-line wind {name}: {np.nanmax(v):.0f} m/s at {p[k]:.0f} hPa, {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f})"
+            )
     s = sec["speed"][ti]
     if np.isfinite(s).any():
         k, i = np.unravel_index(np.nanargmax(s), s.shape)
@@ -641,9 +743,13 @@ def section_summary(sec: dict, ti: int = 0) -> str:
             grad = baseline_gradient(a, d) * 100  # K per 100 km
             if np.isfinite(grad).any():
                 i = int(np.nanargmax(np.abs(grad)))
-                lines.append(f"  {P} hPa {key}: {np.nanmin(a):.0f}–{np.nanmax(a):.0f} K, strongest gradient {grad[i]:+.1f} K/100 km at {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f})")
+                lines.append(
+                    f"  {P} hPa {key}: {np.nanmin(a):.0f}–{np.nanmax(a):.0f} K, strongest gradient {grad[i]:+.1f} K/100 km at {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f})"
+                )
     rh = sec["rh"][ti]
-    depth = np.zeros(len(d)); base = np.full(len(d), np.nan); top = np.full(len(d), np.nan)
+    depth = np.zeros(len(d))
+    base = np.full(len(d), np.nan)
+    top = np.full(len(d), np.nan)
     for i in range(len(d)):
         run = []  # contiguous levels with RH ≥ 90 %, bottom up
         for k in range(len(p)):
@@ -655,8 +761,10 @@ def section_summary(sec: dict, ti: int = 0) -> str:
                     run = []
     if depth.max() > 0:
         i = int(np.argmax(depth))
-        lines.append(f"  deepest contiguous RH ≥ 90 % layer: {base[i]:.0f}–{top[i]:.0f} hPa at {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f}); "
-                     f"a saturated layer ≥ 100 hPa deep in {np.mean(depth >= 100) * 100:.0f} % of the columns")
+        lines.append(
+            f"  deepest contiguous RH ≥ 90 % layer: {base[i]:.0f}–{top[i]:.0f} hPa at {d[i]:.0f} km ({sec['lat'][i]:.1f},{sec['lon'][i]:.1f}); "
+            f"a saturated layer ≥ 100 hPa deep in {np.mean(depth >= 100) * 100:.0f} % of the columns"
+        )
     ps = sec["psfc"][ti]
     if np.isfinite(ps).any():
         i = int(np.nanargmin(ps))
@@ -678,7 +786,9 @@ def _unflat(npz, prefix: str) -> dict:
     for k in npz.files:
         if k.startswith(prefix):
             v = npz[k]
-            out[k[len(prefix):]] = v.astype("datetime64[s]") if k == prefix + "time" else (v.item() if v.ndim == 0 else v)
+            out[k[len(prefix) :]] = (
+                v.astype("datetime64[s]") if k == prefix + "time" else (v.item() if v.ndim == 0 else v)
+            )
     if "cell" in out:
         out["cell"] = tuple(float(x) for x in out["cell"])
     return out
@@ -702,35 +812,57 @@ def load_case(path) -> tuple[dict | None, list[dict]]:
     column = _unflat(npz, "col:") or None
     sections, i = [], 0
     while any(k.startswith(f"sec{i}:") for k in npz.files):
-        sections.append(_unflat(npz, f"sec{i}:")); i += 1
+        sections.append(_unflat(npz, f"sec{i}:"))
+        i += 1
     return column, sections
 
 
 # --- CLI -------------------------------------------------------------------------
 
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("info"); p.add_argument("source", nargs="?", default="gfs")
-    p = sub.add_parser("profile"); p.add_argument("lat", type=float); p.add_argument("lon", type=float); p.add_argument("--time", required=True); p.add_argument("--source", default="gfs")
-    p = sub.add_parser("timeheight"); p.add_argument("lat", type=float); p.add_argument("lon", type=float)
-    p.add_argument("--every", type=int, default=6); p.add_argument("--hours", type=int); p.add_argument("--source", default="gfs")
-    p = sub.add_parser("section"); [p.add_argument(k, type=float) for k in ("lat1", "lon1", "lat2", "lon2")]
-    p.add_argument("--time", required=True, help="comma-separated valid times"); p.add_argument("--source", default="gfs"); p.add_argument("--npz")
+    p = sub.add_parser("info")
+    p.add_argument("source", nargs="?", default="gfs")
+    p = sub.add_parser("profile")
+    p.add_argument("lat", type=float)
+    p.add_argument("lon", type=float)
+    p.add_argument("--time", required=True)
+    p.add_argument("--source", default="gfs")
+    p = sub.add_parser("timeheight")
+    p.add_argument("lat", type=float)
+    p.add_argument("lon", type=float)
+    p.add_argument("--every", type=int, default=6)
+    p.add_argument("--hours", type=int)
+    p.add_argument("--source", default="gfs")
+    p = sub.add_parser("section")
+    [p.add_argument(k, type=float) for k in ("lat1", "lon1", "lat2", "lon2")]
+    p.add_argument("--time", required=True, help="comma-separated valid times")
+    p.add_argument("--source", default="gfs")
+    p.add_argument("--npz")
     a = ap.parse_args(argv)
     cs = ColumnStore.live(a.source)
     if a.cmd == "info":
         t = cs.times()
-        print(f"{cs.run}: {cs.url}\n  axis {str(t[0])[:16]}Z .. {str(t[-1])[:16]}Z, {len(t)} frames; grid {cs.grid['width']}x{cs.grid['height']}")
+        print(
+            f"{cs.run}: {cs.url}\n  axis {str(t[0])[:16]}Z .. {str(t[-1])[:16]}Z, {len(t)} frames; grid {cs.grid['width']}x{cs.grid['height']}"
+        )
         for arr in cs.block["arrays"]:
             v = arr["members"][0]["variable"]
-            lv = f"{len(arr['levels'])} levels {arr['levels'][0]}..{arr['levels'][-1]} hPa" if "levels" in arr else "surface"
+            lv = (
+                f"{len(arr['levels'])} levels {arr['levels'][0]}..{arr['levels'][-1]} hPa"
+                if "levels" in arr
+                else "surface"
+            )
             print(f"  {arr['id']:8} {lv:28} {v['unit']:6} step {v['quantization']['scale']}")
     elif a.cmd == "profile":
         print(profile_table(profile_at(cs.column(a.lat, a.lon), a.time)))
     elif a.cmd == "timeheight":
         col = cs.column(a.lat, a.lon)
-        print(f"{cs.run} column at cell {col['cell'][0]:.2f},{col['cell'][1]:.2f}, terrain {col['orog']:.0f} m (wind = from°/m/s)")
+        print(
+            f"{cs.run} column at cell {col['cell'][0]:.2f},{col['cell'][1]:.2f}, terrain {col['orog']:.0f} m (wind = from°/m/s)"
+        )
         print(timeheight_table(timeheight_rows(col, a.every, a.hours)))
     else:
         times = a.time.split(",")
@@ -738,7 +870,8 @@ def main(argv=None):
         for i in range(len(times)):
             print(section_summary(sec, i))
         if a.npz:
-            save_section(a.npz, sec); print(f"wrote {a.npz}")
+            save_section(a.npz, sec)
+            print(f"wrote {a.npz}")
 
 
 if __name__ == "__main__":

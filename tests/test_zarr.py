@@ -181,8 +181,12 @@ class StoreTests(ClassTempRoot, unittest.TestCase):
                         [codec["name"] for codec in sharding["configuration"]["index_codecs"]], ["bytes", "crc32c"]
                     )
                     chain = [codec["name"] for codec in sharding["configuration"]["codecs"]]
-                    self.assertEqual(chain, (["xue.delta"] if delta and predictor == "previous" else []) + ["bytes", "zstd"])
-                    self.assertEqual(sharding["configuration"]["codecs"][-1]["configuration"], {"level": 15, "checksum": True})
+                    self.assertEqual(
+                        chain, (["xue.delta"] if delta and predictor == "previous" else []) + ["bytes", "zstd"]
+                    )
+                    self.assertEqual(
+                        sharding["configuration"]["codecs"][-1]["configuration"], {"level": 15, "checksum": True}
+                    )
                     attributes = array["attributes"]
                     self.assertEqual(attributes["xue"], {"variable": variable, "predictor": predictor})
                     self.assertEqual(attributes["_FillValue"], variable["quantization"]["nodataCode"])
@@ -193,7 +197,10 @@ class StoreTests(ClassTempRoot, unittest.TestCase):
                         self.assertNotIn("scale_factor", attributes)
                         self.assertNotIn("add_offset", attributes)
                     # One object per array, whatever the axis: `c/0/0/0`.
-                    self.assertEqual([p.as_posix() for p in (store / name / "c").rglob("*") if p.is_file()], [f"{store / name}/c/0/0/0"])
+                    self.assertEqual(
+                        [p.as_posix() for p in (store / name / "c").rglob("*") if p.is_file()],
+                        [f"{store / name}/c/0/0/0"],
+                    )
                     self.assertNotIn("xue_index", root["attributes"])
                     self.assertFalse((store / "index.bin").exists())
                 time_axis = zarrstore.read_json(store / "time" / "zarr.json")
@@ -304,9 +311,7 @@ class SeriesStoreTests(ClassTempRoot, unittest.TestCase):
                     )
 
     def test_one_chunk_per_block_over_the_whole_axis(self) -> None:
-        geometry = zarrstore.ArrayGeometry.from_metadata(
-            zarrstore.read_json(self.delta.path / "tmp2m" / "zarr.json")
-        )
+        geometry = zarrstore.ArrayGeometry.from_metadata(zarrstore.read_json(self.delta.path / "tmp2m" / "zarr.json"))
         self.assertEqual(geometry.inner_shape, (len(MIXED_HOURS), 8, 8))
         self.assertEqual((geometry.time_chunks, geometry.shard_frames), (1, len(MIXED_HOURS)))
         # 17 x 9 cells in 8 x 8 blocks: three columns, two rows, each last clipped.
@@ -324,18 +329,16 @@ class SeriesStoreTests(ClassTempRoot, unittest.TestCase):
             for name, predictor in (("tmp2m", "previous"), ("prate", "raw")):
                 chain = [
                     codec["name"]
-                    for codec in zarrstore.read_json(report.path / name / "zarr.json")["codecs"][0][
-                        "configuration"
-                    ]["codecs"]
+                    for codec in zarrstore.read_json(report.path / name / "zarr.json")["codecs"][0]["configuration"][
+                        "codecs"
+                    ]
                 ]
                 self.assertEqual(
                     chain,
                     (["xue.delta"] if delta and predictor == "previous" else []) + ["bytes", "zstd"],
                 )
         # The group carries the bundle's metadata verbatim, as the map store's does.
-        self.assertEqual(
-            zarrstore.read_json(self.delta.path / "zarr.json")["attributes"]["xue"], self.source.metadata
-        )
+        self.assertEqual(zarrstore.read_json(self.delta.path / "zarr.json")["attributes"]["xue"], self.source.metadata)
 
     def test_the_rollout_switch_is_per_source(self) -> None:
         """The companion ships only where a source opts in, so it can be
@@ -404,7 +407,9 @@ def widened_source(widened: tuple[str, ...] = PAIR) -> zarrstore.CodesSource:
         name: [wide_plane(hour, index) if name in widened else plane(hour, index) for hour in MIXED_HOURS]
         for index, name in enumerate(PAIR, start=1)
     }
-    return zarrstore.CodesSource(series, planes, {name: PREDICTORS[index] for index, name in enumerate(PAIR, start=1)}, TILE)
+    return zarrstore.CodesSource(
+        series, planes, {name: PREDICTORS[index] for index, name in enumerate(PAIR, start=1)}, TILE
+    )
 
 
 class WidenedSeriesStoreTests(ClassTempRoot, unittest.TestCase):
@@ -459,7 +464,9 @@ class WidenedSeriesStoreTests(ClassTempRoot, unittest.TestCase):
                 frames = np.stack(zarrstore.read_frames(self.store.path, name))
                 self.assertEqual(frames.dtype, np.uint16)
                 np.testing.assert_array_equal(frames, wide_codes(numeric_id))
-                np.testing.assert_array_equal(read_back(self.store.path, name, len(MIXED_HOURS)), wide_codes(numeric_id))
+                np.testing.assert_array_equal(
+                    read_back(self.store.path, name, len(MIXED_HOURS)), wide_codes(numeric_id)
+                )
         # The fall from the top of the codebook to its bottom is a difference
         # past zero: stored modulo 65536, and replayed back exactly.
         codes = wide_codes(1)
@@ -496,8 +503,10 @@ class WidenedSeriesStoreTests(ClassTempRoot, unittest.TestCase):
         group = zarrstore.read_json(self.mixed.path / "zarr.json")["attributes"]["xue"]
         bundle = build_metadata(datetime(2026, 8, 14, 6, tzinfo=UTC), MIXED_HOURS, GRID, "quality", PAIR)
         self.assertEqual(group["variables"][1], json.loads(json.dumps(bundle["variables"][1])))
-        self.assertEqual({key: value for key, value in group.items() if key != "variables"},
-                         json.loads(json.dumps({key: value for key, value in bundle.items() if key != "variables"})))
+        self.assertEqual(
+            {key: value for key, value in group.items() if key != "variables"},
+            json.loads(json.dumps({key: value for key, value in bundle.items() if key != "variables"})),
+        )
         prate = zarrstore.read_json(self.mixed.path / "prate" / "zarr.json")
         self.assertEqual((prate["data_type"], prate["fill_value"]), ("uint8", 255))
         np.testing.assert_array_equal(np.stack(zarrstore.read_frames(self.mixed.path, "prate")), expected_codes(2))
@@ -580,9 +589,7 @@ class CodesSourceTests(unittest.TestCase):
         with self.assertRaises(BundleError):
             zarrstore.CodesSource(metadata, {"tmp2m": [plane(0, 1)]}, {"tmp2m": "previous"}, TILE)
         with self.assertRaises(BundleError):
-            zarrstore.CodesSource(
-                metadata, {"tmp2m": [plane(0, 1)] * len(MIXED_HOURS)}, {"tmp2m": "anchor"}, TILE
-            )
+            zarrstore.CodesSource(metadata, {"tmp2m": [plane(0, 1)] * len(MIXED_HOURS)}, {"tmp2m": "anchor"}, TILE)
 
 
 @requires_native
@@ -601,9 +608,7 @@ class NativeStoreWriterTests(ClassTempRoot, unittest.TestCase):
 
         for names in (("tmp2m", "prate"), ("tmp2m",)):
             metadata = build_metadata(datetime(2026, 8, 14, 6, tzinfo=UTC), MIXED_HOURS, GRID, "quality", names)
-            planes = {
-                name: [plane(hour, index) for hour in MIXED_HOURS] for index, name in enumerate(names, start=1)
-            }
+            planes = {name: [plane(hour, index) for hour in MIXED_HOURS] for index, name in enumerate(names, start=1)}
             predictors = {name: PREDICTORS[index] for index, name in enumerate(names, start=1)}
             source = zarrstore.CodesSource(metadata, planes, predictors, TILE)
             for series in (False, True):
@@ -616,7 +621,11 @@ class NativeStoreWriterTests(ClassTempRoot, unittest.TestCase):
                         subject = xue.write_store(
                             binformat.metadata_json_bytes(metadata).decode("utf-8"),
                             [
-                                (name, predictors[name] == "previous", [np.ascontiguousarray(p).ravel() for p in planes[name]])
+                                (
+                                    name,
+                                    predictors[name] == "previous",
+                                    [np.ascontiguousarray(p).ravel() for p in planes[name]],
+                                )
                                 for name in names
                             ],
                             TILE,
@@ -629,7 +638,9 @@ class NativeStoreWriterTests(ClassTempRoot, unittest.TestCase):
                         assert_trees_identical(self, reference.path, Path(subject["path"]))
                         # The wheel may still report the export's chunk
                         # counts, always zero for a store written from codes.
-                        self.assertEqual((subject.get("comparableChunks", 0), subject.get("identicalChunks", 0)), (0, 0))
+                        self.assertEqual(
+                            (subject.get("comparableChunks", 0), subject.get("identicalChunks", 0)), (0, 0)
+                        )
                         ignored = ("path", "zstdVersion", "comparableChunks", "identicalChunks")
                         self.assertEqual(
                             {key: value for key, value in reference.to_dict().items() if key != "path"},
@@ -660,7 +671,9 @@ class NativeStoreWriterTests(ClassTempRoot, unittest.TestCase):
                                 name,
                                 PREDICTORS[index] == "previous",
                                 [
-                                    np.ascontiguousarray(wide_plane(hour, index) if name in widened else plane(hour, index))
+                                    np.ascontiguousarray(
+                                        wide_plane(hour, index) if name in widened else plane(hour, index)
+                                    )
                                     for hour in MIXED_HOURS
                                 ],
                             )
@@ -777,7 +790,10 @@ def assert_same_source(case: unittest.TestCase, name: str, wide: np.ndarray, nar
         values = codebook.decode(narrow)
         above = codebook.decode(np.minimum(narrow + 1, codebook.overflow_code))
         below = codebook.decode(np.maximum(narrow - 1, 1))
-        half_step = np.where(narrow == codebook.overflow_code - 1, values - below, np.maximum(above - values, values - below)) / 2
+        half_step = (
+            np.where(narrow == codebook.overflow_code - 1, values - below, np.maximum(above - values, values - below))
+            / 2
+        )
         half_step = np.where(narrow == 0, codebook.trace, half_step)
         inside = (narrow < codebook.maximum_code) & (wide < series.maximum_code)
     else:
@@ -797,7 +813,10 @@ def assert_same_source(case: unittest.TestCase, name: str, wide: np.ndarray, nar
 def container_codes(bundle, numeric_id: int) -> np.ndarray:
     grid = bundle.metadata["grid"]
     return np.stack(
-        [np.asarray(bundle.decode(numeric_id, offset)).reshape(grid["height"], grid["width"]) for offset in bundle.frame_offsets]
+        [
+            np.asarray(bundle.decode(numeric_id, offset)).reshape(grid["height"], grid["width"])
+            for offset in bundle.frame_offsets
+        ]
     )
 
 
@@ -842,7 +861,12 @@ class BuildIntegrationTests(ClassTempRoot, unittest.TestCase):
                     used = [*names, *zarrstore.array_dimensions(root_dir, names[0])]
                     self.assertEqual(
                         store["byteLength"],
-                        sum(path.stat().st_size for name in used for path in (root_dir / name).rglob("*") if path.is_file()),
+                        sum(
+                            path.stat().st_size
+                            for name in used
+                            for path in (root_dir / name).rglob("*")
+                            if path.is_file()
+                        ),
                         "a bundle's share: its arrays and the coordinates it uses",
                     )
                     root = (root_dir / "zarr.json").read_bytes()
@@ -900,7 +924,9 @@ class BuildIntegrationTests(ClassTempRoot, unittest.TestCase):
                     expected = container_codes(bundle_file, numeric_id)[:, row : row + height, column : column + width]
                     quantization = group["variables"][numeric_id - 1]["quantization"]
                     if name not in widened:
-                        self.assertEqual(quantization, bundle_file.metadata["variables"][numeric_id - 1]["quantization"])
+                        self.assertEqual(
+                            quantization, bundle_file.metadata["variables"][numeric_id - 1]["quantization"]
+                        )
                         np.testing.assert_array_equal(block, expected)
                         continue
                     self.assertEqual(quantization, SERIES_CODEBOOKS[name].metadata())

@@ -49,7 +49,9 @@ class WebFixtureColumnsPlanTests(unittest.TestCase):
         self.assertTrue(widened)
         bundle_of = {member["variable"]: member["bundle"] for array in plan["arrays"] for member in array["members"]}
         for variable_id, store in _stores(plan).items():
-            expected = f"{bundle_of[variable_id]}.series.zarr" if variable_id in widened else zarrstore.shared_store_name()
+            expected = (
+                f"{bundle_of[variable_id]}.series.zarr" if variable_id in widened else zarrstore.shared_store_name()
+            )
             self.assertEqual(store, expected, variable_id)
 
 

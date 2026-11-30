@@ -95,12 +95,28 @@ ATTRIBUTION: tuple[dict[str, str], ...] = (
 )
 FEATURES: tuple[dict[str, str], ...] = (
     {"id": "t2m_mean", "unit": "°C", "definition": "mean over the day's frames of the area-weighted 2 m temperature"},
-    {"id": "t2m_max", "unit": "°C", "definition": "area-weighted mean of each cell's highest 2 m temperature among the day's frames"},
-    {"id": "t2m_min", "unit": "°C", "definition": "area-weighted mean of each cell's lowest 2 m temperature among the day's frames"},
+    {
+        "id": "t2m_max",
+        "unit": "°C",
+        "definition": "area-weighted mean of each cell's highest 2 m temperature among the day's frames",
+    },
+    {
+        "id": "t2m_min",
+        "unit": "°C",
+        "definition": "area-weighted mean of each cell's lowest 2 m temperature among the day's frames",
+    },
     {"id": "precip", "unit": "mm", "definition": "area-weighted precipitation total over the local day"},
     {"id": "dry_frac", "unit": "1", "definition": "crop-area fraction whose daily precipitation is below 1 mm"},
-    {"id": "hot30_frac", "unit": "1", "definition": "crop-area fraction whose daily highest 2 m temperature is above 30 °C"},
-    {"id": "hot35_frac", "unit": "1", "definition": "crop-area fraction whose daily highest 2 m temperature is above 35 °C"},
+    {
+        "id": "hot30_frac",
+        "unit": "1",
+        "definition": "crop-area fraction whose daily highest 2 m temperature is above 30 °C",
+    },
+    {
+        "id": "hot35_frac",
+        "unit": "1",
+        "definition": "crop-area fraction whose daily highest 2 m temperature is above 35 °C",
+    },
     {"id": "gdd", "unit": "°C d", "definition": "growing degree days, max(0, min(t2m_mean, 30) - 10)"},
     *(
         {
@@ -127,6 +143,7 @@ assert tuple(SOIL_RANGES) == SOIL_FIELDS
 
 
 # -- local state ---------------------------------------------------------------
+
 
 def _read_json(path: Path) -> dict[str, Any]:
     try:
@@ -166,6 +183,7 @@ def _indexed_runs(index: Mapping[str, Any] | None, source: str) -> dict[str, tup
 
 
 # -- one line ------------------------------------------------------------------
+
 
 def _expected_offsets(run: RunRef, temperature: StoreArray) -> list[int] | None:
     """The axis the source publishes for this run, in seconds, so a missing
@@ -216,7 +234,10 @@ def compute_line(
     region_ids = [region_id for region_id in REGION_IDS if region_id in grid_weights.regions]
     if not region_ids:
         raise IndicatorsError(f"weights {grid_weights.grid} name none of the product's regions")
-    windows = {region_id: (grid_weights.regions[region_id].rows, grid_weights.regions[region_id].cols) for region_id in region_ids}
+    windows = {
+        region_id: (grid_weights.regions[region_id].rows, grid_weights.regions[region_id].cols)
+        for region_id in region_ids
+    }
     options = {} if threads is None else {"threads": threads}
     values = {bundle_id: read_values(array, windows, fetch, **options) for bundle_id, array in arrays.items()}
     soil_arrays = _soil_arrays(run, grid_weights, fetch)
@@ -264,6 +285,7 @@ def encode_line(line: Mapping[str, Any]) -> bytes:
 
 
 # -- the build -----------------------------------------------------------------
+
 
 def parse_round(value: str) -> str | None:
     """``now`` (the live pointers) → None, else a ``YYYYMMDDHH`` run."""
@@ -378,7 +400,11 @@ def build(
     for source in sources:
         status: dict[str, Any] = {"id": source}
         try:
-            run = resolve_latest(source, base_url, fetch) if round_run is None else open_run(source, round_run, base_url, fetch)
+            run = (
+                resolve_latest(source, base_url, fetch)
+                if round_run is None
+                else open_run(source, round_run, base_url, fetch)
+            )
             status["run"] = run.run
             indexed = _indexed_runs(index, source)
             if run.run in indexed and not force:
@@ -419,7 +445,9 @@ def build(
         weights_block = {
             "version": any_weights.version,
             "spam": any_weights.spam,
-            "files": [{"grid": grid, "path": f"weights/{grid}.zarr"} for grid in sorted({grids[source] for source in SOURCES})],
+            "files": [
+                {"grid": grid, "path": f"weights/{grid}.zarr"} for grid in sorted({grids[source] for source in SOURCES})
+            ],
         }
     elif index is not None:
         weights_block = index["weights"]

@@ -130,7 +130,6 @@ def calendar_index() -> dict[str, Any]:
         "version": VERSION,
         "source": SOURCE,
         "regions": {
-            region.id: {name: getattr(_calendar(region.id), name).spelled() for name in WINDOWS}
-            for region in REGIONS
+            region.id: {name: getattr(_calendar(region.id), name).spelled() for name in WINDOWS} for region in REGIONS
         },
     }

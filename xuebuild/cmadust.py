@@ -355,7 +355,13 @@ def grid_coordinates() -> tuple[np.ndarray, np.ndarray]:
     return latitudes, longitudes
 
 
-def check_frame(url: str, header: NetcdfHeader, head: bytes, variable_ids: tuple[str, ...], read_range: Callable[[str, ByteRange], bytes]) -> None:
+def check_frame(
+    url: str,
+    header: NetcdfHeader,
+    head: bytes,
+    variable_ids: tuple[str, ...],
+    read_range: Callable[[str, ByteRange], bytes],
+) -> None:
     """Hold one file to the product: the grid, the coordinates and each
     wanted field's layout and unit. A file that has drifted from it is
     refused rather than read on another grid."""
@@ -410,7 +416,10 @@ def _declared_fill(variable: NetcdfVariable) -> np.float32 | None:
 
 
 def fetch_frame(
-    hour: int, candidates: list[CacheObject], variable_ids: tuple[str, ...], read_range: Callable[[str, ByteRange], bytes]
+    hour: int,
+    candidates: list[CacheObject],
+    variable_ids: tuple[str, ...],
+    read_range: Callable[[str, ByteRange], bytes],
 ) -> tuple[str, dict[str, np.ndarray]]:
     """One lead time's planes from the first cache that serves them whole,
     and the cache's name."""
@@ -421,7 +430,9 @@ def fetch_frame(
         except DownloadError as exc:
             LOG.warning("CMA-CW-DUST +%d h from the %s cache failed (%s)", hour, candidate.cache, exc)
             errors.append(f"{candidate.cache}: {exc}")
-    raise DownloadError(f"CMA-CW-DUST +{hour} h could not be read from any cache ({'; '.join(errors) or 'none lists it'})")
+    raise DownloadError(
+        f"CMA-CW-DUST +{hour} h could not be read from any cache ({'; '.join(errors) or 'none lists it'})"
+    )
 
 
 # -- The series ------------------------------------------------------------
@@ -494,7 +505,13 @@ def write_series(
             "time",
             (0,),
             NC_DOUBLE,
-            {"standard_name": "time", "long_name": "valid time", "units": f"hours since {epoch}", "calendar": "standard", "axis": "T"},
+            {
+                "standard_name": "time",
+                "long_name": "valid time",
+                "units": f"hours since {epoch}",
+                "calendar": "standard",
+                "axis": "T",
+            },
             np.asarray(hours, dtype=">f8").tobytes(),
         ),
         (
@@ -620,7 +637,9 @@ def fetch_run(
                 f"{spec.manifest_model} run {run.id} is incomplete: neither cache lists "
                 f"+{', +'.join(map(str, missing[:8]))}{' ...' if len(missing) > 8 else ''} h"
             )
-        frames = {variable_id: np.empty((len(axis), GRID_HEIGHT, GRID_WIDTH), dtype=np.float32) for variable_id in wanted}
+        frames = {
+            variable_id: np.empty((len(axis), GRID_HEIGHT, GRID_WIDTH), dtype=np.float32) for variable_id in wanted
+        }
 
         def one(index: int) -> None:
             hour = axis[index]
@@ -634,7 +653,9 @@ def fetch_run(
         latitudes, longitudes = grid_coordinates()
         attributes = series_attributes(run, f"xue fetch --model {spec.id} --run {run.id} --hours {hours}")
         for variable_id in wanted:
-            write_series(paths[variable_id], variable_id, run.time, axis, latitudes, longitudes, frames[variable_id], attributes)
+            write_series(
+                paths[variable_id], variable_id, run.time, axis, latitudes, longitudes, frames[variable_id], attributes
+            )
             LOG.info("wrote %s (%d frames)", paths[variable_id], len(axis))
     record = {
         "model": spec.id,
@@ -643,7 +664,12 @@ def fetch_run(
         "frames": len(axis),
         "caches": {cache.name: sum(1 for name in caches.values() if name == cache.name) for cache in CACHES},
         "variables": [
-            {"variable": variable_id, "file": FILE_VARIABLES[variable_id], "series": paths[variable_id].name, "fetched": variable_id in wanted}
+            {
+                "variable": variable_id,
+                "file": FILE_VARIABLES[variable_id],
+                "series": paths[variable_id].name,
+                "fetched": variable_id in wanted,
+            }
             for variable_id in variable_ids
         ],
     }

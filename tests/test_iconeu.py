@@ -28,7 +28,15 @@ import unittest
 from datetime import UTC, datetime
 from unittest import mock
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import fetch, grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
@@ -53,7 +61,9 @@ def tearDownModule() -> None:
 class SourceRegistryTests(unittest.TestCase):
     def test_the_basic_set(self) -> None:
         self.assertEqual(published_bundle_ids(ICONEU), ("tmp2m", "prate", "prmsl", "gust", "tcdc", "orog", "wind10m"))
-        self.assertEqual(ICONEU.input_variable_ids, ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "gust", "tcdc", "orog"))
+        self.assertEqual(
+            ICONEU.input_variable_ids, ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "gust", "tcdc", "orog")
+        )
         self.assertTrue(ICONEU.accumulated_precipitation)
         self.assertEqual(ICONEU.optional_at_analysis, ("gust",))
         self.assertEqual(analysis_optional_ids(ICONEU, published_bundle_ids(ICONEU)), ("prate", "gust"))
@@ -169,9 +179,13 @@ class MatcherTests(unittest.TestCase):
         by_band = {message.band: message for message in grib2.index_messages(FIXTURE_FRAMES[1])}
         frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[1], ICONEU.input_variable_ids, optional_ids=("orog",))
         tp = by_band[frames["tp"].band]
-        self.assertEqual((tp.parameter_category, tp.parameter_number, tp.level_type, tp.statistical_process), (1, 52, 1, 1))
+        self.assertEqual(
+            (tp.parameter_category, tp.parameter_number, tp.level_type, tp.statistical_process), (1, 52, 1, 1)
+        )
         gust = by_band[frames["gust"].band]
-        self.assertEqual((gust.parameter_number, gust.level_type, gust.level_value, gust.statistical_process), (22, 103, 10.0, 2))
+        self.assertEqual(
+            (gust.parameter_number, gust.level_type, gust.level_value, gust.statistical_process), (22, 103, 10.0, 2)
+        )
         clct = by_band[frames["tcdc"].band]
         self.assertEqual((clct.parameter_category, clct.parameter_number, clct.level_type), (6, 1, 1))
         analysis = {message.band: message for message in grib2.index_messages(FIXTURE_FRAMES[0])}
@@ -210,7 +224,9 @@ class ConversionTests(unittest.TestCase):
     def test_the_rate_is_the_first_hour_s_total(self) -> None:
         bundle = stored_bundle(self.output, "prate")
         metadata = bundle.metadata
-        self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 1, "frameStep": 1})
+        self.assertEqual(
+            metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 1, "frameStep": 1}
+        )
         self.assertEqual(metadata["variables"][0]["parameter"]["typeOfStatisticalProcessing"], 0)
         codes = bundle.decode_plane(1, 1)
         rates = quantize.PROFILES["quality"]["prate"].decode(codes)

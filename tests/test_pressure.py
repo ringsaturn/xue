@@ -195,17 +195,11 @@ class RecordMatchingTests(unittest.TestCase):
                 raster_expression(variable_spec(variable_id), spec.gdal_unit)
 
     def test_mean_sea_level_pressure_matches_its_own_record(self) -> None:
-        self.assertTrue(
-            _band_matches("prmsl", {"GRIB_ELEMENT": "PRMSL", "GRIB_SHORT_NAME": "0-MSL"}, "")
-        )
+        self.assertTrue(_band_matches("prmsl", {"GRIB_ELEMENT": "PRMSL", "GRIB_SHORT_NAME": "0-MSL"}, ""))
         # NCEP's other reduction, RRFS's only sea level pressure: a build reads
         # one record of the two, since the index tries it after PRMSL.
-        self.assertTrue(
-            _band_matches("prmsl", {"GRIB_ELEMENT": "MSLET", "GRIB_SHORT_NAME": "0-MSL"}, "")
-        )
-        self.assertFalse(
-            _band_matches("prmsl", {"GRIB_ELEMENT": "MSLET", "GRIB_SHORT_NAME": "0-SFC"}, "")
-        )
+        self.assertTrue(_band_matches("prmsl", {"GRIB_ELEMENT": "MSLET", "GRIB_SHORT_NAME": "0-MSL"}, ""))
+        self.assertFalse(_band_matches("prmsl", {"GRIB_ELEMENT": "MSLET", "GRIB_SHORT_NAME": "0-SFC"}, ""))
 
     def test_a_level_matches_only_itself(self) -> None:
         # Both spellings of the surface: pascals, which is what GRIB2 stores
@@ -238,11 +232,7 @@ class RecordMatchingTests(unittest.TestCase):
             with self.subTest(level=level):
                 self.assertTrue(_band_matches(height_variable_id(level), metadata, description))
                 # The description alone, without the short name, is enough.
-                self.assertTrue(
-                    _band_matches(
-                        height_variable_id(level), {"GRIB_ELEMENT": "HGT"}, description
-                    )
-                )
+                self.assertTrue(_band_matches(height_variable_id(level), {"GRIB_ELEMENT": "HGT"}, description))
 
     def test_the_phrase_fallback_does_not_match_a_longer_number(self) -> None:
         # A driver that reports no ISBL short name still has to name the
@@ -251,9 +241,7 @@ class RecordMatchingTests(unittest.TestCase):
         # the 1000 Pa-suffixed prefix of it.
         self.assertTrue(_band_matches("hgt500", {"GRIB_ELEMENT": "HGT"}, "HGT at 500 mb"))
         self.assertFalse(_band_matches("hgt500", {"GRIB_ELEMENT": "HGT"}, "HGT at 1500 mb"))
-        self.assertFalse(
-            _band_matches("hgt500", {"GRIB_ELEMENT": "HGT"}, '150000[Pa] ISBL="Isobaric surface"')
-        )
+        self.assertFalse(_band_matches("hgt500", {"GRIB_ELEMENT": "HGT"}, '150000[Pa] ISBL="Isobaric surface"'))
 
 
 if __name__ == "__main__":

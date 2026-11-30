@@ -63,7 +63,17 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, ParityCase, ReferenceBuild, TempRoot, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    TempRoot,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import binconvert, fetch as fetchmod, grib2, quantize, zarrstore
 from xuebuild.bundles import bundle_variable_ids
 from xuebuild.discover import (
@@ -198,7 +208,10 @@ class SourceRegistryTests(unittest.TestCase):
         # first six-hour mean (tests/test_efas.py); everything else at the
         # analysis.
         starts = {source_id: spec.first_hour for source_id, spec in SOURCES.items()}
-        self.assertEqual({source_id: hour for source_id, hour in starts.items() if hour}, {"silam": 1, "cfs": 6, "woof": 1, "efas": 6, "efaswb": 6})
+        self.assertEqual(
+            {source_id: hour for source_id, hour in starts.items() if hour},
+            {"silam": 1, "cfs": 6, "woof": 1, "efas": 6, "efaswb": 6},
+        )
         self.assertEqual(GFS.forecast_hours(6)[0], 0)
 
     def test_the_grid_tiles_and_kind(self) -> None:
@@ -229,9 +242,7 @@ class SourceRegistryTests(unittest.TestCase):
         for level in (925, 850, 700, 500):
             self.assertIn(f"spfh{level}", CFS.input_variable_ids)
             self.assertNotIn(f"spfh{level}", PUBLISHED)
-            self.assertEqual(
-                bundle_input_ids(CFS, f"qflux{level}"), (f"spfh{level}", f"ugrd{level}", f"vgrd{level}")
-            )
+            self.assertEqual(bundle_input_ids(CFS, f"qflux{level}"), (f"spfh{level}", f"ugrd{level}", f"vgrd{level}"))
 
     def test_nothing_is_analysis_optional_because_there_is_no_analysis(self) -> None:
         self.assertEqual(CFS.optional_at_analysis, ())
@@ -740,12 +751,8 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             with self.subTest(bundle=bundle_id):
                 (half,) = entries[bundle_id]["variants"]
                 self.assertEqual((half["width"], half["height"]), (width, height))
-        self.assertEqual(
-            (entries["tmp2m"]["poster"]["width"], entries["tmp2m"]["poster"]["height"]), (24, 20)
-        )
-        self.assertEqual(
-            (entries["tmp850"]["poster"]["width"], entries["tmp850"]["poster"]["height"]), (23, 19)
-        )
+        self.assertEqual((entries["tmp2m"]["poster"]["width"], entries["tmp2m"]["poster"]["height"]), (24, 20))
+        self.assertEqual((entries["tmp850"]["poster"]["width"], entries["tmp850"]["poster"]["height"]), (23, 19))
         # The contour-drawn pressure family ships no poster, here as on GFS.
         self.assertNotIn("poster", entries["prmsl"])
         self.assertNotIn("poster", entries["hgt500"])
@@ -787,9 +794,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             bundle_ids=("tmp2m", "hgt500", "qflux850"),
         )
         manifest = json.loads((output / "manifest.part.json").read_text())
-        self.assertEqual(
-            [bundle["variable"] for bundle in manifest["bundles"]], ["tmp2m", "hgt500", "qflux850"]
-        )
+        self.assertEqual([bundle["variable"] for bundle in manifest["bundles"]], ["tmp2m", "hgt500", "qflux850"])
         for bundle_id, window in (("tmp2m", SURFACE_WINDOW), ("hgt500", PGB_WINDOW), ("qflux850", PGB_WINDOW)):
             grid = stored_bundle(output, bundle_id).metadata["grid"]
             self.assertEqual((grid["width"], grid["height"]), window, bundle_id)
@@ -830,7 +835,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         family_frame_path(frames[1], "pgb").unlink()
         with self.assertRaises(ConversionError) as caught:
             binconvert.convert_bin(
-                frames, root / "out", work_root=root / "work", model="cfs", bundle_ids=("tmp2m", "hgt500"),
+                frames,
+                root / "out",
+                work_root=root / "work",
+                model="cfs",
+                bundle_ids=("tmp2m", "hgt500"),
             )
         self.assertIn("pgb", str(caught.exception))
 

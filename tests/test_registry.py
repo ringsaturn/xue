@@ -11,7 +11,15 @@ import numpy as np
 from tests._support import FIXTURES
 from xuebuild.errors import ConversionError
 from xuebuild.quantize import PROFILES, SERIES_CODEBOOK_TABLE, SERIES_CODEBOOKS, codebook_from_metadata
-from xuebuild.registry import REGISTRY_SCHEMA, _source_slice, document, document_json, source_document_json, shell_document, shell_module
+from xuebuild.registry import (
+    REGISTRY_SCHEMA,
+    _source_slice,
+    document,
+    document_json,
+    source_document_json,
+    shell_document,
+    shell_module,
+)
 
 # Inside the crate, so the native encoder can embed it; one copy only.
 SNAPSHOT = FIXTURES.parents[1] / "rust" / "xue" / "registry.json"
@@ -67,8 +75,7 @@ class RegistryDocumentTests(unittest.TestCase):
         self.assertEqual(
             SNAPSHOT.read_text(encoding="utf-8"),
             document_json(),
-            "the tables moved: regenerate with `xue registry --output rust/xue/registry.json` "
-            "and say so in the commit",
+            "the tables moved: regenerate with `xue registry --output rust/xue/registry.json` and say so in the commit",
         )
 
     def test_the_committed_shell_copy_still_describes_this_tree(self) -> None:
@@ -227,7 +234,9 @@ class SeriesQuantizationTests(unittest.TestCase):
         codes = codebook.quantize(np.array([-120.0, -90.0, 20.02, 20.08, 60.0, 75.0]))
         self.assertEqual(codes.dtype, np.uint16)
         self.assertEqual(codes.tolist(), [0, 0, 1100, 1101, 1500, 1500])
-        self.assertEqual(SERIES_CODEBOOK_TABLE["prate"].quantize(np.array([-1.0, 0.003, 0.007, 700.0])).tolist(), [0, 0, 1, 65500])
+        self.assertEqual(
+            SERIES_CODEBOOK_TABLE["prate"].quantize(np.array([-1.0, 0.003, 0.007, 700.0])).tolist(), [0, 0, 1, 65500]
+        )
         # The profile codebooks stay bytes.
         self.assertEqual(PROFILES["quality"]["tmp2m"].quantize(np.array([20.0])).dtype, np.uint8)
 
@@ -265,10 +274,22 @@ class SourceSliceTests(unittest.TestCase):
                 for id_ in source["inputVariableIds"]:
                     self.assertIn(id_, part["variables"])
                 known = part["variables"].keys() | part["bundles"].keys()
-                for key in ("bundleScalarIds", "bundleVectorIds", "bundleCompositeIds", "bundleVolumeIds", "coreBundleIds", "seriesBundleIds"):
+                for key in (
+                    "bundleScalarIds",
+                    "bundleVectorIds",
+                    "bundleCompositeIds",
+                    "bundleVolumeIds",
+                    "coreBundleIds",
+                    "seriesBundleIds",
+                ):
                     self.assertLessEqual(set(source[key]), known, key)
                 for bundle in part["bundles"].values():
-                    named = {*bundle.get("members", []), *bundle.get("inputs", []), *bundle.get("optionalInputs", []), *bundle.get("derivation", {}).get("inputs", [])}
+                    named = {
+                        *bundle.get("members", []),
+                        *bundle.get("inputs", []),
+                        *bundle.get("optionalInputs", []),
+                        *bundle.get("derivation", {}).get("inputs", []),
+                    }
                     self.assertLessEqual(named, part["variables"].keys() | part["bundles"].keys())
 
     def test_a_rule_one_source_needs_stays_out_of_the_others(self) -> None:

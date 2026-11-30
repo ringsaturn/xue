@@ -56,7 +56,16 @@ def epoch(*parts: int) -> int:
     return int(datetime(*parts, tzinfo=UTC).timestamp())
 
 
-def airnow_row(code: str, *, lat: str = "34.0", lon: str = "-118.0", elev: str = "30.5", pm25: str = "5.3", unit: str = "UG/M3", name: str = "Site") -> str:
+def airnow_row(
+    code: str,
+    *,
+    lat: str = "34.0",
+    lon: str = "-118.0",
+    elev: str = "30.5",
+    pm25: str = "5.3",
+    unit: str = "UG/M3",
+    name: str = "Site",
+) -> str:
     return (
         f'"{code}","{name}","Active","R9","{lat}","{lon}","{elev}","-8","US","CA","10/31/2026","13:00","Agency",'
         f'"","","","","","0","0","1","0","{pm25}","{unit}","","","","","","","","","",""'
@@ -72,7 +81,9 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(hours, sorted(hours))
         # Up to date: the three newest hours again, nothing older.
         latest = datetime(2026, 10, 31, 15, tzinfo=UTC)
-        self.assertEqual(airnow.file_hours(moment, latest), [datetime(2026, 10, 31, hour, tzinfo=UTC) for hour in (12, 13, 14)])
+        self.assertEqual(
+            airnow.file_hours(moment, latest), [datetime(2026, 10, 31, hour, tzinfo=UTC) for hour in (12, 13, 14)]
+        )
         # Five hours behind: everything after the previous latest.
         behind = airnow.file_hours(moment, latest - timedelta(hours=5))
         self.assertEqual(behind[0], datetime(2026, 10, 31, 10, tzinfo=UTC))
@@ -189,16 +200,28 @@ class RoundsTest(unittest.TestCase):
     def test_golden(self) -> None:
         for directory, index in zip(self.directories, self.indexes):
             expected = EXPECTED / directory.relative_to(self.output)
-            self.assertEqual(pretty(json.loads((directory / "index.json").read_bytes())) + "\n", (expected / "index.json").read_text())
+            self.assertEqual(
+                pretty(json.loads((directory / "index.json").read_bytes())) + "\n",
+                (expected / "index.json").read_text(),
+            )
             for network in index["networks"]:
                 path, table = network["file"]["path"], network["stations"]["path"]
                 self.assertEqual((directory / path).read_bytes(), (expected / path).read_bytes(), path)
-                self.assertEqual(pretty(json.loads((directory / table).read_bytes())) + "\n", (expected / table).read_text(), table)
+                self.assertEqual(
+                    pretty(json.loads((directory / table).read_bytes())) + "\n", (expected / table).read_text(), table
+                )
             if (expected / "item.json").exists():
-                self.assertEqual(pretty(json.loads((directory / "item.json").read_bytes())) + "\n", (expected / "item.json").read_text())
+                self.assertEqual(
+                    pretty(json.loads((directory / "item.json").read_bytes())) + "\n",
+                    (expected / "item.json").read_text(),
+                )
         for relative in ("aq/collection.json", "aq/item.json", "latest-aq.json"):
             if (EXPECTED / relative).exists():
-                self.assertEqual(pretty(json.loads((self.output / relative).read_bytes())) + "\n", (EXPECTED / relative).read_text(), relative)
+                self.assertEqual(
+                    pretty(json.loads((self.output / relative).read_bytes())) + "\n",
+                    (EXPECTED / relative).read_text(),
+                    relative,
+                )
 
     def test_every_span_slices_out_its_own_station(self) -> None:
         for directory, index in zip(self.directories, self.indexes):
@@ -265,7 +288,9 @@ class RoundsTest(unittest.TestCase):
             self.assertEqual(row[7], datetime.fromtimestamp(newest, UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
             for key in ELEMENTS:
                 values = line["obs"].get(key, [None] * len(line["time"]))
-                recent = [value for time, value in zip(line["time"], values) if time >= newest - 3600 and value is not None]
+                recent = [
+                    value for time, value in zip(line["time"], values) if time >= newest - 3600 and value is not None
+                ]
                 self.assertEqual(row[column(key)], recent[-1] if recent else None, (station, key))
 
     def test_the_index_describes_its_elements_networks_and_build(self) -> None:
@@ -308,7 +333,13 @@ class MergeTest(unittest.TestCase):
         directory = self.raw / raw_directory(moment)
         directory.mkdir(parents=True, exist_ok=True)
         failed = {"ok": False, "fetched": "2026-10-31T16:00:00Z", "error": "HTTP Error 503"}
-        airnow_status = {"id": "airnow-hourly", "ok": True, "file": f"{directory.name}/airnow", "files": 0, "missing": 3}
+        airnow_status = {
+            "id": "airnow-hourly",
+            "ok": True,
+            "file": f"{directory.name}/airnow",
+            "files": 0,
+            "missing": 3,
+        }
         sources = [airnow_status if airnow_ok else {"id": "airnow-hourly", **failed}, {"id": "epd-24pc", **failed}]
         (directory / "fetch.json").write_text(json.dumps({"round": directory.name.split(".")[1], "sources": sources}))
 
@@ -337,7 +368,9 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(line["time"], [epoch(2026, 10, 31, 14)])
         later = later + timedelta(hours=1)
         self._record(later, airnow_ok=True)
-        report = build_product(later, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=later)
+        report = build_product(
+            later, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=later
+        )
         index = read_index(self.output / round_directory(later) / "index.json")
         self.assertEqual(index["networks"], [])
         self.assertIsNotNone(report["pointer"])  # AirNow answered, with nothing new
@@ -354,7 +387,10 @@ class MergeTest(unittest.TestCase):
         self._record(later, airnow_ok=False)
         previous = json.loads((directory / "index.json").read_bytes())
         build_product(later, self.raw, self.output, previous_index=previous, now=later)
-        ids = [json.loads(line)["id"] for line in (self.output / round_directory(later) / "hkepd.jsonl").read_bytes().splitlines()]
+        ids = [
+            json.loads(line)["id"]
+            for line in (self.output / round_directory(later) / "hkepd.jsonl").read_bytes().splitlines()
+        ]
         self.assertEqual(sorted(ids), sorted(line["id"] for line in map(json.loads, body.splitlines())))
 
     def test_an_existing_round_is_not_rebuilt_without_force(self) -> None:

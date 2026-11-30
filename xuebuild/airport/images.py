@@ -59,7 +59,11 @@ def load_list(path: Path) -> list[dict[str, Any]]:
     if not isinstance(airports, list) or not airports:
         raise XueError(f"{path}: no airports")
     for airport in airports:
-        if not isinstance(airport, dict) or not isinstance(airport.get("icao"), str) or not re.fullmatch(r"[A-Z0-9]{4}", airport["icao"]):
+        if (
+            not isinstance(airport, dict)
+            or not isinstance(airport.get("icao"), str)
+            or not re.fullmatch(r"[A-Z0-9]{4}", airport["icao"])
+        ):
             raise XueError(f"{path}: an airport without a valid icao")
         for key in ("lat", "lon"):
             if not isinstance(airport.get(key), (int, float)):
@@ -120,7 +124,14 @@ class Subject:
 
 def subject_source(airport: dict[str, Any], others: list[tuple[float, float]]) -> str:
     drawn = {
-        "airport": [airport["icao"], airport.get("iata"), airport["name"], airport["city"], airport["lat"], airport["lon"]],
+        "airport": [
+            airport["icao"],
+            airport.get("iata"),
+            airport["name"],
+            airport["city"],
+            airport["lat"],
+            airport["lon"],
+        ],
         "others": others,
     }
     body = json.dumps(drawn, separators=(",", ":"), ensure_ascii=False).encode()
@@ -148,7 +159,9 @@ def entry_valid(entry: object) -> bool:
     )
 
 
-def plan(live: dict[str, Any] | None, wanted: list[Subject], force: bool = False) -> tuple[list[Subject], dict[str, Any]]:
+def plan(
+    live: dict[str, Any] | None, wanted: list[Subject], force: bool = False
+) -> tuple[list[Subject], dict[str, Any]]:
     """What to draw, and the entries of the live index to keep as they are.
     An airport no longer listed is left out of both."""
     airports = (live or {}).get("airports") or {}
@@ -176,7 +189,9 @@ def build_index(entries: dict[str, Any]) -> dict[str, Any]:
 Draw = Callable[[Subject], bytes]
 
 
-def run(airports: list[dict[str, Any]], live: dict[str, Any] | None, output_dir: Path, draw: Draw, *, force: bool = False) -> dict[str, Any]:
+def run(
+    airports: list[dict[str, Any]], live: dict[str, Any] | None, output_dir: Path, draw: Draw, *, force: bool = False
+) -> dict[str, Any]:
     """Draw what changed into ``output_dir/airport-images/`` and write the index.
 
     The report's ``written`` lists the new files, then ``index.json`` when it
@@ -227,8 +242,16 @@ class AirportPainter(Painter):
         ax.scatter([x], [y], s=420, facecolors="none", edgecolors=MARK, linewidths=2, zorder=5)
         ax.scatter([x], [y], s=60, c=palette["ink"], linewidths=0, zorder=6)
         ax.annotate(
-            airport["icao"], (x, y), xytext=(16, 0), textcoords="offset points", color=palette["ink"],
-            fontsize=17, fontweight="bold", va="center", family=FONT, zorder=6,
+            airport["icao"],
+            (x, y),
+            xytext=(16, 0),
+            textcoords="offset points",
+            color=palette["ink"],
+            fontsize=17,
+            fontweight="bold",
+            va="center",
+            family=FONT,
+            zorder=6,
         )
         title, sub = card_label(airport)
         fig.text(0.03, 0.93, title, color=palette["ink"], fontsize=26, fontweight="bold", va="top", family=FONT)
@@ -246,7 +269,9 @@ def live_index(base_url: str) -> dict[str, Any] | None:
     """The published index, or None before the first."""
     url = base_url.rstrip("/") + f"/{INDEX_PRODUCT}/index.json"
     try:
-        raw = get_ok(f"{url}?t={int(time.time())}", headers={"User-Agent": USER_AGENT}, timeout=60, attempts=3, max_elapsed=120)
+        raw = get_ok(
+            f"{url}?t={int(time.time())}", headers={"User-Agent": USER_AGENT}, timeout=60, attempts=3, max_elapsed=120
+        )
     except DownloadError as exc:
         if _http_error_code(exc) == 404:
             return None

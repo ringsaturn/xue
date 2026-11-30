@@ -96,7 +96,7 @@ def read_csv(text: str, source: Source) -> SourceRead:
             lon = _scaled(row["longitude"], 4)
             frp = _scaled(row["frp"], 1)
             bt = _scaled(row[fire_channel], 1)
-        except (KeyError, AttributeError, InvalidOperation, ValueError):
+        except KeyError, AttributeError, InvalidOperation, ValueError:
             rejected += 1
             continue
         time = _acquired(row.get("acq_date") or "", row.get("acq_time") or "")

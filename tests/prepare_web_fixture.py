@@ -116,7 +116,6 @@ GAUSSIAN_GRID = GridInfo(
 )
 
 
-
 # Each container's codes, by path, for the stores written beside it, and
 # what they were cut from, for its series store.
 _CODES: dict[Path, zarrstore.CodesSource] = {}
@@ -167,6 +166,7 @@ def _codes_source(path: Path) -> zarrstore.CodesSource:
     """The codes the container at ``path`` was written from."""
     return _CODES[path]
 
+
 def _export_shared_stores(bundles: list[dict]) -> None:
     """The run's shared stores, ``bundles.zarr`` and ``bundles.half.zarr``,
     holding the store bundles in manifest order, written from the codes of
@@ -176,7 +176,10 @@ def _export_shared_stores(bundles: list[dict]) -> None:
     order = [bundle_id for bundle_id in FIXTURE_BUNDLE_ORDER if bundle_id in FIXTURE_ZARR_BUNDLES]
     full = zarrstore.write_shared_store(
         WEB_FIXTURE_ROOT / zarrstore.shared_store_name(),
-        [zarrstore.SharedMember(bundle_id, _codes_source(WEB_FIXTURE_ROOT / f"{bundle_id}.xue")) for bundle_id in order],
+        [
+            zarrstore.SharedMember(bundle_id, _codes_source(WEB_FIXTURE_ROOT / f"{bundle_id}.xue"))
+            for bundle_id in order
+        ],
     )
     half = zarrstore.write_shared_store(
         WEB_FIXTURE_ROOT / zarrstore.shared_store_name("half"),
@@ -200,7 +203,9 @@ def _columns_plan(bundles: list[dict]) -> dict:
     source = replace(
         source_spec("gfs"),
         series_bundle_ids=FIXTURE_SERIES_BUNDLES,
-        column_arrays=tuple(ColumnArraySpec(variable_id, ((bundle_id, variable_id),)) for bundle_id, variable_id in members),
+        column_arrays=tuple(
+            ColumnArraySpec(variable_id, ((bundle_id, variable_id),)) for bundle_id, variable_id in members
+        ),
     )
     return columns.build_plan(source, {"bundles": bundles})
 
@@ -253,7 +258,9 @@ def _export_section_columns(grid: GridInfo) -> None:
     members = []
     for bundle_id, variables in _section_planes().items():
         hours = SECTION_HOURS[:1] if bundle_id == "orog" else SECTION_HOURS
-        codes = {variable_id: profile[variable_id].quantize(values.ravel()) for variable_id, values in variables.items()}
+        codes = {
+            variable_id: profile[variable_id].quantize(values.ravel()) for variable_id, values in variables.items()
+        }
         metadata = build_metadata(RUN_TIME, hours, grid, "quality", tuple(variables))
         source = _store_source(tuple(variables), hours, {hour: codes for hour in hours}, metadata, FIXTURE_TILE)
         axes = (f"time_{bundle_id}" if bundle_id == "orog" else "time", "latitude", "longitude")
@@ -277,7 +284,8 @@ def _export_section_columns(grid: GridInfo) -> None:
                 "predictor": "raw" if variable_spec(pairs[0][1]).predictor == "raw" else "previous",
                 **({"levels": list(SECTION_LEVELS)} if len(pairs) > 1 else {}),
                 "members": [
-                    {"bundle": bundle_id, "variable": variable_id, "store": upper.name} for bundle_id, variable_id in pairs
+                    {"bundle": bundle_id, "variable": variable_id, "store": upper.name}
+                    for bundle_id, variable_id in pairs
                 ],
             }
             for array_id, pairs in arrays
@@ -423,7 +431,9 @@ _SERIES_VALUES: dict[str, Callable[[int], np.ndarray]] = {
 }
 
 
-def _entry(variable_id: int, predictor: int, hour: int, dependency: int, group: int, plane: np.ndarray, payload: bytes) -> binformat.PlaneEntry:
+def _entry(
+    variable_id: int, predictor: int, hour: int, dependency: int, group: int, plane: np.ndarray, payload: bytes
+) -> binformat.PlaneEntry:
     return binformat.PlaneEntry(
         variable_id=variable_id,
         predictor=predictor,
@@ -489,9 +499,7 @@ def prepare_web_fixture() -> Path:
             tile=FIXTURE_TILE,
         )
         # Half-resolution variant, decimated from the same synthetic codes.
-        half_planes = {
-            hour: {variable_id: decimate_codes(plane_builders[variable_id](hour), grid)} for hour in HOURS
-        }
+        half_planes = {hour: {variable_id: decimate_codes(plane_builders[variable_id](hour), grid)} for hour in HOURS}
         half_path = WEB_FIXTURE_ROOT / f"{variable_id}.half.xue"
         half_data = write_v2_bundle(
             half_path,
@@ -890,9 +898,7 @@ def _prepare_showcase_fixture(level: int) -> None:
     bundles = []
     for variable_id, builder in (("tmp2m", _showcase_temperature_plane), ("prate", _showcase_precipitation_plane)):
         planes_by_hour = {hour: {variable_id: builder(hour)} for hour in SHOWCASE_HOURS}
-        metadata = build_metadata(
-            SHOWCASE_RUN_TIME, SHOWCASE_HOURS, SHOWCASE_GRID, "quality", (variable_id,)
-        )
+        metadata = build_metadata(SHOWCASE_RUN_TIME, SHOWCASE_HOURS, SHOWCASE_GRID, "quality", (variable_id,))
         data = write_v2_bundle(
             case_root / f"{variable_id}.xue",
             metadata,
@@ -903,9 +909,7 @@ def _prepare_showcase_fixture(level: int) -> None:
             level=level,
         )
 
-        poster_payload, poster_grid = encode_poster(
-            planes_by_hour[SHOWCASE_HOURS[0]][variable_id], SHOWCASE_GRID
-        )
+        poster_payload, poster_grid = encode_poster(planes_by_hour[SHOWCASE_HOURS[0]][variable_id], SHOWCASE_GRID)
         (case_root / f"{variable_id}.poster.bin").write_bytes(poster_payload)
         bundles.append(
             {
@@ -920,9 +924,7 @@ def _prepare_showcase_fixture(level: int) -> None:
                     "byteLength": len(poster_payload),
                     "crc32": f"{zlib.crc32(poster_payload) & 0xFFFFFFFF:08x}",
                     "metadataJson": json.dumps(
-                        build_metadata(
-                            SHOWCASE_RUN_TIME, SHOWCASE_HOURS, poster_grid, "quality", (variable_id,)
-                        )
+                        build_metadata(SHOWCASE_RUN_TIME, SHOWCASE_HOURS, poster_grid, "quality", (variable_id,))
                     ),
                 },
             }

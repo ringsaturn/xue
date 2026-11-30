@@ -157,7 +157,9 @@ def _manifest(bundles: list[dict], *, model: str = "gfs", hours: int = 240) -> d
 def _gfs_manifest() -> dict:
     poster = _poster("tmp2m", _metadata(grid=GLOBAL_POSTER_GRID, count=161, offsets=[*range(121), *range(123, 241, 3)]))
     both = {**_store_entry("prate"), "path": "prate.xue", "byteLength": 20, "crc32": "0badf00d"}
-    manifest = _manifest([_store_entry("tmp2m", poster=poster), both, _container_entry("wind10m"), _container_entry("mystery")])
+    manifest = _manifest(
+        [_store_entry("tmp2m", poster=poster), both, _container_entry("wind10m"), _container_entry("mystery")]
+    )
     # The retired H.264 companion, as a run published with it carries it: no
     # builder writes the block any more, so it is added to the built manifest.
     manifest["bundles"][1]["video"] = {
@@ -398,7 +400,12 @@ class RunItemTests(unittest.TestCase):
             "variable": "ir104",
             "zarr": {"path": "ir104.zarr", "byteLength": 170_000_000, "crc32": "760cef95"},
             "variants": [
-                {"width": side, "height": side, "bandwidth": 1_000_000 * side, "zarr": {"path": f"ir104.{tier}.zarr", "byteLength": 1000 * side, "crc32": crc32}}
+                {
+                    "width": side,
+                    "height": side,
+                    "bandwidth": 1_000_000 * side,
+                    "zarr": {"path": f"ir104.{tier}.zarr", "byteLength": 1000 * side, "crc32": crc32},
+                }
                 for tier, side, crc32 in rungs
             ],
         }
@@ -427,10 +434,14 @@ class RunItemTests(unittest.TestCase):
                 self.assertEqual(asset["title"], f"{stac._bundle_title('ir104')} ({tier} resolution)")
         self.assertEqual(assets["ir104-half"]["href"], "ir104.half.zarr")
         self.assertEqual(assets["ir104-half"]["xue:crc32"], "ce1cd9ce")
-        self.assertEqual((assets["ir104-quarter"]["xue:kind"], assets["ir104-quarter-xue"]["xue:kind"]), ("store", "container"))
+        self.assertEqual(
+            (assets["ir104-quarter"]["xue:kind"], assets["ir104-quarter-xue"]["xue:kind"]), ("store", "container")
+        )
         self.assertEqual(assets["ir104-quarter-xue"]["xue:tier"], "quarter")
         self.assertEqual(assets["ir104-quarter-xue"]["xue:grid"], {"width": 750, "height": 750})
-        self.assertEqual((assets["ir104-eighth"]["href"], assets["ir104-eighth"]["xue:kind"]), ("ir104.eighth.xue", "container"))
+        self.assertEqual(
+            (assets["ir104-eighth"]["href"], assets["ir104-eighth"]["xue:kind"]), ("ir104.eighth.xue", "container")
+        )
 
     def test_a_variant_not_named_by_a_tier_is_the_writer_s_own_bug(self) -> None:
         from xuebuild.errors import ManifestError
@@ -439,18 +450,24 @@ class RunItemTests(unittest.TestCase):
             manifest = _gfs_manifest()
             manifest["bundles"][0]["variants"][0]["zarr"]["path"] = path
             with self.subTest(path=path), self.assertRaisesRegex(ManifestError, "resolution tier"):
-                stac.run_item(manifest, "dbf3a790", source=self.source, manifest_relative_path="gfs.2026081406/manifest.json")
+                stac.run_item(
+                    manifest, "dbf3a790", source=self.source, manifest_relative_path="gfs.2026081406/manifest.json"
+                )
 
 
 class CollectionAndCatalogTests(unittest.TestCase):
     def test_the_collection_mirrors_the_pointer(self) -> None:
         source = source_spec("gfs")
-        item = stac.run_item(_gfs_manifest(), "dbf3a790", source=source, manifest_relative_path="gfs.2026081406/manifest.json")
+        item = stac.run_item(
+            _gfs_manifest(), "dbf3a790", source=source, manifest_relative_path="gfs.2026081406/manifest.json"
+        )
         collection = stac.source_collection(source, item, "gfs.2026081406/item.json")
         self.assertEqual(collection["id"], "gfs")
         self.assertEqual(collection["license"], "other")
         self.assertEqual(collection["extent"]["spatial"]["bbox"], [[-180.0, -90.0, 180.0, 90.0]])
-        self.assertEqual(collection["extent"]["temporal"]["interval"], [["2026-08-14T06:00:00Z", "2026-08-24T06:00:00Z"]])
+        self.assertEqual(
+            collection["extent"]["temporal"]["interval"], [["2026-08-14T06:00:00Z", "2026-08-24T06:00:00Z"]]
+        )
         links = {link["rel"]: link["href"] for link in collection["links"]}
         # The live Item at the stable path beside the Collection, not the
         # run's own, which dies with the run.
@@ -482,7 +499,10 @@ class CollectionAndCatalogTests(unittest.TestCase):
 
     def test_the_live_item_is_the_run_item_relocated(self) -> None:
         item = stac.run_item(
-            _gfs_manifest(), "dbf3a790", source=source_spec("gfs"), manifest_relative_path="gfs.2026081406/manifest.json"
+            _gfs_manifest(),
+            "dbf3a790",
+            source=source_spec("gfs"),
+            manifest_relative_path="gfs.2026081406/manifest.json",
         )
         live = stac.relocate_item(item, from_dir="gfs.2026081406", to_dir="gfs")
         self.assertEqual(live["id"], item["id"])
@@ -490,10 +510,15 @@ class CollectionAndCatalogTests(unittest.TestCase):
         self.assertEqual(live["assets"]["tmp2m"]["href"], "../gfs.2026081406/tmp2m.zarr")
         self.assertEqual(live["assets"]["manifest"]["href"], "../gfs.2026081406/manifest.json?v=dbf3a790")
         links = {link["rel"]: link["href"] for link in live["links"]}
-        self.assertEqual(links, {"root": "../catalog.json", "parent": "collection.json", "collection": "collection.json"})
+        self.assertEqual(
+            links, {"root": "../catalog.json", "parent": "collection.json", "collection": "collection.json"}
+        )
         # A round's Item is one directory deeper; the relocation climbs it.
         deep = stac.run_item(
-            _gfs_manifest(), "dbf3a790", source=source_spec("gfs"), manifest_relative_path="gfs.2026081406/1455/manifest.json"
+            _gfs_manifest(),
+            "dbf3a790",
+            source=source_spec("gfs"),
+            manifest_relative_path="gfs.2026081406/1455/manifest.json",
         )
         live = stac.relocate_item(deep, from_dir="gfs.2026081406/1455", to_dir="gfs")
         self.assertEqual(live["assets"]["tmp2m"]["href"], "../gfs.2026081406/1455/tmp2m.zarr")
@@ -509,7 +534,12 @@ class CollectionAndCatalogTests(unittest.TestCase):
         # pointer taken off.
         import dataclasses
 
-        item = stac.run_item(_gfs_manifest(), "dbf3a790", source=source_spec("gfs"), manifest_relative_path="gfs.2026081406/manifest.json")
+        item = stac.run_item(
+            _gfs_manifest(),
+            "dbf3a790",
+            source=source_spec("gfs"),
+            manifest_relative_path="gfs.2026081406/manifest.json",
+        )
         woof = source_spec("woof")
         self.assertFalse(woof.live)
         self.assertTrue(stac._source_prose(woof)["title"])
@@ -579,7 +609,15 @@ class CaseItemTests(unittest.TestCase):
         poster = _poster(
             "cref",
             _metadata(
-                grid={**REGIONAL_POSTER_GRID, "width": 251, "height": 151, "firstLongitude": -95.01, "firstLatitude": 33.01, "longitudeStep": 0.04, "latitudeStep": -0.04},
+                grid={
+                    **REGIONAL_POSTER_GRID,
+                    "width": 251,
+                    "height": 151,
+                    "firstLongitude": -95.01,
+                    "firstLatitude": 33.01,
+                    "longitudeStep": 0.04,
+                    "latitudeStep": -0.04,
+                },
                 unit_seconds=120,
                 count=361,
             ),
@@ -619,7 +657,9 @@ class CaseItemTests(unittest.TestCase):
             product=source.product,
             require_core_variables=False,
         )
-        item = stac.case_item(self._entry(dataBbox=[170.0, -20.0, -170.0, 20.0], grid={"width": 21, "height": 21}), manifest, "0badf00d")
+        item = stac.case_item(
+            self._entry(dataBbox=[170.0, -20.0, -170.0, 20.0], grid={"width": 21, "height": 21}), manifest, "0badf00d"
+        )
         self.assertEqual(item["geometry"]["type"], "MultiPolygon")
         self.assertEqual(item["bbox"], [170.0, -20.0, -170.0, 20.0])
         self.assertEqual(item["properties"]["cube:dimensions"]["x"]["step"], 1.0)
@@ -738,7 +778,9 @@ class PointProductTests(unittest.TestCase):
     def synop_stations_files(self) -> dict[str, dict]:
         index, _ = self.index("synop/expected/synop/2026/10/05/synop.202610050010/index.json")
         return {
-            network["id"]: self.index(f"synop/expected/synop/2026/10/05/synop.202610050010/{network['stations']['path']}")[0]
+            network["id"]: self.index(
+                f"synop/expected/synop/2026/10/05/synop.202610050010/{network['stations']['path']}"
+            )[0]
             for network in index["networks"]
         }
 
@@ -828,7 +870,11 @@ class PointProductTests(unittest.TestCase):
         )
         self.assertEqual(item["geometry"]["type"], "Polygon")
         airport = self.airport_item()
-        rows = json.loads((FIXTURES / "airport/expected/airport/2026/09/16/airport.202609161440/index.json").read_text(encoding="utf-8"))
+        rows = json.loads(
+            (FIXTURES / "airport/expected/airport/2026/09/16/airport.202609161440/index.json").read_text(
+                encoding="utf-8"
+            )
+        )
         self.assertEqual(airport["bbox"][1], min(row[1] for row in rows["stations"]))
         self.assertEqual(airport["bbox"][2], max(row[2] for row in rows["stations"]))
         # A storm's headline position is its point; the box is the plain
@@ -869,7 +915,11 @@ class PointProductTests(unittest.TestCase):
         # ascent in the issue.
         self.assertEqual(properties["start_datetime"], min(s["times"][-1] for s in index["stations"]))
         self.assertEqual(properties["end_datetime"], max(s["latest"] for s in index["stations"]))
-        rows = json.loads((FIXTURES / "airport/expected/airport/2026/09/16/airport.202609161440/index.json").read_text(encoding="utf-8"))
+        rows = json.loads(
+            (FIXTURES / "airport/expected/airport/2026/09/16/airport.202609161440/index.json").read_text(
+                encoding="utf-8"
+            )
+        )
         airport = self.airport_item()["properties"]
         # A round carries 24 hours of history behind it.
         self.assertEqual(airport["start_datetime"], "2026-09-15T14:40:00Z")
@@ -915,7 +965,9 @@ class PointProductTests(unittest.TestCase):
         item = self.synop_item()
         self.assertEqual(item["id"], "synop.202610050010")
         networks = [network["id"] for network in index["networks"]]
-        self.assertEqual(sorted(item["assets"]), sorted(["index", *networks, *(f"{network}.stations" for network in networks)]))
+        self.assertEqual(
+            sorted(item["assets"]), sorted(["index", *networks, *(f"{network}.stations" for network in networks)])
+        )
         network = index["networks"][0]
         asset = item["assets"]["amedas"]
         self.assertEqual(asset["href"], f"amedas.jsonl?v={network['file']['crc32']}")
@@ -942,7 +994,11 @@ class PointProductTests(unittest.TestCase):
     def test_a_synop_round_of_schema_v1_still_makes_an_item(self) -> None:
         index, encoded = self.index("synop/v1/synop.202610050000/index.json")
         item = stac.point_product_item(
-            index, len(encoded), crc32_hex(encoded), product="synop", index_relative_path="synop.202610050000/index.json"
+            index,
+            len(encoded),
+            crc32_hex(encoded),
+            product="synop",
+            index_relative_path="synop.202610050000/index.json",
         )
         self.assertEqual(sorted(item["assets"]), ["amedas", "index"])
         self.assertEqual(item["properties"]["xue:stations"], len(index["stations"]))
@@ -1011,17 +1067,18 @@ class PointProductTests(unittest.TestCase):
             "sounding/2026/09/12/tc.2026091206/index.json",
         ):
             with self.subTest(path=path), self.assertRaises(stac.StacError):
-                stac.point_product_item(
-                    index, len(encoded), crc32_hex(encoded), product="tc", index_relative_path=path
-                )
+                stac.point_product_item(index, len(encoded), crc32_hex(encoded), product="tc", index_relative_path=path)
 
     def test_an_issue_in_the_archive_tree_links_up_to_the_root(self) -> None:
         links = {link["rel"]: link["href"] for link in self.tc_item()["links"]}
-        self.assertEqual(links, {
-            "root": "../../../../../catalog.json",
-            "parent": "../../../../collection.json",
-            "collection": "../../../../collection.json",
-        })
+        self.assertEqual(
+            links,
+            {
+                "root": "../../../../../catalog.json",
+                "parent": "../../../../collection.json",
+                "collection": "../../../../collection.json",
+            },
+        )
 
     def test_a_flat_issue_still_makes_an_item(self) -> None:
         # Issues published before the archive tree sat directly under the root.
@@ -1056,10 +1113,16 @@ class PointProductTests(unittest.TestCase):
         self.assertEqual(live["id"], item["id"])
         self.assertEqual(live["properties"], item["properties"])
         self.assertTrue(live["assets"]["index"]["href"].startswith("2026/09/14/sounding.2026091402/index.json?v="))
-        self.assertEqual(live["assets"]["soundings"]["href"].split("?")[0], "2026/09/14/sounding.2026091402/soundings.jsonl")
+        self.assertEqual(
+            live["assets"]["soundings"]["href"].split("?")[0], "2026/09/14/sounding.2026091402/soundings.jsonl"
+        )
         links = {link["rel"]: link["href"] for link in live["links"]}
-        self.assertEqual(links, {"root": "../catalog.json", "parent": "collection.json", "collection": "collection.json"})
-        self.assertEqual(stac.relocate_item(live, from_dir="sounding", to_dir="sounding/2026/09/14/sounding.2026091402"), item)
+        self.assertEqual(
+            links, {"root": "../catalog.json", "parent": "collection.json", "collection": "collection.json"}
+        )
+        self.assertEqual(
+            stac.relocate_item(live, from_dir="sounding", to_dir="sounding/2026/09/14/sounding.2026091402"), item
+        )
 
     def test_the_catalog_lists_every_product(self) -> None:
         children = [link["href"] for link in stac.root_catalog()["links"] if link["rel"] == "child"]
@@ -1083,7 +1146,14 @@ class PointProductTests(unittest.TestCase):
         # id it does not spell the same way would leave a Collection
         # pointing at a pointer nobody writes.
         schemas = (
-            sounding_schema, airport_schema, synop_schema, tc_schema, nexrad_schema, fire_schema, aq_schema, alerts_schema
+            sounding_schema,
+            airport_schema,
+            synop_schema,
+            tc_schema,
+            nexrad_schema,
+            fire_schema,
+            aq_schema,
+            alerts_schema,
         )
         self.assertEqual(sorted(stac.POINT_PRODUCTS), sorted(schema.PRODUCT for schema in schemas))
         items = {
@@ -1180,7 +1250,9 @@ class PystacRoundTripTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root, True)
         index_path = root / "tc/2026/09/12/tc.2026091206" / "index.json"
         index_path.parent.mkdir(parents=True)
-        index_path.write_bytes(encode_json(json.loads((FIXTURES / "tc/expected/index.json").read_text(encoding="utf-8"))))
+        index_path.write_bytes(
+            encode_json(json.loads((FIXTURES / "tc/expected/index.json").read_text(encoding="utf-8")))
+        )
         stac.write_point_product_documents(root, product="tc", index_path=index_path)
         catalog = pystac.Catalog.from_file(str(root / "catalog.json"))
         collection = catalog.get_child("tc")

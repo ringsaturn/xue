@@ -78,9 +78,7 @@ def soil_temperature_unit(unit: str, values: np.ndarray) -> str:
     return unit
 
 
-def derive_vapour_flux(
-    values: dict[str, np.ndarray], bundle_id: str
-) -> tuple[np.ndarray, np.ndarray]:
+def derive_vapour_flux(values: dict[str, np.ndarray], bundle_id: str) -> tuple[np.ndarray, np.ndarray]:
     """The water vapour flux components on one isobaric surface, q·V/g in
     g·cm⁻¹·hPa⁻¹·s⁻¹, from the specific humidity already in g/kg and the wind
     in m/s there. One multiplication then one division per component, in this

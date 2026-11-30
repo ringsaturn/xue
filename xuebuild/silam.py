@@ -44,7 +44,9 @@ LOG = logging.getLogger(__name__)
 
 MODEL = "silam"
 
-BASE_URL = os.environ.get("XUE_SILAM_BASE_URL", "https://fmi-opendata-silam-surface-netcdf.s3.amazonaws.com").rstrip("/")
+BASE_URL = os.environ.get("XUE_SILAM_BASE_URL", "https://fmi-opendata-silam-surface-netcdf.s3.amazonaws.com").rstrip(
+    "/"
+)
 
 #: The file's name for each published variable; both are in µg/m³.
 FILE_VARIABLES = {"pm25": "PM25", "pm10": "PM10"}
@@ -109,7 +111,9 @@ def list_run(run: GfsRun, *, fetch: Callable[[str], str]) -> set[str]:
     prefix = f"global/{run.time:%Y%m%d}/"
     keys: set[str] = set()
     pages = s3_list_pages(
-        lambda token: fetch(f"{BASE_URL}/?{s3_list_query(prefix, token)}"), f"the SILAM listing of {prefix}", max_pages=20
+        lambda token: fetch(f"{BASE_URL}/?{s3_list_query(prefix, token)}"),
+        f"the SILAM listing of {prefix}",
+        max_pages=20,
     )
     for root in pages:
         if root.tag != f"{S3_NAMESPACE}ListBucketResult":
@@ -121,7 +125,9 @@ def list_run(run: GfsRun, *, fetch: Callable[[str], str]) -> set[str]:
     return keys
 
 
-def missing_files(spec: SourceSpec, run: GfsRun, hours: int, keys: set[str], variable_ids: tuple[str, ...] | None = None) -> list[str]:
+def missing_files(
+    spec: SourceSpec, run: GfsRun, hours: int, keys: set[str], variable_ids: tuple[str, ...] | None = None
+) -> list[str]:
     days = days_for(spec.forecast_hours(hours))
     return [
         file_key(run, variable_id, day)
@@ -189,7 +195,9 @@ def read_day(
     the field float32 in µg/m³. The fill becomes NaN and, on the whole
     grid, the 180° column moves to the west edge."""
     with _READ_LOCK:
-        return _read_day(payload, run, variable_id, hours, label=label, latitudes=latitudes, longitudes=longitudes, roll=roll)
+        return _read_day(
+            payload, run, variable_id, hours, label=label, latitudes=latitudes, longitudes=longitudes, roll=roll
+        )
 
 
 def _read_day(
@@ -236,12 +244,18 @@ def _read_day(
             raise DownloadError(f"{label}: {name} is {variable.dtype}, not float32")
         if tuple(variable.dimensions) != ("time", "lat", "lon"):
             raise DownloadError(f"{label}: {name} is {variable.dimensions}, not (time, lat, lon)")
-        fills = [np.float32(fill) for fill in (_attribute(variable, "_FillValue"), _attribute(variable, "missing_value")) if fill is not None]
+        fills = [
+            np.float32(fill)
+            for fill in (_attribute(variable, "_FillValue"), _attribute(variable, "missing_value"))
+            if fill is not None
+        ]
         planes: dict[int, np.ndarray] = {}
         for hour in hours:
             moment = run.time + timedelta(hours=hour)
             if moment not in index:
-                raise DownloadError(f"{label} holds no frame valid at {moment:%Y-%m-%dT%H:%MZ} (+{hour} h of run {run.id})")
+                raise DownloadError(
+                    f"{label} holds no frame valid at {moment:%Y-%m-%dT%H:%MZ} (+{hour} h of run {run.id})"
+                )
             plane = np.asarray(variable[index[moment]], dtype=np.float32)
             for fill in fills:
                 plane = np.where(plane == fill, np.float32(np.nan), plane)
@@ -306,7 +320,9 @@ def fetch_run(
                 f"{spec.manifest_model} run {run.id} is incomplete: the bucket holds no "
                 f"{', '.join(missing[:6])}{' ...' if len(missing) > 6 else ''}"
             )
-        frames = {variable_id: np.empty((len(axis), GRID_HEIGHT, GRID_WIDTH), dtype=np.float32) for variable_id in wanted}
+        frames = {
+            variable_id: np.empty((len(axis), GRID_HEIGHT, GRID_WIDTH), dtype=np.float32) for variable_id in wanted
+        }
         jobs = [(variable_id, day) for variable_id in wanted for day in days_for(axis)]
 
         def one(job: tuple[str, int]) -> None:

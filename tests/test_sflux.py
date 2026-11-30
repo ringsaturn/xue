@@ -62,15 +62,11 @@ class SfluxFetchTests(unittest.TestCase):
 
     def test_index_selection_picks_averaged_prate_and_instantaneous_dswrf(self) -> None:
         prate = variable_spec("prate_ave")
-        selected = field_byte_range(
-            SFLUX_F003_IDX, prate.index_field, excluded_phrases=prate.excluded_index_phrases
-        )
+        selected = field_byte_range(SFLUX_F003_IDX, prate.index_field, excluded_phrases=prate.excluded_index_phrases)
         self.assertEqual((selected.start, selected.end), (92384838, 94803104))
 
         dswrf = variable_spec("dswrf")
-        selected = field_byte_range(
-            SFLUX_F003_IDX, dswrf.index_field, excluded_phrases=dswrf.excluded_index_phrases
-        )
+        selected = field_byte_range(SFLUX_F003_IDX, dswrf.index_field, excluded_phrases=dswrf.excluded_index_phrases)
         self.assertEqual((selected.start, selected.end), (246489470, 249701642))
 
     def test_analysis_frame_reuse_skips_the_missing_prate_record(self) -> None:
@@ -94,11 +90,7 @@ class SfluxFetchTests(unittest.TestCase):
         )
         self.assertEqual(
             forecast_ids,
-            [
-                variable_id
-                for variable_id in spec.input_variable_ids
-                if not variable_spec(variable_id).static
-            ],
+            [variable_id for variable_id in spec.input_variable_ids if not variable_spec(variable_id).static],
         )
 
 
@@ -136,9 +128,7 @@ class DeaverageTests(unittest.TestCase):
         # frames. f123 opens the 120-126 window: its 3-hour average IS the
         # mean rate. f126 spans 123-126: (6*ave126 - 3*ave123) / 3.
         ave123 = np.array([0.001])
-        np.testing.assert_allclose(
-            deaverage_precipitation(ave123, 123, None, None, 6), ave123 * 3600.0
-        )
+        np.testing.assert_allclose(deaverage_precipitation(ave123, 123, None, None, 6), ave123 * 3600.0)
         ave126 = np.array([0.0015])
         rate = deaverage_precipitation(ave126, 126, ave123, 123, 6)
         np.testing.assert_allclose(rate, (6 * ave126 - 3 * ave123) / 3 * 3600.0)
@@ -153,9 +143,7 @@ class GaussianGridTests(unittest.TestCase):
         self.assertIsNone(source_spec("gfs").gaussian_n)
 
     def test_the_whole_grid_starts_at_the_first_row_and_keeps_its_regular_fields(self) -> None:
-        grid = normalize_longitudes(
-            GridInfo(3072, 1536, 0.0, 89.91032453466, 0.1171875001628134, -0.1171470019543974)
-        )
+        grid = normalize_longitudes(GridInfo(3072, 1536, 0.0, 89.91032453466, 0.1171875001628134, -0.1171470019543974))
         rows = gaussian_rows(grid, 768, Path("x"))
         self.assertEqual(rows, GaussianRows(768, 0, 1))
         # The roll moves columns, and the rows stay as GDAL read them.

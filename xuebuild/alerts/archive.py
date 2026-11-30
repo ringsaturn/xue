@@ -134,7 +134,11 @@ def validate_record(record: object, label: str) -> None:
 def _file(value: object, label: str, path: str) -> None:
     if not isinstance(value, dict) or value.get("path") != path:
         raise AlertsProductError(f"{label}.path must be {path!r}")
-    if isinstance(value.get("byteLength"), bool) or not isinstance(value.get("byteLength"), int) or value["byteLength"] < 0:
+    if (
+        isinstance(value.get("byteLength"), bool)
+        or not isinstance(value.get("byteLength"), int)
+        or value["byteLength"] < 0
+    ):
         raise AlertsProductError(f"{label}.byteLength must be a length")
     if not isinstance(value.get("crc32"), str) or not CRC32.match(value["crc32"]):
         raise AlertsProductError(f"{label}.crc32 must be 8 lowercase hex characters")
@@ -143,7 +147,11 @@ def _file(value: object, label: str, path: str) -> None:
 def validate_month_index(payload: object) -> None:
     if not isinstance(payload, dict) or payload.get("archiveSchemaVersion") != ARCHIVE_SCHEMA_VERSION:
         raise AlertsProductError(f"an archive month index must be archiveSchemaVersion {ARCHIVE_SCHEMA_VERSION}")
-    if payload.get("product") != PRODUCT or not isinstance(payload.get("month"), str) or not MONTH.match(payload["month"]):
+    if (
+        payload.get("product") != PRODUCT
+        or not isinstance(payload.get("month"), str)
+        or not MONTH.match(payload["month"])
+    ):
         raise AlertsProductError("an archive month index names the alerts product and a YYYY-MM month")
     _file(payload.get("alerts"), "index.alerts", ALERTS_FILENAME)
     networks = payload.get("networks")
@@ -165,7 +173,11 @@ def validate_month_index(payload: object) -> None:
         if not isinstance(alert, str) or (previous is not None and alert <= previous):
             raise AlertsProductError("index.rows must be sorted by id and unique")
         previous = alert
-        if not isinstance(network, int) or not 0 <= network < len(networks) or not alert.startswith(networks[network] + ":"):
+        if (
+            not isinstance(network, int)
+            or not 0 <= network < len(networks)
+            or not alert.startswith(networks[network] + ":")
+        ):
             raise AlertsProductError(f"{label}.network must be the position of the id's network")
         if category not in CATEGORIES or level not in LEVELS:
             raise AlertsProductError(f"{label} has no category or level")
@@ -488,7 +500,7 @@ def _complete(directory: Path) -> bool:
     try:
         index = json.loads((directory / INDEX_FILENAME).read_bytes())
         return _crc32_file(directory / ALERTS_FILENAME) == index["alerts"]["crc32"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return False
 
 
@@ -535,14 +547,21 @@ def fold_journal(root: Path, origin: Origin, moment: datetime) -> FoldResult:
         write_month(root, month, by_month[month])
     on_disk = local_months(root)
     months = {**published, **{month: _catalog_entry(root, month) for month in on_disk}}
-    catalog = {"archiveSchemaVersion": ARCHIVE_SCHEMA_VERSION, "product": PRODUCT, "months": [months[m] for m in sorted(months)]}
+    catalog = {
+        "archiveSchemaVersion": ARCHIVE_SCHEMA_VERSION,
+        "product": PRODUCT,
+        "months": [months[m] for m in sorted(months)],
+    }
     validate_catalog(catalog)
     catalog_bytes = encode_json(catalog)
     catalog_path = root / ARCHIVE_DIRECTORY / CATALOG_FILENAME
     write_bytes_atomic(catalog_path, catalog_bytes)
     for month in on_disk:
         if published.get(month, {}).get("crc32") != months[month]["crc32"]:
-            result.written += [f"{month_directory(month)}/{ALERTS_FILENAME}", f"{month_directory(month)}/{INDEX_FILENAME}"]
+            result.written += [
+                f"{month_directory(month)}/{ALERTS_FILENAME}",
+                f"{month_directory(month)}/{INDEX_FILENAME}",
+            ]
     if result.written or [published[m] for m in sorted(published)] != catalog["months"]:
         result.written.append(f"{ARCHIVE_DIRECTORY}/{CATALOG_FILENAME}")
     if journal.exists():
@@ -551,7 +570,11 @@ def fold_journal(root: Path, origin: Origin, moment: datetime) -> FoldResult:
     # holds as it is on disk is final and safe on the bucket.
     keep_from = month_of(moment.replace(day=1, hour=0, minute=0) - timedelta(days=1))
     for month in on_disk:
-        if month < keep_from and month not in result.months and published.get(month, {}).get("crc32") == months[month]["crc32"]:
+        if (
+            month < keep_from
+            and month not in result.months
+            and published.get(month, {}).get("crc32") == months[month]["crc32"]
+        ):
             shutil.rmtree(root / month_directory(month))
             result.removed.append(month)
     return result
@@ -577,7 +600,14 @@ def archive_round(
     journal = archive_root / JOURNAL_FILENAME
     added = journal_round(output_root, moment)
     append_journal(journal, added)
-    report: dict[str, Any] = {"round": round_name(moment), "journaled": len(added), "folded": False, "months": [], "written": [], "removed": []}
+    report: dict[str, Any] = {
+        "round": round_name(moment),
+        "journaled": len(added),
+        "folded": False,
+        "months": [],
+        "written": [],
+        "removed": [],
+    }
     if compact or due(read_journal(journal), moment):
         result = fold_journal(archive_root, Origin(base_url, archive_root), moment)
         report.update(folded=True, months=result.months, written=result.written, removed=result.removed)

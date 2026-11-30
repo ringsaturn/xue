@@ -229,14 +229,26 @@ def build_tc_archive(root: Path) -> None:
     scores = ScoreTest()
     base = scores.BASE
     leads = [_point(base, 15.0, 141.0, lead=0), _point("2026-10-21T00:00:00Z", 16.1, 140.2, vmax=30.0, lead=86400)]
-    ensemble = {"issued": base, "base": base, "leads": [0, 86400], "members": [1, 2],
-                "lat": [1500, 1600, 1510, MISSING], "lon": [14000, 14000, 14010, MISSING],
-                "vmax": [250, 260, 250, MISSING], "pmin": [9900, 9890, 9900, MISSING], "mean": None}
-    archive.add_records([
-        scores._record("gfs", leads),
-        make_record("WP302026", "WP", None, "jtwc", "agency", "live", {"issued": base, "base": base, "points": leads}),
-        make_record("WP302026", "WP", None, "ecmwfens", "ensemble", "live", ensemble),
-    ])
+    ensemble = {
+        "issued": base,
+        "base": base,
+        "leads": [0, 86400],
+        "members": [1, 2],
+        "lat": [1500, 1600, 1510, MISSING],
+        "lon": [14000, 14000, 14010, MISSING],
+        "vmax": [250, 260, 250, MISSING],
+        "pmin": [9900, 9890, 9900, MISSING],
+        "mean": None,
+    }
+    archive.add_records(
+        [
+            scores._record("gfs", leads),
+            make_record(
+                "WP302026", "WP", None, "jtwc", "agency", "live", {"issued": base, "base": base, "points": leads}
+            ),
+            make_record("WP302026", "WP", None, "ecmwfens", "ensemble", "live", ensemble),
+        ]
+    )
     archive.add_best(make_best("WP302026", "FUNG-WONG", "2026290N10140", [], scores._best()))
     for record in history:
         archive.add_best(record)
@@ -322,19 +334,23 @@ class SchemaTest(unittest.TestCase):
         """The grid goldens reach the shapes the schemas name: both store
         profiles, a segmented store, a series store, a listed and a uniform
         time axis, and a store whose bundle runs on an axis of its own."""
-        groups = [json.loads(path.read_text(encoding="utf-8")) for store in GRID_STORES for path in self.paths(f"{store}/zarr.json")]
+        groups = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for store in GRID_STORES
+            for path in self.paths(f"{store}/zarr.json")
+        ]
         self.assertEqual({group["attributes"]["xue_profile"] for group in groups}, {1, 2})
-        manifests = [json.loads(path.read_text(encoding="utf-8")) for path in self.paths(BUILT + "segments/*/*/manifest.json")]
-        self.assertTrue(any("segments" in bundle.get("zarr", {}) for manifest in manifests for bundle in manifest["bundles"]))
+        manifests = [
+            json.loads(path.read_text(encoding="utf-8")) for path in self.paths(BUILT + "segments/*/*/manifest.json")
+        ]
+        self.assertTrue(
+            any("segments" in bundle.get("zarr", {}) for manifest in manifests for bundle in manifest["bundles"])
+        )
         web = json.loads((self.built / "web" / "manifest.json").read_text(encoding="utf-8"))
         self.assertTrue(any("series" in bundle for bundle in web["bundles"]))
         axes = [metadata["time"] for group in groups for _, metadata in group_bundles(group)]
         self.assertTrue(any("frameStep" in axis for axis in axes) and any("frameOffsets" in axis for axis in axes))
-        arrays = [
-            name
-            for group in groups
-            for name in group.get("consolidated_metadata", {}).get("metadata", {})
-        ]
+        arrays = [name for group in groups for name in group.get("consolidated_metadata", {}).get("metadata", {})]
         self.assertIn("time_prate", arrays)
         self.assertIn("crs", arrays)
         self.assertIn("y", arrays)
@@ -361,7 +377,9 @@ class SchemaTest(unittest.TestCase):
             for line in path.read_text(encoding="utf-8").splitlines()
         }
         self.assertEqual(kinds, {"agency", "model", "ensemble"})
-        (scores,) = [json.loads(path.read_text(encoding="utf-8")) for path in self.paths(f"{TC_ARCHIVE}/[0-9]*/scores.json")]
+        (scores,) = [
+            json.loads(path.read_text(encoding="utf-8")) for path in self.paths(f"{TC_ARCHIVE}/[0-9]*/scores.json")
+        ]
         self.assertTrue(scores["storms"] and scores["summary"] and scores["homogeneous"])
 
     def test_the_alerts_archive_goldens_cover_every_shape(self) -> None:
@@ -371,10 +389,18 @@ class SchemaTest(unittest.TestCase):
         without a successor and replaced with one, and every reason."""
         from xuebuild.alerts import archive
 
-        (catalog,) = [json.loads(path.read_text(encoding="utf-8")) for path in self.paths(f"{ALERTS_ARCHIVE}/catalog.json")]
+        (catalog,) = [
+            json.loads(path.read_text(encoding="utf-8")) for path in self.paths(f"{ALERTS_ARCHIVE}/catalog.json")
+        ]
         self.assertEqual([entry["month"] for entry in catalog["months"]], ["2026-10", "2026-11"])
-        indexes = [json.loads(path.read_text(encoding="utf-8")) for path in self.paths(f"{ALERTS_ARCHIVE}/[0-9]*/[0-9]*/index.json")]
-        self.assertEqual([index["networks"] for index in indexes], [["jma", "nws"], ["cma", "eccc", "hko", "jma", "meteoalarm", "nws"]])
+        indexes = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in self.paths(f"{ALERTS_ARCHIVE}/[0-9]*/[0-9]*/index.json")
+        ]
+        self.assertEqual(
+            [index["networks"] for index in indexes],
+            [["jma", "nws"], ["cma", "eccc", "hko", "jma", "meteoalarm", "nws"]],
+        )
         self.assertEqual([index["columns"] for index in indexes], [list(archive.ROW_FIELDS)] * 2)
         for path, index in zip(self.paths(f"{ALERTS_ARCHIVE}/[0-9]*/[0-9]*/index.json"), indexes):
             ends = [row[8] + row[9] + 1 for row in index["rows"]]

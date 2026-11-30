@@ -15,6 +15,7 @@ CLI:
   xue_stac.py airport RJTT                 one airport's newest METARs and its TAF
   xue_stac.py fires 46 50 110 124 [--from T] [--to T]   FIRMS active fires in a box, per day and the strongest
 """
+
 from __future__ import annotations
 
 import argparse
@@ -47,6 +48,7 @@ def get_json(url: str, *, mutable: bool = False) -> dict:
 
 
 # --- catalog -----------------------------------------------------------------
+
 
 @lru_cache(maxsize=None)
 def catalog() -> dict:
@@ -94,6 +96,7 @@ def variables(item: dict) -> dict:
 
 
 # --- stores ------------------------------------------------------------------
+
 
 def _open_one(url: str, bundle: str | None):
     """One store (or segment) as (Dataset of the bundle's arrays, metadata).
@@ -180,8 +183,10 @@ def open_bundle(source: str, bundle: str):
 
 def _lambert(p: dict) -> tuple[float, float, float]:
     """(cone constant, scale, radius at the origin latitude) of a projection block."""
+
     def t(deg):
         return np.tan(np.pi / 4 + np.radians(deg) / 2)
+
     phi1, phi2 = np.radians(p["standardParallel1"]), np.radians(p["standardParallel2"])
     if p["standardParallel1"] == p["standardParallel2"]:
         n = np.sin(phi1)
@@ -303,6 +308,7 @@ def sel_point(da, lat: float, lon: float):
 
 # --- point products ----------------------------------------------------------
 
+
 def point_index(product: str) -> tuple[dict, dict]:
     item = live_item(product)
     idx = get_json(asset_url(item, "index"))
@@ -312,7 +318,7 @@ def point_index(product: str) -> tuple[dict, dict]:
 def _range_line(url: str, offset: int, length: int) -> dict:
     r = _session.get(url, headers={"Range": f"bytes={offset}-{offset + length - 1}"}, timeout=60)
     r.raise_for_status()
-    body = r.content if r.status_code == 206 else r.content[offset:offset + length]
+    body = r.content if r.status_code == 206 else r.content[offset : offset + length]
     return json.loads(body)
 
 
@@ -332,8 +338,24 @@ def nearest_soundings(lat: float, lon: float, n: int = 3) -> list[dict]:
     return [dict(r, distance_km=round(_km(lat, lon, r["lat"], r["lon"]))) for r in rows]
 
 
-AIRPORT_COLUMNS = ("icao", "lat", "lon", "elev", "obsTime", "t", "td", "wd", "ws",
-                   "gust", "vis", "qnh", "category", "tafPresent", "offset", "length")
+AIRPORT_COLUMNS = (
+    "icao",
+    "lat",
+    "lon",
+    "elev",
+    "obsTime",
+    "t",
+    "td",
+    "wd",
+    "ws",
+    "gust",
+    "vis",
+    "qnh",
+    "category",
+    "tafPresent",
+    "offset",
+    "length",
+)
 
 
 def airport(icao: str) -> dict | None:
@@ -353,7 +375,9 @@ def nearest_airports(lat: float, lon: float, n: int = 3) -> list[dict]:
     return [dict(r, distance_km=round(_km(lat, lon, r["lat"], r["lon"]))) for r in rows[:n]]
 
 
-def fires(south: float, north: float, west: float, east: float, t_from: str | None = None, t_to: str | None = None) -> list[dict]:
+def fires(
+    south: float, north: float, west: float, east: float, t_from: str | None = None, t_to: str | None = None
+) -> list[dict]:
     """FIRMS detections in a box over the live window (seven days), oldest
     first: one Range request per sensor over the hours asked for. Each is
     {sensor, time, lat, lon, frp (MW), bt (K), conf (l/n/h), dn (D/N)}."""
@@ -362,9 +386,13 @@ def fires(south: float, north: float, west: float, east: float, t_from: str | No
     hi = datetime.fromisoformat(t_to.replace("Z", "+00:00")).timestamp() if t_to else math.inf
     out = []
     for n, sensor in enumerate(idx["sensors"]):
-        rows = [r for r in idx["hours"] if r[0] == n
-                and datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp() + 3600 > lo
-                and datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp() <= hi]
+        rows = [
+            r
+            for r in idx["hours"]
+            if r[0] == n
+            and datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp() + 3600 > lo
+            and datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp() <= hi
+        ]
         if not rows:
             continue
         first, last = rows[0][4], rows[-1][4] + rows[-1][5]
@@ -377,9 +405,18 @@ def fires(south: float, north: float, west: float, east: float, t_from: str | No
             for i in range(ln["n"]):
                 lat, lon, t = ln["lat"][i] / 1e4, ln["lon"][i] / 1e4, ln["hour"] + ln["t"][i]
                 if south <= lat <= north and west <= lon <= east and lo <= t <= hi:
-                    out.append({"sensor": sensor["id"], "time": datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-                                "lat": lat, "lon": lon, "frp": ln["frp"][i] / 10, "bt": ln["bt"][i] / 10,
-                                "conf": ln["conf"][i], "dn": ln["dn"][i]})
+                    out.append(
+                        {
+                            "sensor": sensor["id"],
+                            "time": datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                            "lat": lat,
+                            "lon": lon,
+                            "frp": ln["frp"][i] / 10,
+                            "bt": ln["bt"][i] / 10,
+                            "conf": ln["conf"][i],
+                            "dn": ln["dn"][i],
+                        }
+                    )
     out.sort(key=lambda f: (f["time"], f["sensor"], f["lat"], f["lon"]))
     return out
 
@@ -396,12 +433,12 @@ def storm(storm_id: str) -> dict:
 
 def _km(lat1, lon1, lat2, lon2) -> float:
     p = np.pi / 180
-    a = (np.sin((lat2 - lat1) * p / 2) ** 2
-         + np.cos(lat1 * p) * np.cos(lat2 * p) * np.sin((lon2 - lon1) * p / 2) ** 2)
+    a = np.sin((lat2 - lat1) * p / 2) ** 2 + np.cos(lat1 * p) * np.cos(lat2 * p) * np.sin((lon2 - lon1) * p / 2) ** 2
     return 2 * 6371 * np.arcsin(np.sqrt(a))
 
 
 # --- CLI ---------------------------------------------------------------------
+
 
 def _print(obj):
     print(json.dumps(obj, indent=1, default=str))
@@ -411,18 +448,35 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("sources")
-    p = sub.add_parser("item"); p.add_argument("source")
-    p = sub.add_parser("point"); p.add_argument("source"); p.add_argument("bundle"); p.add_argument("lat", type=float); p.add_argument("lon", type=float)
-    p = sub.add_parser("box"); p.add_argument("source"); p.add_argument("bundle")
-    p.add_argument("south", type=float); p.add_argument("north", type=float); p.add_argument("west", type=float); p.add_argument("east", type=float)
+    p = sub.add_parser("item")
+    p.add_argument("source")
+    p = sub.add_parser("point")
+    p.add_argument("source")
+    p.add_argument("bundle")
+    p.add_argument("lat", type=float)
+    p.add_argument("lon", type=float)
+    p = sub.add_parser("box")
+    p.add_argument("source")
+    p.add_argument("bundle")
+    p.add_argument("south", type=float)
+    p.add_argument("north", type=float)
+    p.add_argument("west", type=float)
+    p.add_argument("east", type=float)
     p.add_argument("--time", help="valid time (ISO); default the first frame")
     sub.add_parser("storms")
-    p = sub.add_parser("storm"); p.add_argument("id")
-    p = sub.add_parser("sounding"); p.add_argument("station")
-    p = sub.add_parser("airport"); p.add_argument("icao")
+    p = sub.add_parser("storm")
+    p.add_argument("id")
+    p = sub.add_parser("sounding")
+    p.add_argument("station")
+    p = sub.add_parser("airport")
+    p.add_argument("icao")
     p = sub.add_parser("fires")
-    p.add_argument("south", type=float); p.add_argument("north", type=float); p.add_argument("west", type=float); p.add_argument("east", type=float)
-    p.add_argument("--from", dest="t_from"); p.add_argument("--to", dest="t_to")
+    p.add_argument("south", type=float)
+    p.add_argument("north", type=float)
+    p.add_argument("west", type=float)
+    p.add_argument("east", type=float)
+    p.add_argument("--from", dest="t_from")
+    p.add_argument("--to", dest="t_to")
     a = ap.parse_args(argv)
 
     if a.cmd == "sources":
@@ -436,17 +490,26 @@ def main(argv=None):
                 continue
             live = c.get("xue:live")
             ext = c["extent"]["temporal"]["interval"][0]
-            print(f"{sid:10} {c.get('title',''):45} live={live} {ext[0]} .. {ext[1]}")
+            print(f"{sid:10} {c.get('title', ''):45} live={live} {ext[0]} .. {ext[1]}")
     elif a.cmd == "item":
         it = live_item(a.source)
         p = it["properties"]
-        _print({"id": it["id"], "bbox": it["bbox"], "datetime": p.get("datetime"),
-                "start": p.get("start_datetime"), "end": p.get("end_datetime"),
-                "reference": p.get("forecast:reference_datetime"), "horizon": p.get("forecast:horizon"),
-                "observation": p.get("xue:observation"), "frames": p.get("xue:frameCount"),
+        _print(
+            {
+                "id": it["id"],
+                "bbox": it["bbox"],
+                "datetime": p.get("datetime"),
+                "start": p.get("start_datetime"),
+                "end": p.get("end_datetime"),
+                "reference": p.get("forecast:reference_datetime"),
+                "horizon": p.get("forecast:horizon"),
+                "observation": p.get("xue:observation"),
+                "frames": p.get("xue:frameCount"),
                 "dimensions": p.get("cube:dimensions"),
                 "stores": sorted(store_assets(it)),
-                "variables": {k: f"{v.get('description')} [{v.get('unit')}]" for k, v in variables(it).items()}})
+                "variables": {k: f"{v.get('description')} [{v.get('unit')}]" for k, v in variables(it).items()},
+            }
+        )
     elif a.cmd == "point":
         ds, it = open_bundle(a.source, a.bundle)
         for name, da in ds.data_vars.items():
@@ -460,16 +523,25 @@ def main(argv=None):
             fr = sel_time(da, a.time) if a.time else da.isel(time=0)
             crop = sel_box(fr, a.south, a.north, a.west, a.east).compute()
             v = crop.values
-            print(f"# {it['id']} {name} [{da.attrs.get('units')}] valid {np.datetime_as_string(crop.time.values, unit='m')} shape {v.shape}")
-            print(f"min {np.nanmin(v):.2f}  p10 {np.nanpercentile(v,10):.2f}  median {np.nanmedian(v):.2f}  p90 {np.nanpercentile(v,90):.2f}  max {np.nanmax(v):.2f}  nan {np.isnan(v).mean():.1%}")
-            i = np.unravel_index(np.nanargmin(v), v.shape); j = np.unravel_index(np.nanargmax(v), v.shape)
-            print(f"min at {float(crop.latitude[i[0]]):.2f},{float(crop.longitude[i[1]]):.2f}   max at {float(crop.latitude[j[0]]):.2f},{float(crop.longitude[j[1]]):.2f}")
+            print(
+                f"# {it['id']} {name} [{da.attrs.get('units')}] valid {np.datetime_as_string(crop.time.values, unit='m')} shape {v.shape}"
+            )
+            print(
+                f"min {np.nanmin(v):.2f}  p10 {np.nanpercentile(v, 10):.2f}  median {np.nanmedian(v):.2f}  p90 {np.nanpercentile(v, 90):.2f}  max {np.nanmax(v):.2f}  nan {np.isnan(v).mean():.1%}"
+            )
+            i = np.unravel_index(np.nanargmin(v), v.shape)
+            j = np.unravel_index(np.nanargmax(v), v.shape)
+            print(
+                f"min at {float(crop.latitude[i[0]]):.2f},{float(crop.longitude[i[1]]):.2f}   max at {float(crop.latitude[j[0]]):.2f},{float(crop.longitude[j[1]]):.2f}"
+            )
     elif a.cmd == "storms":
         rows, it = storms()
         print(f"# {it['id']}")
         for s in rows:
             pos = s.get("position") or {}
-            print(f"{s['id']:20} {s['level']} {s['basin']} {str(s.get('name')):12} {pos.get('time','-'):20} {pos.get('lat','-')!s:>6} {pos.get('lon','-')!s:>7} vmax={s.get('vmax')} m/s pmin={s.get('pmin')} class={s.get('class')} agencies={s.get('agencies')} models={s.get('models')}")
+            print(
+                f"{s['id']:20} {s['level']} {s['basin']} {str(s.get('name')):12} {pos.get('time', '-'):20} {pos.get('lat', '-')!s:>6} {pos.get('lon', '-')!s:>7} vmax={s.get('vmax')} m/s pmin={s.get('pmin')} class={s.get('class')} agencies={s.get('agencies')} models={s.get('models')}"
+            )
     elif a.cmd == "storm":
         _print(storm(a.id))
     elif a.cmd == "sounding":
@@ -482,9 +554,13 @@ def main(argv=None):
         for f in fs:
             days.setdefault(f["time"][:10], []).append(f)
         for day, group in days.items():
-            print(f"{day}  {len(group):6d} detections  FRP sum {sum(f['frp'] for f in group):9.1f} MW  max {max(f['frp'] for f in group):7.1f} MW")
+            print(
+                f"{day}  {len(group):6d} detections  FRP sum {sum(f['frp'] for f in group):9.1f} MW  max {max(f['frp'] for f in group):7.1f} MW"
+            )
         for f in sorted(fs, key=lambda f: -f["frp"])[:10]:
-            print(f"  {f['time']} {f['sensor']:13} {f['lat']:8.4f} {f['lon']:9.4f}  FRP {f['frp']:7.1f} MW  BT {f['bt']:5.1f} K  {f['conf']}{f['dn']}")
+            print(
+                f"  {f['time']} {f['sensor']:13} {f['lat']:8.4f} {f['lon']:9.4f}  FRP {f['frp']:7.1f} MW  BT {f['bt']:5.1f} K  {f['conf']}{f['dn']}"
+            )
 
 
 if __name__ == "__main__":

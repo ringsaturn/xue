@@ -201,8 +201,12 @@ def convert(
     reference = fields[VARIABLE_IDS[0]]
     window = Window.of(reference, bbox, STEP)
     for variable_id, field in fields.items():
-        if not np.array_equal(field.latitudes, reference.latitudes) or not np.array_equal(field.longitudes, reference.longitudes):
-            raise CamsError(f"{download} {ADS_VARIABLES[variable_id][1]} is on another grid than {ADS_VARIABLES[VARIABLE_IDS[0]][1]}")
+        if not np.array_equal(field.latitudes, reference.latitudes) or not np.array_equal(
+            field.longitudes, reference.longitudes
+        ):
+            raise CamsError(
+                f"{download} {ADS_VARIABLES[variable_id][1]} is on another grid than {ADS_VARIABLES[VARIABLE_IDS[0]][1]}"
+            )
 
     stem = f"{MODEL}.{start:%Y%m%d%H}"
     out.mkdir(parents=True, exist_ok=True)
@@ -248,7 +252,15 @@ def convert(
             reference_name="start of the analysis window",
         )
         summaries.append(
-            SeriesSummary(variable_id, paths[variable_id], len(wanted), window.width, window.height, float(frames.min()), float(frames.max()))
+            SeriesSummary(
+                variable_id,
+                paths[variable_id],
+                len(wanted),
+                window.width,
+                window.height,
+                float(frames.min()),
+                float(frames.max()),
+            )
         )
     LOG.info("%s: %d frames, %dx%d cells", stem, len(wanted), window.width, window.height)
     return summaries

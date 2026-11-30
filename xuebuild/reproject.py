@@ -130,7 +130,7 @@ class LambertConformal:
             f'PARAMETER["Latitude of 2nd standard parallel",{self.standard_parallel_2!r},{degree}],'
             f'PARAMETER["Easting at false origin",0,{metre}],'
             f'PARAMETER["Northing at false origin",0,{metre}]],'
-            'CS[Cartesian,2],'
+            "CS[Cartesian,2],"
             f'AXIS["easting",east,ORDER[1],{metre}],'
             f'AXIS["northing",north,ORDER[2],{metre}]]'
         )
@@ -177,9 +177,7 @@ class ProjectedGrid:
 
     def window(self, row: int, column: int, height: int, width: int) -> ProjectedGrid:
         """The ``height`` x ``width`` cells from (``row``, ``column``)."""
-        return replace(
-            self, width=width, height=height, x0=self.x0 + column * self.dx, y0=self.y0 + row * self.dy
-        )
+        return replace(self, width=width, height=height, x0=self.x0 + column * self.dx, y0=self.y0 + row * self.dy)
 
     def metadata(self) -> dict[str, Any]:
         """The ``grid.projection`` block."""

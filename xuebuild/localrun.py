@@ -84,7 +84,9 @@ def build_local_run(
     else:
         unknown = [bundle_id for bundle_id in bundle_ids if bundle_id not in published_bundle_ids(source)]
         if unknown:
-            raise LocalRunError(f"{source.manifest_model} publishes {list(published_bundle_ids(source))}, not {unknown}")
+            raise LocalRunError(
+                f"{source.manifest_model} publishes {list(published_bundle_ids(source))}, not {unknown}"
+            )
     input_ids = tuple(
         dict.fromkeys(input_id for bundle_id in bundle_ids for input_id in bundle_input_ids(source, bundle_id))
     )

@@ -63,7 +63,10 @@ class BundleGroupTests(unittest.TestCase):
         # the lightest bundle present in every frame.
         mine = list(published_bundle_ids(source))
         anchor = mine.index("tmp2m")
-        self.assertEqual(groups, [(b,) for b in mine[:anchor]] + [("tmp2m", "orog")] + [(b,) for b in mine[anchor + 1 :] if b != "orog"])
+        self.assertEqual(
+            groups,
+            [(b,) for b in mine[:anchor]] + [("tmp2m", "orog")] + [(b,) for b in mine[anchor + 1 :] if b != "orog"],
+        )
 
     def test_the_matrix_names_each_job_and_its_tools(self) -> None:
         # tmp2m, prate and dswrf each cost one plane.
@@ -177,13 +180,15 @@ class MergePartialManifestTests(unittest.TestCase):
 
     def test_parts_merge_in_publication_order(self) -> None:
         merged = assemble.merge_partial_manifests(
-            [_part(self.source, ["wind10m", "prate"]), _part(self.source, ["dswrf", "orog"]), _part(self.source, ["tmp2m"])],
+            [
+                _part(self.source, ["wind10m", "prate"]),
+                _part(self.source, ["dswrf", "orog"]),
+                _part(self.source, ["tmp2m"]),
+            ],
             source=self.source,
             expected_hours=240,
         )
-        self.assertEqual(
-            [bundle["variable"] for bundle in merged["bundles"]], list(published_bundle_ids(self.source))
-        )
+        self.assertEqual([bundle["variable"] for bundle in merged["bundles"]], list(published_bundle_ids(self.source)))
         self.assertEqual(merged["schemaVersion"], 5)
         self.assertEqual(merged["forecastHours"], 240)
 
@@ -411,12 +416,16 @@ class MergePartialManifestTests(unittest.TestCase):
     def test_a_top_up_still_needs_every_bundle(self) -> None:
         live = _part(self.source, ["tmp2m", "prate"])
         with self.assertRaisesRegex(ManifestError, "missing \\['orog', 'wind10m'\\]"):
-            assemble.merge_partial_manifests([_part(self.source, ["dswrf"])], source=self.source, expected_hours=240, base=live)
+            assemble.merge_partial_manifests(
+                [_part(self.source, ["dswrf"])], source=self.source, expected_hours=240, base=live
+            )
 
     def test_a_top_up_onto_another_run_is_refused(self) -> None:
         live = _part(self.source, ["tmp2m", "prate", "wind10m"], run_time=datetime(2026, 8, 14, 12, tzinfo=UTC))
         with self.assertRaisesRegex(ManifestError, "live manifest and the partial manifests disagree on runTime"):
-            assemble.merge_partial_manifests([_part(self.source, ["dswrf"])], source=self.source, expected_hours=240, base=live)
+            assemble.merge_partial_manifests(
+                [_part(self.source, ["dswrf"])], source=self.source, expected_hours=240, base=live
+            )
 
 
 class SplitBuildIdentityTests(ClassTempRoot, unittest.TestCase):
@@ -447,7 +456,8 @@ class SplitBuildIdentityTests(ClassTempRoot, unittest.TestCase):
             latest_path=cls.whole / "latest.json",
             run_id=run_id,
             model="gfs",
-            container=True, zarr=False,
+            container=True,
+            zarr=False,
         )
         # Four groups, so that vector and derived bundles each share a
         # job with scalars — the grouping the workflow would use, not one
@@ -461,7 +471,8 @@ class SplitBuildIdentityTests(ClassTempRoot, unittest.TestCase):
                 manifest_path=assemble.partial_manifest_path(cls.split / run_directory, group),
                 model="gfs",
                 bundle_ids=group,
-                container=True, zarr=False,
+                container=True,
+                zarr=False,
             )
         # The fixture is one analysis frame; convert_bin's default axis is 120 h.
         cls.report = assemble.assemble_run(cls.split, model="gfs", run_id=run_id, expected_hours=120)
@@ -508,7 +519,10 @@ class SplitBuildIdentityTests(ClassTempRoot, unittest.TestCase):
         self.assertIn(Path("catalog.json"), self._artifacts(self.split))
         item = json.loads((self.split / "gfs.2026081406" / "item.json").read_text(encoding="utf-8"))
         manifest = json.loads((self.split / "gfs.2026081406" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(item["assets"]["manifest"]["xue:crc32"], json.loads((self.split / "latest.json").read_text())["manifestCrc32"])
+        self.assertEqual(
+            item["assets"]["manifest"]["xue:crc32"],
+            json.loads((self.split / "latest.json").read_text())["manifestCrc32"],
+        )
         self.assertTrue({bundle["variable"] for bundle in manifest["bundles"]} <= set(item["assets"]))
 
     def test_assembling_again_is_a_no_op(self) -> None:
@@ -550,7 +564,8 @@ class TopUpIdentityTests(ClassTempRoot, unittest.TestCase):
             latest_path=cls.whole / "latest.json",
             run_id=run_id,
             model="gfs",
-            container=True, zarr=False,
+            container=True,
+            zarr=False,
         )
         # The live run: the whole manifest without the ocean set and the wave
         # vector, the way a run published before those bundles existed
@@ -577,7 +592,8 @@ class TopUpIdentityTests(ClassTempRoot, unittest.TestCase):
                 manifest_path=assemble.partial_manifest_path(cls.topped / cls.run_directory, group),
                 model="gfs",
                 bundle_ids=group,
-                container=True, zarr=False,
+                container=True,
+                zarr=False,
             )
         cls.report = assemble.assemble_run(
             cls.topped, model="gfs", run_id=run_id, expected_hours=120, base_manifest=cls.base
@@ -613,7 +629,9 @@ class TopUpIdentityTests(ClassTempRoot, unittest.TestCase):
             if path.name.startswith(assemble.PARTIAL_MANIFEST_PREFIX):
                 continue
             with self.subTest(artifact=path.name):
-                self.assertTrue(filecmp.cmp(path, self.whole / self.run_directory / path.name, shallow=False), path.name)
+                self.assertTrue(
+                    filecmp.cmp(path, self.whole / self.run_directory / path.name, shallow=False), path.name
+                )
 
 
 def _store_artifacts(root: Path) -> list[Path]:
@@ -670,9 +688,7 @@ class SharedStoreSplitIdentityTests(ClassTempRoot, unittest.TestCase):
         cls.report = assemble.assemble_run(cls.split, model="gfs", run_id=run_id, expected_hours=120)
 
     def test_a_job_leaves_parts_and_no_group_document(self) -> None:
-        self.assertEqual(
-            {path.parent.name for path in self.parts_before}, {"bundles.zarr", "bundles.half.zarr"}
-        )
+        self.assertEqual({path.parent.name for path in self.parts_before}, {"bundles.zarr", "bundles.half.zarr"})
         self.assertEqual(
             {path.name for path in self.parts_before if path.parent.name == "bundles.zarr"},
             {f"{zarrstore.PART_PREFIX}{group[0]}.json" for group in self.groups},
@@ -695,7 +711,9 @@ class SharedStoreSplitIdentityTests(ClassTempRoot, unittest.TestCase):
             }
             self.assertEqual(named, {crc32}, path)
             group = json.loads(raw)
-            self.assertEqual(list(group["attributes"]["xue_bundles"]), [bundle["variable"] for bundle in manifest["bundles"]])
+            self.assertEqual(
+                list(group["attributes"]["xue_bundles"]), [bundle["variable"] for bundle in manifest["bundles"]]
+            )
         self.assertEqual(list((self.whole / self.run_directory / "bundles.zarr").glob(f"{zarrstore.PART_PREFIX}*")), [])
 
     def test_every_artifact_is_byte_identical(self) -> None:
@@ -822,7 +840,9 @@ class SharedStoreTopUpIdentityTests(ClassTempRoot, unittest.TestCase):
         for name in ("manifest.json", "bundles.zarr/zarr.json", "bundles.half.zarr/zarr.json"):
             with self.subTest(file=name):
                 self.assertTrue(
-                    filecmp.cmp(self.whole / self.run_directory / name, self.topped / self.run_directory / name, shallow=False),
+                    filecmp.cmp(
+                        self.whole / self.run_directory / name, self.topped / self.run_directory / name, shallow=False
+                    ),
                     name,
                 )
         live_crc = self.live_manifest["bundles"][0]["zarr"]["crc32"]
@@ -833,7 +853,11 @@ class SharedStoreTopUpIdentityTests(ClassTempRoot, unittest.TestCase):
         for relative in _store_artifacts(self.topped / self.run_directory):
             with self.subTest(artifact=relative.as_posix()):
                 self.assertTrue(
-                    filecmp.cmp(self.topped / self.run_directory / relative, self.whole / self.run_directory / relative, shallow=False),
+                    filecmp.cmp(
+                        self.topped / self.run_directory / relative,
+                        self.whole / self.run_directory / relative,
+                        shallow=False,
+                    ),
                     relative,
                 )
 

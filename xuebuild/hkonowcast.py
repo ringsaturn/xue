@@ -176,9 +176,7 @@ def parse_csv(text: str) -> Issue:
     unique_longitudes = np.unique(lon)
     shape = (len(valid_times), unique_latitudes.size, unique_longitudes.size)
     if value.size != shape[0] * shape[1] * shape[2]:
-        raise DownloadError(
-            f"the HKO nowcast holds {value.size} values, not {shape[0]} x {shape[1]} x {shape[2]}"
-        )
+        raise DownloadError(f"the HKO nowcast holds {value.size} values, not {shape[0]} x {shape[1]} x {shape[2]}")
     if not (np.isfinite(value).all() and (value >= 0).all()):
         raise DownloadError("the HKO nowcast holds a negative or non-finite accumulation")
     time_index = np.searchsorted(np.asarray(end_names), np.asarray(ends))

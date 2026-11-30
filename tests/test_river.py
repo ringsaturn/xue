@@ -81,8 +81,15 @@ class CodebookTests(unittest.TestCase):
         self.assertEqual(
             network.VARIABLE["quantization"],
             {
-                "type": "log1p", "trace": 0.01, "scale": 1.0, "maximum": 100000.0, "minimumCode": 1,
-                "maximumCode": 253, "zeroCode": 0, "overflowCode": 254, "nodataCode": 255,
+                "type": "log1p",
+                "trace": 0.01,
+                "scale": 1.0,
+                "maximum": 100000.0,
+                "minimumCode": 1,
+                "maximumCode": 253,
+                "zeroCode": 0,
+                "overflowCode": 254,
+                "nodataCode": 255,
             },
         )
 
@@ -122,7 +129,8 @@ class NetworkStoreTests(ClassTempRoot, unittest.TestCase):
                 shard = (report.path / "streamflow" / "c" / "0" / "0").read_bytes()
                 time_chunks, feature_chunks = 2, 3
                 pairs = zarrstore._parse_index(
-                    zarrstore.shard_index_bytes(shard, time_chunks * feature_chunks, "end"), time_chunks * feature_chunks
+                    zarrstore.shard_index_bytes(shard, time_chunks * feature_chunks, "end"),
+                    time_chunks * feature_chunks,
                 )
                 self.assertEqual(len(shard), sum(nbytes for _offset, nbytes in pairs) + 16 * 6 + 4)
                 for position, (offset, nbytes) in enumerate(pairs):
@@ -146,7 +154,9 @@ class NetworkStoreTests(ClassTempRoot, unittest.TestCase):
         sharding = array["codecs"][0]
         self.assertEqual(sharding["name"], "sharding_indexed")
         self.assertEqual(sharding["configuration"]["chunk_shape"], [6, ROWS])
-        self.assertEqual([codec["name"] for codec in sharding["configuration"]["codecs"]], ["xue.delta", "bytes", "zstd"])
+        self.assertEqual(
+            [codec["name"] for codec in sharding["configuration"]["codecs"]], ["xue.delta", "bytes", "zstd"]
+        )
         self.assertEqual(sharding["configuration"]["index_codecs"][1], {"name": "crc32c"})
         self.assertEqual(sharding["configuration"]["index_location"], "end")
         self.assertEqual(array["fill_value"], 255)
@@ -165,12 +175,16 @@ class NetworkStoreTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(network.frame_times(block), self.times)
         group = json.loads(root)
         self.assertEqual(set(group["attributes"]), {"xue_network"})
-        self.assertEqual(set(group["consolidated_metadata"]["metadata"]), {"streamflow", "feature_id", "time", "baseflow"})
+        self.assertEqual(
+            set(group["consolidated_metadata"]["metadata"]), {"streamflow", "feature_id", "time", "baseflow"}
+        )
 
     def test_the_side_arrays(self) -> None:
         path = self.reports[True].path
         np.testing.assert_array_equal(network.read_side(path, "feature_id"), self.ids)
-        np.testing.assert_array_equal(network.read_side(path, "time"), [int(moment.timestamp()) for moment in self.times])
+        np.testing.assert_array_equal(
+            network.read_side(path, "time"), [int(moment.timestamp()) for moment in self.times]
+        )
         np.testing.assert_array_equal(network.read_side(path, "baseflow"), self.baseflow)
         self.assertEqual(zarrstore.read_json(path / "baseflow" / "zarr.json")["fill_value"], "NaN")
 
@@ -189,16 +203,24 @@ class NetworkStoreTests(ClassTempRoot, unittest.TestCase):
 
     def test_bad_inputs_are_refused(self) -> None:
         common = dict(
-            model="m", product="p", run_time=RUN, feature_ids=self.ids, baseflow=self.baseflow,
+            model="m",
+            product="p",
+            run_time=RUN,
+            feature_ids=self.ids,
+            baseflow=self.baseflow,
             geometry=geometry_for(self.parquet),
         )
         with self.assertRaises(network.NetworkStoreError):
-            network.write_network_store(self.root / "x.zarr", valid_times=self.times[::-1], values=self.values, **common)
+            network.write_network_store(
+                self.root / "x.zarr", valid_times=self.times[::-1], values=self.values, **common
+            )
         with self.assertRaises(network.NetworkStoreError):
             network.write_network_store(self.root / "x.zarr", valid_times=self.times[:3], values=self.values, **common)
         with self.assertRaises(network.NetworkStoreError):
             network.write_network_store(
-                self.root / "x.zarr", valid_times=self.times, values=self.values,
+                self.root / "x.zarr",
+                valid_times=self.times,
+                values=self.values,
                 **{**common, "geometry": geometry_for(self.parquet, count=FEATURES + 1)},
             )
 
@@ -260,7 +282,14 @@ def write_work(root: Path, *, kind: str) -> Path:
     (work / "extent").mkdir()
     shutil.copyfile(FIXTURES / "extent.geojson", work / "extent" / "aoi.geojson")
     reaches = json.loads((FIXTURES / "reaches.json").read_text())["reaches"]
-    gauge = {"id": "08165500", "name": "Test gauge", "lon": -98.85, "lat": 30.03, "source": "USGS NWIS", "series": "gauges/gauge.csv"}
+    gauge = {
+        "id": "08165500",
+        "name": "Test gauge",
+        "lon": -98.85,
+        "lat": 30.03,
+        "source": "USGS NWIS",
+        "series": "gauges/gauge.csv",
+    }
     case: dict[str, object] = {"id": "test", "kind": kind, "credits": ["Synthetic test data"]}
     if kind == "network":
         records = geoparquet.Reaches(
@@ -278,23 +307,65 @@ def write_work(root: Path, *, kind: str) -> Path:
         for index in range(FRAMES):
             name = f"frames/ana_{index:02d}.npy"
             np.save(work / name, values[index])
-            frames.append({"track": "analysis", "cycle": None, "valid": f"2025-07-04T{index:02d}:00:00Z", "lead_h": 0, "file": name})
+            frames.append(
+                {
+                    "track": "analysis",
+                    "cycle": None,
+                    "valid": f"2025-07-04T{index:02d}:00:00Z",
+                    "lead_h": 0,
+                    "file": name,
+                }
+            )
             name = f"frames/fc_{index:02d}.npy"
             np.save(work / name, values[index] * 0.5)
-            frames.append({"track": "forecast", "cycle": "2025-07-04T02:00:00Z", "valid": f"2025-07-04T{index + 3:02d}:00:00Z", "lead_h": index + 1, "file": name})
+            frames.append(
+                {
+                    "track": "forecast",
+                    "cycle": "2025-07-04T02:00:00Z",
+                    "valid": f"2025-07-04T{index + 3:02d}:00:00Z",
+                    "lead_h": index + 1,
+                    "file": name,
+                }
+            )
         np.save(work / "static" / "baseflow.npy", np.full(FEATURES, 1.5, dtype=np.float32))
         case.update(
             features={"file": "features.parquet"},
             baseflow={"file": "static/baseflow.npy"},
             frames=frames,
-            gauges=[{**gauge, "stage": "gauges/gauge.stage.csv", "stage_unit": "ft", "value_unit": "m3/s", "feature_id": 1021,
-                     "obs_notes": {"discharge_peak": {"time": "2025-07-04T01:00:00Z", "value": 120.25, "qualifiers": "A,e"}}}],
+            gauges=[
+                {
+                    **gauge,
+                    "stage": "gauges/gauge.stage.csv",
+                    "stage_unit": "ft",
+                    "value_unit": "m3/s",
+                    "feature_id": 1021,
+                    "obs_notes": {
+                        "discharge_peak": {"time": "2025-07-04T01:00:00Z", "value": 120.25, "qualifiers": "A,e"}
+                    },
+                }
+            ],
         )
     else:
         case.update(
-            gauges=[{**gauge, "id": "dam", "cell_lon": -98.851, "cell_lat": 30.031, "series_extra": {"outflow": "gauges/outflow.csv"},
-                     "reported": [{"what": "peak inflow", "time": "2025-07-04T01:00:00Z", "value": 120.25, "unit": "m3/s", "source": "Agency, report"},
-                                  {"what": "last stage", "time": None, "value": 5.5, "unit": "m", "source": "Agency"}]}],
+            gauges=[
+                {
+                    **gauge,
+                    "id": "dam",
+                    "cell_lon": -98.851,
+                    "cell_lat": 30.031,
+                    "series_extra": {"outflow": "gauges/outflow.csv"},
+                    "reported": [
+                        {
+                            "what": "peak inflow",
+                            "time": "2025-07-04T01:00:00Z",
+                            "value": 120.25,
+                            "unit": "m3/s",
+                            "source": "Agency, report",
+                        },
+                        {"what": "last stage", "time": None, "value": 5.5, "unit": "m", "source": "Agency"},
+                    ],
+                }
+            ],
             extent=[{"path": "extent/aoi.geojson", "at": "2025-07-05T10:00:00Z", "credit": "Test mapping service"}],
             disclaimer="Synthetic.",
         )
@@ -303,13 +374,23 @@ def write_work(root: Path, *, kind: str) -> Path:
 
 
 def write_definition(root: Path, kind: str, work: Path) -> Path:
-    definition: dict[str, object] = {"id": f"test-{kind}", "kind": kind, "work": str(work), "output": str(root / kind / "river")}
+    definition: dict[str, object] = {
+        "id": f"test-{kind}",
+        "kind": kind,
+        "work": str(work),
+        "output": str(root / kind / "river"),
+    }
     if kind == "network":
         definition.update(
             model="NWM v3.0",
             tracks=[
                 {"id": "analysis", "kind": "analysis", "product": "analysis_assim"},
-                {"id": "short_range-2025070402", "kind": "forecast", "product": "short_range", "cycle": "2025-07-04T02:00:00Z"},
+                {
+                    "id": "short_range-2025070402",
+                    "kind": "forecast",
+                    "product": "short_range",
+                    "cycle": "2025-07-04T02:00:00Z",
+                },
             ],
             gauges=["08165500"],
         )
@@ -343,10 +424,14 @@ class NetworkBuildTests(ClassTempRoot, unittest.TestCase):
         handle = pq.ParquetFile(self.river / "reaches.parquet")
         rows = [handle.metadata.row_group(group).num_rows for group in range(handle.metadata.num_row_groups)]
         self.assertEqual(rows, [FEATURES])  # 20 reaches in one 4096-row group
-        report = geoparquet.write_reaches(self.root / "small.parquet", geoparquet.read_reaches(self.river / "reaches.parquet"), row_group_rows=ROWS)
+        report = geoparquet.write_reaches(
+            self.root / "small.parquet", geoparquet.read_reaches(self.river / "reaches.parquet"), row_group_rows=ROWS
+        )
         self.assertEqual(report.rows, FEATURES)
         small = pq.ParquetFile(report.path)
-        self.assertEqual([small.metadata.row_group(g).num_rows for g in range(small.metadata.num_row_groups)], [8, 8, 4])
+        self.assertEqual(
+            [small.metadata.row_group(g).num_rows for g in range(small.metadata.num_row_groups)], [8, 8, 4]
+        )
         self.assertEqual(report.footer_bytes, geoparquet.footer_length(report.path))
         geo = geoparquet.geo_metadata(report.path)
         self.assertEqual(geo["version"], "1.1.0")
@@ -402,7 +487,10 @@ class GridBuildTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(gauge["peaks"][1], {"value": 5.5, "unit": "m", "note": "last stage (Agency)"})
         data = (self.river / "gauges.jsonl").read_bytes()
         outflow = json.loads(data[gauge["outflow"]["offset"] : gauge["outflow"]["offset"] + gauge["outflow"]["length"]])
-        self.assertEqual(outflow, {"id": "dam.outflow", "time": ["2025-07-04T00:30:00Z", "2025-07-04T01:30:00Z"], "value": [0.0, 40.5]})
+        self.assertEqual(
+            outflow,
+            {"id": "dam.outflow", "time": ["2025-07-04T00:30:00Z", "2025-07-04T01:30:00Z"], "value": [0.0, 40.5]},
+        )
         self.assertEqual(index["extent"][0]["crc32"], crc32_hex((FIXTURES / "extent.geojson").read_bytes()))
         self.assertEqual(index["disclaimer"], "Synthetic.")
 
@@ -436,16 +524,34 @@ class GridBuildTests(ClassTempRoot, unittest.TestCase):
                 read_index(self.write(payload))
 
     def test_a_network_index_needs_its_geometry(self) -> None:
-        geometry = {"path": "reaches.parquet", "byteLength": 10, "crc32": "0badf00d", "featureCount": 5, "rowGroupRows": 4096}
-        track = {"id": "analysis", "kind": "analysis", "runTime": "2025-07-04T00:00:00Z",
-                 "store": {"path": "analysis.zarr", "byteLength": 10, "crc32": "0badf00d"}}
-        good = {**self.index, "kind": "network", "geometry": geometry, "tracks": [track],
-                "gauges": [{**self.index["gauges"][0], "feature": 4}]}
+        geometry = {
+            "path": "reaches.parquet",
+            "byteLength": 10,
+            "crc32": "0badf00d",
+            "featureCount": 5,
+            "rowGroupRows": 4096,
+        }
+        track = {
+            "id": "analysis",
+            "kind": "analysis",
+            "runTime": "2025-07-04T00:00:00Z",
+            "store": {"path": "analysis.zarr", "byteLength": 10, "crc32": "0badf00d"},
+        }
+        good = {
+            **self.index,
+            "kind": "network",
+            "geometry": geometry,
+            "tracks": [track],
+            "gauges": [{**self.index["gauges"][0], "feature": 4}],
+        }
         del good["gauges"][0]["sample"]
         validate_index(copy.deepcopy(good))
         for label, payload in {
             "no geometry": {key: value for key, value in good.items() if key != "geometry"},
-            "no feature": {**good, "gauges": [{key: value for key, value in good["gauges"][0].items() if key != "feature"}]},
+            "no feature": {
+                **good,
+                "gauges": [{key: value for key, value in good["gauges"][0].items() if key != "feature"}],
+            },
             "feature past the end": {**good, "gauges": [{**good["gauges"][0], "feature": 5}]},
             "track kind": {**good, "tracks": [{**track, "kind": "hindcast"}]},
             "store path": {**good, "tracks": [{**track, "store": {**track["store"], "path": "analysis"}}]},
@@ -475,7 +581,9 @@ class GridBuildTests(ClassTempRoot, unittest.TestCase):
 
 
 def localized(text: str) -> dict[str, str]:
-    return {locale: text for locale in ("zh", "zh-Hant", "en", "ja", "ko", "de", "fr", "es", "pt", "tr", "ru", "ne", "ar")}
+    return {
+        locale: text for locale in ("zh", "zh-Hant", "en", "ja", "ko", "de", "fr", "es", "pt", "tr", "ru", "ne", "ar")
+    }
 
 
 class ShowcaseRiverBlockTests(unittest.TestCase):
@@ -504,7 +612,13 @@ class ShowcaseRiverBlockTests(unittest.TestCase):
         self.assertEqual(spec.river, {"index": "river/index.json"})
 
     def test_a_bad_river_block_is_refused(self) -> None:
-        for river in ({"index": "../river/index.json"}, {"index": "/river/index.json"}, {"index": "river/rivers.json"}, {"window": "river/index.json"}, "river/index.json"):
+        for river in (
+            {"index": "../river/index.json"},
+            {"index": "/river/index.json"},
+            {"index": "river/rivers.json"},
+            {"window": "river/index.json"},
+            "river/index.json",
+        ):
             with self.subTest(river=river), self.assertRaises(ShowcaseError):
                 parse_case(self.payload(river=river))
 
@@ -517,11 +631,22 @@ class ShowcaseRiverBlockTests(unittest.TestCase):
 
     def test_a_catalog_row_carries_the_block(self) -> None:
         row = {
-            "id": "river-case", "modelId": "hrrr", "model": "HRRR", "product": "p", "run": "2025070400",
-            "runTime": "2025-07-04T00:00:00Z", "manifestPath": "showcase/river-case/manifest.json",
-            "manifestCrc32": "0badf00d", "title": localized("t"), "summary": localized("s"),
-            "bbox": [0, 0, 1, 1], "dataBbox": [0, 0, 1, 1], "variables": ["prate"], "defaultVariable": "prate",
-            "forecastHours": 18, "river": {"index": "river/index.json", "byteLength": 10, "crc32": "0badf00d"},
+            "id": "river-case",
+            "modelId": "hrrr",
+            "model": "HRRR",
+            "product": "p",
+            "run": "2025070400",
+            "runTime": "2025-07-04T00:00:00Z",
+            "manifestPath": "showcase/river-case/manifest.json",
+            "manifestCrc32": "0badf00d",
+            "title": localized("t"),
+            "summary": localized("s"),
+            "bbox": [0, 0, 1, 1],
+            "dataBbox": [0, 0, 1, 1],
+            "variables": ["prate"],
+            "defaultVariable": "prate",
+            "forecastHours": 18,
+            "river": {"index": "river/index.json", "byteLength": 10, "crc32": "0badf00d"},
         }
         validate_catalog_entry(row)
         with self.assertRaises(ShowcaseError):

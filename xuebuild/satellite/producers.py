@@ -325,7 +325,9 @@ class DebraProducer:
         record, the latter fetched from the GFS bucket when it is not
         cached under ``root/gfs``."""
         if root is None:
-            raise ConversionError("the DEBRA producer needs an ancillary root (the staged CAMEL months and a GFS cache)")
+            raise ConversionError(
+                "the DEBRA producer needs an ancillary root (the staged CAMEL months and a GFS cache)"
+            )
         camel = _ancillary.camel_directory(root)
         if not _ancillary.staged_months(camel):
             raise ConversionError(f"no CAMEL emissivity is staged under {camel}; run `make pull-r2-ancillary`")
@@ -555,7 +557,13 @@ def viewing_geometry(platform: Platform, slot: datetime, grid: TargetGrid) -> Vi
     cosine = np.asarray(cos_zen(when, lon2d, lat2d), dtype=np.float64)
     _, sun_azimuth = get_alt_az(when, lon2d, lat2d)
     satellite_azimuth, elevation = get_observer_look(
-        np.array([platform.sub_longitude]), np.array([0.0]), np.array([GEOSTATIONARY_ALTITUDE_KM]), when, lon2d, lat2d, np.zeros_like(lon2d)
+        np.array([platform.sub_longitude]),
+        np.array([0.0]),
+        np.array([GEOSTATIONARY_ALTITUDE_KM]),
+        when,
+        lon2d,
+        lat2d,
+        np.zeros_like(lon2d),
     )
     return ViewingGeometry(
         sun_cosine=cosine,
@@ -605,7 +613,13 @@ def rayleigh_corrected(
     tau = rayleigh_optical_depth(wavelength_um) * np.asarray(column, dtype=np.float64)
     airmass = 1.0 / mu_sun + 1.0 / mu_view
     depth = tau * airmass
-    path = 0.75 * (1.0 + scattering**2) / (4.0 * (mu_sun + mu_view)) * -np.expm1(-depth) * (1.0 + TRUE_COLOR_RAYLEIGH_MULTIPLE_SCATTERING * depth)
+    path = (
+        0.75
+        * (1.0 + scattering**2)
+        / (4.0 * (mu_sun + mu_view))
+        * -np.expm1(-depth)
+        * (1.0 + TRUE_COLOR_RAYLEIGH_MULTIPLE_SCATTERING * depth)
+    )
     transmittance = np.exp(-0.5 * tau * airmass)
     start, end = TRUE_COLOR_RAYLEIGH_FADE_DEG
     strength = np.clip((end - np.maximum(geometry.sun_zenith, geometry.satellite_zenith)) / (end - start), 0.0, 1.0)
@@ -701,7 +715,9 @@ class TrueColorProducer:
         if missing == ["vis051"]:
             return tuple(channel_id for channel_id in self.inputs if channel_id != "vis051")
         if missing:
-            raise ConversionError(f"{platform.spacecraft} {platform.instrument} has no {missing} for the true colour composite")
+            raise ConversionError(
+                f"{platform.spacecraft} {platform.instrument} has no {missing} for the true colour composite"
+            )
         return self.inputs
 
     def ancillary_for(self, platform: Platform, slot: datetime, root: Path | None) -> dict[str, Path]:

@@ -120,6 +120,7 @@ from zarr.registry import register_codec
 @dataclass(frozen=True)
 class XueDelta(ArrayArrayCodec):
     """`xue.delta`: decode = running sum along `axis`, modulo 256 (read-only)."""
+
     is_fixed_size = True
     axis: int = 0
 
@@ -163,6 +164,7 @@ With pystac:
 
 ```python
 import pystac, xarray as xr
+
 cat = pystac.Catalog.from_file("https://dataset.ringsaturn.me/xue/catalog.json")
 item = next(cat.get_child("ecmwf").get_items())
 ds = xr.open_zarr(item.assets["hgt500"].get_absolute_href(), consolidated=True)["hgt500"]

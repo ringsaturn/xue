@@ -27,7 +27,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, cmadust, feeds, fetch, observation, silam
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
@@ -131,7 +139,9 @@ class Bucket:
         return self.files[url.removeprefix(f"{silam.BASE_URL}/")]
 
 
-def bucket_for(variables: tuple[str, ...] = BUNDLES, days: tuple[int, ...] = (0,)) -> tuple[Bucket, dict[str, dict[int, np.ndarray]]]:
+def bucket_for(
+    variables: tuple[str, ...] = BUNDLES, days: tuple[int, ...] = (0,)
+) -> tuple[Bucket, dict[str, dict[int, np.ndarray]]]:
     files: dict[str, bytes] = {}
     planes: dict[str, dict[int, np.ndarray]] = {}
     for variable_id in variables:
@@ -145,7 +155,9 @@ def bucket_for(variables: tuple[str, ...] = BUNDLES, days: tuple[int, ...] = (0,
 
 class SourceRegistryTests(unittest.TestCase):
     def test_the_source_is_a_fetched_series_file_forecast(self) -> None:
-        self.assertEqual((SPEC.manifest_model, SPEC.product, SPEC.latest_filename), ("SILAM", "silam-glob02", "latest-silam.json"))
+        self.assertEqual(
+            (SPEC.manifest_model, SPEC.product, SPEC.latest_filename), ("SILAM", "silam-glob02", "latest-silam.json")
+        )
         self.assertTrue(SPEC.series_file and SPEC.fetched and SPEC.live)
         self.assertFalse(SPEC.observation)
         self.assertIsNone(SPEC.open_meteo)
@@ -154,7 +166,9 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual(SPEC.variant_factors, (2,))
 
     def test_the_axis_is_hourly_from_1_to_72_then_three_hourly_to_120(self) -> None:
-        self.assertEqual((SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((72, 1), (120, 3)), 1, 120, 24))
+        self.assertEqual(
+            (SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((72, 1), (120, 3)), 1, 120, 24)
+        )
         hours = SPEC.forecast_hours(120)
         self.assertEqual(len(hours), 88)
         self.assertEqual(hours[:2], [1, 2])
@@ -190,7 +204,10 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual(prose["license"], "CC-BY-4.0")
         self.assertIn("Finnish Meteorological Institute", prose["description"])
         self.assertIn("CC BY 4.0", prose["description"])
-        self.assertEqual([provider["name"] for provider in prose["providers"][:2]], ["Finnish Meteorological Institute", "Amazon Web Services"])
+        self.assertEqual(
+            [provider["name"] for provider in prose["providers"][:2]],
+            ["Finnish Meteorological Institute", "Amazon Web Services"],
+        )
         (licence,) = [link for link in prose["links"] if link["rel"] == "license"]
         self.assertIn("Creative Commons Attribution 4.0", licence["title"])
 
@@ -211,7 +228,9 @@ class NamingTests(unittest.TestCase):
         )
 
     def test_a_lead_hour_falls_in_its_day(self) -> None:
-        self.assertEqual([silam.day_of(hour) for hour in (1, 24, 25, 48, 72, 75, 96, 97, 120)], [0, 0, 1, 1, 2, 3, 3, 4, 4])
+        self.assertEqual(
+            [silam.day_of(hour) for hour in (1, 24, 25, 48, 72, 75, 96, 97, 120)], [0, 0, 1, 1, 2, 3, 3, 4, 4]
+        )
         self.assertEqual(silam.days_for(SPEC.forecast_hours(120)), [0, 1, 2, 3, 4])
         self.assertEqual(silam.days_for(SPEC.forecast_hours(3)), [0])
         for hour in (0, 121):
@@ -226,7 +245,10 @@ class ListingTests(unittest.TestCase):
         self.assertFalse(silam.run_is_complete(SPEC, RUN, 25, fetch=bucket.listing))
         self.assertEqual(
             silam.missing_files(SPEC, RUN, 25, silam.list_run(RUN, fetch=bucket.listing)),
-            ["global/20261103/silam_glob_v6_1_20261103_PM25_d1.nc", "global/20261103/silam_glob_v6_1_20261103_PM10_d1.nc"],
+            [
+                "global/20261103/silam_glob_v6_1_20261103_PM25_d1.nc",
+                "global/20261103/silam_glob_v6_1_20261103_PM10_d1.nc",
+            ],
         )
         self.assertTrue(bucket.listings[0].startswith(f"{silam.BASE_URL}/?list-type=2&prefix=global%2F20261103%2F"))
 
@@ -321,15 +343,21 @@ class FetchTests(TempRoot, unittest.TestCase):
             series = cmadust.read_variable("s", header, variable_id, read)
             for index, hour in enumerate(range(1, 27)):
                 day, offset = divmod(hour - 1, 24)
-                np.testing.assert_array_equal(series[index], np.roll(planes[variable_id][day][offset], 1, axis=-1), f"{variable_id} +{hour} h")
+                np.testing.assert_array_equal(
+                    series[index], np.roll(planes[variable_id][day][offset], 1, axis=-1), f"{variable_id} +{hour} h"
+                )
         record = json.loads((destination / "fetch.json").read_text())
-        self.assertEqual((record["model"], record["run"], record["hours"], record["frames"]), ("silam", "2026110300", 26, 26))
+        self.assertEqual(
+            (record["model"], record["run"], record["hours"], record["frames"]), ("silam", "2026110300", 26, 26)
+        )
         # One GET per field and day.
         self.assertEqual(len(bucket.gets), 4)
 
     def test_a_day_file_the_folder_lacks_is_an_incomplete_run(self) -> None:
         bucket, _ = bucket_for(days=(0,))
-        with self.assertRaisesRegex(DownloadError, r"incomplete: the bucket holds no global/20261103/silam_glob_v6_1_20261103_PM25_d1\.nc"):
+        with self.assertRaisesRegex(
+            DownloadError, r"incomplete: the bucket holds no global/20261103/silam_glob_v6_1_20261103_PM25_d1\.nc"
+        ):
             self.run_fetch(bucket, hours=25)
         self.assertEqual(bucket.gets, [])
 
@@ -411,7 +439,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         for name, number in (("pm25", 193), ("pm10", 192)):
             variable = self.bundle(name).metadata["variables"][0]
             self.assertEqual(variable["unit"], "µg/m³")
-            self.assertEqual((variable["parameter"]["parameterCategory"], variable["parameter"]["parameterNumber"]), (13, number))
+            self.assertEqual(
+                (variable["parameter"]["parameterCategory"], variable["parameter"]["parameterNumber"]), (13, number)
+            )
             self.assertEqual(variable["aerosol"]["aerosolType"], 62000)
 
     def test_the_values_are_the_series(self) -> None:

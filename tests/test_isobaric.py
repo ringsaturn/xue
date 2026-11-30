@@ -78,9 +78,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(list(published), scalars + vectors)
         self.assertEqual(vectors[0], "wind10m")
         # The flux and wind components never appear as bundles of their own.
-        self.assertFalse(
-            any(variable.startswith(("uqflx", "vqflx", "ugrd", "vgrd")) for variable in published)
-        )
+        self.assertFalse(any(variable.startswith(("uqflx", "vqflx", "ugrd", "vgrd")) for variable in published))
 
 
 class VectorBundleTests(unittest.TestCase):
@@ -117,7 +115,9 @@ class VectorBundleTests(unittest.TestCase):
         # The ensemble's spreads and probabilities beside them are ECMWF's
         # alone.
         ensemble = set(ECMWF_ENSEMBLE_PRODUCT_IDS)
-        ecmwf = tuple(bundle_id for bundle_id in published_bundle_ids(source_spec("ecmwf")) if bundle_id not in ensemble)
+        ecmwf = tuple(
+            bundle_id for bundle_id in published_bundle_ids(source_spec("ecmwf")) if bundle_id not in ensemble
+        )
         self.assertEqual(
             [bundle_id for bundle_id in published if bundle_id in ecmwf],
             [bundle_id for bundle_id in ecmwf if bundle_id != "ptypeec"],
@@ -126,7 +126,9 @@ class VectorBundleTests(unittest.TestCase):
             for family in ("hgt", "tmp", "rh", "wind"):
                 bundle_id = f"{family}{level}"
                 if bundle_id in published:
-                    self.assertEqual(bundle_id in ecmwf, level not in (975, 950, 900, 800, 750, 650, 550, 450, 350), bundle_id)
+                    self.assertEqual(
+                        bundle_id in ecmwf, level not in (975, 950, 900, 800, 750, 650, 550, 450, 350), bundle_id
+                    )
         for bundle_id in ("vvel850", "vvel700", "vvel500", "thetae850"):
             self.assertIn(bundle_id, ecmwf)
         self.assertIn("thetae850", published)
@@ -165,7 +167,10 @@ class MatcherTests(unittest.TestCase):
             level = isobaric_variable(variable_id)[1]
             pascals = {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": f"{level * 100}-ISBL"}
             self.assertTrue(_band_matches(variable_id, pascals, f'{level * 100}[Pa] ISBL="Isobaric surface"'))
-            other_element = {"GRIB_ELEMENT": "HGT" if element != "HGT" else "TMP", "GRIB_SHORT_NAME": f"{level * 100}-ISBL"}
+            other_element = {
+                "GRIB_ELEMENT": "HGT" if element != "HGT" else "TMP",
+                "GRIB_SHORT_NAME": f"{level * 100}-ISBL",
+            }
             self.assertFalse(_band_matches(variable_id, other_element, ""))
             other_level = {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "100000-ISBL"}
             self.assertFalse(_band_matches(variable_id, other_level, ""))
@@ -176,11 +181,15 @@ class MatcherTests(unittest.TestCase):
         self.assertFalse(_band_matches("uqflx850", {"GRIB_ELEMENT": "SPFH"}, ""))
 
     def test_units_follow_the_family(self) -> None:
-        self.assertEqual(raster_expression(variable_spec("tmp850"), "[C]"), raster_expression(variable_spec("tmp2m"), "[C]"))
+        self.assertEqual(
+            raster_expression(variable_spec("tmp850"), "[C]"), raster_expression(variable_spec("tmp2m"), "[C]")
+        )
         self.assertEqual(raster_expression(variable_spec("tmp850"), "K"), "A-273.15")
         self.assertEqual(raster_expression(variable_spec("rh700"), "[%]"), "A")
         self.assertEqual(raster_expression(variable_spec("spfh850"), "[kg/kg]"), "A*1000")
-        self.assertEqual(raster_expression(variable_spec("ugrd850"), "[m/s]"), raster_expression(variable_spec("ugrd10m"), "[m/s]"))
+        self.assertEqual(
+            raster_expression(variable_spec("ugrd850"), "[m/s]"), raster_expression(variable_spec("ugrd10m"), "[m/s]")
+        )
         for variable_id, unit in (("rh700", "kg/kg"), ("spfh850", "g/kg"), ("spfh850", "%")):
             with self.assertRaises(ConversionError):
                 raster_expression(variable_spec(variable_id), unit)

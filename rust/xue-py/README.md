@@ -49,12 +49,20 @@ holds. It takes the run directory, a plan naming the arrays and where their
 codes are, and a path that does not exist yet:
 
 ```python
-plan = {"columnsPlan": 1, "arrays": [
-    {"id": "tmp", "predictor": "previous", "levels": [850, 500], "members": [
-        {"bundle": "tmp850", "variable": "tmp850", "store": "bundles.zarr"},
-        {"bundle": "tmp500", "variable": "tmp500", "store": "bundles.zarr"},
-    ]},
-]}
+plan = {
+    "columnsPlan": 1,
+    "arrays": [
+        {
+            "id": "tmp",
+            "predictor": "previous",
+            "levels": [850, 500],
+            "members": [
+                {"bundle": "tmp850", "variable": "tmp850", "store": "bundles.zarr"},
+                {"bundle": "tmp500", "variable": "tmp500", "store": "bundles.zarr"},
+            ],
+        },
+    ],
+}
 report = xue.write_columns("out/gfs.2026112400", json.dumps(plan), "out/gfs.2026112400/columns.zarr", jobs=4)
 ```
 
@@ -69,7 +77,7 @@ metadata's `quantization` block turns it back into physical values.
 import xue
 
 bundle = xue.Bundle.open("tmp2m.xue")
-plane = bundle.decode(variable_id=1, frame_offset=24)   # uint8, width * height
+plane = bundle.decode(variable_id=1, frame_offset=24)  # uint8, width * height
 
 codebook = bundle.metadata["variables"][0]["quantization"]
 celsius = codebook["offset"] + plane * codebook["scale"]

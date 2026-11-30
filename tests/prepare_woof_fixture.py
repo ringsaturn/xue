@@ -38,7 +38,9 @@ FORMAT = "NETCDF3_CLASSIC"
 def cut(source: Path, target: Path, *, file_format: str = FORMAT) -> None:
     with netCDF4.Dataset(source) as src, netCDF4.Dataset(target, "w", format=file_format) as dst:
         attributes = {name: src.getncattr(name) for name in src.ncattrs()}
-        attributes["history"] += f"; tests/prepare_woof_fixture.py: hours 1-2, columns {COLUMNS.start}-{COLUMNS.stop - 1}, rows {ROWS.start}-{ROWS.stop - 1}"
+        attributes["history"] += (
+            f"; tests/prepare_woof_fixture.py: hours 1-2, columns {COLUMNS.start}-{COLUMNS.stop - 1}, rows {ROWS.start}-{ROWS.stop - 1}"
+        )
         dst.setncatts(attributes)
         windows = {"time": HOURS, "latitude": ROWS, "longitude": COLUMNS}
         for name, dimension in src.dimensions.items():
@@ -47,7 +49,9 @@ def cut(source: Path, target: Path, *, file_format: str = FORMAT) -> None:
         for name, variable in src.variables.items():
             fill = variable.getncattr("_FillValue") if "_FillValue" in variable.ncattrs() else None
             zlib = file_format == "NETCDF4" and bool(variable.filters()["zlib"])
-            copy = dst.createVariable(name, variable.dtype, variable.dimensions, zlib=zlib, complevel=1, fill_value=fill)
+            copy = dst.createVariable(
+                name, variable.dtype, variable.dimensions, zlib=zlib, complevel=1, fill_value=fill
+            )
             copy.setncatts({key: variable.getncattr(key) for key in variable.ncattrs() if key != "_FillValue"})
             index = tuple(windows.get(dimension, slice(None)) for dimension in variable.dimensions)
             copy[...] = variable[index] if variable.dimensions else variable[...]
@@ -67,7 +71,9 @@ def main(argv: list[str]) -> int:
         with netCDF4.Dataset(FIXTURE / "woof.2026101006.orog.nc") as orog:
             heights = np.asarray(orog["orog"][0])
             row, column = np.unravel_index(int(heights.argmax()), heights.shape)
-            print(f"summit cell in the fixture: {heights.max():.0f} m at {orog['longitude'][column]:.3f}E {orog['latitude'][row]:.3f}N")
+            print(
+                f"summit cell in the fixture: {heights.max():.0f} m at {orog['longitude'][column]:.3f}E {orog['latitude'][row]:.3f}N"
+            )
         total = sum(path.stat().st_size for path in FIXTURE.iterdir())
         print(f"{FIXTURE}: {len(list(FIXTURE.iterdir()))} files, {total / 1024:.0f} KB")
     finally:

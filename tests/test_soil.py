@@ -163,8 +163,12 @@ class IdentityTests(unittest.TestCase):
             self.assertEqual((temperature.ecmwf_param, moisture.ecmwf_param), ("sot", "vsw"))
             (sot,) = temperature.grib2_alternates
             (vsw,) = moisture.grib2_alternates
-            self.assertEqual((sot.triple, sot.level_type, sot.level_value, sot.statistical), ((2, 3, 18), 151, layer - 1.0, None))
-            self.assertEqual((vsw.triple, vsw.level_type, vsw.level_value, vsw.statistical), ((2, 0, 25), 151, layer - 1.0, None))
+            self.assertEqual(
+                (sot.triple, sot.level_type, sot.level_value, sot.statistical), ((2, 3, 18), 151, layer - 1.0, None)
+            )
+            self.assertEqual(
+                (vsw.triple, vsw.level_type, vsw.level_value, vsw.statistical), ((2, 0, 25), 151, layer - 1.0, None)
+            )
             self.assertEqual((sot.gdal_unit, vsw.gdal_unit), ("", "m^3/m^3"))
             self.assertEqual(ECMWF_SOIL_LEVEL_TYPE, 151)
             self.assertEqual(ecmwf_level_selector(temperature), ("sol", str(layer)))
@@ -174,13 +178,17 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(ecmwf_level_selector(variable_spec("tmp850")), ("pl", "850"))
 
     def test_the_ecmwf_index_names_each_layer_once(self) -> None:
-        lines = [
-            {"param": "sot", "levtype": "sol", "levelist": str(layer), "_offset": 100 * layer, "_length": 10}
-            for layer in SOIL_LAYERS
-        ] + [
-            {"param": "vsw", "levtype": "sol", "levelist": str(layer), "_offset": 1000 + 100 * layer, "_length": 10}
-            for layer in SOIL_LAYERS
-        ] + [{"param": "skt", "levtype": "sfc", "_offset": 5000, "_length": 10}]
+        lines = (
+            [
+                {"param": "sot", "levtype": "sol", "levelist": str(layer), "_offset": 100 * layer, "_length": 10}
+                for layer in SOIL_LAYERS
+            ]
+            + [
+                {"param": "vsw", "levtype": "sol", "levelist": str(layer), "_offset": 1000 + 100 * layer, "_length": 10}
+                for layer in SOIL_LAYERS
+            ]
+            + [{"param": "skt", "levtype": "sfc", "_offset": 5000, "_length": 10}]
+        )
         text = "\n".join(json.dumps(line) for line in lines)
         for layer in SOIL_LAYERS:
             for variable_id, base in ((f"tsoil{layer}", 0), (f"soilw{layer}", 1000)):
@@ -273,7 +281,9 @@ class MatcherTests(unittest.TestCase):
         self.assertFalse(_band_matches("soilw1", aifs_vsw2, ""))
         # Another discipline, another template, or no template at all.
         self.assertFalse(_band_matches("tsoil2", band("0(Meteorological)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40"), ""))
-        self.assertFalse(_band_matches("tsoil2", band("2(Land_Surface)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40", "8"), ""))
+        self.assertFalse(
+            _band_matches("tsoil2", band("2(Land_Surface)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40", "8"), "")
+        )
         self.assertFalse(_band_matches("tsoil2", {"GRIB_ELEMENT": "TSOIL", "GRIB_SHORT_NAME": "0.1-0.4-DBLL"}, ""))
 
     def test_units_are_accepted_as_gdal_reports_them(self) -> None:
@@ -333,7 +343,9 @@ class ConversionTests(unittest.TestCase):
         np.testing.assert_allclose(kelvin, [-61.0 - 273.15, 0.0, 26.85])
         self.assertEqual(PROFILES["quality"]["tsoil1"].quantize(kelvin).tolist()[0], 0, "the fill stays no soil")
         # Celsius that really is Celsius stays, the fill with it.
-        np.testing.assert_array_equal(_convert_units(self.frame("tsoil1", "C"), np.array([-61.0, 12.5, 58.0])), [-61.0, 12.5, 58.0])
+        np.testing.assert_array_equal(
+            _convert_units(self.frame("tsoil1", "C"), np.array([-61.0, 12.5, 58.0])), [-61.0, 12.5, 58.0]
+        )
         np.testing.assert_allclose(_convert_units(self.frame("tsoil3", "K"), np.array([273.15])), [0.0])
         # An all-water plane is the fill alone, below the threshold either way.
         np.testing.assert_array_equal(_convert_units(self.frame("tsoil2", "C"), np.full(3, -61.0)), [-61.0] * 3)
@@ -347,7 +359,9 @@ class ConversionTests(unittest.TestCase):
 
     def test_the_water_content_is_already_in_its_unit(self) -> None:
         for unit in ("Fraction", "m^3/m^3"):
-            np.testing.assert_array_equal(_convert_units(self.frame("soilw1", unit), np.array([0.0, 0.35, 1.0])), [0.0, 0.35, 1.0])
+            np.testing.assert_array_equal(
+                _convert_units(self.frame("soilw1", unit), np.array([0.0, 0.35, 1.0])), [0.0, 0.35, 1.0]
+            )
 
     def test_water_becomes_no_soil_on_the_gfs_fixture(self) -> None:
         gfs = source_spec("gfs")
@@ -364,7 +378,9 @@ class ConversionTests(unittest.TestCase):
             plane = planes[variable_id]
             self.assertTrue(np.isfinite(plane).all(), variable_id)
             np.testing.assert_array_equal(plane > float(variable_spec(variable_id).value_range[0]), land, variable_id)
-            self.assertEqual(PROFILES["balanced"][variable_id].quantize(plane[~land]).tolist(), [0] * int((~land).sum()))
+            self.assertEqual(
+                PROFILES["balanced"][variable_id].quantize(plane[~land]).tolist(), [0] * int((~land).sum())
+            )
         # August in East Asia, in Celsius: the kelvin GDAL handed back was
         # converted, and nothing clamps.
         for variable_id in SOIL_TEMPERATURE_IDS:

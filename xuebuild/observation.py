@@ -250,14 +250,14 @@ def inspect_observation(
         producer_version = attributes.get("producer_version")
         if spec.producer_id is not None:
             if producer_id != spec.producer_id:
-                raise ConversionError(
-                    f"{dataset} was produced by {producer_id or '<nothing>'}, not {spec.producer_id}"
-                )
+                raise ConversionError(f"{dataset} was produced by {producer_id or '<nothing>'}, not {spec.producer_id}")
             if not producer_version or not str(producer_version).strip():
                 raise ConversionError(f"{dataset} carries no producer_version")
             producers[variable_id] = (str(producer_id), str(producer_version).strip())
         elif producer_id is not None:
-            raise ConversionError(f"{dataset} is stamped by producer {producer_id!r}, but {variable_id} is not a produced variable")
+            raise ConversionError(
+                f"{dataset} is stamped by producer {producer_id!r}, but {variable_id} is not a produced variable"
+            )
 
         times = [_band_time(band, epoch, scale, file) for band in bands]
         if not source.observation:

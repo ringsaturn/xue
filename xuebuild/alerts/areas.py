@@ -176,7 +176,12 @@ SETS: dict[str, AreaSet] = {
             LayerSpec("de_kreise", re.compile(r"^Warngebiete_Kreise$"), ("WARNCELLID",), _warncell_code),
             LayerSpec("de_kueste", re.compile(r"^Warngebiete_Kueste$"), ("WARNCELLID",), _warncell_code),
             LayerSpec("de_binnenseen", re.compile(r"^Warngebiete_Binnenseen$"), ("WARNCELLID",), _warncell_code),
-            LayerSpec("fr_departement", re.compile(r"^ADMINEXPRESS-COG-CARTO_departement$"), ("code_insee",), _departement_code),
+            LayerSpec(
+                "fr_departement",
+                re.compile(r"^ADMINEXPRESS-COG-CARTO_departement$"),
+                ("code_insee",),
+                _departement_code,
+            ),
         ),
         maxzoom=MAXZOOM,
         source_srs="EPSG:4326",
@@ -210,10 +215,14 @@ def find_datasource(source: Path, layer: LayerSpec, area_set: AreaSet) -> str:
             return f"/vsizip/{archives[0]}"
         shapefiles = []
         if len(archives) > 1:
-            raise AlertsProductError(f"{area_set.id} {layer.name}: several releases under {source}: {[path.name for path in archives]}")
+            raise AlertsProductError(
+                f"{area_set.id} {layer.name}: several releases under {source}: {[path.name for path in archives]}"
+            )
     if len(shapefiles) != 1:
         found = [path.name for path in shapefiles]
-        raise AlertsProductError(f"{area_set.id} {layer.name}: expected one shapefile under {source}, found {found or 'none'}")
+        raise AlertsProductError(
+            f"{area_set.id} {layer.name}: expected one shapefile under {source}, found {found or 'none'}"
+        )
     return str(shapefiles[0])
 
 
@@ -235,7 +244,11 @@ def _features(path: Path, layer: LayerSpec) -> Iterator[tuple[str, dict[str, Any
 
 def _positions(geometry: dict[str, Any]) -> Iterator[tuple[float, float]]:
     def walk(value: Any) -> Iterator[tuple[float, float]]:
-        if isinstance(value, list) and len(value) >= 2 and all(isinstance(number, (int, float)) for number in value[:2]):
+        if (
+            isinstance(value, list)
+            and len(value) >= 2
+            and all(isinstance(number, (int, float)) for number in value[:2])
+        ):
             yield float(value[0]), float(value[1])
         elif isinstance(value, list):
             for item in value:
@@ -293,7 +306,14 @@ def write_layer(datasource: str, layer: LayerSpec, area_set: AreaSet, scratch: P
     command = ["ogr2ogr", "-f", "GeoJSONSeq", "-t_srs", "EPSG:4326"]
     if area_set.source_srs:
         command += ["-s_srs", area_set.source_srs]
-    command += ["-select", ",".join(layer.fields), "-lco", f"COORDINATE_PRECISION={COORDINATE_PRECISION}", str(raw), datasource]
+    command += [
+        "-select",
+        ",".join(layer.fields),
+        "-lco",
+        f"COORDINATE_PRECISION={COORDINATE_PRECISION}",
+        str(raw),
+        datasource,
+    ]
     _run(command)
     ready = scratch / f"{layer.name}.geojsonl"
     count = 0
@@ -317,7 +337,9 @@ def build_area_set(set_id: str, source: Path, version: str, output: Path) -> dic
     if area_set is None:
         raise AlertsProductError(f"unknown boundary set {set_id!r}; choose from {', '.join(SETS)}")
     if not re.fullmatch(r"\d{8}[a-z]?", version):
-        raise AlertsProductError("version must be the day the set is built, YYYYMMDD, and a letter for a second build that day")
+        raise AlertsProductError(
+            "version must be the day the set is built, YYYYMMDD, and a letter for a second build that day"
+        )
     if not source.is_dir():
         raise AlertsProductError(f"{source} is not a directory of the downloaded release")
     if shutil.which("tippecanoe") is None:
@@ -336,7 +358,9 @@ def build_area_set(set_id: str, source: Path, version: str, output: Path) -> dic
             datasource = find_datasource(source, layer, area_set)
             path, count, codes = write_layer(datasource, layer, area_set, scratch)
             boxes[layer.name] = layer_boxes(datasource, layer, area_set, scratch)
-            layers.append({"layer": layer.name, "source": datasource, "features": count, "codes": codes, "minzoom": layer.minzoom})
+            layers.append(
+                {"layer": layer.name, "source": datasource, "features": count, "codes": codes, "minzoom": layer.minzoom}
+            )
             inputs.append(f"--named-layer={layer.name}:{path.name}")
         # tippecanoe records its command line in the file's metadata: run
         # it inside the scratch directory on relative names, so the bytes —

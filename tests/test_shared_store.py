@@ -167,9 +167,7 @@ class SharedStoreWriterTest(TempRoot, unittest.TestCase):
 
         self.assertEqual(written["tmp2m"].byte_length, size("tmp2m", "time", "latitude", "longitude"))
         self.assertEqual(written["prate"].byte_length, size("prate", "time_prate", "latitude", "longitude"))
-        self.assertEqual(
-            written["wind10m"].byte_length, size("ugrd10m", "vgrd10m", "time", "latitude", "longitude")
-        )
+        self.assertEqual(written["wind10m"].byte_length, size("ugrd10m", "vgrd10m", "time", "latitude", "longitude"))
 
     def test_writing_twice_is_byte_identical(self) -> None:
         first, second = self.root / "a" / "bundles.zarr", self.root / "b" / "bundles.zarr"
@@ -215,7 +213,9 @@ class SharedStoreWriterTest(TempRoot, unittest.TestCase):
     def test_the_merge_refuses_what_does_not_add_up(self) -> None:
         def part(*items: zarrstore.SharedMember) -> dict:
             store = self.root / f"part-{'-'.join(item.bundle_id for item in items)}"
-            reports = [zarrstore.write_bundle_arrays(item.source, store, item.bundle_id, item.dimensions) for item in items]
+            reports = [
+                zarrstore.write_bundle_arrays(item.source, store, item.bundle_id, item.dimensions) for item in items
+            ]
             return zarrstore.group_document([report.entry() for report in reports])
 
         tmp2m, prate, wind = members()
@@ -286,7 +286,9 @@ class SharedStoreReaderTest(TempRoot, unittest.TestCase):
         zarrstore.write_store(members()[0].source, single)
         self.assertEqual(zarrstore.bundle_metadata(single)["variables"][0]["id"], "tmp2m")
         self.assertEqual(zarrstore.bundle_metadata(single, "tmp2m"), zarrstore.bundle_metadata(shared, "tmp2m"))
-        for got, want, hour in zip(zarrstore.read_frames(shared, "tmp2m"), zarrstore.read_frames(single, "tmp2m"), HOURS):
+        for got, want, hour in zip(
+            zarrstore.read_frames(shared, "tmp2m"), zarrstore.read_frames(single, "tmp2m"), HOURS
+        ):
             np.testing.assert_array_equal(got, want)
             np.testing.assert_array_equal(got.ravel(), plane(hour, 0))
         np.testing.assert_array_equal(zarrstore.read_plane(shared, "prate", 0).ravel(), plane(HOURS[1], 0))
@@ -316,13 +318,26 @@ class SharedStoreReaderTest(TempRoot, unittest.TestCase):
 
 class SharedStorePathTest(unittest.TestCase):
     def test_exactly_the_shared_names_are_shared(self) -> None:
-        for path in ("bundles.zarr", "bundles.half.zarr", "bundles.eighth.zarr", "bundles.other.zarr",
-                     "../../goeseast.segments/202610112200/0a1b2c3d/bundles.half.zarr"):
+        for path in (
+            "bundles.zarr",
+            "bundles.half.zarr",
+            "bundles.eighth.zarr",
+            "bundles.other.zarr",
+            "../../goeseast.segments/202610112200/0a1b2c3d/bundles.half.zarr",
+        ):
             with self.subTest(path=path):
                 self.assertTrue(is_shared_store_path(path))
                 self.assertTrue(zarrstore.is_shared_store_path(path))
-        for path in ("bundles.series.zarr", "tmp2m.zarr", "Bundles.zarr", "bundles.half2.zarr", "bundles..zarr",
-                     "xbundles.zarr", "bundles.zarr/x", "bundles.half.xue"):
+        for path in (
+            "bundles.series.zarr",
+            "tmp2m.zarr",
+            "Bundles.zarr",
+            "bundles.half2.zarr",
+            "bundles..zarr",
+            "xbundles.zarr",
+            "bundles.zarr/x",
+            "bundles.half.xue",
+        ):
             with self.subTest(path=path):
                 self.assertFalse(is_shared_store_path(path))
                 self.assertFalse(zarrstore.is_shared_store_path(path))
@@ -348,8 +363,16 @@ class SharedManifestTest(unittest.TestCase):
         half = {"width": 9, "height": 5, "bandwidth": 1}
         validate_bin_manifest(
             _manifest(
-                {"variable": "tmp2m", "zarr": _store("bundles.zarr"), "variants": [{**half, "zarr": _store("bundles.half.zarr")}]},
-                {"variable": "prate", "zarr": _store("bundles.zarr", 5), "variants": [{**half, "zarr": _store("bundles.half.zarr")}]},
+                {
+                    "variable": "tmp2m",
+                    "zarr": _store("bundles.zarr"),
+                    "variants": [{**half, "zarr": _store("bundles.half.zarr")}],
+                },
+                {
+                    "variable": "prate",
+                    "zarr": _store("bundles.zarr", 5),
+                    "variants": [{**half, "zarr": _store("bundles.half.zarr")}],
+                },
             ),
             expected_hours=4,
         )
@@ -393,8 +416,12 @@ class SharedStoreAssetsTest(unittest.TestCase):
                 "variable": variable,
                 "zarr": {"path": "bundles.zarr", "byteLength": size, "crc32": "760cef95"},
                 "variants": [
-                    {"width": 9, "height": 5, "bandwidth": 1,
-                     "zarr": {"path": "bundles.half.zarr", "byteLength": size // 4, "crc32": "0d3a2e6b"}}
+                    {
+                        "width": 9,
+                        "height": 5,
+                        "bandwidth": 1,
+                        "zarr": {"path": "bundles.half.zarr", "byteLength": size // 4, "crc32": "0d3a2e6b"},
+                    }
                 ],
                 "series": {"path": f"{variable}.series.zarr", "byteLength": 3, "crc32": "feedface"},
             }

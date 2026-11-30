@@ -289,7 +289,9 @@ def validate_station_line(payload: object, label: str) -> None:
     _optional_string(payload.get("name"), f"{label}.name")
     names = payload.get("names")
     if names is not None:
-        if not isinstance(names, dict) or not all(isinstance(key, str) and isinstance(value, str) for key, value in names.items()):
+        if not isinstance(names, dict) or not all(
+            isinstance(key, str) and isinstance(value, str) for key, value in names.items()
+        ):
             raise SynopProductError(f"{label}.names must map language tags to strings, or be null")
     _number(payload.get("lat"), f"{label}.lat", LATITUDE_RANGE)
     _number(payload.get("lon"), f"{label}.lon", LONGITUDE_RANGE)
@@ -487,7 +489,9 @@ def validate_stations_file(payload: object, index: dict[str, Any], network_id: s
     )
     assert isinstance(rows, list)
     if len(rows) != described["stations"]["count"]:
-        raise SynopProductError(f"{label} holds {len(rows)} stations; the index counts {described['stations']['count']}")
+        raise SynopProductError(
+            f"{label} holds {len(rows)} stations; the index counts {described['stations']['count']}"
+        )
 
 
 def read_index(path: Path) -> dict[str, Any]:

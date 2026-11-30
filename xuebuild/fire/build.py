@@ -99,7 +99,9 @@ def _read_previous_sensor(output_root: Path, previous_index: dict[str, Any], sen
     return detections
 
 
-def _read_source(raw_root: Path, status: SourceStatus, source_id: str) -> tuple[dict[str, list[Detection]], SourceStatus]:
+def _read_source(
+    raw_root: Path, status: SourceStatus, source_id: str
+) -> tuple[dict[str, list[Detection]], SourceStatus]:
     """This round's detections from one fetched file, and its status with
     what it contributed."""
     source = next(source for source in SOURCES if source.id == source_id)

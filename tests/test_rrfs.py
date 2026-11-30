@@ -32,7 +32,13 @@ from xuebuild.binconvert import _extract_planes
 from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError
-from xuebuild.fetch import RRFS_BASE_URL, _download_noaa_payload, _rrfs_run_is_complete, companion_object_url, model_object_url
+from xuebuild.fetch import (
+    RRFS_BASE_URL,
+    _download_noaa_payload,
+    _rrfs_run_is_complete,
+    companion_object_url,
+    model_object_url,
+)
 from xuebuild.gdal import inspect_grib_multi
 from xuebuild.grid import grid_info
 from xuebuild.idx import field_byte_range
@@ -82,7 +88,9 @@ class SourceTests(unittest.TestCase):
         companion = RRFS.companion_files[0]
         self.assertEqual(companion.id, "prslev")
         for variable_id in RRFS.input_variable_ids:
-            self.assertEqual(RRFS.companion_of(variable_id) is companion, VARIABLES[variable_id].grib2_level_type == 100, variable_id)
+            self.assertEqual(
+                RRFS.companion_of(variable_id) is companion, VARIABLES[variable_id].grib2_level_type == 100, variable_id
+            )
 
 
 class FetchTests(unittest.TestCase):
@@ -91,7 +99,8 @@ class FetchTests(unittest.TestCase):
             model_object_url(RUN, 84, "rrfs"), f"{RRFS_BASE_URL}/rrfs.20261105/12/rrfs.t12z.2dfld.3km.f084.conus.grib2"
         )
         self.assertEqual(
-            companion_object_url(RUN, 7, "prslev"), f"{RRFS_BASE_URL}/rrfs.20261105/12/rrfs.t12z.prslev.3km.f007.conus.grib2"
+            companion_object_url(RUN, 7, "prslev"),
+            f"{RRFS_BASE_URL}/rrfs.20261105/12/rrfs.t12z.prslev.3km.f007.conus.grib2",
         )
 
     def test_a_run_missing_an_hour_in_the_middle_is_not_complete(self) -> None:
@@ -116,19 +125,22 @@ class FetchTests(unittest.TestCase):
 
 
 # Every input's line, so a whole frame's selection can run.
-FULL_INDEX = "\n".join(
-    f"{number}:{number * 10}:d=2026110512:{field.lstrip(':')}{qualifier.lstrip(':')}"
-    for number, (field, qualifier) in enumerate(
-        (
+FULL_INDEX = (
+    "\n".join(
+        f"{number}:{number * 10}:d=2026110512:{field.lstrip(':')}{qualifier.lstrip(':')}"
+        for number, (field, qualifier) in enumerate(
             (
-                VARIABLES[variable_id].index_field if variable_id != "prmsl" else ":MSLET:mean sea level:",
-                VARIABLES[variable_id].index_qualifier,
-            )
-            for variable_id in RRFS.input_variable_ids
-        ),
-        start=1,
+                (
+                    VARIABLES[variable_id].index_field if variable_id != "prmsl" else ":MSLET:mean sea level:",
+                    VARIABLES[variable_id].index_qualifier,
+                )
+                for variable_id in RRFS.input_variable_ids
+            ),
+            start=1,
+        )
     )
-) + "\n99:9990:d=2026110512:LAST:surface:"
+    + "\n99:9990:d=2026110512:LAST:surface:"
+)
 
 
 class IndexTests(unittest.TestCase):

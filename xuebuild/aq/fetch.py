@@ -80,7 +80,7 @@ def read_fetch_record(raw_root: Path, moment: datetime) -> FetchRecord | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         sources = [SourceStatus.from_json(status) for status in payload.get("sources", [])]
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+    except OSError, json.JSONDecodeError, AttributeError, TypeError:
         return FetchRecord(
             round_name(moment), [SourceStatus(source, False, error="fetch.json unreadable") for source in source_ids()]
         )

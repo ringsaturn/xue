@@ -88,7 +88,22 @@ ENDED_REASONS = ("expired", "replaced", "cancelled", "gone")
 entry is ``[id, network, reason]``, or ``[id, network, "replaced", by]``
 naming the alert in force that replaced it."""
 
-ROW_FIELDS = ("id", "network", "category", "level", "event", "sent", "onset", "expires", "west", "south", "east", "north", "offset", "length")
+ROW_FIELDS = (
+    "id",
+    "network",
+    "category",
+    "level",
+    "event",
+    "sent",
+    "onset",
+    "expires",
+    "west",
+    "south",
+    "east",
+    "north",
+    "offset",
+    "length",
+)
 """An index row, in order; the last two are the byte span of the alert's
 line in its network's file, the JSON object alone."""
 
@@ -246,7 +261,9 @@ def _index(payload: dict[str, Any]) -> None:
     _unique([network["id"] for network in networks], "index.networks")
     for position, network in enumerate(networks):
         if network["file"]["path"] != network_filename(network["id"]):
-            raise AlertsProductError(f"index.networks[{position}].file.path must be {network_filename(network['id'])!r}")
+            raise AlertsProductError(
+                f"index.networks[{position}].file.path must be {network_filename(network['id'])!r}"
+            )
         validate_areas(network.get("areas"), f"index.networks[{position}].areas")
     categories = payload["categories"]
     _unique(categories, "index.categories")
@@ -270,7 +287,9 @@ def _index(payload: dict[str, Any]) -> None:
             raise AlertsProductError(f"{label}.category is not in index.categories")
         box = (west, south, east, north)
         if any(value is not None for value in box):
-            w, s, e, n = (_coordinate(value, f"{label}.{key}") for value, key in zip(box, ROW_FIELDS[8:12], strict=True))
+            w, s, e, n = (
+                _coordinate(value, f"{label}.{key}") for value, key in zip(box, ROW_FIELDS[8:12], strict=True)
+            )
             if w > e or s > n:
                 raise AlertsProductError(f"{label} bounding box is inverted")
         # The span is what makes one alert one range request: in row order

@@ -109,7 +109,9 @@ def parse_listing(html: str) -> list[tuple[datetime, str]]:
     return sorted(set(batches))
 
 
-def batches_to_fetch(batches: list[tuple[datetime, str]], moment: datetime, since: datetime | None) -> list[tuple[datetime, str]]:
+def batches_to_fetch(
+    batches: list[tuple[datetime, str]], moment: datetime, since: datetime | None
+) -> list[tuple[datetime, str]]:
     """The batches stamped after ``since`` (the network's newest published
     time; at most the window before the round) and not after the round.
     A batch holds nothing newer than its stamp, so everything newer than
@@ -284,11 +286,17 @@ HEADER_KEYS = frozenset(
 def _wigos(header: dict[str, Any]) -> str | None:
     """The WIGOS station identifier the template's 3 01 150 states, as
     ``<series>-<issuer>-<issue number>-<local identifier>``, or null."""
-    parts = [_number(header.get(key)) for key in ("wigosIdentifierSeries", "wigosIssuerOfIdentifier", "wigosIssueNumber")]
+    parts = [
+        _number(header.get(key)) for key in ("wigosIdentifierSeries", "wigosIssuerOfIdentifier", "wigosIssueNumber")
+    ]
     local = header.get("wigosLocalIdentifierCharacter")
     if isinstance(local, (int, float)) and not isinstance(local, bool):
         local = str(int(local))
-    if any(part is None or part < 0 or part != int(part) for part in parts) or not isinstance(local, str) or not local.strip():
+    if (
+        any(part is None or part < 0 or part != int(part) for part in parts)
+        or not isinstance(local, str)
+        or not local.strip()
+    ):
         return None
     value = "-".join(str(int(part)) for part in parts) + f"-{local.strip()}"  # type: ignore[arg-type]
     return value if WIGOS.match(value) else None
@@ -302,7 +310,11 @@ def _identity(header: dict[str, Any]) -> tuple[str, str | None] | None:
     (the NIL reports of stations that sent nothing)."""
     block = _number(header.get("blockNumber"))
     number = _number(header.get("stationNumber"))
-    wmo = f"{int(block):02d}{int(number):03d}" if block is not None and number is not None and 1 <= block <= 99 and 0 <= number <= 999 else None
+    wmo = (
+        f"{int(block):02d}{int(number):03d}"
+        if block is not None and number is not None and 1 <= block <= 99 and 0 <= number <= 999
+        else None
+    )
     short = header.get("shortStationName")
     if isinstance(short, str) and short.strip():
         key = short.strip()
@@ -472,7 +484,9 @@ def read_batches(paths: list[Path]) -> tuple[dict[str, _Station], int]:
                 continue
             existing = station.observations.get(subset.epoch)
             if existing is None:
-                station.observations[subset.epoch] = existing = Subset(**{**subset.__dict__, "elements": {}, "priority": {}})
+                station.observations[subset.epoch] = existing = Subset(
+                    **{**subset.__dict__, "elements": {}, "priority": {}}
+                )
             _merge(existing, subset)
     return stations, unplaced
 
@@ -507,7 +521,9 @@ def read(raw_root: Path, statuses: dict[str, SourceStatus]) -> NetworkRead:
     for key, station in sorted(stations.items()):
         for epoch, subset in sorted(station.observations.items()):
             if subset.elements:
-                observations.append((f"{NETWORK}:{key}", epoch, {element: subset.elements.get(element) for element in ELEMENTS}))
+                observations.append(
+                    (f"{NETWORK}:{key}", epoch, {element: subset.elements.get(element) for element in ELEMENTS})
+                )
     status.detail["reports"] = len(observations)
     status.detail["unplaced"] = unplaced
     return NetworkRead(metas, observations, True)

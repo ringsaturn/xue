@@ -84,7 +84,13 @@ WAVE_IDS = ("htsgw", "perpw", "dirpw")
 # Every vector component derived from a height and a direction, and every
 # id of the ocean set.
 VECTOR_COMPONENT_IDS = WAVE_VECTOR_COMPONENT_IDS + WIND_WAVE_VECTOR_COMPONENT_IDS + SWELL_VECTOR_COMPONENT_IDS
-REGISTRY_IDS = OCEAN_VARIABLE_IDS + WAVE_VECTOR_COMPONENT_IDS + WAVE_PARTITION_IDS + WIND_WAVE_VECTOR_COMPONENT_IDS + SWELL_VECTOR_COMPONENT_IDS
+REGISTRY_IDS = (
+    OCEAN_VARIABLE_IDS
+    + WAVE_VECTOR_COMPONENT_IDS
+    + WAVE_PARTITION_IDS
+    + WIND_WAVE_VECTOR_COMPONENT_IDS
+    + SWELL_VECTOR_COMPONENT_IDS
+)
 # GFS reads the combined sea, the wind sea and the first swell partition
 # from its wave file; ECMWF's wave stream carries the combined sea alone.
 GFS_WAVE_IDS = WAVE_IDS + WAVE_PARTITION_IDS
@@ -166,7 +172,9 @@ class RegistryTests(unittest.TestCase):
             spec = variable_spec(variable_id)
             self.assertEqual((spec.grib2_discipline, spec.grib2_category, spec.grib2_number), (10, 0, number))
             self.assertEqual(spec.grib2_level_type, 1)
-            self.assertIsNone(spec.grib2_level_value, "WAVEWATCH III writes the surface with value 1; either is accepted")
+            self.assertIsNone(
+                spec.grib2_level_value, "WAVEWATCH III writes the surface with value 1; either is accepted"
+            )
             self.assertEqual(spec.fill_values, (GDAL_GRIB_NODATA,), "the wave records carry a bitmap")
             self.assertEqual(spec.index_field, f":{spec.grib_element}:surface:")
         # ECMWF open data carries every ocean field but the ice cover: the
@@ -283,9 +291,7 @@ class RegistryTests(unittest.TestCase):
         ecmwf_wave, ecmwf_ensemble = ecmwf.companion_files
         self.assertEqual((ecmwf_wave.id, ecmwf_wave.variable_ids), ("wave", WAVE_IDS))
         self.assertEqual(ecmwf_ensemble.id, "ep")
-        self.assertEqual(
-            ecmwf.input_variable_ids, ecmwf.primary_input_ids() + WAVE_IDS + ecmwf_ensemble.variable_ids
-        )
+        self.assertEqual(ecmwf.input_variable_ids, ecmwf.primary_input_ids() + WAVE_IDS + ecmwf_ensemble.variable_ids)
         self.assertEqual(len(ecmwf.primary_input_ids()), 85)
 
 
@@ -293,7 +299,9 @@ class FetchTests(unittest.TestCase):
     def test_the_wave_object_sits_beside_atmos(self) -> None:
         run = GfsRun(datetime(2026, 8, 14, 6, tzinfo=UTC))
         self.assertTrue(object_url(run, 0).endswith("/gfs.20260814/06/atmos/gfs.t06z.pgrb2.0p25.f000"))
-        self.assertTrue(wave_object_url(run, 0).endswith("/gfs.20260814/06/wave/gridded/gfswave.t06z.global.0p25.f000.grib2"))
+        self.assertTrue(
+            wave_object_url(run, 0).endswith("/gfs.20260814/06/wave/gridded/gfswave.t06z.global.0p25.f000.grib2")
+        )
         self.assertTrue(wave_object_url(run, 240).endswith("gfswave.t06z.global.0p25.f240.grib2"))
         self.assertEqual(companion_object_url(run, 6, "wave"), wave_object_url(run, 6))
         with self.assertRaises(DownloadError):
@@ -342,7 +350,9 @@ class RepackTests(unittest.TestCase):
 
 class MatcherTests(unittest.TestCase):
     def test_the_header_index_matches_the_records_as_written(self) -> None:
-        def message(discipline: int, category: int, number: int, level_type: int, level_value: float | None) -> MessageInfo:
+        def message(
+            discipline: int, category: int, number: int, level_type: int, level_value: float | None
+        ) -> MessageInfo:
             return MessageInfo(
                 band=1,
                 discipline=discipline,
@@ -372,7 +382,9 @@ class MatcherTests(unittest.TestCase):
         # The wind sea on the water surface, any value, like the combined sea.
         for variable_id, number in (("wvhgt", 5), ("wvper", 6), ("wvdir", 4)):
             for level_value in (1.0, 0.0, None):
-                self.assertTrue(_matches(variable_spec(variable_id), message(10, 0, number, 1, level_value)), variable_id)
+                self.assertTrue(
+                    _matches(variable_spec(variable_id), message(10, 0, number, 1, level_value)), variable_id
+                )
             self.assertFalse(_matches(variable_spec(variable_id), message(10, 0, number, 241, 1.0)), variable_id)
         # The swell: rank 1 of the ordered sequence and nothing else — the
         # second and third partitions are the same parameter on the same
@@ -389,7 +401,9 @@ class MatcherTests(unittest.TestCase):
         self.assertTrue(_band_matches("tmpsfc", {"GRIB_ELEMENT": "TMP"}, '0[-] SFC="Ground or water surface"'))
         self.assertFalse(_band_matches("tmpsfc", {"GRIB_ELEMENT": "TMP", "GRIB_SHORT_NAME": "2-HTGL"}, ""))
         self.assertFalse(
-            _band_matches("tmpsfc", {"GRIB_ELEMENT": "TMP", "GRIB_SHORT_NAME": "85000-ISBL"}, '85000[Pa] ISBL="Isobaric surface"'),
+            _band_matches(
+                "tmpsfc", {"GRIB_ELEMENT": "TMP", "GRIB_SHORT_NAME": "85000-ISBL"}, '85000[Pa] ISBL="Isobaric surface"'
+            ),
             "an isobaric level is a surface too, in prose",
         )
         self.assertFalse(_band_matches("tmp2m", {"GRIB_ELEMENT": "TMP", "GRIB_SHORT_NAME": "0-SFC"}, ""))
@@ -400,7 +414,9 @@ class MatcherTests(unittest.TestCase):
             self.assertTrue(_band_matches(variable_id, {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "1-SFC"}, ""))
             self.assertTrue(_band_matches(variable_id, {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "0-SFC"}, ""))
             self.assertTrue(_band_matches(variable_id, {"GRIB_ELEMENT": element}, '1[-] SFC="Ground or water surface"'))
-            self.assertFalse(_band_matches(variable_id, {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "1-RESERVED(241)"}, ""))
+            self.assertFalse(
+                _band_matches(variable_id, {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "1-RESERVED(241)"}, "")
+            )
             self.assertFalse(_band_matches(variable_id, {"GRIB_ELEMENT": "WVHGT", "GRIB_SHORT_NAME": "1-SFC"}, ""))
         for variable_id, element in (("wvhgt", "WVHGT"), ("wvper", "WVPER"), ("wvdir", "WVDIR")):
             self.assertTrue(_band_matches(variable_id, {"GRIB_ELEMENT": element, "GRIB_SHORT_NAME": "1-SFC"}, ""))
@@ -442,7 +458,14 @@ class MatcherTests(unittest.TestCase):
         self.assertEqual(raster_expression(variable_spec("htsgw"), "[m]"), "A")
         self.assertEqual(raster_expression(variable_spec("perpw"), "[s]"), "A")
         self.assertEqual(raster_expression(variable_spec("dirpw"), "[Degree true]"), "A")
-        for variable_id, unit in (("icec", "%"), ("icetk", "cm"), ("htsgw", "ft"), ("perpw", "Hz"), ("dirpw", "rad"), ("tmpsfc", "m")):
+        for variable_id, unit in (
+            ("icec", "%"),
+            ("icetk", "cm"),
+            ("htsgw", "ft"),
+            ("perpw", "Hz"),
+            ("dirpw", "rad"),
+            ("tmpsfc", "m"),
+        ):
             with self.assertRaises(ConversionError):
                 raster_expression(variable_spec(variable_id), unit)
 
@@ -474,7 +497,9 @@ class ConversionTests(unittest.TestCase):
         skin = _convert_units(self.frame("tmpsfc", "K"), np.array([273.15, 300.0]))
         np.testing.assert_allclose(skin, [0.0, 26.85])
         np.testing.assert_array_equal(_convert_units(self.frame("tmpsfc", "C"), np.array([12.5])), [12.5])
-        np.testing.assert_allclose(_convert_units(self.frame("icec", "Proportion"), np.array([0.0, 0.85, 1.0])), [0.0, 85.0, 100.0])
+        np.testing.assert_allclose(
+            _convert_units(self.frame("icec", "Proportion"), np.array([0.0, 0.85, 1.0])), [0.0, 85.0, 100.0]
+        )
         np.testing.assert_array_equal(_convert_units(self.frame("icetk", "m"), np.array([2.5])), [2.5])
         np.testing.assert_array_equal(_convert_units(self.frame("htsgw", "m"), np.array([3.25])), [3.25])
         np.testing.assert_array_equal(_convert_units(self.frame("perpw", "s"), np.array([11.0])), [11.0])
@@ -496,7 +521,9 @@ class ConversionTests(unittest.TestCase):
             planes = _extract_planes({v: frames[v] for v in ("tmp2m", *OCEAN_VARIABLE_IDS)}, grid, Path(work))
         for variable_id in OCEAN_VARIABLE_IDS:
             self.assertTrue(np.isfinite(planes[variable_id]).all(), variable_id)
-            self.assertLess(planes[variable_id].max(), GDAL_GRIB_NODATA, f"{variable_id} still carries the nodata value")
+            self.assertLess(
+                planes[variable_id].max(), GDAL_GRIB_NODATA, f"{variable_id} still carries the nodata value"
+            )
         # The window is 118–138E, 18–38N: about a sixth of it is land, where
         # every wave field is 0 — and the same cells in every wave field.
         land = planes["htsgw"] == 0.0
@@ -558,7 +585,9 @@ class WaveVectorTests(unittest.TestCase):
         # derive_vector dispatches the wave bundle here and the flux
         # bundles to their own derivation.
         same_u, same_v = derive_vector({"htsgw": np.array([1.0]), "dirpw": np.array([30.0])}, WAVE_BUNDLE_ID)
-        np.testing.assert_array_equal((same_u, same_v), derive_wave_vector({"htsgw": np.array([1.0]), "dirpw": np.array([30.0])}, WAVE_BUNDLE_ID))
+        np.testing.assert_array_equal(
+            (same_u, same_v), derive_wave_vector({"htsgw": np.array([1.0]), "dirpw": np.array([30.0])}, WAVE_BUNDLE_ID)
+        )
 
     def test_the_wind_sea_and_swell_vectors_are_derived_the_same_way(self) -> None:
         self.assertEqual(VECTOR_BUNDLES[WIND_WAVE_BUNDLE_ID], WIND_WAVE_VECTOR_COMPONENT_IDS)
@@ -640,7 +669,9 @@ class GlobalGridTests(unittest.TestCase):
         snapped = snap_global_longitudes(raw)
         self.assertEqual((snapped.longitude_step, snapped.first_longitude), (0.25, -180.0))
         self.assertTrue(snapped.wraps)
-        self.assertEqual(snapped.metadata(), snap_global_longitudes(GridInfo(1440, 721, -180.0, 90.0, 0.25, -0.25)).metadata())
+        self.assertEqual(
+            snapped.metadata(), snap_global_longitudes(GridInfo(1440, 721, -180.0, 90.0, 0.25, -0.25)).metadata()
+        )
 
     def test_exact_grids_pass_through_unchanged(self) -> None:
         for grid in (

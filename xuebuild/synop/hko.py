@@ -318,7 +318,11 @@ def parse_rainfall(text: str) -> list[Reading]:
             continue
         value = entry.get("value")
         readings.append(
-            (entry["automaticWeatherStation"], epoch, {"pr1h": _bounded("pr1h", _value(None if value is None else str(value)))})
+            (
+                entry["automaticWeatherStation"],
+                epoch,
+                {"pr1h": _bounded("pr1h", _value(None if value is None else str(value)))},
+            )
         )
     return readings
 
@@ -389,7 +393,9 @@ def read(raw_root: Path, statuses: dict[str, SourceStatus]) -> NetworkRead:
         if read_bytes:
             status.detail["sha256"] = sha256_hex(*read_bytes)
         if unplaced:
-            LOG.warning("hko: %d %s readings name a station the table does not place; they are dropped", unplaced, feed.source)
+            LOG.warning(
+                "hko: %d %s readings name a station the table does not place; they are dropped", unplaced, feed.source
+            )
     if not any_ok:
         return NetworkRead(stations, [], False)
     observations = [

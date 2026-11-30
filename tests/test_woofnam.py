@@ -119,7 +119,9 @@ class SourceTests(unittest.TestCase):
         # window that resets every twelve hours.
         self.assertTrue(WOOFNAM.windowed_precipitation)
         self.assertEqual(WOOFNAM.accumulation_window_hours, 12)
-        self.assertFalse(WOOFNAM.accumulated_precipitation or WOOFNAM.averaged_precipitation or WOOFNAM.interval_precipitation)
+        self.assertFalse(
+            WOOFNAM.accumulated_precipitation or WOOFNAM.averaged_precipitation or WOOFNAM.interval_precipitation
+        )
         self.assertEqual((precipitation_mode(WOOFNAM), precipitation_window_hours(WOOFNAM)), ("windowed", 12))
         self.assertEqual(WOOFNAM.input_variable_ids[:2], ("tmp2m", "apcp"))
         for variable_id in ("prate", "tp", "prate_ave"):
@@ -401,7 +403,9 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
     def test_the_rate_is_the_window_s_total_differenced(self) -> None:
         bundle = stored_bundle(self.root / "out", "prate")
         metadata = bundle.metadata
-        self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 2, "frameStep": 1}
+        )
         self.assertEqual(metadata["variables"][0]["parameter"]["typeOfStatisticalProcessing"], 0)
         codebook = PROFILES["quality"]["prate"]
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}), tempfile.TemporaryDirectory() as work:
@@ -420,7 +424,9 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
 
     def test_the_other_fields_keep_the_whole_axis(self) -> None:
         metadata = stored_bundle(self.root / "out", "tmp2m").metadata
-        self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 3, "frameStep": 1})
+        self.assertEqual(
+            metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 3, "frameStep": 1}
+        )
         self.assertEqual(stored_bundle(self.root / "out", "orog").metadata["time"]["frameCount"], 1)
 
     def test_the_store_carries_the_crs(self) -> None:

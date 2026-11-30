@@ -363,7 +363,9 @@ class HkoTests(unittest.TestCase):
         self.assertEqual((analysis.vmax, analysis.cls, analysis.pmin, analysis.radii), (43.1, "ST", None, None))
         forecast = product.forecast
         assert forecast is not None
-        self.assertEqual((forecast.base, forecast.issued, forecast.number), (utc(2026, 11, 10, 6), product.issued, None))
+        self.assertEqual(
+            (forecast.base, forecast.issued, forecast.number), (utc(2026, 11, 10, 6), product.issued, None)
+        )
         # Only the timed entries: the interpolated positions between them
         # are the Observatory's map drawing, not forecasts.
         leads = [round((p.time - forecast.base).total_seconds()) // 3600 for p in forecast.points]
@@ -399,9 +401,7 @@ class HkoTests(unittest.TestCase):
         self.assertEqual((product.history.points[-1].lat, product.history.points[-1].lon), (-25.5, -139.9))
 
     def test_list(self) -> None:
-        self.assertEqual(
-            hko.parse_list((HKO / "tc_list_2102.xml").read_bytes()), [hko.ListEntry("2102", "SURIGAE")]
-        )
+        self.assertEqual(hko.parse_list((HKO / "tc_list_2102.xml").read_bytes()), [hko.ListEntry("2102", "SURIGAE")])
         self.assertEqual(hko.parse_list((RAW / "hko" / "tc_list.xml").read_bytes()), [])
 
     def test_rejects_other_documents(self) -> None:

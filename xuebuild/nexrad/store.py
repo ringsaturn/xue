@@ -126,7 +126,9 @@ def _iso(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _coordinate(values: np.ndarray, data_type: str, fill_value: Any, dimensions: tuple[str, ...], attributes: dict[str, Any]) -> tuple[dict[str, Any], bytes]:
+def _coordinate(
+    values: np.ndarray, data_type: str, fill_value: Any, dimensions: tuple[str, ...], attributes: dict[str, Any]
+) -> tuple[dict[str, Any], bytes]:
     metadata = {
         "zarr_format": 3,
         "node_type": "array",
@@ -147,7 +149,13 @@ def write_store(zarr_dir: Path, *, product: str, round_time: datetime, sites: li
     sites in the order given (the window's site table order)."""
     if not sites or any(not entry.sweeps for entry in sites):
         raise NexradProductError("a polar store holds only sites with at least one sweep")
-    report = _write_polar(zarr_dir, product=product, rounds=[round_time], sites=sites, cells={(row, 0): entry.sweeps for row, entry in enumerate(sites)})
+    report = _write_polar(
+        zarr_dir,
+        product=product,
+        rounds=[round_time],
+        sites=sites,
+        cells={(row, 0): entry.sweeps for row, entry in enumerate(sites)},
+    )
     return StoreReport(
         group_bytes=report.group_bytes,
         group_crc32=report.group_crc32,
@@ -157,7 +165,9 @@ def write_store(zarr_dir: Path, *, product: str, round_time: datetime, sites: li
     )
 
 
-def write_window_store(zarr_dir: Path, *, product: str, rounds: list[datetime], sites: list[SiteSweeps]) -> WindowStoreReport:
+def write_window_store(
+    zarr_dir: Path, *, product: str, rounds: list[datetime], sites: list[SiteSweeps]
+) -> WindowStoreReport:
     """Write ``<product>.zarr`` for a closed window: every site's sweeps,
     oldest first, each filed under the first of ``rounds`` at or after its
     start. A sweep after the last round, or one no round reaches, is
@@ -171,7 +181,9 @@ def write_window_store(zarr_dir: Path, *, product: str, rounds: list[datetime], 
         for sweep in entry.sweeps:
             column = next((position for position, moment in enumerate(rounds) if sweep.scan_time <= moment), None)
             if column is None:
-                raise NexradProductError(f"{entry.site}: a sweep at {_iso(sweep.scan_time)} is after the window's last round")
+                raise NexradProductError(
+                    f"{entry.site}: a sweep at {_iso(sweep.scan_time)} is after the window's last round"
+                )
             cells.setdefault((row, column), []).append(sweep)
     return _write_polar(zarr_dir, product=product, rounds=rounds, sites=sites, cells=cells)
 
@@ -264,12 +276,48 @@ def _write_polar(
         if np.any(np.diff(real) <= 0):
             raise NexradProductError(f"{entry.site}: sweeps must be in strictly increasing time")
     coordinates = {
-        "azimuth": _coordinate(((np.arange(BEAMS) + 0.5) * BEAM_WIDTH).astype(np.float32), "float32", "NaN", ("azimuth",), {"units": "degrees", "long_name": "beam centre azimuth, clockwise from true north"}),
-        "range": _coordinate(((np.arange(gates) + 0.5) * GATE_KM).astype(np.float32), "float32", "NaN", ("range",), {"units": "km", "long_name": "gate centre slant range"}),
-        "site_latitude": _coordinate(np.array([s.latitude for s in sites], dtype=np.float64), "float64", "NaN", ("site",), {"units": "degrees_north"}),
-        "site_longitude": _coordinate(np.array([s.longitude for s in sites], dtype=np.float64), "float64", "NaN", ("site",), {"units": "degrees_east"}),
-        "site_height": _coordinate(np.array([s.height_m for s in sites], dtype=np.float32), "float32", "NaN", ("site",), {"units": "m", "long_name": "antenna height above mean sea level"}),
-        "scan_time": _coordinate(scan_time, "int64", SCAN_PADDING, ("site", "scan"), {"units": "seconds since 1970-01-01T00:00:00Z", "long_name": "sweep start; -1 for a padding sweep"}),
+        "azimuth": _coordinate(
+            ((np.arange(BEAMS) + 0.5) * BEAM_WIDTH).astype(np.float32),
+            "float32",
+            "NaN",
+            ("azimuth",),
+            {"units": "degrees", "long_name": "beam centre azimuth, clockwise from true north"},
+        ),
+        "range": _coordinate(
+            ((np.arange(gates) + 0.5) * GATE_KM).astype(np.float32),
+            "float32",
+            "NaN",
+            ("range",),
+            {"units": "km", "long_name": "gate centre slant range"},
+        ),
+        "site_latitude": _coordinate(
+            np.array([s.latitude for s in sites], dtype=np.float64),
+            "float64",
+            "NaN",
+            ("site",),
+            {"units": "degrees_north"},
+        ),
+        "site_longitude": _coordinate(
+            np.array([s.longitude for s in sites], dtype=np.float64),
+            "float64",
+            "NaN",
+            ("site",),
+            {"units": "degrees_east"},
+        ),
+        "site_height": _coordinate(
+            np.array([s.height_m for s in sites], dtype=np.float32),
+            "float32",
+            "NaN",
+            ("site",),
+            {"units": "m", "long_name": "antenna height above mean sea level"},
+        ),
+        "scan_time": _coordinate(
+            scan_time,
+            "int64",
+            SCAN_PADDING,
+            ("site", "scan"),
+            {"units": "seconds since 1970-01-01T00:00:00Z", "long_name": "sweep start; -1 for a padding sweep"},
+        ),
         "elevation": _coordinate(elevation, "float32", "NaN", ("site", "scan"), {"units": "degrees"}),
     }
 
@@ -329,10 +377,12 @@ def read_site(zarr_dir: Path, product: str, site_index: int, round_index: int = 
     shard = (zarr_dir / product / "c" / "0" / "0" / "0" / "0").read_bytes()
     index_length = _INDEX_ENTRY.size * sites * rounds + _INDEX_CHECKSUM.size
     index = shard[-index_length:]
-    pairs = index[:-_INDEX_CHECKSUM.size]
+    pairs = index[: -_INDEX_CHECKSUM.size]
     if _INDEX_CHECKSUM.unpack(index[-_INDEX_CHECKSUM.size :])[0] != crc32c(pairs):
         raise NexradProductError(f"{zarr_dir}: shard index checksum mismatch")
-    times = np.frombuffer((zarr_dir / "scan_time" / "c" / "0" / "0").read_bytes(), dtype="<i8").reshape(sites, scans)[site_index]
+    times = np.frombuffer((zarr_dir / "scan_time" / "c" / "0" / "0").read_bytes(), dtype="<i8").reshape(sites, scans)[
+        site_index
+    ]
     times = times[round_index * depth : (round_index + 1) * depth]
     real = int(np.count_nonzero(times != SCAN_PADDING))
     offset, nbytes = _INDEX_ENTRY.unpack_from(pairs, (site_index * rounds + round_index) * _INDEX_ENTRY.size)

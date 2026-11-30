@@ -70,7 +70,16 @@ class TargetGrid:
         return round(self.north - self.step / 2, 10)
 
     def extent_arguments(self) -> list[str]:
-        return ["-te", repr(self.west), repr(self.south), repr(self.east), repr(self.north), "-tr", repr(self.step), repr(self.step)]
+        return [
+            "-te",
+            repr(self.west),
+            repr(self.south),
+            repr(self.east),
+            repr(self.north),
+            "-tr",
+            repr(self.step),
+            repr(self.step),
+        ]
 
 
 class Projector(Protocol):
@@ -174,8 +183,9 @@ class GdalWarpProjector:
         except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise ConversionError(f"cannot read the statistics of {warped}: {exc}") from exc
         if not valid > 0.0:
-            raise ConversionError(f"gdalwarp put no data on the grid for {source}: the source's projection was not read")
+            raise ConversionError(
+                f"gdalwarp put no data on the grid for {source}: the source's projection was not read"
+            )
 
 
 PROJECTORS: dict[str, Projector] = {"gdalwarp": GdalWarpProjector()}
-

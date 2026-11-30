@@ -95,7 +95,9 @@ def decimate_peak_codes(codes: np.ndarray, grid: GridInfo, factor: int, nodata_c
     return np.ascontiguousarray(peak.astype(np.uint8)).ravel()
 
 
-def decimate_variant_codes(variable_id: str, codes: np.ndarray, grid: GridInfo, factor: int, profile: str) -> np.ndarray:
+def decimate_variant_codes(
+    variable_id: str, codes: np.ndarray, grid: GridInfo, factor: int, profile: str
+) -> np.ndarray:
     """One plane's reduced tier by the variable's ``decimation`` rule: the
     peak-keeping decimation (:func:`decimate_peak_codes`) for a variable
     whose full tier is already the peak of the source pixels and whose

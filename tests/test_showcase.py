@@ -485,8 +485,12 @@ class ViewBlockTest(unittest.TestCase):
         spec = parse_case(woof_payload(view=self.VIEW))
         self.assertEqual(spec.view, self.VIEW)
         # The two required keys alone are a view; a flat view says so.
-        self.assertEqual(parse_case(case_payload(view={"center": [0, 0], "zoom": 3})).view, {"center": [0, 0], "zoom": 3})
-        self.assertEqual(parse_case(case_payload(view={"center": [0, 0], "zoom": 3, "terrain": False})).view["terrain"], False)
+        self.assertEqual(
+            parse_case(case_payload(view={"center": [0, 0], "zoom": 3})).view, {"center": [0, 0], "zoom": 3}
+        )
+        self.assertEqual(
+            parse_case(case_payload(view={"center": [0, 0], "zoom": 3, "terrain": False})).view["terrain"], False
+        )
         self.assertIsNone(parse_case(case_payload()).view)
 
     def test_a_malformed_view_is_refused(self) -> None:
@@ -579,7 +583,10 @@ class RefreshSidecarTest(TempRoot, unittest.TestCase):
         self.assertEqual(refreshed, on_disk)
         self.assertEqual(on_disk["title"]["ja"], "見本")
         self.assertEqual(on_disk["summary"]["en"], "Corrected")
-        self.assertEqual((on_disk["tags"], on_disk["credit"], on_disk["eventTime"]), (["typhoon"], "NOAA GFS", "2021-07-20T08:00:00Z"))
+        self.assertEqual(
+            (on_disk["tags"], on_disk["credit"], on_disk["eventTime"]),
+            (["typhoon"], "NOAA GFS", "2021-07-20T08:00:00Z"),
+        )
         self.assertEqual(on_disk["defaultVariable"], "wind10m")
         self.assertEqual(on_disk["timeZone"], "Asia/Shanghai")
         # Everything that names the bytes is as built.
@@ -621,7 +628,13 @@ class RefreshSidecarTest(TempRoot, unittest.TestCase):
         self.assertEqual((refreshed["modelId"], refreshed["model"]), ("gfs", "GFS"))
 
     def test_a_definition_that_moved_on_needs_a_rebuild(self) -> None:
-        for overrides in ({"hours": 48}, {"bbox": [100.0, 20.0, 120.0, 40.0]}, {"variables": ["prate"]}, {"run": "2021071900"}, {"model": "ecmwf"}):
+        for overrides in (
+            {"hours": 48},
+            {"bbox": [100.0, 20.0, 120.0, 40.0]},
+            {"variables": ["prate"]},
+            {"run": "2021071900"},
+            {"model": "ecmwf"},
+        ):
             with self.assertRaisesRegex(ShowcaseError, "rebuild"):
                 refresh_sidecar(parse_case(case_payload(**overrides)), self.root)
         with self.assertRaisesRegex(ShowcaseError, "not built"):
@@ -786,7 +799,14 @@ class WindTest(unittest.TestCase):
         self.assertEqual(entry["wind"], {"case": "other-case"})
 
     def test_a_malformed_block_is_refused(self) -> None:
-        for wind in ({}, {"case": ""}, {"case": "Other Case"}, {"case": "demo-case"}, {"case": "x", "bundle": "u"}, "x"):
+        for wind in (
+            {},
+            {"case": ""},
+            {"case": "Other Case"},
+            {"case": "demo-case"},
+            {"case": "x", "bundle": "u"},
+            "x",
+        ):
             with self.subTest(wind=wind), self.assertRaises(ShowcaseError):
                 parse_case(case_payload(wind=wind))
 
@@ -857,11 +877,17 @@ class ContextTest(unittest.TestCase):
             self.collection(),
             self.collection(self.feature("fence", self.LINE)),
             self.collection(self.feature("road", {"type": "Point", "coordinates": [110.0, 30.0]})),
-            self.collection(self.feature("road", {"type": "LineString", "coordinates": [[130.0, 30.0], [110.0, 30.0]]})),
+            self.collection(
+                self.feature("road", {"type": "LineString", "coordinates": [[130.0, 30.0], [110.0, 30.0]]})
+            ),
             self.collection(self.feature("road", {"type": "LineString", "coordinates": [[110.0, 30.0, 5.0]]})),
             self.collection(self.feature("road", {"type": "LineString", "coordinates": []})),
-            self.collection({**self.feature("measure", self.LINE), "properties": {"kind": "measure", "label": "x" * 41}}),
-            self.collection({**self.feature("measure", self.LINE), "properties": {"kind": "measure", "label": "49 km\n"}}),
+            self.collection(
+                {**self.feature("measure", self.LINE), "properties": {"kind": "measure", "label": "x" * 41}}
+            ),
+            self.collection(
+                {**self.feature("measure", self.LINE), "properties": {"kind": "measure", "label": "49 km\n"}}
+            ),
             self.collection({**self.feature("measure", self.LINE), "properties": {"kind": "measure", "label": 49.4}}),
         ):
             with self.subTest(data=data[:80]), self.assertRaises(ValueError):
@@ -938,7 +964,9 @@ class PartsTest(unittest.TestCase):
             )
         with self.assertRaises(ShowcaseError):
             # A case claimed by two sets.
-            _check_part_references([lead, {"id": "demo-smoke"}, {"id": "demo-x", "parts": [{"case": "demo-x"}, {"case": "demo-smoke"}]}])
+            _check_part_references(
+                [lead, {"id": "demo-smoke"}, {"id": "demo-x", "parts": [{"case": "demo-x"}, {"case": "demo-smoke"}]}]
+            )
 
 
 class CaptionsTest(unittest.TestCase):
@@ -982,7 +1010,12 @@ class CaptionsTest(unittest.TestCase):
             [self.caption("2021-07-20T02:00:00Z", "2021-07-20T05:00:00Z"), good],  # out of order
             [{**good, "text": localized("x" * 161)}],
             [{**good, "text": localized("two\nlines")}],
-            [self.caption(f"2021-07-{1 + n // 24:02d}T{n % 24:02d}:00:00Z", f"2021-07-{1 + n // 24:02d}T{n % 24:02d}:30:00Z") for n in range(65)],
+            [
+                self.caption(
+                    f"2021-07-{1 + n // 24:02d}T{n % 24:02d}:00:00Z", f"2021-07-{1 + n // 24:02d}T{n % 24:02d}:30:00Z"
+                )
+                for n in range(65)
+            ],
         ):
             with self.subTest(captions=captions), self.assertRaises(ShowcaseError):
                 parse_case(case_payload(captions=captions))

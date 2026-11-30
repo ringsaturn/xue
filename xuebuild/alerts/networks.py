@@ -236,7 +236,9 @@ HKO = Network(
 
 NETWORKS: tuple[Network, ...] = (NWS, JMA, ECCC, METEOALARM, CMA, HKO)
 
-AREA_SETS: dict[str, AreaSet] = {area_set.set: area_set for area_set in (NWS_ZONES, JMA_CLASS20, METEOALARM_AREAS, CMA_AREAS)}
+AREA_SETS: dict[str, AreaSet] = {
+    area_set.set: area_set for area_set in (NWS_ZONES, JMA_CLASS20, METEOALARM_AREAS, CMA_AREAS)
+}
 
 
 def network_by_id(network_id: str) -> Network | None:

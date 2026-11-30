@@ -25,7 +25,15 @@ import json
 import unittest
 from datetime import UTC, datetime
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import grib2
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
@@ -75,14 +83,10 @@ class SourceRegistryTests(unittest.TestCase):
         # ``ep`` family and what it carries are ``ecmwf``'s only.
         ensemble = set(ECMWF_ENSEMBLE_PRODUCT_IDS)
         for field in ("input_variable_ids", "bundle_scalar_ids"):
-            self.assertEqual(
-                getattr(IFS, field), tuple(i for i in getattr(ECMWF, field) if i not in ensemble), field
-            )
+            self.assertEqual(getattr(IFS, field), tuple(i for i in getattr(ECMWF, field) if i not in ensemble), field)
         self.assertEqual(IFS.companion_files, tuple(c for c in ECMWF.companion_files if c.id != "ep"))
         self.assertEqual((IFS.variable_first_hours, IFS.variable_step_hours), ((), ()))
-        self.assertEqual(
-            published_bundle_ids(IFS), tuple(b for b in published_bundle_ids(ECMWF) if b not in ensemble)
-        )
+        self.assertEqual(published_bundle_ids(IFS), tuple(b for b in published_bundle_ids(ECMWF) if b not in ensemble))
         self.assertEqual(analysis_optional_ids(IFS, published_bundle_ids(IFS)), ("prate", "gust"))
         self.assertEqual(IFS.steps, ((144, 3), (240, 6)))
         self.assertTrue(IFS.fetched and IFS.live and not IFS.series_file and not IFS.observation)
@@ -103,12 +107,22 @@ class FetchTests(unittest.TestCase):
     def test_the_objects_are_split_by_level_type(self) -> None:
         run = GfsRun(datetime(2026, 10, 20, 12, tzinfo=UTC))
         service = ECMWF_OPEN_DATA_MODELS["ifs"]
-        self.assertEqual((service.directory, service.resolution, service.split, service.short_cycle_hours), ("ifs", "0p1", True, 144))
+        self.assertEqual(
+            (service.directory, service.resolution, service.split, service.short_cycle_hours), ("ifs", "0p1", True, 144)
+        )
         prefix = "https://storage.googleapis.com/ecmwf-open-data/20261020/12z/ifs/0p1/"
-        self.assertEqual(ecmwf_object_url(run, 0, model="ifs", part="sfc"), prefix + "oper/20261020120000-0h-oper-fc-sfc.grib2")
-        self.assertEqual(ecmwf_object_url(run, 240, model="ifs", part="pl"), prefix + "oper/20261020120000-240h-oper-fc-pl.grib2")
-        self.assertEqual(ecmwf_companion_object_url(run, 3, "wave", model="ifs"), prefix + "wave/20261020120000-3h-wave-fc-sfc.grib2")
-        self.assertTrue(ecmwf_object_url(run, 3, model="ifs", part="pl", base_url=ECMWF_BASE_URLS[2]).startswith(ECMWF_BASE_URLS[2]))
+        self.assertEqual(
+            ecmwf_object_url(run, 0, model="ifs", part="sfc"), prefix + "oper/20261020120000-0h-oper-fc-sfc.grib2"
+        )
+        self.assertEqual(
+            ecmwf_object_url(run, 240, model="ifs", part="pl"), prefix + "oper/20261020120000-240h-oper-fc-pl.grib2"
+        )
+        self.assertEqual(
+            ecmwf_companion_object_url(run, 3, "wave", model="ifs"), prefix + "wave/20261020120000-3h-wave-fc-sfc.grib2"
+        )
+        self.assertTrue(
+            ecmwf_object_url(run, 3, model="ifs", part="pl", base_url=ECMWF_BASE_URLS[2]).startswith(ECMWF_BASE_URLS[2])
+        )
         with self.assertRaises(DownloadError):
             ecmwf_object_url(run, 3, model="ifs")
         with self.assertRaises(DownloadError):
@@ -147,9 +161,15 @@ class FetchTests(unittest.TestCase):
 
     def test_the_short_cycles_reach_144_hours(self) -> None:
         now = datetime(2026, 10, 20, 23, 0, tzinfo=UTC)
-        self.assertEqual(resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ifs").id, "2026102018")
-        self.assertEqual(resolve_run("latest", hours=240, now=now, exists=lambda url: True, model="ifs").id, "2026102012")
-        self.assertEqual(resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ecmwf").id, "2026102012")
+        self.assertEqual(
+            resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ifs").id, "2026102018"
+        )
+        self.assertEqual(
+            resolve_run("latest", hours=240, now=now, exists=lambda url: True, model="ifs").id, "2026102012"
+        )
+        self.assertEqual(
+            resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ecmwf").id, "2026102012"
+        )
 
 
 class MatcherTests(unittest.TestCase):
@@ -160,7 +180,9 @@ class MatcherTests(unittest.TestCase):
             self.assertEqual(len(frames), expected, path.name)
             present = [variable_id for variable_id in IFS.input_variable_ids if variable_id in frames]
             self.assertEqual([frames[variable_id].band for variable_id in present], list(range(1, expected + 1)))
-        analysis, step = (grib2.inspect_grib_fast(path, IFS.input_variable_ids, optional_ids=optional) for path in FIXTURE_FRAMES)
+        analysis, step = (
+            grib2.inspect_grib_fast(path, IFS.input_variable_ids, optional_ids=optional) for path in FIXTURE_FRAMES
+        )
         self.assertNotIn("gust", analysis)
         self.assertIn("orog", analysis)
         self.assertNotIn("orog", step)
@@ -201,13 +223,17 @@ class ConversionTests(unittest.TestCase):
 
     def test_the_gust_series_starts_at_the_first_step(self) -> None:
         gust = stored_bundle(self.output, "gust")
-        self.assertEqual(gust.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 3, "frameCount": 1, "frameStep": 1})
+        self.assertEqual(
+            gust.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 3, "frameCount": 1, "frameStep": 1}
+        )
         self.assertGreater(int(gust.decode_plane(1, 3).max()), 0)
         self.assertEqual(gust.metadata["variables"][0]["parameter"]["typeOfStatisticalProcessing"], 2)
         prate = stored_bundle(self.output, "prate")
         self.assertEqual(prate.metadata["time"]["firstFrameOffset"], 3)
         tmp2m = stored_bundle(self.output, "tmp2m")
-        self.assertEqual(tmp2m.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3})
+        self.assertEqual(
+            tmp2m.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3}
+        )
 
 
 class NativeParityTests(ParityCase, unittest.TestCase):

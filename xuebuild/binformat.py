@@ -81,9 +81,7 @@ _V3_TIME_FIELDS = frozenset({"unitSeconds", "firstFrameOffset", "frameStep", "fr
 # Schema v3 variable identity: the GRIB2 parameter triple and fixed surface
 # every variable declares, plus the optional statistical process (code table
 # 4.10) a derived field carries.
-_PARAMETER_FIELDS = frozenset(
-    {"discipline", "parameterCategory", "parameterNumber", "typeOfFirstFixedSurface"}
-)
+_PARAMETER_FIELDS = frozenset({"discipline", "parameterCategory", "parameterNumber", "typeOfFirstFixedSurface"})
 # Present but nullable: a fixed surface with no value writes both halves as
 # null the way GRIB2 writes them missing, and only a derived field carries a
 # statistical process at all.
@@ -567,9 +565,7 @@ def write_bundle_v2(
     frame_count = metadata["time"]["frameCount"]
     if len(variables) != len({variable.variable_id for variable in variables}):
         raise BundleError("duplicate variableId in the variable table")
-    if [variable.variable_id for variable in variables] != sorted(
-        variable.variable_id for variable in variables
-    ):
+    if [variable.variable_id for variable in variables] != sorted(variable.variable_id for variable in variables):
         raise BundleError("variable table must be sorted by variableId")
     if any(variable.predictor not in PREDICTORS_V2 for variable in variables):
         raise BundleError("v2 predictors must be RAW or PREVIOUS")
@@ -964,9 +960,7 @@ class BundleMetadata:
         return unit_seconds, offsets, 3
 
     @staticmethod
-    def _check_listed_offsets(
-        listed: Any, frame_count: int, first: int, *, uniform_message: str = "stepHours"
-    ) -> None:
+    def _check_listed_offsets(listed: Any, frame_count: int, first: int, *, uniform_message: str = "stepHours") -> None:
         if (
             not isinstance(listed, list)
             or len(listed) != frame_count

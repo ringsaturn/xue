@@ -53,13 +53,17 @@ def _filename(kind: str, lang: str) -> str:
     return f"{kind}-{lang}.json"
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     """All six documents, or a failure: a round reads them together."""
     directory = network_directory(raw_root, moment, NETWORK)
     relative = f"{raw_directory(moment)}/{NETWORK}"
     for kind in KINDS:
         for lang in LANGUAGES:
-            status = fetch_document(SOURCE, URL.format(kind=kind, lang=lang), directory / _filename(kind, lang), relative, now=now)
+            status = fetch_document(
+                SOURCE, URL.format(kind=kind, lang=lang), directory / _filename(kind, lang), relative, now=now
+            )
             if not status.ok:
                 return [status]
     return [SourceStatus(SOURCE, True, fetched=now, url=URL.format(kind="warnsum", lang="en"), file=relative)]
@@ -175,7 +179,12 @@ def read(raw_root: Path, moment: datetime, statuses: dict[str, SourceStatus]) ->
         if line is None:
             skipped += 1
             code, issued = _string(entry, "code"), parse_utc(_string(entry, "issueTime"))
-            if code and code != CANCEL and issued is not None and (_string(entry, "actionCode") or "").upper() == CANCEL:
+            if (
+                code
+                and code != CANCEL
+                and issued is not None
+                and (_string(entry, "actionCode") or "").upper() == CANCEL
+            ):
                 cancelled.add(_identifier(code, issued))
             continue
         alerts[line["id"]] = line

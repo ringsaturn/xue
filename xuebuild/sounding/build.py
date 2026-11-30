@@ -123,9 +123,7 @@ def _sounding_json(sounding: bufr.Sounding) -> dict[str, Any]:
     return payload
 
 
-SOUNDING_KEYS = frozenset(
-    "time launched sondeType bulletin gateway arrived n p z t td wd ws sig".split()
-)
+SOUNDING_KEYS = frozenset("time launched sondeType bulletin gateway arrived n p z t td wd ws sig".split())
 """What :func:`_sounding_of` reads of a published sounding."""
 
 
@@ -378,7 +376,7 @@ def previous_directory(previous_index: dict[str, Any] | None, output_root: Path)
         return None
     try:
         issued = datetime.fromisoformat(previous_index["issued"])
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
     for name in pointer_directories(issued):
         directory = output_root / name
@@ -403,9 +401,7 @@ def build_product(
     raw_directory = issue_raw_directory(raw_root, issue)
     directory = output_root / issue_directory(issue)
     if (directory / INDEX_FILENAME).exists() and not force:
-        raise SoundingProductError(
-            f"{directory / INDEX_FILENAME} exists; pass --force to rebuild the issue"
-        )
+        raise SoundingProductError(f"{directory / INDEX_FILENAME} exists; pass --force to rebuild the issue")
 
     statuses: list[SourceStatus] = []
     soundings: list[bufr.Sounding] = []
@@ -578,9 +574,7 @@ def _published_id(group: list[bufr.Sounding], held: list[dict[str, Any]]) -> str
     return next((station_id for station_id in ids if station_id != legacy), legacy)
 
 
-def _read_previous_soundings(
-    output_root: Path, previous_index: dict[str, Any] | None
-) -> dict[str, dict[str, Any]]:
+def _read_previous_soundings(output_root: Path, previous_index: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     """The previous issue's stations, by id, read line by line out of the
     ``soundings.jsonl`` its index names.
 
@@ -618,9 +612,7 @@ def _read_previous_soundings(
         station["soundings"] = [
             item | {"reported": item.get("reported", item["n"])}
             for item in soundings
-            if isinstance(item, dict)
-            and SOUNDING_KEYS <= item.keys()
-            and item["p"][0] > bufr.PART_TOP_PA
+            if isinstance(item, dict) and SOUNDING_KEYS <= item.keys() and item["p"][0] > bufr.PART_TOP_PA
         ]
         if station["soundings"]:
             stations[station_id] = station

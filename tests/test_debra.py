@@ -37,7 +37,17 @@ from pathlib import Path
 import numpy as np
 
 from tests._support import TempRoot, requires_gdal_warp, requires_shachen
-from tests.test_satellite import CHANNELS, DEBRA_FIXTURES, SLOT_0300, SLOT_0310, TILE_GRID, TWO_TILES, bucket, fixture_keys, stage_ancillary
+from tests.test_satellite import (
+    CHANNELS,
+    DEBRA_FIXTURES,
+    SLOT_0300,
+    SLOT_0310,
+    TILE_GRID,
+    TWO_TILES,
+    bucket,
+    fixture_keys,
+    stage_ancillary,
+)
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.idx import ByteRange
 from xuebuild.satellite import GOES_EAST, HIMAWARI, METEOSAT, ancillary, assemble
@@ -69,7 +79,9 @@ def gobi_ancillary(root: Path) -> Path:
     gfs.mkdir(parents=True)
     for slot in (GOBI_SLOT, GOBI_DAY_SLOT):
         cycle, forecast_hour = ancillary.skin_temperature_candidates(slot)[0]
-        shutil.copy(DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour))
+        shutil.copy(
+            DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour)
+        )
     return root / "ancillary"
 
 
@@ -126,7 +138,9 @@ class RegridTests(unittest.TestCase):
         self.assertFalse(np.isnan(out).any())
         target_lons = grid.first_longitude + np.arange(grid.width) * grid.step
         np.testing.assert_allclose(out[100], target_lons, atol=1e-9)
-        self.assertEqual(ancillary.rebase_longitudes(np.array([-170.0, 170.0, 190.0]), 80.7).tolist(), [190.0, 170.0, 190.0])
+        self.assertEqual(
+            ancillary.rebase_longitudes(np.array([-170.0, 170.0, 190.0]), 80.7).tolist(), [190.0, 170.0, 190.0]
+        )
         # And onto GOES-East's, which stays inside −180 … 180.
         east = TargetGrid(west=-135.2, south=-60.0, east=-15.2, north=60.0, step=0.4)
         out = ancillary.regrid(field, east)
@@ -182,7 +196,9 @@ class AncillaryReaderTests(unittest.TestCase):
         (camel / "swus" / "notes.txt").write_text("not a month\n", encoding="utf-8")
         self.assertEqual(ancillary.staged_months(camel), {"gobi": ["202608", "202609"], "swus": ["202609"]})
         september = ancillary.staged_emissivity(camel, datetime(2026, 9, 17, 3, tzinfo=UTC))
-        self.assertEqual([(staged.region, staged.path.name) for staged in september], [("gobi", "202609.nc"), ("swus", "202609.nc")])
+        self.assertEqual(
+            [(staged.region, staged.path.name) for staged in september], [("gobi", "202609.nc"), ("swus", "202609.nc")]
+        )
         with self.assertLogs("xuebuild.satellite.ancillary", level="WARNING") as logs:
             october = ancillary.staged_emissivity(camel, datetime(2026, 10, 1, 0, tzinfo=UTC))
         self.assertEqual([staged.path.name for staged in october], ["202609.nc", "202609.nc"])
@@ -207,9 +223,15 @@ class AncillaryReaderTests(unittest.TestCase):
                 (datetime(2026, 9, 16, 6, tzinfo=UTC), 21),
             ],
         )
-        self.assertEqual(ancillary.skin_temperature_candidates(datetime(2026, 9, 17, 3, 40, tzinfo=UTC))[0], (datetime(2026, 9, 17, 0, tzinfo=UTC), 4))
+        self.assertEqual(
+            ancillary.skin_temperature_candidates(datetime(2026, 9, 17, 3, 40, tzinfo=UTC))[0],
+            (datetime(2026, 9, 17, 0, tzinfo=UTC), 4),
+        )
         record = (DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2").read_bytes()
-        index = "1:0:d=2026091618:PRMSL:mean sea level:9 hour fcst:\n2:100:d=2026091618:TMP:surface:9 hour fcst:\n3:%d:d=2026091618:TMP:2 m above ground:9 hour fcst:\n" % (100 + len(record))
+        index = (
+            "1:0:d=2026091618:PRMSL:mean sea level:9 hour fcst:\n2:100:d=2026091618:TMP:surface:9 hour fcst:\n3:%d:d=2026091618:TMP:2 m above ground:9 hour fcst:\n"
+            % (100 + len(record))
+        )
         asked: list[tuple[str, object]] = []
 
         def exists(url: str) -> bool:
@@ -227,18 +249,33 @@ class AncillaryReaderTests(unittest.TestCase):
 
         root = Path(tempfile.mkdtemp(prefix="xue-debra-gfs-"))
         self.addCleanup(shutil.rmtree, root, True)
-        source = ancillary.fetch_skin_temperature(slot, root, fetch_text=fetch_text, fetch_range=fetch_range, exists=exists)
-        self.assertEqual((source.cycle, source.forecast_hour, source.path.name), (datetime(2026, 9, 16, 18, tzinfo=UTC), 9, "gfs_tmpsfc_2026091618_f009.grib2"))
+        source = ancillary.fetch_skin_temperature(
+            slot, root, fetch_text=fetch_text, fetch_range=fetch_range, exists=exists
+        )
+        self.assertEqual(
+            (source.cycle, source.forecast_hour, source.path.name),
+            (datetime(2026, 9, 16, 18, tzinfo=UTC), 9, "gfs_tmpsfc_2026091618_f009.grib2"),
+        )
         self.assertEqual(source.valid_time, datetime(2026, 9, 17, 3, tzinfo=UTC))
         self.assertEqual(source.path.read_bytes(), record)
         self.assertEqual([kind for kind, *_ in asked], ["exists", "exists", "index", "range"])
-        self.assertEqual(asked[2][1], "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20260916/18/atmos/gfs.t18z.pgrb2.0p25.f009.idx")
+        self.assertEqual(
+            asked[2][1], "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20260916/18/atmos/gfs.t18z.pgrb2.0p25.f009.idx"
+        )
         self.assertEqual(ancillary.skin_temperature_source(source.path), source)
         # Cached: nothing is asked for the same hour again.
-        again = ancillary.fetch_skin_temperature(datetime(2026, 9, 17, 3, 20, tzinfo=UTC), root, fetch_text=fetch_text, fetch_range=fetch_range, exists=exists)
+        again = ancillary.fetch_skin_temperature(
+            datetime(2026, 9, 17, 3, 20, tzinfo=UTC),
+            root,
+            fetch_text=fetch_text,
+            fetch_range=fetch_range,
+            exists=exists,
+        )
         self.assertEqual((again, len(asked)), (source, 4))
         with self.assertRaisesRegex(DownloadError, "no GFS surface temperature"):
-            ancillary.fetch_skin_temperature(slot, root / "empty", fetch_text=fetch_text, fetch_range=fetch_range, exists=lambda url: False)
+            ancillary.fetch_skin_temperature(
+                slot, root / "empty", fetch_text=fetch_text, fetch_range=fetch_range, exists=lambda url: False
+            )
         self.assertEqual(source.metadata()["validTime"], "2026-09-17T03:00:00Z")
 
 
@@ -251,7 +288,10 @@ class ProducerTests(TempRoot, unittest.TestCase):
         self.ancillary = gobi_ancillary(self.root)
 
     def test_the_producer_reads_five_windows_on_every_imager_here(self) -> None:
-        self.assertEqual((DEBRA.id, DEBRA.bundle_id, DEBRA.bundle_ids, DEBRA.outputs, DEBRA.ancillaries), ("shachen", "dustcf", ("dustcf", "zhouye"), ("dustcf", "zhouye"), ("camel", "skin")))
+        self.assertEqual(
+            (DEBRA.id, DEBRA.bundle_id, DEBRA.bundle_ids, DEBRA.outputs, DEBRA.ancillaries),
+            ("shachen", "dustcf", ("dustcf", "zhouye"), ("dustcf", "zhouye"), ("camel", "skin")),
+        )
         self.assertIs(PRODUCERS["zhouye"], DEBRA)
         for platform in (HIMAWARI, GOES_EAST, METEOSAT):
             self.assertEqual(DEBRA.inputs_for(platform), ("ir039", "wv062", "ir086", "ir104", "ir123"))
@@ -261,7 +301,10 @@ class ProducerTests(TempRoot, unittest.TestCase):
         with self.assertRaisesRegex(ConversionError, "pull-r2-ancillary"):
             DEBRA.ancillary_for(HIMAWARI, GOBI_SLOT, self.root / "nothing")
         resolved = DEBRA.ancillary_for(HIMAWARI, GOBI_SLOT, self.ancillary)
-        self.assertEqual(resolved, {"camel": self.ancillary / "camel", "skin": self.ancillary / "gfs" / "gfs_tmpsfc_2026091412_f001.grib2"})
+        self.assertEqual(
+            resolved,
+            {"camel": self.ancillary / "camel", "skin": self.ancillary / "gfs" / "gfs_tmpsfc_2026091412_f001.grib2"},
+        )
 
     def _references(self, scene: dict[str, np.ndarray], slot: datetime, resolved: dict[str, Path]):
         """shachen's own pipelines on the same plate carrée area: ZHOUYE
@@ -275,30 +318,61 @@ class ProducerTests(TempRoot, unittest.TestCase):
         from shachen.pipeline import run_debra, run_zhouye  # noqa: PLC0415
 
         area = AreaDefinition(
-            "gobi", "gobi", "gobi", {"proj": "longlat", "datum": "WGS84"}, GOBI_GRID.width, GOBI_GRID.height,
+            "gobi",
+            "gobi",
+            "gobi",
+            {"proj": "longlat", "datum": "WGS84"},
+            GOBI_GRID.width,
+            GOBI_GRID.height,
             (GOBI_GRID.west, GOBI_GRID.south, GOBI_GRID.east, GOBI_GRID.north),
         )
-        names = {"ir039": "bt_swir_39", "wv062": "bt_wv_62", "ir086": "bt_tir_86", "ir104": "bt_tir_104", "ir123": "bt_tir_123"}
-        reference_scene = xr.Dataset({names[channel_id]: xr.DataArray(plane, dims=("y", "x")) for channel_id, plane in scene.items()})
+        names = {
+            "ir039": "bt_swir_39",
+            "wv062": "bt_wv_62",
+            "ir086": "bt_tir_86",
+            "ir104": "bt_tir_104",
+            "ir123": "bt_tir_123",
+        }
+        reference_scene = xr.Dataset(
+            {names[channel_id]: xr.DataArray(plane, dims=("y", "x")) for channel_id, plane in scene.items()}
+        )
         reference_scene.attrs.update(area=area, start_time=slot.replace(tzinfo=None))
         skin = ancillary.read_skin_temperature(resolved["skin"])
-        skin_da = xr.DataArray(skin.values, dims=("latitude", "longitude"), coords={"latitude": skin.latitudes, "longitude": skin.longitudes})
+        skin_da = xr.DataArray(
+            skin.values,
+            dims=("latitude", "longitude"),
+            coords={"latitude": skin.latitudes, "longitude": skin.longitudes},
+        )
         staged = ancillary.read_staged_emissivity(self.ancillary / "camel" / "gobi" / "202609.nc")
         emissivity = xr.Dataset(
             {
-                name: xr.DataArray(field.values, dims=("latitude", "longitude"), coords={"latitude": field.latitudes, "longitude": field.longitudes})
+                name: xr.DataArray(
+                    field.values,
+                    dims=("latitude", "longitude"),
+                    coords={"latitude": field.latitudes, "longitude": field.longitudes},
+                )
                 for name, field in staged.fields.items()
             }
         )
         zhouye = run_zhouye(reference_scene, skin_da, emissivity)
         self.assertEqual(zhouye.attrs["scheme"], "zhouye")
-        cf_day = split_window_gate(np.asarray(zhouye["cf_day"].values), np.asarray(zhouye["dt1"].values), np.asarray(zhouye["dt2"].values))
+        cf_day = split_window_gate(
+            np.asarray(zhouye["cf_day"].values), np.asarray(zhouye["dt1"].values), np.asarray(zhouye["dt2"].values)
+        )
         expected = np.asarray(
-            blend_confidence(xr.DataArray(cf_day, dims=("y", "x")), zhouye["cf_trm"], zhouye["cf_ngt"], zhouye["b_ngt_trm"], zhouye["b_trm_day"]).values
+            blend_confidence(
+                xr.DataArray(cf_day, dims=("y", "x")),
+                zhouye["cf_trm"],
+                zhouye["cf_ngt"],
+                zhouye["b_ngt_trm"],
+                zhouye["b_trm_day"],
+            ).values
         )
         debra = run_debra(reference_scene, skin_da, emissivity, ABI_TUNED)
         self.assertEqual(debra.attrs["scheme"], "debra")
-        debra_gated = split_window_gate(np.asarray(debra["cf_comb"].values), np.asarray(debra["dt1"].values), np.asarray(debra["dt2"].values))
+        debra_gated = split_window_gate(
+            np.asarray(debra["cf_comb"].values), np.asarray(debra["dt1"].values), np.asarray(debra["dt2"].values)
+        )
         _, covered = ancillary.emissivity_on_grid([staged], GOBI_GRID)
         return expected, debra_gated, covered, np.asarray(zhouye["zenith_deg"].values)
 
@@ -329,14 +403,18 @@ class ProducerTests(TempRoot, unittest.TestCase):
         self.assertTrue(np.isnan(dustcf[~covered]).all())
         self.assertTrue(np.isfinite(expected[~covered]).any())
         # And the plume reads as dust, the quiet ground as nothing.
-        plume = actual[GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5]
+        plume = actual[
+            GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5
+        ]
         self.assertGreater(float(np.nanmean(plume)), 0.3)
         self.assertLessEqual(float(np.nanmax(actual)), 1.0)
         quiet = actual[covered]
         self.assertGreater(float((quiet == 0.0).mean()), 0.7)
         # By night the two schemes part: the same plume reads higher in
         # ZHOUYE than in DEBRA.
-        debra_plume = dustcf[GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5]
+        debra_plume = dustcf[
+            GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5
+        ]
         self.assertGreater(float(np.nanmean(plume)), float(np.nanmean(debra_plume)))
         self.assertFalse(np.allclose(actual[covered], dustcf[covered]))
 
@@ -357,7 +435,9 @@ class ProducerTests(TempRoot, unittest.TestCase):
         np.testing.assert_allclose(dustcf[covered], debra_gated[covered], atol=1e-9)
         # The synthetic plume is a faint one on the day interval (its
         # floor at 0.40 of the sum): above the ramp's noise floor, not high.
-        plume = actual[GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5]
+        plume = actual[
+            GOBI_GRID.height * 2 // 5 : GOBI_GRID.height * 3 // 5, GOBI_GRID.width * 2 // 5 : GOBI_GRID.width * 3 // 5
+        ]
         self.assertGreater(float(np.nanmean(plume)), 0.1)
 
     @requires_shachen
@@ -378,12 +458,16 @@ class ProducerTests(TempRoot, unittest.TestCase):
         gfs.mkdir(parents=True)
         # The Gobi record does not reach this grid: everything is nothing.
         cycle, forecast_hour = ancillary.skin_temperature_candidates(GOBI_SLOT)[0]
-        shutil.copy(DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour))
+        shutil.copy(
+            DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour)
+        )
         resolved = DEBRA.ancillary_for(HIMAWARI, GOBI_SLOT, self.root / "coast")
         nothing = DEBRA.run(HIMAWARI, scene, resolved, slot=GOBI_SLOT, grid=grid)["dustcf"]
         self.assertTrue(np.isnan(nothing).all())
         # With a record that does, water is defined and land is not.
-        shutil.copy(DEBRA_FIXTURES / "gfs.tmpsfc.yellowsea.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour))
+        shutil.copy(
+            DEBRA_FIXTURES / "gfs.tmpsfc.yellowsea.grib2", gfs / ancillary.skin_temperature_name(cycle, forecast_hour)
+        )
         out = DEBRA.run(HIMAWARI, scene, resolved, slot=GOBI_SLOT, grid=grid)["dustcf"]
         from global_land_mask import globe  # noqa: PLC0415
 
@@ -474,7 +558,9 @@ class WindowTests(TempRoot, unittest.TestCase):
         from xuebuild import observation  # noqa: PLC0415
         from xuebuild.sources import source_spec  # noqa: PLC0415
 
-        series = observation.inspect_observation(self.root / "himawari.2026091703", source_spec("himawari"), ("ir104", "dustcf"))
+        series = observation.inspect_observation(
+            self.root / "himawari.2026091703", source_spec("himawari"), ("ir104", "dustcf")
+        )
         self.assertEqual(series.producers, {"dustcf": ("shachen", DEBRA.version)})
         self.assertEqual(series.plane_sources["dustcf"].fill_replacement, -0.004)
 

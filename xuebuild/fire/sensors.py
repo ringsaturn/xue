@@ -66,7 +66,9 @@ SENSORS: tuple[Sensor, ...] = (
 )
 
 SOURCES: tuple[Source, ...] = (
-    Source("firms-suomi-npp-viirs-c2", "suomi-npp-viirs-c2", "SUOMI_VIIRS_C2_Global_24h.csv", {"N": "viirs-snpp"}, False),
+    Source(
+        "firms-suomi-npp-viirs-c2", "suomi-npp-viirs-c2", "SUOMI_VIIRS_C2_Global_24h.csv", {"N": "viirs-snpp"}, False
+    ),
     Source("firms-noaa-20-viirs-c2", "noaa-20-viirs-c2", "J1_VIIRS_C2_Global_24h.csv", {"N20": "viirs-noaa20"}, False),
     Source("firms-noaa-21-viirs-c2", "noaa-21-viirs-c2", "J2_VIIRS_C2_Global_24h.csv", {"N21": "viirs-noaa21"}, False),
     Source(

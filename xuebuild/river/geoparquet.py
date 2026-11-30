@@ -77,8 +77,12 @@ def bounds32(coordinates: np.ndarray) -> tuple[float, float, float, float]:
     contains the line."""
     xmin, ymin = coordinates.min(axis=0)
     xmax, ymax = coordinates.max(axis=0)
-    down = lambda value: np.float32(value) if np.float32(value) <= value else np.nextafter(np.float32(value), np.float32(-np.inf))  # noqa: E731
-    up = lambda value: np.float32(value) if np.float32(value) >= value else np.nextafter(np.float32(value), np.float32(np.inf))  # noqa: E731
+    down = lambda value: (
+        np.float32(value) if np.float32(value) <= value else np.nextafter(np.float32(value), np.float32(-np.inf))
+    )  # noqa: E731
+    up = lambda value: (
+        np.float32(value) if np.float32(value) >= value else np.nextafter(np.float32(value), np.float32(np.inf))
+    )  # noqa: E731
     return float(down(xmin)), float(down(ymin)), float(up(xmax)), float(up(ymax))
 
 
@@ -158,7 +162,10 @@ def read_reaches(path: Path) -> Reaches:
     GeoParquet (the case's work file or one this module wrote)."""
     _pa, pq = _pyarrow()
     table = pq.read_table(path, columns=["feature_id", "order", "gage", "geometry"])
-    gage = [None if value is None or not str(value).strip() else str(value).strip() for value in table.column("gage").to_pylist()]
+    gage = [
+        None if value is None or not str(value).strip() else str(value).strip()
+        for value in table.column("gage").to_pylist()
+    ]
     return Reaches(
         feature_id=np.asarray(table.column("feature_id").to_numpy(), dtype=np.int64),
         order=np.asarray(table.column("order").to_numpy(), dtype=np.int8),
@@ -259,7 +266,12 @@ def describe(path: Path, row_group_rows: int) -> GeoParquetReport:
         last = group == metadata.num_row_groups - 1
         if rows != row_group_rows and not (last and 0 < rows < row_group_rows):
             raise GeoParquetError(f"{path}: row group {group} holds {rows} rows, not {row_group_rows}")
-        sizes.append(sum(metadata.row_group(group).column(i).total_compressed_size for i in range(metadata.row_group(group).num_columns)))
+        sizes.append(
+            sum(
+                metadata.row_group(group).column(i).total_compressed_size
+                for i in range(metadata.row_group(group).num_columns)
+            )
+        )
     return GeoParquetReport(
         path=path,
         byte_length=path.stat().st_size,

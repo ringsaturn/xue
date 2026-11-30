@@ -81,4 +81,6 @@ def build_expected(destination: Path) -> dict[str, object]:
 
 if __name__ == "__main__":
     report = build_expected(FIXTURES / "expected")
-    print(json.dumps({key: report[key] for key in ("stations", "fresh", "copied", "soundings", "byteLength")}, indent=2))
+    print(
+        json.dumps({key: report[key] for key in ("stations", "fresh", "copied", "soundings", "byteLength")}, indent=2)
+    )

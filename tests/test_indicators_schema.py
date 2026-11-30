@@ -37,7 +37,9 @@ ONI_SAMPLE = """ SEAS  YR   TOTAL   ANOM
 
 
 def expected_files() -> dict[str, bytes]:
-    return {str(path.relative_to(EXPECTED)): path.read_bytes() for path in sorted(EXPECTED.rglob("*")) if path.is_file()}
+    return {
+        str(path.relative_to(EXPECTED)): path.read_bytes() for path in sorted(EXPECTED.rglob("*")) if path.is_file()
+    }
 
 
 class BuildTests(unittest.TestCase):
@@ -49,7 +51,11 @@ class BuildTests(unittest.TestCase):
         shutil.rmtree(self.scratch)
 
     def written(self) -> dict[str, bytes]:
-        return {str(path.relative_to(self.output)): path.read_bytes() for path in sorted(self.output.rglob("*")) if path.is_file()}
+        return {
+            str(path.relative_to(self.output)): path.read_bytes()
+            for path in sorted(self.output.rglob("*"))
+            if path.is_file()
+        }
 
     def test_the_build_matches_the_golden(self) -> None:
         report = build_fixture(self.output)
@@ -61,7 +67,9 @@ class BuildTests(unittest.TestCase):
         build_fixture(self.output)
         before = self.written()
         again = build_fixture(self.output)
-        self.assertEqual((again["sources"][0]["status"], again["written"], again["index"]["changed"]), ("skipped", [], False))
+        self.assertEqual(
+            (again["sources"][0]["status"], again["written"], again["index"]["changed"]), ("skipped", [], False)
+        )
         forced = build_fixture(self.output, force=True)
         self.assertEqual(forced["sources"][0]["status"], "reproduced")
         self.assertEqual(forced["written"], [])
@@ -145,7 +153,9 @@ class BuildTests(unittest.TestCase):
         with serve(self.output) as (base_url, _requests):
             from xuebuild.indicators.store import http_fetch  # noqa: PLC0415
 
-            span = http_fetch(f"{base_url}{MONTH}?v={entry['crc32']}", (run["offset"], run["offset"] + run["length"] - 1))
+            span = http_fetch(
+                f"{base_url}{MONTH}?v={entry['crc32']}", (run["offset"], run["offset"] + run["length"] - 1)
+            )
         self.assertEqual(json.loads(span)["run"], RUN)
         self.assertTrue(span.endswith(b"\n"))
 

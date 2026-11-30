@@ -88,7 +88,21 @@ SPAM_LABEL = "SPAM 2020 v2r2 SOYB_A"
 # Member admin-1 codes (ISO 3166-2, as the Natural Earth ``iso_3166_2`` field
 # spells them). The parents are the unions of their members; the sub-regions
 # are the leading states of each country.
-US = ["US-IA", "US-IL", "US-MN", "US-IN", "US-NE", "US-OH", "US-MO", "US-SD", "US-ND", "US-KS", "US-WI", "US-MI", "US-AR"]
+US = [
+    "US-IA",
+    "US-IL",
+    "US-MN",
+    "US-IN",
+    "US-NE",
+    "US-OH",
+    "US-MO",
+    "US-SD",
+    "US-ND",
+    "US-KS",
+    "US-WI",
+    "US-MI",
+    "US-AR",
+]
 BR = ["BR-MT", "BR-PR", "BR-RS", "BR-GO", "BR-MS", "BR-MG", "BR-BA", "BR-MA", "BR-TO", "BR-PI"]
 AR = ["AR-B", "AR-X", "AR-S", "AR-E", "AR-L"]  # Buenos Aires, Cordoba, Santa Fe, Entre Rios, La Pampa
 REGIONS: dict[str, list[str]] = {
@@ -243,7 +257,9 @@ def resample(area: np.ndarray, lon_edges: np.ndarray, lat_edges: np.ndarray, gri
 LON_CONVENTION = "Grid points at cell centres: longitudes ascend from -180, latitudes run north to south."
 
 
-def write_grid(grid: str, area_by_region: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]], version: str, path: Path) -> None:
+def write_grid(
+    grid: str, area_by_region: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]], version: str, path: Path
+) -> None:
     import zarr
     from zarr.codecs import BytesCodec, ZstdCodec
 
@@ -314,7 +330,9 @@ def spam_regions(spam: Path, admin1: Path) -> tuple[dict, str]:
     lat_edges = t.f + t.e * np.arange(height + 1)
 
     masks = {
-        code: features.rasterize([(shapes[code], 1)], out_shape=data.shape, transform=t, fill=0, dtype="uint8").astype(bool)
+        code: features.rasterize([(shapes[code], 1)], out_shape=data.shape, transform=t, fill=0, dtype="uint8").astype(
+            bool
+        )
         for code in codes
     }
     regions = {}

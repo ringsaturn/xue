@@ -20,6 +20,7 @@ from .variables import AerosolIdentity, VariableSpec, variable_spec
 
 SUPPORTED_EXTENSIONS = {".grb", ".grb2", ".grib2"}
 
+
 def require_command(command: str) -> str:
     resolved = shutil.which(command)
     if not resolved:
@@ -85,9 +86,7 @@ def dataset_info(name: str | Path, *, description: str) -> dict[str, Any]:
             return native_info(str(name))
         except Exception as exc:
             raise ConversionError(f"{description} failed: {exc}") from exc
-    result = run_command(
-        [require_command("gdalinfo"), "-json", str(name)], description=description
-    )
+    result = run_command([require_command("gdalinfo"), "-json", str(name)], description=description)
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
@@ -110,9 +109,8 @@ def _timestamp(metadata: dict[str, str], key: str) -> datetime | None:
         return None
     try:
         return datetime.fromtimestamp(int(float(value)), tz=UTC)
-    except (ValueError, OverflowError, OSError):
+    except ValueError, OverflowError, OSError:
         return None
-
 
 
 def raster_expression(spec: VariableSpec, unit: str) -> str:
@@ -204,7 +202,9 @@ def _is_height(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], des
     assert rule.metres is not None
     short_name = _short_name(metadata)
     searchable = " ".join([short_name, metadata.get("GRIB_COMMENT", ""), metadata.get("GRIB_LEVEL", ""), description])
-    return short_name in {f"{rule.metres}-HTGL", f"{rule.metres}-M-HTGL"} or bool(_height_re(rule.metres).search(searchable))
+    return short_name in {f"{rule.metres}-HTGL", f"{rule.metres}-M-HTGL"} or bool(
+        _height_re(rule.metres).search(searchable)
+    )
 
 
 def _is_entire_atmosphere(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], description: str) -> bool:
@@ -587,6 +587,7 @@ DERIVED_UNIT_LABELS = frozenset(
     ("[spread]", "[stddev]", "[stddev normalized]", "[large anomaly index]", "[interquantile range]")
 )
 
+
 def _frame_from_band(path: Path, variable_id: str, band_number: int, metadata: dict[str, str]) -> SourceFrame:
     spec = variable_spec(variable_id)
     unit_value = metadata.get("GRIB_UNIT", "")
@@ -675,7 +676,9 @@ def discover_inputs(input_path: Path | Sequence[Path]) -> list[Path]:
         return [input_path]
     if not input_path.is_dir():
         raise ConversionError(f"input does not exist: {input_path}")
-    files = sorted(path for path in input_path.iterdir() if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS)
+    files = sorted(
+        path for path in input_path.iterdir() if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
+    )
     if not files:
         raise ConversionError(f"no GRIB files found in {input_path}")
     return files

@@ -508,11 +508,15 @@ def _variant_tier(variant: dict[str, Any], bundle_id: str) -> str:
     writes by its tier, so a suffix that is not one is the writer's own
     bug, and refused as a manifest the contract does not cover."""
     store = variant.get("zarr", {})
-    path = variant["path"] if "path" in variant else store["segments"][0]["path"] if "segments" in store else store["path"]
+    path = (
+        variant["path"] if "path" in variant else store["segments"][0]["path"] if "segments" in store else store["path"]
+    )
     name = posixpath.basename(path).split(".")
     tier = name[-2] if len(name) >= 3 else None
     if tier not in VARIANT_TIERS.values():
-        raise ManifestError(f"variant {path} of {bundle_id} is not named by a resolution tier ({', '.join(VARIANT_TIERS.values())})")
+        raise ManifestError(
+            f"variant {path} of {bundle_id} is not named by a resolution tier ({', '.join(VARIANT_TIERS.values())})"
+        )
     return tier
 
 
@@ -576,7 +580,14 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
             }
         for variant in bundle.get("variants", []):
             tier = _variant_tier(variant, bundle_id)
-            reduced = _data_assets(variant, f"{bundle_id}-{tier}", bundle_id=bundle_id, tier=tier, title=f"{title} ({tier} resolution)", roles=["data", "overview"])
+            reduced = _data_assets(
+                variant,
+                f"{bundle_id}-{tier}",
+                bundle_id=bundle_id,
+                tier=tier,
+                title=f"{title} ({tier} resolution)",
+                roles=["data", "overview"],
+            )
             for asset in reduced.values():
                 asset["xue:grid"] = {"width": variant["width"], "height": variant["height"]}
             assets.update(reduced)
@@ -739,7 +750,11 @@ def run_item(
         "links": [
             {"rel": "root", "href": f"{_up(depth)}{CATALOG_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
             {"rel": "parent", "href": f"{_up(depth)}{source.id}/{COLLECTION_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
-            {"rel": "collection", "href": f"{_up(depth)}{source.id}/{COLLECTION_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
+            {
+                "rel": "collection",
+                "href": f"{_up(depth)}{source.id}/{COLLECTION_FILENAME}",
+                "type": STAC_JSON_MEDIA_TYPE,
+            },
         ],
         "assets": manifest_assets(manifest, manifest_crc32),
     }
@@ -828,7 +843,9 @@ def _point_product_directory(product: str, index_relative_path: str) -> str:
     product_name = re.escape(product)
     leaf = rf"{product_name}\.(\d+)"
     directory = path.parent.as_posix()
-    match = re.fullmatch(rf"{product_name}/(\d{{4}})/(\d{{2}})/(\d{{2}})/{leaf}", directory) or re.fullmatch(leaf, directory)
+    match = re.fullmatch(rf"{product_name}/(\d{{4}})/(\d{{2}})/(\d{{2}})/{leaf}", directory) or re.fullmatch(
+        leaf, directory
+    )
     if path.name != INDEX_FILENAME or match is None:
         raise StacError(f"a {product} item derives from <issue directory>/index.json, not {index_relative_path}")
     if match.re.groups == 4 and not match.group(4).startswith(match.group(1) + match.group(2) + match.group(3)):
@@ -836,7 +853,9 @@ def _point_product_directory(product: str, index_relative_path: str) -> str:
     return directory
 
 
-def _network_stations_files(index: dict[str, Any], stations_files: dict[str, dict[str, Any]] | None) -> list[dict[str, Any]]:
+def _network_stations_files(
+    index: dict[str, Any], stations_files: dict[str, dict[str, Any]] | None
+) -> list[dict[str, Any]]:
     """A v2 synop round's stations files, one per network of the index:
     the positions are in them, not in the index."""
     networks = [network["id"] for network in index["networks"]]
@@ -1489,7 +1508,10 @@ def validate_item(item: dict[str, Any]) -> None:
     if geometry is None:
         _require("bbox" not in item, "an item without geometry has no bbox")
     else:
-        _require(isinstance(geometry, dict) and geometry.get("type") in ("Polygon", "MultiPolygon"), "geometry must be a polygon")
+        _require(
+            isinstance(geometry, dict) and geometry.get("type") in ("Polygon", "MultiPolygon"),
+            "geometry must be a polygon",
+        )
         _validate_bbox(item.get("bbox"))
     properties = item.get("properties")
     _require(isinstance(properties, dict), "properties must be an object")
@@ -1501,7 +1523,9 @@ def validate_item(item: dict[str, Any]) -> None:
         # of stations and declares no dimensions.
         _require(isinstance(properties.get("cube:dimensions"), dict), "cube:dimensions must be an object")
     if FORECAST_EXTENSION in item["stac_extensions"]:
-        _require(isinstance(properties.get("forecast:reference_datetime"), str), "forecast:reference_datetime is required")
+        _require(
+            isinstance(properties.get("forecast:reference_datetime"), str), "forecast:reference_datetime is required"
+        )
     _validate_links(item, "root", "parent", "collection")
     assets = item.get("assets")
     # A run's Item names the manifest it derives from, a point product's
@@ -1516,15 +1540,22 @@ def validate_item(item: dict[str, Any]) -> None:
         _require(isinstance(asset.get("roles"), list) and bool(asset["roles"]), f"asset {key} needs roles")
         crc32 = asset.get("xue:crc32")
         if crc32 is not None:
-            _require(isinstance(crc32, str) and bool(_CRC32_PATTERN.fullmatch(crc32)), f"asset {key} xue:crc32 is malformed")
+            _require(
+                isinstance(crc32, str) and bool(_CRC32_PATTERN.fullmatch(crc32)), f"asset {key} xue:crc32 is malformed"
+            )
         checksum = asset.get("file:checksum")
         if checksum is not None:
-            _require(checksum == CRC32_MULTIHASH_PREFIX + crc32, f"asset {key} file:checksum must be its crc32 as a multihash")
+            _require(
+                checksum == CRC32_MULTIHASH_PREFIX + crc32,
+                f"asset {key} file:checksum must be its crc32 as a multihash",
+            )
 
 
 def validate_collection(collection: dict[str, Any]) -> None:
     _validate_common(collection, "Collection")
-    _require(isinstance(collection.get("description"), str) and bool(collection["description"]), "description is required")
+    _require(
+        isinstance(collection.get("description"), str) and bool(collection["description"]), "description is required"
+    )
     _require(isinstance(collection.get("license"), str) and bool(collection["license"]), "license is required")
     extent = collection.get("extent")
     _require(isinstance(extent, dict), "extent must be an object")

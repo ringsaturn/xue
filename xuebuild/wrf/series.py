@@ -108,26 +108,57 @@ def write_series(
         dataset.createDimension("latitude", sampler.height)
         dataset.createDimension("longitude", sampler.width)
         time = dataset.createVariable("time", "f8", ("time",))
-        time.setncatts({"standard_name": "time", "long_name": "valid time", "units": f"hours since {epoch}", "calendar": "standard", "axis": "T"})
+        time.setncatts(
+            {
+                "standard_name": "time",
+                "long_name": "valid time",
+                "units": f"hours since {epoch}",
+                "calendar": "standard",
+                "axis": "T",
+            }
+        )
         time[:] = np.asarray(lead_hours, dtype=np.float64)
         step = dataset.createVariable("step", "f8", ("time",))
-        step.setncatts({"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"})
+        step.setncatts(
+            {"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"}
+        )
         step[:] = np.asarray(lead_hours, dtype=np.float64)
         reference = dataset.createVariable("forecast_reference_time", "f8", ())
-        reference.setncatts({"standard_name": "forecast_reference_time", "long_name": "initial time of forecast", "units": "seconds since 1970-01-01 00:00:00", "calendar": "standard"})
+        reference.setncatts(
+            {
+                "standard_name": "forecast_reference_time",
+                "long_name": "initial time of forecast",
+                "units": "seconds since 1970-01-01 00:00:00",
+                "calendar": "standard",
+            }
+        )
         reference[...] = cycle.timestamp()
         latitude = dataset.createVariable("latitude", "f8", ("latitude",))
-        latitude.setncatts({"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"})
+        latitude.setncatts(
+            {"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"}
+        )
         latitude[:] = sampler.latitudes
         longitude = dataset.createVariable("longitude", "f8", ("longitude",))
-        longitude.setncatts({"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"})
+        longitude.setncatts(
+            {"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"}
+        )
         longitude[:] = sampler.longitudes
-        data = dataset.createVariable(variable_id, "f4", ("time", "latitude", "longitude"), zlib=True, complevel=1, fill_value=np.float32(np.nan))
-        data.setncatts({"long_name": LONG_NAMES[variable_id], "units": series_unit(variable_id), "coordinates": "forecast_reference_time step"})
+        data = dataset.createVariable(
+            variable_id, "f4", ("time", "latitude", "longitude"), zlib=True, complevel=1, fill_value=np.float32(np.nan)
+        )
+        data.setncatts(
+            {
+                "long_name": LONG_NAMES[variable_id],
+                "units": series_unit(variable_id),
+                "coordinates": "forecast_reference_time step",
+            }
+        )
         data[:] = frames.astype(np.float32)
 
 
-def convert_run(run_dir: Path, domain: str, out: Path, *, step: float = 0.005, force: bool = False, command: str = "xue wrf-series") -> list[SeriesSummary]:
+def convert_run(
+    run_dir: Path, domain: str, out: Path, *, step: float = 0.005, force: bool = False, command: str = "xue wrf-series"
+) -> list[SeriesSummary]:
     """Turn one domain of a run into ``<out>/woof.<YYYYMMDDHH>.<id>.nc``,
     one per :data:`VARIABLE_IDS`, with forecast hours 1..N. The analysis
     (hour 0) is the driving model interpolated to the nest, not a WOOF
@@ -154,7 +185,17 @@ def convert_run(run_dir: Path, domain: str, out: Path, *, step: float = 0.005, f
         if sampler is None:
             mass = place_grid(run.grid, fields["XLAT"], fields["XLONG"])
             sampler = build_sampler(mass, step)
-            LOG.info("%s %s: %dx%d mass points at %.0f m onto %dx%d cells at %g°", run.name, domain, run.grid.nx, run.grid.ny, run.grid.dx, sampler.width, sampler.height, step)
+            LOG.info(
+                "%s %s: %dx%d mass points at %.0f m onto %dx%d cells at %g°",
+                run.name,
+                domain,
+                run.grid.nx,
+                run.grid.ny,
+                run.grid.dx,
+                sampler.width,
+                sampler.height,
+                step,
+            )
         if previous_rain is None:
             previous_rain = rain_total(fields)
             continue
@@ -181,6 +222,14 @@ def convert_run(run_dir: Path, domain: str, out: Path, *, step: float = 0.005, f
         frames = np.stack(planes[variable_id])
         write_series(paths[variable_id], variable_id, run.grid.start, lead_hours, sampler, frames, attributes)
         summaries.append(
-            SeriesSummary(variable_id, paths[variable_id], len(lead_hours), sampler.width, sampler.height, float(np.nanmin(frames)), float(np.nanmax(frames)))
+            SeriesSummary(
+                variable_id,
+                paths[variable_id],
+                len(lead_hours),
+                sampler.width,
+                sampler.height,
+                float(np.nanmin(frames)),
+                float(np.nanmax(frames)),
+            )
         )
     return summaries

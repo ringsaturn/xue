@@ -45,7 +45,9 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "column"
 
 RUN_TIME = datetime(2026, 11, 24, 0, tzinfo=UTC)
 PROFILE = "balanced"
-GRID = GridInfo(width=41, height=100, first_longitude=100.0, first_latitude=60.0, longitude_step=0.5, latitude_step=-0.5)
+GRID = GridInfo(
+    width=41, height=100, first_longitude=100.0, first_latitude=60.0, longitude_step=0.5, latitude_step=-0.5
+)
 TILE = (16, 24)
 """A map tile 24 rows tall: no multiple of it is the band's first or last row
 but 0 and 96."""
@@ -133,7 +135,9 @@ def write_series(root: Path, quantizations: dict[str, dict[str, Any]]) -> dict[s
     PREVIOUS variables. Only the run's bundles of one variable are cut so."""
     written = {}
     for bundle_id, variable_ids, hours in BUNDLES:
-        widened = {variable_id: quantizations[variable_id] for variable_id in variable_ids if variable_id in quantizations}
+        widened = {
+            variable_id: quantizations[variable_id] for variable_id in variable_ids if variable_id in quantizations
+        }
         if not widened:
             continue
         source = zarrstore.CodesSource(
@@ -156,7 +160,9 @@ def plan(store: str = "map/bundles.zarr") -> dict[str, Any]:
     """The plan of the fixture's column store, its map store at ``store``."""
     arrays = []
     for array_id, levels, members in ARRAYS:
-        predictors = {"raw" if variable_spec(variable_id).predictor == "raw" else "previous" for _, variable_id in members}
+        predictors = {
+            "raw" if variable_spec(variable_id).predictor == "raw" else "previous" for _, variable_id in members
+        }
         arrays.append(
             {
                 "id": array_id,

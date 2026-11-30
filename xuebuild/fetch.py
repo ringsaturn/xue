@@ -62,9 +62,7 @@ LOG = logging.getLogger(__name__)
 # dramatically faster than the us-east-1 AWS bucket from East Asia (about
 # 2.7 MB/s against 0.6 MB/s), so it is the default; override with
 # XUE_GFS_BASE_URL (e.g. https://noaa-gfs-bdp-pds.s3.amazonaws.com).
-BASE_URL = os.environ.get(
-    "XUE_GFS_BASE_URL", "https://storage.googleapis.com/global-forecast-system"
-)
+BASE_URL = os.environ.get("XUE_GFS_BASE_URL", "https://storage.googleapis.com/global-forecast-system")
 # GEFS is mirrored the same way (registry.opendata.aws/noaa-gefs-bdp-pds; the
 # chem member's aerosol files under it, ``.idx`` sidecars included), so the
 # aerosol source takes Google's copy too; override with XUE_GEFS_BASE_URL
@@ -116,7 +114,9 @@ ECMWF_REQUEST_INTERVAL = float(os.environ.get("XUE_ECMWF_REQUEST_INTERVAL", "0.7
 # the ones that answer 503 Slow Down, and stay paced.
 ECMWF_UNPACED_BASE_URLS = tuple(
     url.strip().rstrip("/")
-    for url in os.environ.get("XUE_ECMWF_UNPACED_BASE_URLS", "https://storage.googleapis.com/ecmwf-open-data").split(",")
+    for url in os.environ.get("XUE_ECMWF_UNPACED_BASE_URLS", "https://storage.googleapis.com/ecmwf-open-data").split(
+        ","
+    )
     if url.strip()
 )
 ECMWF_FRAME_ATTEMPTS = 3
@@ -256,7 +256,9 @@ def hrrr_object_url(run: GfsRun, forecast_hour: int, *, base_url: str | None = N
 
 def rrfs_object_url(run: GfsRun, forecast_hour: int, family: str = "2dfld") -> str:
     """One forecast hour of one RRFS CONUS file family."""
-    return f"{RRFS_BASE_URL}/rrfs.{run.date}/{run.cycle}/rrfs.t{run.cycle}z.{family}.3km.f{forecast_hour:03d}.conus.grib2"
+    return (
+        f"{RRFS_BASE_URL}/rrfs.{run.date}/{run.cycle}/rrfs.t{run.cycle}z.{family}.3km.f{forecast_hour:03d}.conus.grib2"
+    )
 
 
 def woofnam_object_url(run: GfsRun, forecast_hour: int) -> str:
@@ -354,6 +356,7 @@ ECMWF_COMPANION_STREAMS: dict[str, str] = {"wave": "wave"}
 # step's means, spreads and probabilities, written only for the 00 and 12
 # cycles once the ensemble has run to its horizon.
 ECMWF_ENSEMBLE_PRODUCTS_FAMILY = "ep"
+
 
 @dataclass(frozen=True)
 class EcmwfOpenData:
@@ -462,9 +465,7 @@ def ecmwf_companion_object_url(
     family's one object of the cycle whatever the hour, read to the
     source's horizon."""
     if family == ECMWF_ENSEMBLE_PRODUCTS_FAMILY:
-        return ecmwf_ensemble_products_url(
-            run, source_spec(model).horizon_hours, base_url=base_url, model=model
-        )
+        return ecmwf_ensemble_products_url(run, source_spec(model).horizon_hours, base_url=base_url, model=model)
     try:
         stream = ECMWF_COMPANION_STREAMS[family]
     except KeyError:
@@ -542,9 +543,7 @@ def cfs_frame_name(spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
     return f"{spec.id}.{run.id}.f{forecast_hour:03d}.grib2"
 
 
-def _cfs_series_ranges(
-    index_text: str, variable_id: str, *, file_size: int | None = None
-) -> dict[int, ByteRange]:
+def _cfs_series_ranges(index_text: str, variable_id: str, *, file_size: int | None = None) -> dict[int, ByteRange]:
     """Where each frame of one input lives in its time-series object."""
     variable = VARIABLES[variable_id]
     return series_byte_ranges(
@@ -603,9 +602,7 @@ def _cfs_run_is_complete(
     return True
 
 
-def _cfs_frames_to_fetch(
-    paths: dict[int, Path], variable_ids: tuple[str, ...], *, force: bool
-) -> list[int]:
+def _cfs_frames_to_fetch(paths: dict[int, Path], variable_ids: tuple[str, ...], *, force: bool) -> list[int]:
     """The hours whose frame is missing or does not hold what this build
     asked for. A readable frame is reused as every other source's is, and a
     narrowed run downloads only the hours it is short of. Asked once per
@@ -730,12 +727,10 @@ def _fetch_cfs_run(
         family = companion.id if companion is not None else None
         families[family] = families.get(family, ()) + (variable_id,)
     paths = {
-        family: {hour: family_frame_path(path, family) for hour, path in frame_names.items()}
-        for family in families
+        family: {hour: family_frame_path(path, family) for hour, path in frame_names.items()} for family in families
     }
     needed = {
-        family: _cfs_frames_to_fetch(paths[family], family_ids, force=force)
-        for family, family_ids in families.items()
+        family: _cfs_frames_to_fetch(paths[family], family_ids, force=force) for family, family_ids in families.items()
     }
     if not any(needed.values()):
         LOG.info("reusing %d readable CFSv2 frames in %s", len(frame_names), destination)
@@ -757,18 +752,12 @@ def _fetch_cfs_run(
     series_root.mkdir(parents=True, exist_ok=True)
     # Only the variables of a family that is short of something are read.
     wanted_ids = tuple(
-        variable_id
-        for family, family_ids in families.items()
-        if needed[family]
-        for variable_id in family_ids
+        variable_id for family, family_ids in families.items() if needed[family] for variable_id in family_ids
     )
     series_paths = {
-        variable_id: series_root / f"{spec.id}.{run.id}.series.{variable_id}.grb2"
-        for variable_id in wanted_ids
+        variable_id: series_root / f"{spec.id}.{run.id}.series.{variable_id}.grb2" for variable_id in wanted_ids
     }
-    family_of = {
-        variable_id: family for family, family_ids in families.items() for variable_id in family_ids
-    }
+    family_of = {variable_id: family for family, family_ids in families.items() for variable_id in family_ids}
     try:
         # One sidecar read and one measurement per object, before anything is
         # downloaded: the wind pair shares an object, and a run that turns out
@@ -946,7 +935,11 @@ def mrms_window_frames(
     does."""
     if spec.cadence_seconds is None:
         raise DownloadError(f"{spec.manifest_model} declares no observation cadence")
-    wanted = spec.input_variable_ids if input_ids is None else tuple(vid for vid in spec.input_variable_ids if vid in input_ids)
+    wanted = (
+        spec.input_variable_ids
+        if input_ids is None
+        else tuple(vid for vid in spec.input_variable_ids if vid in input_ids)
+    )
     if not wanted:
         raise DownloadError(f"{spec.manifest_model} has no products to fetch for {input_ids}")
     start = run.time
@@ -965,7 +958,11 @@ def mrms_window_frames(
         for listed_day in days:
             for item in list_mrms_objects(product, listed_day, fetch=fetch):
                 slot = mrms_object_slot(spec, item)
-                if slot is not None and start <= slot <= end and (slot not in slots or item.observed > slots[slot].observed):
+                if (
+                    slot is not None
+                    and start <= slot <= end
+                    and (slot not in slots or item.observed > slots[slot].observed)
+                ):
                     slots[slot] = item
         per_product.append(slots)
     common = sorted(set.intersection(*(set(slots) for slots in per_product)))
@@ -1069,7 +1066,7 @@ def _fetched_mrms_frames(raw_root: Path, spec: SourceSpec) -> dict[frozenset[str
     for record_path in sorted(raw_root.glob(f"{spec.id}.*/{MRMS_FETCH_FILENAME}")):
         try:
             record = json.loads(record_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except OSError, json.JSONDecodeError:
             continue
         for frame in record.get("frames", []):
             keys = frozenset(item["key"] for item in frame.get("objects", {}).values())
@@ -1100,7 +1097,13 @@ def _fetch_mrms_run(
     frames = mrms_window_frames(spec, run, hours, input_ids)
     if not frames:
         raise DownloadError(f"{spec.manifest_model} has no frames on the bucket for run {run.id} through +{hours} h")
-    LOG.info("%s run %s: %d frames of %d products", spec.manifest_model, run.id, len(frames), len(next(iter(frames.values()))))
+    LOG.info(
+        "%s run %s: %d frames of %d products",
+        spec.manifest_model,
+        run.id,
+        len(frames),
+        len(next(iter(frames.values()))),
+    )
 
     def download(slot: datetime) -> Path:
         return _download_mrms_frame(spec, run, slot, frames[slot], destination, force=force)
@@ -1133,7 +1136,9 @@ def _fetch_mrms_run(
     return paths
 
 
-def _mrms_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, *, fetch: Callable[[str], str] | None = None) -> bool:
+def _mrms_run_is_complete(
+    spec: SourceSpec, run: GfsRun, hours: int, *, fetch: Callable[[str], str] | None = None
+) -> bool:
     """Whether the window has fully landed: the bucket carries an object of
     every product at or past the window's end. The end slot itself may be a
     gap — an observation axis allows one — so what proves the window is
@@ -1175,6 +1180,7 @@ def latest_mrms_slot(
         if not product:
             raise DownloadError(f"{variable_id} is not an MRMS product")
         products.append(product)
+
     def slots_of(day: datetime, product: str) -> set[datetime]:
         slots = (mrms_object_slot(spec, item) for item in list_mrms_objects(product, day, fetch=fetch))
         return {slot for slot in slots if slot is not None}
@@ -1312,6 +1318,7 @@ def _fetch_jma_run(
             for cached in frames_dir.glob(f"*/{JMA_ELEMENT}_{slot:{_JMA_TIME_FORMAT}}.nc"):
                 LOG.info("discarding cached frame %s", cached)
                 cached.unlink()
+
     def window() -> dict:
         return jmacli.fetch_window(
             start=run.id,
@@ -1460,9 +1467,7 @@ def _fetch_aurora_run(
         "cadenceSeconds": spec.cadence_seconds,
         "grid": {"width": aurora.GRID_SHAPE[1], "height": aurora.GRID_SHAPE[0]},
         "series": output.name,
-        "frames": [
-            {"path": output.name, "slot": slot.strftime("%Y-%m-%dT%H:%M:%SZ")} for slot in slots
-        ],
+        "frames": [{"path": output.name, "slot": slot.strftime("%Y-%m-%dT%H:%M:%SZ")} for slot in slots],
     }
     (destination / MRMS_FETCH_FILENAME).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     LOG.info("%s run %s: %d frames in %s", spec.manifest_model, run.id, len(slots), output)
@@ -1476,9 +1481,7 @@ def latest_observation_slot(spec: SourceSpec, *, now: datetime | None = None) ->
     return _fetcher(spec).latest_slot(spec, now=now)
 
 
-def observation_window_start(
-    spec: SourceSpec, newest: datetime, hours: int, raw_root: Path | None
-) -> datetime:
+def observation_window_start(spec: SourceSpec, newest: datetime, hours: int, raw_root: Path | None) -> datetime:
     """Where a live observation window starts: the hour ``hours - 1`` before
     the newest frame, every feed whose own listing or archive reaches that
     far back. A feed whose window cannot — the aurora cache, grown a frame
@@ -1629,15 +1632,11 @@ def open_meteo_resolution(spec: SourceSpec) -> float:
     width, height = spec.production_grid
     step = 360.0 / width
     if round(180.0 / step) + 1 != height:
-        raise DownloadError(
-            f"{spec.manifest_model}: a {width} x {height} grid is not a global {step:g}° one"
-        )
+        raise DownloadError(f"{spec.manifest_model}: a {width} x {height} grid is not a global {step:g}° one")
     return step
 
 
-def _open_meteo_run_is_complete(
-    spec: SourceSpec, run: GfsRun, *, fetch: Callable[[str], str] | None = None
-) -> bool:
+def _open_meteo_run_is_complete(spec: SourceSpec, run: GfsRun, *, fetch: Callable[[str], str] | None = None) -> bool:
     """Whether a run has fully landed: Open-Meteo writes its ``meta.json``
     after the last time step, so the document existing, naming this run and
     saying ``completed`` is the whole test — one request per candidate
@@ -1700,9 +1699,7 @@ def _fetch_open_meteo_run(
         raise DownloadError(f"{spec.manifest_model} publishes {list(spec.input_variable_ids)}, not {list(input_ids)}")
     tool_version = om2nccli.version()
     variable_ids = tuple(
-        variable_id
-        for variable_id in spec.input_variable_ids
-        if input_ids is None or variable_id in input_ids
+        variable_id for variable_id in spec.input_variable_ids if input_ids is None or variable_id in input_ids
     )
     if not variable_ids:
         raise DownloadError(f"a {spec.manifest_model} fetch needs at least one variable")
@@ -1865,7 +1862,11 @@ def _fetch_satellite_run(
     if input_ids is not None and any(variable_id not in spec.input_variable_ids for variable_id in input_ids):
         raise DownloadError(f"{spec.manifest_model} publishes {list(spec.input_variable_ids)}, not {list(input_ids)}")
     platform = satellite_platform(spec)
-    channel_ids = spec.input_variable_ids if input_ids is None else tuple(vid for vid in spec.input_variable_ids if vid in input_ids)
+    channel_ids = (
+        spec.input_variable_ids
+        if input_ids is None
+        else tuple(vid for vid in spec.input_variable_ids if vid in input_ids)
+    )
     channels = tuple(platform.channel(channel_id) for channel_id in channel_ids)
     # A composite is produced when every channel it reads is fetched: the
     # rule `published_bundle_ids` applies to the source table, applied to
@@ -1876,7 +1877,10 @@ def _fetch_satellite_run(
         dict.fromkeys(
             satellite_producers.producer_for(bundle_id)
             for bundle_id in spec.bundle_composite_ids
-            if all(channel_id in channel_ids for channel_id in satellite_producers.producer_for(bundle_id).inputs_for(platform))
+            if all(
+                channel_id in channel_ids
+                for channel_id in satellite_producers.producer_for(bundle_id).inputs_for(platform)
+            )
         )
     )
     grid = satellite_grid(spec) if bbox is None else satellite_case_grid(spec, bbox)
@@ -1900,7 +1904,9 @@ def _fetch_satellite_run(
         # Only a channel the source publishes is warped twice; one read
         # only as a composite's input has no use for its peak.
         peak_channel_ids=frozenset(
-            channel.id for channel in channels if channel.id in satellite_fetch.PEAK_CHANNEL_IDS and channel.id in spec.bundle_scalar_ids
+            channel.id
+            for channel in channels
+            if channel.id in satellite_fetch.PEAK_CHANNEL_IDS and channel.id in spec.bundle_scalar_ids
         ),
         force=force,
         fetch=fetch,
@@ -1941,7 +1947,14 @@ def _fetch_satellite_run(
         ],
     }
     (destination / MRMS_FETCH_FILENAME).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    LOG.info("%s run %s: %d slots in %d series under %s", spec.manifest_model, run.id, len(window.slots), len(window.series), destination)
+    LOG.info(
+        "%s run %s: %d slots in %d series under %s",
+        spec.manifest_model,
+        run.id,
+        len(window.slots),
+        len(window.series),
+        destination,
+    )
     return list(window.series.values())
 
 
@@ -1997,7 +2010,7 @@ def _retry_after_seconds(error: Exception) -> float | None:
             if retry_at.tzinfo is None:
                 retry_at = retry_at.replace(tzinfo=UTC)
             return max(0.0, (retry_at - datetime.now(UTC)).total_seconds())
-        except (TypeError, ValueError, OverflowError):
+        except TypeError, ValueError, OverflowError:
             return None
 
 
@@ -2095,7 +2108,7 @@ def remote_length(url: str) -> int | None:
         value = getattr(response, "headers", {}).get("Content-Length")
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -2200,9 +2213,7 @@ def _ecmwf_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: Ca
             transient_error = exc
             LOG.warning("could not probe %s mirror %s: %s", label, base_url, exc)
     if transient_error is not None:
-        raise DownloadError(
-            f"could not establish whether {label} run {run.id} is complete"
-        ) from transient_error
+        raise DownloadError(f"could not establish whether {label} run {run.id} is complete") from transient_error
     return False
 
 
@@ -2280,6 +2291,7 @@ def get_ok(url: str, **request: Any) -> bytes:
     """GET through :func:`_request` (``request`` is its retry budget,
     headers and timeout) and return the body of an HTTP 200; any other
     status is a :class:`DownloadError`."""
+
     def consume(response: object) -> bytes:
         status = getattr(response, "status", None)
         if status != 200:
@@ -2430,13 +2442,13 @@ def _download_hrrr_payload(
             if _http_error_code(exc) not in {404, 416}:
                 raise
             missing.append(base_url)
-            LOG.warning("HRRR mirror cannot serve f%02d of %s (%s), trying the next: %s", forecast_hour, run.id, exc, base_url)
+            LOG.warning(
+                "HRRR mirror cannot serve f%02d of %s (%s), trying the next: %s", forecast_hour, run.id, exc, base_url
+            )
     raise DownloadError(f"no HRRR mirror has run {run.id} f{forecast_hour:02d}: " + ", ".join(missing))
 
 
-def _ecmwf_record_object(
-    run: GfsRun, forecast_hour: int, spec: SourceSpec, variable_id: str, base_url: str
-) -> str:
+def _ecmwf_record_object(run: GfsRun, forecast_hour: int, spec: SourceSpec, variable_id: str, base_url: str) -> str:
     """The object of one mirror that carries one variable of a frame: a
     companion family's stream, or the ``oper`` stream — the part of it the
     record's level type selects when the source's objects are split."""
@@ -2519,8 +2531,7 @@ def _download_ecmwf_payload(
                 base_url,
             )
     raise DownloadError(
-        f"all {spec.manifest_model} mirrors failed for run {run.id} f{forecast_hour:03d}: "
-        + "; ".join(errors)
+        f"all {spec.manifest_model} mirrors failed for run {run.id} f{forecast_hour:03d}: " + "; ".join(errors)
     )
 
 
@@ -2662,9 +2673,7 @@ def _download_arpege_payload(
     return b"".join(by_id[variable_id] for variable_id in wanted)
 
 
-def _fetch_arpege_packages(
-    run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
-) -> None:
+def _fetch_arpege_packages(run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool) -> None:
     """Every package the frames to cut reach, downloaded side by side."""
     packages = list(dict.fromkeys(arpege_package(hour) for hour in forecast_hours))
     with ThreadPoolExecutor(max_workers=len(packages)) as executor:

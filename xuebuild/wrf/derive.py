@@ -32,7 +32,9 @@ def destagger(values: np.ndarray, axis: int) -> np.ndarray:
     return 0.5 * (values[tuple(lower)] + values[tuple(upper)])
 
 
-def rotate_to_earth(u: np.ndarray, v: np.ndarray, cosalpha: np.ndarray, sinalpha: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def rotate_to_earth(
+    u: np.ndarray, v: np.ndarray, cosalpha: np.ndarray, sinalpha: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     """Grid-relative wind components turned earth-relative with WRF's
     local map rotation."""
     return u * cosalpha - v * sinalpha, v * cosalpha + u * sinalpha

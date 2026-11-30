@@ -84,9 +84,11 @@ class EncoderSelectionTests(unittest.TestCase):
     def test_dispatch_follows_the_selection(self) -> None:
         for requested, module in (("python", binconvert), ("native", native)):
             with self.subTest(requested=requested):
-                with _selection(requested), mock.patch.object(
-                    module, "convert_bin", return_value={"ok": requested}
-                ) as delegate, mock.patch.object(native, "require", return_value=object()):
+                with (
+                    _selection(requested),
+                    mock.patch.object(module, "convert_bin", return_value={"ok": requested}) as delegate,
+                    mock.patch.object(native, "require", return_value=object()),
+                ):
                     report = encoder.convert_bin(FIXTURE_GRIB, Path("out"), model="gfs")
         self.assertEqual(report, {"ok": "native"})
         delegate.assert_called_once()
@@ -111,8 +113,9 @@ class RegistryHandoverTests(unittest.TestCase):
 
     def test_knows_source_probes_with_the_document_and_no_input(self) -> None:
         module, calls = self._wheel(RuntimeError("no GRIB files given"))
-        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-            native, "require", return_value=module
+        with (
+            mock.patch.object(native, "available", return_value=True),
+            mock.patch.object(native, "require", return_value=module),
         ):
             self.assertTrue(native.knows_source("gfs"))
         (call,) = calls
@@ -127,12 +130,13 @@ class RegistryHandoverTests(unittest.TestCase):
             "registry document: variables.tmp2m: unknown variant `fahrenheit`",
             "registry document: registrySchema 2 is not one this encoder implements (1)",
             "unsupported model: gfs",
-            "GFS publishes [\"tmp2m\"], not [\"tmp2m\", \"prate\"]",
+            'GFS publishes ["tmp2m"], not ["tmp2m", "prate"]',
         ):
             with self.subTest(message=message):
                 module, _calls = self._wheel(RuntimeError(message))
-                with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-                    native, "require", return_value=module
+                with (
+                    mock.patch.object(native, "available", return_value=True),
+                    mock.patch.object(native, "require", return_value=module),
                 ):
                     self.assertFalse(native.knows_source("gfs"))
 
@@ -142,8 +146,9 @@ class RegistryHandoverTests(unittest.TestCase):
         module, _calls = self._wheel(
             RuntimeError(f"a {spec.manifest_model} build takes one NetCDF series, or the directory holding them")
         )
-        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-            native, "require", return_value=module
+        with (
+            mock.patch.object(native, "available", return_value=True),
+            mock.patch.object(native, "require", return_value=module),
         ):
             self.assertTrue(native.knows_source(model))
 
@@ -156,8 +161,9 @@ class RegistryHandoverTests(unittest.TestCase):
         ):
             with self.subTest(raising=raising):
                 module, _calls = self._wheel(raising)
-                with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-                    native, "require", return_value=module
+                with (
+                    mock.patch.object(native, "available", return_value=True),
+                    mock.patch.object(native, "require", return_value=module),
                 ):
                     self.assertFalse(native.knows_source("gfs"))
 
@@ -167,8 +173,9 @@ class RegistryHandoverTests(unittest.TestCase):
             def convert_bin(inputs, output_dir, **kwargs):
                 return {}
 
-        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-            native, "require", return_value=Module()
+        with (
+            mock.patch.object(native, "available", return_value=True),
+            mock.patch.object(native, "require", return_value=Module()),
         ):
             self.assertFalse(native.knows_source("gfs"))
 
@@ -213,8 +220,9 @@ class ValidateBuildTests(unittest.TestCase):
         return Module(), calls
 
     def _knows(self, module: object, model: str = "gfs") -> bool:
-        with mock.patch.object(native, "available", return_value=True), mock.patch.object(
-            native, "require", return_value=module
+        with (
+            mock.patch.object(native, "available", return_value=True),
+            mock.patch.object(native, "require", return_value=module),
         ):
             return native.knows_source(model)
 
@@ -324,7 +332,9 @@ class NativeContainerParityTests(ClassTempRoot, unittest.TestCase):
                 with self.subTest(path=artifact["path"]):
                     tier = artifact["path"].removesuffix(".xue").split(".")[1:]
                     self.assertEqual(artifact["zarr"]["path"], ".".join(["bundles", *tier, "zarr"]))
-                    self.assertTrue((self.subject / "gfs.2026081406" / artifact["zarr"]["path"] / "zarr.json").is_file())
+                    self.assertTrue(
+                        (self.subject / "gfs.2026081406" / artifact["zarr"]["path"] / "zarr.json").is_file()
+                    )
         self.assertTrue(all("zarr" in bundle for bundle in self.subject_report["bundles"]))
         self.assertTrue(all("zarr" in variant for variant in self.subject_report["variants"]))
 
@@ -378,7 +388,9 @@ class NativeStoreOnlyParityTests(ClassTempRoot, unittest.TestCase):
                     self.assertEqual(bundle["zarr"]["path"], "bundles.zarr")
                     self.assertEqual(bundle["variants"][0]["zarr"]["path"], "bundles.half.zarr")
                 self.assertEqual(list(root.rglob(f"{zarrstore.PART_PREFIX}*")), [], "a whole build leaves no part")
-                self.assertTrue(all(artifact["container"] is False for artifact in [*report["bundles"], *report["variants"]]))
+                self.assertTrue(
+                    all(artifact["container"] is False for artifact in [*report["bundles"], *report["variants"]])
+                )
 
     def test_a_tier_hints_the_bandwidth_of_its_store(self) -> None:
         """No container is written, so a tier's playback hint is its store's
@@ -390,9 +402,7 @@ class NativeStoreOnlyParityTests(ClassTempRoot, unittest.TestCase):
                 with self.subTest(store=variant["zarr"]["path"]):
                     metadata = zarrstore.bundle_metadata(run_directory / variant["zarr"]["path"], bundle["variable"])
                     frames = metadata["time"]["frameCount"]
-                    self.assertEqual(
-                        variant["bandwidth"], playback_bandwidth(variant["zarr"]["byteLength"], frames)
-                    )
+                    self.assertEqual(variant["bandwidth"], playback_bandwidth(variant["zarr"]["byteLength"], frames))
 
     def test_a_build_needs_the_store_or_the_container(self) -> None:
         for implementation in (binconvert, native):
@@ -475,7 +485,9 @@ class NativeReportTests(ClassTempRoot, unittest.TestCase):
     def setUpClass(cls) -> None:
         super().setUpClass()
         cls.reference = binconvert.convert_bin(
-            FIXTURE_GRIB, cls.root / "reference", work_root=cls.root / "work",
+            FIXTURE_GRIB,
+            cls.root / "reference",
+            work_root=cls.root / "work",
         )
         cls.subject = native.convert_bin(FIXTURE_GRIB, cls.root / "subject")
 
@@ -592,9 +604,7 @@ def _widened():
 
     stack = ExitStack()
     stack.enter_context(mock.patch.dict(quantize.SERIES_CODEBOOKS, quantize.SERIES_CODEBOOK_TABLE))
-    stack.enter_context(
-        mock.patch.object(native, "source_document_json", registry.source_document_json.__wrapped__)
-    )
+    stack.enter_context(mock.patch.object(native, "source_document_json", registry.source_document_json.__wrapped__))
     return stack
 
 
@@ -684,7 +694,9 @@ class NativeWidenedSeriesParityTests(ClassTempRoot, unittest.TestCase):
                 subject, subject_report = self.builds["subject", restricted]
                 require_comparable_compression(self, reference_report, subject_report)
                 manifest = json.loads((reference / "manifest.json").read_text(encoding="utf-8"))
-                expect = [f"{bundle['series']['path']}/zarr.json" for bundle in manifest["bundles"] if "series" in bundle]
+                expect = [
+                    f"{bundle['series']['path']}/zarr.json" for bundle in manifest["bundles"] if "series" in bundle
+                ]
                 self.assertTrue(expect, "the reference wrote no series store")
                 assert_trees_identical(self, reference, subject, expect=expect)
 
@@ -703,7 +715,9 @@ class NativeWidenedSeriesParityTests(ClassTempRoot, unittest.TestCase):
                 documents = sorted(path.relative_to(reference / name) for path in (reference / name).rglob("zarr.json"))
                 for document in documents:
                     with self.subTest(restricted=restricted, document=f"{name}/{document}"):
-                        self.assertEqual((subject / name / document).read_bytes(), (reference / name / document).read_bytes())
+                        self.assertEqual(
+                            (subject / name / document).read_bytes(), (reference / name / document).read_bytes()
+                        )
                 for variable in zarrstore.bundle_metadata(reference / name)["variables"]:
                     with self.subTest(restricted=restricted, store=name, variable=variable["id"]):
                         expected = zarrstore.read_frames(reference / name, variable["id"])

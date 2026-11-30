@@ -89,7 +89,9 @@ def column_arrays(source: SourceSpec) -> tuple[ColumnArraySpec, ...]:
             else:
                 surface[(*parameter, spec.grib2_level_type, spec.grib2_level_value)] = member
     arrays = [
-        ColumnArraySpec(array_id, tuple(levelled[parameter][pascals] for pascals in sorted(levelled[parameter], reverse=True)))
+        ColumnArraySpec(
+            array_id, tuple(levelled[parameter][pascals] for pascals in sorted(levelled[parameter], reverse=True))
+        )
         for array_id, parameter in LEVELLED_QUANTITIES
         if parameter in levelled
     ]

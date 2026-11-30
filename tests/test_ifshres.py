@@ -39,7 +39,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, fetch, observation, om2nccli
 from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids
 from xuebuild.derive import interval_rate
@@ -97,8 +105,18 @@ def source_plane(variable_id: str, band: int) -> np.ndarray:
         raw = Path(work) / "plane.bin"
         subprocess.run(
             [
-                "gdal_translate", "-q", "-b", str(band), "-of", "ENVI", "-ot", "Float64",
-                "-co", "INTERLEAVE=BSQ", dataset, str(raw),
+                "gdal_translate",
+                "-q",
+                "-b",
+                str(band),
+                "-of",
+                "ENVI",
+                "-ot",
+                "Float64",
+                "-co",
+                "INTERLEAVE=BSQ",
+                dataset,
+                str(raw),
             ],
             check=True,
         )
@@ -227,8 +245,12 @@ class VariableRegistryTests(unittest.TestCase):
         )
         self.assertEqual(accepted_series_units(variable_spec("prmsl")), ("hPa", "pa"))
         self.assertEqual(accepted_series_units(variable_spec("vis")), ("km", "m", "metre", "meter", "metres", "meters"))
-        self.assertEqual(accepted_series_units(variable_spec("gust")), ("m/s", "m s-1", "m/sec", "ms-1", "ms^-1", "mps"))
-        self.assertEqual(accepted_series_units(variable_spec("dswrf")), ("W/m²", "W m-2", "w/m^2", "w/m2", "wm^-2", "wm-2"))
+        self.assertEqual(
+            accepted_series_units(variable_spec("gust")), ("m/s", "m s-1", "m/sec", "ms-1", "ms^-1", "mps")
+        )
+        self.assertEqual(
+            accepted_series_units(variable_spec("dswrf")), ("W/m²", "W m-2", "w/m^2", "w/m2", "wm^-2", "wm-2")
+        )
         self.assertEqual(accepted_series_units(variable_spec("cape")), ("J/kg", "J kg-1", "j/kg", "jkg-1", "jkg^-1"))
         self.assertEqual(accepted_series_units(variable_spec("tcdc")), ("%", "-", "1", "fraction", "proportion", "0-1"))
         # A quantity whose rule names no spellings keeps the registry's unit.
@@ -236,7 +258,14 @@ class VariableRegistryTests(unittest.TestCase):
         self.assertEqual(accepted_series_units(variable_spec("ir104")), ("K",))
         # The rule's spellings are compared after compaction, the registry's
         # as written.
-        for variable_id, unit in (("tmp2m", "K"), ("tmp2m", "degC"), ("prmsl", "Pa"), ("vis", "m"), ("gust", "m s-1"), ("tcdc", "-")):
+        for variable_id, unit in (
+            ("tmp2m", "K"),
+            ("tmp2m", "degC"),
+            ("prmsl", "Pa"),
+            ("vis", "m"),
+            ("gust", "m s-1"),
+            ("tcdc", "-"),
+        ):
             self.assertTrue(series_unit_accepted(variable_spec(variable_id), unit), (variable_id, unit))
         for variable_id, unit in (("tmp2m", "rankine"), ("prmsl", "mb"), ("vis", "km "), ("ir104", "k"), ("apcp", "m")):
             self.assertFalse(series_unit_accepted(variable_spec(variable_id), unit), (variable_id, unit))
@@ -288,8 +317,9 @@ class ToolTests(unittest.TestCase):
                 output.write_bytes(b"series")
                 return completed
 
-            with mock.patch.object(subprocess, "run", side_effect=run) as runner, mock.patch.dict(
-                os.environ, {om2nccli.COMMAND_VARIABLE: "om2nc"}
+            with (
+                mock.patch.object(subprocess, "run", side_effect=run) as runner,
+                mock.patch.dict(os.environ, {om2nccli.COMMAND_VARIABLE: "om2nc"}),
             ):
                 om2nccli.fetch_variable(
                     model="ecmwf_ifs",
@@ -441,8 +471,12 @@ class FetchTests(TempRoot, unittest.TestCase):
             self.assertEqual(steps[name], [1, 2, 3], name)
         record = json.loads((destination / "fetch.json").read_text())
         self.assertEqual((record["model"], record["run"], record["hours"]), ("ifshres", "2026091800", 3))
-        self.assertEqual((record["openMeteoModel"], record["resolution"], record["om2nc"]), ("ecmwf_ifs", 0.1, "om2nc 0.1.0"))
-        self.assertEqual(record["variables"][1], {"variable": "apcp", "series": "ifshres.2026091800.apcp.nc", "steps": 3})
+        self.assertEqual(
+            (record["openMeteoModel"], record["resolution"], record["om2nc"]), ("ecmwf_ifs", 0.1, "om2nc 0.1.0")
+        )
+        self.assertEqual(
+            record["variables"][1], {"variable": "apcp", "series": "ifshres.2026091800.apcp.nc", "steps": 3}
+        )
 
     def test_a_job_fetches_only_its_own_bundles_inputs(self) -> None:
         written: list[dict] = []
@@ -653,9 +687,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 source = np.clip(converted(source_plane(name, 1)), codebook.minimum, codebook.maximum)
                 # Half a step, cell for cell: the same values, the same
                 # units and the same north-up orientation.
-                self.assertLessEqual(
-                    float(np.abs(decoded - source).max()), codebook.metadata()["scale"] / 2 + 1e-9
-                )
+                self.assertLessEqual(float(np.abs(decoded - source).max()), codebook.metadata()["scale"] / 2 + 1e-9)
 
     def test_the_radiation_is_the_daytime_the_box_had(self) -> None:
         # 01Z is ten in the morning over this box, so the interval mean of

@@ -25,7 +25,18 @@ import numpy as np
 from tests import prepare_column_golden as golden
 from tests._support import ClassTempRoot, TempRoot, assert_trees_identical
 from tests.jsonschemas import errors as schema_errors
-from xuebuild import binconvert, columnbuild, columns, encoder, native, quantize, registry, zarrcodec, zarrstore, zstdcli
+from xuebuild import (
+    binconvert,
+    columnbuild,
+    columns,
+    encoder,
+    native,
+    quantize,
+    registry,
+    zarrcodec,
+    zarrstore,
+    zstdcli,
+)
 from xuebuild.cli import main
 from xuebuild.columnarrays import LEVELLED_QUANTITIES, ColumnArraySpec, column_arrays, column_bundle_ids
 from xuebuild.columns import ColumnGeometry, ColumnStore, ColumnStoreError
@@ -62,7 +73,10 @@ def read_array(store: ColumnStore, array_id: str, dtype: type = np.uint8) -> np.
     for row in range(0, geometry.height, geometry.block_height):
         for column in range(0, geometry.width, geometry.block_width):
             block = store.block_codes(array_id, row, column)
-            height, width = min(geometry.block_height, geometry.height - row), min(geometry.block_width, geometry.width - column)
+            height, width = (
+                min(geometry.block_height, geometry.height - row),
+                min(geometry.block_width, geometry.width - column),
+            )
             out[:, :, row : row + height, column : column + width] = block[:, :, :height, :width]
     return out
 
@@ -142,7 +156,9 @@ class GoldenTests(TempRoot, unittest.TestCase):
         if not same_zstd():
             raise unittest.SkipTest("the fixture was compressed with another libzstd")
         golden.prepare(self.root / "column")
-        assert_trees_identical(self, FIXTURE, self.root / "column", ["columns.zarr/tmp/c/0/0/1/0", "columns.zarr/orog/c/0/1/0"])
+        assert_trees_identical(
+            self, FIXTURE, self.root / "column", ["columns.zarr/tmp/c/0/0/1/0", "columns.zarr/orog/c/0/1/0"]
+        )
 
     def test_the_plan_is_the_committed_one(self) -> None:
         self.assertEqual(json.loads((FIXTURE / "plan.json").read_text(encoding="utf-8")), golden.plan())
@@ -168,8 +184,24 @@ class GoldenTests(TempRoot, unittest.TestCase):
             self.assertEqual(block[key], metadata[key])
         self.assertEqual(
             list(group["consolidated_metadata"]["metadata"]),
-            ["tmp", "hgt", "ugrd", "vgrd", "tmp2m", "orog", "prate", "time", "level", "latitude", "longitude",
-             "level_hgt", "level_ugrd", "level_vgrd", "time_orog", "time_prate"],
+            [
+                "tmp",
+                "hgt",
+                "ugrd",
+                "vgrd",
+                "tmp2m",
+                "orog",
+                "prate",
+                "time",
+                "level",
+                "latitude",
+                "longitude",
+                "level_hgt",
+                "level_ugrd",
+                "level_vgrd",
+                "time_orog",
+                "time_prate",
+            ],
         )
         arrays = {entry["id"]: entry for entry in block["arrays"]}
         self.assertEqual(list(arrays["tmp"]), ["id", "levels", "members", "shards"])
@@ -182,7 +214,9 @@ class GoldenTests(TempRoot, unittest.TestCase):
         self.assertEqual(len(set(offsets)), 3, "each level has its own codebook")
 
     def test_the_group_crc_covers_every_shard(self) -> None:
-        for entry in json.loads((STORE / "zarr.json").read_text(encoding="utf-8"))["attributes"]["xue_columns"]["arrays"]:
+        for entry in json.loads((STORE / "zarr.json").read_text(encoding="utf-8"))["attributes"]["xue_columns"][
+            "arrays"
+        ]:
             geometry = ColumnStore(STORE).geometry(entry["id"])
             self.assertEqual(len(entry["shards"]), geometry.shard_count)
             for shard, crc32 in enumerate(entry["shards"]):
@@ -222,7 +256,9 @@ class GoldenTests(TempRoot, unittest.TestCase):
         self.assertEqual(tmp, {"xue_columns": {"array": "tmp"}, "units": "°C", "_FillValue": 255})
         surface = zarrstore.read_json(STORE / "tmp2m" / "zarr.json")["attributes"]
         codebook = zarrstore.bundle_metadata(FIXTURE / "map" / "bundles.zarr", "tmp2m")["variables"][0]["quantization"]
-        self.assertEqual(list(surface), ["xue_columns", "long_name", "units", "scale_factor", "add_offset", "_FillValue"])
+        self.assertEqual(
+            list(surface), ["xue_columns", "long_name", "units", "scale_factor", "add_offset", "_FillValue"]
+        )
         self.assertEqual((surface["scale_factor"], surface["add_offset"]), (codebook["scale"], codebook["offset"]))
         self.assertNotIn("scale_factor", zarrstore.read_json(STORE / "prate" / "zarr.json")["attributes"])
 
@@ -240,7 +276,10 @@ class GoldenTests(TempRoot, unittest.TestCase):
             zarrstore.read_json(STORE / "level" / "zarr.json")["attributes"],
             {"standard_name": "air_pressure", "units": "hPa", "positive": "down"},
         )
-        self.assertEqual((STORE / "latitude" / "c" / "0").read_bytes(), (FIXTURE / "map" / "bundles.zarr" / "latitude" / "c" / "0").read_bytes())
+        self.assertEqual(
+            (STORE / "latitude" / "c" / "0").read_bytes(),
+            (FIXTURE / "map" / "bundles.zarr" / "latitude" / "c" / "0").read_bytes(),
+        )
 
     def test_a_shard_is_its_index_then_its_payloads(self) -> None:
         store = ColumnStore(STORE)
@@ -296,7 +335,9 @@ class WriterTests(TempRoot, unittest.TestCase):
         self.assertEqual(report["byteLength"], zarrstore.store_byte_length(self.output))
         self.assertEqual(report["crc32"], f"{zlib.crc32((self.output / 'zarr.json').read_bytes()):08x}")
         for array_id, size in report["arrays"].items():
-            self.assertEqual(size, sum(path.stat().st_size for path in (self.output / array_id / "c").rglob("*") if path.is_file()))
+            self.assertEqual(
+                size, sum(path.stat().st_size for path in (self.output / array_id / "c").rglob("*") if path.is_file())
+            )
 
     def test_other_codes_are_another_crc(self) -> None:
         first = self.write()
@@ -304,7 +345,9 @@ class WriterTests(TempRoot, unittest.TestCase):
             shutil.rmtree(self.root / "map")
             golden.write_map(self.root / "map")
         self.assertEqual(
-            self.group.read_bytes(), (FIXTURE / "map" / "bundles.zarr" / "zarr.json").read_bytes(), "the map group holds no code"
+            self.group.read_bytes(),
+            (FIXTURE / "map" / "bundles.zarr" / "zarr.json").read_bytes(),
+            "the map group holds no code",
         )
         self.assertNotEqual(self.write(output=self.root / "other.zarr")["crc32"], first["crc32"])
 
@@ -327,7 +370,9 @@ class WriterTests(TempRoot, unittest.TestCase):
                     {v: "raw" if variable_spec(v).predictor == "raw" else "previous" for v in variable_ids},
                     (9, 13),
                 )
-                members.append(zarrstore.SharedMember(bundle_id, source, golden.dimensions(bundle_id, hours), delta=True))
+                members.append(
+                    zarrstore.SharedMember(bundle_id, source, golden.dimensions(bundle_id, hours), delta=True)
+                )
             return members
 
         self.write(output=self.root / "plain.zarr")
@@ -338,14 +383,21 @@ class WriterTests(TempRoot, unittest.TestCase):
     def test_one_bundle_stores_are_cut_too(self) -> None:
         metadata = zarrstore.bundle_metadata(FIXTURE / "map" / "bundles.zarr", "tmp850")
         source = zarrstore.CodesSource(
-            metadata, {"tmp850": [golden.codes("tmp850", hour) for hour in golden.HOURS]}, {"tmp850": "previous"}, golden.TILE
+            metadata,
+            {"tmp850": [golden.codes("tmp850", hour) for hour in golden.HOURS]},
+            {"tmp850": "previous"},
+            golden.TILE,
         )
         zarrstore.write_store(source, self.root / "tmp850.zarr")
         plan = {
             "columnsPlan": 1,
             "arrays": [
-                {"id": "tmp", "predictor": "previous", "levels": [850],
-                 "members": [{"bundle": "tmp850", "variable": "tmp850", "store": "tmp850.zarr"}]}
+                {
+                    "id": "tmp",
+                    "predictor": "previous",
+                    "levels": [850],
+                    "members": [{"bundle": "tmp850", "variable": "tmp850", "store": "tmp850.zarr"}],
+                }
             ],
         }
         self.write(plan)
@@ -411,7 +463,10 @@ class WriterTests(TempRoot, unittest.TestCase):
             ("carries no bundle", lambda p: p["arrays"][0]["members"][0].update(bundle="tmp700")),
             ("has no array", lambda p: p["arrays"][0]["members"][0].update(variable="tmp700")),
             ("cannot read", lambda p: p["arrays"][0]["members"][0].update(store="other.zarr")),
-            ("share one time axis", lambda p: (p["arrays"].pop(), p["arrays"][0]["members"][0].update(bundle="prate", variable="prate"))),
+            (
+                "share one time axis",
+                lambda p: (p["arrays"].pop(), p["arrays"][0]["members"][0].update(bundle="prate", variable="prate")),
+            ),
         ):
             with self.subTest(message=message):
                 self.refuse(message, broken(change))
@@ -423,8 +478,16 @@ class WriterTests(TempRoot, unittest.TestCase):
 
     def test_stores_a_column_store_cannot_hold_are_refused(self) -> None:
         projection = {
-            "kind": "lambert-conformal", "radius": 6371229.0, "standardParallel1": 38.5, "standardParallel2": 38.5,
-            "latitudeOfOrigin": 38.5, "centralMeridian": -97.5, "x0": -60000.0, "y0": 150000.0, "dx": 3000.0, "dy": -3000.0,
+            "kind": "lambert-conformal",
+            "radius": 6371229.0,
+            "standardParallel1": 38.5,
+            "standardParallel2": 38.5,
+            "latitudeOfOrigin": 38.5,
+            "centralMeridian": -97.5,
+            "x0": -60000.0,
+            "y0": 150000.0,
+            "dx": 3000.0,
+            "dy": -3000.0,
         }
 
         def bundle(group: dict[str, Any]) -> dict[str, Any]:
@@ -515,14 +578,29 @@ class ReaderTests(TempRoot, unittest.TestCase):
             ("uint8", lambda g: document(g).update(data_type="int32")),
             ("is not the block's", lambda g: document(g)["shape"].__setitem__(2, 96)),
             ("inner chain", lambda g: document(g)["codecs"][0]["configuration"].update(codecs=[{"name": "bytes"}])),
-            ("axis 0", lambda g: document(g)["codecs"][0]["configuration"]["codecs"][0].update(configuration={"axis": 1})),
+            (
+                "axis 0",
+                lambda g: document(g)["codecs"][0]["configuration"]["codecs"][0].update(configuration={"axis": 1}),
+            ),
             ("index location", lambda g: document(g)["codecs"][0]["configuration"].update(index_location="middle")),
             ("index codecs", lambda g: document(g)["codecs"][0]["configuration"]["index_codecs"].pop()),
             ("fill_value", lambda g: document(g).update(fill_value=0)),
-            ("dimension names", lambda g: document(g, "prate").update(dimension_names=["time", "latitude", "longitude"])),
-            ("dimension names", lambda g: document(g).update(dimension_names=["time", "level_hgt", "latitude", "longitude"])),
-            ("dimension names", lambda g: document(g).update(dimension_names=["time", "level_tmp", "latitude", "longitude"])),
-            ("dimension names", lambda g: document(g, "hgt").update(dimension_names=["time", "level", "latitude", "longitude"])),
+            (
+                "dimension names",
+                lambda g: document(g, "prate").update(dimension_names=["time", "latitude", "longitude"]),
+            ),
+            (
+                "dimension names",
+                lambda g: document(g).update(dimension_names=["time", "level_hgt", "latitude", "longitude"]),
+            ),
+            (
+                "dimension names",
+                lambda g: document(g).update(dimension_names=["time", "level_tmp", "latitude", "longitude"]),
+            ),
+            (
+                "dimension names",
+                lambda g: document(g, "hgt").update(dimension_names=["time", "level", "latitude", "longitude"]),
+            ),
             ("does not name the array", lambda g: document(g)["attributes"]["xue_columns"].update(array="hgt")),
             ("does not name the array", lambda g: document(g)["attributes"].pop("xue_columns")),
             ("repeats the store's time", lambda g: block(g)["arrays"][0].update(time=block(g)["time"])),
@@ -552,7 +630,9 @@ class ReaderTests(TempRoot, unittest.TestCase):
             ColumnStore(self.store).column("tmp", 0, 0)
 
     def test_the_stem_is_no_bundle_id(self) -> None:
-        self.assertFalse(set(zarrstore.RESERVED_BUNDLE_IDS) & {*registry.document()["variables"], *registry.document()["bundles"]})
+        self.assertFalse(
+            set(zarrstore.RESERVED_BUNDLE_IDS) & {*registry.document()["variables"], *registry.document()["bundles"]}
+        )
         metadata = zarrstore.bundle_metadata(FIXTURE / "map" / "bundles.zarr", "orog")
         source = zarrstore.CodesSource(metadata, {"orog": [golden.codes("orog", 0)]}, {"orog": "previous"}, golden.TILE)
         for bundle_id in zarrstore.RESERVED_BUNDLE_IDS:
@@ -594,7 +674,9 @@ class ReaderTests(TempRoot, unittest.TestCase):
             dataset = xr.open_zarr(self.store)
             self.assertEqual(dataset["tmp"].dims, ("time", "level", "latitude", "longitude"))
             self.assertEqual(dataset["level"].values.tolist(), [1000, 850, 500])
-            quantization = zarrstore.bundle_metadata(FIXTURE / "map" / "bundles.zarr", "tmp2m")["variables"][0]["quantization"]
+            quantization = zarrstore.bundle_metadata(FIXTURE / "map" / "bundles.zarr", "tmp2m")["variables"][0][
+                "quantization"
+            ]
             codes = cube("tmp2m").astype(np.float64)
             physical = np.where(codes == 255, np.nan, codes * quantization["scale"] + quantization["offset"])
             np.testing.assert_allclose(dataset["tmp2m"].values, physical)
@@ -650,8 +732,13 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
 
     def test_the_plan_names_the_series_store_of_a_widened_surface_array(self) -> None:
         stores = self.stores(self.wide_plan())
-        self.assertEqual({variable_id: stores[variable_id] for variable_id in self.WIDE}, {"tmp2m": "tmp2m.series.zarr", "prate": "prate.series.zarr"})
-        self.assertEqual({store for variable_id, store in stores.items() if variable_id not in self.WIDE}, {"bundles.zarr"})
+        self.assertEqual(
+            {variable_id: stores[variable_id] for variable_id in self.WIDE},
+            {"tmp2m": "tmp2m.series.zarr", "prate": "prate.series.zarr"},
+        )
+        self.assertEqual(
+            {store for variable_id, store in stores.items() if variable_id not in self.WIDE}, {"bundles.zarr"}
+        )
         inputs = columnbuild.plan_inputs(self.wide_plan())
         self.assertIn("tmp2m.series.zarr/zarr.json", inputs)
         self.assertIn("tmp2m.series.zarr/tmp2m/c/0/0/0", inputs)
@@ -692,7 +779,9 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
                 self.assertEqual(chain[-1], {"name": "zstd", "configuration": {"level": 6, "checksum": True}})
                 self.assertEqual(
                     [codec["name"] for codec in chain],
-                    ["bytes", "zstd"] if variable_spec(variable_id).predictor == "raw" else ["xue.delta", "bytes", "zstd"],
+                    ["bytes", "zstd"]
+                    if variable_spec(variable_id).predictor == "raw"
+                    else ["xue.delta", "bytes", "zstd"],
                 )
                 self.assertEqual(entries[variable_id]["members"], [{"bundle": variable_id, "variable": variable}])
                 attributes = document["attributes"]
@@ -705,10 +794,14 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
                 self.assertGreater(int(codes[codes != 65535].max()), 255)
                 np.testing.assert_array_equal(codes, np.stack(zarrstore.read_frames(series_store, variable_id)))
                 hours = HOURS[variable_id]
-                np.testing.assert_array_equal(codes, np.stack([golden.series_codes(variable_id, hour, 65535) for hour in hours]))
+                np.testing.assert_array_equal(
+                    codes, np.stack([golden.series_codes(variable_id, hour, 65535) for hour in hours])
+                )
                 self.assertEqual(store.column(variable_id, 41, 20).tolist(), [[65535]] * len(hours))
         self.assertEqual(schema_errors("column-group", group), [])
-        self.assertEqual(columnbuild.check_columns(self.root, plan, output), len(golden.ARRAYS) * columnbuild.CHECK_CELLS)
+        self.assertEqual(
+            columnbuild.check_columns(self.root, plan, output), len(golden.ARRAYS) * columnbuild.CHECK_CELLS
+        )
 
     def test_every_other_array_is_the_one_cut_without_the_widening(self) -> None:
         wide, plain = self.root / "wide.zarr", self.root / "plain.zarr"
@@ -737,7 +830,12 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
     def test_a_levelled_array_is_not_cut_from_sixteen_bits(self) -> None:
         plan = golden.plan("bundles.zarr")
         plan["arrays"].append(
-            {"id": "x", "predictor": "previous", "levels": [2], "members": [{"bundle": "tmp2m", "variable": "tmp2m", "store": "tmp2m.series.zarr"}]}
+            {
+                "id": "x",
+                "predictor": "previous",
+                "levels": [2],
+                "members": [{"bundle": "tmp2m", "variable": "tmp2m", "store": "tmp2m.series.zarr"}],
+            }
         )
         plan["arrays"] = [array for array in plan["arrays"] if array["id"] != "tmp2m"]
         with self.assertRaisesRegex(ColumnStoreError, "levelled array is cut from uint8"):
@@ -773,7 +871,10 @@ class WideSeriesTests(TempRoot, unittest.TestCase):
             ("fill_value", lambda g: document(g).update(fill_value=70000)),
             ("codes are not", lambda g: document(g).update(data_type="uint8")),
             ("uint16 on a surface array", lambda g: document(g, "tmp").update(data_type="uint16")),
-            ("codes are not", lambda g: (member(g).clear(), member(g).update(byte_codebook), document(g).update(fill_value=255))),
+            (
+                "codes are not",
+                lambda g: (member(g).clear(), member(g).update(byte_codebook), document(g).update(fill_value=255)),
+            ),
             ("(?i)code", lambda g: member(g).update(maximumCode=70000)),
         ):
             with self.subTest(message=message):
@@ -862,7 +963,9 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(columnbuild.column_inputs(self.manifest), [], "a source without one reads nothing")
 
     def test_what_has_no_plan(self) -> None:
-        mixed = replace(self.source, column_arrays=(ColumnArraySpec("x", (("tmp850", "tmp850"), ("cat300", "cat300"))),))
+        mixed = replace(
+            self.source, column_arrays=(ColumnArraySpec("x", (("tmp850", "tmp850"), ("cat300", "cat300"))),)
+        )
         with self.assertRaisesRegex(ColumnStoreError, "mixes predicted and RAW"):
             columns.build_plan(mixed, self.manifest)
         pair = replace(self.source, column_arrays=(ColumnArraySpec("x", (("tmp850", "tmp850"), ("tmp2m", "tmp2m"))),))
@@ -946,7 +1049,9 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(schema_errors("manifest", manifest), [])
         pointer = json.loads((self.data / "latest.json").read_text(encoding="utf-8"))
         self.assertEqual(pointer["run"], RUN_ID)
-        self.assertEqual(pointer["manifestCrc32"], f"{zlib.crc32((self.run_directory / 'manifest.json').read_bytes()):08x}")
+        self.assertEqual(
+            pointer["manifestCrc32"], f"{zlib.crc32((self.run_directory / 'manifest.json').read_bytes()):08x}"
+        )
         np.testing.assert_array_equal(read_array(ColumnStore(store), "tmp")[:, 1], cube("tmp850"))
 
     def test_building_again_changes_nothing(self) -> None:
@@ -988,7 +1093,10 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
         self.assertFalse((self.data / "latest.json").exists())
 
     def test_an_object_a_cdn_would_not_cache_is_refused(self) -> None:
-        with mock.patch.object(columnbuild, "MAX_OBJECT_BYTES", 3000), self.assertRaisesRegex(ColumnStoreError, "a CDN caches"):
+        with (
+            mock.patch.object(columnbuild, "MAX_OBJECT_BYTES", 3000),
+            self.assertRaisesRegex(ColumnStoreError, "a CDN caches"),
+        ):
             self.build()
         self.assertNotIn("columns", self.manifest())
         self.assertEqual(list(self.run_directory.glob("*columns*")), [])
@@ -1020,7 +1128,10 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
             members[0], members[1] = members[1], members[0]
             return real(run_directory, other, output, jobs)
 
-        with mock.patch.object(columns, "write_column_store", swapped), self.assertRaisesRegex(ColumnStoreError, "does not hold"):
+        with (
+            mock.patch.object(columns, "write_column_store", swapped),
+            self.assertRaisesRegex(ColumnStoreError, "does not hold"),
+        ):
             self.build()
         self.assertNotIn("columns", self.manifest())
         self.assertEqual((self.data / "latest.json").read_bytes(), (self.published.parent / "latest.json").read_bytes())
@@ -1030,7 +1141,10 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
         self.build()
         before = self.data.with_name("before")
         shutil.copytree(self.data, before)
-        with mock.patch.object(columnbuild, "check_columns", side_effect=ColumnStoreError("no")), self.assertRaises(ColumnStoreError):
+        with (
+            mock.patch.object(columnbuild, "check_columns", side_effect=ColumnStoreError("no")),
+            self.assertRaises(ColumnStoreError),
+        ):
             self.build()
         assert_trees_identical(self, before, self.data)
 
@@ -1046,12 +1160,17 @@ class BuildTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(listed.splitlines(), columnbuild.column_inputs(self.manifest()))
         missing = ("columns-missing", "--model", "gfs", "--base-manifest", manifest_path)
         self.assertEqual(self.run_cli(*missing)[1], "true\n")
-        _, output = self.run_cli("build-columns", "--model", "gfs", "--run", RUN_ID, "--output-dir", str(self.data), "--jobs", "1")
+        _, output = self.run_cli(
+            "build-columns", "--model", "gfs", "--run", RUN_ID, "--output-dir", str(self.data), "--jobs", "1"
+        )
         report = json.loads(output)
         self.assertEqual(report["columns"], self.manifest()["columns"])
         item = json.loads((self.run_directory / "item.json").read_text(encoding="utf-8"))
         self.assertEqual(item["assets"]["columns"]["xue:crc32"], report["columns"]["crc32"])
-        self.assertEqual(item["assets"]["manifest"]["href"], f"manifest.json?v={json.loads((self.data / 'latest.json').read_text())['manifestCrc32']}")
+        self.assertEqual(
+            item["assets"]["manifest"]["href"],
+            f"manifest.json?v={json.loads((self.data / 'latest.json').read_text())['manifestCrc32']}",
+        )
         self.assertEqual(self.run_cli(*missing)[1], "false\n")
 
     def test_columns_missing(self) -> None:
@@ -1161,7 +1280,10 @@ class ManifestTests(unittest.TestCase):
         asset = manifest_assets(self.base, "01234567")["columns"]
         self.assertEqual(asset["href"], "columns.zarr")
         self.assertEqual((asset["xue:kind"], asset["xue:tier"], asset["xue:columns"]), ("store", "full", True))
-        self.assertEqual((asset["file:size"], asset["xue:crc32"]), (self.base["columns"]["byteLength"], self.base["columns"]["crc32"]))
+        self.assertEqual(
+            (asset["file:size"], asset["xue:crc32"]),
+            (self.base["columns"]["byteLength"], self.base["columns"]["crc32"]),
+        )
         self.assertNotIn("file:checksum", asset, "a store is not one file")
         without = {key: value for key, value in self.base.items() if key != "columns"}
         self.assertNotIn("columns", manifest_assets(without, "01234567"))

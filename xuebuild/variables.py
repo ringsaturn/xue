@@ -2303,7 +2303,27 @@ SURFACE_TEMPERATURE_IDS: tuple[str, ...] = (
 # which levels a source actually ships is ``SourceSpec.bundle_scalar_ids`` and
 # ``SourceSpec.bundle_vector_ids``.
 ISOBARIC_LEVELS_HPA: tuple[int, ...] = (
-    1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100
+    1000,
+    975,
+    950,
+    925,
+    900,
+    850,
+    800,
+    750,
+    700,
+    650,
+    600,
+    550,
+    500,
+    450,
+    400,
+    350,
+    300,
+    250,
+    200,
+    150,
+    100,
 )
 HEIGHT_LEVELS_HPA = ISOBARIC_LEVELS_HPA
 
@@ -2822,9 +2842,7 @@ def _soil_spec(variable_id: str) -> VariableSpec:
             ecmwf_param="vsw",
             grib2_category=0,
             grib2_number=192,
-            grib2_alternates=(
-                RecordAlternate(2, 0, 25, ECMWF_SOIL_LEVEL_TYPE, float(layer - 1), gdal_unit="m^3/m^3"),
-            ),
+            grib2_alternates=(RecordAlternate(2, 0, 25, ECMWF_SOIL_LEVEL_TYPE, float(layer - 1), gdal_unit="m^3/m^3"),),
             gdal_unit="Fraction",
             conversion=rules.SOIL_MOISTURE,
         )
@@ -2938,19 +2956,26 @@ def _register_ensemble_products() -> None:
             ensemble = EnsembleIdentity.percentile_of(percentile)
             variable_id = ensemble_quartile_id(base_id, percentile)
             VARIABLES[variable_id] = _ensemble_statistic(
-                base, variable_id, f"{base.label}, {_ordinal(percentile)} percentile", ensemble, _ensemble_rule(fields, ensemble)
+                base,
+                variable_id,
+                f"{base.label}, {_ordinal(percentile)} percentile",
+                ensemble,
+                _ensemble_rule(fields, ensemble),
             )
     for base_id, fields in ENSEMBLE_MEAN_FIELDS.items():
         base = VARIABLES[base_id]
         VARIABLES[base_id] = replace(
-            base, gdal_rules=(*(base.gdal_rules or ()), _ensemble_rule(fields, EnsembleIdentity.derived(UNWEIGHTED_MEAN)))
+            base,
+            gdal_rules=(*(base.gdal_rules or ()), _ensemble_rule(fields, EnsembleIdentity.derived(UNWEIGHTED_MEAN))),
         )
         ensemble = EnsembleIdentity.derived(SPREAD)
         variable_id = ensemble_spread_id(base_id)
         # A spread is a non-negative departure in the quantity's unit; its
         # codebook (quantize.py) starts at zero.
         VARIABLES[variable_id] = replace(
-            _ensemble_statistic(base, variable_id, f"{base.label}, ensemble spread", ensemble, _ensemble_rule(fields, ensemble)),
+            _ensemble_statistic(
+                base, variable_id, f"{base.label}, ensemble spread", ensemble, _ensemble_rule(fields, ensemble)
+            ),
             value_range=_SPREAD_VALUE_RANGES[base_id],
         )
     # The precipitation's quartiles are totals over the six hours ending at
@@ -3042,7 +3067,9 @@ def _register_ecmwf_ensemble_products() -> None:
         variable_id = ensemble_spread_id(base_id)
         ensemble = EnsembleIdentity.derived(SPREAD)
         VARIABLES[variable_id] = replace(
-            _ensemble_statistic(base, variable_id, f"{base.label}, ensemble spread", ensemble, _ensemble_rule(published, ensemble)),
+            _ensemble_statistic(
+                base, variable_id, f"{base.label}, ensemble spread", ensemble, _ensemble_rule(published, ensemble)
+            ),
             value_range=value_range,
             # A spread is a departure, not a temperature: no offset applies
             # between kelvin and degrees Celsius, and GDAL labels ECMWF's

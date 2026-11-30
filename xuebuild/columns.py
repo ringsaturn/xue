@@ -418,7 +418,9 @@ def _check_levels(levels: object, count: int, where: str) -> None:
         or any(after >= before for before, after in zip(levels, levels[1:]))
         or len(levels) != count
     ):
-        raise ColumnStoreError(f"{where}: levels must be strictly descending hPa of at most {MAX_LEVEL_HPA}, one per member")
+        raise ColumnStoreError(
+            f"{where}: levels must be strictly descending hPa of at most {MAX_LEVEL_HPA}, one per member"
+        )
 
 
 class _MapStores:
@@ -951,7 +953,9 @@ def _check_document(
     )
     if chain[0]["name"] == zarrstore.DELTA_CODEC:
         _require(chain[0].get("configuration") == {"axis": 0}, f"{where}: xue.delta runs along axis 0")
-    _require(configuration.get("index_location", "end") in zarrstore.INDEX_LOCATIONS, f"{where}: unknown index location")
+    _require(
+        configuration.get("index_location", "end") in zarrstore.INDEX_LOCATIONS, f"{where}: unknown index location"
+    )
     _require(
         configuration.get("index_codecs") == [zarrstore._CODEC_BYTES_LITTLE, zarrstore._CODEC_CRC32C],
         f"{where}: the index codecs must be [bytes little-endian, crc32c]",
@@ -1007,21 +1011,36 @@ class ColumnStore:
             isinstance(block, dict) and not any(name in attributes for name in OTHER_BRANCHES),
             f"{where} is not a column store (exactly one xue_columns block)",
         )
-        _require(_same(block.get("version"), COLUMNS_VERSION), f"{where}: column store version {block.get('version')!r} is not {COLUMNS_VERSION}")
+        _require(
+            _same(block.get("version"), COLUMNS_VERSION),
+            f"{where}: column store version {block.get('version')!r} is not {COLUMNS_VERSION}",
+        )
         for key in ("model", "product", "runTime", "profile"):
-            _require(isinstance(block.get(key), str) and bool(block[key]), f"{where}: xue_columns.{key} must be a non-empty string")
+            _require(
+                isinstance(block.get(key), str) and bool(block[key]),
+                f"{where}: xue_columns.{key} must be a non-empty string",
+            )
         grid = block.get("grid")
         _require(
-            isinstance(grid, dict) and "projection" not in grid and _is_count(grid.get("width")) and _is_count(grid.get("height")),
+            isinstance(grid, dict)
+            and "projection" not in grid
+            and _is_count(grid.get("width"))
+            and _is_count(grid.get("height")),
             f"{where}: the grid must be a regular or Gaussian one",
         )
         self.block = block
         self._arrays: dict[str, _ReadArray] = {}
         self._indexes: dict[tuple[str, int], list[tuple[int, int]]] = {}
         consolidated = group.get("consolidated_metadata")
-        documents = consolidated.get("metadata") if isinstance(consolidated, dict) and consolidated.get("kind") == "inline" else None
+        documents = (
+            consolidated.get("metadata")
+            if isinstance(consolidated, dict) and consolidated.get("kind") == "inline"
+            else None
+        )
         _require(isinstance(documents, dict), f"{where} carries no consolidated metadata")
-        _require(isinstance(block.get("arrays"), list) and bool(block["arrays"]), f"{where}: arrays must be a non-empty list")
+        _require(
+            isinstance(block.get("arrays"), list) and bool(block["arrays"]), f"{where}: arrays must be a non-empty list"
+        )
         seen: set[str] = set()
         store_axis = self._axis(block.get("time"), [], where)
         store_levels: list[int] | None = None
@@ -1029,7 +1048,9 @@ class ColumnStore:
             array_id, time_block = _check_array(block, entry, seen, where)
             _require(array_id not in self._arrays, f"{where}: array {array_id} occurs twice")
             axis = self._axis(time_block, [member["variable"] for member in entry["members"]], f"{where}/{array_id}")
-            _require("time" not in entry or axis != store_axis, f"{where}: array {array_id} repeats the store's time block")
+            _require(
+                "time" not in entry or axis != store_axis, f"{where}: array {array_id} repeats the store's time block"
+            )
             store_levels = store_levels or entry.get("levels")
             document = documents.get(array_id)
             geometry = _check_document(document, entry, time_block, grid, store_levels, f"{where}/{array_id}")
@@ -1051,7 +1072,10 @@ class ColumnStore:
         """A time block's unit and offsets, the block, the grid and the
         variables on it held to the rules of the bundle metadata they were
         copied from. ``numericId`` is a bundle's own, so they are renumbered."""
-        _require(isinstance(time_block, dict) and _is_count(time_block.get("frameCount")), f"{where}: the time block is malformed")
+        _require(
+            isinstance(time_block, dict) and _is_count(time_block.get("frameCount")),
+            f"{where}: the time block is malformed",
+        )
         head = {
             "schemaVersion": 3,
             **{key: self.block[key] for key in ("model", "product", "runTime", "profile", "grid")},
@@ -1059,7 +1083,9 @@ class ColumnStore:
         }
         try:
             for first in range(0, len(variables), 255):
-                numbered = [{**variable, "numericId": n} for n, variable in enumerate(variables[first : first + 255], start=1)]
+                numbered = [
+                    {**variable, "numericId": n} for n, variable in enumerate(variables[first : first + 255], start=1)
+                ]
                 binformat.parse_metadata({**head, "variables": numbered})
             return binformat.time_axis(head)
         except BundleError as exc:

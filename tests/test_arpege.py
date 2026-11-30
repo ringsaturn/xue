@@ -34,7 +34,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import fetch, grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
@@ -68,7 +76,9 @@ def tearDownModule() -> None:
 class SourceRegistryTests(unittest.TestCase):
     def test_the_basic_set(self) -> None:
         self.assertEqual(published_bundle_ids(ARPEGE), ("tmp2m", "prate", "prmsl", "gust", "tcdc", "orog", "wind10m"))
-        self.assertEqual(ARPEGE.input_variable_ids, ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "gust", "tcdc", "orog"))
+        self.assertEqual(
+            ARPEGE.input_variable_ids, ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "gust", "tcdc", "orog")
+        )
         self.assertTrue(ARPEGE.accumulated_precipitation)
         # The total is written at the analysis by the fetch; only the gust
         # is absent there.
@@ -145,7 +155,12 @@ class FetchTests(unittest.TestCase):
         package = scratch / "package.grib2"
         package.write_bytes(b"".join(path.read_bytes() for path in FIXTURE_FRAMES))
         step = FIXTURE_FRAMES[1].read_bytes()
-        spans = dict(zip((message.band for message in grib2.index_messages(FIXTURE_FRAMES[1])), grib2.message_spans(FIXTURE_FRAMES[1])))
+        spans = dict(
+            zip(
+                (message.band for message in grib2.index_messages(FIXTURE_FRAMES[1])),
+                grib2.message_spans(FIXTURE_FRAMES[1]),
+            )
+        )
         frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[1], ARPEGE.input_variable_ids, optional_ids=("orog",))
         records = fetch._arpege_records(RUN, 1, ARPEGE, ("gust", "tmp2m"), package)
         for variable_id, record in zip(("gust", "tmp2m"), records):
@@ -175,7 +190,10 @@ class FetchTests(unittest.TestCase):
         messages = grib2.index_messages(frame)
         frames = grib2.inspect_grib_fast(frame, wanted, optional_ids=("gust",))
         self.assertEqual(sorted(frames), sorted(("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc")))
-        self.assertEqual([frames[variable_id].band for variable_id in ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc")], list(range(1, 7)))
+        self.assertEqual(
+            [frames[variable_id].band for variable_id in ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc")],
+            list(range(1, 7)),
+        )
         tp = messages[frames["tp"].band - 1]
         self.assertEqual((tp.parameter_number, tp.statistical_process), (52, 1))
         self.assertEqual(tp.valid_time, RUN.time, "restamped to the analysis")
@@ -202,7 +220,10 @@ class FetchTests(unittest.TestCase):
         ):
             self.assertEqual(fetch._arpege_static_record(RUN, "orog"), terrain)
             # A head per message before the terrain's, its own, and the record.
-            self.assertEqual(len(asked), len(grib2.message_spans(FIXTURE_FRAMES[1])) + len(grib2.message_spans(FIXTURE_FRAMES[0])) + 1)
+            self.assertEqual(
+                len(asked),
+                len(grib2.message_spans(FIXTURE_FRAMES[1])) + len(grib2.message_spans(FIXTURE_FRAMES[0])) + 1,
+            )
             self.assertEqual((asked[-1].start, asked[-1].length), (len(body) - length, length))
             body = FIXTURE_FRAMES[1].read_bytes()
             with self.assertRaises(DownloadError):
@@ -265,7 +286,9 @@ class ConversionTests(unittest.TestCase):
 
     def test_the_first_hour_s_rate_is_its_total(self) -> None:
         bundle = stored_bundle(self.output, "prate")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 1, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 1, "frameCount": 1, "frameStep": 1}
+        )
         rates = quantize.PROFILES["quality"]["prate"].decode(bundle.decode_plane(1, 1))
         # The window's wettest cell has 8.3 mm in the first hour: differenced
         # against the zero analysis total, not zeroed for want of one.

@@ -27,7 +27,14 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.discover import published_bundle_ids
 from xuebuild.cams import series as cams_series
@@ -69,7 +76,9 @@ class AdsDownload:
     LATITUDES = np.array([0.0, -0.4, -0.8])
     LONGITUDES = np.array([104.0, 104.4, 104.8, 105.2])
 
-    def __init__(self, root: Path, *, cycles: int = 2, leads: tuple[int, ...] = (0, 3, 6, 9), start: datetime = RUN_TIME) -> None:
+    def __init__(
+        self, root: Path, *, cycles: int = 2, leads: tuple[int, ...] = (0, 3, 6, 9), start: datetime = RUN_TIME
+    ) -> None:
         self.cycles = [start + timedelta(hours=12 * index) for index in range(cycles)]
         self.leads = leads
         shape = (len(leads), cycles, self.LATITUDES.size, self.LONGITUDES.size)
@@ -95,7 +104,9 @@ class AdsDownload:
             dataset.createVariable("latitude", "f8", ("latitude",))[:] = self.LATITUDES
             dataset.createVariable("longitude", "f8", ("longitude",))[:] = self.LONGITUDES
             for short, (unit, values) in self.values.items():
-                variable = dataset.createVariable(short, "f4", ("forecast_period", "forecast_reference_time", "latitude", "longitude"))
+                variable = dataset.createVariable(
+                    short, "f4", ("forecast_period", "forecast_reference_time", "latitude", "longitude")
+                )
                 variable.units = unit
                 variable[:] = values
         self.zip = root / "download.zip"
@@ -119,7 +130,9 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual(list(SOURCES).index("cams"), list(SOURCES).index("era5") + 1)
 
     def test_the_axis_is_three_hourly_from_the_window_s_first_hour(self) -> None:
-        self.assertEqual((SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((1440, 3),), 0, 1440, 3))
+        self.assertEqual(
+            (SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((1440, 3),), 0, 1440, 3)
+        )
         self.assertEqual(SPEC.forecast_hours(9), [0, 3, 6, 9])
         with self.assertRaises(DownloadError):
             SPEC.forecast_hours(1443)
@@ -135,7 +148,9 @@ class SourceRegistryTests(unittest.TestCase):
     def test_the_catalog_prose_names_cams_and_the_licence(self) -> None:
         prose = _source_prose(SPEC)
         self.assertEqual(prose["license"], "CC-BY-4.0")
-        self.assertIn("Contains modified Copernicus Atmosphere Monitoring Service information {year}", prose["description"])
+        self.assertIn(
+            "Contains modified Copernicus Atmosphere Monitoring Service information {year}", prose["description"]
+        )
         self.assertEqual({link["rel"] for link in prose["links"]}, {"license", "cite-as"})
         self.assertIn("Copernicus Atmosphere Monitoring Service", prose["providers"][0]["name"])
 
@@ -180,7 +195,10 @@ class ToolTests(unittest.TestCase):
         self.assertEqual([summary.variable_id for summary in summaries], list(VARIABLES))
         netcdf4 = _netcdf4()
         for variable_id, short, factor in (("aod", "aod550", 1.0), ("aodorg", "omaod550", 1.0), ("pm25", "pm2p5", 1e9)):
-            with self.subTest(variable=variable_id), netcdf4.Dataset(self.root / "out" / f"cams.2026100900.{variable_id}.nc") as dataset:
+            with (
+                self.subTest(variable=variable_id),
+                netcdf4.Dataset(self.root / "out" / f"cams.2026100900.{variable_id}.nc") as dataset,
+            ):
                 self.assertEqual(dataset["time"].units, "hours since 2026-10-09 00:00:00")
                 self.assertEqual(list(dataset["time"][:]), [0, 3, 6, 9, 12, 15, 18, 21])
                 self.assertEqual(dataset[variable_id].units, "µg/m³" if variable_id == "pm25" else "1")
@@ -202,7 +220,9 @@ class ToolTests(unittest.TestCase):
 
     def test_the_box_keeps_the_cells_whose_centres_lie_inside(self) -> None:
         download = AdsDownload(self.root)
-        summaries = cams_series.convert(download.zip, self.root / "out", start=RUN_TIME, hours=3, bbox=(104.3, -0.5, 104.9, 0.1))
+        summaries = cams_series.convert(
+            download.zip, self.root / "out", start=RUN_TIME, hours=3, bbox=(104.3, -0.5, 104.9, 0.1)
+        )
         self.assertEqual({(summary.width, summary.height, summary.frames) for summary in summaries}, {(2, 2, 2)})
 
     def test_the_window_starts_on_the_three_hourly_axis(self) -> None:
@@ -244,7 +264,10 @@ class SeriesTests(unittest.TestCase):
 
     def test_every_input_is_a_series_of_its_own(self) -> None:
         files = observation.series_files(SERIES_DIR, SPEC.input_variable_ids)
-        self.assertEqual({variable_id: path.name for variable_id, path in files.items()}, {v: f"cams.2026100900.{v}.nc" for v in VARIABLES})
+        self.assertEqual(
+            {variable_id: path.name for variable_id, path in files.items()},
+            {v: f"cams.2026100900.{v}.nc" for v in VARIABLES},
+        )
 
 
 @requires_gdal

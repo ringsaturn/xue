@@ -623,9 +623,7 @@ def _write_variable_bundle(
     bounded by one machine-sized pool."""
     variables, groups, raw_chunks = tables
     LOG.info("compressing %d %s chunks at zstd level %d", len(raw_chunks), variable_id, zstd_level)
-    compressed = list(
-        compressor.map(lambda chunk: zstdcli.compress(chunk[1].tobytes(), level=zstd_level), raw_chunks)
-    )
+    compressed = list(compressor.map(lambda chunk: zstdcli.compress(chunk[1].tobytes(), level=zstd_level), raw_chunks))
     chunks = [
         binformat.ChunkPayload(entry=replace(entry, compressed_length=len(payload)), payload=payload)
         for (entry, _stored), payload in zip(raw_chunks, compressed)
@@ -739,9 +737,7 @@ def _family_grids(
     # and checked against that family's production grid. The families are in
     # input order, so the primary file's — the run's grid in the build report
     # — comes first wherever this build reads it at all.
-    family_order = list(
-        dict.fromkeys(variable_families.get(variable_id) for variable_id in variable_ids)
-    )
+    family_order = list(dict.fromkeys(variable_families.get(variable_id) for variable_id in variable_ids))
     grids: dict[str | None, GridInfo] = {}
     for family in family_order:
         family_grid = grid_info(family_frame_path(grid_path, family), source, family)
@@ -868,9 +864,7 @@ def _quantize_run(
         precipitation = _precipitation_plan(source, variable_ids)
         raw_precipitation_id = precipitation[0] if precipitation is not None else None
         interval_pairs = tuple(
-            (rate_id, total_id)
-            for rate_id, total_id in source.interval_precipitation_pairs
-            if total_id in variable_ids
+            (rate_id, total_id) for rate_id, total_id in source.interval_precipitation_pairs if total_id in variable_ids
         )
 
         derived_vector_ids = tuple(bundle_id for bundle_id in available_vector_ids if bundle_id in DERIVED_VECTORS)
@@ -937,9 +931,7 @@ def _variable_offsets(
     # axis starts, and one read from an input written only every so many
     # hours (``variable_step_hours``) keeps the hours on that cadence.
     for variable_id in scalar_variable_ids:
-        if not any(
-            cadenced_input(source, input_id) for input_id in bundle_input_ids(source, variable_id)
-        ):
+        if not any(cadenced_input(source, input_id) for input_id in bundle_input_ids(source, variable_id)):
             continue
         # Empty when the build ends before the first such hour: the caller
         # leaves the bundle out.
@@ -988,13 +980,26 @@ def _write_posters(
             "height": poster_grid.height,
             "byteLength": len(payload),
             "crc32": crc32_hex(payload),
-            "metadataJson": json.dumps(build_metadata(run_time, variable_offsets[variable_id], poster_grid, profile, (variable_id,), source=source, unit_seconds=unit_seconds, producers=producer_versions)),
+            "metadataJson": json.dumps(
+                build_metadata(
+                    run_time,
+                    variable_offsets[variable_id],
+                    poster_grid,
+                    profile,
+                    (variable_id,),
+                    source=source,
+                    unit_seconds=unit_seconds,
+                    producers=producer_versions,
+                )
+            ),
         }
         LOG.info("wrote %s (%.1f KB)", poster_path, len(payload) / 1e3)
     return poster_reports
 
 
-def _open_shared_stores(output_dir: Path, variant_factors: tuple[int, ...], *, zarr: bool, partial: bool) -> dict[int, Path]:
+def _open_shared_stores(
+    output_dir: Path, variant_factors: tuple[int, ...], *, zarr: bool, partial: bool
+) -> dict[int, Path]:
     # The shared stores this build writes into, by factor. A whole build owns
     # them and starts them empty; a fanned-out job shares them with the run's
     # other jobs (on one machine, or merged afterwards), so it only drops the
@@ -1044,9 +1049,10 @@ def _write_bundles(
     store takes its widened variables' codes from ``series_spool``."""
     store_writes: dict[tuple[int, str], zarrstore.BundleWrite] = {}
 
-    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as compressor, ThreadPoolExecutor(
-        max_workers=_BUNDLE_WRITERS
-    ) as writers:
+    with (
+        ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as compressor,
+        ThreadPoolExecutor(max_workers=_BUNDLE_WRITERS) as writers,
+    ):
 
         def submit_bundle(
             bundle_id: str,
@@ -1355,9 +1361,7 @@ def convert_bin(
             if variable_id not in DERIVED_SCALARS or variable_id in available_derived_ids
         )
         if bundle_ids is not None:
-            scalar_variable_ids = tuple(
-                variable_id for variable_id in scalar_variable_ids if variable_id in bundle_ids
-            )
+            scalar_variable_ids = tuple(variable_id for variable_id in scalar_variable_ids if variable_id in bundle_ids)
         encoded_variable_ids = scalar_variable_ids + tuple(
             variable_id
             for bundle_id in available_vector_ids + available_composite_ids + available_volume_ids
@@ -1374,7 +1378,9 @@ def convert_bin(
                 source.manifest_model,
             )
             scalar_variable_ids = tuple(variable_id for variable_id in scalar_variable_ids if variable_id not in beyond)
-            encoded_variable_ids = tuple(variable_id for variable_id in encoded_variable_ids if variable_id not in beyond)
+            encoded_variable_ids = tuple(
+                variable_id for variable_id in encoded_variable_ids if variable_id not in beyond
+            )
         # Scalars that also ship a poster — every published scalar whose
         # companions name one, which leaves out the contour-drawn pressure
         # family.

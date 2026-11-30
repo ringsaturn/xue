@@ -62,7 +62,13 @@ from xuebuild.gdal import _band_matches, raster_expression
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
 from xuebuild.sources import SOURCES, Downsample, source_spec
-from xuebuild.variables import CLOUD_WATER_VARIABLE_IDS, REFLECTIVITY_LEVELS_M, REFLECTIVITY_VARIABLE_IDS, reflectivity_level, variable_spec
+from xuebuild.variables import (
+    CLOUD_WATER_VARIABLE_IDS,
+    REFLECTIVITY_LEVELS_M,
+    REFLECTIVITY_VARIABLE_IDS,
+    reflectivity_level,
+    variable_spec,
+)
 
 FRAMES = (FIXTURES / "mrms3d.2026100423.t0030.crop.grib2", FIXTURES / "mrms3d.2026100423.t0040.crop.grib2")
 STAMPS = ("233040", "234038")
@@ -128,7 +134,10 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual((MRMS3D.production_grid, MRMS3D.tile, MRMS3D.variant_factors), ((1400, 700), (50, 50), (2,)))
         self.assertEqual(MRMS3D.fetch_concurrency, 8)
         self.assertFalse(MRMS3D.video or MRMS3D.accumulated_precipitation)
-        self.assertEqual((MRMS3D.steps, MRMS3D.bundle_scalar_ids, MRMS3D.bundle_vector_ids, MRMS3D.bundle_composite_ids), ((), (), (), ()))
+        self.assertEqual(
+            (MRMS3D.steps, MRMS3D.bundle_scalar_ids, MRMS3D.bundle_vector_ids, MRMS3D.bundle_composite_ids),
+            ((), (), (), ()),
+        )
         self.assertEqual((MRMS3D.bundle_volume_ids, MRMS3D.core_bundle_ids), (("refl3d",), ("refl3d",)))
         self.assertEqual(MRMS3D.input_variable_ids, REFLECTIVITY_VARIABLE_IDS)
         # The fetch dispatch keys off the products, not the id: the composite
@@ -144,7 +153,10 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(list(REFLECTIVITY_LEVELS_M), sorted(REFLECTIVITY_LEVELS_M))
         self.assertEqual(REFLECTIVITY_VARIABLE_IDS[0], "refl500")
         self.assertEqual(REFLECTIVITY_VARIABLE_IDS[-1], "refl19000")
-        self.assertEqual((reflectivity_level("refl3000"), reflectivity_level("refl3250"), reflectivity_level("cref")), (3000, None, None))
+        self.assertEqual(
+            (reflectivity_level("refl3000"), reflectivity_level("refl3250"), reflectivity_level("cref")),
+            (3000, None, None),
+        )
         for level, label, name in (
             (500, "Radar reflectivity at 0.5 km MSL", "MergedReflectivityQC_00.50"),
             (750, "Radar reflectivity at 0.75 km MSL", "MergedReflectivityQC_00.75"),
@@ -152,8 +164,13 @@ class RegistryTests(unittest.TestCase):
             (19000, "Radar reflectivity at 19 km MSL", "MergedReflectivityQC_19.00"),
         ):
             spec = variable_spec(f"refl{level}")
-            self.assertEqual((spec.label, spec.mrms_product, spec.output_unit, spec.value_range), (label, name, "dBZ", (0, 80)))
-            self.assertEqual((spec.grib_element, spec.gdal_unit, spec.fill_values, spec.index_field), ("MergedReflectivityQC", "dBZ", (-999.0, -99.0), ""))
+            self.assertEqual(
+                (spec.label, spec.mrms_product, spec.output_unit, spec.value_range), (label, name, "dBZ", (0, 80))
+            )
+            self.assertEqual(
+                (spec.grib_element, spec.gdal_unit, spec.fill_values, spec.index_field),
+                ("MergedReflectivityQC", "dBZ", (-999.0, -99.0), ""),
+            )
             self.assertEqual(
                 spec.parameter_metadata(),
                 {
@@ -191,7 +208,9 @@ class RegistryTests(unittest.TestCase):
 
 class SlotRuleTests(unittest.TestCase):
     def item(self, level: int, stamp: str) -> MrmsObject:
-        return MrmsObject(level_key(level, DAY, stamp), datetime.strptime(DAY + stamp, "%Y%m%d%H%M%S").replace(tzinfo=UTC))
+        return MrmsObject(
+            level_key(level, DAY, stamp), datetime.strptime(DAY + stamp, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+        )
 
     def test_only_the_scan_after_each_mark_serves_a_slot(self) -> None:
         mark = datetime(2026, 10, 4, 23, 30, tzinfo=UTC)
@@ -216,9 +235,7 @@ class SlotRuleTests(unittest.TestCase):
         # the composite.
         times[500].append("232059")
         frames = mrms_window_frames(MRMS3D, RUN, 1, fetch=bucket(times))
-        self.assertEqual(
-            [slot.strftime("%H:%M") for slot in frames], ["23:00", "23:10", "23:20", "23:30", "23:40"]
-        )
+        self.assertEqual([slot.strftime("%H:%M") for slot in frames], ["23:00", "23:10", "23:20", "23:30", "23:40"])
         for slot, objects in frames.items():
             self.assertEqual(tuple(objects), REFLECTIVITY_VARIABLE_IDS)
             observed = {item.observed for variable_id, item in objects.items() if variable_id != "refl500"}
@@ -238,10 +255,14 @@ class SlotRuleTests(unittest.TestCase):
         now = datetime(2026, 10, 4, 23, 55, tzinfo=UTC)
         scans = [f"23{minute:02d}40" for minute in range(0, 54, 2)]
         # The 23:52 scan is newer than the 23:50 mark but serves no slot.
-        self.assertEqual(latest_mrms_slot(MRMS3D, now=now, fetch=bucket(scans)), datetime(2026, 10, 4, 23, 50, tzinfo=UTC))
+        self.assertEqual(
+            latest_mrms_slot(MRMS3D, now=now, fetch=bucket(scans)), datetime(2026, 10, 4, 23, 50, tzinfo=UTC)
+        )
         times = {level: list(scans) for level in REFLECTIVITY_LEVELS_M}
         times[19000].remove("235040")
-        self.assertEqual(latest_mrms_slot(MRMS3D, now=now, fetch=bucket(times)), datetime(2026, 10, 4, 23, 40, tzinfo=UTC))
+        self.assertEqual(
+            latest_mrms_slot(MRMS3D, now=now, fetch=bucket(times)), datetime(2026, 10, 4, 23, 40, tzinfo=UTC)
+        )
         with mock.patch("xuebuild.fetch.fetch_text", bucket(scans)):
             self.assertEqual(latest_observation_slot(MRMS3D, now=now), datetime(2026, 10, 4, 23, 50, tzinfo=UTC))
             self.assertEqual(resolve_run("latest", hours=1, now=now, model="mrms3d").id, "2026100423")
@@ -281,7 +302,11 @@ class RecordMatchingTests(unittest.TestCase):
             for level in (500, 3000, 19000):
                 record = self.metadata(level, assembled=assembled)
                 description = f'{level}[m] GPML="Specific altitude above mean sea level"'
-                matches = [variable_id for variable_id in REFLECTIVITY_VARIABLE_IDS if _band_matches(variable_id, record, description)]
+                matches = [
+                    variable_id
+                    for variable_id in REFLECTIVITY_VARIABLE_IDS
+                    if _band_matches(variable_id, record, description)
+                ]
                 self.assertEqual(matches, [f"refl{level}"], (assembled, level))
                 # The composite is another element; the volume's 500 m level
                 # is not the composite though both sit on 500 m.
@@ -303,7 +328,11 @@ class RecordMatchingTests(unittest.TestCase):
         # The composite's level is checked too now: a composite stamped on
         # another surface is not the registered alternate.
         self.assertFalse(
-            _band_matches("cref", {**composite, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "10 0 8 0 97 0 0 0 0 102 0 1000 255 1 0"}, "")
+            _band_matches(
+                "cref",
+                {**composite, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "10 0 8 0 97 0 0 0 0 102 0 1000 255 1 0"},
+                "",
+            )
         )
 
     def test_every_level_is_found_in_the_fixture_in_order(self) -> None:
@@ -366,13 +395,17 @@ class DownloadTests(TempRoot, unittest.TestCase):
             mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}),
         ):
             paths = fetch.fetch_run(RUN, 1, self.root, model="mrms3d", input_ids=None)
-        self.assertEqual([path.name for path in paths], ["mrms3d.2026100423.t0030.grib2", "mrms3d.2026100423.t0040.grib2"])
+        self.assertEqual(
+            [path.name for path in paths], ["mrms3d.2026100423.t0030.grib2", "mrms3d.2026100423.t0040.grib2"]
+        )
         for path, fixture in zip(paths, FRAMES):
             self.assertEqual(path.read_bytes(), fixture.read_bytes())
         self.assertEqual(len(self.requested), 66)
         record = json.loads((self.root / "mrms3d.2026100423" / "fetch.json").read_text())
         self.assertEqual((record["model"], record["cadenceSeconds"]), ("mrms3d", 600))
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-10-04T23:30:00Z", "2026-10-04T23:40:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-10-04T23:30:00Z", "2026-10-04T23:40:00Z"]
+        )
         self.assertEqual(list(record["frames"][0]["objects"]), list(REFLECTIVITY_VARIABLE_IDS))
         self.assertEqual(record["frames"][1]["objects"]["refl19000"]["observed"], "2026-10-04T23:40:38Z")
         # Reused when readable: one gdalinfo pass checks all 33 levels.
@@ -383,10 +416,14 @@ class DownloadTests(TempRoot, unittest.TestCase):
         }
         with (
             mock.patch("xuebuild.fetch._request", mock.Mock(side_effect=AssertionError("no download"))),
-            mock.patch("xuebuild.gdal.dataset_info", wraps=__import__("xuebuild.gdal", fromlist=["dataset_info"]).dataset_info) as info,
+            mock.patch(
+                "xuebuild.gdal.dataset_info", wraps=__import__("xuebuild.gdal", fromlist=["dataset_info"]).dataset_info
+            ) as info,
             mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}),
         ):
-            self.assertEqual(_download_mrms_frame(MRMS3D, RUN, slot, objects, self.root / "mrms3d.2026100423", force=False), paths[0])
+            self.assertEqual(
+                _download_mrms_frame(MRMS3D, RUN, slot, objects, self.root / "mrms3d.2026100423", force=False), paths[0]
+            )
         self.assertEqual(info.call_count, 1)
 
 
@@ -415,13 +452,21 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual([bundle["variable"] for bundle in self.report["bundles"]], ["refl3d"])
         self.assertEqual((self.report["posters"], self.report["videos"]), ([], []))
         manifest = json.loads((self.root / "out" / "manifest.json").read_text())
-        self.assertEqual((manifest["model"], manifest["product"], manifest["runTime"]), ("NOAA-MRMS3D", "conus-refl3d", "2026-10-04T23:00:00Z"))
+        self.assertEqual(
+            (manifest["model"], manifest["product"], manifest["runTime"]),
+            ("NOAA-MRMS3D", "conus-refl3d", "2026-10-04T23:00:00Z"),
+        )
         self.assertEqual([bundle["variable"] for bundle in manifest["bundles"]], ["refl3d"])
         self.assertNotIn("poster", manifest["bundles"][0])
         self.assertNotIn("video", manifest["bundles"][0])
-        self.assertEqual(sorted(path.name for path in (self.root / "out").iterdir()), ["bundles.half.zarr", "bundles.zarr", "manifest.json"])
+        self.assertEqual(
+            sorted(path.name for path in (self.root / "out").iterdir()),
+            ["bundles.half.zarr", "bundles.zarr", "manifest.json"],
+        )
         bundle = stored_bundle(self.root / "out", "refl3d")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 3, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 3, "frameCount": 2, "frameStep": 1}
+        )
         grid = bundle.metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (60, 28))
         self.assertEqual((grid["longitudeStep"], grid["latitudeStep"]), (0.05, -0.05))
@@ -440,7 +485,10 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             self.assertEqual(variable["quantization"], PROFILES["quality"]["cref"].metadata())
         self.assertEqual(variables[10]["label"], "Radar reflectivity at 3 km MSL")
         self.assertEqual(
-            {zarrstore.read_json(bundle.store / variable_id / "zarr.json")["attributes"]["xue"]["predictor"] for variable_id in REFLECTIVITY_VARIABLE_IDS},
+            {
+                zarrstore.read_json(bundle.store / variable_id / "zarr.json")["attributes"]["xue"]["predictor"]
+                for variable_id in REFLECTIVITY_VARIABLE_IDS
+            },
             {"raw"},
         )
         # The storm is in the codes: echo near the ground over a fraction of
@@ -483,7 +531,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with self.assertRaisesRegex(ConversionError, "1400x700 grid"):
                 binconvert.convert_bin(
-                    self.inputs, self.root / "complete", model="mrms3d", require_complete=True, expected_hours=3,
+                    self.inputs,
+                    self.root / "complete",
+                    model="mrms3d",
+                    require_complete=True,
+                    expected_hours=3,
                 )
 
     @requires_native_source("mrms3d", "the MRMS reflectivity volume")

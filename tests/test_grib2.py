@@ -157,7 +157,10 @@ class IndexMessagesTests(unittest.TestCase):
         # wave fields are the first records of GRIB2's oceanographic
         # discipline in the set.
         self.assertEqual(
-            [(m.band, m.discipline, m.parameter_category, m.parameter_number, m.level_type, m.level_value) for m in ocean],
+            [
+                (m.band, m.discipline, m.parameter_category, m.parameter_number, m.level_type, m.level_value)
+                for m in ocean
+            ],
             [
                 (70, 0, 0, 0, 1, 0.0),
                 (71, 10, 2, 0, 1, 0.0),
@@ -181,7 +184,10 @@ class IndexMessagesTests(unittest.TestCase):
         # as the same float the registry declares.
         tops = [0.0, 0.1, 0.4, 1.0]
         self.assertEqual(
-            [(m.band, m.discipline, m.parameter_category, m.parameter_number, m.level_type, m.level_value) for m in soil],
+            [
+                (m.band, m.discipline, m.parameter_category, m.parameter_number, m.level_type, m.level_value)
+                for m in soil
+            ],
             [(74 + index, 2, 0, 2, 106, top) for index, top in enumerate(tops)]
             + [(78 + index, 2, 0, 192, 106, top) for index, top in enumerate(tops)],
         )
@@ -220,7 +226,9 @@ class IndexMessagesTests(unittest.TestCase):
                 for component in (0, 1)
             ],
         )
-        self.assertTrue(all(message.discipline == 0 and message.statistical_process is None for message in added + between))
+        self.assertTrue(
+            all(message.discipline == 0 and message.statistical_process is None for message in added + between)
+        )
 
     def test_rejects_non_grib_payload(self) -> None:
         with tempfile.NamedTemporaryFile(suffix=".grib2") as handle:
@@ -299,7 +307,9 @@ class MatcherTests(unittest.TestCase):
         self.assertTrue(grib2._matches(prmsl, self._message(parameter_category=3, parameter_number=0, level_type=101)))
         self.assertFalse(grib2._matches(prmsl, self._message(parameter_category=3, parameter_number=0, level_type=1)))
         # RRFS's only sea level pressure; the index reads it where no PRMSL is.
-        self.assertTrue(grib2._matches(prmsl, self._message(parameter_category=3, parameter_number=192, level_type=101)))
+        self.assertTrue(
+            grib2._matches(prmsl, self._message(parameter_category=3, parameter_number=192, level_type=101))
+        )
         self.assertFalse(grib2._matches(prmsl, self._message(parameter_category=3, parameter_number=192, level_type=1)))
 
 

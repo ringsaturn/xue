@@ -70,9 +70,7 @@ FORBIDDEN_WORDS: tuple[str, ...] = (
     "yield",
 )
 """Words that never appear in a key or a string value of the product."""
-_FORBIDDEN = re.compile(
-    r"^(?:" + "|".join(FORBIDDEN_WORDS) + r")(?:s|es|ed|ing)?$"
-)
+_FORBIDDEN = re.compile(r"^(?:" + "|".join(FORBIDDEN_WORDS) + r")(?:s|es|ed|ing)?$")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 _SPLIT = re.compile(r"[^A-Za-z0-9]+")
 
@@ -170,7 +168,10 @@ def _number(value: object, label: str, minimum: float | None = None, maximum: fl
 
 
 def _integer(value: object, label: str, minimum: int = 0) -> int:
-    _require(not isinstance(value, bool) and isinstance(value, int) and value >= minimum, f"{label} must be an integer >= {minimum}")
+    _require(
+        not isinstance(value, bool) and isinstance(value, int) and value >= minimum,
+        f"{label} must be an integer >= {minimum}",
+    )
     assert isinstance(value, int)
     return value
 
@@ -314,7 +315,10 @@ def validate_season(payload: object) -> None:
     windows = _object(entry["windows"], "season.windows", ("season", "flowering"))
     for name, window in windows.items():
         pair = _list(window, f"season.windows.{name}")
-        _require(len(pair) == 2 and all(isinstance(item, str) for item in pair), f"season.windows.{name} must be [start, end]")
+        _require(
+            len(pair) == 2 and all(isinstance(item, str) for item in pair),
+            f"season.windows.{name} must be [start, end]",
+        )
     _string(entry["throughRun"], "season.throughRun", RUN)
     for field in ("days_counted", "days_partial", "cdd_current", "cdd_max", "days_counted_window"):
         _integer(entry[field], f"season.{field}")
@@ -328,11 +332,14 @@ def validate_season(payload: object) -> None:
         label = f"season.daily[{index}]"
         _string(day["run"], f"{label}.run", RUN)
         _integer(day["lead_hours"], f"{label}.lead_hours")
-        _require(isinstance(day["partial"], bool) and isinstance(day["flowering"], bool), f"{label} flags must be booleans")
+        _require(
+            isinstance(day["partial"], bool) and isinstance(day["flowering"], bool), f"{label} flags must be booleans"
+        )
     check_vocabulary(entry)
 
 
 # -- context -------------------------------------------------------------------
+
 
 def validate_context(payload: object) -> None:
     """``context/oni.json``."""
@@ -421,7 +428,9 @@ def validate_index(payload: object) -> None:
         source_id = _string(status["id"], f"{label}.id", SOURCE_ID)
         _require(source_id not in seen_sources, f"index.sources lists {source_id} twice")
         seen_sources.add(source_id)
-        _require(status["latestRun"] is None or bool(RUN.match(str(status["latestRun"]))), f"{label}.latestRun is malformed")
+        _require(
+            status["latestRun"] is None or bool(RUN.match(str(status["latestRun"]))), f"{label}.latestRun is malformed"
+        )
         _require(isinstance(status["ok"], bool), f"{label}.ok must be a boolean")
         _require(status["ok"] == (status["error"] is None), f"{label}.error must be set exactly when not ok")
     previous = ""
@@ -434,7 +443,10 @@ def validate_index(payload: object) -> None:
         _integer(file_entry.get("byteLength"), f"{label}.byteLength", 1)
         _string(file_entry.get("crc32"), f"{label}.crc32", CRC32)
         if path.startswith("features/"):
-            _require(tuple(file_entry) == ("path", "byteLength", "crc32", "runs"), f"{label} must carry path, byteLength, crc32, runs")
+            _require(
+                tuple(file_entry) == ("path", "byteLength", "crc32", "runs"),
+                f"{label} must carry path, byteLength, crc32, runs",
+            )
             end = 0
             for slot, run in enumerate(_list(file_entry["runs"], f"{label}.runs")):
                 span = _object(run, f"{label}.runs[{slot}]", ("run", "offset", "length"))
@@ -443,5 +455,7 @@ def validate_index(payload: object) -> None:
                 end = span["offset"] + _integer(span["length"], f"{label}.runs[{slot}].length", 2)
             _require(end == file_entry["byteLength"], f"{label}.runs must cover the whole file")
         else:
-            _require(tuple(file_entry) == ("path", "byteLength", "crc32"), f"{label} must carry path, byteLength, crc32")
+            _require(
+                tuple(file_entry) == ("path", "byteLength", "crc32"), f"{label} must carry path, byteLength, crc32"
+            )
     check_vocabulary(entry)

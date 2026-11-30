@@ -187,7 +187,9 @@ def _index(payload: dict[str, Any]) -> None:
     check_sources(AqProductError, payload["sources"], "index.sources", SOURCE_KEY, lambda status, where: None)
 
 
-def validate_stations_file(payload: dict[str, Any], network: dict[str, Any], elements: list[str], issued: str | None = None) -> None:
+def validate_stations_file(
+    payload: dict[str, Any], network: dict[str, Any], elements: list[str], issued: str | None = None
+) -> None:
     """A ``<network>.stations.json`` against the index entry that names it:
     the index's ``network``, ``issued`` and ``elements`` repeated exactly,
     ``columns`` the v1 layout, ``count`` rows sorted by id, every id the
@@ -198,7 +200,9 @@ def validate_stations_file(payload: dict[str, Any], network: dict[str, Any], ele
         _stations_file(payload, network, elements, issued, label)
 
 
-def _stations_file(payload: dict[str, Any], network: dict[str, Any], elements: list[str], issued: str | None, label: str) -> None:
+def _stations_file(
+    payload: dict[str, Any], network: dict[str, Any], elements: list[str], issued: str | None, label: str
+) -> None:
     if payload.get("schemaVersion") != SCHEMA_VERSION:
         raise AqProductError(f"{label} schemaVersion must be {SCHEMA_VERSION}")
     if payload["network"] != network["id"]:

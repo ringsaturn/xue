@@ -75,9 +75,7 @@ class InspectObservationTest(unittest.TestCase):
     def test_a_missed_publication_is_a_gap_in_the_axis(self) -> None:
         """Observation series are not validated against a cadence: a slot the
         archive never published is simply absent."""
-        self.assertEqual(
-            self._inspect(gdalinfo([0, 1, 4, 5])).lead_seconds, [0, 3600, 14400, 18000]
-        )
+        self.assertEqual(self._inspect(gdalinfo([0, 1, 4, 5])).lead_seconds, [0, 3600, 14400, 18000])
 
     def test_packing_and_fill_are_read_off_the_bands(self) -> None:
         plane_source = self._inspect(gdalinfo([0, 1])).plane_source
@@ -103,9 +101,7 @@ class InspectObservationTest(unittest.TestCase):
         six_minute = json.dumps(
             {
                 "metadata": {"": {"time#units": "seconds since 1970-01-01T00:00:00+00:00"}},
-                "bands": [
-                    band(index + 1, EPOCH_2026_08_25_16Z + index * 360) for index in range(4)
-                ],
+                "bands": [band(index + 1, EPOCH_2026_08_25_16Z + index * 360) for index in range(4)],
             }
         )
         self.assertEqual(self._inspect(six_minute).lead_seconds, [0, 360, 720, 1080])

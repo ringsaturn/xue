@@ -37,8 +37,12 @@ from xuebuild.fire.sensors import SENSORS, SOURCES
 EXPECTED = FIXTURES / "expected"
 VIIRS = next(source for source in SOURCES if source.id == "firms-noaa-20-viirs-c2")
 MODIS = next(source for source in SOURCES if source.id == "firms-modis-c6-1")
-VIIRS_HEADER = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight"
-MODIS_HEADER = "latitude,longitude,brightness,scan,track,acq_date,acq_time,satellite,confidence,version,bright_t31,frp,daynight"
+VIIRS_HEADER = (
+    "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight"
+)
+MODIS_HEADER = (
+    "latitude,longitude,brightness,scan,track,acq_date,acq_time,satellite,confidence,version,bright_t31,frp,daynight"
+)
 
 
 def detections_of(body: bytes) -> list[firms.Detection]:
@@ -116,13 +120,22 @@ class RoundsTest(unittest.TestCase):
     def test_golden(self) -> None:
         for directory, index in zip(self.directories, self.indexes):
             expected = EXPECTED / directory.name
-            self.assertEqual(pretty(json.loads((directory / "index.json").read_bytes())) + "\n", (expected / "index.json").read_text())
+            self.assertEqual(
+                pretty(json.loads((directory / "index.json").read_bytes())) + "\n",
+                (expected / "index.json").read_text(),
+            )
             for sensor in index["sensors"]:
                 path = sensor["file"]["path"]
                 self.assertEqual((directory / path).read_bytes(), (expected / path).read_bytes(), path)
-            self.assertEqual(pretty(json.loads((directory / "item.json").read_bytes())) + "\n", (expected / "item.json").read_text())
+            self.assertEqual(
+                pretty(json.loads((directory / "item.json").read_bytes())) + "\n", (expected / "item.json").read_text()
+            )
         for relative in ("fire/collection.json", "fire/item.json", "latest-fire.json"):
-            self.assertEqual(pretty(json.loads((self.output / relative).read_bytes())) + "\n", (EXPECTED / relative).read_text(), relative)
+            self.assertEqual(
+                pretty(json.loads((self.output / relative).read_bytes())) + "\n",
+                (EXPECTED / relative).read_text(),
+                relative,
+            )
 
     def test_every_sensor_is_published_in_order(self) -> None:
         for index in self.indexes:
@@ -167,7 +180,11 @@ class RoundsTest(unittest.TestCase):
         lat = int(Decimal(revised["latitude"]).scaleb(4).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
         lon = int(Decimal(revised["longitude"]).scaleb(4).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
         found = [
-            [detection for detection in detections_of((directory / "viirs-noaa20.jsonl").read_bytes()) if (detection.lat, detection.lon) == (lat, lon)]
+            [
+                detection
+                for detection in detections_of((directory / "viirs-noaa20.jsonl").read_bytes())
+                if (detection.lat, detection.lon) == (lat, lon)
+            ]
             for directory in self.directories
         ]
         self.assertEqual(len(found[0]), 1)
@@ -208,7 +225,9 @@ class MergeTest(unittest.TestCase):
         for source in SOURCES:
             if ok:
                 (directory / source.raw_name).write_text((MODIS_HEADER if source.modis else VIIRS_HEADER) + "\n")
-                sources.append({"id": source.id, "ok": True, "url": source.url, "file": f"{directory.name}/{source.raw_name}"})
+                sources.append(
+                    {"id": source.id, "ok": True, "url": source.url, "file": f"{directory.name}/{source.raw_name}"}
+                )
             else:
                 sources.append({"id": source.id, "ok": False, "url": source.url, "error": "HTTP Error 503"})
         (directory / "fetch.json").write_text(json.dumps({"round": directory.name.split(".")[1], "sources": sources}))
@@ -221,7 +240,9 @@ class MergeTest(unittest.TestCase):
         report = build_product(later, self.raw, self.output, previous_index=previous, now=later)
         self.assertIsNone(report["pointer"])
         index = read_index(self.output / round_directory(later) / "index.json")
-        self.assertEqual([sensor["id"] for sensor in index["sensors"]], [sensor["id"] for sensor in previous["sensors"]])
+        self.assertEqual(
+            [sensor["id"] for sensor in index["sensors"]], [sensor["id"] for sensor in previous["sensors"]]
+        )
         # Only the NOAA-20 detection of 10-05 04:12 has left the window.
         counts = [sensor["count"] for sensor in previous["sensors"]]
         counts[1] -= 1
@@ -231,7 +252,9 @@ class MergeTest(unittest.TestCase):
     def test_the_window_empties_after_seven_days(self) -> None:
         later = self.first + timedelta(days=8)
         self._record(later, ok=True)
-        report = build_product(later, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=later)
+        report = build_product(
+            later, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=later
+        )
         self.assertIsNotNone(report["pointer"])  # FIRMS answered, with nothing new
         index = read_index(self.output / round_directory(later) / "index.json")
         self.assertEqual((index["sensors"], index["hours"]), ([], []))
@@ -240,7 +263,12 @@ class MergeTest(unittest.TestCase):
         later = self.first + timedelta(days=8)
         self._record(later, ok=True)
         build_product(
-            later, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=later, window_hours=24 * 9
+            later,
+            self.raw,
+            self.output,
+            previous_index=load_previous_index(None, self.output),
+            now=later,
+            window_hours=24 * 9,
         )
         index = read_index(self.output / round_directory(later) / "index.json")
         self.assertEqual(index["window"]["start"], "2026-10-11T04:00:00Z")
@@ -314,7 +342,12 @@ class ValidatorTest(unittest.TestCase):
                 self.assertTrue(jsonschemas.errors("fire-index", self.broken_index(change)))
 
     def test_an_unknown_sensor_is_admitted(self) -> None:
-        index = self.broken_index(lambda index: index["sensors"][0].__setitem__("id", "abi-goes19") or index["sensors"][0]["file"].__setitem__("path", "abi-goes19.jsonl"))
+        index = self.broken_index(
+            lambda index: (
+                index["sensors"][0].__setitem__("id", "abi-goes19")
+                or index["sensors"][0]["file"].__setitem__("path", "abi-goes19.jsonl")
+            )
+        )
         validate_index(index)
         jsonschemas.check("fire-index", index)
 

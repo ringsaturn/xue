@@ -94,7 +94,9 @@ def target_grid(platform: Platform, step: float, region: Region | None = None) -
     return TargetGrid(west=west, south=south, east=east, north=north, step=step)
 
 
-def window_slots(platform: Platform, start: datetime, hours: int, *, cadence_seconds: int | None = None) -> list[datetime]:
+def window_slots(
+    platform: Platform, start: datetime, hours: int, *, cadence_seconds: int | None = None
+) -> list[datetime]:
     """Every slot from ``start`` through ``hours`` past it, inclusive, at
     the source's cadence (the platform's scan cadence by default; a
     coarser one must be a whole number of scans)."""
@@ -142,7 +144,9 @@ def slot_is_complete(platform: Platform, objects: list[SlotObject], *, region: R
     return needed <= {item.tile for item in objects}
 
 
-def covering_objects(platform: Platform, objects: list[SlotObject], *, region: Region | None = None) -> list[SlotObject]:
+def covering_objects(
+    platform: Platform, objects: list[SlotObject], *, region: Region | None = None
+) -> list[SlotObject]:
     """The slot's objects a frame on ``region`` reads: those of the
     needed tiles, or all of them."""
     needed = needed_tiles(platform, region)
@@ -174,7 +178,9 @@ def latest_slot(
     # A slot's tiles land within a minute or two of the directory
     # appearing; a few slots back is as far as an incomplete run of them
     # plausibly reaches, and the listing beyond that is trusted.
-    listed = reader.recent_slots(platform, current, limit=RECENT_SLOTS * (cadence // platform.cadence_seconds), fetch=fetch)
+    listed = reader.recent_slots(
+        platform, current, limit=RECENT_SLOTS * (cadence // platform.cadence_seconds), fetch=fetch
+    )
     slots = [slot for slot in listed if on_cadence(slot, cadence)][:RECENT_SLOTS]
     for index, slot in enumerate(slots):
         if index + 1 >= RECENT_SLOTS or slot_is_complete(
@@ -225,7 +231,12 @@ def fetch_frame(
     if all(path.is_file() for path in cached) and not force:
         if all(cached_frame_version(path) == reader.frame_version for path in cached):
             return FetchedFrame(slot=slot, path=frame, tiles=0, peak=peak_frame)
-        LOG.info("%s %s: the cached %s was placed by another reader version, warping again", platform.spacecraft, channel.id, frame.name)
+        LOG.info(
+            "%s %s: the cached %s was placed by another reader version, warping again",
+            platform.spacecraft,
+            channel.id,
+            frame.name,
+        )
     objects = reader.list_slot(platform, channel, slot, fetch=fetch)
     if not slot_is_complete(platform, objects, region=region):
         if objects:
@@ -264,7 +275,9 @@ def fetch_frame(
             kind=channel.kind,
             frameVersion=reader.frame_version,
         )
-        PROJECTORS[projector].to_grid(source, grid, nodata=assemble.NODATA, resampling=resampling, out=out, metadata=metadata)
+        PROJECTORS[projector].to_grid(
+            source, grid, nodata=assemble.NODATA, resampling=resampling, out=out, metadata=metadata
+        )
         # A legacy sidecar pulled with the frame this one replaces.
         assemble.packing_path(out).unlink(missing_ok=True)
     if reader.files_per_channel:
@@ -284,7 +297,7 @@ def cached_frame_version(frame: Path) -> int:
     try:
         record = assemble.frame_record(frame)
         return int(record.get("frameVersion", 1)) if record is not None else 1
-    except (ConversionError, ValueError, TypeError):
+    except ConversionError, ValueError, TypeError:
         return 1
 
 
@@ -312,7 +325,12 @@ def produce_frames(
     if not force and all(path.is_file() for path in outputs.values()):
         if all(assemble.frame_packing(path).producer == (producer.id, version) for path in outputs.values()):
             return outputs
-        LOG.info("%s %s: the cached %s frames are another version's, recomposing", platform.spacecraft, slot.strftime("%Y-%m-%dT%H:%M:%SZ"), producer.bundle_id)
+        LOG.info(
+            "%s %s: the cached %s frames are another version's, recomposing",
+            platform.spacecraft,
+            slot.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            producer.bundle_id,
+        )
     needed = producer.inputs_for(platform)
     missing = [channel_id for channel_id in needed if channel_id not in inputs]
     if missing:
@@ -321,7 +339,9 @@ def produce_frames(
     planes = {channel_id: assemble.read_frame(inputs[channel_id], grid) for channel_id in needed}
     produced = producer.run(platform, planes, ancillary, slot=slot, grid=grid)
     if tuple(produced) != producer.outputs:
-        raise ConversionError(f"the {producer.bundle_id} producer returned {list(produced)}, not {list(producer.outputs)}")
+        raise ConversionError(
+            f"the {producer.bundle_id} producer returned {list(produced)}, not {list(producer.outputs)}"
+        )
     packing = assemble.Packing(scale=PRODUCED_SCALE, offset=0.0, unit=PRODUCED_UNIT, producer=(producer.id, version))
     extra: dict[str, object] = {
         "slot": slot.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -331,7 +351,13 @@ def produce_frames(
         extra["ancillary"] = {name: path.name for name, path in ancillary.items()}
     for output_id, plane in produced.items():
         assemble.write_frame(plane, grid, packing, outputs[output_id], **extra)
-    LOG.info("%s %s: composed %s from %s", platform.spacecraft, producer.bundle_id, slot.strftime("%Y-%m-%dT%H:%M:%SZ"), ", ".join(needed))
+    LOG.info(
+        "%s %s: composed %s from %s",
+        platform.spacecraft,
+        producer.bundle_id,
+        slot.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        ", ".join(needed),
+    )
     return outputs
 
 
@@ -403,7 +429,11 @@ def fetch_window(
     peak frames (:data:`PEAK_RESAMPLING`) while the producers still read
     their ordinary ones."""
     for producer in producers:
-        missing = [channel_id for channel_id in producer.inputs_for(platform) if channel_id not in {channel.id for channel in channels}]
+        missing = [
+            channel_id
+            for channel_id in producer.inputs_for(platform)
+            if channel_id not in {channel.id for channel in channels}
+        ]
         if missing:
             raise ConversionError(f"the {producer.bundle_id} producer reads {missing}, which the window does not fetch")
     frames_dir = raw_root / assemble.frames_dirname(source_id or platform.role)
@@ -448,7 +478,14 @@ def fetch_window(
         for producer in producers:
             frames.update(
                 produce_frames(
-                    platform, producer, slot, frames, grid=grid, frames_dir=frames_dir, ancillary_root=ancillary_root, force=force or tiles > 0
+                    platform,
+                    producer,
+                    slot,
+                    frames,
+                    grid=grid,
+                    frames_dir=frames_dir,
+                    ancillary_root=ancillary_root,
+                    force=force or tiles > 0,
                 )
             )
         fetched.append(FetchedSlot(slot=slot, frames=frames, peaks=peaks, tiles=tiles))
@@ -463,14 +500,20 @@ def fetch_window(
     for producer in producers:
         variables += [
             assemble.SeriesVariable(
-                id=output_id, unit=PRODUCED_UNIT, long_name=f"{producer.bundle_id} {output_id}, {producer.id} {producer.version}"
+                id=output_id,
+                unit=PRODUCED_UNIT,
+                long_name=f"{producer.bundle_id} {output_id}, {producer.id} {producer.version}",
             )
             for output_id in producer.outputs
         ]
+
     def write(variable: assemble.SeriesVariable) -> Path:
         out = assemble.series_path(destination, series_stem, variable.id)
         assemble.write_series(
-            [assemble.Frame(slot=item.slot, path=item.peaks.get(variable.id, item.frames[variable.id])) for item in fetched],
+            [
+                assemble.Frame(slot=item.slot, path=item.peaks.get(variable.id, item.frames[variable.id]))
+                for item in fetched
+            ],
             variable=variable,
             platform=platform,
             grid=grid,
