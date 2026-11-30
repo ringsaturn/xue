@@ -425,6 +425,7 @@ export const fr: Record<MessageKey, string> = {
   readingData: "Chargement des données",
   bundleLoadFailed: "Échec du chargement du lot de prévision",
   workerStartFailed: "Le worker de décodage n'a pas démarré",
+  workerUnresponsive: "Le worker de décodage ne répond plus",
   decodeFailed: "Échec du décodage",
   frameDecodeFailed: "Échec du décodage de l'image : {message}",
   legendAria: "Échelle de couleurs {label}",

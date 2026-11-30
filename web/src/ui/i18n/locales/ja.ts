@@ -422,6 +422,7 @@ export const ja: Record<MessageKey, string> = {
   readingData: "データを読み込み中",
   bundleLoadFailed: "予報バンドルの読み込みに失敗しました",
   workerStartFailed: "デコード Worker の起動に失敗しました",
+  workerUnresponsive: "デコード Worker が応答しません",
   decodeFailed: "復号に失敗しました",
   frameDecodeFailed: "フレームの復号に失敗しました: {message}",
   legendAria: "{label}のカラースケール",

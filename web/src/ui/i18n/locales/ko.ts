@@ -427,6 +427,7 @@ export const ko: Record<MessageKey, string> = {
   readingData: "자료 읽는 중",
   bundleLoadFailed: "예보 번들을 읽지 못했습니다",
   workerStartFailed: "디코딩 Worker를 시작하지 못했습니다",
+  workerUnresponsive: "디코딩 Worker가 응답하지 않습니다",
   decodeFailed: "디코딩 실패",
   frameDecodeFailed: "프레임 디코딩 실패: {message}",
   legendAria: "{label} 색상 눈금",

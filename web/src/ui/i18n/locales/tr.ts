@@ -428,6 +428,7 @@ export const tr: Record<MessageKey, string> = {
   readingData: "Veri yükleniyor",
   bundleLoadFailed: "Tahmin paketi yüklenemedi",
   workerStartFailed: "Kod çözme işçisi başlatılamadı",
+  workerUnresponsive: "Kod çözme işçisi yanıt vermiyor",
   decodeFailed: "Kod çözme başarısız",
   frameDecodeFailed: "Kare çözülemedi: {message}",
   legendAria: "{label} renk ölçeği",

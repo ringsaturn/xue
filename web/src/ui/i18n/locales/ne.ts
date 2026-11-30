@@ -450,6 +450,7 @@ export const ne: Record<MessageKey, string> = {
   readingData: "डेटा लोड हुँदै",
   bundleLoadFailed: "पूर्वानुमान बन्डल लोड हुन सकेन",
   workerStartFailed: "डिकोड वर्कर सुरु हुन सकेन",
+  workerUnresponsive: "डिकोड वर्करले प्रतिक्रिया दिन छाड्यो",
   decodeFailed: "डिकोड असफल भयो",
   frameDecodeFailed: "फ्रेम डिकोड असफल: {message}",
   legendAria: "{label} रङ स्केल",

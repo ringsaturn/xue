@@ -7,6 +7,7 @@ import type { ZarrHubEndpoint } from "../../web/src/decode/zarr/protocol";
 class FakeHub {
   static spawned: FakeHub[] = [];
   posted: unknown[] = [];
+  terminated = 0;
   onmessage: ((event: MessageEvent) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   constructor() {
@@ -15,7 +16,9 @@ class FakeHub {
   postMessage(message: unknown): void {
     this.posted.push(message);
   }
-  terminate(): void {}
+  terminate(): void {
+    this.terminated += 1;
+  }
   emit(data: unknown): void {
     this.onmessage?.({ data } as MessageEvent);
   }
@@ -123,5 +126,35 @@ describe("a pin's channels on shared workers", () => {
     }
     FakeHub.spawned[0]!.onerror?.({ message: "boom" } as ErrorEvent);
     expect(failures).toEqual(["a", "b"]);
+  });
+
+  it("drops a hub that failed, so its channels say no more and the next open starts another", async () => {
+    const open = await opener(2);
+    const failures: string[] = [];
+    const channels = ["a", "b"].map((name) => {
+      const channel = open();
+      channel.onerror = () => failures.push(name);
+      return channel;
+    });
+    const failed = FakeHub.spawned[0]!;
+    failed.onerror?.({ message: "boom" } as ErrorEvent);
+    expect(failures).toEqual(["a", "b"]);
+    expect(failed.terminated).toBe(1);
+    const sent = failed.posted.length;
+    // A failed channel posts nothing to the dead worker, closing it included.
+    channels[0]!.postMessage({ type: "clear-cache" });
+    channels[0]!.terminate();
+    expect(failed.posted).toHaveLength(sent);
+    // A second error from the same worker reaches nobody twice.
+    failed.onerror?.({ message: "boom" } as ErrorEvent);
+    expect(failures).toEqual(["a", "b"]);
+
+    const next = open();
+    expect(FakeHub.spawned).toHaveLength(2);
+    const fresh = FakeHub.spawned[1]!;
+    expect(fresh.posted).toEqual([{ kind: "open", channel: 3 }]);
+    const heard = listen(next);
+    fresh.emit({ channel: 3, message: { type: "booted" } });
+    expect(heard).toEqual([{ type: "booted" }]);
   });
 });
