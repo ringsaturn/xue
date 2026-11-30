@@ -66,4 +66,7 @@ wheel from the tree instead of installing PyPI's, since the encoders there
 run ahead of the published wheel (see [releasing](releasing.md)). The Rust
 job also runs `make encoder-rust-test` on every run: plain `cargo test`
 leaves the `encoder` feature off, so the native encoder's unit tests and
-its golden run only there.
+its golden run only there. The web job, after `npm run build`, holds the
+viewer's first-load JavaScript to `web/tooling/size-budget.json`
+(`node web/tooling/entrysize.ts`; see
+[frontend](frontend.md#first-load)).

@@ -225,6 +225,11 @@ jobs:
       - name: Typecheck and build frontend
         run: npm run build
 
+      # The viewer's entry script and its modulepreloads, gzipped, held to
+      # web/tooling/size-budget.json; the numbers land in the job summary.
+      - name: Check first-load size budget
+        run: node web/tooling/entrysize.ts
+
   # One runner per Playwright project: the tests cannot share a runner's four
   # cores (playwright.config.ts), and the two projects take about equally long.
   e2e:

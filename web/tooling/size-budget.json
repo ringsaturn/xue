@@ -1,0 +1,5 @@
+{
+  "$comment": "What a viewer page's first load may pull in: its entry script and every modulepreload link, gzip bytes summed (web/tooling/entrysize.ts). Set generously at 900 KiB until CI has measured the build; then tighten gzipBytes to the measured total plus about 5%.",
+  "pages": ["index.html", "gfs.html"],
+  "gzipBytes": 921600
+}
