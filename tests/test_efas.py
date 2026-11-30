@@ -443,7 +443,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             codebook = PROFILES["quality"][name]
             with netCDF4.Dataset(directory / f"efas.{run_id}.{name}.nc") as dataset:
                 values = np.ma.filled(dataset[name][:], np.nan)[:, ::-1]  # south first in the series
-            for index, hour in enumerate((6, 60, 120)):
+            for hour in (6, 60, 120):
                 with self.subTest(bundle=name, hour=hour):
                     source = values[HOURS.index(hour)]
                     # A cell off the rivers is NaN in the series and the

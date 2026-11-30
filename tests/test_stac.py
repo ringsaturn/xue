@@ -424,7 +424,7 @@ class RunItemTests(unittest.TestCase):
             ["ir104", "ir104-half", "ir104-quarter", "ir104-quarter-xue", "ir104-eighth"],
         )
         self.assertEqual(assets["ir104"]["xue:tier"], "full")
-        for tier, side, crc32 in rungs:
+        for tier, side, _crc32 in rungs:
             with self.subTest(tier=tier):
                 asset = assets[f"ir104-{tier}"]
                 self.assertEqual(asset["xue:tier"], tier)

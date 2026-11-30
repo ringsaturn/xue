@@ -993,12 +993,12 @@ def _download_mrms_frame(
             inspect_grib_multi(output, tuple(objects))
             LOG.info("reusing readable GRIB %s", output)
             return output
-        except Exception:
+        except Exception as exc:
             raise DownloadError(
                 "existing GRIB is unreadable or lacks required records (a file fetched "
                 f"before a product joined the download set qualifies), "
                 f"enable a forced download to replace it: {output}"
-            )
+            ) from exc
     # The same objects fetched under another run's name — the previous
     # window of the rolling feed, whose frames this one overlaps — are the
     # same frame; the file is linked into place rather than downloaded again.
@@ -1015,7 +1015,7 @@ def _download_mrms_frame(
         return output
     LOG.info("downloading GRIB %s", output)
     payload = b""
-    for variable_id, item in objects.items():
+    for item in objects.values():
         url = mrms_object_url(item.key)
         body = get_ok(url)
         try:
@@ -2716,12 +2716,12 @@ def fetch_frame(
                 inspect_grib(output, variable_id)
             LOG.info("reusing readable GRIB %s", output)
             return output
-        except Exception:
+        except Exception as exc:
             raise DownloadError(
                 "existing GRIB is unreadable or lacks required records (a file fetched "
                 f"before a variable joined the download set qualifies), "
                 f"enable a forced download to replace it: {output}"
-            )
+            ) from exc
     LOG.info("downloading GRIB %s", output)
     url = feed.object_url(spec, run, forecast_hour)
     payload = feed.frame_payload(spec, run, forecast_hour, destination, input_ids)

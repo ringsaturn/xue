@@ -145,7 +145,6 @@ def region_report(source: str, box, times, out: dict):
     out["reference"] = p.get("forecast:reference_datetime")
     out["times"] = {}
     south, north, west, east = box
-    span_deg = max(north - south, (east - west) % 360 or 360)
     window = max(2, int(round(3.0 / _grid_step(stores, cache))))  # ~3° neighbourhood
 
     for t in times:

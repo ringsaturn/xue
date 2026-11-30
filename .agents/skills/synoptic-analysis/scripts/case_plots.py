@@ -861,7 +861,7 @@ def fig_verify(case: Case, out: Path, box, marks, plt):
         ax.clabel(cs, levels=np.arange(4800, 6040, 40), fmt="%d", fontsize=6)
         ax.contour(lon, lat, z, levels=[5880], colors="#c0392b", linewidths=1.4, zorder=5)
         barbs(ax, lon, lat, u, v, max(1, len(lon) // 24), color="0.55", linewidth=0.35, length=4)
-        for w, s in case.snd.items():
+        for s in case.snd.values():
             asc = C.ascent_at(s, t)
             if not asc:
                 continue
@@ -1325,7 +1325,7 @@ def section_tag(case: Case, k: int) -> str:
 def section_lines(ax, case: Case):
     """Each fetched section's line on a map, A and B at its ends."""
     specs = (case.meta.get("columns") or {}).get("sections", [])
-    for k, (spec, sec) in enumerate(zip(specs, case.sections)):
+    for k, (_spec, sec) in enumerate(zip(specs, case.sections)):
         n = section_tag(case, k)
         lon = np.where(sec["lon"] < 0, sec["lon"] + 360, sec["lon"]) if ax.get_xlim()[1] > 180 else sec["lon"]
         ax.plot(lon, sec["lat"], color="#d35400", lw=1.6, zorder=11)

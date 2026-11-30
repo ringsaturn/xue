@@ -30,6 +30,21 @@ reader uses (:mod:`.store`).
 
 from __future__ import annotations
 
+import json
+import re
+import zlib
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .. import zarrstore, zstdcli
+from ..errors import XueError
+from .schema import IndicatorsError
+from .store import Fetch, fetch_for, load_range, paste_tile, plan_ranges, read_shard_index, tiles_for
+
 SPAM_CITATION = (
     "International Food Policy Research Institute (IFPRI). 2024. Global Spatially-Disaggregated Crop "
     "Production Statistics Data for 2020 Version 1.0.0. https://doi.org/10.7910/DVN/SWPENT. "
@@ -45,20 +60,6 @@ SPAM_NOTICE = (
 """The sentence IFPRI's terms of use require after the attribution on any
 adaptation of its data; the weights are one."""
 
-import json
-import re
-import zlib
-from collections.abc import Iterable
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
-
-import numpy as np
-
-from .. import zarrstore, zstdcli
-from ..errors import XueError
-from .schema import IndicatorsError
-from .store import Fetch, fetch_for, load_range, paste_tile, plan_ranges, read_shard_index, tiles_for
 
 GRID_ID = re.compile(r"^[a-z0-9]+$")
 ARRAY = "weights"

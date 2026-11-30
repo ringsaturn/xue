@@ -81,7 +81,7 @@ def _zstd_decompress():
 
         return Zstd().decode
     except ImportError:
-        raise SystemExit("need a Zstandard decoder: Python 3.14+, or `pip install zstandard` (or numcodecs)")
+        raise SystemExit("need a Zstandard decoder: Python 3.14+, or `pip install zstandard` (or numcodecs)") from None
 
 
 _CRC32C = []
