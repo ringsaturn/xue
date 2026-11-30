@@ -44,10 +44,10 @@ xuebuild = [
 ]
 
 [dependency-groups]
-# The tests: the point products' goldens are held to docs/schemas/ by the
+# The tests and the linter: the point products' goldens are held to docs/schemas/ by the
 # reference JSON Schema implementation (tests/jsonschemas.py). uv syncs
 # this group by default; the publishing image's --no-dev leaves it out.
-dev = ["jsonschema>=4.23"]
+dev = ["jsonschema>=4.23", "ruff==0.17.6"]
 # Tests, and reading a delta-coded store or the STAC catalog the way a client would.
 zarr = ["zarr>=3.1", "numcodecs>=0.16", "xarray>=2025.1", "pystac>=1.14"]
 # The CMA radar fetch: reads its daily Zarr archive over s3fs (xuebuild/cmaarchive.py).
@@ -77,3 +77,21 @@ tcimages = ["matplotlib>=3.10", "pillow>=11"]
 indicators = ["rasterio>=1.4", "shapely>=2", "pyproj>=3.6", "zarr>=3.1"]
 # Staging the CAMEL emissivity months the dust confidence reads (xuebuild/satellite/staging.py): earthaccess behind shachen[data].
 staging = ["shachen[data]>=0.4.0", "xarray>=2025.1", "netcdf4>=1.7"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["rust/target", "web/src/wasm", "plans", "tmp"]
+
+[tool.ruff.per-file-target-version]
+# The synoptic-analysis skill's scripts run on whatever Python the reader has.
+".agents/**" = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = [
+    # zip()/map() without strict=: adding it changes behaviour (a raise where
+    # the shorter input used to win), so each call would need its own reading.
+    "B905",
+    "B912",
+]
