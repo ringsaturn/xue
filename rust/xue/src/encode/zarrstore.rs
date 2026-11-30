@@ -848,7 +848,6 @@ fn write_array(
         };
         append(vec![fill_chunk; remaining], &mut shard)?;
     }
-    drop(append);
     if count != geometry.chunks_per_shard() {
         return Err(EncodeError::bundle(
             "shard payload count disagrees with the geometry",

@@ -183,7 +183,7 @@ pub(super) fn build_report(
         "byteLength".into(),
         json!(bundle_reports
             .iter()
-            .filter_map(|bundle| delivered_byte_length(bundle))
+            .filter_map(delivered_byte_length)
             .sum::<u64>()),
     );
     // The report's named statistics are the reference report's keys

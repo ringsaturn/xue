@@ -1591,7 +1591,7 @@ mod tests {
         let document = group["consolidated_metadata"]["metadata"]["tmp2m"].to_string();
         let layout = zarr::parse_array_metadata(&document).expect("layout");
         let array = MapArray::open(path, layout).expect("map array");
-        let mut band = vec![0u8; FRAMES * WIDTH];
+        let mut band = [0u8; FRAMES * WIDTH];
         array
             .read_rows(&(35..36), |frame, row, column, cells| {
                 assert_eq!(row, 0);

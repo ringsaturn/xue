@@ -75,3 +75,6 @@ serde = { version = "1", features = ["derive"], optional = true }
 regex = { version = "1", optional = true }
 time = { version = "0.3", features = ["formatting", "macros", "parsing"], optional = true }
 zstd = { version = "0.14", optional = true }
+
+[lints]
+workspace = true

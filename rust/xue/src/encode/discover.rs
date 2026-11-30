@@ -462,16 +462,6 @@ pub(super) fn discover_series<'a>(
     registry: &'a Registry,
 ) -> Result<Discovered<'a>> {
     let mut per_file: Vec<FileFrames>;
-    let variable_ids: Vec<String>;
-    let available_vector_ids: Vec<&str>;
-    let available_derived_ids: Vec<&str>;
-    let available_composite_ids: Vec<&str>;
-    let available_volume_ids: Vec<&str>;
-    let drop_ids: Vec<String>;
-    let grid_path: PathBuf;
-    let plane_source: PlaneSources;
-    let producer_versions: Vec<(String, (String, String))>;
-    let variable_families: Vec<(String, Option<&str>)>;
 
     // A series-file source is one NetCDF file holding a whole variable's
     // series, one band per time: the CMA mosaic's local archive file, the
@@ -534,7 +524,7 @@ pub(super) fn discover_series<'a>(
     series_variable_ids.sort_by_key(|id| source.is_optional_at_analysis(id));
     let series_variable_refs: Vec<&str> = series_variable_ids.iter().map(String::as_str).collect();
     let series = inspect_observation(&input, source, Some(&series_variable_refs), registry)?;
-    grid_path = series.dataset().to_path_buf();
+    let grid_path: PathBuf = series.dataset().to_path_buf();
     per_file = series.frames;
     // `last_hour` trims the series to a leading window of the file, and
     // the frame it stops on must exist — a case's declared range is never
@@ -554,11 +544,11 @@ pub(super) fn discover_series<'a>(
             )));
         }
     }
-    variable_ids = series_variable_ids;
+    let variable_ids: Vec<String> = series_variable_ids;
     // A vector bundle ships when the series carries every input it is
     // built from — the same rule the GRIB path applies to a run's first
     // file, asked of the files the fetch wrote.
-    available_vector_ids = requested_bundle_ids
+    let available_vector_ids: Vec<&str> = requested_bundle_ids
         .iter()
         .copied()
         .filter(|bundle_id| registry.vector_components(bundle_id).is_some())
@@ -569,22 +559,22 @@ pub(super) fn discover_series<'a>(
                 .all(|id| series.datasets.iter().any(|(name, _)| name == id))
         })
         .collect();
-    available_derived_ids = Vec::new();
-    available_composite_ids = requested_bundle_ids
+    let available_derived_ids: Vec<&str> = Vec::new();
+    let available_composite_ids: Vec<&str> = requested_bundle_ids
         .iter()
         .copied()
         .filter(|bundle_id| registry.composite_components(bundle_id).is_some())
         .collect();
-    available_volume_ids = requested_bundle_ids
+    let available_volume_ids: Vec<&str> = requested_bundle_ids
         .iter()
         .copied()
         .filter(|bundle_id| registry.volume_components(bundle_id).is_some())
         .collect();
-    drop_ids = Vec::new();
-    plane_source = PlaneSources::PerVariable(series.plane_sources);
-    producer_versions = series.producers;
+    let drop_ids: Vec<String> = Vec::new();
+    let plane_source: PlaneSources = PlaneSources::PerVariable(series.plane_sources);
+    let producer_versions: Vec<(String, (String, String))> = series.producers;
     // No series-file source has a grid family: one run, one grid.
-    variable_families = Vec::new();
+    let variable_families: Vec<(String, Option<&str>)> = Vec::new();
     Ok(Discovered {
         per_file,
         variable_ids,
@@ -608,18 +598,6 @@ pub(super) fn discover_records<'a>(
     published: &[&'a str],
     registry: &'a Registry,
 ) -> Result<Discovered<'a>> {
-    let per_file: Vec<FileFrames>;
-    let variable_ids: Vec<String>;
-    let available_vector_ids: Vec<&str>;
-    let available_derived_ids: Vec<&str>;
-    let available_composite_ids: Vec<&str>;
-    let available_volume_ids: Vec<&str>;
-    let drop_ids: Vec<String>;
-    let grid_path: PathBuf;
-    let plane_source: PlaneSources;
-    let producer_versions: Vec<(String, (String, String))>;
-    let variable_families: Vec<(String, Option<&str>)>;
-
     let paths = discover_frames(inputs, source)?;
     // One real GDAL inspection pass over the first file: it probes which
     // vector bundles can be built (their inputs are optional, so runs
@@ -726,7 +704,7 @@ pub(super) fn discover_records<'a>(
         }
     }
 
-    available_vector_ids = requested_vector_ids
+    let available_vector_ids: Vec<&str> = requested_vector_ids
         .iter()
         .copied()
         .filter(|bundle_id| {
@@ -736,7 +714,7 @@ pub(super) fn discover_records<'a>(
                 .all(|id| reference_frames.iter().any(|(name, _)| name == id))
         })
         .collect();
-    available_derived_ids = requested_derived_ids
+    let available_derived_ids: Vec<&str> = requested_derived_ids
         .iter()
         .copied()
         .filter(|bundle_id| {
@@ -781,7 +759,7 @@ pub(super) fn discover_records<'a>(
         .filter_map(|bundle_id| registry.vector_components(bundle_id))
         .flat_map(|(u, v)| [u.to_string(), v.to_string()])
         .collect();
-    drop_ids = ordered[scalar_count..]
+    let drop_ids: Vec<String> = ordered[scalar_count..]
         .iter()
         .filter(|id| !components.contains(id))
         .cloned()
@@ -808,7 +786,7 @@ pub(super) fn discover_records<'a>(
             source.manifest_model
         )));
     }
-    variable_ids = ordered;
+    let variable_ids: Vec<String> = ordered;
     let ordered_refs: Vec<&str> = variable_ids.iter().map(String::as_str).collect();
     let static_refs: Vec<&str> = ordered_refs
         .iter()
@@ -820,7 +798,7 @@ pub(super) fn discover_records<'a>(
         .iter()
         .map(String::as_str)
         .collect();
-    per_file = prepare_frames_all(
+    let per_file: Vec<FileFrames> = prepare_frames_all(
         &paths,
         &ordered_refs,
         &optional_at_analysis,
@@ -833,11 +811,11 @@ pub(super) fn discover_records<'a>(
         options,
         registry,
     )?;
-    available_composite_ids = Vec::new();
+    let available_composite_ids: Vec<&str> = Vec::new();
     // A volume's levels are every one of them an input the run must
     // carry (none is optional), so a listed volume is built from what the
     // first file was found to hold.
-    available_volume_ids = published
+    let available_volume_ids: Vec<&str> = published
         .iter()
         .copied()
         .filter(|bundle_id| {
@@ -856,10 +834,10 @@ pub(super) fn discover_records<'a>(
                 })
         })
         .collect();
-    grid_path = paths[0].clone();
-    plane_source = PlaneSources::Uniform(PlaneSource::grib());
-    producer_versions = Vec::new();
-    variable_families = input_families;
+    let grid_path: PathBuf = paths[0].clone();
+    let plane_source: PlaneSources = PlaneSources::Uniform(PlaneSource::grib());
+    let producer_versions: Vec<(String, (String, String))> = Vec::new();
+    let variable_families: Vec<(String, Option<&str>)> = input_families;
     Ok(Discovered {
         per_file,
         variable_ids,

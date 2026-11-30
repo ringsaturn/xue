@@ -9,6 +9,16 @@ members = ["xue", "xue-wasm", "xue-py", "xue-worker"]
 # set, which is what makes the decode-only path the one you get by default.
 default-members = ["xue", "xue-wasm"]
 
+# Clippy runs in CI with warnings denied (`make lint`). These four are style
+# calls this code makes on purpose: the decoder and the API keep one rich
+# error type, the encoder's entry points take a run's parameters flat, its
+# plane tables spell their types out, and the stencil loops index neighbours.
+[workspace.lints.clippy]
+result_large_err = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+needless_range_loop = "allow"
+
 # Cargo reads profiles from the workspace root only — one in a member manifest
 # is ignored with a warning — so the two builds this repository produces are
 # separated by profile rather than by workspace.

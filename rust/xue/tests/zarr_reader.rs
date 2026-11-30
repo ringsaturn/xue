@@ -499,7 +499,7 @@ fn series_shard(width: SeriesWidth, delta: bool, skipped: Option<usize>) -> Vec<
             (block / BLOCK_COLUMNS) * BLOCK_HEIGHT,
             (block % BLOCK_COLUMNS) * BLOCK_WIDTH,
         );
-        let mut codes = vec![width.nodata; SERIES_FRAMES * BLOCK_HEIGHT * BLOCK_WIDTH];
+        let mut codes = [width.nodata; SERIES_FRAMES * BLOCK_HEIGHT * BLOCK_WIDTH];
         for frame in 0..SERIES_FRAMES {
             for row in 0..BLOCK_HEIGHT {
                 for column in 0..BLOCK_WIDTH {

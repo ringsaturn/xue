@@ -100,7 +100,9 @@ fn parse_offset_axis(
     let unit_seconds = time
         .get("unitSeconds")
         .and_then(|v| v.as_u64())
-        .filter(|&unit| unit >= 1 && unit <= HOUR_SECONDS as u64 && HOUR_SECONDS as u64 % unit == 0)
+        .filter(|&unit| {
+            unit >= 1 && unit <= HOUR_SECONDS as u64 && (HOUR_SECONDS as u64).is_multiple_of(unit)
+        })
         .ok_or_else(|| err("metadata unitSeconds must be a whole divisor of 3600"))?
         as u32;
     let first_offset = time
@@ -168,7 +170,7 @@ fn listed_offsets(
     for value in listed {
         let offset = value
             .as_u64()
-            .filter(|&offset| offset <= u16::MAX as u64 - 1)
+            .filter(|&offset| offset < u16::MAX as u64)
             .ok_or_else(|| err("metadata listed time axis is invalid"))?;
         if let Some(&previous) = offsets.last() {
             if offset as u16 <= previous {
@@ -837,7 +839,7 @@ pub(crate) fn parse_metadata(raw: &[u8]) -> Result<Metadata, DecodeError> {
         .as_object()
         .ok_or_else(|| err("metadata must be a JSON object"))?;
     let schema_version = match object.get("schemaVersion").and_then(|v| v.as_u64()) {
-        Some(version @ (1 | 2 | 3 | 4)) => version,
+        Some(version @ (1..=4)) => version,
         _ => return Err(err("unsupported metadata schemaVersion")),
     };
     let grid = object
