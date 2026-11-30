@@ -25,6 +25,7 @@ import {
   axisUnitSeconds,
   containerOf,
   frameOffsets,
+  parseBundleMetadata,
   type BundleMetadata,
   type BundleVariable,
   type ForecastBundleId,
@@ -35,7 +36,7 @@ import {
 import type { DecodeChannel, PointSession, VariableSession } from "./session";
 import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } from "../render/palettes";
 import { supportsRangeRequests } from "../data/rangeprobe";
-import { coverageBox, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry, type TileRect } from "../render/tiles";
+import { coverageBox, parseTileGeometry, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry, type TileRect } from "../render/tiles";
 import type { DataBackend } from "./urlstate";
 import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/volume";
 import { openZarrHubChannel, spawnZarrWorker, zarrInitMessage, zarrProbeUrl, zarrStoreFor } from "../decode/zarr/channel";
@@ -113,6 +114,78 @@ export class StoreRejectedError extends Error {
     super(message);
     this.name = "StoreRejectedError";
   }
+}
+
+/** A decode channel that failed before its handshake finished: the worker
+ * did not start, or a hub it shares went down. */
+export class ChannelFailedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChannelFailedError";
+  }
+}
+
+/** What the handshake hands on while it waits for `ready`. */
+export interface HandshakeHooks {
+  /** False once the page has moved past the open the channel is for. */
+  readonly current: () => boolean;
+  /** A `progress` / `resident` message, which may race the session's
+   * registration. */
+  readonly stream: (message: StreamMessage) => void;
+  /** An `error` reply to a decode request rather than to the handshake. */
+  readonly settle: (requestId: number) => void;
+}
+
+/** Boot a decode channel: post the init message once it is up and settle on
+ * `ready`. Every way the channel can end before that rejects, so the opener
+ * always gets to end a channel that never opened: an `error` reply, the
+ * channel's own `onerror`, and a message arriving after the page moved on
+ * (an AbortError). The session's binding takes over both handlers after
+ * `ready`. */
+export function channelHandshake(
+  channel: DecodeChannel,
+  initMessage: unknown,
+  transfer: Transferable[],
+  hooks: HandshakeHooks,
+): Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }> {
+  return new Promise((resolve, reject) => {
+    channel.onerror = (event) => {
+      reject(hooks.current() ? new ChannelFailedError(event.message || t("workerStartFailed")) : new DOMException("aborted", "AbortError"));
+    };
+    channel.onmessage = (event: MessageEvent) => {
+      const message = event.data as Record<string, unknown>;
+      if (!hooks.current()) {
+        reject(new DOMException("aborted", "AbortError"));
+        return;
+      }
+      switch (message.type) {
+        case "booted":
+          channel.postMessage(initMessage, transfer);
+          break;
+        case "progress":
+        case "resident":
+          hooks.stream(message as StreamMessage);
+          break;
+        case "ready": {
+          try {
+            resolve({
+              worker: channel,
+              metadata: parseBundleMetadata(message.metadataJson as string),
+              tiles: parseTileGeometry(message.tileGeometry as Uint32Array | null | undefined),
+            });
+          } catch (error) {
+            reject(error instanceof Error ? error : new Error(String(error)));
+          }
+          break;
+        }
+        case "error": {
+          if (typeof message.requestId === "number") hooks.settle(message.requestId);
+          else reject(new Error(String(message.message ?? t("decodeFailed"))));
+          break;
+        }
+      }
+    };
+  });
 }
 
 export function memberSessionKey(member: ForecastModelId, variableId: ForecastBundleId): string {
@@ -221,11 +294,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
   };
 
   function spawnWorker(): Worker {
-    const decodeWorker = new Worker(new URL("../decode/worker.ts", import.meta.url), { type: "module" });
-    decodeWorker.onerror = (event) => {
-      deps.showError(event.message || t("workerStartFailed"));
-    };
-    return decodeWorker;
+    return new Worker(new URL("../decode/worker.ts", import.meta.url), { type: "module" });
   }
 
   /** Downloads and CRC32-verifies one manifest-declared `.xue` bundle. */
@@ -363,7 +432,6 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         // A layer decodes planes and has a worker to itself; a pin's
         // session reads one cell's series and shares one of a few.
         channel = role === "probe" ? openZarrHubChannel() : spawnZarrWorker();
-        channel.onerror = (event) => deps.showError(event.message || t("workerStartFailed"));
         initMessage = zarrInitMessage(store, descriptor.variable, runUrl, variableKey, storeStreams, deps.zarrPayloadBudgetBytes());
         downloadedBytes = 0;
         format = "Zarr";
@@ -404,8 +472,18 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         opened = await deps.initializeChannel(channel, initMessage, transfer, sequence);
       } catch (error) {
         // A channel that never opened is nobody's: nothing would end it, and
-        // a pin that asks again opens another.
+        // a pin that asks again opens another. On a hub this closes the
+        // session's own channel, never the shared worker.
         channel.terminate();
+        if (error instanceof DOMException && error.name === "AbortError") throw error;
+        if (error instanceof ChannelFailedError) {
+          // The primary's and the overlays' openers report a failed open, a
+          // pin's rows fall back quietly: a pin's worker that never started
+          // is said here, as it is once a session is bound. A worker that
+          // did not start says nothing about the store.
+          if (role === "probe" && sequence === deps.page.initializeSequence) deps.showError(error.message);
+          throw error;
+        }
         // A store this shell cannot open on a run newer than itself is, like
         // a manifest it refuses, most likely one a newer shell reads: the
         // profile's shard layout changed once already. Same cure, same guard.
@@ -420,6 +498,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         throw new DOMException("aborted", "AbortError");
       }
       if (run && Date.parse(bundleMetadata.runTime) !== Date.parse(run.runTime)) {
+        sessionWorker.terminate();
         throw new Error(t("bundleRunMismatch"));
       }
       // Grids may differ between sessions (resolution tiers), and time
@@ -484,6 +563,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       else sessions.set(variableId, session);
       if (displaced) release(displaced);
       streamSessions.set(variableKey, session);
+      sessionWorker.onerror = (event) => deps.showError(event.message || t("workerStartFailed"));
       deps.bindChannel(session, sequence);
       return session;
     })();
@@ -557,8 +637,15 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
   }
 
   return {
-    /** The run's own sessions by bundle id. */
-    sessions,
+    /** The run's own session for a bundle that a layer can draw: never a
+     * pin's series store session, which holds no frames. */
+    drawable: (id: ForecastBundleId): VariableSession | undefined => {
+      const session = sessions.get(id);
+      return session?.seriesStore === true ? undefined : session;
+    },
+    /** The run's own session for a bundle, whatever store it was opened on:
+     * what a point read or an identity check takes. */
+    resident: (id: ForecastBundleId): VariableSession | undefined => sessions.get(id),
     /** The run's column store, for a pinned point. */
     columns,
     /** What a cross-section opens the run's column store through. */

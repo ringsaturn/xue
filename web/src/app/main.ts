@@ -148,7 +148,6 @@ import {
 } from "../ui/timezone";
 import {
   coversTiles,
-  parseTileGeometry,
   sameTileRects,
   viewportTileRects,
   type TileGeometry,
@@ -176,6 +175,7 @@ import { MeasureTool, type MeasureKind } from "../map/measure";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
   artifactUrl,
+  channelHandshake,
   compositeField,
   createSessionRegistry,
   sessionCoverage,
@@ -1490,7 +1490,7 @@ const probePanelControl = createProbePanel({
   sessionOffsetForLead,
   memberOffsetForFrame,
   slotSessions,
-  sessions: sessionRegistry.sessions,
+  residentSession: sessionRegistry.resident,
   columns: sessionRegistry.columns,
   planeCache: planeCache.frames,
   get nextRequestId() {
@@ -2032,7 +2032,7 @@ async function retierPrimary(): Promise<void> {
     if (sequence !== page.initializeSequence) return;
     // Whatever the view did meanwhile, the replacement now stands under
     // the bundle id, and the session it replaced is nowhere else.
-    if (sessionRegistry.sessions.get(session.id) === replacement) disposeSession(session);
+    if (sessionRegistry.resident(session.id) === replacement) disposeSession(session);
     if (page.activeSession !== session) return;
     const wasPlaying = page.playing;
     stopPlayback();
@@ -2871,49 +2871,20 @@ function syncUrl(): void {
   window.history.replaceState(null, "", `${pathname}${withScene}${window.location.hash}`);
 }
 
-/** Open a channel and wait for its `ready`: boot, hand it the init message,
- * parse the metadata it answers with. Only the messages of that handshake are
- * routed here — a decoded plane cannot arrive before the session it belongs
- * to exists, because nothing has asked for one yet. */
+/** Open a channel and wait for its `ready` (`channelHandshake`). Only the
+ * messages of that handshake are routed here — a decoded plane cannot arrive
+ * before the session it belongs to exists, because nothing has asked for one
+ * yet. */
 function initializeChannel(
   channel: DecodeChannel,
   initMessage: unknown,
   transfer: Transferable[],
   sequence: number,
 ): Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }> {
-  return new Promise((resolve, reject) => {
-    channel.onmessage = (event: MessageEvent) => {
-      const message = event.data as Record<string, unknown>;
-      if (sequence !== page.initializeSequence) return;
-      switch (message.type) {
-        case "booted":
-          channel.postMessage(initMessage, transfer);
-          break;
-        case "progress":
-        case "resident":
-          handleStreamMessage(message as StreamMessage);
-          break;
-        case "ready": {
-          try {
-            const parsed = parseBundleMetadata(message.metadataJson as string);
-            resolve({
-              worker: channel,
-              metadata: parsed,
-              tiles: parseTileGeometry(message.tileGeometry as Uint32Array | null | undefined),
-            });
-          } catch (error) {
-            reject(error instanceof Error ? error : new Error(String(error)));
-          }
-          break;
-        }
-        case "error": {
-          const text = String(message.message ?? t("decodeFailed"));
-          if (typeof message.requestId === "number") decodeQueue.settle(message.requestId);
-          else reject(new Error(text));
-          break;
-        }
-      }
-    };
+  return channelHandshake(channel, initMessage, transfer, {
+    current: () => sequence === page.initializeSequence,
+    stream: handleStreamMessage,
+    settle: (requestId) => decodeQueue.settle(requestId),
   });
 }
 
@@ -3053,7 +3024,7 @@ const overlaysControl = createOverlays({
   riverCredit,
   contextCredit,
   slots,
-  sessions: sessionRegistry.sessions,
+  drawableSession: sessionRegistry.drawable,
   view,
   sayText,
   applyDatasetWording,
@@ -3406,7 +3377,7 @@ const reliefControl = createRelief({
   },
   sessionOffsetForLead,
   slotFor,
-  sessions: sessionRegistry.sessions,
+  residentSession: sessionRegistry.resident,
   frameLeadSeconds,
   terrainColumnLevels,
   requestDecode: decodeQueue.request,
@@ -3626,7 +3597,9 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
   variableChosen = true;
   if (!page.manifest || !page.layersAdded || switchingVariable || variableId === page.activeSession?.id) return;
   const sequence = page.initializeSequence;
-  const resident = sessionRegistry.sessions.get(variableId);
+  // A pin's series store session may stand under the id; it holds no
+  // frames, so the field then opens through `load` like any other.
+  const resident = sessionRegistry.drawable(variableId);
   if (resident) {
     applyVariable(resident);
     // Frame counts can differ per variable (ECMWF prate has no analysis

@@ -4,6 +4,8 @@ import type { BundleMetadata, ForecastManifest } from "../../web/src/data/manife
 import type { DecodeChannel, VariableSession } from "../../web/src/app/session";
 import {
   artifactUrl,
+  ChannelFailedError,
+  channelHandshake,
   createSessionRegistry,
   memberSessionKey,
   sessionCoverage,
@@ -32,13 +34,19 @@ function metadata(): BundleMetadata {
 /** The channel a fake `Worker` hands the registry; `terminate` is counted. */
 class FakeWorker implements DecodeChannel {
   static spawned: FakeWorker[] = [];
+  /** Every instance of the file, hub workers started by earlier cases among them. */
+  static all: FakeWorker[] = [];
   terminated = 0;
+  posted: unknown[] = [];
   onmessage: ((event: MessageEvent) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   constructor() {
     FakeWorker.spawned.push(this);
+    FakeWorker.all.push(this);
   }
-  postMessage(): void {}
+  postMessage(message: unknown): void {
+    this.posted.push(message);
+  }
   terminate(): void {
     this.terminated += 1;
   }
@@ -97,7 +105,7 @@ describe("session registry", () => {
     expect(FakeWorker.spawned).toHaveLength(1);
     expect(page.bound).toEqual([a]);
     expect(registry.loading("tmp2m")).toBe(false);
-    expect(registry.sessions.get("tmp2m")).toBe(a);
+    expect(registry.drawable("tmp2m")).toBe(a);
     // A resident session is handed back without opening anything.
     expect(await registry.load("tmp2m", 1)).toBe(a);
     expect(FakeWorker.spawned).toHaveLength(1);
@@ -110,7 +118,7 @@ describe("session registry", () => {
     expect(replacement).not.toBe(old);
     expect(replacement.key).toBeGreaterThan(old.key);
     expect(replacement.streamKey).not.toBe(old.streamKey);
-    expect(registry.sessions.get("tmp2m")).toBe(replacement);
+    expect(registry.drawable("tmp2m")).toBe(replacement);
   });
 
   it("draws no layer from a pin's series store session: a layer opens the map store in its place", async () => {
@@ -137,6 +145,9 @@ describe("session registry", () => {
     const pin = await registry.load("tmp2m", 1, "probe");
     expect(pin.seriesStore).toBe(true);
     expect(opened.at(-1)).toMatch(/tmp2m\.series\.zarr/);
+    // Filed under the bundle id for the pin, and never handed to a layer.
+    expect(registry.resident("tmp2m")).toBe(pin);
+    expect(registry.drawable("tmp2m")).toBeUndefined();
     // Another of the pin's reads takes it as it is.
     expect(await registry.load("tmp2m", 1, "probe")).toBe(pin);
     const layer = await registry.load("tmp2m", 1, "primary");
@@ -144,7 +155,8 @@ describe("session registry", () => {
     expect(layer.seriesStore).toBeUndefined();
     expect(opened.at(-1)).toMatch(/tmp2m\.zarr/);
     expect(opened.at(-1)).not.toMatch(/series/);
-    expect(registry.sessions.get("tmp2m")).toBe(layer);
+    expect(registry.drawable("tmp2m")).toBe(layer);
+    expect(registry.resident("tmp2m")).toBe(layer);
     // The series store's session is ended with its stream.
     expect(registry.noteStream({ type: "progress", variableKey: pin.streamKey, bytes: 10 })).toBeNull();
     // The map store's session then answers the pin too.
@@ -169,7 +181,7 @@ describe("session registry", () => {
     expect(pinSession.seriesStore).toBe(true);
     expect(layerSession).not.toBe(pinSession);
     expect(layerSession.seriesStore).toBeUndefined();
-    expect(registry.sessions.get("tmp2m")).toBe(layerSession);
+    expect(registry.drawable("tmp2m")).toBe(layerSession);
   });
 
   it("credits progress that raced registration to the session once it registers", async () => {
@@ -206,7 +218,7 @@ describe("session registry", () => {
     const session = await registry.load("tmp2m", 1, "overlay", member as never);
     expect(session.streamKey).toBe(`${memberSessionKey("himawari" as never, "tmp2m")}#1`);
     expect(registry.member("himawari" as never, "tmp2m")).toBe(session);
-    expect(registry.sessions.size).toBe(0);
+    expect(registry.resident("tmp2m")).toBeUndefined();
     registry.endMembers("himawari" as never);
     expect(registry.member("himawari" as never, "tmp2m")).toBeUndefined();
     expect(FakeWorker.spawned[0]!.terminated).toBe(1);
@@ -224,8 +236,138 @@ describe("session registry", () => {
     const registry = createSessionRegistry(registryDeps);
     await expect(registry.load("tmp2m", 1)).rejects.toMatchObject({ name: "AbortError" });
     expect(FakeWorker.spawned[0]!.terminated).toBe(1);
-    expect(registry.sessions.size).toBe(0);
+    expect(registry.resident("tmp2m")).toBeUndefined();
     expect(registry.loading("tmp2m")).toBe(false);
+  });
+
+  describe("handshake", () => {
+    /** A registry whose handshake is the real one, on a sequence the case
+     * moves; resolves the channel the handshake runs on once it starts. */
+    function handshaking(run: ForecastManifest = manifest()) {
+      let sequence = 1;
+      const shown: string[] = [];
+      let reached!: (channel: DecodeChannel) => void;
+      const started = new Promise<DecodeChannel>((resolve) => (reached = resolve));
+      const registryDeps = deps({
+        manifest: run,
+        showError: (message) => shown.push(message),
+        initializeChannel: (channel, message, transfer, opened) => {
+          const handshake = channelHandshake(channel, message, transfer, {
+            current: () => opened === sequence,
+            stream: () => {},
+            settle: () => {},
+          });
+          reached(channel);
+          return handshake;
+        },
+      });
+      Object.defineProperty(registryDeps.page, "initializeSequence", { get: () => sequence });
+      return {
+        registry: createSessionRegistry(registryDeps),
+        started,
+        shown,
+        moveOn: () => (sequence += 1),
+      };
+    }
+
+    const send = (channel: DecodeChannel, data: unknown) => channel.onmessage?.({ data } as MessageEvent);
+
+    it("posts the init message once booted and resolves on ready", async () => {
+      const { registry, started } = handshaking();
+      const loading = registry.load("tmp2m", 1);
+      const channel = await started;
+      send(channel, { type: "booted" });
+      expect((channel as FakeWorker).posted).toHaveLength(1);
+      const embedded = {
+        schemaVersion: 1,
+        model: "GFS",
+        product: "pgrb2.0p25",
+        runTime: RUN_TIME,
+        time: { firstForecastHour: 0, stepHours: 1, frameCount: 3 },
+        grid: {
+          width: 1440,
+          height: 721,
+          layout: "row-major",
+          rowOrder: "north-to-south",
+          columnOrder: "west-to-east",
+          firstLongitude: -180,
+          firstLatitude: 90,
+          longitudeStep: 0.25,
+          latitudeStep: -0.25,
+          wrapLongitude: true,
+        },
+        variables: [
+          {
+            numericId: 1,
+            id: "tmp2m",
+            label: "2 meter temperature",
+            unit: "°C",
+            quantization: { type: "linear", offset: -60, scale: 0.5, minimumCode: 0, maximumCode: 220, nodataCode: 255 },
+          },
+        ],
+      };
+      send(channel, { type: "ready", metadataJson: JSON.stringify(embedded), tileGeometry: null });
+      const session = await loading;
+      expect(session.worker).toBe(channel);
+      expect(registry.drawable("tmp2m")).toBe(session);
+    });
+
+    it("rejects with an AbortError once the page moved past it, and ends the channel", async () => {
+      const { registry, started, moveOn, shown } = handshaking();
+      const loading = registry.load("tmp2m", 1);
+      const channel = (await started) as FakeWorker;
+      moveOn();
+      send(channel, { type: "booted" });
+      await expect(loading).rejects.toMatchObject({ name: "AbortError" });
+      expect(channel.posted).toHaveLength(0);
+      expect(channel.terminated).toBe(1);
+      expect(registry.resident("tmp2m")).toBeUndefined();
+      expect(registry.loading("tmp2m")).toBe(false);
+      expect(shown).toEqual([]);
+    });
+
+    it("rejects on an error reply that names no request, and ends the channel", async () => {
+      const { registry, started } = handshaking();
+      const loading = registry.load("tmp2m", 1);
+      const channel = (await started) as FakeWorker;
+      send(channel, { type: "error", message: "bad store" });
+      await expect(loading).rejects.toThrow("bad store");
+      expect(channel.terminated).toBe(1);
+    });
+
+    it("rejects when the channel fails during the handshake, and ends it", async () => {
+      const { registry, started, shown } = handshaking();
+      const loading = registry.load("tmp2m", 1);
+      const channel = (await started) as FakeWorker;
+      channel.onerror?.({ message: "worker did not start" } as ErrorEvent);
+      await expect(loading).rejects.toBeInstanceOf(ChannelFailedError);
+      expect(channel.terminated).toBe(1);
+      // The primary's opener reports it; the registry says nothing more.
+      expect(shown).toEqual([]);
+      expect(registry.resident("tmp2m")).toBeUndefined();
+    });
+
+    it("closes a pin's own channel on a hub that fails, never the hub itself", async () => {
+      const run = {
+        runTime: RUN_TIME,
+        bundles: [{ variable: "tmp2m", zarr: { path: "tmp2m.zarr", byteLength: 1000, crc32: "0000abcd" } }],
+      } as unknown as ForecastManifest;
+      const { registry, started, shown } = handshaking(run);
+      const loading = registry.load("tmp2m", 1, "probe");
+      const channel = await started;
+      expect(channel).not.toBeInstanceOf(FakeWorker);
+      const kind = (message: unknown) => (message as { kind?: string }).kind;
+      const hubs = () => FakeWorker.all.filter((worker) => worker.posted.some((message) => kind(message) === "open"));
+      const closes = () => hubs().flatMap((worker) => worker.posted).filter((message) => kind(message) === "close").length;
+      const before = closes();
+      channel.onerror?.({ message: "hub down" } as ErrorEvent);
+      await expect(loading).rejects.toBeInstanceOf(ChannelFailedError);
+      expect(hubs().length).toBeGreaterThan(0);
+      expect(hubs().every((worker) => worker.terminated === 0)).toBe(true);
+      expect(closes()).toBe(before + 1);
+      // A pin's opener stays quiet, so the registry says it once.
+      expect(shown).toEqual(["hub down"]);
+    });
   });
 
   it("refuses to open anything before a run is loaded", async () => {
