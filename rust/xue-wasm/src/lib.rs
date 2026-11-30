@@ -119,7 +119,7 @@ impl WasmLevel3Sweep {
 /// antimeridian covers two disjoint column ranges of a wrapping grid; the
 /// caller splits it, and the decoder unions them into the same plane buffer.
 pub(crate) fn parse_rects(flat: &[u32]) -> Result<Vec<TileRect>, JsError> {
-    if flat.is_empty() || flat.len() % 4 != 0 {
+    if flat.is_empty() || !flat.len().is_multiple_of(4) {
         return Err(JsError::new("tile rectangles come in groups of four"));
     }
     Ok(flat

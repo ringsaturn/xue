@@ -155,7 +155,7 @@ impl WasmColumnStore {
     /// fields a series store widens beside levelled arrays of bytes.
     #[wasm_bindgen]
     pub fn cells(&self, id: &str, cells: &[u32], payload: &[u8]) -> Result<Vec<u16>, JsError> {
-        if cells.len() % 2 != 0 {
+        if !cells.len().is_multiple_of(2) {
             return Err(JsError::new("cells must be row and column pairs"));
         }
         let cells: Vec<(u32, u32)> = cells.chunks_exact(2).map(|at| (at[0], at[1])).collect();

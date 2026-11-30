@@ -1502,7 +1502,7 @@ pub fn series_from_chunks<'a>(
         }
         let frames = frames_in_time_chunk(layout, time_chunk);
         match payload {
-            None => series.extend(std::iter::repeat(layout.fill_value).take(frames as usize)),
+            None => series.extend(std::iter::repeat_n(layout.fill_value, frames as usize)),
             Some(payload) => {
                 let chunk = decode_inner_chunk(layout, payload)?;
                 for frame in 0..frames {

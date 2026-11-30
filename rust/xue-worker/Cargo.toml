@@ -48,3 +48,6 @@ flate2 = { version = "1", optional = true }
 
 [dev-dependencies]
 futures-executor = "0.3"
+
+[lints]
+workspace = true

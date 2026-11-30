@@ -93,9 +93,9 @@ fn validate_container_fields(
         )));
     }
     claim_path(path, paths)?;
-    if !entry["byteLength"]
+    if entry["byteLength"]
         .as_i64()
-        .is_some_and(|length| length > 0)
+        .is_none_or(|length| length <= 0)
     {
         return Err(EncodeError::manifest(format!(
             "manifest bundle{label} byteLength must be a positive integer for {variable}"
