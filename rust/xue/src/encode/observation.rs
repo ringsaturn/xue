@@ -135,7 +135,11 @@ fn parse_iso(text: &str) -> Option<OffsetDateTime> {
 /// applies only on the source read through Open-Meteo
 /// (`SourceSpec::open_meteo`). The port of `series_variable_name` in
 /// `xuebuild/observation.py`.
-pub fn series_variable_name<'a>(variable_id: &'a str, source: &SourceSpec, registry: &'a Registry) -> Result<&'a str> {
+pub fn series_variable_name<'a>(
+    variable_id: &'a str,
+    source: &SourceSpec,
+    registry: &'a Registry,
+) -> Result<&'a str> {
     if source.open_meteo.is_none() {
         return Ok(variable_id);
     }
@@ -198,9 +202,9 @@ pub fn accepted_series_units(spec: &VariableSpec) -> Vec<&str> {
 /// `series_unit_accepted` in `xuebuild/observation.py`.
 pub fn series_unit_accepted(spec: &VariableSpec, unit: &str) -> bool {
     if unit == spec.output_unit
-        || UNIT_SPELLINGS
-            .iter()
-            .any(|(output_unit, spellings)| *output_unit == spec.output_unit && spellings.contains(&unit))
+        || UNIT_SPELLINGS.iter().any(|(output_unit, spellings)| {
+            *output_unit == spec.output_unit && spellings.contains(&unit)
+        })
     {
         return true;
     }
@@ -292,7 +296,9 @@ pub fn series_files(path: &Path, variable_ids: &[&str]) -> Result<Vec<(String, P
         )));
     }
     let mut files: Vec<PathBuf> = std::fs::read_dir(path)
-        .map_err(|error| EncodeError::conversion(format!("cannot list {}: {error}", path.display())))?
+        .map_err(|error| {
+            EncodeError::conversion(format!("cannot list {}: {error}", path.display()))
+        })?
         .filter_map(std::result::Result::ok)
         .map(|entry| entry.path())
         .filter(|item| item.is_file() && is_netcdf(item))
@@ -304,7 +310,10 @@ pub fn series_files(path: &Path, variable_ids: &[&str]) -> Result<Vec<(String, P
             files
                 .iter()
                 .filter(|item| {
-                    let extension = item.extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
+                    let extension = item
+                        .extension()
+                        .map(|e| e.to_string_lossy().to_string())
+                        .unwrap_or_default();
                     item.file_name()
                         .map(|name| name.to_string_lossy().to_string())
                         .is_some_and(|name| name.ends_with(&format!(".{id}.{extension}")))
@@ -362,7 +371,11 @@ pub fn inspect_observation(
     }
     let variable_ids: Vec<&str> = match variable_ids {
         Some(ids) => ids.to_vec(),
-        None => source.input_variable_ids.iter().map(String::as_str).collect(),
+        None => source
+            .input_variable_ids
+            .iter()
+            .map(String::as_str)
+            .collect(),
     };
     if variable_ids.is_empty() {
         return Err(EncodeError::conversion(format!(
@@ -384,7 +397,8 @@ pub fn inspect_observation(
                 file.display()
             )));
         }
-        let dataset_name = netcdf_dataset(file, series_variable_name(variable_id, source, registry)?);
+        let dataset_name =
+            netcdf_dataset(file, series_variable_name(variable_id, source, registry)?);
         let dataset = Dataset::open(&dataset_name)?;
         let attributes_global = dataset.metadata("");
         let (epoch, scale) =
@@ -540,7 +554,10 @@ pub fn inspect_observation(
             (None, None) => true,
             _ => false,
         };
-        if !uniform(&scales) || !uniform(&offsets) || fills.windows(2).any(|pair| !same_fill(&pair[0], &pair[1])) {
+        if !uniform(&scales)
+            || !uniform(&offsets)
+            || fills.windows(2).any(|pair| !same_fill(&pair[0], &pair[1]))
+        {
             return Err(EncodeError::conversion(format!(
                 "{} bands disagree on packing or fill value",
                 dataset_name.display()
@@ -600,8 +617,10 @@ pub fn inspect_observation(
     let analysis_less: Option<&[(OffsetDateTime, i64)]> =
         (axis.first().is_some_and(|(_, lead)| *lead == 0)).then(|| &axis[1..]);
     for (index, frames) in per_variable_frames.iter().enumerate() {
-        let other: Vec<(OffsetDateTime, i64)> =
-            frames.iter().map(|frame| (frame.run_time, frame.lead_seconds)).collect();
+        let other: Vec<(OffsetDateTime, i64)> = frames
+            .iter()
+            .map(|frame| (frame.run_time, frame.lead_seconds))
+            .collect();
         if other == axis {
             continue;
         }
@@ -656,7 +675,18 @@ mod tests {
         let tmp2m = registry.variable("tmp2m").unwrap();
         assert_eq!(
             accepted_series_units(tmp2m),
-            ["°C", "degC", "k", "kelvin", "c", "celsius", "degc", "f", "fahrenheit", "degf"]
+            [
+                "°C",
+                "degC",
+                "k",
+                "kelvin",
+                "c",
+                "celsius",
+                "degc",
+                "f",
+                "fahrenheit",
+                "degf"
+            ]
         );
         for unit in ["°C", "degC", "K", "[C]", "degrees F"] {
             assert!(series_unit_accepted(tmp2m, unit), "{unit}");
@@ -667,7 +697,10 @@ mod tests {
         assert!(series_unit_accepted(prmsl, "hPa") && series_unit_accepted(prmsl, "Pa"));
         assert!(!series_unit_accepted(prmsl, "mb"));
         let wind = registry.variable("ugrd10m").unwrap();
-        assert_eq!(accepted_series_units(wind), ["m/s", "m s-1", "m/sec", "ms-1", "ms^-1", "mps"]);
+        assert_eq!(
+            accepted_series_units(wind),
+            ["m/s", "m s-1", "m/sec", "ms-1", "ms^-1", "mps"]
+        );
         assert!(series_unit_accepted(wind, "m s-1") && series_unit_accepted(wind, "[m/s]"));
         let channel = registry.variable("ir039").unwrap();
         assert_eq!(accepted_series_units(channel), ["K"]);

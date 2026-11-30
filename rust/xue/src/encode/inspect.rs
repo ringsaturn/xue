@@ -79,9 +79,13 @@ fn searchable(band: &BandInfo) -> String {
 /// rules that read the raw parameter triple out of the comment search,
 /// which never includes the short name.
 fn prose(band: &BandInfo) -> String {
-    [band.item("GRIB_COMMENT"), band.item("GRIB_LEVEL"), &band.description]
-        .join(" ")
-        .to_lowercase()
+    [
+        band.item("GRIB_COMMENT"),
+        band.item("GRIB_LEVEL"),
+        &band.description,
+    ]
+    .join(" ")
+    .to_lowercase()
 }
 
 /// `GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES` as integers, empty when absent or
@@ -116,7 +120,9 @@ fn is_surface_record(band: &BandInfo, elements: &[String]) -> bool {
     }
     let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
     let text = searchable(band).to_lowercase();
-    short_name.ends_with("-SFC") || text.contains("sfc=\"") || text.contains("ground or water surface")
+    short_name.ends_with("-SFC")
+        || text.contains("sfc=\"")
+        || text.contains("ground or water surface")
 }
 
 /// One element on the `metres` m surface (type 103), which GDAL spells
@@ -146,7 +152,10 @@ fn is_entire_atmosphere_record(band: &BandInfo, element: &str) -> bool {
         return false;
     }
     let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
-    short_name == "0-EATM" || searchable(band).to_lowercase().contains("entire atmosphere")
+    short_name == "0-EATM"
+        || searchable(band)
+            .to_lowercase()
+            .contains("entire atmosphere")
 }
 
 /// One of `elements` on GRIB2 surface 101 (mean sea level), which GDAL
@@ -170,7 +179,8 @@ fn is_cloud_layer_record(band: &BandInfo, element: &str, token: &str, phrases: &
     }
     let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
     let text = searchable(band).to_lowercase();
-    short_name == token.to_uppercase() || phrases.iter().any(|phrase| text.contains(phrase.as_str()))
+    short_name == token.to_uppercase()
+        || phrases.iter().any(|phrase| text.contains(phrase.as_str()))
 }
 
 /// The elements GDAL names a run-total precipitation record by, lower-cased:
@@ -227,7 +237,8 @@ fn is_geopotential_surface_record(band: &BandInfo, elements: &[String]) -> bool 
     }
     let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
     let text = searchable(band).to_lowercase();
-    (short_name.ends_with("-SFC") || text.contains("ground or water surface")) && text.contains("geopotential")
+    (short_name.ends_with("-SFC") || text.contains("ground or water surface"))
+        && text.contains("geopotential")
 }
 
 /// One MRMS product under the registry's MRMS identity for the variable —
@@ -242,7 +253,13 @@ fn is_geopotential_surface_record(band: &BandInfo, elements: &[String]) -> bool 
 /// template 4.0), or, where the driver did not assemble it, off the short
 /// name GDAL spells it with (`3000-GPML`). Mirrors `_is_mrms_record`.
 fn is_mrms_record(band: &BandInfo, spec: &VariableSpec) -> bool {
-    let Some(element) = spec.matching.mrms_product.split('_').next().filter(|element| !element.is_empty()) else {
+    let Some(element) = spec
+        .matching
+        .mrms_product
+        .split('_')
+        .next()
+        .filter(|element| !element.is_empty())
+    else {
         return false;
     };
     if band.item("GRIB_ELEMENT") != element || band.item("GRIB_DISCIPLINE") != "209" {
@@ -254,19 +271,38 @@ fn is_mrms_record(band: &BandInfo, spec: &VariableSpec) -> bool {
         .iter()
         .find(|alternate| alternate.discipline == 209)
         .map_or(
-            (spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value),
-            |alternate| (alternate.category, alternate.number, alternate.level_type, alternate.level_value),
+            (
+                spec.grib2_category,
+                spec.grib2_number,
+                spec.grib2_level_type,
+                spec.grib2_level_value,
+            ),
+            |alternate| {
+                (
+                    alternate.category,
+                    alternate.number,
+                    alternate.level_type,
+                    alternate.level_value,
+                )
+            },
         );
     let values = assembled_values(band);
     if band.item("GRIB_PDS_PDTN") == "0" && values.len() >= 12 {
-        if (values[0], values[1], values[9]) != (i64::from(category), i64::from(number), i64::from(level_type)) {
+        if (values[0], values[1], values[9])
+            != (
+                i64::from(category),
+                i64::from(number),
+                i64::from(level_type),
+            )
+        {
             return false;
         }
         let Some(expected) = level_value else {
             return true;
         };
         let (scale, scaled_value) = (values[10], values[11]);
-        return scaled_value != i64::from(u32::MAX) && scaled_value as f64 / 10f64.powi(scale as i32) == expected;
+        return scaled_value != i64::from(u32::MAX)
+            && scaled_value as f64 / 10f64.powi(scale as i32) == expected;
     }
     let Some(expected) = level_value.filter(|_| level_type == 102) else {
         return true;
@@ -316,7 +352,9 @@ fn is_aerosol_record(band: &BandInfo, spec: &VariableSpec) -> bool {
     }
     if let Some(expected) = spec.grib2_level_value {
         let (scale, scaled_value) = (values[21], values[22]);
-        if scaled_value == i64::from(u32::MAX) || scaled_value as f64 / 10f64.powi(scale as i32) != expected {
+        if scaled_value == i64::from(u32::MAX)
+            || scaled_value as f64 / 10f64.powi(scale as i32) != expected
+        {
             return false;
         }
     }
@@ -378,7 +416,10 @@ type TimeRanges = (i64, i64, i64, i64);
 /// same, the end at 22–27 and the ranges from 28. A range is (process,
 /// increment type, unit, length, increment unit, increment) after the
 /// count and the missing count. Mirrors `_assembled_ensemble`.
-pub(crate) fn assembled_ensemble(template: u16, values: &[i64]) -> Option<(EnsembleIdentity, Option<TimeRanges>)> {
+pub(crate) fn assembled_ensemble(
+    template: u16,
+    values: &[i64],
+) -> Option<(EnsembleIdentity, Option<TimeRanges>)> {
     let ranges_at = match template {
         2 | 5 | 6 => None,
         12 => Some(23),
@@ -425,7 +466,11 @@ fn is_ensemble_record(
     statistical: Option<u8>,
 ) -> bool {
     let (instantaneous, interval) = ensemble.templates();
-    let template = if hours.is_some() { interval } else { instantaneous };
+    let template = if hours.is_some() {
+        interval
+    } else {
+        instantaneous
+    };
     if band.item("GRIB_PDS_PDTN") != template.to_string() {
         return false;
     }
@@ -462,7 +507,10 @@ fn is_ensemble_record(
     match (ranges, hours, statistical) {
         (None, None, _) => true,
         (Some((count, process, unit, length)), Some(hours), Some(statistical)) => {
-            count == 1 && unit == 1 && length == i64::from(hours) && process == i64::from(statistical)
+            count == 1
+                && unit == 1
+                && length == i64::from(hours)
+                && process == i64::from(statistical)
         }
         _ => false,
     }
@@ -523,7 +571,9 @@ fn is_template_record(band: &BandInfo, spec: &VariableSpec) -> bool {
         let Some(expected) = level_value else {
             return true;
         };
-        if scaled_value != i64::from(u32::MAX) && scaled_value as f64 / 10f64.powi(scale as i32) == expected {
+        if scaled_value != i64::from(u32::MAX)
+            && scaled_value as f64 / 10f64.powi(scale as i32) == expected
+        {
             return true;
         }
     }
@@ -564,9 +614,11 @@ fn is_rank_record(band: &BandInfo, spec: &VariableSpec) -> bool {
             return false;
         }
         let (scale, scaled_value) = (values[10], values[11]);
-        return scaled_value != i64::from(u32::MAX) && scaled_value as f64 / 10f64.powi(scale as i32) == rank;
+        return scaled_value != i64::from(u32::MAX)
+            && scaled_value as f64 / 10f64.powi(scale as i32) == rank;
     }
-    band.item("GRIB_SHORT_NAME").to_uppercase() == format!("{rank}-RESERVED({})", spec.grib2_level_type)
+    band.item("GRIB_SHORT_NAME").to_uppercase()
+        == format!("{rank}-RESERVED({})", spec.grib2_level_type)
 }
 
 /// Whether one rule accepts the band for `spec`.
@@ -603,9 +655,13 @@ fn rule_matches(rule: &GdalRule, spec: &VariableSpec, band: &BandInfo) -> bool {
         GdalRule::TemplateRank => is_rank_record(band, spec),
         GdalRule::TemplateMrms => is_mrms_record(band, spec),
         GdalRule::TotalPrecipitation => is_total_precipitation(band),
-        GdalRule::LocalParameter { category, number } => is_local_parameter(band, *category, *number),
+        GdalRule::LocalParameter { category, number } => {
+            is_local_parameter(band, *category, *number)
+        }
         GdalRule::Phrase { element, phrases } => is_phrase_record(band, element, phrases),
-        GdalRule::GeopotentialSurface { elements } => is_geopotential_surface_record(band, elements),
+        GdalRule::GeopotentialSurface { elements } => {
+            is_geopotential_surface_record(band, elements)
+        }
     }
 }
 
@@ -635,8 +691,13 @@ fn timestamp(band: &BandInfo, key: &str) -> Option<OffsetDateTime> {
 /// in the unit and the comment alike. It converts nothing for such a
 /// record, so the values are in the parameter's own GRIB unit: the one the
 /// registry names as GDAL's spelling of it (`gdal_unit`).
-const DERIVED_UNIT_LABELS: [&str; 5] =
-    ["[spread]", "[stddev]", "[stddev normalized]", "[large anomaly index]", "[interquantile range]"];
+const DERIVED_UNIT_LABELS: [&str; 5] = [
+    "[spread]",
+    "[stddev]",
+    "[stddev normalized]",
+    "[large anomaly index]",
+    "[interquantile range]",
+];
 
 fn frame_from_band(path: &Path, spec: &VariableSpec, band: &BandInfo) -> Result<SourceFrame> {
     let grib_unit = band.item("GRIB_UNIT");
@@ -653,7 +714,10 @@ fn frame_from_band(path: &Path, spec: &VariableSpec, band: &BandInfo) -> Result<
     };
     // A temperature's unit is carried as the one letter its rule reads it
     // through; any other as GDAL spelled it, brackets off.
-    let unit = if matches!(spec.conversion, Conversion::Celsius | Conversion::SoilTemperature) {
+    let unit = if matches!(
+        spec.conversion,
+        Conversion::Celsius | Conversion::SoilTemperature
+    ) {
         temperature_unit(&raw_unit)?.to_string()
     } else {
         raw_unit
@@ -738,8 +802,8 @@ pub fn inspect_grib_multi(
 #[cfg(test)]
 mod tests {
     use super::{assembled_ensemble, band_matches, raster_expression, BandInfo};
-    use crate::encode::variables::EnsembleIdentity;
     use crate::encode::registry::Registry;
+    use crate::encode::variables::EnsembleIdentity;
     use std::collections::HashMap;
 
     /// A band as GDAL's GRIB driver describes it.
@@ -807,7 +871,9 @@ mod tests {
         assert!(!matches("refl3000", &wrong_surface));
         // Nor is another discipline.
         let mut wrong_discipline = mrms_level(3000);
-        wrong_discipline.metadata.insert("GRIB_DISCIPLINE".into(), "0".into());
+        wrong_discipline
+            .metadata
+            .insert("GRIB_DISCIPLINE".into(), "0".into());
         assert!(!matches("refl3000", &wrong_discipline));
         // The composite and the rate match their discipline-209 alternates.
         let composite = band(
@@ -816,7 +882,10 @@ mod tests {
                 ("GRIB_SHORT_NAME", "500-GPML"),
                 ("GRIB_DISCIPLINE", "209"),
                 ("GRIB_PDS_PDTN", "0"),
-                ("GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES", "10 0 8 0 97 0 0 0 0 102 0 500 255 1 0"),
+                (
+                    "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                    "10 0 8 0 97 0 0 0 0 102 0 500 255 1 0",
+                ),
             ],
             "",
         );
@@ -828,67 +897,342 @@ mod tests {
     fn each_gdal_rule_accepts_the_band_it_transcribes() {
         // surface: pgrb2's instantaneous rate, the wave records' `1-SFC`,
         // ECMWF's SKINT spelling of the skin temperature.
-        let prate = band(&[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "0-SFC")], "0[-] SFC=\"Ground or water surface\"");
-        assert!(matches("prate", &prate) && !matches("prate_ave", &band(&[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "85000-ISBL")], "")));
-        assert!(matches("htsgw", &band(&[("GRIB_ELEMENT", "HTSGW"), ("GRIB_SHORT_NAME", "1-SFC")], "")));
-        assert!(matches("tmpsfc", &band(&[("GRIB_ELEMENT", "SKINT")], "0[-] SFC=\"Ground or water surface\"")));
-        assert!(!matches("tmpsfc", &band(&[("GRIB_ELEMENT", "TMP"), ("GRIB_SHORT_NAME", "85000-ISBL")], "Isobaric surface")));
+        let prate = band(
+            &[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "0-SFC")],
+            "0[-] SFC=\"Ground or water surface\"",
+        );
+        assert!(
+            matches("prate", &prate)
+                && !matches(
+                    "prate_ave",
+                    &band(
+                        &[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "85000-ISBL")],
+                        ""
+                    )
+                )
+        );
+        assert!(matches(
+            "htsgw",
+            &band(
+                &[("GRIB_ELEMENT", "HTSGW"), ("GRIB_SHORT_NAME", "1-SFC")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "tmpsfc",
+            &band(
+                &[("GRIB_ELEMENT", "SKINT")],
+                "0[-] SFC=\"Ground or water surface\""
+            )
+        ));
+        assert!(!matches(
+            "tmpsfc",
+            &band(
+                &[("GRIB_ELEMENT", "TMP"), ("GRIB_SHORT_NAME", "85000-ISBL")],
+                "Isobaric surface"
+            )
+        ));
         // height: the 2 m, 10 m, 80 m and 100 m surfaces by short name or
         // phrase, each refusing the others.
-        assert!(matches("tmp2m", &band(&[("GRIB_ELEMENT", "TMP"), ("GRIB_SHORT_NAME", "2-HTGL")], "")));
-        assert!(matches("tmp2m", &band(&[("GRIB_ELEMENT", "TMP")], "2.0 m above ground")));
-        assert!(!matches("tmp2m", &band(&[("GRIB_ELEMENT", "TMP")], "12 m above ground")));
-        assert!(matches("ugrd10m", &band(&[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "10-M-HTGL")], "")));
-        assert!(!matches("ugrd10m", &band(&[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "100-HTGL")], "")));
-        assert!(matches("ugrd80m", &band(&[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "80-HTGL")], "")));
-        assert!(matches("vgrd100m", &band(&[("GRIB_ELEMENT", "VGRD")], "100 meters above ground")));
+        assert!(matches(
+            "tmp2m",
+            &band(
+                &[("GRIB_ELEMENT", "TMP"), ("GRIB_SHORT_NAME", "2-HTGL")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "tmp2m",
+            &band(&[("GRIB_ELEMENT", "TMP")], "2.0 m above ground")
+        ));
+        assert!(!matches(
+            "tmp2m",
+            &band(&[("GRIB_ELEMENT", "TMP")], "12 m above ground")
+        ));
+        assert!(matches(
+            "ugrd10m",
+            &band(
+                &[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "10-M-HTGL")],
+                ""
+            )
+        ));
+        assert!(!matches(
+            "ugrd10m",
+            &band(
+                &[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "100-HTGL")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "ugrd80m",
+            &band(
+                &[("GRIB_ELEMENT", "UGRD"), ("GRIB_SHORT_NAME", "80-HTGL")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "vgrd100m",
+            &band(&[("GRIB_ELEMENT", "VGRD")], "100 meters above ground")
+        ));
         // The gust: pgrb2's on the surface, ECMWF's on the 10 m surface.
-        assert!(matches("gust", &band(&[("GRIB_ELEMENT", "GUST"), ("GRIB_SHORT_NAME", "0-SFC")], "")));
-        assert!(matches("gust", &band(&[("GRIB_ELEMENT", "GUST"), ("GRIB_SHORT_NAME", "10-HTGL")], "")));
+        assert!(matches(
+            "gust",
+            &band(
+                &[("GRIB_ELEMENT", "GUST"), ("GRIB_SHORT_NAME", "0-SFC")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "gust",
+            &band(
+                &[("GRIB_ELEMENT", "GUST"), ("GRIB_SHORT_NAME", "10-HTGL")],
+                ""
+            )
+        ));
         // entire-atmosphere and the cloud layers.
-        assert!(matches("tcdc", &band(&[("GRIB_ELEMENT", "TCDC"), ("GRIB_SHORT_NAME", "0-EATM")], "")));
-        assert!(matches("pwat", &band(&[("GRIB_ELEMENT", "PWAT")], "entire atmosphere (considered as a single layer)")));
-        assert!(matches("lcdc", &band(&[("GRIB_ELEMENT", "LCDC"), ("GRIB_SHORT_NAME", "0-LCY")], "")));
-        assert!(matches("mcdc", &band(&[("GRIB_ELEMENT", "MCDC"), ("GRIB_SHORT_NAME", "80000-45000-ISBL")], "Medium cloud cover")));
-        assert!(!matches("hcdc", &band(&[("GRIB_ELEMENT", "HCDC"), ("GRIB_SHORT_NAME", "0-LCY")], "")));
+        assert!(matches(
+            "tcdc",
+            &band(
+                &[("GRIB_ELEMENT", "TCDC"), ("GRIB_SHORT_NAME", "0-EATM")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "pwat",
+            &band(
+                &[("GRIB_ELEMENT", "PWAT")],
+                "entire atmosphere (considered as a single layer)"
+            )
+        ));
+        assert!(matches(
+            "lcdc",
+            &band(
+                &[("GRIB_ELEMENT", "LCDC"), ("GRIB_SHORT_NAME", "0-LCY")],
+                ""
+            )
+        ));
+        assert!(matches(
+            "mcdc",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "MCDC"),
+                    ("GRIB_SHORT_NAME", "80000-45000-ISBL")
+                ],
+                "Medium cloud cover"
+            )
+        ));
+        assert!(!matches(
+            "hcdc",
+            &band(
+                &[("GRIB_ELEMENT", "HCDC"), ("GRIB_SHORT_NAME", "0-LCY")],
+                ""
+            )
+        ));
         // local-parameter: ECMWF's tcc, which GDAL does not know.
-        let tcc = band(&[("GRIB_ELEMENT", "unknown"), ("GRIB_SHORT_NAME", "0-SFC"), ("GRIB_COMMENT", "unknown [-] (disc 0, cat 6, subcat 192)")], "");
+        let tcc = band(
+            &[
+                ("GRIB_ELEMENT", "unknown"),
+                ("GRIB_SHORT_NAME", "0-SFC"),
+                ("GRIB_COMMENT", "unknown [-] (disc 0, cat 6, subcat 192)"),
+            ],
+            "",
+        );
         assert!(matches("tcdc", &tcc));
         // mean-sea-level: NCEP's PRMSL, ECMWF's PRES, HRRR's MSLMA.
         for element in ["PRMSL", "PRES", "MSLMA"] {
-            assert!(matches("prmsl", &band(&[("GRIB_ELEMENT", element), ("GRIB_SHORT_NAME", "0-MSL")], "")), "{element}");
+            assert!(
+                matches(
+                    "prmsl",
+                    &band(
+                        &[("GRIB_ELEMENT", element), ("GRIB_SHORT_NAME", "0-MSL")],
+                        ""
+                    )
+                ),
+                "{element}"
+            );
         }
-        assert!(!matches("prmsl", &band(&[("GRIB_ELEMENT", "PRES"), ("GRIB_SHORT_NAME", "0-SFC")], "")));
+        assert!(!matches(
+            "prmsl",
+            &band(
+                &[("GRIB_ELEMENT", "PRES"), ("GRIB_SHORT_NAME", "0-SFC")],
+                ""
+            )
+        ));
         // isobaric: pascals or hectopascals, this level and no other.
-        assert!(matches("rh850", &band(&[("GRIB_ELEMENT", "RH"), ("GRIB_SHORT_NAME", "85000-ISBL")], "")));
+        assert!(matches(
+            "rh850",
+            &band(
+                &[("GRIB_ELEMENT", "RH"), ("GRIB_SHORT_NAME", "85000-ISBL")],
+                ""
+            )
+        ));
         assert!(matches("rh850", &band(&[("GRIB_ELEMENT", "RH")], "850 mb")));
-        assert!(!matches("rh500", &band(&[("GRIB_ELEMENT", "RH"), ("GRIB_SHORT_NAME", "100000-ISBL")], "1000[Pa] ISBL")));
+        assert!(!matches(
+            "rh500",
+            &band(
+                &[("GRIB_ELEMENT", "RH"), ("GRIB_SHORT_NAME", "100000-ISBL")],
+                "1000[Pa] ISBL"
+            )
+        ));
         // total-precipitation: ECMWF's local triple and AIFS's TPRATE.
-        assert!(matches("tp", &band(&[("GRIB_ELEMENT", "unknown"), ("GRIB_SHORT_NAME", "0-SFC"), ("GRIB_COMMENT", "unknown [-] (disc 0, cat 1, subcat 193)")], "")));
-        assert!(matches("tp", &band(&[("GRIB_ELEMENT", "TPRATE"), ("GRIB_COMMENT", "Total precipitation rate")], "surface")));
-        assert!(!matches("tp", &band(&[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "0-SFC")], "")));
+        assert!(matches(
+            "tp",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "unknown"),
+                    ("GRIB_SHORT_NAME", "0-SFC"),
+                    ("GRIB_COMMENT", "unknown [-] (disc 0, cat 1, subcat 193)")
+                ],
+                ""
+            )
+        ));
+        assert!(matches(
+            "tp",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "TPRATE"),
+                    ("GRIB_COMMENT", "Total precipitation rate")
+                ],
+                "surface"
+            )
+        ));
+        assert!(!matches(
+            "tp",
+            &band(
+                &[("GRIB_ELEMENT", "PRATE"), ("GRIB_SHORT_NAME", "0-SFC")],
+                ""
+            )
+        ));
         // phrase: the most-unstable CAPE.
-        assert!(matches("cape", &band(&[("GRIB_ELEMENT", "CAPE"), ("GRIB_COMMENT", "Most unstable CAPE")], "")));
-        assert!(!matches("cape", &band(&[("GRIB_ELEMENT", "CAPE"), ("GRIB_SHORT_NAME", "9000-18000-SPDL")], "")));
+        assert!(matches(
+            "cape",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "CAPE"),
+                    ("GRIB_COMMENT", "Most unstable CAPE")
+                ],
+                ""
+            )
+        ));
+        assert!(!matches(
+            "cape",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "CAPE"),
+                    ("GRIB_SHORT_NAME", "9000-18000-SPDL")
+                ],
+                ""
+            )
+        ));
         // geopotential-surface: ECMWF's z, and NCEP's HGT by the surface rule.
-        assert!(matches("orog", &band(&[("GRIB_ELEMENT", "GP"), ("GRIB_SHORT_NAME", "0-SFC"), ("GRIB_COMMENT", "Geopotential [(m^2)/(s^2)]")], "")));
-        assert!(matches("orog", &band(&[("GRIB_ELEMENT", "HGT"), ("GRIB_SHORT_NAME", "0-SFC")], "")));
-        assert!(!matches("orog", &band(&[("GRIB_ELEMENT", "HGT"), ("GRIB_SHORT_NAME", "85000-ISBL")], "")));
+        assert!(matches(
+            "orog",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "GP"),
+                    ("GRIB_SHORT_NAME", "0-SFC"),
+                    ("GRIB_COMMENT", "Geopotential [(m^2)/(s^2)]")
+                ],
+                ""
+            )
+        ));
+        assert!(matches(
+            "orog",
+            &band(&[("GRIB_ELEMENT", "HGT"), ("GRIB_SHORT_NAME", "0-SFC")], "")
+        ));
+        assert!(!matches(
+            "orog",
+            &band(
+                &[("GRIB_ELEMENT", "HGT"), ("GRIB_SHORT_NAME", "85000-ISBL")],
+                ""
+            )
+        ));
         // template: a soil layer by its assembled surface, under either
         // centre's identity.
-        let tsoil = band(&[("GRIB_ELEMENT", "TSOIL"), ("GRIB_DISCIPLINE", "2(Land Surface)"), ("GRIB_PDS_PDTN", "0"), ("GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES", "0 2 2 0 81 0 0 1 0 106 0 0 106 1 1")], "");
+        let tsoil = band(
+            &[
+                ("GRIB_ELEMENT", "TSOIL"),
+                ("GRIB_DISCIPLINE", "2(Land Surface)"),
+                ("GRIB_PDS_PDTN", "0"),
+                (
+                    "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                    "0 2 2 0 81 0 0 1 0 106 0 0 106 1 1",
+                ),
+            ],
+            "",
+        );
         assert!(matches("tsoil1", &tsoil) && !matches("tsoil2", &tsoil));
-        let sot = band(&[("GRIB_ELEMENT", "SOILTMP"), ("GRIB_DISCIPLINE", "2"), ("GRIB_PDS_PDTN", "0"), ("GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES", "3 18 0 0 0 0 1 0 0 151 0 0 151 0 1")], "");
+        let sot = band(
+            &[
+                ("GRIB_ELEMENT", "SOILTMP"),
+                ("GRIB_DISCIPLINE", "2"),
+                ("GRIB_PDS_PDTN", "0"),
+                (
+                    "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                    "3 18 0 0 0 0 1 0 0 151 0 0 151 0 1",
+                ),
+            ],
+            "",
+        );
         assert!(matches("tsoil1", &sot) && !matches("soilw1", &sot));
         // template-rank: a swell partition by its rank, with the short-name
         // fallback.
-        let swell = band(&[("GRIB_ELEMENT", "SWELL"), ("GRIB_DISCIPLINE", "10"), ("GRIB_PDS_PDTN", "0"), ("GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES", "0 8 0 0 0 0 1 0 0 241 0 1 255 0 0")], "");
+        let swell = band(
+            &[
+                ("GRIB_ELEMENT", "SWELL"),
+                ("GRIB_DISCIPLINE", "10"),
+                ("GRIB_PDS_PDTN", "0"),
+                (
+                    "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                    "0 8 0 0 0 0 1 0 0 241 0 1 255 0 0",
+                ),
+            ],
+            "",
+        );
         assert!(matches("swhgt", &swell));
-        assert!(matches("swhgt", &band(&[("GRIB_ELEMENT", "SWELL"), ("GRIB_SHORT_NAME", "1-RESERVED(241)")], "")));
-        assert!(!matches("swhgt", &band(&[("GRIB_ELEMENT", "SWELL"), ("GRIB_SHORT_NAME", "2-RESERVED(241)")], "")));
-        assert!(!matches("swhgt", &band(&[("GRIB_ELEMENT", "HTSGW"), ("GRIB_SHORT_NAME", "1-RESERVED(241)")], "")));
+        assert!(matches(
+            "swhgt",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "SWELL"),
+                    ("GRIB_SHORT_NAME", "1-RESERVED(241)")
+                ],
+                ""
+            )
+        ));
+        assert!(!matches(
+            "swhgt",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "SWELL"),
+                    ("GRIB_SHORT_NAME", "2-RESERVED(241)")
+                ],
+                ""
+            )
+        ));
+        assert!(!matches(
+            "swhgt",
+            &band(
+                &[
+                    ("GRIB_ELEMENT", "HTSGW"),
+                    ("GRIB_SHORT_NAME", "1-RESERVED(241)")
+                ],
+                ""
+            )
+        ));
         // template-aerosol: the identity whole, type and intervals included.
-        let aod = band(&[("GRIB_ELEMENT", "AOTK"), ("GRIB_DISCIPLINE", "0(Meteorological)"), ("GRIB_PDS_PDTN", "48"), ("GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES", "20 102 62001 0 6 20 0 0 7 9 545 9 565 2 0 0 1 0 0 0 10 0 0 255 0 0")], "");
+        let aod = band(
+            &[
+                ("GRIB_ELEMENT", "AOTK"),
+                ("GRIB_DISCIPLINE", "0(Meteorological)"),
+                ("GRIB_PDS_PDTN", "48"),
+                (
+                    "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                    "20 102 62001 0 6 20 0 0 7 9 545 9 565 2 0 0 1 0 0 0 10 0 0 255 0 0",
+                ),
+            ],
+            "",
+        );
         assert!(matches("aoddust", &aod) && !matches("aod", &aod) && !matches("aodsalt", &aod));
         assert!(!matches("tcdc", &aod));
         // A derived field has no rule and matches no band; that is a miss,
@@ -905,8 +1249,12 @@ mod tests {
     /// let a percentile in. The values are GDAL 3.13's for CMA GEPS.
     #[test]
     fn an_ensemble_product_matches_its_template_ensemble_rule_alone() {
-        let registry = Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string()).unwrap();
-        let matches = |variable_id: &str, band: &BandInfo| band_matches(registry.variable(variable_id).unwrap(), band);
+        let registry =
+            Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string())
+                .unwrap();
+        let matches = |variable_id: &str, band: &BandInfo| {
+            band_matches(registry.variable(variable_id).unwrap(), band)
+        };
         let record = |element: &str, short_name: &str, template: &str, values: &str| {
             band(
                 &[
@@ -931,11 +1279,28 @@ mod tests {
         assert!(matches("tmp2mq25", &temperature(25)) && !matches("tmp2m", &temperature(25)));
         assert!(!matches("tmp2m", &temperature(75)));
         let mut plainly_named = temperature(75);
-        plainly_named.metadata.insert("GRIB_ELEMENT".into(), "TMP".into());
-        assert!(!matches("tmp2m", &plainly_named), "a percentile is not the height rule's");
-        let ten_metres = record("TMP50", "10-HTGL", "6", "0 0 4 128 128 0 0 1 24 103 0 10 255 -127 -2147483647 50");
+        plainly_named
+            .metadata
+            .insert("GRIB_ELEMENT".into(), "TMP".into());
+        assert!(
+            !matches("tmp2m", &plainly_named),
+            "a percentile is not the height rule's"
+        );
+        let ten_metres = record(
+            "TMP50",
+            "10-HTGL",
+            "6",
+            "0 0 4 128 128 0 0 1 24 103 0 10 255 -127 -2147483647 50",
+        );
         assert!(!matches("tmp2m", &ten_metres));
-        let single = band(&[("GRIB_ELEMENT", "TMP"), ("GRIB_SHORT_NAME", "2-HTGL"), ("GRIB_PDS_PDTN", "0")], "");
+        let single = band(
+            &[
+                ("GRIB_ELEMENT", "TMP"),
+                ("GRIB_SHORT_NAME", "2-HTGL"),
+                ("GRIB_PDS_PDTN", "0"),
+            ],
+            "",
+        );
         assert!(matches("tmp2m", &single) && !matches("tmp2mq25", &single));
 
         let pressure = |derived: u8, template: &str| {
@@ -943,12 +1308,17 @@ mod tests {
                 "PRMSL",
                 "0-MSL",
                 template,
-                &format!("3 1 4 128 128 0 0 1 24 101 -127 -2147483647 255 -127 -2147483647 {derived} 31"),
+                &format!(
+                    "3 1 4 128 128 0 0 1 24 101 -127 -2147483647 255 -127 -2147483647 {derived} 31"
+                ),
             )
         };
         assert!(matches("prmslsd", &pressure(4, "2")) && !matches("prmsl", &pressure(4, "2")));
         assert!(!matches("prmslsd", &pressure(0, "2")));
-        assert!(!matches("prmslsd", &pressure(4, "12")), "an interval template is another record");
+        assert!(
+            !matches("prmslsd", &pressure(4, "12")),
+            "an interval template is another record"
+        );
 
         // The contract's 24-hour probability above 10 mm: CMA writes the
         // threshold into both limits, and type 3 keeps the lower alone.
@@ -973,7 +1343,10 @@ mod tests {
             .collect();
         assert_eq!(
             assembled_ensemble(9, &values),
-            Some((EnsembleIdentity::probability(3, Some((2, 1000)), None), Some((1, 1, 1, 24))))
+            Some((
+                EnsembleIdentity::probability(3, Some((2, 1000)), None),
+                Some((1, 1, 1, 24))
+            ))
         );
         // Two time ranges are not the rule's one.
         let mut two_ranges = above(1000, 24);
@@ -1001,8 +1374,13 @@ mod tests {
     #[test]
     fn the_raster_expression_is_the_rule_s_arithmetic_alone() {
         let registry = Registry::embedded();
-        let expression = |variable_id: &str, unit: &str| raster_expression(registry.variable(variable_id).unwrap(), unit);
-        assert_eq!(expression("refl19000", "dBZ").unwrap(), expression("cref", "dBZ").unwrap());
+        let expression = |variable_id: &str, unit: &str| {
+            raster_expression(registry.variable(variable_id).unwrap(), unit)
+        };
+        assert_eq!(
+            expression("refl19000", "dBZ").unwrap(),
+            expression("cref", "dBZ").unwrap()
+        );
         assert!(expression("refl500", "mm/h").is_err());
         assert_eq!(expression("tmp2m", "K").unwrap(), "A-273.15");
         assert_eq!(expression("tmp850", "[C]").unwrap(), "A");

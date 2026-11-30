@@ -172,7 +172,8 @@ mod tests {
             "paths": {"/v1/extra": {"get": {"responses": {"400": {"$ref": "#/components/responses/ErrorResponse"}}}}},
             "components": {"schemas": {"ExtraResponse": {"type": "object"}}, "examples": {"ExtraExample": {}}}
         }"##;
-        let merged: Value = serde_json::from_slice(&merge(OPENAPI.as_bytes(), &[extra]).unwrap()).unwrap();
+        let merged: Value =
+            serde_json::from_slice(&merge(OPENAPI.as_bytes(), &[extra]).unwrap()).unwrap();
         let base: Value = serde_json::from_str(OPENAPI).unwrap();
         assert!(merged["paths"]["/v1/extra"].is_object());
         assert!(merged["paths"]["/v1/point"].is_object());

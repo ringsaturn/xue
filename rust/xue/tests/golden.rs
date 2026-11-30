@@ -8,8 +8,8 @@
 //! encoder produces it any more, and the decoder must read it forever
 //! because published runs carry those bytes. See that directory's README.
 
-use xue::{Bundle, FrameRequest, StreamingBundle, TileRect};
 use std::path::PathBuf;
+use xue::{Bundle, FrameRequest, StreamingBundle, TileRect};
 
 fn fixture_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/generated")
@@ -45,8 +45,7 @@ fn golden_decode_matches_python_reference() {
     // Both are single-variable bundles, so both carry variableId 1: the id is
     // the variable's position within its own file (docs/format.md).
     for (variable_id, name) in [(1u8, "tmp2m"), (1u8, "prate")] {
-        let mut bundle =
-            Bundle::open(&variable_fixture_bytes(name)).expect("fixture must parse");
+        let mut bundle = Bundle::open(&variable_fixture_bytes(name)).expect("fixture must parse");
         let metadata: serde_json::Value =
             serde_json::from_str(bundle.metadata_json()).expect("metadata JSON");
         assert_eq!(metadata["schemaVersion"], 3);
@@ -62,7 +61,10 @@ fn golden_decode_matches_python_reference() {
             panic!("missing expected plane {expected_path:?}; regenerate the fixture")
         });
         let plane = bundle
-            .decode_frame(FrameRequest { variable_id, frame_offset: 0 })
+            .decode_frame(FrameRequest {
+                variable_id,
+                frame_offset: 0,
+            })
             .expect("decode");
         assert_eq!(plane.len(), expected.len(), "plane length for {name}");
         assert_eq!(plane, expected.as_slice(), "plane bytes for {name}");
@@ -95,7 +97,10 @@ fn golden_mixed_axis_decode_matches_python_reference() {
             panic!("missing expected plane {expected_path:?}; regenerate the fixture")
         });
         let plane = bundle
-            .decode_frame(FrameRequest { variable_id: 1, frame_offset: hour })
+            .decode_frame(FrameRequest {
+                variable_id: 1,
+                frame_offset: hour,
+            })
             .expect("decode");
         assert_eq!(plane, expected.as_slice(), "mixed f{hour:03}");
     }
@@ -109,13 +114,18 @@ fn relabelled_schema_version_rejected() {
     let bytes = v1_fixture_bytes("mixed");
     let metadata_offset = u64::from_le_bytes(bytes[24..32].try_into().unwrap()) as usize;
     let metadata_length = u64::from_le_bytes(bytes[32..40].try_into().unwrap()) as usize;
-    let json = std::str::from_utf8(&bytes[metadata_offset..metadata_offset + metadata_length]).unwrap();
+    let json =
+        std::str::from_utf8(&bytes[metadata_offset..metadata_offset + metadata_length]).unwrap();
     let needle = "\"schemaVersion\":3";
     let position = metadata_offset + json.find(needle).expect("schemaVersion in metadata");
     for version in [b'1', b'2', b'4'] {
         let mut mutated = bytes.clone();
         mutated[position + needle.len() - 1] = version;
-        assert!(Bundle::open(&mutated).is_err(), "schemaVersion {}", version as char);
+        assert!(
+            Bundle::open(&mutated).is_err(),
+            "schemaVersion {}",
+            version as char
+        );
     }
 }
 
@@ -126,7 +136,10 @@ fn streaming_mixed_axis_matches_full_decode() {
     let mut full = Bundle::open(&bytes).expect("full bundle parses");
     let mut streaming = StreamingBundle::open_prefix(&bytes[..data_offset]).expect("prefix parses");
     for hour in mixed_hours() {
-        let request = FrameRequest { variable_id: 1, frame_offset: hour };
+        let request = FrameRequest {
+            variable_id: 1,
+            frame_offset: hour,
+        };
         if let Some((start, end)) = streaming.missing_group_span(request).expect("span") {
             streaming
                 .insert_range(start, &bytes[start as usize..end as usize])
@@ -187,7 +200,10 @@ fn corrupt_crc_fails_decode() {
     }
     let mut bundle = Bundle::open(&mutated).expect("structure still parses");
     assert!(bundle
-        .decode_frame(FrameRequest { variable_id: 1, frame_offset: 0 })
+        .decode_frame(FrameRequest {
+            variable_id: 1,
+            frame_offset: 0
+        })
         .is_err());
 }
 
@@ -199,7 +215,10 @@ fn corrupt_payload_fails_decode() {
     mutated[data_offset + 12] ^= 0xFF;
     if let Ok(mut bundle) = Bundle::open(&mutated) {
         assert!(bundle
-            .decode_frame(FrameRequest { variable_id: 1, frame_offset: 0 })
+            .decode_frame(FrameRequest {
+                variable_id: 1,
+                frame_offset: 0
+            })
             .is_err());
     }
 }
@@ -225,9 +244,16 @@ fn streaming_matches_full_decode() {
         assert_eq!(streaming.resident_payload_bytes(), 0);
 
         for hour in 0..streaming.frame_count() as u16 {
-            let request = FrameRequest { variable_id, frame_offset: hour };
+            let request = FrameRequest {
+                variable_id,
+                frame_offset: hour,
+            };
             // Not resident yet: decode must fail, span must be reported.
-            if streaming.missing_group_span(request).expect("span").is_some() {
+            if streaming
+                .missing_group_span(request)
+                .expect("span")
+                .is_some()
+            {
                 assert!(streaming.decode_frame(request).is_err());
             }
             if let Some((start, end)) = streaming.missing_group_span(request).expect("span") {
@@ -235,12 +261,18 @@ fn streaming_matches_full_decode() {
                     .insert_range(start, &bytes[start as usize..end as usize])
                     .expect("insert");
             }
-            assert!(streaming.missing_group_span(request).expect("span").is_none());
+            assert!(streaming
+                .missing_group_span(request)
+                .expect("span")
+                .is_none());
             let expected = full.decode_frame(request).expect("full decode").to_vec();
             let plane = streaming.decode_frame(request).expect("streaming decode");
             assert_eq!(plane, expected.as_slice(), "{name} f{hour:03}");
         }
-        assert_eq!(streaming.resident_payload_bytes(), streaming.total_payload_bytes());
+        assert_eq!(
+            streaming.resident_payload_bytes(),
+            streaming.total_payload_bytes()
+        );
     }
 }
 
@@ -258,8 +290,7 @@ fn streaming_prefix_too_short_rejected() {
 fn streaming_insert_out_of_bounds_rejected() {
     let bytes = fixture_bytes();
     let data_offset = data_offset_of(&bytes);
-    let mut streaming =
-        StreamingBundle::open_prefix(&bytes[..data_offset]).expect("prefix parses");
+    let mut streaming = StreamingBundle::open_prefix(&bytes[..data_offset]).expect("prefix parses");
     let overflow = bytes.len() as u64 - 16;
     assert!(streaming.insert_range(overflow, &bytes[..64]).is_err());
 }
@@ -268,9 +299,11 @@ fn streaming_insert_out_of_bounds_rejected() {
 fn streaming_corrupt_payload_fails_decode() {
     let bytes = fixture_bytes();
     let data_offset = data_offset_of(&bytes);
-    let mut streaming =
-        StreamingBundle::open_prefix(&bytes[..data_offset]).expect("prefix parses");
-    let request = FrameRequest { variable_id: 1, frame_offset: 0 };
+    let mut streaming = StreamingBundle::open_prefix(&bytes[..data_offset]).expect("prefix parses");
+    let request = FrameRequest {
+        variable_id: 1,
+        frame_offset: 0,
+    };
     let (start, end) = streaming
         .missing_group_span(request)
         .expect("span")
@@ -291,16 +324,23 @@ fn mutated_structures_do_not_panic() {
         let data_offset = data_offset_of(&bytes);
         let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
         for _ in 0..4000 {
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let position = (state >> 33) as usize % data_offset;
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let value = (state >> 56) as u8;
             let mut mutated = bytes.clone();
             mutated[position] = value;
             if let Ok(mut bundle) = Bundle::open(&mutated) {
                 // Parsing is only half of it: a structure that survived
                 // validation must not panic when it is actually read.
-                let _ = bundle.decode_frame(FrameRequest { variable_id: 1, frame_offset: 0 });
+                let _ = bundle.decode_frame(FrameRequest {
+                    variable_id: 1,
+                    frame_offset: 0,
+                });
                 let _ = bundle.decode_series(1, 0, 0);
             }
             let _ = StreamingBundle::open_prefix(&mutated[..data_offset]);
@@ -341,7 +381,10 @@ fn tiled_expected(variable_id: u8, hour: u16) -> Vec<u8> {
 fn tiled_decode_matches_python_reference() {
     let mut bundle = Bundle::open(&tiled_bytes()).expect("tiled fixture must parse");
     let geometry = bundle.tile_geometry().expect("a v2 file declares tiles");
-    assert_eq!((geometry.width, geometry.height), (TILED_WIDTH, TILED_HEIGHT));
+    assert_eq!(
+        (geometry.width, geometry.height),
+        (TILED_WIDTH, TILED_HEIGHT)
+    );
     assert_eq!((geometry.tile_width, geometry.tile_height), (5, 4));
     assert_eq!((geometry.columns(), geometry.rows()), (4, 3));
     // The last tile is clipped on both axes: 17 - 3 * 5 = 2 wide, 9 - 2 * 4 = 1 tall.
@@ -352,9 +395,16 @@ fn tiled_decode_matches_python_reference() {
         for &hour in &mixed_hours() {
             let expected = tiled_expected(variable_id, hour);
             let plane = bundle
-                .decode_frame(FrameRequest { variable_id, frame_offset: hour })
+                .decode_frame(FrameRequest {
+                    variable_id,
+                    frame_offset: hour,
+                })
                 .expect("decode");
-            assert_eq!(plane, expected.as_slice(), "variable {variable_id} f{hour:03}");
+            assert_eq!(
+                plane,
+                expected.as_slice(),
+                "variable {variable_id} f{hour:03}"
+            );
         }
     }
 }
@@ -376,13 +426,20 @@ fn tiled_series_matches_the_planes() {
             (7, 8),
             (9, 5),
         ] {
-            let series = bundle.decode_series(variable_id, column, row).expect("series");
+            let series = bundle
+                .decode_series(variable_id, column, row)
+                .expect("series");
             assert_eq!(series.len(), hours.len());
             let expected: Vec<u8> = hours
                 .iter()
-                .map(|&hour| tiled_expected(variable_id, hour)[(row * TILED_WIDTH + column) as usize])
+                .map(|&hour| {
+                    tiled_expected(variable_id, hour)[(row * TILED_WIDTH + column) as usize]
+                })
                 .collect();
-            assert_eq!(series, expected, "variable {variable_id} at ({column}, {row})");
+            assert_eq!(
+                series, expected,
+                "variable {variable_id} at ({column}, {row})"
+            );
         }
         // The golden series the Python reference dumped for the south-east
         // corner, which lives in the doubly clipped last tile.
@@ -405,16 +462,42 @@ fn tiled_series_matches_the_planes() {
 fn tiled_partial_decode_matches_the_whole_plane() {
     let mut bundle = Bundle::open(&tiled_bytes()).expect("tiled fixture must parse");
     let geometry = bundle.tile_geometry().expect("tiles");
-    let request = FrameRequest { variable_id: 1, frame_offset: 9 };
+    let request = FrameRequest {
+        variable_id: 1,
+        frame_offset: 9,
+    };
     let expected = tiled_expected(1, 9);
     for rect in [
-        TileRect { first_column: 0, first_row: 0, last_column: 0, last_row: 0 },
-        TileRect { first_column: 1, first_row: 1, last_column: 2, last_row: 2 },
-        TileRect { first_column: 3, first_row: 2, last_column: 3, last_row: 2 },
-        TileRect { first_column: 0, first_row: 0, last_column: 3, last_row: 2 },
+        TileRect {
+            first_column: 0,
+            first_row: 0,
+            last_column: 0,
+            last_row: 0,
+        },
+        TileRect {
+            first_column: 1,
+            first_row: 1,
+            last_column: 2,
+            last_row: 2,
+        },
+        TileRect {
+            first_column: 3,
+            first_row: 2,
+            last_column: 3,
+            last_row: 2,
+        },
+        TileRect {
+            first_column: 0,
+            first_row: 0,
+            last_column: 3,
+            last_row: 2,
+        },
     ] {
         bundle.clear_cache();
-        let plane = bundle.decode_frame_tiles(request, rect).expect("partial decode").to_vec();
+        let plane = bundle
+            .decode_frame_tiles(request, rect)
+            .expect("partial decode")
+            .to_vec();
         for tile in 0..geometry.count() {
             if !rect.contains(&geometry, tile) {
                 continue;
@@ -442,38 +525,71 @@ fn tiled_streaming_matches_full_decode() {
     let geometry = streaming.tile_geometry().expect("tiles");
 
     // One tile's series costs one chunk per group, and nothing else.
-    let series_spans = streaming.missing_series_spans(1, 16, 8).expect("series spans");
+    let series_spans = streaming
+        .missing_series_spans(1, 16, 8)
+        .expect("series spans");
     let series_bytes: u64 = series_spans.iter().map(|(start, end)| end - start).sum();
-    assert!(series_bytes < streaming.total_payload_bytes() / 4, "{series_bytes} bytes for a series");
+    assert!(
+        series_bytes < streaming.total_payload_bytes() / 4,
+        "{series_bytes} bytes for a series"
+    );
 
     // A viewport asks for less than the whole group.
-    let request = FrameRequest { variable_id: 1, frame_offset: 6 };
-    let rect = TileRect { first_column: 0, first_row: 0, last_column: 1, last_row: 0 };
+    let request = FrameRequest {
+        variable_id: 1,
+        frame_offset: 6,
+    };
+    let rect = TileRect {
+        first_column: 0,
+        first_row: 0,
+        last_column: 1,
+        last_row: 0,
+    };
     let partial: u64 = streaming
         .missing_spans(request, Some(rect))
         .expect("spans")
         .iter()
         .map(|(start, end)| end - start)
         .sum();
-    let group = streaming.missing_group_span(request).expect("group span").expect("not resident");
-    assert!(partial < group.1 - group.0, "{partial} vs {}", group.1 - group.0);
+    let group = streaming
+        .missing_group_span(request)
+        .expect("group span")
+        .expect("not resident");
+    assert!(
+        partial < group.1 - group.0,
+        "{partial} vs {}",
+        group.1 - group.0
+    );
 
     for &hour in &mixed_hours() {
         for variable_id in [1u8, 2u8] {
-            let request = FrameRequest { variable_id, frame_offset: hour };
+            let request = FrameRequest {
+                variable_id,
+                frame_offset: hour,
+            };
             if let Some((start, end)) = streaming.missing_group_span(request).expect("span") {
                 assert!(streaming.decode_frame(request).is_err());
                 streaming
                     .insert_range(start, &bytes[start as usize..end as usize])
                     .expect("insert");
             }
-            assert!(streaming.missing_group_span(request).expect("span").is_none());
+            assert!(streaming
+                .missing_group_span(request)
+                .expect("span")
+                .is_none());
             let expected = full.decode_frame(request).expect("full decode").to_vec();
             let plane = streaming.decode_frame(request).expect("streaming decode");
-            assert_eq!(plane, expected.as_slice(), "variable {variable_id} f{hour:03}");
+            assert_eq!(
+                plane,
+                expected.as_slice(),
+                "variable {variable_id} f{hour:03}"
+            );
         }
     }
-    assert_eq!(streaming.resident_payload_bytes(), streaming.total_payload_bytes());
+    assert_eq!(
+        streaming.resident_payload_bytes(),
+        streaming.total_payload_bytes()
+    );
     let _ = geometry;
 }
 
@@ -492,10 +608,16 @@ fn tiled_corrupt_chunk_fails_decode() {
             let failed = mixed_hours().iter().any(|&hour| {
                 bundle.clear_cache();
                 bundle
-                    .decode_frame(FrameRequest { variable_id: 1, frame_offset: hour })
+                    .decode_frame(FrameRequest {
+                        variable_id: 1,
+                        frame_offset: hour,
+                    })
                     .is_err()
                     || bundle
-                        .decode_frame(FrameRequest { variable_id: 2, frame_offset: hour })
+                        .decode_frame(FrameRequest {
+                            variable_id: 2,
+                            frame_offset: hour,
+                        })
                         .is_err()
             });
             assert!(failed, "a flipped payload byte must be caught");
@@ -521,20 +643,38 @@ fn frozen_v1_corpus_still_decodes() {
     ] {
         let bytes = v1_fixture_bytes(name);
         // The one thing that must be true of every file here.
-        assert_eq!(u16::from_le_bytes(bytes[8..10].try_into().unwrap()), 1, "{name} is container v1");
-        let mut bundle = Bundle::open(&bytes).unwrap_or_else(|error| {
-            panic!("frozen v1 fixture {name} no longer parses: {error}")
-        });
-        assert!(bundle.tile_geometry().is_none(), "{name} is plane-major, not tiled");
-        assert!(bundle.decode_series(variable_id, 0, 0).is_err(), "v1 has no cheap series");
+        assert_eq!(
+            u16::from_le_bytes(bytes[8..10].try_into().unwrap()),
+            1,
+            "{name} is container v1"
+        );
+        let mut bundle = Bundle::open(&bytes)
+            .unwrap_or_else(|error| panic!("frozen v1 fixture {name} no longer parses: {error}"));
+        assert!(
+            bundle.tile_geometry().is_none(),
+            "{name} is plane-major, not tiled"
+        );
+        assert!(
+            bundle.decode_series(variable_id, 0, 0).is_err(),
+            "v1 has no cheap series"
+        );
         for hour in hours {
-            let stem = if name == "mixed" { "mixed".to_string() } else { name.to_string() };
+            let stem = if name == "mixed" {
+                "mixed".to_string()
+            } else {
+                name.to_string()
+            };
             let expected_path = v1_dir().join(format!("expected.{stem}.f{hour:03}.bin"));
             let expected = std::fs::read(&expected_path)
                 .unwrap_or_else(|_| panic!("missing frozen plane {expected_path:?}"));
             let plane = bundle
-                .decode_frame(FrameRequest { variable_id, frame_offset: hour })
-                .unwrap_or_else(|error| panic!("frozen v1 {name} f{hour:03} no longer decodes: {error}"));
+                .decode_frame(FrameRequest {
+                    variable_id,
+                    frame_offset: hour,
+                })
+                .unwrap_or_else(|error| {
+                    panic!("frozen v1 {name} f{hour:03} no longer decodes: {error}")
+                });
             assert_eq!(plane, expected.as_slice(), "frozen v1 {name} f{hour:03}");
         }
     }
@@ -556,10 +696,18 @@ fn the_generated_corpus_is_container_v2() {
     // ground in both tiers and a viewport keeps its rectangle across a switch.
     let full = Bundle::open(&variable_fixture_bytes("tmp2m")).expect("full tier");
     let half = Bundle::open(&variable_fixture_bytes("tmp2m.half")).expect("half tier");
-    let (full_geometry, half_geometry) =
-        (full.tile_geometry().expect("tiles"), half.tile_geometry().expect("tiles"));
-    assert_eq!(half_geometry.tile_width, full_geometry.tile_width.div_ceil(2));
-    assert_eq!(half_geometry.tile_height, full_geometry.tile_height.div_ceil(2));
+    let (full_geometry, half_geometry) = (
+        full.tile_geometry().expect("tiles"),
+        half.tile_geometry().expect("tiles"),
+    );
+    assert_eq!(
+        half_geometry.tile_width,
+        full_geometry.tile_width.div_ceil(2)
+    );
+    assert_eq!(
+        half_geometry.tile_height,
+        full_geometry.tile_height.div_ceil(2)
+    );
     assert_eq!(half_geometry.columns(), full_geometry.columns());
     assert_eq!(half_geometry.rows(), full_geometry.rows());
 }

@@ -107,7 +107,9 @@ impl ArrayReader {
         };
         let mut tiles = BTreeSet::new();
         for rect in rects {
-            if rect.last_row >= self.layout.tile_rows || rect.last_column >= self.layout.tile_columns {
+            if rect.last_row >= self.layout.tile_rows
+                || rect.last_column >= self.layout.tile_columns
+            {
                 return Err(err("tile rectangle is outside the grid"));
             }
             for row in rect.first_row..=rect.last_row {
@@ -185,7 +187,13 @@ impl ArrayReader {
             let chunk = held
                 .and_then(|decoded| decoded.get(&tile))
                 .ok_or_else(|| err("chunk is not resident yet"))?;
-            place_tile(&mut plane, &self.layout, tile, chunk.as_deref(), frame_in_chunk)?;
+            place_tile(
+                &mut plane,
+                &self.layout,
+                tile,
+                chunk.as_deref(),
+                frame_in_chunk,
+            )?;
         }
         Ok(plane)
     }

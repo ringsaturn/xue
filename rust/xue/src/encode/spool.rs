@@ -116,7 +116,11 @@ impl SeriesSpool {
         let mut spool = SeriesSpool {
             directory,
             unit_seconds,
-            rows: offsets.iter().enumerate().map(|(row, offset)| (*offset, row)).collect(),
+            rows: offsets
+                .iter()
+                .enumerate()
+                .map(|(row, offset)| (*offset, row))
+                .collect(),
             variables: Vec::with_capacity(variables.len()),
         };
         for (id, codebook, plane_length) in variables {
@@ -142,7 +146,9 @@ impl SeriesSpool {
     }
 
     fn variable(&self, variable_id: &str) -> Option<&SpoolVariable> {
-        self.variables.iter().find(|variable| variable.id == variable_id)
+        self.variables
+            .iter()
+            .find(|variable| variable.id == variable_id)
     }
 
     pub fn contains(&self, variable_id: &str) -> bool {
@@ -151,14 +157,20 @@ impl SeriesSpool {
 
     /// The series codebook a spooled variable is quantized under.
     pub fn codebook(&self, variable_id: &str) -> Option<&Codebook> {
-        self.variable(variable_id).map(|variable| &variable.codebook)
+        self.variable(variable_id)
+            .map(|variable| &variable.codebook)
     }
 
     /// Quantize one plane of a spooled variable under its series codebook,
     /// from the float plane its byte codes were quantized from, and write
     /// it at its frame's row. A frame off the run's axis is published by
     /// nothing and is left out.
-    pub fn quantize_and_write(&self, variable_id: &str, lead_seconds: i64, values: &[f64]) -> Result<()> {
+    pub fn quantize_and_write(
+        &self,
+        variable_id: &str,
+        lead_seconds: i64,
+        values: &[f64],
+    ) -> Result<()> {
         let variable = self
             .variable(variable_id)
             .ok_or_else(|| EncodeError::bundle(format!("{variable_id} is not spooled")))?;
@@ -181,9 +193,9 @@ impl SeriesSpool {
         drop(codes);
         {
             let file = variable.file.lock().expect("spool file");
-            let file = file
-                .as_ref()
-                .ok_or_else(|| EncodeError::bundle(format!("{variable_id} was released before it was written")))?;
+            let file = file.as_ref().ok_or_else(|| {
+                EncodeError::bundle(format!("{variable_id} was released before it was written"))
+            })?;
             write_at(file, &bytes, (row * variable.plane_length * 2) as u64)
                 .map_err(|error| spool_error(&variable.path, &error))?;
         }
@@ -199,10 +211,11 @@ impl SeriesSpool {
         let rows = offsets
             .iter()
             .map(|offset| {
-                self.rows
-                    .get(offset)
-                    .copied()
-                    .ok_or_else(|| EncodeError::bundle(format!("{variable_id}: offset {offset} is off the run's axis")))
+                self.rows.get(offset).copied().ok_or_else(|| {
+                    EncodeError::bundle(format!(
+                        "{variable_id}: offset {offset} is off the run's axis"
+                    ))
+                })
             })
             .collect::<Result<Vec<_>>>()?;
         let written = variable.written.lock().expect("spool rows");
@@ -220,7 +233,9 @@ impl SeriesSpool {
         let file = variable.file.lock().expect("spool file");
         let file = file
             .as_ref()
-            .ok_or_else(|| EncodeError::bundle(format!("{variable_id} is not spooled, or was released")))?
+            .ok_or_else(|| {
+                EncodeError::bundle(format!("{variable_id} is not spooled, or was released"))
+            })?
             .try_clone()
             .map_err(|error| spool_error(&variable.path, &error))?;
         Ok(SpooledPlanes {
@@ -295,7 +310,8 @@ mod tests {
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!("xue-spool-test-{name}-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("xue-spool-test-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         root
     }
@@ -303,7 +319,9 @@ mod tests {
     #[test]
     fn nothing_widened_creates_nothing() {
         let root = scratch("empty");
-        assert!(SeriesSpool::create(&root, Vec::new(), &[0, 1], 3600).unwrap().is_none());
+        assert!(SeriesSpool::create(&root, Vec::new(), &[0, 1], 3600)
+            .unwrap()
+            .is_none());
         assert!(!root.exists());
     }
 
@@ -314,15 +332,29 @@ mod tests {
         let spool = SeriesSpool::create(&root, vec![("tmp2m".into(), tmp2m(), 6)], &offsets, 3600)
             .unwrap()
             .expect("a spool");
-        let directory = std::fs::read_dir(&root).unwrap().next().unwrap().unwrap().path();
-        assert!(directory.file_name().unwrap().to_string_lossy().starts_with("xue-series-"));
+        let directory = std::fs::read_dir(&root)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert!(directory
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("xue-series-"));
         // Written out of order, the way the workers finish; a frame off the
         // axis is left out.
         for (lead_hours, base) in [(6i64, 20.0), (0, -90.0), (3, 0.0), (9, 50.0)] {
             let values: Vec<f64> = (0..6).map(|cell| base + f64::from(cell) * 0.1).collect();
-            spool.quantize_and_write("tmp2m", lead_hours * 3600, &values).unwrap();
+            spool
+                .quantize_and_write("tmp2m", lead_hours * 3600, &values)
+                .unwrap();
         }
-        assert!(spool.planes("tmp2m", &[0, 3, 6, 9]).is_err(), "9 is off the axis");
+        assert!(
+            spool.planes("tmp2m", &[0, 3, 6, 9]).is_err(),
+            "9 is off the axis"
+        );
         let planes = spool.planes("tmp2m", &[3, 6]).unwrap();
         assert_eq!(planes.frame_count(), 2);
         let mut band = [0u16; 3];
@@ -336,7 +368,10 @@ mod tests {
 
         spool.release("tmp2m");
         assert!(spool.planes("tmp2m", &[0]).is_err(), "released");
-        assert!(std::fs::read_dir(&directory).unwrap().next().is_none(), "the file goes with its release");
+        assert!(
+            std::fs::read_dir(&directory).unwrap().next().is_none(),
+            "the file goes with its release"
+        );
         drop(spool);
         assert!(!directory.exists(), "the directory goes with the spool");
         let _ = std::fs::remove_dir_all(&root);
@@ -351,8 +386,14 @@ mod tests {
         spool.quantize_and_write("tmp2m", 0, &[0.0, 1.0]).unwrap();
         assert!(spool.planes("tmp2m", &[0]).is_ok());
         let message = spool.planes("tmp2m", &[0, 1]).err().unwrap().to_string();
-        assert!(message.contains("no series codes were spooled"), "{message}");
-        assert!(spool.quantize_and_write("tmp2m", 3600, &[0.0]).is_err(), "a plane of the wrong length");
+        assert!(
+            message.contains("no series codes were spooled"),
+            "{message}"
+        );
+        assert!(
+            spool.quantize_and_write("tmp2m", 3600, &[0.0]).is_err(),
+            "a plane of the wrong length"
+        );
         drop(spool);
         let _ = std::fs::remove_dir_all(&root);
     }

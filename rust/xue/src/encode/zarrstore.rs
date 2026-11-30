@@ -87,7 +87,10 @@ pub struct StoreCodes<'a> {
 /// (`docs/zarr-profile.md`, "Series store"); `uint8` otherwise. The
 /// reference's `code_data_type`.
 pub fn code_data_type(quantization: &Value) -> &'static str {
-    if quantization["nodataCode"].as_u64().is_some_and(|code| code > 0xFF) {
+    if quantization["nodataCode"]
+        .as_u64()
+        .is_some_and(|code| code > 0xFF)
+    {
         "uint16"
     } else {
         "uint8"
@@ -380,7 +383,10 @@ pub(super) fn write_file_atomic(path: &Path, data: &[u8]) -> Result<u64> {
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     let parent = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent).map_err(|error| io_error(parent, &error))?;
-    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let temporary = parent.join(format!(
         ".{name}.{}.{}",
         std::process::id(),
@@ -420,8 +426,9 @@ pub(super) fn write_coordinates(
     let unit_seconds = i64::from(parsed.unit_seconds);
     let mut time = Vec::with_capacity(parsed.offsets.len() * 4);
     for &offset in &parsed.offsets {
-        let seconds = i32::try_from(i64::from(offset) * unit_seconds)
-            .map_err(|_| EncodeError::conversion("a frame offset overflows the int32 time coordinate"))?;
+        let seconds = i32::try_from(i64::from(offset) * unit_seconds).map_err(|_| {
+            EncodeError::conversion("a frame offset overflows the int32 time coordinate")
+        })?;
         time.extend_from_slice(&seconds.to_le_bytes());
     }
     let axis = |first: f64, step: f64, count: usize| -> Vec<u8> {
@@ -451,9 +458,9 @@ pub(super) fn write_coordinates(
                 Some(gaussian) => {
                     let mut bytes = Vec::with_capacity(height * 8);
                     for row in 0..height {
-                        let latitude = gaussian
-                            .latitude(row as u32)
-                            .ok_or_else(|| EncodeError::bundle("a row runs past the Gaussian grid"))?;
+                        let latitude = gaussian.latitude(row as u32).ok_or_else(|| {
+                            EncodeError::bundle("a row runs past the Gaussian grid")
+                        })?;
                         bytes.extend_from_slice(&latitude.to_le_bytes());
                     }
                     bytes
@@ -506,19 +513,28 @@ pub(super) fn write_coordinates(
             column_attributes,
         ),
     ];
-    let write = if atomic { write_file_atomic } else { write_file };
+    let write = if atomic {
+        write_file_atomic
+    } else {
+        write_file
+    };
     let mut sizes = Vec::new();
     for (name, values, length, data_type, fill_value, attributes) in coordinates {
         let document = coordinate_metadata(length, data_type, fill_value, attributes, name);
         let directory = store.join(name);
-        let written = write(&directory.join("zarr.json"), &dumps_indented(&document).into_bytes())?
-            + write(&directory.join("c").join("0"), &values)?;
+        let written = write(
+            &directory.join("zarr.json"),
+            &dumps_indented(&document).into_bytes(),
+        )? + write(&directory.join("c").join("0"), &values)?;
         documents.push((name.to_owned(), document));
         sizes.push((name.to_owned(), written));
     }
     if let Some(projection) = crs {
         let document = crs_metadata(cf_attributes(&projection));
-        let written = write(&store.join(CRS_ARRAY).join("zarr.json"), &dumps_indented(&document).into_bytes())?;
+        let written = write(
+            &store.join(CRS_ARRAY).join("zarr.json"),
+            &dumps_indented(&document).into_bytes(),
+        )?;
         documents.push((CRS_ARRAY.to_owned(), document));
         sizes.push((CRS_ARRAY.to_owned(), written));
     }
@@ -589,7 +605,9 @@ fn wide_inner_chunk(
     let (row, column) = geometry.tile_origin(tile);
     debug_assert_eq!(row, tile_row * geometry.tile_height);
     let (height, width) = geometry.tile_shape(tile);
-    let band_rows = geometry.tile_height.min(geometry.height - tile_row * geometry.tile_height);
+    let band_rows = geometry
+        .tile_height
+        .min(geometry.height - tile_row * geometry.tile_height);
     let frame_cells = geometry.tile_height * geometry.tile_width;
     for frame in 0..geometry.frame_count.min(geometry.time_chunk) {
         for line in 0..height {
@@ -619,10 +637,13 @@ fn wide_bytes(block: &[u16]) -> Vec<u8> {
 /// Compress one inner chunk and prove the frame decodes back to it.
 pub(super) fn compress_chunk(block: &[u8], level: i32) -> Result<Vec<u8>> {
     let payload = crate::encode::convert::zstd_compress(block, level)?;
-    let round_trip = zstd::bulk::decompress(&payload, block.len())
-        .map_err(|error| EncodeError::bundle(format!("store chunk does not decompress: {error}")))?;
+    let round_trip = zstd::bulk::decompress(&payload, block.len()).map_err(|error| {
+        EncodeError::bundle(format!("store chunk does not decompress: {error}"))
+    })?;
     if round_trip != block {
-        return Err(EncodeError::bundle("store chunk does not decompress to its codes"));
+        return Err(EncodeError::bundle(
+            "store chunk does not decompress to its codes",
+        ));
     }
     Ok(payload)
 }
@@ -653,11 +674,16 @@ fn write_array(
     let nodata = document_variable["quantization"]["nodataCode"]
         .as_u64()
         .and_then(|code| u16::try_from(code).ok())
-        .ok_or_else(|| EncodeError::conversion(format!("{}: nodataCode is not a code", variable.id)))?;
+        .ok_or_else(|| {
+            EncodeError::conversion(format!("{}: nodataCode is not a code", variable.id))
+        })?;
     let widened = code_data_type(&document_variable["quantization"]) == "uint16";
     let frame_count = if widened {
         if !series {
-            return Err(EncodeError::bundle(format!("{}: a uint16 array is a series array", variable.id)));
+            return Err(EncodeError::bundle(format!(
+                "{}: a uint16 array is a series array",
+                variable.id
+            )));
         }
         let Some(wide) = wide else {
             return Err(EncodeError::bundle(format!(
@@ -671,8 +697,8 @@ fn write_array(
                 variable.id
             )));
         }
-        if let Some(frame) =
-            (0..wide.frame_count()).find(|&frame| wide.plane_length(frame) != geometry.width * geometry.height)
+        if let Some(frame) = (0..wide.frame_count())
+            .find(|&frame| wide.plane_length(frame) != geometry.width * geometry.height)
         {
             return Err(EncodeError::conversion(format!(
                 "{}: a plane of {} codes on a {}x{} grid",
@@ -693,7 +719,11 @@ fn write_array(
                 variable.id
             )));
         }
-        if let Some(plane) = variable.planes.iter().find(|plane| plane.len() != geometry.width * geometry.height) {
+        if let Some(plane) = variable
+            .planes
+            .iter()
+            .find(|plane| plane.len() != geometry.width * geometry.height)
+        {
             return Err(EncodeError::conversion(format!(
                 "{}: a plane of {} codes on a {}x{} grid",
                 variable.id,
@@ -710,10 +740,24 @@ fn write_array(
             variable.id, frame_count, geometry.frame_count
         )));
     }
-    let document = array_metadata(geometry, document_variable, predictor, use_delta, bundle, dimensions, projected);
+    let document = array_metadata(
+        geometry,
+        document_variable,
+        predictor,
+        use_delta,
+        bundle,
+        dimensions,
+        projected,
+    );
     let text = dumps_indented(&document).into_bytes();
-    zarr::parse_array_metadata(std::str::from_utf8(&text).expect("UTF-8 JSON"))
-        .map_err(|error| EncodeError::bundle(format!("{}: array document is invalid: {}", variable.id, error.0)))?;
+    zarr::parse_array_metadata(std::str::from_utf8(&text).expect("UTF-8 JSON")).map_err(
+        |error| {
+            EncodeError::bundle(format!(
+                "{}: array document is invalid: {}",
+                variable.id, error.0
+            ))
+        },
+    )?;
     let mut written = write_file(&directory.join("zarr.json"), &text)?;
 
     let shard_path = directory.join("c").join("0").join("0").join("0");
@@ -730,7 +774,9 @@ fn write_array(
             entries.extend_from_slice(&(payload.len() as u64).to_le_bytes());
             cursor += payload.len() as u64;
             count += 1;
-            shard.write_all(&payload).map_err(|error| io_error(&shard_path, &error))?;
+            shard
+                .write_all(&payload)
+                .map_err(|error| io_error(&shard_path, &error))?;
         }
         Ok(())
     };
@@ -745,12 +791,15 @@ fn write_array(
             // payloads still arrive in the tile order the index names them in.
             for tile_row in 0..geometry.tile_rows() {
                 let band = wide_band(wide, geometry, tile_row)?;
-                let tiles = tile_row * geometry.tile_columns()..(tile_row + 1) * geometry.tile_columns();
+                let tiles =
+                    tile_row * geometry.tile_columns()..(tile_row + 1) * geometry.tile_columns();
                 let payloads = pool.install(|| {
                     tiles
                         .into_par_iter()
                         .map(|tile| {
-                            let block = wide_inner_chunk(&band, geometry, tile_row, tile, nodata, use_delta);
+                            let block = wide_inner_chunk(
+                                &band, geometry, tile_row, tile, nodata, use_delta,
+                            );
                             compress_chunk(&wide_bytes(&block), ZSTD_LEVEL)
                         })
                         .collect::<Result<Vec<_>>>()
@@ -767,7 +816,14 @@ fn write_array(
                         .into_par_iter()
                         .map(|tile| {
                             compress_chunk(
-                                &inner_chunk(&variable.planes, geometry, time_chunk, tile, fill, use_delta),
+                                &inner_chunk(
+                                    &variable.planes,
+                                    geometry,
+                                    time_chunk,
+                                    tile,
+                                    fill,
+                                    use_delta,
+                                ),
                                 ZSTD_LEVEL,
                             )
                         })
@@ -783,7 +839,10 @@ fn write_array(
     let remaining = geometry.chunks_per_shard().saturating_sub(chunks as usize);
     if remaining > 0 {
         let fill_chunk = if widened {
-            compress_chunk(&wide_bytes(&vec![nodata; geometry.inner_length()]), ZSTD_LEVEL)?
+            compress_chunk(
+                &wide_bytes(&vec![nodata; geometry.inner_length()]),
+                ZSTD_LEVEL,
+            )?
         } else {
             compress_chunk(&vec![nodata as u8; geometry.inner_length()], ZSTD_LEVEL)?
         };
@@ -791,26 +850,46 @@ fn write_array(
     }
     drop(append);
     if count != geometry.chunks_per_shard() {
-        return Err(EncodeError::bundle("shard payload count disagrees with the geometry"));
+        return Err(EncodeError::bundle(
+            "shard payload count disagrees with the geometry",
+        ));
     }
     let checksum = zarr::crc32c(&entries);
     let mut index = entries;
     index.extend_from_slice(&checksum.to_le_bytes());
-    zarr::parse_shard_index(&index, geometry.chunks_per_shard())
-        .map_err(|error| EncodeError::bundle(format!("{}: shard index is invalid: {}", variable.id, error.0)))?;
-    shard.write_all(&index).map_err(|error| io_error(&shard_path, &error))?;
-    shard.flush().map_err(|error| io_error(&shard_path, &error))?;
+    zarr::parse_shard_index(&index, geometry.chunks_per_shard()).map_err(|error| {
+        EncodeError::bundle(format!(
+            "{}: shard index is invalid: {}",
+            variable.id, error.0
+        ))
+    })?;
+    shard
+        .write_all(&index)
+        .map_err(|error| io_error(&shard_path, &error))?;
+    shard
+        .flush()
+        .map_err(|error| io_error(&shard_path, &error))?;
     drop(shard);
     let shard_length = cursor + index.len() as u64;
-    let on_disk = fs::metadata(&shard_path).map_err(|error| io_error(&shard_path, &error))?.len();
+    let on_disk = fs::metadata(&shard_path)
+        .map_err(|error| io_error(&shard_path, &error))?
+        .len();
     if on_disk != shard_length {
-        return Err(EncodeError::bundle(format!("{}: shard is {on_disk} bytes, not {shard_length}", variable.id)));
+        return Err(EncodeError::bundle(format!(
+            "{}: shard is {on_disk} bytes, not {shard_length}",
+            variable.id
+        )));
     }
     written += shard_length;
     Ok((written, chunks, document))
 }
 
-fn map_geometry(codes: &StoreCodes<'_>, frame_count: usize, width: usize, height: usize) -> Geometry {
+fn map_geometry(
+    codes: &StoreCodes<'_>,
+    frame_count: usize,
+    width: usize,
+    height: usize,
+) -> Geometry {
     Geometry {
         frame_count,
         height,
@@ -821,7 +900,12 @@ fn map_geometry(codes: &StoreCodes<'_>, frame_count: usize, width: usize, height
     }
 }
 
-fn series_geometry(block: (usize, usize), frame_count: usize, width: usize, height: usize) -> Geometry {
+fn series_geometry(
+    block: (usize, usize),
+    frame_count: usize,
+    width: usize,
+    height: usize,
+) -> Geometry {
     Geometry {
         frame_count,
         height,
@@ -845,7 +929,12 @@ fn is_projected(metadata: &Value) -> bool {
 }
 
 fn primary_dimensions(projected: bool) -> [String; 3] {
-    if projected { PROJECTED_DIMENSIONS } else { DIMENSIONS }.map(str::to_owned)
+    if projected {
+        PROJECTED_DIMENSIONS
+    } else {
+        DIMENSIONS
+    }
+    .map(str::to_owned)
 }
 
 /// The geometry a bundle's codes are cut with, and the metadata's variable
@@ -873,7 +962,9 @@ fn store_geometry<'m>(
     let geometry = match series {
         Some(block) => {
             if block.0 == 0 || block.1 == 0 {
-                return Err(EncodeError::conversion("a series block must be two positive cell counts"));
+                return Err(EncodeError::conversion(
+                    "a series block must be two positive cell counts",
+                ));
             }
             series_geometry(block, frame_count, width, height)
         }
@@ -886,9 +977,15 @@ fn store_geometry<'m>(
         .iter()
         .map(|variable| variable["id"].as_str().unwrap_or_default())
         .collect();
-    let given: Vec<&str> = codes.variables.iter().map(|variable| variable.id.as_str()).collect();
+    let given: Vec<&str> = codes
+        .variables
+        .iter()
+        .map(|variable| variable.id.as_str())
+        .collect();
     if names != given {
-        return Err(EncodeError::bundle("the codes do not name the metadata's variables in order"));
+        return Err(EncodeError::bundle(
+            "the codes do not name the metadata's variables in order",
+        ));
     }
     Ok((geometry, document_variables))
 }
@@ -920,15 +1017,26 @@ pub fn write_store_widened(
 ) -> Result<StoreReport> {
     let metadata = codes.metadata;
     let (geometry, document_variables) = store_geometry(codes, series)?;
-    if let Some(stray) = wide.iter().find(|held| !codes.variables.iter().any(|variable| variable.id == held.id)) {
-        return Err(EncodeError::bundle(format!("{}: sixteen-bit codes for no variable of the bundle", stray.id)));
+    if let Some(stray) = wide.iter().find(|held| {
+        !codes
+            .variables
+            .iter()
+            .any(|variable| variable.id == held.id)
+    }) {
+        return Err(EncodeError::bundle(format!(
+            "{}: sixteen-bit codes for no variable of the bundle",
+            stray.id
+        )));
     }
     let projected = is_projected(metadata);
     let dimensions = primary_dimensions(projected);
 
     if store.exists() {
         if !store.is_dir() {
-            return Err(EncodeError::conversion(format!("{} exists and is not a directory", store.display())));
+            return Err(EncodeError::conversion(format!(
+                "{} exists and is not a directory",
+                store.display()
+            )));
         }
         fs::remove_dir_all(store).map_err(|error| io_error(store, &error))?;
     }
@@ -944,7 +1052,10 @@ pub fn write_store_widened(
     };
     let mut documents: Vec<(String, Value)> = Vec::new();
     for (variable, document_variable) in codes.variables.iter().zip(document_variables) {
-        let held = wide.iter().find(|held| held.id == variable.id).map(|held| held.codes);
+        let held = wide
+            .iter()
+            .find(|held| held.id == variable.id)
+            .map(|held| held.codes);
         let (written, chunks, document) = write_array(
             variable,
             held,
@@ -963,7 +1074,14 @@ pub fn write_store_widened(
         report.chunk_count += chunks;
         documents.push((variable.id.clone(), document));
     }
-    for (name, written) in write_coordinates(metadata, (geometry.height, geometry.width), store, &dimensions, false, &mut documents)? {
+    for (name, written) in write_coordinates(
+        metadata,
+        (geometry.height, geometry.width),
+        store,
+        &dimensions,
+        false,
+        &mut documents,
+    )? {
         report.arrays.push((name, written));
         report.byte_length += written;
     }
@@ -1035,7 +1153,8 @@ fn grid_suffix<'a>(name: &'a str, primary: &str) -> Option<&'a str> {
 /// says, when the caller has it: the names must agree with it.
 fn check_dimensions(bundle_id: &str, dimensions: &[String], projected: Option<bool>) -> Result<()> {
     let named = |row: &str, column: &str| {
-        grid_suffix(&dimensions[1], row).is_some_and(|suffix| grid_suffix(&dimensions[2], column) == Some(suffix))
+        grid_suffix(&dimensions[1], row)
+            .is_some_and(|suffix| grid_suffix(&dimensions[2], column) == Some(suffix))
     };
     let valid = dimensions.len() == 3
         && (dimensions[0] == "time" || dimensions[0] == format!("time_{bundle_id}"))
@@ -1052,8 +1171,15 @@ fn check_dimensions(bundle_id: &str, dimensions: &[String], projected: Option<bo
 
 /// A variable array names the `crs` array exactly when its bundle's grid is
 /// projected, so xarray and rioxarray find the CRS the metadata declares.
-fn check_grid_mapping(bundle_id: &str, name: &str, document: &Value, projected: bool) -> Result<()> {
-    let mapping = document["attributes"].get("grid_mapping").and_then(Value::as_str);
+fn check_grid_mapping(
+    bundle_id: &str,
+    name: &str,
+    document: &Value,
+    projected: bool,
+) -> Result<()> {
+    let mapping = document["attributes"]
+        .get("grid_mapping")
+        .and_then(Value::as_str);
     if mapping != projected.then_some(CRS_ARRAY) {
         return Err(EncodeError::bundle(format!(
             "{bundle_id}: array {name} has grid_mapping {mapping:?} on a grid that says otherwise"
@@ -1064,10 +1190,13 @@ fn check_grid_mapping(bundle_id: &str, name: &str, document: &Value, projected: 
 
 /// The `crs` array: zero-dimensional, holding only its attributes.
 fn check_crs(bundle_id: &str, document: Option<&Value>) -> Result<()> {
-    let document =
-        document.ok_or_else(|| EncodeError::bundle(format!("{bundle_id}: no array document for {CRS_ARRAY}")))?;
+    let document = document.ok_or_else(|| {
+        EncodeError::bundle(format!("{bundle_id}: no array document for {CRS_ARRAY}"))
+    })?;
     if document.get("shape") != Some(&json!([])) {
-        return Err(EncodeError::bundle(format!("{bundle_id}: {CRS_ARRAY} must be a scalar array")));
+        return Err(EncodeError::bundle(format!(
+            "{bundle_id}: {CRS_ARRAY} must be a scalar array"
+        )));
     }
     Ok(())
 }
@@ -1144,7 +1273,10 @@ pub fn write_bundle_arrays(
     check_dimensions(bundle_id, dimensions, Some(projected))?;
     let (geometry, document_variables) = store_geometry(codes, None)?;
     if store.exists() && !store.is_dir() {
-        return Err(EncodeError::conversion(format!("{} exists and is not a directory", store.display())));
+        return Err(EncodeError::conversion(format!(
+            "{} exists and is not a directory",
+            store.display()
+        )));
     }
     fs::create_dir_all(store).map_err(|error| io_error(store, &error))?;
 
@@ -1183,7 +1315,14 @@ pub fn write_bundle_arrays(
         report.chunk_count += chunks;
         report.documents.push((variable.id.clone(), document));
     }
-    let sizes = write_coordinates(metadata, (geometry.height, geometry.width), store, dimensions, true, &mut report.documents)?;
+    let sizes = write_coordinates(
+        metadata,
+        (geometry.height, geometry.width),
+        store,
+        dimensions,
+        true,
+        &mut report.documents,
+    )?;
     report.arrays.extend(sizes);
     report.byte_length = report.arrays.iter().map(|(_, written)| written).sum();
     Ok(report)
@@ -1202,7 +1341,9 @@ pub fn write_bundle_arrays(
 /// for it.
 pub fn group_document(bundles: &[&BundleWrite]) -> Result<Value> {
     if bundles.is_empty() {
-        return Err(EncodeError::bundle("a shared store holds at least one bundle"));
+        return Err(EncodeError::bundle(
+            "a shared store holds at least one bundle",
+        ));
     }
     let mut metadata_by_bundle = Map::new();
     let mut variable_arrays = Map::new();
@@ -1210,25 +1351,41 @@ pub fn group_document(bundles: &[&BundleWrite]) -> Result<Value> {
     for bundle in bundles {
         let bundle_id = bundle.bundle_id.as_str();
         if metadata_by_bundle.contains_key(bundle_id) {
-            return Err(EncodeError::bundle(format!("bundle {bundle_id} appears twice in one shared store")));
+            return Err(EncodeError::bundle(format!(
+                "bundle {bundle_id} appears twice in one shared store"
+            )));
         }
         metadata_by_bundle.insert(bundle_id.to_owned(), bundle.metadata.clone());
-        let document_of = |name: &str| bundle.documents.iter().find(|(held, _)| held == name).map(|(_, document)| document);
-        let variables = bundle.metadata["variables"]
-            .as_array()
-            .ok_or_else(|| EncodeError::bundle(format!("{bundle_id}: metadata variables missing")))?;
+        let document_of = |name: &str| {
+            bundle
+                .documents
+                .iter()
+                .find(|(held, _)| held == name)
+                .map(|(_, document)| document)
+        };
+        let variables = bundle.metadata["variables"].as_array().ok_or_else(|| {
+            EncodeError::bundle(format!("{bundle_id}: metadata variables missing"))
+        })?;
         let projected = is_projected(&bundle.metadata);
         let mut dimensions: Option<Vec<String>> = None;
         for variable in variables {
             let name = variable["id"].as_str().unwrap_or_default();
-            let document = document_of(name)
-                .ok_or_else(|| EncodeError::bundle(format!("{bundle_id}: no array document for {name}")))?;
+            let document = document_of(name).ok_or_else(|| {
+                EncodeError::bundle(format!("{bundle_id}: no array document for {name}"))
+            })?;
             if variable_arrays.contains_key(name) || coordinates.contains_key(name) {
-                return Err(EncodeError::bundle(format!("array {name} appears twice in one shared store")));
+                return Err(EncodeError::bundle(format!(
+                    "array {name} appears twice in one shared store"
+                )));
             }
             let names: Vec<String> = document["dimension_names"]
                 .as_array()
-                .map(|names| names.iter().map(|name| name.as_str().unwrap_or_default().to_owned()).collect())
+                .map(|names| {
+                    names
+                        .iter()
+                        .map(|name| name.as_str().unwrap_or_default().to_owned())
+                        .collect()
+                })
                 .unwrap_or_default();
             match &dimensions {
                 None => dimensions = Some(names),
@@ -1250,10 +1407,14 @@ pub fn group_document(bundles: &[&BundleWrite]) -> Result<Value> {
         }
         for name in &dimensions {
             let document = document_of(name).ok_or_else(|| {
-                EncodeError::bundle(format!("{bundle_id}: no array document for its coordinate {name}"))
+                EncodeError::bundle(format!(
+                    "{bundle_id}: no array document for its coordinate {name}"
+                ))
             })?;
             if variable_arrays.contains_key(name) {
-                return Err(EncodeError::bundle(format!("coordinate {name} is named like a variable")));
+                return Err(EncodeError::bundle(format!(
+                    "coordinate {name} is named like a variable"
+                )));
             }
             match coordinates.get(name) {
                 Some(held) if held != document => {
@@ -1308,7 +1469,10 @@ pub fn write_part(store: &Path, bundles: &[&BundleWrite]) -> Result<(PathBuf, St
     let utf8 = std::str::from_utf8(&text).expect("UTF-8 JSON");
     for bundle in bundles {
         zarr::parse_group_metadata_for(utf8, &bundle.bundle_id).map_err(|error| {
-            EncodeError::bundle(format!("{}: partial group document is invalid: {}", bundle.bundle_id, error.0))
+            EncodeError::bundle(format!(
+                "{}: partial group document is invalid: {}",
+                bundle.bundle_id, error.0
+            ))
         })?;
     }
     let path = part_path(store, &bundles[0].bundle_id);
@@ -1321,12 +1485,22 @@ mod tests {
     use super::*;
 
     fn pool() -> rayon::ThreadPool {
-        rayon::ThreadPoolBuilder::new().num_threads(2).build().expect("pool")
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(2)
+            .build()
+            .expect("pool")
     }
 
     #[test]
     fn a_padded_chunk_differences_every_frame_against_the_one_before() {
-        let geometry = Geometry { frame_count: 2, height: 3, width: 3, time_chunk: 6, tile_height: 2, tile_width: 2 };
+        let geometry = Geometry {
+            frame_count: 2,
+            height: 3,
+            width: 3,
+            time_chunk: 6,
+            tile_height: 2,
+            tile_width: 2,
+        };
         let first: Vec<u8> = (0..9).collect();
         let second: Vec<u8> = (10..19).collect();
         let planes: Vec<&[u8]> = vec![&first, &second];
@@ -1357,7 +1531,9 @@ mod tests {
                            "quantization": {"type": "linear", "offset": -60.0, "scale": 0.5,
                                             "minimumCode": 0, "maximumCode": 220, "nodataCode": 255}}],
         });
-        let planes: Vec<Vec<u8>> = (0..7u8).map(|frame| (0..15u8).map(|cell| cell * 3 + frame).collect()).collect();
+        let planes: Vec<Vec<u8>> = (0..7u8)
+            .map(|frame| (0..15u8).map(|cell| cell * 3 + frame).collect())
+            .collect();
         let codes = StoreCodes {
             metadata: &metadata,
             variables: vec![StoreVariable {
@@ -1368,11 +1544,18 @@ mod tests {
             tile: (2, 2),
         };
         let root = std::env::temp_dir().join(format!("xue-zarrstore-{}", std::process::id()));
-        let report = write_store(&codes, &root.join("tmp2m.zarr"), false, None, &pool()).expect("map store");
+        let report =
+            write_store(&codes, &root.join("tmp2m.zarr"), false, None, &pool()).expect("map store");
         // Seven frames make two time chunks, of six tiles each.
         assert_eq!(report.chunk_count, 12);
-        let series = write_store(&codes, &root.join("tmp2m.series.zarr"), true, Some(SERIES_BLOCK), &pool())
-            .expect("series store");
+        let series = write_store(
+            &codes,
+            &root.join("tmp2m.series.zarr"),
+            true,
+            Some(SERIES_BLOCK),
+            &pool(),
+        )
+        .expect("series store");
         assert_eq!(series.chunk_count, 1);
         let on_disk: u64 = ["tmp2m.zarr"]
             .iter()
@@ -1422,41 +1605,97 @@ mod tests {
             previous: true,
             planes: planes[..count].iter().map(Vec::as_slice).collect(),
         };
-        let write = |metadata: &Value, variables: Vec<StoreVariable<'_>>, bundle_id: &str, names: [&str; 3]| {
-            let codes = StoreCodes { metadata, variables, tile: (2, 2) };
-            write_bundle_arrays(&codes, &store, bundle_id, &dimensions(names), &pool()).expect("bundle")
+        let write = |metadata: &Value,
+                     variables: Vec<StoreVariable<'_>>,
+                     bundle_id: &str,
+                     names: [&str; 3]| {
+            let codes = StoreCodes {
+                metadata,
+                variables,
+                tile: (2, 2),
+            };
+            write_bundle_arrays(&codes, &store, bundle_id, &dimensions(names), &pool())
+                .expect("bundle")
         };
-        let prate = write(&rate, vec![variable("prate", 2)], "prate", ["time_prate", "latitude", "longitude"]);
+        let prate = write(
+            &rate,
+            vec![variable("prate", 2)],
+            "prate",
+            ["time_prate", "latitude", "longitude"],
+        );
         let wind10m = write(
             &wind,
             vec![variable("ugrd10m", 3), variable("vgrd10m", 3)],
             "wind10m",
             ["time", "latitude", "longitude"],
         );
-        let hgt500 = write(&height, vec![variable("hgt500", 3)], "hgt500", ["time", "latitude_pgb", "longitude_pgb"]);
+        let hgt500 = write(
+            &height,
+            vec![variable("hgt500", 3)],
+            "hgt500",
+            ["time", "latitude_pgb", "longitude_pgb"],
+        );
 
         let (path, crc32) = write_part(&store, &[&prate, &wind10m, &hgt500]).expect("part");
         assert_eq!(path, store.join("zarr.part.prate.json"));
-        assert!(!store.join("zarr.json").exists(), "the group document is the reference's to write");
+        assert!(
+            !store.join("zarr.json").exists(),
+            "the group document is the reference's to write"
+        );
         let text = fs::read(&path).expect("part");
         assert_eq!(crc32, format!("{:08x}", crc32_plane(&text)));
         let part: Value = serde_json::from_slice(&text).expect("JSON");
-        let keys = |value: &Value| value.as_object().expect("object").keys().cloned().collect::<Vec<_>>();
-        assert_eq!(keys(&part), ["zarr_format", "node_type", "attributes", "consolidated_metadata"]);
+        let keys = |value: &Value| {
+            value
+                .as_object()
+                .expect("object")
+                .keys()
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            keys(&part),
+            [
+                "zarr_format",
+                "node_type",
+                "attributes",
+                "consolidated_metadata"
+            ]
+        );
         assert_eq!(keys(&part["attributes"]), ["xue_profile", "xue_bundles"]);
-        assert_eq!(keys(&part["attributes"]["xue_bundles"]), ["prate", "wind10m", "hgt500"]);
+        assert_eq!(
+            keys(&part["attributes"]["xue_bundles"]),
+            ["prate", "wind10m", "hgt500"]
+        );
         assert_eq!(
             keys(&part["consolidated_metadata"]["metadata"]),
             [
-                "prate", "ugrd10m", "vgrd10m", "hgt500", "time", "latitude", "longitude", "time_prate",
-                "latitude_pgb", "longitude_pgb",
+                "prate",
+                "ugrd10m",
+                "vgrd10m",
+                "hgt500",
+                "time",
+                "latitude",
+                "longitude",
+                "time_prate",
+                "latitude_pgb",
+                "longitude_pgb",
             ]
         );
         let array = &part["consolidated_metadata"]["metadata"]["hgt500"];
-        assert_eq!(keys(&array["attributes"]["xue"]), ["bundle", "variable", "predictor"]);
+        assert_eq!(
+            keys(&array["attributes"]["xue"]),
+            ["bundle", "variable", "predictor"]
+        );
         assert_eq!(array["attributes"]["xue"]["bundle"], "hgt500");
-        assert_eq!(array["dimension_names"], json!(["time", "latitude_pgb", "longitude_pgb"]));
-        assert_eq!(keys(&wind10m.to_value())[..3], ["path", "bundle", "byteLength"]);
+        assert_eq!(
+            array["dimension_names"],
+            json!(["time", "latitude_pgb", "longitude_pgb"])
+        );
+        assert_eq!(
+            keys(&wind10m.to_value())[..3],
+            ["path", "bundle", "byteLength"]
+        );
         // A bundle's size is its arrays and the coordinates it uses.
         let used: u64 = ["ugrd10m", "vgrd10m", "time", "latitude", "longitude"]
             .iter()
@@ -1468,18 +1707,55 @@ mod tests {
 
     #[test]
     fn names_outside_the_profile_are_refused() {
-        assert!(check_dimensions("prate", &dimensions(["time_prate", "latitude", "longitude"]), None).is_ok());
-        assert!(check_dimensions("prate", &dimensions(["time_gust", "latitude", "longitude"]), None).is_err());
-        assert!(check_dimensions("hgt500", &dimensions(["time", "latitude_pgb", "longitude_pgb"]), None).is_ok());
-        assert!(check_dimensions("hgt500", &dimensions(["time", "latitude_pgb", "longitude"]), None).is_err());
-        assert!(check_dimensions("hgt500", &dimensions(["time", "latitude_", "longitude_"]), None).is_err());
-        assert!(check_dimensions("hgt500", &dimensions(["time", "latitude_Pgb", "longitude_Pgb"]), None).is_err());
+        assert!(check_dimensions(
+            "prate",
+            &dimensions(["time_prate", "latitude", "longitude"]),
+            None
+        )
+        .is_ok());
+        assert!(check_dimensions(
+            "prate",
+            &dimensions(["time_gust", "latitude", "longitude"]),
+            None
+        )
+        .is_err());
+        assert!(check_dimensions(
+            "hgt500",
+            &dimensions(["time", "latitude_pgb", "longitude_pgb"]),
+            None
+        )
+        .is_ok());
+        assert!(check_dimensions(
+            "hgt500",
+            &dimensions(["time", "latitude_pgb", "longitude"]),
+            None
+        )
+        .is_err());
+        assert!(check_dimensions(
+            "hgt500",
+            &dimensions(["time", "latitude_", "longitude_"]),
+            None
+        )
+        .is_err());
+        assert!(check_dimensions(
+            "hgt500",
+            &dimensions(["time", "latitude_Pgb", "longitude_Pgb"]),
+            None
+        )
+        .is_err());
         // The names must agree with the grid block when the caller has it.
         assert!(check_dimensions("tmp2m", &dimensions(["time", "y", "x"]), None).is_ok());
         assert!(check_dimensions("tmp2m", &dimensions(["time", "y", "x"]), Some(true)).is_ok());
-        assert!(check_dimensions("tmp2m", &dimensions(["time", "y_pgb", "x_pgb"]), Some(true)).is_ok());
+        assert!(
+            check_dimensions("tmp2m", &dimensions(["time", "y_pgb", "x_pgb"]), Some(true)).is_ok()
+        );
         assert!(check_dimensions("tmp2m", &dimensions(["time", "y", "x"]), Some(false)).is_err());
-        assert!(check_dimensions("tmp2m", &dimensions(["time", "latitude", "longitude"]), Some(true)).is_err());
+        assert!(check_dimensions(
+            "tmp2m",
+            &dimensions(["time", "latitude", "longitude"]),
+            Some(true)
+        )
+        .is_err());
         assert!(check_dimensions("tmp2m", &dimensions(["time", "y", "longitude"]), None).is_err());
         assert_eq!(shared_store_name(Some("half")), "bundles.half.zarr");
     }
@@ -1513,12 +1789,15 @@ mod tests {
     fn a_projected_bundle_writes_y_x_and_its_crs() {
         let root = std::env::temp_dir().join(format!("xue-projected-store-{}", std::process::id()));
         let store = root.join(shared_store_name(None));
-        let metadata = native_grid_metadata(4, json!({
-            "width": 5, "height": 3, "wrapLongitude": false,
-            "projection": {"kind": "lambert-conformal", "radius": 6371229.0, "standardParallel1": 38.5,
-                           "standardParallel2": 38.5, "latitudeOfOrigin": 38.5, "centralMeridian": -97.5,
-                           "x0": -1500.0, "y0": 1500.0, "dx": 3000.0, "dy": -3000.0},
-        }));
+        let metadata = native_grid_metadata(
+            4,
+            json!({
+                "width": 5, "height": 3, "wrapLongitude": false,
+                "projection": {"kind": "lambert-conformal", "radius": 6371229.0, "standardParallel1": 38.5,
+                               "standardParallel2": 38.5, "latitudeOfOrigin": 38.5, "centralMeridian": -97.5,
+                               "x0": -1500.0, "y0": 1500.0, "dx": 3000.0, "dy": -3000.0},
+            }),
+        );
         let planes: Vec<Vec<u8>> = (0..3u8).map(|frame| vec![frame; 15]).collect();
         let codes = StoreCodes {
             metadata: &metadata,
@@ -1529,27 +1808,61 @@ mod tests {
             }],
             tile: (2, 2),
         };
-        let bundle = write_bundle_arrays(&codes, &store, "tmp2m", &dimensions(["time", "y", "x"]), &pool()).expect("bundle");
+        let bundle = write_bundle_arrays(
+            &codes,
+            &store,
+            "tmp2m",
+            &dimensions(["time", "y", "x"]),
+            &pool(),
+        )
+        .expect("bundle");
         let (path, _) = write_part(&store, &[&bundle]).expect("part");
         let part: Value = serde_json::from_slice(&fs::read(&path).expect("part")).expect("JSON");
         let held = &part["consolidated_metadata"]["metadata"];
         assert_eq!(
-            held.as_object().expect("object").keys().map(String::as_str).collect::<Vec<_>>(),
+            held.as_object()
+                .expect("object")
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
             ["tmp2m", "time", "y", "x", "crs"]
         );
         assert_eq!(held["tmp2m"]["attributes"]["grid_mapping"], "crs");
-        assert_eq!(held["y"]["attributes"]["standard_name"], "projection_y_coordinate");
+        assert_eq!(
+            held["y"]["attributes"]["standard_name"],
+            "projection_y_coordinate"
+        );
         assert_eq!(held["crs"]["shape"], json!([]));
         assert_eq!(held["crs"]["attributes"]["earth_radius"], 6371229.0);
         let y = fs::read(store.join("y").join("c").join("0")).expect("y");
         assert_eq!(y[8..16], (-1500.0_f64).to_le_bytes());
         assert!(store.join("crs").join("zarr.json").is_file());
         assert!(!store.join("crs").join("c").exists());
-        assert_eq!(bundle.byte_length, ["tmp2m", "time", "y", "x", "crs"].iter().map(|name| walk(&store.join(name))).sum::<u64>());
+        assert_eq!(
+            bundle.byte_length,
+            ["tmp2m", "time", "y", "x", "crs"]
+                .iter()
+                .map(|name| walk(&store.join(name)))
+                .sum::<u64>()
+        );
 
         // A latitude pair on this grid, or y and x on a regular one, is refused.
-        assert!(write_bundle_arrays(&codes, &store, "tmp2m", &dimensions(["time", "latitude", "longitude"]), &pool()).is_err());
-        let series = write_store(&codes, &root.join("tmp2m.series.zarr"), true, Some(SERIES_BLOCK), &pool()).expect("series");
+        assert!(write_bundle_arrays(
+            &codes,
+            &store,
+            "tmp2m",
+            &dimensions(["time", "latitude", "longitude"]),
+            &pool()
+        )
+        .is_err());
+        let series = write_store(
+            &codes,
+            &root.join("tmp2m.series.zarr"),
+            true,
+            Some(SERIES_BLOCK),
+            &pool(),
+        )
+        .expect("series");
         assert!(series.arrays.iter().any(|(name, _)| name == "crs"));
         assert!(root.join("tmp2m.series.zarr").join("y").is_dir());
         let _ = fs::remove_dir_all(&root);
@@ -1559,11 +1872,14 @@ mod tests {
     #[test]
     fn a_gaussian_grid_writes_its_true_latitudes() {
         let root = std::env::temp_dir().join(format!("xue-gaussian-store-{}", std::process::id()));
-        let metadata = native_grid_metadata(3, json!({
-            "width": 5, "height": 3, "firstLongitude": -180.0, "firstLatitude": 86.0,
-            "longitudeStep": 72.0, "latitudeStep": -2.0, "wrapLongitude": true,
-            "gaussian": {"n": 95, "firstRow": 4, "rowStride": 2},
-        }));
+        let metadata = native_grid_metadata(
+            3,
+            json!({
+                "width": 5, "height": 3, "firstLongitude": -180.0, "firstLatitude": 86.0,
+                "longitudeStep": 72.0, "latitudeStep": -2.0, "wrapLongitude": true,
+                "gaussian": {"n": 95, "firstRow": 4, "rowStride": 2},
+            }),
+        );
         let planes: Vec<Vec<u8>> = (0..3u8).map(|frame| vec![frame; 15]).collect();
         let codes = StoreCodes {
             metadata: &metadata,
@@ -1575,8 +1891,12 @@ mod tests {
             tile: (2, 2),
         };
         write_store(&codes, &root.join("tmp2m.zarr"), false, None, &pool()).expect("store");
-        let latitude = fs::read(root.join("tmp2m.zarr").join("latitude").join("c").join("0")).expect("latitude");
-        assert_eq!(latitude[8..16], crate::projection::gaussian_latitude(95, 6).to_le_bytes());
+        let latitude = fs::read(root.join("tmp2m.zarr").join("latitude").join("c").join("0"))
+            .expect("latitude");
+        assert_eq!(
+            latitude[8..16],
+            crate::projection::gaussian_latitude(95, 6).to_le_bytes()
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1612,32 +1932,60 @@ mod tests {
         let metadata = widened_metadata(frame_count as u64);
         // The key keeps its place: the block is the variable's last, as the
         // bundle's own quantization was.
-        let keys: Vec<&String> = metadata["variables"][0].as_object().unwrap().keys().collect();
+        let keys: Vec<&String> = metadata["variables"][0]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect();
         assert_eq!(keys.last().map(|key| key.as_str()), Some("quantization"));
-        assert_eq!(metadata["variables"][0]["quantization"]["nodataCode"], json!(65535));
-        assert_eq!(metadata["variables"][1], bundle_metadata(&["tmp2m", "ugrd10m"], 7)["variables"][1]);
+        assert_eq!(
+            metadata["variables"][0]["quantization"]["nodataCode"],
+            json!(65535)
+        );
+        assert_eq!(
+            metadata["variables"][1],
+            bundle_metadata(&["tmp2m", "ugrd10m"], 7)["variables"][1]
+        );
 
         let wide = wide_planes(frame_count);
-        let bytes: Vec<Vec<u8>> = (0..frame_count as u8).map(|frame| (0..15u8).map(|cell| cell * 5 + frame).collect()).collect();
+        let bytes: Vec<Vec<u8>> = (0..frame_count as u8)
+            .map(|frame| (0..15u8).map(|cell| cell * 5 + frame).collect())
+            .collect();
         let codes = StoreCodes {
             metadata: &metadata,
             variables: vec![
-                StoreVariable { id: "tmp2m".into(), previous: true, planes: Vec::new() },
-                StoreVariable { id: "ugrd10m".into(), previous: true, planes: bytes.iter().map(Vec::as_slice).collect() },
+                StoreVariable {
+                    id: "tmp2m".into(),
+                    previous: true,
+                    planes: Vec::new(),
+                },
+                StoreVariable {
+                    id: "ugrd10m".into(),
+                    previous: true,
+                    planes: bytes.iter().map(Vec::as_slice).collect(),
+                },
             ],
             tile: (2, 2),
         };
         let planes = WidePlanes(wide.iter().map(Vec::as_slice).collect());
-        let held = [WideVariable { id: "tmp2m".into(), codes: &planes }];
+        let held = [WideVariable {
+            id: "tmp2m".into(),
+            codes: &planes,
+        }];
         let root = std::env::temp_dir().join(format!("xue-zarrstore-wide-{}", std::process::id()));
         let store = root.join("pair.series.zarr");
         // A 2x2 block over a 5x3 grid: three block columns, two block rows,
         // the last of them one row high.
-        let report = write_store_widened(&codes, &held, &store, true, Some((2, 2)), &pool()).expect("series store");
+        let report = write_store_widened(&codes, &held, &store, true, Some((2, 2)), &pool())
+            .expect("series store");
         assert_eq!(report.chunk_count, 12);
 
-        let group: Value = serde_json::from_slice(&fs::read(store.join("zarr.json")).unwrap()).unwrap();
-        assert_eq!(group["attributes"]["xue"], metadata, "the group carries the series metadata");
+        let group: Value =
+            serde_json::from_slice(&fs::read(store.join("zarr.json")).unwrap()).unwrap();
+        assert_eq!(
+            group["attributes"]["xue"], metadata,
+            "the group carries the series metadata"
+        );
         let text = fs::read_to_string(store.join("tmp2m").join("zarr.json")).unwrap();
         let document: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(document["data_type"], json!("uint16"));
@@ -1645,7 +1993,10 @@ mod tests {
         assert_eq!(document["attributes"]["_FillValue"], json!(65535));
         assert_eq!(document["attributes"]["scale_factor"], json!(0.1));
         assert_eq!(document["attributes"]["add_offset"], json!(-90.0));
-        assert_eq!(document["attributes"]["xue"]["variable"], metadata["variables"][0]);
+        assert_eq!(
+            document["attributes"]["xue"]["variable"],
+            metadata["variables"][0]
+        );
         assert_eq!(
             document["codecs"][0]["configuration"]["codecs"],
             json!([
@@ -1654,9 +2005,14 @@ mod tests {
                 {"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}},
             ])
         );
-        let narrow: Value = serde_json::from_slice(&fs::read(store.join("ugrd10m").join("zarr.json")).unwrap()).unwrap();
+        let narrow: Value =
+            serde_json::from_slice(&fs::read(store.join("ugrd10m").join("zarr.json")).unwrap())
+                .unwrap();
         assert_eq!(narrow["data_type"], json!("uint8"));
-        assert_eq!(narrow["codecs"][0]["configuration"]["codecs"][1], json!({"name": "bytes"}));
+        assert_eq!(
+            narrow["codecs"][0]["configuration"]["codecs"][1],
+            json!({"name": "bytes"})
+        );
 
         // Every chunk decodes, through the decoder's own reader, to the
         // codes at the full inner shape, the nodata code beyond the grid.
@@ -1664,7 +2020,11 @@ mod tests {
         assert_eq!(layout.data_type, zarr::DataType::U16);
         let shard = fs::read(store.join("tmp2m").join("c").join("0").join("0").join("0")).unwrap();
         let count = layout.chunks_per_shard as usize;
-        let index = zarr::parse_shard_index(&shard[shard.len() - zarr::shard_index_length(count)..], count).unwrap();
+        let index = zarr::parse_shard_index(
+            &shard[shard.len() - zarr::shard_index_length(count)..],
+            count,
+        )
+        .unwrap();
         for tile in 0..layout.tile_count {
             let entry = index[tile as usize].expect("stored");
             let payload = &shard[entry.offset as usize..(entry.offset + entry.length) as usize];
@@ -1680,7 +2040,10 @@ mod tests {
                         } else {
                             65535
                         };
-                        assert_eq!(held, expected, "tile {tile} frame {frame} cell {line},{cell}");
+                        assert_eq!(
+                            held, expected,
+                            "tile {tile} frame {frame} cell {line},{cell}"
+                        );
                     }
                 }
             }
@@ -1694,24 +2057,40 @@ mod tests {
         let wide = wide_planes(2);
         let bytes: Vec<Vec<u8>> = vec![vec![1; 15]; 2];
         let planes = WidePlanes(wide.iter().map(Vec::as_slice).collect());
-        let root = std::env::temp_dir().join(format!("xue-zarrstore-wide-refused-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("xue-zarrstore-wide-refused-{}", std::process::id()));
         let byte_planes: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
         let pair = |metadata| StoreCodes {
             metadata,
             variables: vec![
-                StoreVariable { id: "tmp2m".into(), previous: true, planes: Vec::new() },
-                StoreVariable { id: "ugrd10m".into(), previous: true, planes: byte_planes.clone() },
+                StoreVariable {
+                    id: "tmp2m".into(),
+                    previous: true,
+                    planes: Vec::new(),
+                },
+                StoreVariable {
+                    id: "ugrd10m".into(),
+                    previous: true,
+                    planes: byte_planes.clone(),
+                },
             ],
             tile: (2, 2),
         };
         let mut codes = pair(&metadata);
-        let held = [WideVariable { id: "tmp2m".into(), codes: &planes }];
+        let held = [WideVariable {
+            id: "tmp2m".into(),
+            codes: &planes,
+        }];
         // A map layout never holds them.
-        let message = write_store_widened(&codes, &held, &root.join("map.zarr"), true, None, &pool())
-            .err()
-            .unwrap()
-            .to_string();
-        assert!(message.contains("a uint16 array is a series array"), "{message}");
+        let message =
+            write_store_widened(&codes, &held, &root.join("map.zarr"), true, None, &pool())
+                .err()
+                .unwrap()
+                .to_string();
+        assert!(
+            message.contains("a uint16 array is a series array"),
+            "{message}"
+        );
         // A sixteen-bit codebook with no sixteen-bit codes.
         let message = write_store(&codes, &root.join("none.zarr"), true, Some((2, 2)), &pool())
             .err()
@@ -1720,24 +2099,51 @@ mod tests {
         assert!(message.contains("no sixteen-bit codes"), "{message}");
         // Byte codes beside them.
         codes.variables[0].planes = byte_planes.clone();
-        let message = write_store_widened(&codes, &held, &root.join("both.zarr"), true, Some((2, 2)), &pool())
-            .err()
-            .unwrap()
-            .to_string();
+        let message = write_store_widened(
+            &codes,
+            &held,
+            &root.join("both.zarr"),
+            true,
+            Some((2, 2)),
+            &pool(),
+        )
+        .err()
+        .unwrap()
+        .to_string();
         assert!(message.contains("byte codes besides"), "{message}");
         // Sixteen-bit codes under a byte codebook, or for no variable.
         let narrow = bundle_metadata(&["tmp2m", "ugrd10m"], 2);
         let codes = pair(&narrow);
-        let message = write_store_widened(&codes, &held, &root.join("narrow.zarr"), true, Some((2, 2)), &pool())
-            .err()
-            .unwrap()
-            .to_string();
-        assert!(message.contains("where its codebook's are uint8"), "{message}");
-        let stray = [WideVariable { id: "prmsl".into(), codes: &planes }];
-        let message = write_store_widened(&codes, &stray, &root.join("stray.zarr"), true, Some((2, 2)), &pool())
-            .err()
-            .unwrap()
-            .to_string();
+        let message = write_store_widened(
+            &codes,
+            &held,
+            &root.join("narrow.zarr"),
+            true,
+            Some((2, 2)),
+            &pool(),
+        )
+        .err()
+        .unwrap()
+        .to_string();
+        assert!(
+            message.contains("where its codebook's are uint8"),
+            "{message}"
+        );
+        let stray = [WideVariable {
+            id: "prmsl".into(),
+            codes: &planes,
+        }];
+        let message = write_store_widened(
+            &codes,
+            &stray,
+            &root.join("stray.zarr"),
+            true,
+            Some((2, 2)),
+            &pool(),
+        )
+        .err()
+        .unwrap()
+        .to_string();
         assert!(message.contains("prmsl"), "{message}");
         let _ = fs::remove_dir_all(&root);
     }

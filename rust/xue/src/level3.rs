@@ -88,7 +88,12 @@ fn halfword(block: &[u8], number: usize) -> i16 {
 /// The 32-bit value in halfwords `number` and `number + 1`, unsigned.
 fn word(block: &[u8], number: usize) -> u32 {
     let offset = (number - 10) * 2;
-    u32::from_be_bytes([block[offset], block[offset + 1], block[offset + 2], block[offset + 3]])
+    u32::from_be_bytes([
+        block[offset],
+        block[offset + 1],
+        block[offset + 2],
+        block[offset + 3],
+    ])
 }
 
 fn find(data: &[u8], needle: &[u8], from: usize) -> Option<usize> {
@@ -124,8 +129,16 @@ pub fn read_level3(data: &[u8]) -> Result<Level3Sweep, DecodeError> {
     let &(product_code, product, gates, minimum, increment, levels) = PRODUCTS
         .iter()
         .find(|entry| i32::from(entry.0) == i32::from(code))
-        .ok_or_else(|| err(format!("Level 3 product {code} is not one this product carries")))?;
-    let thresholds = (halfword(description, 31), halfword(description, 32), halfword(description, 33));
+        .ok_or_else(|| {
+            err(format!(
+                "Level 3 product {code} is not one this product carries"
+            ))
+        })?;
+    let thresholds = (
+        halfword(description, 31),
+        halfword(description, 32),
+        halfword(description, 33),
+    );
     if thresholds != (minimum, increment, levels) {
         return Err(err(format!(
             "Level 3 {product} thresholds {thresholds:?} are not the codebook (min, step, levels) {:?}",
@@ -144,7 +157,11 @@ pub fn read_level3(data: &[u8]) -> Result<Level3Sweep, DecodeError> {
             decompressed = bunzip(raw, product)?;
             &decompressed[..]
         }
-        other => return Err(err(format!("Level 3 {product} uses compression method {other}"))),
+        other => {
+            return Err(err(format!(
+                "Level 3 {product} uses compression method {other}"
+            )))
+        }
     };
     let codes = read_radials(body, gates as usize, product)?;
     Ok(Level3Sweep {
@@ -170,7 +187,9 @@ fn bunzip(raw: &[u8], product: &str) -> Result<Vec<u8>, DecodeError> {
         .read_to_end(&mut body)
         .map_err(|error| err(format!("Level 3 {product} symbology is not bzip2: {error}")))?;
     if body.len() as u64 > MAX_BODY_BYTES {
-        return Err(err(format!("Level 3 {product} symbology exceeds {MAX_BODY_BYTES} bytes")));
+        return Err(err(format!(
+            "Level 3 {product} symbology exceeds {MAX_BODY_BYTES} bytes"
+        )));
     }
     Ok(body)
 }
@@ -179,23 +198,31 @@ fn bunzip(raw: &[u8], product: &str) -> Result<Vec<u8>, DecodeError> {
 /// 0.5° grid.
 fn read_radials(body: &[u8], gates: usize, product: &str) -> Result<Vec<u8>, DecodeError> {
     if body.len() < 16 || be_i16(body, 0) != Some(-1) || be_i16(body, 2) != Some(1) {
-        return Err(err(format!("Level 3 {product} has no product symbology block")));
+        return Err(err(format!(
+            "Level 3 {product} has no product symbology block"
+        )));
     }
     if be_i16(body, 8) != Some(1) || be_i16(body, 10) != Some(-1) {
-        return Err(err(format!("Level 3 {product} symbology must hold exactly one layer")));
+        return Err(err(format!(
+            "Level 3 {product} symbology must hold exactly one layer"
+        )));
     }
     let truncated = || err(format!("Level 3 {product} radial data is truncated"));
     // Past the block header (10 bytes) and the layer header (6).
     let offset = 16;
     let packet = be_u16(body, offset).ok_or_else(truncated)?;
     if packet != PACKET_DIGITAL_RADIAL {
-        return Err(err(format!("Level 3 {product} carries packet {packet}, not a digital radial array")));
+        return Err(err(format!(
+            "Level 3 {product} carries packet {packet}, not a digital radial array"
+        )));
     }
     let first_bin = be_i16(body, offset + 2).ok_or_else(truncated)?;
     let bins = be_i16(body, offset + 4).ok_or_else(truncated)?;
     let radials = be_i16(body, offset + 12).ok_or_else(truncated)?;
     if first_bin != 0 || i64::from(bins) != gates as i64 {
-        return Err(err(format!("Level 3 {product} has {bins} gates from {first_bin}, not {gates} from 0")));
+        return Err(err(format!(
+            "Level 3 {product} has {bins} gates from {first_bin}, not {gates} from 0"
+        )));
     }
     let mut codes = vec![0u8; LEVEL3_BEAMS * gates];
     let mut filled = [false; LEVEL3_BEAMS];
@@ -212,12 +239,15 @@ fn read_radials(body: &[u8], gates: usize, product: &str) -> Result<Vec<u8>, Dec
         let end = position.checked_add(gates).ok_or_else(truncated)?;
         let values = body.get(position..end).ok_or_else(truncated)?;
         position = position.checked_add(length).ok_or_else(truncated)?;
-        let centre = ((f64::from(start_angle) + f64::from(delta_angle) / 2.0) / 10.0).rem_euclid(360.0);
+        let centre =
+            ((f64::from(start_angle) + f64::from(delta_angle) / 2.0) / 10.0).rem_euclid(360.0);
         // Exact: the beam width is a power of two, so the division rounds
         // nothing and floor matches Python's float floor division.
         let beam = ((centre / BEAM_WIDTH).floor() as usize) % LEVEL3_BEAMS;
         if filled[beam] {
-            return Err(err(format!("Level 3 {product} has two radials in beam {beam}")));
+            return Err(err(format!(
+                "Level 3 {product} has two radials in beam {beam}"
+            )));
         }
         filled[beam] = true;
         codes[beam * gates..(beam + 1) * gates].copy_from_slice(values);

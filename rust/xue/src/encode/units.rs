@@ -28,9 +28,10 @@ pub fn compact_unit(unit: &str) -> String {
 fn compact_for(rule: &Conversion, unit: &str) -> String {
     let compact = compact_unit(unit);
     match rule {
-        Conversion::Celsius | Conversion::SoilTemperature => {
-            compact.replace('°', "").replace("degrees", "").replace("degree", "")
-        }
+        Conversion::Celsius | Conversion::SoilTemperature => compact
+            .replace('°', "")
+            .replace("degrees", "")
+            .replace("degree", ""),
         Conversion::GeopotentialToMetres => compact.replace('^', ""),
         Conversion::CodeTable { .. } => compact.replace("codetable", ""),
         _ => compact,
@@ -106,7 +107,14 @@ const METRES: [&str; 5] = ["m", "metre", "meter", "metres", "meters"];
 const MASS_RATIO: [&str; 1] = ["kg/kg"];
 const PROPORTION: [&str; 5] = ["proportion", "fraction", "1", "-", ""];
 const CLOUD_FRACTION: [&str; 5] = ["-", "1", "fraction", "proportion", "0-1"];
-const DEGREES_TRUE: [&str; 6] = ["degreetrue", "degtrue", "degrees", "degree", "deg", "degreestrue"];
+const DEGREES_TRUE: [&str; 6] = [
+    "degreetrue",
+    "degtrue",
+    "degrees",
+    "degree",
+    "deg",
+    "degreestrue",
+];
 // The geopotential height NCEP writes (gpm, numerically metres) and the
 // geopotential itself (m² s⁻²) ECMWF open data writes, in whichever
 // punctuation the driver reports it ("(m^2)/(s^2)" from the GRIB driver,
@@ -143,25 +151,34 @@ impl Conversion {
     /// `rules.accepted_units`.
     pub fn accepted_units(&self) -> Option<Vec<&str>> {
         Some(match self {
-            Self::Identity { accepted_units: None } => return None,
+            Self::Identity {
+                accepted_units: None,
+            } => return None,
             Self::Identity {
                 accepted_units: Some(units),
             } => units.iter().map(String::as_str).collect(),
             Self::CodeTable { table } => vec!["1", "-", "", table.as_str()],
-            Self::Celsius | Self::SoilTemperature => {
-                TEMPERATURE_SPELLINGS.iter().map(|(spelling, _)| *spelling).collect()
-            }
+            Self::Celsius | Self::SoilTemperature => TEMPERATURE_SPELLINGS
+                .iter()
+                .map(|(spelling, _)| *spelling)
+                .collect(),
             Self::PrecipitationRate => KG_PER_M2_S.iter().chain(&MM_PER_HOUR).copied().collect(),
-            Self::PrecipitationAccumulation => {
-                METRES_ACCUMULATION.iter().chain(&MM_ACCUMULATION).copied().collect()
-            }
+            Self::PrecipitationAccumulation => METRES_ACCUMULATION
+                .iter()
+                .chain(&MM_ACCUMULATION)
+                .copied()
+                .collect(),
             Self::PascalToHectopascal => PASCALS.to_vec(),
             Self::MetreToKilometre => METRES.to_vec(),
             Self::MassRatioToGPerKg => MASS_RATIO.to_vec(),
             Self::ProportionToPercent => PROPORTION.to_vec(),
             Self::CloudCover => std::iter::once("%").chain(CLOUD_FRACTION).collect(),
             Self::DegreesTrue => DEGREES_TRUE.to_vec(),
-            Self::GeopotentialToMetres => GEOPOTENTIAL_METRES.iter().chain(&GEOPOTENTIAL).copied().collect(),
+            Self::GeopotentialToMetres => GEOPOTENTIAL_METRES
+                .iter()
+                .chain(&GEOPOTENTIAL)
+                .copied()
+                .collect(),
             Self::MassDensityToMicrograms => MASS_DENSITY.to_vec(),
         })
     }
@@ -177,7 +194,9 @@ impl Conversion {
             return true;
         }
         match self {
-            Self::CodeTable { table } => compact.contains(table.as_str()) || compact.contains("0=no"),
+            Self::CodeTable { table } => {
+                compact.contains(table.as_str()) || compact.contains("0=no")
+            }
             _ => false,
         }
     }
@@ -294,7 +313,9 @@ impl Conversion {
             Self::ProportionToPercent | Self::CloudCover => {
                 values.iter_mut().for_each(|value| *value *= 100.0)
             }
-            Self::GeopotentialToMetres => values.iter_mut().for_each(|value| *value /= STANDARD_GRAVITY),
+            Self::GeopotentialToMetres => values
+                .iter_mut()
+                .for_each(|value| *value /= STANDARD_GRAVITY),
             Self::MassDensityToMicrograms => values.iter_mut().for_each(|value| *value *= 1e9),
             _ => unreachable!("a rule that scales is one of the above"),
         }
@@ -307,7 +328,8 @@ mod tests {
     use super::{compact_unit, temperature_unit, Conversion};
 
     fn expression(rule: &Conversion, unit: &str) -> String {
-        rule.expression(unit).unwrap_or_else(|error| panic!("{unit:?}: {error}"))
+        rule.expression(unit)
+            .unwrap_or_else(|error| panic!("{unit:?}: {error}"))
     }
 
     fn refused(rule: &Conversion, unit: &str) {
@@ -317,7 +339,8 @@ mod tests {
 
     fn converted(rule: &Conversion, unit: &str, values: &[f64]) -> Vec<f64> {
         let mut values = values.to_vec();
-        rule.convert(unit, &mut values).unwrap_or_else(|error| panic!("{unit:?}: {error}"));
+        rule.convert(unit, &mut values)
+            .unwrap_or_else(|error| panic!("{unit:?}: {error}"));
         values
     }
 
@@ -335,16 +358,26 @@ mod tests {
 
     #[test]
     fn every_rule_accepts_its_spellings_and_refuses_others() {
-        let any = Conversion::Identity { accepted_units: None };
+        let any = Conversion::Identity {
+            accepted_units: None,
+        };
         assert_eq!(expression(&any, "whatever"), "A");
         assert_eq!(any.accepted_units(), None);
         let wind = Conversion::Identity {
-            accepted_units: Some(["m/s", "m/sec", "ms-1", "ms^-1", "mps"].map(String::from).to_vec()),
+            accepted_units: Some(
+                ["m/s", "m/sec", "ms-1", "ms^-1", "mps"]
+                    .map(String::from)
+                    .to_vec(),
+            ),
         };
         assert_eq!(expression(&wind, "[m/s]"), "A");
         assert_eq!(expression(&wind, "m s-1"), "A");
         refused(&wind, "knots");
-        assert!(wind.expression("knots").unwrap_err().to_string().contains("m/sec"));
+        assert!(wind
+            .expression("knots")
+            .unwrap_err()
+            .to_string()
+            .contains("m/sec"));
 
         assert_eq!(expression(&Conversion::Celsius, "[C]"), "A");
         assert_eq!(expression(&Conversion::Celsius, "K"), "A-273.15");
@@ -353,7 +386,10 @@ mod tests {
         assert_eq!(Conversion::Celsius.accepted_units().unwrap().len(), 8);
         // The soil read-through: a Celsius label over kelvins is kelvins.
         let soil = Conversion::SoilTemperature;
-        assert_eq!(converted(&soil, "C", &[280.0, 290.0]), [6.850000000000023, 16.850000000000023]);
+        assert_eq!(
+            converted(&soil, "C", &[280.0, 290.0]),
+            [6.850000000000023, 16.850000000000023]
+        );
         assert_eq!(converted(&soil, "C", &[10.0, 20.0]), [10.0, 20.0]);
         assert_eq!(expression(&soil, "C"), "A");
 
@@ -372,37 +408,79 @@ mod tests {
         assert_eq!(expression(&accumulation, "mm"), "A");
         refused(&accumulation, "in");
 
-        assert_eq!(expression(&Conversion::MassDensityToMicrograms, "[kg/(m^3)]"), "A*1000000000");
+        assert_eq!(
+            expression(&Conversion::MassDensityToMicrograms, "[kg/(m^3)]"),
+            "A*1000000000"
+        );
         refused(&Conversion::MassDensityToMicrograms, "10^-6g/m^3");
-        assert_eq!(converted(&Conversion::MassDensityToMicrograms, "kg/(m^3)", &[2.5e-8]), [2.5e-8 * 1e9]);
-        assert_eq!(expression(&Conversion::PascalToHectopascal, "[Pa]"), "A/100");
+        assert_eq!(
+            converted(&Conversion::MassDensityToMicrograms, "kg/(m^3)", &[2.5e-8]),
+            [2.5e-8 * 1e9]
+        );
+        assert_eq!(
+            expression(&Conversion::PascalToHectopascal, "[Pa]"),
+            "A/100"
+        );
         refused(&Conversion::PascalToHectopascal, "hPa");
         // A series already in the published unit is left as it is.
-        assert_eq!(converted(&Conversion::PascalToHectopascal, "hPa", &[1013.0]), [1013.0]);
-        assert_eq!(converted(&Conversion::PascalToHectopascal, "Pa", &[101300.0]), [1013.0]);
-        assert_eq!(expression(&Conversion::MetreToKilometre, "metres"), "A/1000");
+        assert_eq!(
+            converted(&Conversion::PascalToHectopascal, "hPa", &[1013.0]),
+            [1013.0]
+        );
+        assert_eq!(
+            converted(&Conversion::PascalToHectopascal, "Pa", &[101300.0]),
+            [1013.0]
+        );
+        assert_eq!(
+            expression(&Conversion::MetreToKilometre, "metres"),
+            "A/1000"
+        );
         refused(&Conversion::MetreToKilometre, "km");
-        assert_eq!(converted(&Conversion::MetreToKilometre, "km", &[2.0]), [2.0]);
-        assert_eq!(expression(&Conversion::MassRatioToGPerKg, "kg/kg"), "A*1000");
+        assert_eq!(
+            converted(&Conversion::MetreToKilometre, "km", &[2.0]),
+            [2.0]
+        );
+        assert_eq!(
+            expression(&Conversion::MassRatioToGPerKg, "kg/kg"),
+            "A*1000"
+        );
         refused(&Conversion::MassRatioToGPerKg, "g/kg");
-        assert_eq!(converted(&Conversion::MassRatioToGPerKg, "g/kg", &[5.0]), [5.0]);
-        assert_eq!(expression(&Conversion::ProportionToPercent, "Proportion"), "A*100");
+        assert_eq!(
+            converted(&Conversion::MassRatioToGPerKg, "g/kg", &[5.0]),
+            [5.0]
+        );
+        assert_eq!(
+            expression(&Conversion::ProportionToPercent, "Proportion"),
+            "A*100"
+        );
         refused(&Conversion::ProportionToPercent, "%");
-        assert_eq!(converted(&Conversion::ProportionToPercent, "%", &[50.0]), [50.0]);
+        assert_eq!(
+            converted(&Conversion::ProportionToPercent, "%", &[50.0]),
+            [50.0]
+        );
         assert_eq!(expression(&Conversion::CloudCover, "%"), "A");
         assert_eq!(expression(&Conversion::CloudCover, "-"), "A*100");
         assert_eq!(expression(&Conversion::CloudCover, "(0 - 1)"), "A*100");
         refused(&Conversion::CloudCover, "okta");
         assert_eq!(expression(&Conversion::DegreesTrue, "Degree true"), "A");
         refused(&Conversion::DegreesTrue, "rad");
-        assert_eq!(converted(&Conversion::DegreesTrue, "Degree true", &[360.0, 370.0, 90.0]), [0.0, 10.0, 90.0]);
+        assert_eq!(
+            converted(
+                &Conversion::DegreesTrue,
+                "Degree true",
+                &[360.0, 370.0, 90.0]
+            ),
+            [0.0, 10.0, 90.0]
+        );
         let orography = Conversion::GeopotentialToMetres;
         assert_eq!(expression(&orography, "gpm"), "A");
         assert_eq!(expression(&orography, "(m^2)/(s^2)"), "A/9.80665");
         assert_eq!(expression(&orography, "m**2 s**-2"), "A/9.80665");
         refused(&orography, "ft");
         assert_eq!(converted(&orography, "m**2 s**-2", &[9.80665]), [1.0]);
-        let flags = Conversion::CodeTable { table: "4.222".into() };
+        let flags = Conversion::CodeTable {
+            table: "4.222".into(),
+        };
         assert_eq!(expression(&flags, "0=no; 1=yes"), "A");
         assert_eq!(expression(&flags, "(Code table 4.222)"), "A");
         assert_eq!(expression(&flags, ""), "A");
@@ -412,9 +490,18 @@ mod tests {
 
     #[test]
     fn the_arithmetic_is_one_operation_per_value() {
-        assert_eq!(converted(&Conversion::Celsius, "K", &[273.15, 283.15]), [0.0, 10.0]);
-        assert_eq!(converted(&Conversion::Celsius, "F", &[32.0, 212.0]), [0.0, 100.0]);
-        assert_eq!(converted(&Conversion::PrecipitationAccumulation, "m", &[0.001]), [1.0]);
+        assert_eq!(
+            converted(&Conversion::Celsius, "K", &[273.15, 283.15]),
+            [0.0, 10.0]
+        );
+        assert_eq!(
+            converted(&Conversion::Celsius, "F", &[32.0, 212.0]),
+            [0.0, 100.0]
+        );
+        assert_eq!(
+            converted(&Conversion::PrecipitationAccumulation, "m", &[0.001]),
+            [1.0]
+        );
         assert_eq!(converted(&Conversion::CloudCover, "-", &[0.5]), [50.0]);
         assert_eq!(converted(&Conversion::CloudCover, "%", &[50.0]), [50.0]);
         assert!(Conversion::Celsius.convert("Pa", &mut [1.0]).is_err());

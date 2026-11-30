@@ -63,8 +63,15 @@ pub fn write_bundle_v2(
     tables: &ChunkTables,
     frame_count: u32,
 ) -> Result<Vec<u8>> {
-    let ChunkTables { variables, groups, chunks } = tables;
-    if variables.windows(2).any(|pair| pair[0].variable_id >= pair[1].variable_id) {
+    let ChunkTables {
+        variables,
+        groups,
+        chunks,
+    } = tables;
+    if variables
+        .windows(2)
+        .any(|pair| pair[0].variable_id >= pair[1].variable_id)
+    {
         return Err(EncodeError::bundle(
             "variable table must be sorted and unique by variableId",
         ));

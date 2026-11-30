@@ -58,15 +58,20 @@ pub async fn list(data: &Data, url: &Url) -> Result<(Value, String), HttpError> 
     let issue = resolve(data, &query).await?;
     let rows: Vec<Value> = storms(&issue.index)
         .iter()
-        .filter(|row| basin.as_deref().is_none_or(|wanted| text(row, "basin") == wanted))
-        .filter(|row| level.as_deref().is_none_or(|wanted| text(row, "level") == wanted))
+        .filter(|row| {
+            basin
+                .as_deref()
+                .is_none_or(|wanted| text(row, "basin") == wanted)
+        })
+        .filter(|row| {
+            level
+                .as_deref()
+                .is_none_or(|wanted| text(row, "level") == wanted)
+        })
         .map(storm_json)
         .collect();
     let mut body = issue.envelope();
-    body.insert(
-        "request".into(),
-        json!({ "basin": basin, "level": level }),
-    );
+    body.insert("request".into(), json!({ "basin": basin, "level": level }));
     body.insert("count".into(), json!(rows.len()));
     body.insert("storms".into(), Value::Array(rows));
     body.insert(
@@ -130,7 +135,10 @@ fn unpack_ensemble(ensemble: &Value) -> Value {
         .collect();
     let mut out = Map::new();
     for key in ENSEMBLE_FIELDS {
-        out.insert(key.to_owned(), ensemble.get(key).cloned().unwrap_or(Value::Null));
+        out.insert(
+            key.to_owned(),
+            ensemble.get(key).cloned().unwrap_or(Value::Null),
+        );
     }
     out.insert("leads".into(), json!(leads));
     out.insert("members".into(), Value::Array(tracks));
@@ -159,7 +167,10 @@ pub async fn storm(data: &Data, id: &str, url: &Url) -> Result<(Value, String), 
             .collect()
     });
     if let Some(include) = &include {
-        if let Some(unknown) = include.iter().find(|part| !SECTIONS.contains(&part.as_str())) {
+        if let Some(unknown) = include
+            .iter()
+            .find(|part| !SECTIONS.contains(&part.as_str()))
+        {
             return Err(HttpError::new(
                 400,
                 "invalid_parameter",
@@ -215,10 +226,16 @@ pub async fn storm(data: &Data, id: &str, url: &Url) -> Result<(Value, String), 
     let mut body = issue.envelope();
     body.insert("resolvedFrom".into(), json!(resolved_from));
     for key in STORM_FIELDS {
-        body.insert(key.to_owned(), document.get(key).cloned().unwrap_or(Value::Null));
+        body.insert(
+            key.to_owned(),
+            document.get(key).cloned().unwrap_or(Value::Null),
+        );
     }
     for section in SECTIONS {
-        if include.as_ref().is_some_and(|wanted| !wanted.iter().any(|part| part == section)) {
+        if include
+            .as_ref()
+            .is_some_and(|wanted| !wanted.iter().any(|part| part == section))
+        {
             continue;
         }
         let mut value = document.get(section).cloned().unwrap_or(Value::Null);
@@ -233,7 +250,10 @@ pub async fn storm(data: &Data, id: &str, url: &Url) -> Result<(Value, String), 
         }
         body.insert(section.to_owned(), value);
     }
-    body.insert("sources".into(), document.get("sources").cloned().unwrap_or(Value::Null));
+    body.insert(
+        "sources".into(),
+        document.get("sources").cloned().unwrap_or(Value::Null),
+    );
     Ok((Value::Object(body), issue.id))
 }
 
@@ -243,7 +263,10 @@ mod tests {
 
     fn named(properties: &Value, fields: &[&str]) {
         for field in fields {
-            assert!(properties.get(*field).is_some(), "the schema has no {field}");
+            assert!(
+                properties.get(*field).is_some(),
+                "the schema has no {field}"
+            );
         }
     }
 
@@ -253,17 +276,25 @@ mod tests {
     #[test]
     fn the_fields_are_the_schemas() {
         let index: Value =
-            serde_json::from_str(include_str!("../../../docs/schemas/tc-index.schema.json")).expect("schema");
+            serde_json::from_str(include_str!("../../../docs/schemas/tc-index.schema.json"))
+                .expect("schema");
         named(&index["properties"], &["storms", "crosswalk", "sources"]);
         named(&index["$defs"]["TcIndexEntry"]["properties"], &FILE_FIELDS);
-        named(&index["$defs"]["TcIndexEntry"]["properties"], &["id", "basin", "level", "aliases"]);
+        named(
+            &index["$defs"]["TcIndexEntry"]["properties"],
+            &["id", "basin", "level", "aliases"],
+        );
         let storm: Value =
-            serde_json::from_str(include_str!("../../../docs/schemas/tc-storm.schema.json")).expect("schema");
+            serde_json::from_str(include_str!("../../../docs/schemas/tc-storm.schema.json"))
+                .expect("schema");
         named(&storm["properties"], &STORM_FIELDS);
         named(&storm["properties"], &SECTIONS);
         named(&storm["properties"], &["sources"]);
         let ensemble = &storm["$defs"]["TcEnsemble"]["properties"];
         named(ensemble, &ENSEMBLE_FIELDS);
-        named(ensemble, &["leads", "members", "lat", "lon", "vmax", "pmin", "mean"]);
+        named(
+            ensemble,
+            &["leads", "members", "lat", "lon", "vmax", "pmin", "mean"],
+        );
     }
 }

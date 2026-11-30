@@ -104,10 +104,19 @@ fn ensemble_identity(template: u16, payload: &[u8]) -> Option<EnsembleIdentity> 
         5 | 9 => {
             let limit = |octet: usize| -> Option<Option<(i8, u32)>> {
                 let scale = at(octet)?;
-                let value = u32::from_be_bytes([at(octet + 1)?, at(octet + 2)?, at(octet + 3)?, at(octet + 4)?]);
+                let value = u32::from_be_bytes([
+                    at(octet + 1)?,
+                    at(octet + 2)?,
+                    at(octet + 3)?,
+                    at(octet + 4)?,
+                ]);
                 Some((scale != 0xFF && value != MISSING_U32).then(|| (signed_octet(scale), value)))
             };
-            Some(EnsembleIdentity::probability(at(37)?, limit(38)?, limit(43)?))
+            Some(EnsembleIdentity::probability(
+                at(37)?,
+                limit(38)?,
+                limit(43)?,
+            ))
         }
         _ => None,
     }
@@ -142,11 +151,19 @@ fn parse_aerosol(payload: &[u8]) -> AerosolIdentity {
     AerosolIdentity {
         aerosol_type,
         size_type,
-        size_first: (size_type != missing).then(|| parse_limit(payload, at(15))).flatten(),
-        size_second: (size_type != missing).then(|| parse_limit(payload, at(20))).flatten(),
+        size_first: (size_type != missing)
+            .then(|| parse_limit(payload, at(15)))
+            .flatten(),
+        size_second: (size_type != missing)
+            .then(|| parse_limit(payload, at(20)))
+            .flatten(),
         wavelength_type,
-        wavelength_first: (wavelength_type != missing).then(|| parse_limit(payload, at(26))).flatten(),
-        wavelength_second: (wavelength_type != missing).then(|| parse_limit(payload, at(31))).flatten(),
+        wavelength_first: (wavelength_type != missing)
+            .then(|| parse_limit(payload, at(26)))
+            .flatten(),
+        wavelength_second: (wavelength_type != missing)
+            .then(|| parse_limit(payload, at(31)))
+            .flatten(),
     }
 }
 
@@ -189,7 +206,10 @@ fn build_time(
 /// Band-ordered identities of every message in a GRIB2 file.
 pub fn index_messages(path: &Path) -> Result<Vec<MessageInfo>> {
     let file = File::open(path).map_err(|error| {
-        EncodeError::conversion(format!("cannot read GRIB input {}: {error}", path.display()))
+        EncodeError::conversion(format!(
+            "cannot read GRIB input {}: {error}",
+            path.display()
+        ))
     })?;
     let grib2 = grib::from_reader(BufReader::new(file)).map_err(|error| {
         EncodeError::conversion(format!("cannot parse GRIB2 in {}: {error}", path.display()))
@@ -249,10 +269,7 @@ pub fn index_messages(path: &Path) -> Result<Vec<MessageInfo>> {
             None
         };
 
-        let (category, number) = (
-            product.parameter_category(),
-            product.parameter_number(),
-        );
+        let (category, number) = (product.parameter_category(), product.parameter_number());
         let (Some(category), Some(number)) = (category, number) else {
             return Err(EncodeError::conversion(format!(
                 "GRIB2 product definition section is too short in {}",
@@ -311,15 +328,19 @@ pub fn index_messages(path: &Path) -> Result<Vec<MessageInfo>> {
             };
             reference_time + Duration::seconds(i64::from(value) * seconds)
         };
-        let statistical_process = statistical.map(|()| {
-            payload[usize::from(interval_end_octet(template)) + 12 - 6]
-        });
+        let statistical_process =
+            statistical.map(|()| payload[usize::from(interval_end_octet(template)) + 12 - 6]);
         let time_range = statistical.map(|()| {
             let end = usize::from(interval_end_octet(template)) - 6;
             (
                 payload[end + 7],
                 payload[end + 14],
-                u32::from_be_bytes([payload[end + 15], payload[end + 16], payload[end + 17], payload[end + 18]]),
+                u32::from_be_bytes([
+                    payload[end + 15],
+                    payload[end + 16],
+                    payload[end + 17],
+                    payload[end + 18],
+                ]),
             )
         });
 
@@ -373,15 +394,22 @@ fn matching_unit<'a>(spec: &'a VariableSpec, message: &MessageInfo) -> Option<&'
             else {
                 return false;
             };
-            (message.discipline, message.parameter_category, message.parameter_number, message.level_type)
-                == (*discipline, *category, *number, *level_type)
+            (
+                message.discipline,
+                message.parameter_category,
+                message.parameter_number,
+                message.level_type,
+            ) == (*discipline, *category, *number, *level_type)
                 && level_value.is_none_or(|expected| message.level_value == Some(expected))
                 && ensemble == expected
                 && *interval == hours.is_some()
                 && match (hours, message.time_range) {
                     (None, _) => true,
                     (Some(hours), Some((count, unit, length))) => {
-                        count == 1 && unit == 1 && length == *hours && message.statistical_process == *statistical
+                        count == 1
+                            && unit == 1
+                            && length == *hours
+                            && message.statistical_process == *statistical
                     }
                     (Some(_), None) => false,
                 }
@@ -399,7 +427,12 @@ fn matching_unit<'a>(spec: &'a VariableSpec, message: &MessageInfo) -> Option<&'
         message.parameter_number,
     );
     let identity = &spec.matching;
-    let primary = (triple == (spec.grib2_discipline, spec.grib2_category, spec.grib2_number)
+    let primary = (triple
+        == (
+            spec.grib2_discipline,
+            spec.grib2_category,
+            spec.grib2_number,
+        )
         || identity.aliases.contains(&triple))
         && message.level_type == spec.grib2_level_type
         && spec
@@ -555,7 +588,10 @@ mod tests {
         coarse.aerosol = pm10.grib2_aerosol;
         assert_eq!(matching_unit(pm10, &coarse), Some("10^-6g/m^3"));
         assert_eq!(matching_unit(pm10dust, &coarse), None);
-        coarse.aerosol = Some(AerosolIdentity { size_first: Some((7, 25)), ..pm10.grib2_aerosol.unwrap() });
+        coarse.aerosol = Some(AerosolIdentity {
+            size_first: Some((7, 25)),
+            ..pm10.grib2_aerosol.unwrap()
+        });
         assert_eq!(matching_unit(pm10, &coarse), None);
     }
 
@@ -566,25 +602,48 @@ mod tests {
     #[test]
     fn an_ensemble_identity_is_read_off_its_octets() {
         let mut payload = vec![0u8; 80];
-        let mut put = |octet: usize, bytes: &[u8]| payload[octet - 6..octet - 6 + bytes.len()].copy_from_slice(bytes);
+        let mut put = |octet: usize, bytes: &[u8]| {
+            payload[octet - 6..octet - 6 + bytes.len()].copy_from_slice(bytes)
+        };
         put(35, &[3, 6, 3]);
         put(38, &[2]);
         put(39, &1000u32.to_be_bytes());
         put(43, &[2]);
         put(44, &1000u32.to_be_bytes());
-        assert_eq!(ensemble_identity(9, &payload), Some(EnsembleIdentity::probability(3, Some((2, 1000)), None)));
-        assert_eq!(ensemble_identity(6, &payload), Some(EnsembleIdentity::Percentile(3)));
-        assert_eq!(ensemble_identity(12, &payload), Some(EnsembleIdentity::Derived(3)));
+        assert_eq!(
+            ensemble_identity(9, &payload),
+            Some(EnsembleIdentity::probability(3, Some((2, 1000)), None))
+        );
+        assert_eq!(
+            ensemble_identity(6, &payload),
+            Some(EnsembleIdentity::Percentile(3))
+        );
+        assert_eq!(
+            ensemble_identity(12, &payload),
+            Some(EnsembleIdentity::Derived(3))
+        );
         assert_eq!(ensemble_identity(0, &payload), None);
         payload[37 - 6] = 2;
         payload[38 - 6] = 0x82;
         payload[43 - 6] = 0xFF;
         assert_eq!(
             ensemble_identity(5, &payload),
-            Some(EnsembleIdentity::Probability { probability_type: 2, lower: Some((-2, 1000)), upper: None })
+            Some(EnsembleIdentity::Probability {
+                probability_type: 2,
+                lower: Some((-2, 1000)),
+                upper: None
+            })
         );
         assert_eq!(ensemble_identity(5, &payload[..30]), None);
-        assert_eq!((interval_end_octet(8), interval_end_octet(9), interval_end_octet(10), interval_end_octet(12)), (35, 48, 36, 37));
+        assert_eq!(
+            (
+                interval_end_octet(8),
+                interval_end_octet(9),
+                interval_end_octet(10),
+                interval_end_octet(12)
+            ),
+            (35, 48, 36, 37)
+        );
     }
 
     /// An ensemble product matches a `template-ensemble` rule alone, on its
@@ -592,7 +651,9 @@ mod tests {
     /// matches no single forecast under its parameter.
     #[test]
     fn an_ensemble_message_matches_its_rule_alone() {
-        let registry = Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string()).unwrap();
+        let registry =
+            Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string())
+                .unwrap();
         let tmp2m = registry.variable("tmp2m").unwrap();
         let quartile = registry.variable("tmp2mq25").unwrap();
         let mut median = message(0, 0, 103);
@@ -602,14 +663,20 @@ mod tests {
         median.ensemble = Some((EnsembleIdentity::Percentile(25), false));
         assert!(matches(quartile, &median) && !matches(tmp2m, &median));
         median.ensemble = Some((EnsembleIdentity::Percentile(25), true));
-        assert!(!matches(quartile, &median), "an interval template is another record");
+        assert!(
+            !matches(quartile, &median),
+            "an interval template is another record"
+        );
         let mut single = message(0, 0, 103);
         single.level_value = Some(2.0);
         assert!(matches(tmp2m, &single) && !matches(quartile, &single));
 
         let above = registry.variable("apcp24gt10").unwrap();
         let mut total = message(1, 8, 1);
-        total.ensemble = Some((EnsembleIdentity::probability(3, Some((2, 1000)), None), true));
+        total.ensemble = Some((
+            EnsembleIdentity::probability(3, Some((2, 1000)), None),
+            true,
+        ));
         total.statistical_process = Some(1);
         total.time_range = Some((1, 1, 24));
         assert!(matches(above, &total));

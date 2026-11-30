@@ -6,9 +6,7 @@ use std::path::Path;
 use serde_json::{json, Map, Value};
 use time::OffsetDateTime;
 
-use crate::encode::convert::{
-    bundle_grid_family, zstd_version, ConvertOptions, PlaneStats,
-};
+use crate::encode::convert::{bundle_grid_family, zstd_version, ConvertOptions, PlaneStats};
 use crate::encode::errors::{EncodeError, Result};
 use crate::encode::grid::GridInfo;
 use crate::encode::manifest::{build_bin_manifest, write_json};

@@ -121,7 +121,10 @@ impl SatelliteBand {
         block.insert("satelliteNumber".into(), self.satellite_number.into());
         block.insert("instrumentType".into(), self.instrument_type.into());
         block.insert("scaleFactorOfCentralWaveNumber".into(), 0.into());
-        block.insert("scaledValueOfCentralWaveNumber".into(), self.central_wavenumber.into());
+        block.insert(
+            "scaledValueOfCentralWaveNumber".into(),
+            self.central_wavenumber.into(),
+        );
         block
     }
 }
@@ -498,7 +501,10 @@ impl SourceSpec {
             )));
         }
         let long = cycle.is_some_and(|cycle| self.long_cycles.contains(&cycle))
-            && self.steps.last().is_some_and(|&(boundary, _)| last_hour > boundary);
+            && self
+                .steps
+                .last()
+                .is_some_and(|&(boundary, _)| last_hour > boundary);
         let mut hours = vec![self.first_hour];
         let extension: &[(i64, i64)] = if long { &self.long_cycle_steps } else { &[] };
         for &(boundary, step) in self.steps.iter().chain(extension) {
@@ -558,7 +564,11 @@ mod tests {
         let error = gfs.forecast_hours(241, None).unwrap_err().to_string();
         assert!(error.contains("241") && error.contains("GFS"), "{error}");
         assert!(gfs.forecast_hours(122, None).is_err());
-        assert!(registry.source("mrms").unwrap().forecast_hours(1, None).is_err());
+        assert!(registry
+            .source("mrms")
+            .unwrap()
+            .forecast_hours(1, None)
+            .is_err());
     }
 
     #[test]
@@ -581,17 +591,35 @@ mod tests {
         assert!(error.contains("from f006"), "{error}");
         // The pressure levels are a grid family of their own; the wave
         // records of GFS share its grid.
-        assert_eq!(cfs.grid_families().map(|family| family.id.as_str()).collect::<Vec<_>>(), ["pgb"]);
-        assert_eq!(cfs.family_grid(Some("pgb")).unwrap(), ((360, 181), (90, 91)));
-        assert_eq!(cfs.family_grid(None).unwrap(), (cfs.production_grid, cfs.tile));
+        assert_eq!(
+            cfs.grid_families()
+                .map(|family| family.id.as_str())
+                .collect::<Vec<_>>(),
+            ["pgb"]
+        );
+        assert_eq!(
+            cfs.family_grid(Some("pgb")).unwrap(),
+            ((360, 181), (90, 91))
+        );
+        assert_eq!(
+            cfs.family_grid(None).unwrap(),
+            (cfs.production_grid, cfs.tile)
+        );
         assert!(cfs.family_grid(Some("wave")).is_err());
-        assert_eq!(cfs.grid_family_of("hgt500").map(|family| family.id.as_str()), Some("pgb"));
+        assert_eq!(
+            cfs.grid_family_of("hgt500")
+                .map(|family| family.id.as_str()),
+            Some("pgb")
+        );
         assert_eq!(cfs.grid_family_of("tmp2m"), None);
         let gfs = registry.source("gfs").unwrap();
         assert_eq!(gfs.grid_families().count(), 0);
         assert!(gfs.companion_of("htsgw").is_some() && gfs.grid_family_of("htsgw").is_none());
         assert!(gfs.fetched() && !registry.source("woof").unwrap().fetched());
-        assert!(registry.source("mrms").unwrap().fetched() && !registry.source("efas").unwrap().fetched());
+        assert!(
+            registry.source("mrms").unwrap().fetched()
+                && !registry.source("efas").unwrap().fetched()
+        );
     }
 
     #[test]
@@ -608,9 +636,15 @@ mod tests {
     fn every_ladder_is_ascending_powers_of_two_from_the_half_tier() {
         for source in Registry::embedded().sources() {
             let factors = &source.variant_factors;
-            assert!(factors.windows(2).all(|pair| pair[0] < pair[1]), "{}", source.id);
             assert!(
-                factors.iter().all(|factor| factor.is_power_of_two() && *factor >= 2),
+                factors.windows(2).all(|pair| pair[0] < pair[1]),
+                "{}",
+                source.id
+            );
+            assert!(
+                factors
+                    .iter()
+                    .all(|factor| factor.is_power_of_two() && *factor >= 2),
                 "{}",
                 source.id
             );

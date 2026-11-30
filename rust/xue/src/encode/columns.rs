@@ -30,14 +30,15 @@ use rayon::prelude::*;
 use serde_json::{json, Map, Value};
 
 use crate::column::{
-    is_id, ColumnGroup, COLUMN_ATTRIBUTE, COLUMN_BLOCK_CELLS, COLUMN_SHARD_ROWS, COLUMN_VERSION, COORDINATES,
+    is_id, ColumnGroup, COLUMN_ATTRIBUTE, COLUMN_BLOCK_CELLS, COLUMN_SHARD_ROWS, COLUMN_VERSION,
+    COORDINATES,
 };
 use crate::encode::binformat::crc32_plane;
 use crate::encode::errors::{EncodeError, Result};
 use crate::encode::pyjson::dumps_indented;
 use crate::encode::zarrstore::{
-    code_data_type, compress_chunk, compression_pool, coordinate_metadata, write_coordinates, write_file,
-    write_file_atomic,
+    code_data_type, compress_chunk, compression_pool, coordinate_metadata, write_coordinates,
+    write_file, write_file_atomic,
 };
 use crate::format::{DecodeError, MAX_PLANE_LENGTH};
 use crate::zarr::{self, ArrayLayout, DataType, IndexLocation, ShardIndexEntry, DELTA_CODEC};
@@ -103,7 +104,9 @@ impl Code for u16 {
         // `decode_inner_chunk` widens a byte array, which must not pass for one
         // of sixteen-bit codes.
         if layout.data_type != DataType::U16 {
-            return Err(DecodeError("a uint16 column array is cut from uint16 arrays".into()));
+            return Err(DecodeError(
+                "a uint16 column array is cut from uint16 arrays".into(),
+            ));
         }
         zarr::decode_inner_chunk(layout, payload)
     }
@@ -130,23 +133,36 @@ struct PlanArray {
 }
 
 /// An object of every `required` key and no key beyond `optional`.
-fn closed<'a>(node: &'a Value, required: &[&str], optional: &[&str], what: &str) -> Result<&'a Map<String, Value>> {
+fn closed<'a>(
+    node: &'a Value,
+    required: &[&str],
+    optional: &[&str],
+    what: &str,
+) -> Result<&'a Map<String, Value>> {
     node.as_object()
         .filter(|object| {
             required.iter().all(|key| object.contains_key(*key))
-                && object.keys().all(|key| required.contains(&key.as_str()) || optional.contains(&key.as_str()))
+                && object
+                    .keys()
+                    .all(|key| required.contains(&key.as_str()) || optional.contains(&key.as_str()))
         })
         .ok_or_else(|| {
-            invalid(format!("{what} must be an object of {}", [required, optional].concat().join(", ")))
+            invalid(format!(
+                "{what} must be an object of {}",
+                [required, optional].concat().join(", ")
+            ))
         })
 }
 
 fn parse_plan(text: &str) -> Result<Vec<PlanArray>> {
-    let plan: Value =
-        serde_json::from_str(text).map_err(|error| invalid(format!("the column plan is not JSON: {error}")))?;
+    let plan: Value = serde_json::from_str(text)
+        .map_err(|error| invalid(format!("the column plan is not JSON: {error}")))?;
     let document = closed(&plan, &["columnsPlan", "arrays"], &[], "the column plan")?;
     if document["columnsPlan"].as_u64() != Some(PLAN_VERSION) {
-        return Err(invalid(format!("column plan version {} is not {PLAN_VERSION}", document["columnsPlan"])));
+        return Err(invalid(format!(
+            "column plan version {} is not {PLAN_VERSION}",
+            document["columnsPlan"]
+        )));
     }
     let entries = document["arrays"]
         .as_array()
@@ -168,7 +184,12 @@ fn parse_plan(text: &str) -> Result<Vec<PlanArray>> {
         let previous = match entry["predictor"].as_str() {
             Some("previous") => true,
             Some("raw") => false,
-            _ => return Err(invalid(format!("column array {id}: unknown predictor {}", entry["predictor"]))),
+            _ => {
+                return Err(invalid(format!(
+                    "column array {id}: unknown predictor {}",
+                    entry["predictor"]
+                )))
+            }
         };
         let members = parse_members(&entry["members"], id, &mut variable_ids)?;
         let levels = match entry.get("levels") {
@@ -180,7 +201,12 @@ fn parse_plan(text: &str) -> Result<Vec<PlanArray>> {
                 )))
             }
         };
-        arrays.push(PlanArray { id: id.to_owned(), previous, levels, members });
+        arrays.push(PlanArray {
+            id: id.to_owned(),
+            previous,
+            levels,
+            members,
+        });
     }
     Ok(arrays)
 }
@@ -195,13 +221,26 @@ fn parse_members(node: &Value, id: &str, seen: &mut BTreeSet<String>) -> Result<
         let what = format!("column array {id}: a member");
         let entry = closed(entry, &["bundle", "variable", "store"], &[], &what)?;
         let text = |key: &str| -> Result<String> {
-            entry[key].as_str().filter(|text| !text.is_empty()).map(str::to_owned).ok_or_else(|| {
-                invalid(format!("column array {id}: a member names its bundle, variable and store"))
-            })
+            entry[key]
+                .as_str()
+                .filter(|text| !text.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(|| {
+                    invalid(format!(
+                        "column array {id}: a member names its bundle, variable and store"
+                    ))
+                })
         };
-        let member = PlanMember { bundle: text("bundle")?, variable: text("variable")?, store: text("store")? };
+        let member = PlanMember {
+            bundle: text("bundle")?,
+            variable: text("variable")?,
+            store: text("store")?,
+        };
         if !seen.insert(member.variable.clone()) {
-            return Err(invalid(format!("variable {} occurs twice in one column store", member.variable)));
+            return Err(invalid(format!(
+                "variable {} occurs twice in one column store",
+                member.variable
+            )));
         }
         members.push(member);
     }
@@ -215,12 +254,19 @@ fn parse_levels(node: &Value, count: usize, id: &str) -> Result<Vec<i32>> {
         .and_then(|levels| {
             levels
                 .iter()
-                .map(|level| level.as_u64().and_then(|level| i32::try_from(level).ok()).filter(|&level| level > 0))
+                .map(|level| {
+                    level
+                        .as_u64()
+                        .and_then(|level| i32::try_from(level).ok())
+                        .filter(|&level| level > 0)
+                })
                 .collect::<Option<Vec<i32>>>()
         })
         .filter(|levels| levels.len() == count && levels.windows(2).all(|pair| pair[1] < pair[0]))
         .ok_or_else(|| {
-            invalid(format!("column array {id}: levels must be strictly descending hPa, one per member"))
+            invalid(format!(
+                "column array {id}: levels must be strictly descending hPa, one per member"
+            ))
         })
 }
 
@@ -243,29 +289,45 @@ impl MapArray {
         // The layout holds the index to the decoded size limit.
         let index_length = zarr::shard_index_length(layout.chunks_per_shard as usize);
         if length < index_length as u64 {
-            return Err(invalid(format!("{} is smaller than its index", path.display())));
+            return Err(invalid(format!(
+                "{} is smaller than its index",
+                path.display()
+            )));
         }
         if layout.index_location == IndexLocation::End {
-            file.seek(SeekFrom::Start(length - index_length as u64)).map_err(|error| fail(&error))?;
+            file.seek(SeekFrom::Start(length - index_length as u64))
+                .map_err(|error| fail(&error))?;
         }
         let mut bytes = vec![0u8; index_length];
         file.read_exact(&mut bytes).map_err(|error| fail(&error))?;
         let index = zarr::parse_shard_index(&bytes, layout.chunks_per_shard as usize)
             .map_err(|error| invalid(format!("{}: {}", path.display(), error.0)))?;
-        if index
-            .iter()
-            .flatten()
-            .any(|entry| entry.offset.checked_add(entry.length).is_none_or(|end| end > length))
-        {
-            return Err(invalid(format!("{}: an index entry exceeds the shard", path.display())));
+        if index.iter().flatten().any(|entry| {
+            entry
+                .offset
+                .checked_add(entry.length)
+                .is_none_or(|end| end > length)
+        }) {
+            return Err(invalid(format!(
+                "{}: an index entry exceeds the shard",
+                path.display()
+            )));
         }
-        Ok(MapArray { path, layout, index })
+        Ok(MapArray {
+            path,
+            layout,
+            index,
+        })
     }
 
     /// Every frame of a band of grid rows, read tile by tile: `place(frame,
     /// row of the band, first column, codes)` for each run of cells. A tile
     /// the shard never held is the array's fill value.
-    fn read_rows<T: Code>(&self, rows: &Range<usize>, mut place: impl FnMut(usize, usize, usize, &[T])) -> Result<()> {
+    fn read_rows<T: Code>(
+        &self,
+        rows: &Range<usize>,
+        mut place: impl FnMut(usize, usize, usize, &[T]),
+    ) -> Result<()> {
         let layout = &self.layout;
         let fail = |error: &std::io::Error| io_error("read", &self.path, error);
         let mut file = fs::File::open(&self.path).map_err(|error| fail(&error))?;
@@ -281,16 +343,24 @@ impl MapArray {
                 let top = tile_row * tile_height;
                 let (low, high) = (rows.start.max(top), rows.end.min(top + tile_height));
                 for tile_column in 0..layout.tile_columns as usize {
-                    let entry = first_entry as usize + tile_row * layout.tile_columns as usize + tile_column;
+                    let entry = first_entry as usize
+                        + tile_row * layout.tile_columns as usize
+                        + tile_column;
                     let chunk = match self.index.get(entry).copied().flatten() {
-                        None => vec![T::fill(layout.fill_value); tile_cells * layout.time_chunk as usize],
+                        None => vec![
+                            T::fill(layout.fill_value);
+                            tile_cells * layout.time_chunk as usize
+                        ],
                         Some(span) => {
                             // Held to the file's length when the index was read.
                             payload.resize(span.length as usize, 0);
-                            file.seek(SeekFrom::Start(span.offset)).map_err(|error| fail(&error))?;
-                            file.read_exact(&mut payload).map_err(|error| fail(&error))?;
-                            T::decode(layout, &payload)
-                                .map_err(|error| invalid(format!("{}: {}", self.path.display(), error.0)))?
+                            file.seek(SeekFrom::Start(span.offset))
+                                .map_err(|error| fail(&error))?;
+                            file.read_exact(&mut payload)
+                                .map_err(|error| fail(&error))?;
+                            T::decode(layout, &payload).map_err(|error| {
+                                invalid(format!("{}: {}", self.path.display(), error.0))
+                            })?
                         }
                     };
                     let left = tile_column * tile_width;
@@ -298,7 +368,12 @@ impl MapArray {
                     for frame in 0..frames {
                         for row in low..high {
                             let source = frame * tile_cells + (row - top) * tile_width;
-                            place(first_frame + frame, row - rows.start, left, &chunk[source..source + cells]);
+                            place(
+                                first_frame + frame,
+                                row - rows.start,
+                                left,
+                                &chunk[source..source + cells],
+                            );
                         }
                     }
                 }
@@ -346,27 +421,37 @@ impl Group {
         let path = store.join("zarr.json");
         let text = fs::read_to_string(&path).map_err(|error| io_error("read", &path, &error))?;
         // Holds the document to the grid branch and to a profile that is read.
-        zarr::group_bundle_ids(&text).map_err(|error| invalid(format!("{}: {}", path.display(), error.0)))?;
-        let document =
-            serde_json::from_str(&text).map_err(|error| invalid(format!("{}: {error}", path.display())))?;
+        zarr::group_bundle_ids(&text)
+            .map_err(|error| invalid(format!("{}: {}", path.display(), error.0)))?;
+        let document = serde_json::from_str(&text)
+            .map_err(|error| invalid(format!("{}: {error}", path.display())))?;
         Ok(Group { document })
     }
 
     /// One bundle's metadata block, whichever profile the store is of.
     fn metadata(&self, bundle: &str) -> Option<&Value> {
         let attributes = &self.document["attributes"];
-        attributes.get("xue").or_else(|| attributes["xue_bundles"].get(bundle)).filter(|block| block.is_object())
+        attributes
+            .get("xue")
+            .or_else(|| attributes["xue_bundles"].get(bundle))
+            .filter(|block| block.is_object())
     }
 
     /// The consolidated block holds every array's document, so a cut needs no
     /// object of the store but its group document and the shards.
     fn array(&self, variable: &str) -> Option<&Value> {
-        self.document["consolidated_metadata"]["metadata"].get(variable).filter(|document| document.is_object())
+        self.document["consolidated_metadata"]["metadata"]
+            .get(variable)
+            .filter(|document| document.is_object())
     }
 }
 
 /// One plan member opened: its bundle's metadata beside it.
-fn open_member(run_directory: &Path, plan: &PlanMember, groups: &mut BTreeMap<String, Group>) -> Result<(Value, Member)> {
+fn open_member(
+    run_directory: &Path,
+    plan: &PlanMember,
+    groups: &mut BTreeMap<String, Group>,
+) -> Result<(Value, Member)> {
     let store = run_directory.join(&plan.store);
     if !groups.contains_key(&plan.store) {
         groups.insert(plan.store.clone(), Group::read(&store)?);
@@ -377,29 +462,51 @@ fn open_member(run_directory: &Path, plan: &PlanMember, groups: &mut BTreeMap<St
         .ok_or_else(|| invalid(format!("{} carries no bundle {}", plan.store, plan.bundle)))?;
     let parsed = zarr::parse_bundle_metadata(&metadata.to_string())
         .map_err(|error| invalid(format!("{}: {}", plan.bundle, error.0)))?;
-    let variable = metadata["variables"]
-        .as_array()
-        .and_then(|variables| variables.iter().find(|variable| variable["id"] == plan.variable.as_str()));
+    let variable = metadata["variables"].as_array().and_then(|variables| {
+        variables
+            .iter()
+            .find(|variable| variable["id"] == plan.variable.as_str())
+    });
     let (Some(variable), Some(document)) = (variable, group.array(&plan.variable)) else {
-        return Err(invalid(format!("bundle {} of {} has no array {}", plan.bundle, plan.store, plan.variable)));
+        return Err(invalid(format!(
+            "bundle {} of {} has no array {}",
+            plan.bundle, plan.store, plan.variable
+        )));
     };
     let what = format!("{}/{}", plan.store, plan.variable);
     let layout = zarr::parse_array_metadata(&document.to_string())
         .map_err(|error| invalid(format!("{what}: {}", error.0)))?;
     let data_type = layout.data_type.name();
     if code_data_type(&variable["quantization"]) != data_type {
-        return Err(invalid(format!("{what}: a {data_type} array whose codebook's codes are not")));
+        return Err(invalid(format!(
+            "{what}: a {data_type} array whose codebook's codes are not"
+        )));
     }
     if (layout.frame_count as usize, layout.height, layout.width)
-        != (parsed.offsets.len(), parsed.grid.height(), parsed.grid.width())
+        != (
+            parsed.offsets.len(),
+            parsed.grid.height(),
+            parsed.grid.width(),
+        )
     {
-        return Err(invalid(format!("{what}: the array's shape is not its bundle's")));
+        return Err(invalid(format!(
+            "{what}: the array's shape is not its bundle's"
+        )));
     }
     if layout.shard_count != 1 {
-        return Err(invalid(format!("{what}: a column store is cut from arrays of one shard")));
+        return Err(invalid(format!(
+            "{what}: a column store is cut from arrays of one shard"
+        )));
     }
     let array = MapArray::open(store.join(zarr::shard_path(&plan.variable, 0)), layout)?;
-    Ok((metadata.clone(), Member { bundle: plan.bundle.clone(), variable: variable.clone(), array }))
+    Ok((
+        metadata.clone(),
+        Member {
+            bundle: plan.bundle.clone(),
+            variable: variable.clone(),
+            array,
+        },
+    ))
 }
 
 /// Read the stores a plan names and settle the arrays, refusing what a column
@@ -408,26 +515,49 @@ fn resolve_plan(run_directory: &Path, plan: Vec<PlanArray>) -> Result<Vec<Column
     let mut groups = BTreeMap::new();
     let mut arrays: Vec<ColumnArray> = Vec::with_capacity(plan.len());
     for entry in plan {
-        let PlanArray { id, previous, levels, members: planned } = entry;
+        let PlanArray {
+            id,
+            previous,
+            levels,
+            members: planned,
+        } = entry;
         let mut first: Option<Value> = None;
         let mut members: Vec<Member> = Vec::with_capacity(planned.len());
         for member in &planned {
             let (metadata, opened) = open_member(run_directory, member, &mut groups)?;
             if metadata["grid"].get("projection").is_some() {
-                return Err(invalid(format!("{}: a column store is for regular and Gaussian grids", member.bundle)));
+                return Err(invalid(format!(
+                    "{}: a column store is for regular and Gaussian grids",
+                    member.bundle
+                )));
             }
-            let reference = arrays.first().map(|array| &array.metadata).or(first.as_ref()).unwrap_or(&metadata);
-            if IDENTITY.iter().any(|key| metadata.get(*key) != reference.get(*key)) {
+            let reference = arrays
+                .first()
+                .map(|array| &array.metadata)
+                .or(first.as_ref())
+                .unwrap_or(&metadata);
+            if IDENTITY
+                .iter()
+                .any(|key| metadata.get(*key) != reference.get(*key))
+            {
                 return Err(invalid(format!(
                     "{}: its metadata is of another run or profile than the store's",
                     member.bundle
                 )));
             }
             if metadata["grid"] != reference["grid"] {
-                return Err(invalid(format!("{}: its grid is not the column store's", member.bundle)));
+                return Err(invalid(format!(
+                    "{}: its grid is not the column store's",
+                    member.bundle
+                )));
             }
-            if first.as_ref().is_some_and(|held| held["time"] != metadata["time"]) {
-                return Err(invalid(format!("column array {id}: its members do not share one time axis")));
+            if first
+                .as_ref()
+                .is_some_and(|held| held["time"] != metadata["time"])
+            {
+                return Err(invalid(format!(
+                    "column array {id}: its members do not share one time axis"
+                )));
             }
             members.push(opened);
             first.get_or_insert(metadata);
@@ -436,26 +566,43 @@ fn resolve_plan(run_directory: &Path, plan: Vec<PlanArray>) -> Result<Vec<Column
         let mut fills = Vec::with_capacity(members.len());
         for member in &members {
             let data_type = member.array.layout.data_type;
-            let what = if data_type == DataType::U8 { "a byte" } else { "a uint16 code" };
+            let what = if data_type == DataType::U8 {
+                "a byte"
+            } else {
+                "a uint16 code"
+            };
             fills.push(
                 member.variable["quantization"]["nodataCode"]
                     .as_u64()
                     .filter(|&code| code <= u64::from(data_type.max_code()))
-                    .ok_or_else(|| invalid(format!("{}: nodataCode is not {what}", member.variable["id"])))?
-                    as u16,
+                    .ok_or_else(|| {
+                        invalid(format!(
+                            "{}: nodataCode is not {what}",
+                            member.variable["id"]
+                        ))
+                    })? as u16,
             );
         }
         if fills.iter().any(|&fill| fill != fills[0]) {
-            return Err(invalid(format!("column array {id}: its members do not share one nodataCode")));
+            return Err(invalid(format!(
+                "column array {id}: its members do not share one nodataCode"
+            )));
         }
-        let data_types: BTreeSet<&str> = members.iter().map(|member| member.array.layout.data_type.name()).collect();
+        let data_types: BTreeSet<&str> = members
+            .iter()
+            .map(|member| member.array.layout.data_type.name())
+            .collect();
         // A levelled array stays bytes, whatever a series store holds: its
         // levels are drawn together from the maps' codes.
         if levels.is_some() && data_types != BTreeSet::from(["uint8"]) {
-            return Err(invalid(format!("column array {id}: a levelled array is cut from uint8 arrays")));
+            return Err(invalid(format!(
+                "column array {id}: a levelled array is cut from uint8 arrays"
+            )));
         }
         if data_types.len() != 1 {
-            return Err(invalid(format!("column array {id}: its members are not of one data type")));
+            return Err(invalid(format!(
+                "column array {id}: its members are not of one data type"
+            )));
         }
         let layout = &members[0].array.layout;
         let geometry = Geometry {
@@ -501,10 +648,14 @@ impl Geometry {
     fn check(&self, id: &str) -> Result<()> {
         let within = |size: Option<usize>| size.is_some_and(|size| size as u64 <= MAX_PLANE_LENGTH);
         if !within(self.inner_length()) {
-            return Err(invalid(format!("column array {id}: its inner chunk exceeds the decoded size limit")));
+            return Err(invalid(format!(
+                "column array {id}: its inner chunk exceeds the decoded size limit"
+            )));
         }
         if !within(Some(zarr::shard_index_length(self.chunks_per_shard()))) {
-            return Err(invalid(format!("column array {id}: its shard index exceeds the decoded size limit")));
+            return Err(invalid(format!(
+                "column array {id}: its shard index exceeds the decoded size limit"
+            )));
         }
         Ok(())
     }
@@ -514,10 +665,20 @@ impl Geometry {
     /// A shape of the array: the axis, the levels where there are any, then
     /// the rows and columns given.
     fn shape(&self, rows: usize, columns: usize) -> Vec<usize> {
-        [Some(self.frame_count), self.levels, Some(rows), Some(columns)].into_iter().flatten().collect()
+        [
+            Some(self.frame_count),
+            self.levels,
+            Some(rows),
+            Some(columns),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
     fn inner_length(&self) -> Option<usize> {
-        self.frame_count.checked_mul(self.level_count())?.checked_mul(BLOCK * BLOCK)
+        self.frame_count
+            .checked_mul(self.level_count())?
+            .checked_mul(BLOCK * BLOCK)
     }
     fn block_rows(&self) -> usize {
         SHARD_ROWS / BLOCK
@@ -540,7 +701,11 @@ impl Geometry {
     }
     fn shard_path(&self, shard: usize) -> PathBuf {
         // The axis, every level and every column are one shard wide.
-        let mut path = PathBuf::from(if self.levels.is_some() { "c/0/0" } else { "c/0" });
+        let mut path = PathBuf::from(if self.levels.is_some() {
+            "c/0/0"
+        } else {
+            "c/0"
+        });
         path.push(shard.to_string());
         path.push("0");
         path
@@ -566,11 +731,17 @@ impl<T: Code> Band<T> {
             .and_then(|planes| planes.checked_mul(padded))
             .and_then(|lines| lines.checked_mul(geometry.shard_width()))
             .ok_or_else(|| invalid("a column shard exceeds what can be addressed"))?;
-        Ok(Band { geometry, rows: padded, codes: vec![fill; length] })
+        Ok(Band {
+            geometry,
+            rows: padded,
+            codes: vec![fill; length],
+        })
     }
 
     fn offset(&self, frame: usize, level: usize, row: usize, column: usize) -> usize {
-        ((frame * self.geometry.level_count() + level) * self.rows + row) * self.geometry.shard_width() + column
+        ((frame * self.geometry.level_count() + level) * self.rows + row)
+            * self.geometry.shard_width()
+            + column
     }
 
     /// One block as the inner chunk stores it: cut whole out of the padded
@@ -582,7 +753,8 @@ impl<T: Code> Band<T> {
         for frame in 0..geometry.frame_count {
             for level in 0..geometry.level_count() {
                 for line in 0..BLOCK {
-                    let start = self.offset(frame, level, block_row * BLOCK + line, block_column * BLOCK);
+                    let start =
+                        self.offset(frame, level, block_row * BLOCK + line, block_column * BLOCK);
                     chunk.extend_from_slice(&self.codes[start..start + BLOCK]);
                 }
             }
@@ -617,10 +789,12 @@ fn write_shard_of<T: Code>(array: &ColumnArray, shard: usize, store: &Path) -> R
     let rows = geometry.shard_rows(shard);
     let mut band = Band::new(geometry, &rows, T::fill(array.fill_value))?;
     for (level, member) in array.members.iter().enumerate() {
-        member.array.read_rows::<T>(&rows, |frame, row, column, cells| {
-            let start = band.offset(frame, level, row, column);
-            band.codes[start..start + cells.len()].copy_from_slice(cells);
-        })?;
+        member
+            .array
+            .read_rows::<T>(&rows, |frame, row, column, cells| {
+                let start = band.offset(frame, level, row, column);
+                band.codes[start..start + cells.len()].copy_from_slice(cells);
+            })?;
     }
 
     let path = store.join(&array.id).join(geometry.shard_path(shard));
@@ -659,12 +833,18 @@ fn write_shard_of<T: Code>(array: &ColumnArray, shard: usize, store: &Path) -> R
     drop(file);
     let on_disk = fs::metadata(&path).map_err(fail)?.len();
     if on_disk != cursor {
-        return Err(invalid(format!("{}: shard is {on_disk} bytes, not {cursor}", array.id)));
+        return Err(invalid(format!(
+            "{}: shard is {on_disk} bytes, not {cursor}",
+            array.id
+        )));
     }
     let mut whole = crc32fast::Hasher::new();
     whole.update(&index);
     whole.combine(&body);
-    Ok(Shard { length: cursor, crc32: format!("{:08x}", whole.finalize()) })
+    Ok(Shard {
+        length: cursor,
+        crc32: format!("{:08x}", whole.finalize()),
+    })
 }
 
 // -- documents -----------------------------------------------------------------
@@ -672,7 +852,10 @@ fn write_shard_of<T: Code>(array: &ColumnArray, shard: usize, store: &Path) -> R
 /// The value under `key` where every member's variable has the same one.
 fn uniform<'a>(members: &'a [Member], key: &str) -> Option<&'a Value> {
     let first = members.first()?.variable.get(key)?;
-    members.iter().all(|member| member.variable.get(key) == Some(first)).then_some(first)
+    members
+        .iter()
+        .all(|member| member.variable.get(key) == Some(first))
+        .then_some(first)
 }
 
 fn array_document(array: &ColumnArray, dimensions: &[String]) -> Value {
@@ -685,7 +868,9 @@ fn array_document(array: &ColumnArray, dimensions: &[String]) -> Value {
         }
     }
     // CF packing, only where one spelling holds for every level.
-    if let Some(codebook) = uniform(&array.members, "quantization").filter(|codebook| codebook["type"] == "linear") {
+    if let Some(codebook) =
+        uniform(&array.members, "quantization").filter(|codebook| codebook["type"] == "linear")
+    {
         attributes.insert("scale_factor".into(), codebook["scale"].clone());
         attributes.insert("add_offset".into(), codebook["offset"].clone());
     }
@@ -733,13 +918,23 @@ fn array_document(array: &ColumnArray, dimensions: &[String]) -> Value {
 fn dimensions(arrays: &[ColumnArray]) -> Vec<Vec<String>> {
     let store_time = arrays.first().map(ColumnArray::time);
     let store_levels = arrays.iter().find_map(|array| array.levels.as_ref());
-    let named = |name: &str, shared: bool, id: &str| if shared { name.to_owned() } else { format!("{name}_{id}") };
+    let named = |name: &str, shared: bool, id: &str| {
+        if shared {
+            name.to_owned()
+        } else {
+            format!("{name}_{id}")
+        }
+    };
     arrays
         .iter()
         .map(|array| {
             let mut names = vec![named("time", Some(array.time()) == store_time, &array.id)];
             if array.levels.is_some() {
-                names.push(named("level", array.levels.as_ref() == store_levels, &array.id));
+                names.push(named(
+                    "level",
+                    array.levels.as_ref() == store_levels,
+                    &array.id,
+                ));
             }
             names.extend(["latitude".to_owned(), "longitude".to_owned()]);
             names
@@ -749,7 +944,10 @@ fn dimensions(arrays: &[ColumnArray]) -> Vec<Vec<String>> {
 
 /// An array's document under its name; the bytes written.
 fn write_document(store: &Path, name: &str, document: &Value) -> Result<u64> {
-    write_file(&store.join(name).join("zarr.json"), dumps_indented(document).as_bytes())
+    write_file(
+        &store.join(name).join("zarr.json"),
+        dumps_indented(document).as_bytes(),
+    )
 }
 
 /// Every coordinate the arrays name, their documents in the consolidated
@@ -769,16 +967,29 @@ fn write_store_coordinates(
             // The grid store's own encoding, which takes the time and the
             // grid's two together; the grid's are the same bytes every time.
             let mut documents = Vec::new();
-            let coordinates = [dimensions[0].clone(), "latitude".to_owned(), "longitude".to_owned()];
+            let coordinates = [
+                dimensions[0].clone(),
+                "latitude".to_owned(),
+                "longitude".to_owned(),
+            ];
             let shape = (array.geometry.height, array.geometry.width);
-            sizes.extend(write_coordinates(&array.metadata, shape, store, &coordinates, false, &mut documents)?);
+            sizes.extend(write_coordinates(
+                &array.metadata,
+                shape,
+                store,
+                &coordinates,
+                false,
+                &mut documents,
+            )?);
             if position == 0 {
                 primary = documents;
             } else {
                 own.extend(documents.into_iter().take(1));
             }
         }
-        let Some(levels) = &array.levels else { continue };
+        let Some(levels) = &array.levels else {
+            continue;
+        };
         let name = &dimensions[1];
         if name == "level" && level.is_some() {
             continue;
@@ -790,7 +1001,10 @@ fn write_store_coordinates(
             json!({"standard_name": "air_pressure", "units": "hPa", "positive": "down"}),
             name,
         );
-        let values: Vec<u8> = levels.iter().flat_map(|level| level.to_le_bytes()).collect();
+        let values: Vec<u8> = levels
+            .iter()
+            .flat_map(|level| level.to_le_bytes())
+            .collect();
         let written = write_document(store, name, &document)?
             + write_file(&store.join(name).join("c").join("0"), &values)?;
         sizes.insert(name.clone(), written);
@@ -807,7 +1021,11 @@ fn write_store_coordinates(
     Ok((primary, sizes.values().sum()))
 }
 
-fn group_document(arrays: &[ColumnArray], shards: &[Vec<String>], documents: &[(String, Value)]) -> Value {
+fn group_document(
+    arrays: &[ColumnArray],
+    shards: &[Vec<String>],
+    documents: &[(String, Value)],
+) -> Value {
     let first = &arrays[0];
     let mut block = Map::new();
     block.insert("version".into(), json!(COLUMN_VERSION));
@@ -857,7 +1075,8 @@ fn group_document(arrays: &[ColumnArray], shards: &[Vec<String>], documents: &[(
 /// A group document as it is written, read back by the decoder's own reader.
 fn checked_group(document: &Value) -> Result<String> {
     let text = dumps_indented(document);
-    ColumnGroup::parse(&text).map_err(|error| invalid(format!("column store group is invalid: {}", error.0)))?;
+    ColumnGroup::parse(&text)
+        .map_err(|error| invalid(format!("column store group is invalid: {}", error.0)))?;
     Ok(text)
 }
 
@@ -876,7 +1095,11 @@ pub struct ColumnReport {
 impl ColumnReport {
     /// The report, keyed as the reference's `write_column_store`.
     pub fn to_value(&self) -> Value {
-        let arrays: Map<String, Value> = self.arrays.iter().map(|(id, length)| (id.clone(), json!(length))).collect();
+        let arrays: Map<String, Value> = self
+            .arrays
+            .iter()
+            .map(|(id, length)| (id.clone(), json!(length)))
+            .collect();
         json!({
             "path": self.path.display().to_string(),
             "byteLength": self.byte_length,
@@ -889,7 +1112,12 @@ impl ColumnReport {
 /// Cut the column store a plan describes from the map stores under
 /// `run_directory` into `output`, which must not exist, with `jobs` workers.
 /// The bytes do not depend on `jobs`.
-pub fn write_columns(run_directory: &Path, plan: &str, output: &Path, jobs: usize) -> Result<ColumnReport> {
+pub fn write_columns(
+    run_directory: &Path,
+    plan: &str,
+    output: &Path,
+    jobs: usize,
+) -> Result<ColumnReport> {
     if output.exists() {
         return Err(invalid(format!("{} exists", output.display())));
     }
@@ -919,8 +1147,10 @@ fn write_store(arrays: &[ColumnArray], output: &Path, jobs: usize) -> Result<Col
     byte_length += written;
     // What a reader would refuse is refused here, not after a long cut: only
     // the shards' CRCs are still to come.
-    let pending: Vec<Vec<String>> =
-        arrays.iter().map(|array| vec!["00000000".to_owned(); array.geometry.shard_count()]).collect();
+    let pending: Vec<Vec<String>> = arrays
+        .iter()
+        .map(|array| vec!["00000000".to_owned(); array.geometry.shard_count()])
+        .collect();
     checked_group(&group_document(arrays, &pending, &documents))?;
 
     let tasks: Vec<(usize, usize)> = arrays
@@ -950,7 +1180,11 @@ fn write_store(arrays: &[ColumnArray], output: &Path, jobs: usize) -> Result<Col
         path: output.to_path_buf(),
         byte_length,
         crc32: format!("{:08x}", crc32_plane(text.as_bytes())),
-        arrays: arrays.iter().map(|array| array.id.clone()).zip(sizes).collect(),
+        arrays: arrays
+            .iter()
+            .map(|array| array.id.clone())
+            .zip(sizes)
+            .collect(),
     })
 }
 
@@ -971,7 +1205,8 @@ mod tests {
 
     impl Scratch {
         fn new(name: &str) -> Scratch {
-            let root = std::env::temp_dir().join(format!("xue-columns-{name}-{}", std::process::id()));
+            let root =
+                std::env::temp_dir().join(format!("xue-columns-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&root);
             fs::create_dir_all(&root).expect("scratch directory");
             Scratch(root)
@@ -1018,7 +1253,9 @@ mod tests {
         let (height, width) = (count(&grid["height"]), count(&grid["width"]));
         let planes: Vec<Vec<u8>> = (0..count(&metadata["time"]["frameCount"]))
             .map(|frame| {
-                (0..height * width).map(|cell| code(salt, frame, cell / width, cell % width)).collect()
+                (0..height * width)
+                    .map(|cell| code(salt, frame, cell / width, cell % width))
+                    .collect()
             })
             .collect();
         let codes = StoreCodes {
@@ -1032,7 +1269,8 @@ mod tests {
             tile: (4, 36),
         };
         let pool = compression_pool(2).expect("pool");
-        zarrstore::write_store(&codes, &root.join(format!("{id}.zarr")), delta, None, &pool).expect("map store");
+        zarrstore::write_store(&codes, &root.join(format!("{id}.zarr")), delta, None, &pool)
+            .expect("map store");
     }
 
     fn member(id: &str) -> Value {
@@ -1072,7 +1310,11 @@ mod tests {
     #[test]
     fn a_plan_is_parsed() {
         let arrays = parse_plan(
-            &plan(&[levelled(&[850, 500], &["tmp850", "tmp500"]), surface("prate", "raw")]).to_string(),
+            &plan(&[
+                levelled(&[850, 500], &["tmp850", "tmp500"]),
+                surface("prate", "raw"),
+            ])
+            .to_string(),
         )
         .expect("a valid plan");
         assert_eq!(arrays[0].levels.as_deref(), Some([850, 500].as_slice()));
@@ -1097,10 +1339,22 @@ mod tests {
         no_predictor.as_object_mut().unwrap().remove("predictor");
         for (what, document) in [
             ("no version", json!({"arrays": [array()]})),
-            ("another version", json!({"columnsPlan": 2, "arrays": [array()]})),
-            ("a fractional version", json!({"columnsPlan": 1.0, "arrays": [array()]})),
-            ("a boolean version", json!({"columnsPlan": true, "arrays": [array()]})),
-            ("an unknown key", json!({"columnsPlan": 1, "arrays": [array()], "block": 8})),
+            (
+                "another version",
+                json!({"columnsPlan": 2, "arrays": [array()]}),
+            ),
+            (
+                "a fractional version",
+                json!({"columnsPlan": 1.0, "arrays": [array()]}),
+            ),
+            (
+                "a boolean version",
+                json!({"columnsPlan": true, "arrays": [array()]}),
+            ),
+            (
+                "an unknown key",
+                json!({"columnsPlan": 1, "arrays": [array()], "block": 8}),
+            ),
             ("no arrays", plan(&[])),
             ("an unknown array key", with("block", json!(8))),
             ("no predictor", plan(&[no_predictor])),
@@ -1109,24 +1363,39 @@ mod tests {
             ("a bad id", with("id", json!("Tmp"))),
             ("a coordinate's id", with("id", json!("level"))),
             ("a repeated array", plan(&[array(), array()])),
-            ("a repeated variable", plan(&[array(), surface("tmp850", "raw")])),
+            (
+                "a repeated variable",
+                plan(&[array(), surface("tmp850", "raw")]),
+            ),
             ("ascending levels", with("levels", json!([500, 850]))),
             ("repeated levels", with("levels", json!([850, 850]))),
             ("a level short", with("levels", json!([850]))),
             ("a level of zero", with("levels", json!([850, 0]))),
             ("a fractional level", with("levels", json!([850, 0.5]))),
-            ("a level past the coordinate", with("levels", json!([3_000_000_000u64, 500]))),
+            (
+                "a level past the coordinate",
+                with("levels", json!([3_000_000_000u64, 500])),
+            ),
             ("null levels", with("levels", Value::Null)),
             ("an empty store", plan(&[unnamed_store])),
             ("an unknown member key", plan(&[extra_member_key])),
-            ("a surface array under another name", plan(&[json!({
-                "id": "t2m", "predictor": "raw", "members": [member("tmp2m")],
-            })])),
-            ("a surface array of two", plan(&[json!({
-                "id": "tmp850", "predictor": "raw", "members": [member("tmp850"), member("tmp500")],
-            })])),
+            (
+                "a surface array under another name",
+                plan(&[json!({
+                    "id": "t2m", "predictor": "raw", "members": [member("tmp2m")],
+                })]),
+            ),
+            (
+                "a surface array of two",
+                plan(&[json!({
+                    "id": "tmp850", "predictor": "raw", "members": [member("tmp850"), member("tmp500")],
+                })]),
+            ),
         ] {
-            assert!(parse_plan(&document.to_string()).is_err(), "{what} was accepted");
+            assert!(
+                parse_plan(&document.to_string()).is_err(),
+                "{what} was accepted"
+            );
         }
         assert!(parse_plan("{").is_err());
         assert!(parse_plan("[1, []]").is_err());
@@ -1134,8 +1403,16 @@ mod tests {
 
     #[test]
     fn a_band_pads_its_blocks_and_differences_along_time_only() {
-        let geometry = Geometry { frame_count: 2, levels: Some(2), height: 3, width: 9 };
-        assert_eq!(geometry.shape(SHARD_ROWS, geometry.shard_width()), [2, 2, 96, 16]);
+        let geometry = Geometry {
+            frame_count: 2,
+            levels: Some(2),
+            height: 3,
+            width: 9,
+        };
+        assert_eq!(
+            geometry.shape(SHARD_ROWS, geometry.shard_width()),
+            [2, 2, 96, 16]
+        );
         assert_eq!(geometry.shard_path(0), Path::new("c/0/0/0/0"));
         let mut band = Band::new(geometry, &(0..3), NODATA).expect("band");
         assert_eq!(band.rows, BLOCK);
@@ -1150,9 +1427,16 @@ mod tests {
         assert_eq!(chunk.len(), 2 * 2 * 64);
         // The block's one column in the grid is its first; everything past
         // it and past the third row is fill.
-        let cells: Vec<(usize, u8)> =
-            chunk.iter().copied().enumerate().filter(|&(_, code)| code != NODATA).collect();
-        assert_eq!(cells, [(16, 0), (64 + 16, 1), (128 + 16, 10), (192 + 16, 11)]);
+        let cells: Vec<(usize, u8)> = chunk
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|&(_, code)| code != NODATA)
+            .collect();
+        assert_eq!(
+            cells,
+            [(16, 0), (64 + 16, 1), (128 + 16, 10), (192 + 16, 11)]
+        );
         band.cut(0, 1, true, &mut chunk);
         // Each level against itself a frame earlier, padding included.
         assert_eq!((chunk[16], chunk[64 + 16]), (0, 1));
@@ -1181,31 +1465,62 @@ mod tests {
         let output = root.join("columns.zarr");
         let report = write_columns(root, &document, &output, 1).expect("a column store");
         let held = files(&output);
-        assert_eq!(report.byte_length, held.values().map(|bytes| bytes.len() as u64).sum::<u64>());
-        assert_eq!(report.crc32, format!("{:08x}", crc32_plane(&held[Path::new("zarr.json")])));
+        assert_eq!(
+            report.byte_length,
+            held.values().map(|bytes| bytes.len() as u64).sum::<u64>()
+        );
+        assert_eq!(
+            report.crc32,
+            format!("{:08x}", crc32_plane(&held[Path::new("zarr.json")]))
+        );
         let parallel = root.join("parallel.zarr");
         write_columns(root, &document, &parallel, 3).expect("a column store");
-        assert!(held == files(&parallel), "the bytes depend on the number of workers");
+        assert!(
+            held == files(&parallel),
+            "the bytes depend on the number of workers"
+        );
 
         let text = String::from_utf8(held[Path::new("zarr.json")].clone()).expect("UTF-8");
         let group: Value = serde_json::from_str(&text).expect("JSON");
-        let consolidated = group["consolidated_metadata"]["metadata"].as_object().expect("object");
+        let consolidated = group["consolidated_metadata"]["metadata"]
+            .as_object()
+            .expect("object");
         assert_eq!(
             consolidated.keys().map(String::as_str).collect::<Vec<_>>(),
-            ["tmp", "prate", "orog", "time", "level", "latitude", "longitude", "time_orog"]
+            [
+                "tmp",
+                "prate",
+                "orog",
+                "time",
+                "level",
+                "latitude",
+                "longitude",
+                "time_orog"
+            ]
         );
         // The two levels' codebooks differ, so the array has no CF packing.
-        assert!(consolidated["tmp"]["attributes"].get("scale_factor").is_none());
+        assert!(consolidated["tmp"]["attributes"]
+            .get("scale_factor")
+            .is_none());
         assert_eq!(consolidated["prate"]["attributes"]["scale_factor"], 0.5);
-        let inner = |id: &str| consolidated[id]["codecs"][0]["configuration"]["codecs"][0]["name"].clone();
+        let inner =
+            |id: &str| consolidated[id]["codecs"][0]["configuration"]["codecs"][0]["name"].clone();
         // A RAW array and a one-frame array are stored without the delta.
-        assert_eq!([inner("tmp"), inner("prate"), inner("orog")], ["xue.delta", "bytes", "bytes"]);
-        assert_eq!(held[Path::new("level/c/0")], [850i32.to_le_bytes(), 500i32.to_le_bytes()].concat());
+        assert_eq!(
+            [inner("tmp"), inner("prate"), inner("orog")],
+            ["xue.delta", "bytes", "bytes"]
+        );
+        assert_eq!(
+            held[Path::new("level/c/0")],
+            [850i32.to_le_bytes(), 500i32.to_le_bytes()].concat()
+        );
 
         let mut reader = ColumnReader::new(ColumnGroup::parse(&text).expect("the group reads"));
-        for (id, frames, salts) in
-            [("tmp", FRAMES, vec![1, 2]), ("prate", FRAMES, vec![3]), ("orog", 1, vec![4])]
-        {
+        for (id, frames, salts) in [
+            ("tmp", FRAMES, vec![1, 2]),
+            ("prate", FRAMES, vec![3]),
+            ("orog", 1, vec![4]),
+        ] {
             let array = reader.group().array(id).expect("array").clone();
             assert_eq!(array.layout.shard_count, 2);
             let mut shards = Vec::new();
@@ -1214,24 +1529,43 @@ mod tests {
                 let index = &bytes[..array.layout.index_length()];
                 reader.set_shard_index(id, shard, index).expect("index");
                 let crc32 = format!("{:08x}", crc32_plane(bytes));
-                let entries = group["attributes"]["xue_columns"]["arrays"].as_array().expect("arrays");
-                let entry = entries.iter().find(|entry| entry["id"] == id).expect("entry");
+                let entries = group["attributes"]["xue_columns"]["arrays"]
+                    .as_array()
+                    .expect("arrays");
+                let entry = entries
+                    .iter()
+                    .find(|entry| entry["id"] == id)
+                    .expect("entry");
                 assert_eq!(entry["shards"][shard as usize], crc32.as_str());
                 // The second band is one row of the grid: one block row
                 // written, eleven past the grid never.
-                let written = parse_column_index(&array.layout, index).expect("index").iter().flatten().count();
+                let written = parse_column_index(&array.layout, index)
+                    .expect("index")
+                    .iter()
+                    .flatten()
+                    .count();
                 assert_eq!(written, if shard == 0 { 24 } else { 2 });
                 shards.push(bytes);
             }
             for row in 0..HEIGHT {
                 for column in 0..WIDTH {
-                    let span = reader.chunk_range(id, row as u32, column as u32).expect("range").expect("written");
+                    let span = reader
+                        .chunk_range(id, row as u32, column as u32)
+                        .expect("range")
+                        .expect("written");
                     let shard = shards[row / SHARD_ROWS];
-                    let payload = &shard[span.offset as usize..(span.offset + span.length) as usize];
+                    let payload =
+                        &shard[span.offset as usize..(span.offset + span.length) as usize];
                     let expected: Vec<u8> = (0..frames)
-                        .flat_map(|frame| salts.iter().map(move |&salt| code(salt, frame, row, column)))
+                        .flat_map(|frame| {
+                            salts
+                                .iter()
+                                .map(move |&salt| code(salt, frame, row, column))
+                        })
                         .collect();
-                    let codes = reader.column(id, row as u32, column as u32, payload).expect("column");
+                    let codes = reader
+                        .column(id, row as u32, column as u32, payload)
+                        .expect("column");
                     assert_eq!(codes, expected, "{id} at {row}, {column}");
                 }
             }
@@ -1267,8 +1601,16 @@ mod tests {
             .expect("rows");
         for frame in 0..FRAMES {
             for column in 0..WIDTH {
-                let expected = if frame < 6 && column < 4 { NODATA } else { code(1, frame, 35, column) };
-                assert_eq!(band[frame * WIDTH + column], expected, "frame {frame}, column {column}");
+                let expected = if frame < 6 && column < 4 {
+                    NODATA
+                } else {
+                    code(1, frame, 35, column)
+                };
+                assert_eq!(
+                    band[frame * WIDTH + column],
+                    expected,
+                    "frame {frame}, column {column}"
+                );
             }
         }
     }
@@ -1317,13 +1659,19 @@ mod tests {
             ("another grid", pair("tmp200")),
             ("a grid spelled otherwise", pair("tmp225")),
             ("another run", pair("tmp150")),
-            ("another run in another array", plan(&[surface("tmp850", "raw"), surface("tmp150", "raw")])),
+            (
+                "another run in another array",
+                plan(&[surface("tmp850", "raw"), surface("tmp150", "raw")]),
+            ),
             ("a projected grid", plan(&[surface("tmp100", "raw")])),
             ("a missing shard", pair("tmp50")),
             ("a missing store", pair("tmp70")),
             ("a store without the array", elsewhere),
         ] {
-            assert!(write_columns(root, &document.to_string(), &output, 2).is_err(), "{what} was accepted");
+            assert!(
+                write_columns(root, &document.to_string(), &output, 2).is_err(),
+                "{what} was accepted"
+            );
             assert!(!output.exists(), "{what} left a directory behind");
         }
         // A payload that does not decode fails in the cut itself.
@@ -1337,7 +1685,10 @@ mod tests {
         let document = plan(&[surface("tmp850", "raw")]).to_string();
         write_columns(root, &document, &output, 1).expect("a column store");
         let held = files(&output);
-        assert!(write_columns(root, &document, &output, 1).is_err(), "an existing store was written over");
+        assert!(
+            write_columns(root, &document, &output, 1).is_err(),
+            "an existing store was written over"
+        );
         assert!(held == files(&output));
     }
 
@@ -1368,23 +1719,36 @@ mod tests {
     /// A one-bundle series store `<id>.series.zarr` of `wide_code`, its one
     /// variable widened, cut in 8x8 blocks over the whole axis.
     fn write_series(root: &Path, bundle: &Value, salt: usize, previous: bool) -> Value {
-        let id = bundle["variables"][0]["id"].as_str().expect("id").to_owned();
+        let id = bundle["variables"][0]["id"]
+            .as_str()
+            .expect("id")
+            .to_owned();
         let metadata = zarrstore::series_metadata(bundle, &[(id.as_str(), wide_codebook())]);
         let planes: Vec<Vec<u16>> = (0..FRAMES)
             .map(|frame| {
-                (0..HEIGHT * WIDTH).map(|cell| wide_code(salt, frame, cell / WIDTH, cell % WIDTH)).collect()
+                (0..HEIGHT * WIDTH)
+                    .map(|cell| wide_code(salt, frame, cell / WIDTH, cell % WIDTH))
+                    .collect()
             })
             .collect();
         let held = zarrstore::WidePlanes(planes.iter().map(Vec::as_slice).collect());
         let codes = StoreCodes {
             metadata: &metadata,
-            variables: vec![StoreVariable { id: id.clone(), previous, planes: Vec::new() }],
+            variables: vec![StoreVariable {
+                id: id.clone(),
+                previous,
+                planes: Vec::new(),
+            }],
             tile: (4, 36),
         };
-        let wide = [zarrstore::WideVariable { id: id.clone(), codes: &held }];
+        let wide = [zarrstore::WideVariable {
+            id: id.clone(),
+            codes: &held,
+        }];
         let store = root.join(format!("{id}.series.zarr"));
         let pool = compression_pool(2).expect("pool");
-        zarrstore::write_store_widened(&codes, &wide, &store, previous, Some((8, 8)), &pool).expect("series store");
+        zarrstore::write_store_widened(&codes, &wide, &store, previous, Some((8, 8)), &pool)
+            .expect("series store");
         metadata
     }
 
@@ -1414,50 +1778,79 @@ mod tests {
         let held = files(&output);
         let parallel = root.join("parallel.zarr");
         write_columns(root, &document, &parallel, 1).expect("a column store");
-        assert!(held == files(&parallel), "the bytes depend on the number of workers");
+        assert!(
+            held == files(&parallel),
+            "the bytes depend on the number of workers"
+        );
 
         let text = String::from_utf8(held[Path::new("zarr.json")].clone()).expect("UTF-8");
         let group: Value = serde_json::from_str(&text).expect("JSON");
         let consolidated = &group["consolidated_metadata"]["metadata"];
         let codecs = |id: &str| consolidated[id]["codecs"][0]["configuration"]["codecs"].clone();
-        let zstd = json!({"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}});
+        let zstd =
+            json!({"name": "zstd", "configuration": {"level": ZSTD_LEVEL, "checksum": true}});
         let little = json!({"name": "bytes", "configuration": {"endian": "little"}});
         assert_eq!(consolidated["tmp"]["data_type"], "uint8");
         assert_eq!(consolidated["tmp"]["fill_value"], 255);
         assert_eq!(codecs("tmp")[1], json!({"name": "bytes"}));
         for (id, delta) in [("tmp2m", true), ("prate", false)] {
             let array = &consolidated[id];
-            assert_eq!((&array["data_type"], &array["fill_value"]), (&json!("uint16"), &json!(65535)));
+            assert_eq!(
+                (&array["data_type"], &array["fill_value"]),
+                (&json!("uint16"), &json!(65535))
+            );
             let mut expected = vec![little.clone(), zstd.clone()];
             if delta {
-                expected.insert(0, json!({"name": "xue.delta", "configuration": {"axis": 0}}));
+                expected.insert(
+                    0,
+                    json!({"name": "xue.delta", "configuration": {"axis": 0}}),
+                );
             }
             assert_eq!(codecs(id), Value::Array(expected), "{id}");
             assert_eq!(array["attributes"]["_FillValue"], 65535);
             assert_eq!(array["attributes"]["scale_factor"], 0.1);
             assert_eq!(array["attributes"]["add_offset"], -90.0);
         }
-        let entries = group["attributes"]["xue_columns"]["arrays"].as_array().expect("arrays");
+        let entries = group["attributes"]["xue_columns"]["arrays"]
+            .as_array()
+            .expect("arrays");
         for (id, metadata) in [("tmp2m", &tmp2m), ("prate", &prate)] {
-            let entry = entries.iter().find(|entry| entry["id"] == id).expect("entry");
-            assert_eq!(entry["members"][0]["variable"], metadata["variables"][0], "{id}'s member");
+            let entry = entries
+                .iter()
+                .find(|entry| entry["id"] == id)
+                .expect("entry");
+            assert_eq!(
+                entry["members"][0]["variable"], metadata["variables"][0],
+                "{id}'s member"
+            );
         }
 
         let mut reader = ColumnReader::new(ColumnGroup::parse(&text).expect("the group reads"));
         for (id, salt) in [("tmp2m", 3), ("prate", 4)] {
             let array = reader.group().array(id).expect("array").clone();
-            let shards: Vec<&Vec<u8>> =
-                (0..array.layout.shard_count).map(|shard| &held[Path::new(&array.shard_path(shard))]).collect();
+            let shards: Vec<&Vec<u8>> = (0..array.layout.shard_count)
+                .map(|shard| &held[Path::new(&array.shard_path(shard))])
+                .collect();
             for (shard, bytes) in shards.iter().enumerate() {
-                reader.set_shard_index(id, shard as u32, &bytes[..array.layout.index_length()]).expect("index");
+                reader
+                    .set_shard_index(id, shard as u32, &bytes[..array.layout.index_length()])
+                    .expect("index");
             }
             for row in 0..HEIGHT {
                 for column in 0..WIDTH {
-                    let span = reader.chunk_range(id, row as u32, column as u32).expect("range").expect("written");
+                    let span = reader
+                        .chunk_range(id, row as u32, column as u32)
+                        .expect("range")
+                        .expect("written");
                     let shard = shards[row / SHARD_ROWS];
-                    let payload = &shard[span.offset as usize..(span.offset + span.length) as usize];
-                    let expected: Vec<u16> = (0..FRAMES).map(|frame| wide_code(salt, frame, row, column)).collect();
-                    let codes = reader.column_u16(id, row as u32, column as u32, payload).expect("column");
+                    let payload =
+                        &shard[span.offset as usize..(span.offset + span.length) as usize];
+                    let expected: Vec<u16> = (0..FRAMES)
+                        .map(|frame| wide_code(salt, frame, row, column))
+                        .collect();
+                    let codes = reader
+                        .column_u16(id, row as u32, column as u32, payload)
+                        .expect("column");
                     assert_eq!(codes, expected, "{id} at {row}, {column}");
                 }
             }
@@ -1475,7 +1868,8 @@ mod tests {
         write_series(root, &metadata("tmp2m", FRAMES, 0.0), 3, true);
         // The group's codebook says bytes, the array is uint16.
         let path = root.join("tmp2m.series.zarr/zarr.json");
-        let mut group: Value = serde_json::from_slice(&fs::read(&path).expect("group")).expect("JSON");
+        let mut group: Value =
+            serde_json::from_slice(&fs::read(&path).expect("group")).expect("JSON");
         group["attributes"]["xue"]["variables"][0]["quantization"] =
             metadata("tmp2m", FRAMES, 0.0)["variables"][0]["quantization"].clone();
         fs::write(&path, dumps_indented(&group)).expect("group");
@@ -1487,14 +1881,21 @@ mod tests {
             ("a levelled uint16 member", plan(&[levelled_wide])),
             (
                 "a codebook of bytes on a uint16 array",
-                plan(&[json!({"id": "tmp2m", "predictor": "previous", "members": [series_member("tmp2m")]})]),
+                plan(&[
+                    json!({"id": "tmp2m", "predictor": "previous", "members": [series_member("tmp2m")]}),
+                ]),
             ),
         ] {
-            assert!(write_columns(root, &document.to_string(), &output, 2).is_err(), "{what} was accepted");
+            assert!(
+                write_columns(root, &document.to_string(), &output, 2).is_err(),
+                "{what} was accepted"
+            );
             assert!(!output.exists(), "{what} left a directory behind");
         }
         // The same series store cut as a surface array is accepted.
-        let document = plan(&[json!({"id": "tmp500", "predictor": "previous", "members": [series_member("tmp500")]})]);
+        let document = plan(&[
+            json!({"id": "tmp500", "predictor": "previous", "members": [series_member("tmp500")]}),
+        ]);
         write_columns(root, &document.to_string(), &output, 1).expect("a column store");
     }
 
@@ -1508,11 +1909,16 @@ mod tests {
             .iter()
             .map(|array| {
                 let layout = &array.layout;
-                let predictor = if layout.delta { Predictor::Previous } else { Predictor::Raw };
+                let predictor = if layout.delta {
+                    Predictor::Previous
+                } else {
+                    Predictor::Raw
+                };
                 let blocks = (0..layout.shard_count)
                     .flat_map(|shard| {
                         let bytes = &held[Path::new(&array.shard_path(shard))];
-                        let index = parse_column_index(layout, &bytes[..layout.index_length()]).expect("index");
+                        let index = parse_column_index(layout, &bytes[..layout.index_length()])
+                            .expect("index");
                         index.into_iter().map(move |entry| {
                             entry.map(|entry| {
                                 crate::decode_chunk(
@@ -1536,7 +1942,10 @@ mod tests {
     /// the compressed bytes move.
     fn group_without_shards(held: &BTreeMap<PathBuf, Vec<u8>>) -> String {
         let mut group: Value = serde_json::from_slice(&held[Path::new("zarr.json")]).expect("JSON");
-        for entry in group["attributes"]["xue_columns"]["arrays"].as_array_mut().expect("arrays") {
+        for entry in group["attributes"]["xue_columns"]["arrays"]
+            .as_array_mut()
+            .expect("arrays")
+        {
             entry["shards"] = Value::Null;
         }
         dumps_indented(&group)
@@ -1554,8 +1963,11 @@ mod tests {
         let reference = files(&fixture.join("columns.zarr"));
         let blocks = decoded(&reference);
         // A data array's chunks; a coordinate's are not compressed.
-        let is_shard =
-            |name: &Path| blocks.iter().any(|(id, _)| name.starts_with(Path::new(id).join("c")));
+        let is_shard = |name: &Path| {
+            blocks
+                .iter()
+                .any(|(id, _)| name.starts_with(Path::new(id).join("c")))
+        };
         let scratch = Scratch::new("golden");
         for jobs in [1, 4] {
             let output = scratch.0.join(format!("columns.{jobs}.zarr"));
@@ -1564,12 +1976,22 @@ mod tests {
             assert!(written.keys().eq(reference.keys()));
             for (name, bytes) in &reference {
                 if same_zstd || !(is_shard(name) || name == Path::new("zarr.json")) {
-                    assert!(&written[name] == bytes, "{} differs from the reference's", name.display());
+                    assert!(
+                        &written[name] == bytes,
+                        "{} differs from the reference's",
+                        name.display()
+                    );
                 }
             }
-            assert_eq!(group_without_shards(&written), group_without_shards(&reference));
+            assert_eq!(
+                group_without_shards(&written),
+                group_without_shards(&reference)
+            );
             for ((id, written), (_, reference)) in decoded(&written).iter().zip(&blocks) {
-                assert!(written == reference, "{id} holds other codes than the reference's");
+                assert!(
+                    written == reference,
+                    "{id} holds other codes than the reference's"
+                );
             }
         }
     }
@@ -1586,9 +2008,17 @@ mod schema_tie_tests {
 
     #[test]
     fn the_block_written_is_the_schemas() {
-        assert_named(SCHEMA, "/$defs/Columns", &["version", "time", "grid", "arrays"]);
+        assert_named(
+            SCHEMA,
+            "/$defs/Columns",
+            &["version", "time", "grid", "arrays"],
+        );
         assert_named(SCHEMA, "/$defs/Columns", &IDENTITY);
-        assert_named(SCHEMA, "/$defs/Array", &["id", "time", "levels", "members", "shards"]);
+        assert_named(
+            SCHEMA,
+            "/$defs/Array",
+            &["id", "time", "levels", "members", "shards"],
+        );
         assert_named(SCHEMA, "/$defs/Member", &["bundle", "variable"]);
     }
 }

@@ -163,7 +163,11 @@ impl Codebook {
                 .get(key)
                 .and_then(Value::as_f64)
                 .filter(|value| value.is_finite())
-                .ok_or_else(|| EncodeError::conversion(format!("{name} quantization {key} must be a finite number")))
+                .ok_or_else(|| {
+                    EncodeError::conversion(format!(
+                        "{name} quantization {key} must be a finite number"
+                    ))
+                })
         };
         let code = |key: &str| -> Result<u16> {
             block
@@ -172,7 +176,9 @@ impl Codebook {
                 .filter(|value| *value <= u64::from(u16::MAX))
                 .map(|value| value as u16)
                 .ok_or_else(|| {
-                    EncodeError::conversion(format!("{name} quantization {key} must be a code from 0 to 65535"))
+                    EncodeError::conversion(format!(
+                        "{name} quantization {key} must be a code from 0 to 65535"
+                    ))
                 })
         };
         let book = match block.get("type").and_then(Value::as_str) {
@@ -327,7 +333,11 @@ mod tests {
         assert_eq!(codes, [0, 1, 1, 120, 220, 220, 0]);
         assert_eq!(book.as_linear().unwrap().maximum, 50.0);
         assert_eq!(book.as_linear().unwrap().decode(120), 0.0);
-        assert!(book.quantize(&[f64::NAN], &mut [0]).unwrap_err().to_string().contains("tmp2m"));
+        assert!(book
+            .quantize(&[f64::NAN], &mut [0])
+            .unwrap_err()
+            .to_string()
+            .contains("tmp2m"));
     }
 
     #[test]
@@ -349,7 +359,9 @@ mod tests {
     /// one thing is refused the way the reference refuses it.
     #[test]
     fn a_codebook_is_its_block_and_nothing_else() {
-        let linear = block(json!({"type": "linear", "offset": 0.0, "scale": 0.02, "minimumCode": 0, "maximumCode": 126, "nodataCode": 255}));
+        let linear = block(
+            json!({"type": "linear", "offset": 0.0, "scale": 0.02, "minimumCode": 0, "maximumCode": 126, "nodataCode": 255}),
+        );
         let book = Codebook::from_metadata(&linear, "clw").unwrap();
         assert_eq!(book.metadata(), linear);
         let mut wrong = linear.clone();
@@ -360,10 +372,18 @@ mod tests {
         assert!(Codebook::from_metadata(&wrong, "clw").is_err());
         let mut wrong = linear.clone();
         wrong.insert("scale".into(), json!("0.02"));
-        assert!(Codebook::from_metadata(&wrong, "clw").unwrap_err().to_string().contains("scale"));
+        assert!(Codebook::from_metadata(&wrong, "clw")
+            .unwrap_err()
+            .to_string()
+            .contains("scale"));
 
-        let log = block(json!({"type": "log1p", "trace": 0.01, "scale": 0.05, "maximum": 128.0, "minimumCode": 1, "maximumCode": 253, "zeroCode": 0, "overflowCode": 254, "nodataCode": 255}));
-        assert_eq!(Codebook::from_metadata(&log, "prate").unwrap().metadata(), log);
+        let log = block(
+            json!({"type": "log1p", "trace": 0.01, "scale": 0.05, "maximum": 128.0, "minimumCode": 1, "maximumCode": 253, "zeroCode": 0, "overflowCode": 254, "nodataCode": 255}),
+        );
+        assert_eq!(
+            Codebook::from_metadata(&log, "prate").unwrap().metadata(),
+            log
+        );
         let mut wrong = log.clone();
         wrong.insert("overflowCode".into(), json!(253));
         assert!(Codebook::from_metadata(&wrong, "prate").is_err());
@@ -372,10 +392,16 @@ mod tests {
         assert!(Codebook::from_metadata(&wrong, "prate").is_err());
         let mut wrong = log.clone();
         wrong.insert("type".into(), json!("cubic"));
-        assert!(Codebook::from_metadata(&wrong, "prate").unwrap_err().to_string().contains("cubic"));
+        assert!(Codebook::from_metadata(&wrong, "prate")
+            .unwrap_err()
+            .to_string()
+            .contains("cubic"));
         let mut wrong = linear.clone();
         wrong.insert("nodataCode".into(), json!(65536));
-        assert!(Codebook::from_metadata(&wrong, "clw").unwrap_err().to_string().contains("65535"));
+        assert!(Codebook::from_metadata(&wrong, "clw")
+            .unwrap_err()
+            .to_string()
+            .contains("65535"));
     }
 
     /// A series codebook (`SERIES_CODEBOOK_TABLE` in the reference): codes
@@ -383,7 +409,9 @@ mod tests {
     /// never quantized into bytes.
     #[test]
     fn a_sixteen_bit_codebook_rounds_half_up_and_clamps() {
-        let wide = block(json!({"type": "linear", "offset": -90.0, "scale": 0.1, "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65535}));
+        let wide = block(
+            json!({"type": "linear", "offset": -90.0, "scale": 0.1, "minimumCode": 0, "maximumCode": 1500, "nodataCode": 65535}),
+        );
         let book = Codebook::from_metadata(&wide, "tmp2m").unwrap();
         assert!(book.is_wide());
         assert_eq!(book.nodata_code(), 65535);
@@ -399,19 +427,31 @@ mod tests {
             .map(|value: &f64| ((value.clamp(-90.0, 60.0) + 90.0) / 0.1 + 0.5).floor() as u16)
             .collect();
         assert_eq!(codes.to_vec(), expected);
-        assert_eq!((codes[0], codes[1], codes[3], codes[5], codes[6]), (0, 0, 900, 1500, 1500));
+        assert_eq!(
+            (codes[0], codes[1], codes[3], codes[5], codes[6]),
+            (0, 0, 900, 1500, 1500)
+        );
         assert!(book.quantize_wide(&[f64::INFINITY], &mut [0]).is_err());
-        assert!(book.quantize(&[0.0], &mut [0u8]).is_err(), "sixteen-bit codes never fit a byte");
+        assert!(
+            book.quantize(&[0.0], &mut [0u8]).is_err(),
+            "sixteen-bit codes never fit a byte"
+        );
 
-        let prate = block(json!({"type": "linear", "offset": 0.0, "scale": 0.01, "minimumCode": 0, "maximumCode": 65500, "nodataCode": 65535}));
+        let prate = block(
+            json!({"type": "linear", "offset": 0.0, "scale": 0.01, "minimumCode": 0, "maximumCode": 65500, "nodataCode": 65535}),
+        );
         let book = Codebook::from_metadata(&prate, "prate").unwrap();
         assert_eq!(book.as_linear().unwrap().maximum, 655.0);
         let mut codes = [0u16; 3];
-        book.quantize_wide(&[0.004, 0.006, 1000.0], &mut codes).unwrap();
+        book.quantize_wide(&[0.004, 0.006, 1000.0], &mut codes)
+            .unwrap();
         assert_eq!(codes, [0, 1, 65500]);
 
         let narrow = Registry::embedded().codebook("quality", "prate").unwrap();
         assert!(!narrow.is_wide());
-        assert!(narrow.quantize_wide(&[1.0], &mut [0]).is_err(), "a series codebook is linear");
+        assert!(
+            narrow.quantize_wide(&[1.0], &mut [0]).is_err(),
+            "a series codebook is linear"
+        );
     }
 }

@@ -63,7 +63,8 @@ fn column_order(index: &Value) -> Result<([usize; 16], usize), String> {
 /// The index's rows, each laid out in [`COLUMNS`] order whatever order the
 /// index holds them in.
 fn rows(issue: &Issue) -> Result<Vec<Value>, HttpError> {
-    let refuse = |why: String| HttpError::new(502, "upstream_failed", format!("{}: {why}", issue.id));
+    let refuse =
+        |why: String| HttpError::new(502, "upstream_failed", format!("{}: {why}", issue.id));
     let (order, width) = column_order(&issue.index).map_err(refuse)?;
     issue
         .index
@@ -77,7 +78,9 @@ fn rows(issue: &Issue) -> Result<Vec<Value>, HttpError> {
                 .as_array()
                 .filter(|items| items.len() == width)
                 .ok_or_else(|| refuse(format!("a station row is not {width} values")))?;
-            Ok(Value::Array(order.iter().map(|&column| held[column].clone()).collect()))
+            Ok(Value::Array(
+                order.iter().map(|&column| held[column].clone()).collect(),
+            ))
         })
         .collect()
 }
@@ -140,7 +143,9 @@ async fn resolve(data: &Data, query: &Query<'_>) -> Result<Issue, HttpError> {
 pub async fn list(data: &Data, url: &Url) -> Result<(Value, String), HttpError> {
     let query = Query::new(url);
     let spatial = Spatial::parse(&query)?;
-    let category = query.get("category").map(|value| value.to_ascii_uppercase());
+    let category = query
+        .get("category")
+        .map(|value| value.to_ascii_uppercase());
     let issue = resolve(data, &query).await?;
     let rows: Vec<Value> = rows(&issue)?
         .into_iter()
@@ -182,7 +187,10 @@ pub async fn station(data: &Data, icao: &str, url: &Url) -> Result<(Value, Strin
                 format!("{} has no station {icao}", issue.id),
             )
         })?;
-    let (path, crc32) = issue.file(issue.index.get("history").unwrap_or(&Value::Null), "history")?;
+    let (path, crc32) = issue.file(
+        issue.index.get("history").unwrap_or(&Value::Null),
+        "history",
+    )?;
     let line = products::read_slice(data, &path, &crc32, row, OFFSET).await?;
 
     let mut metars: Vec<Value> = line
@@ -203,7 +211,10 @@ pub async fn station(data: &Data, icao: &str, url: &Url) -> Result<(Value, Strin
     let (lat, lon) = position(row).unwrap_or((f64::NAN, f64::NAN));
     let mut station = Map::new();
     for key in ["icao", "name", "lat", "lon", "elev", "iata", "wmo"] {
-        station.insert(key.to_owned(), line.get(key).cloned().unwrap_or(Value::Null));
+        station.insert(
+            key.to_owned(),
+            line.get(key).cloned().unwrap_or(Value::Null),
+        );
     }
     station.insert(
         "timezone".into(),

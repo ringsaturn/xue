@@ -135,7 +135,11 @@ impl Kind {
     /// Where each of [`Kind::table_columns`] sits in a table's rows, and
     /// the rows' width: found by name in the table's `columns`, or in
     /// place for a table written before that field.
-    fn column_order(&self, table: &Value, elements: &[String]) -> Result<(Vec<usize>, usize), String> {
+    fn column_order(
+        &self,
+        table: &Value,
+        elements: &[String],
+    ) -> Result<(Vec<usize>, usize), String> {
         let wanted = self.table_columns(elements);
         let Some(columns) = table.get("columns") else {
             return Ok(((0..wanted.len()).collect(), wanted.len()));
@@ -329,8 +333,7 @@ async fn network_rows(
             return Err(refuse("is not sorted by id and unique"));
         }
         previous = Some(station);
-        let (Some(offset), Some(length)) = (items[last - 1].as_u64(), items[last].as_u64())
-        else {
+        let (Some(offset), Some(length)) = (items[last - 1].as_u64(), items[last].as_u64()) else {
             return Err(refuse(&format!("gives {station} no byte span")));
         };
         if offset < end || byte_length.is_some_and(|bytes| offset + length > bytes) {

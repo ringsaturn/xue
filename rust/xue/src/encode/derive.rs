@@ -55,7 +55,11 @@ pub const PACKING_STEP_RATIO: f64 = 1.5;
 /// the plane holds fewer than two distinct finite values. Mirrors
 /// `packing_lattice` in `xuebuild/derive.py`.
 pub fn packing_lattice(plane: &[f64]) -> Option<(f64, f64)> {
-    let mut distinct: Vec<f64> = plane.iter().copied().filter(|value| value.is_finite()).collect();
+    let mut distinct: Vec<f64> = plane
+        .iter()
+        .copied()
+        .filter(|value| value.is_finite())
+        .collect();
     distinct.sort_by(f64::total_cmp);
     // `==` merges a negative zero with zero, as `np.unique` does.
     distinct.dedup_by(|later, earlier| later == earlier);
@@ -78,13 +82,18 @@ pub fn packing_lattice(plane: &[f64]) -> Option<(f64, f64)> {
 pub fn align_packing_steps<'a>(
     current_mm: &'a [f64],
     previous_mm: Option<&'a [f64]>,
-) -> (std::borrow::Cow<'a, [f64]>, Option<std::borrow::Cow<'a, [f64]>>) {
+) -> (
+    std::borrow::Cow<'a, [f64]>,
+    Option<std::borrow::Cow<'a, [f64]>>,
+) {
     use std::borrow::Cow;
     let Some(previous_mm) = previous_mm else {
         return (Cow::Borrowed(current_mm), None);
     };
     let unchanged = (Cow::Borrowed(current_mm), Some(Cow::Borrowed(previous_mm)));
-    let (Some(current), Some(previous)) = (packing_lattice(current_mm), packing_lattice(previous_mm)) else {
+    let (Some(current), Some(previous)) =
+        (packing_lattice(current_mm), packing_lattice(previous_mm))
+    else {
         return unchanged;
     };
     let coarser = if current.1 >= PACKING_STEP_RATIO * previous.1 {
@@ -127,7 +136,10 @@ pub fn interval_rate(total_mm: &[f64], step_hours: i64) -> Result<Vec<f64>> {
             "an interval precipitation total spans {step_hours} hours"
         )));
     }
-    Ok(total_mm.iter().map(|total| total / step_hours as f64).collect())
+    Ok(total_mm
+        .iter()
+        .map(|total| total / step_hours as f64)
+        .collect())
 }
 
 /// First hour of the window whose interval ends at `hour`.
@@ -381,7 +393,11 @@ impl CatPlanes<'_> {
             .iter()
             .find(|(id, _)| *id == variable_id)
             .map(|(_, plane)| *plane)
-            .ok_or_else(|| EncodeError::conversion(format!("missing {variable_id} plane for the turbulence index")))
+            .ok_or_else(|| {
+                EncodeError::conversion(format!(
+                    "missing {variable_id} plane for the turbulence index"
+                ))
+            })
     }
 }
 
@@ -400,8 +416,9 @@ impl CatPlanes<'_> {
 /// `DEF = sqrt(DST * DST + DSH * DSH)`, `VWS = sqrt(du * du + dv * dv) /
 /// max(dz, 1)`, `TI1 = VWS * DEF`.
 pub fn ellrod_ti1(input: &CatPlanes, level: u32) -> Result<(Vec<f64>, Vec<bool>)> {
-    let (above, below) = cat_shear_layer(level)
-        .ok_or_else(|| EncodeError::conversion(format!("no clear-air turbulence index on {level} hPa")))?;
+    let (above, below) = cat_shear_layer(level).ok_or_else(|| {
+        EncodeError::conversion(format!("no clear-air turbulence index on {level} hPa"))
+    })?;
     let (rows, columns) = (input.rows, input.columns);
     if input.latitude_step >= 0.0 {
         return Err(EncodeError::conversion(
@@ -452,7 +469,11 @@ pub fn ellrod_ti1(input: &CatPlanes, level: u32) -> Result<(Vec<f64>, Vec<bool>)
         let north = (row - 1) * columns;
         let here = row * columns;
         let south = (row + 1) * columns;
-        let (first, last) = if input.wraps { (0, columns) } else { (1, columns.saturating_sub(1)) };
+        let (first, last) = if input.wraps {
+            (0, columns)
+        } else {
+            (1, columns.saturating_sub(1))
+        };
         for column in first..last {
             let east = here + (column + 1) % columns;
             let west = here + (column + columns - 1) % columns;
@@ -556,11 +577,14 @@ pub(super) fn derive_cat_plane<'a>(
             "{bundle_id} is derived on a regular grid, and this one is on a map projection"
         )));
     }
-    let &(_, mean, std) = calibration.iter().find(|(at, _, _)| *at == level).ok_or_else(|| {
-        EncodeError::conversion(format!(
-            "the source publishes {bundle_id} without a ln TI1 calibration for {level} hPa"
-        ))
-    })?;
+    let &(_, mean, std) = calibration
+        .iter()
+        .find(|(at, _, _)| *at == level)
+        .ok_or_else(|| {
+            EncodeError::conversion(format!(
+                "the source publishes {bundle_id} without a ln TI1 calibration for {level} hPa"
+            ))
+        })?;
     let (rows, columns) = uncropped_shape(grid);
     let latitudes = uncropped_latitudes(grid);
     let planes = inputs
@@ -597,9 +621,18 @@ mod tests {
     #[test]
     fn the_interval_rate_is_the_total_over_the_hours_it_covers() {
         let total = [0.0, 1.5, 12.0];
-        assert_eq!(interval_rate(&total, 1).expect("an hour"), vec![0.0, 1.5, 12.0]);
-        assert_eq!(interval_rate(&total, 3).expect("three hours"), vec![0.0, 0.5, 4.0]);
-        assert_eq!(interval_rate(&total, 6).expect("six hours"), vec![0.0, 0.25, 2.0]);
+        assert_eq!(
+            interval_rate(&total, 1).expect("an hour"),
+            vec![0.0, 1.5, 12.0]
+        );
+        assert_eq!(
+            interval_rate(&total, 3).expect("three hours"),
+            vec![0.0, 0.5, 4.0]
+        );
+        assert_eq!(
+            interval_rate(&total, 6).expect("six hours"),
+            vec![0.0, 0.25, 2.0]
+        );
     }
 
     /// A run total whose packing step doubles between two frames differences
@@ -610,9 +643,13 @@ mod tests {
         let current = [0.0, 2.0, 4.0, 6.0, 12.0, 10.0];
         let (current_total, previous_total) = align_packing_steps(&current, Some(&previous));
         assert_eq!(&*current_total, &current);
-        assert_eq!(previous_total.as_deref(), Some(&[0.0, 0.0, 4.0, 4.0, 8.0, 8.0][..]));
+        assert_eq!(
+            previous_total.as_deref(),
+            Some(&[0.0, 0.0, 4.0, 4.0, 8.0, 8.0][..])
+        );
 
-        let (current_total, previous_total) = align_packing_steps(&[0.0, 1.0, 3.0], Some(&[0.0, 2.0, 4.0]));
+        let (current_total, previous_total) =
+            align_packing_steps(&[0.0, 1.0, 3.0], Some(&[0.0, 2.0, 4.0]));
         assert_eq!(&*current_total, &[0.0, 0.0, 4.0]);
         assert_eq!(previous_total.as_deref(), Some(&[0.0, 2.0, 4.0][..]));
     }
@@ -628,7 +665,10 @@ mod tests {
             assert!(matches!(current_total, Cow::Borrowed(_)));
             assert!(previous_total.is_none_or(|plane| matches!(plane, Cow::Borrowed(_))));
         }
-        assert_eq!(packing_lattice(&[1.5, 3.5, f64::NAN, 2.5, 1.5]), Some((1.5, 1.0)));
+        assert_eq!(
+            packing_lattice(&[1.5, 3.5, f64::NAN, 2.5, 1.5]),
+            Some((1.5, 1.0))
+        );
         assert_eq!(packing_lattice(&[f64::NAN, 4.0]), None);
     }
 
@@ -648,9 +688,9 @@ mod tests {
 #[cfg(test)]
 mod cat_tests {
     use super::{
-        derive_cat, derive_cat_plane, ellrod_ti1, nil_below_threshold, numpy_maximum, uncropped_latitudes,
-        CatPlanes, CAT_EDR_LOG_MEAN, CAT_TI1_FLOOR, CAT_EDR_LOG_STD, CAT_EDR_NIL, CAT_SHEAR_LAYERS,
-        EARTH_RADIUS_M,
+        derive_cat, derive_cat_plane, ellrod_ti1, nil_below_threshold, numpy_maximum,
+        uncropped_latitudes, CatPlanes, CAT_EDR_LOG_MEAN, CAT_EDR_LOG_STD, CAT_EDR_NIL,
+        CAT_SHEAR_LAYERS, CAT_TI1_FLOOR, EARTH_RADIUS_M,
     };
     use crate::encode::errors::{EncodeError, Result};
     use crate::encode::grid::{CropWindow, GridInfo};
@@ -659,7 +699,11 @@ mod cat_tests {
 
     /// The inputs the document lists for one turbulence bundle.
     fn cat_inputs(bundle_id: &str) -> Vec<String> {
-        Registry::embedded().scalar_derivation(bundle_id).unwrap().inputs.clone()
+        Registry::embedded()
+            .scalar_derivation(bundle_id)
+            .unwrap()
+            .inputs
+            .clone()
     }
 
     const RAD: f64 = std::f64::consts::PI / 180.0;
@@ -668,7 +712,10 @@ mod cat_tests {
     /// wind above 10 m/s stronger eastward and the height above 1000 m
     /// higher — a vertical shear of exactly 0.01 s^-1 everywhere.
     fn planes(level: u32, cells: usize, u: &[f64], v: &[f64]) -> Vec<(String, Vec<f64>)> {
-        let &(_, above, below) = CAT_SHEAR_LAYERS.iter().find(|(at, _, _)| *at == level).unwrap();
+        let &(_, above, below) = CAT_SHEAR_LAYERS
+            .iter()
+            .find(|(at, _, _)| *at == level)
+            .unwrap();
         let z = vec![9000.0; cells];
         let mut out = vec![
             (format!("ugrd{below}"), u.to_vec()),
@@ -676,7 +723,10 @@ mod cat_tests {
             (format!("hgt{below}"), z.clone()),
             (format!("ugrd{above}"), u.iter().map(|x| x + 10.0).collect()),
             (format!("vgrd{above}"), v.to_vec()),
-            (format!("hgt{above}"), z.iter().map(|x| x + 1000.0).collect()),
+            (
+                format!("hgt{above}"),
+                z.iter().map(|x| x + 1000.0).collect(),
+            ),
         ];
         for (id, plane) in [(format!("ugrd{level}"), u), (format!("vgrd{level}"), v)] {
             if !out.iter().any(|(name, _)| *name == id) {
@@ -700,7 +750,10 @@ mod cat_tests {
         wraps: bool,
     ) -> CatPlanes<'a> {
         CatPlanes {
-            planes: planes.iter().map(|(id, plane)| (id.as_str(), plane.as_slice())).collect(),
+            planes: planes
+                .iter()
+                .map(|(id, plane)| (id.as_str(), plane.as_slice()))
+                .collect(),
             rows,
             columns,
             latitudes,
@@ -726,7 +779,9 @@ mod cat_tests {
         let mut state = seed;
         (0..cells)
             .map(|_| {
-                state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 ((state >> 11) as f64 / (1u64 << 53) as f64) * 2.0 - 1.0
             })
             .collect()
@@ -735,35 +790,55 @@ mod cat_tests {
     #[test]
     fn pure_stretching_is_the_zonal_gradient_over_dx() {
         let latitudes = latitudes();
-        let u: Vec<f64> = (0..ROWS * COLUMNS).map(|cell| 2.0 * (cell % COLUMNS) as f64).collect();
+        let u: Vec<f64> = (0..ROWS * COLUMNS)
+            .map(|cell| 2.0 * (cell % COLUMNS) as f64)
+            .collect();
         let v = vec![0.0; ROWS * COLUMNS];
         let planes = planes(300, ROWS * COLUMNS, &u, &v);
-        let (ti1, valid) =
-            ellrod_ti1(&input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false), 300).unwrap();
+        let (ti1, valid) = ellrod_ti1(
+            &input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false),
+            300,
+        )
+        .unwrap();
         for row in 1..ROWS - 1 {
             let dx = EARTH_RADIUS_M * (latitudes[row] * RAD).cos() * (1.0 * RAD);
             for column in 1..COLUMNS - 1 {
-                assert!(close(ti1[row * COLUMNS + column], 0.01 * (2.0 / dx), 1e-12), "{row} {column}");
+                assert!(
+                    close(ti1[row * COLUMNS + column], 0.01 * (2.0 / dx), 1e-12),
+                    "{row} {column}"
+                );
             }
             // Not wrapping: the end columns have no centred difference.
             assert!(!valid[row * COLUMNS] && !valid[row * COLUMNS + COLUMNS - 1]);
         }
         assert_eq!(ti1[4 * COLUMNS], 0.0);
-        assert!(!valid[..COLUMNS].iter().any(|v| *v) && !valid[(ROWS - 1) * COLUMNS..].iter().any(|v| *v));
+        assert!(
+            !valid[..COLUMNS].iter().any(|v| *v)
+                && !valid[(ROWS - 1) * COLUMNS..].iter().any(|v| *v)
+        );
     }
 
     #[test]
     fn pure_shear_is_the_meridional_gradient_over_dy() {
         let latitudes = latitudes();
         // The eastward wind grows northward.
-        let u: Vec<f64> = (0..ROWS * COLUMNS).map(|cell| -3.0 * (cell / COLUMNS) as f64).collect();
+        let u: Vec<f64> = (0..ROWS * COLUMNS)
+            .map(|cell| -3.0 * (cell / COLUMNS) as f64)
+            .collect();
         let v = vec![0.0; ROWS * COLUMNS];
         let planes = planes(250, ROWS * COLUMNS, &u, &v);
-        let (ti1, _) = ellrod_ti1(&input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false), 250).unwrap();
+        let (ti1, _) = ellrod_ti1(
+            &input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false),
+            250,
+        )
+        .unwrap();
         let dy = EARTH_RADIUS_M * (1.0 * RAD);
         for row in 1..ROWS - 1 {
             for column in 1..COLUMNS - 1 {
-                assert!(close(ti1[row * COLUMNS + column], 0.01 * 3.0 / dy, 1e-12), "{row} {column}");
+                assert!(
+                    close(ti1[row * COLUMNS + column], 0.01 * 3.0 / dy, 1e-12),
+                    "{row} {column}"
+                );
             }
         }
     }
@@ -771,12 +846,18 @@ mod cat_tests {
     #[test]
     fn the_vertical_shear_divides_by_the_layer_depth() {
         let latitudes = latitudes();
-        let u: Vec<f64> = (0..ROWS * COLUMNS).map(|cell| (cell % COLUMNS) as f64).collect();
+        let u: Vec<f64> = (0..ROWS * COLUMNS)
+            .map(|cell| (cell % COLUMNS) as f64)
+            .collect();
         let zero = vec![0.0; ROWS * COLUMNS];
         let mut planes = planes(200, ROWS * COLUMNS, &u, &zero);
         set(&mut planes, "vgrd200", vec![30.0; ROWS * COLUMNS]); // |dV| = hypot(10, 30)
         set(&mut planes, "hgt200", vec![11000.0; ROWS * COLUMNS]);
-        let (ti1, _) = ellrod_ti1(&input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false), 200).unwrap();
+        let (ti1, _) = ellrod_ti1(
+            &input(&planes, ROWS, COLUMNS, &latitudes, 1.0, -1.0, false),
+            200,
+        )
+        .unwrap();
         let dx = EARTH_RADIUS_M * 0.0f64.cos() * RAD;
         let expected = (10.0f64 * 10.0 + 30.0 * 30.0).sqrt() / 2000.0 * (1.0 / dx);
         assert!((ti1[4 * COLUMNS + 5] - expected).abs() <= 1e-20);
@@ -788,8 +869,11 @@ mod cat_tests {
         let u = noise(32, ROWS * COLUMNS);
         let v = noise(33, ROWS * COLUMNS);
         let planes = planes(300, ROWS * COLUMNS, &u, &v);
-        let (ti1, valid) =
-            ellrod_ti1(&input(&planes, ROWS, COLUMNS, &latitudes, 30.0, -1.0, true), 300).unwrap();
+        let (ti1, valid) = ellrod_ti1(
+            &input(&planes, ROWS, COLUMNS, &latitudes, 30.0, -1.0, true),
+            300,
+        )
+        .unwrap();
         assert!(valid[COLUMNS..(ROWS - 1) * COLUMNS].iter().all(|v| *v));
         let r = 3;
         let at = |plane: &[f64], row: usize, column: usize| plane[row * COLUMNS + column];
@@ -811,7 +895,8 @@ mod cat_tests {
         let u: Vec<f64> = (0..8 * 12).map(|cell| (cell % 12) as f64).collect();
         let zero = vec![0.0; 8 * 12];
         let planes = planes(300, 8 * 12, &u, &zero);
-        let (ti1, valid) = ellrod_ti1(&input(&planes, 8, 12, &latitudes, 30.0, -1.0, true), 300).unwrap();
+        let (ti1, valid) =
+            ellrod_ti1(&input(&planes, 8, 12, &latitudes, 30.0, -1.0, true), 300).unwrap();
         let column: Vec<bool> = (0..8).map(|row| valid[row * 12 + 5]).collect();
         assert_eq!(column, [false, false, false, true, true, true, true, false]);
         assert!(ti1[..3 * 12].iter().all(|value| *value == 0.0));
@@ -822,7 +907,10 @@ mod cat_tests {
         let latitudes: Vec<f64> = latitudes().into_iter().rev().collect();
         let zero = vec![0.0; ROWS * COLUMNS];
         let planes = planes(300, ROWS * COLUMNS, &zero, &zero);
-        let refused = ellrod_ti1(&input(&planes, ROWS, COLUMNS, &latitudes, 1.0, 1.0, true), 300);
+        let refused = ellrod_ti1(
+            &input(&planes, ROWS, COLUMNS, &latitudes, 1.0, 1.0, true),
+            300,
+        );
         assert!(matches!(refused, Err(EncodeError(_))));
     }
 
@@ -834,12 +922,22 @@ mod cat_tests {
     /// A field whose TI1 is one value on every defined cell.
     fn projection_field() -> Vec<(String, Vec<f64>)> {
         let cells = PROJECTION_ROWS * PROJECTION_COLUMNS;
-        let u: Vec<f64> = (0..cells).map(|cell| (cell % PROJECTION_COLUMNS) as f64).collect();
+        let u: Vec<f64> = (0..cells)
+            .map(|cell| (cell % PROJECTION_COLUMNS) as f64)
+            .collect();
         planes(300, cells, &u, &vec![0.0; cells])
     }
 
     fn projection_input(planes: &[(String, Vec<f64>)]) -> CatPlanes<'_> {
-        input(planes, PROJECTION_ROWS, PROJECTION_COLUMNS, &PROJECTION_LATITUDES, 1.0, -1.0, false)
+        input(
+            planes,
+            PROJECTION_ROWS,
+            PROJECTION_COLUMNS,
+            &PROJECTION_LATITUDES,
+            1.0,
+            -1.0,
+            false,
+        )
     }
 
     #[test]
@@ -855,8 +953,13 @@ mod cat_tests {
         let b = CAT_EDR_LOG_STD / std;
         let a = CAT_EDR_LOG_MEAN - b * mean;
         assert_eq!(edr[PROJECTION_CELL], (a + b * ti1_cell.ln()).exp());
-        assert!((edr[PROJECTION_CELL] - (CAT_EDR_LOG_MEAN + 2.0 * CAT_EDR_LOG_STD).exp()).abs() < 1e-7);
-        assert!(edr.iter().zip(&valid).all(|(value, defined)| *defined || *value == 0.0));
+        assert!(
+            (edr[PROJECTION_CELL] - (CAT_EDR_LOG_MEAN + 2.0 * CAT_EDR_LOG_STD).exp()).abs() < 1e-7
+        );
+        assert!(edr
+            .iter()
+            .zip(&valid)
+            .all(|(value, defined)| *defined || *value == 0.0));
         // Calm air floors rather than taking the logarithm of zero, and
         // floors to nothing.
         let cells = PROJECTION_ROWS * PROJECTION_COLUMNS;
@@ -906,7 +1009,8 @@ mod cat_tests {
         // 0.10 itself, had it come out of exp, keeps its value and code 20.
         assert_eq!(nil_below_threshold(CAT_EDR_NIL), CAT_EDR_NIL);
         assert_eq!(nil_below_threshold(CAT_EDR_NIL.next_down()), 0.0);
-        book.quantize(&[nil_below_threshold(CAT_EDR_NIL)], &mut codes).unwrap();
+        book.quantize(&[nil_below_threshold(CAT_EDR_NIL)], &mut codes)
+            .unwrap();
         assert_eq!(codes[0], 20);
         assert!(nil_below_threshold(f64::NAN).is_nan());
     }
@@ -933,15 +1037,34 @@ mod cat_tests {
             .iter()
             .cloned()
             .enumerate()
-            .map(|(index, id)| (id, noise(7 + index as u64, rows * columns).iter().map(|x| x * 20.0).collect()))
+            .map(|(index, id)| {
+                (
+                    id,
+                    noise(7 + index as u64, rows * columns)
+                        .iter()
+                        .map(|x| x * 20.0)
+                        .collect(),
+                )
+            })
             .collect();
         for (id, offset) in [("hgt200", 12000.0), ("hgt300", 9000.0)] {
-            let plane = planes.iter().find(|(name, _)| name == id).unwrap().1.iter().map(|x| x + offset).collect();
+            let plane = planes
+                .iter()
+                .find(|(name, _)| name == id)
+                .unwrap()
+                .1
+                .iter()
+                .map(|x| x + offset)
+                .collect();
             set(&mut planes, id, plane);
         }
         let calibration = [(250, -17.0, 1.1)];
         let lookup = |name: &str| -> Result<&[f64]> {
-            Ok(planes.iter().find(|(id, _)| id == name).map(|(_, plane)| plane.as_slice()).unwrap())
+            Ok(planes
+                .iter()
+                .find(|(id, _)| id == name)
+                .map(|(_, plane)| plane.as_slice())
+                .unwrap())
         };
         let whole = derive_cat_plane(lookup, "cat250", 250, &inputs, &grid, &calibration).unwrap();
         // A window across the antimeridian, touching the grid's first row.
@@ -955,10 +1078,16 @@ mod cat_tests {
         };
         let mut cropped_grid = GridInfo::new(8, 5, 120.0, 60.0, 15.0, -10.0);
         cropped_grid.crop = Some(crop);
-        assert_eq!(uncropped_latitudes(&cropped_grid), uncropped_latitudes(&grid));
-        let cut = derive_cat_plane(lookup, "cat250", 250, &inputs, &cropped_grid, &calibration).unwrap();
+        assert_eq!(
+            uncropped_latitudes(&cropped_grid),
+            uncropped_latitudes(&grid)
+        );
+        let cut =
+            derive_cat_plane(lookup, "cat250", 250, &inputs, &cropped_grid, &calibration).unwrap();
         assert_eq!(cut, crop.take(&whole));
-        assert!(derive_cat_plane(lookup, "cat250", 250, &inputs, &grid, &[(300, -17.0, 1.1)]).is_err());
+        assert!(
+            derive_cat_plane(lookup, "cat250", 250, &inputs, &grid, &[(300, -17.0, 1.1)]).is_err()
+        );
     }
 
     /// The document's inputs are the shear layer's: the wind and height
@@ -969,7 +1098,10 @@ mod cat_tests {
         let registry = Registry::embedded();
         assert_eq!(
             cat_inputs("cat250"),
-            ["ugrd200", "vgrd200", "hgt200", "ugrd300", "vgrd300", "hgt300", "ugrd250", "vgrd250"]
+            [
+                "ugrd200", "vgrd200", "hgt200", "ugrd300", "vgrd300", "hgt300", "ugrd250",
+                "vgrd250"
+            ]
         );
         assert_eq!(
             cat_inputs("cat300"),
@@ -977,10 +1109,16 @@ mod cat_tests {
         );
         for &(level, above, below) in &CAT_SHEAR_LAYERS {
             let derivation = registry.scalar_derivation(&format!("cat{level}")).unwrap();
-            assert_eq!((derivation.kind, derivation.level_hpa), (DerivationKind::ClearAirTurbulence, Some(level)));
+            assert_eq!(
+                (derivation.kind, derivation.level_hpa),
+                (DerivationKind::ClearAirTurbulence, Some(level))
+            );
             for surface in [above, below, level] {
                 for family in ["ugrd", "vgrd"] {
-                    assert!(derivation.inputs.contains(&format!("{family}{surface}")), "cat{level} {family}{surface}");
+                    assert!(
+                        derivation.inputs.contains(&format!("{family}{surface}")),
+                        "cat{level} {family}{surface}"
+                    );
                 }
             }
         }
@@ -989,7 +1127,10 @@ mod cat_tests {
         let spec = registry.variable("cat300").unwrap();
         assert_eq!(spec.parameter_metadata()["parameterCategory"], json!(19));
         assert_eq!(spec.parameter_metadata()["parameterNumber"], json!(29));
-        assert_eq!(registry.codebook("quality", "cat300").unwrap().metadata()["maximumCode"], json!(127));
+        assert_eq!(
+            registry.codebook("quality", "cat300").unwrap().metadata()["maximumCode"],
+            json!(127)
+        );
         for id in ["cat300", "cat250", "cat200"] {
             assert!(registry.is_raw(id).unwrap(), "{id}");
         }
@@ -1006,15 +1147,25 @@ mod cat_tests {
                 .filter(|id| id.starts_with("cat"))
                 .collect();
             assert_eq!(published, ["cat300", "cat250", "cat200"], "{model}");
-            let levels: Vec<u32> = source.cat_calibration.iter().map(|(level, _, _)| *level).collect();
+            let levels: Vec<u32> = source
+                .cat_calibration
+                .iter()
+                .map(|(level, _, _)| *level)
+                .collect();
             assert_eq!(levels, [300, 250, 200], "{model}");
             for bundle_id in ["cat300", "cat250", "cat200"] {
                 for input_id in registry.bundle_input_ids(source, bundle_id) {
-                    assert!(source.has_input(&input_id), "{model} {bundle_id} {input_id}");
+                    assert!(
+                        source.has_input(&input_id),
+                        "{model} {bundle_id} {input_id}"
+                    );
                 }
             }
         }
         let aifs = registry.source("aifs").unwrap();
-        assert!(!registry.published_bundle_ids(aifs).iter().any(|id| id.starts_with("cat")));
+        assert!(!registry
+            .published_bundle_ids(aifs)
+            .iter()
+            .any(|id| id.starts_with("cat")));
     }
 }

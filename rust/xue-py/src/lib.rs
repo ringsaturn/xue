@@ -48,7 +48,9 @@ fn to_py_error(error: xue::encode::EncodeError) -> PyErr {
 /// text is unchanged.
 fn parse_registry(text: &str) -> PyResult<Arc<Registry>> {
     static LAST: Mutex<Option<(String, Arc<Registry>)>> = Mutex::new(None);
-    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((held, registry)) = last.as_ref() {
         if held == text {
             return Ok(Arc::clone(registry));
@@ -251,7 +253,11 @@ impl Bundle {
     fn __repr__(&self) -> String {
         format!(
             "<xue.Bundle v{} {} variable(s), {} frames of {} points>",
-            if self.inner.tile_geometry().is_some() { 2 } else { 1 },
+            if self.inner.tile_geometry().is_some() {
+                2
+            } else {
+                1
+            },
             self.inner.variable_ids().len(),
             self.inner.frame_count(),
             self.inner.plane_length()
@@ -391,7 +397,8 @@ fn write_store<'py>(
         .map_err(|error| PyValueError::new_err(format!("metadata is not JSON: {error}")))?;
     // Each variable's planes copied out of the interpreter: byte planes, or
     // sixteen-bit ones for a widened variable.
-    let mut owned: Vec<(String, bool, Vec<Vec<u8>>, Option<Vec<Vec<u16>>>)> = Vec::with_capacity(variables.len());
+    let mut owned: Vec<(String, bool, Vec<Vec<u8>>, Option<Vec<Vec<u16>>>)> =
+        Vec::with_capacity(variables.len());
     for (id, previous, planes) in &variables {
         let mut bytes = Vec::new();
         let mut wide = Vec::new();
@@ -429,8 +436,12 @@ fn write_store<'py>(
             let held: Vec<(&str, zarrstore::WidePlanes<'_>)> = owned
                 .iter()
                 .filter_map(|(id, _, _, wide)| {
-                    wide.as_ref()
-                        .map(|planes| (id.as_str(), zarrstore::WidePlanes(planes.iter().map(Vec::as_slice).collect())))
+                    wide.as_ref().map(|planes| {
+                        (
+                            id.as_str(),
+                            zarrstore::WidePlanes(planes.iter().map(Vec::as_slice).collect()),
+                        )
+                    })
                 })
                 .collect();
             let wide: Vec<zarrstore::WideVariable<'_>> = held
@@ -588,7 +599,10 @@ fn encode_poster<'py>(
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add("__doc__", "Xue bundle decoder and experimental native encoder")?;
+    module.add(
+        "__doc__",
+        "Xue bundle decoder and experimental native encoder",
+    )?;
     module.add_class::<Bundle>()?;
     module.add_function(wrap_pyfunction!(convert_bin, module)?)?;
     module.add_function(wrap_pyfunction!(quantize, module)?)?;

@@ -10,7 +10,10 @@ use serde_json::Value;
 
 /// `docs/schemas/<name>.schema.json`, read from the repository.
 pub(crate) fn schema(name: &str) -> Value {
-    let path = format!("{}/../../docs/schemas/{name}.schema.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../../docs/schemas/{name}.schema.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
     let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
 }
@@ -36,7 +39,10 @@ fn properties(name: &str, pointer: &str) -> (BTreeSet<String>, Value) {
 pub(crate) fn assert_named(name: &str, pointer: &str, fields: &[&str]) {
     let (known, _) = properties(name, pointer);
     for field in fields {
-        assert!(known.contains(*field), "{field} is not a property of {name}.schema.json#{pointer}");
+        assert!(
+            known.contains(*field),
+            "{field} is not a property of {name}.schema.json#{pointer}"
+        );
     }
 }
 
@@ -45,5 +51,9 @@ pub(crate) fn assert_exactly(name: &str, pointer: &str, fields: &[&str]) {
     let (known, node) = properties(name, pointer);
     let fields: BTreeSet<String> = fields.iter().map(|field| (*field).to_owned()).collect();
     assert_eq!(known, fields, "{name}.schema.json#{pointer}");
-    assert_eq!(node["additionalProperties"], Value::Bool(false), "{name}.schema.json#{pointer} must be closed");
+    assert_eq!(
+        node["additionalProperties"],
+        Value::Bool(false),
+        "{name}.schema.json#{pointer} must be closed"
+    );
 }

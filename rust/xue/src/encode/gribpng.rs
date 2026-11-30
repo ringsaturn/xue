@@ -44,11 +44,15 @@ enum Calibration {
 static CALIBRATION: Mutex<Calibration> = Mutex::new(Calibration::Pending);
 
 fn calibration() -> Calibration {
-    *CALIBRATION.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    *CALIBRATION
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn settle(state: Calibration) {
-    *CALIBRATION.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = state;
+    *CALIBRATION
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = state;
 }
 
 /// One GRIB file's messages, located once so each band is a slice of the
@@ -84,7 +88,10 @@ impl GribPngFile {
         }
         let bytes = std::fs::read(path).ok()?;
         let fields = index_messages(&bytes)?;
-        fields.iter().any(Option::is_some).then_some(Self { bytes, fields })
+        fields
+            .iter()
+            .any(Option::is_some)
+            .then_some(Self { bytes, fields })
     }
 
     /// Band `number` (1-based, as GDAL counts) as GDAL would read it, or
@@ -145,8 +152,16 @@ impl GribPngFile {
         for row in 0..height {
             // GDAL hands rows north to south whatever order they were
             // stored in.
-            let stored = if field.south_to_north { height - 1 - row } else { row };
-            values.extend(samples[stored * width..(stored + 1) * width].iter().map(|&s| value(s)));
+            let stored = if field.south_to_north {
+                height - 1 - row
+            } else {
+                row
+            };
+            values.extend(
+                samples[stored * width..(stored + 1) * width]
+                    .iter()
+                    .map(|&s| value(s)),
+            );
         }
         Ok(values)
     }
@@ -185,7 +200,11 @@ fn be_u16(bytes: &[u8], at: usize) -> Option<u16> {
 /// GRIB2's signed integers are sign and magnitude, not two's complement.
 fn signed_16(bytes: &[u8], at: usize) -> Option<i32> {
     let raw = i32::from(be_u16(bytes, at)?);
-    Some(if raw & 0x8000 != 0 { -(raw & 0x7fff) } else { raw })
+    Some(if raw & 0x8000 != 0 {
+        -(raw & 0x7fff)
+    } else {
+        raw
+    })
 }
 
 /// Every message of the file in order. `None` for the whole file when the
@@ -198,7 +217,10 @@ fn index_messages(bytes: &[u8]) -> Option<Vec<Option<PngField>>> {
         if &bytes[start..start + 4] != b"GRIB" || bytes[start + 7] != 2 {
             return None;
         }
-        let length = usize::try_from(u64::from_be_bytes(bytes[start + 8..start + 16].try_into().ok()?)).ok()?;
+        let length = usize::try_from(u64::from_be_bytes(
+            bytes[start + 8..start + 16].try_into().ok()?,
+        ))
+        .ok()?;
         let message = bytes.get(start..start + length)?;
         fields.push(message_field(message, start)?);
         start += length;
@@ -236,7 +258,12 @@ fn message_field(message: &[u8], offset: usize) -> Option<Option<PngField>> {
     Some(png_field(grid?, representation?, bitmap?, data?))
 }
 
-fn png_field(grid: &[u8], representation: &[u8], bitmap: &[u8], png: (usize, usize)) -> Option<PngField> {
+fn png_field(
+    grid: &[u8],
+    representation: &[u8],
+    bitmap: &[u8],
+    png: (usize, usize),
+) -> Option<PngField> {
     // Grid template 3.0 (regular latitude/longitude): Ni and Nj at octets
     // 31 and 35, the scanning mode at octet 72.
     if be_u16(grid, 12)? != 0 || grid.len() < 72 {
@@ -288,7 +315,9 @@ fn decode_png(png: &[u8], field: &PngField) -> Result<Vec<u16>> {
     let mut compressed = Vec::new();
     while at + 8 <= png.len() {
         let length = be_u32(png, at).ok_or_else(|| invalid("truncated chunk"))? as usize;
-        let body = png.get(at + 8..at + 8 + length).ok_or_else(|| invalid("truncated chunk"))?;
+        let body = png
+            .get(at + 8..at + 8 + length)
+            .ok_or_else(|| invalid("truncated chunk"))?;
         match &png[at + 4..at + 8] {
             b"IHDR" => header = Some(body),
             b"IDAT" => compressed.extend_from_slice(body),
@@ -320,7 +349,10 @@ fn decode_png(png: &[u8], field: &PngField) -> Result<Vec<u16>> {
     let image = unfilter(&filtered, stride, height, bytes_per_sample)?;
     Ok(match bytes_per_sample {
         1 => image.into_iter().map(u16::from).collect(),
-        _ => image.chunks_exact(2).map(|pair| u16::from_be_bytes([pair[0], pair[1]])).collect(),
+        _ => image
+            .chunks_exact(2)
+            .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+            .collect(),
     })
 }
 
@@ -335,7 +367,11 @@ fn unfilter(filtered: &[u8], stride: usize, height: usize, bpp: usize) -> Result
         let (filter, source) = (line[0], &line[1..]);
         let (done, rest) = image.split_at_mut(row * stride);
         let current = &mut rest[..stride];
-        let up = if row == 0 { &zero[..] } else { &done[(row - 1) * stride..] };
+        let up = if row == 0 {
+            &zero[..]
+        } else {
+            &done[(row - 1) * stride..]
+        };
         match filter {
             0 => current.copy_from_slice(source),
             1 => {
@@ -391,7 +427,9 @@ mod tests {
     use std::path::PathBuf;
 
     fn fixture(name: &str) -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures").join(name)
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures")
+            .join(name)
     }
 
     #[test]
@@ -407,7 +445,13 @@ mod tests {
                 let b = i16::from(up[x]);
                 let c = if x >= 2 { i16::from(up[x - 2]) } else { 0 };
                 let (pa, pb, pc) = ((b - c).abs(), (a - c).abs(), (a + b - 2 * c).abs());
-                let p = if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c };
+                let p = if pa <= pb && pa <= pc {
+                    a
+                } else if pb <= pc {
+                    b
+                } else {
+                    c
+                };
                 out.push(row[x].wrapping_sub(p as u8));
             }
             out
@@ -418,7 +462,11 @@ mod tests {
         let average: Vec<u8> = [3u8]
             .into_iter()
             .chain((0..4).map(|x| {
-                let a = if x >= 2 { u16::from(image[4 + x - 2]) } else { 0 };
+                let a = if x >= 2 {
+                    u16::from(image[4 + x - 2])
+                } else {
+                    0
+                };
                 image[4 + x].wrapping_sub(((a + u16::from(image[x])) >> 1) as u8)
             }))
             .collect();
@@ -441,11 +489,17 @@ mod tests {
             let gdal = dataset.read_band_f64(band).unwrap();
             let fused = same_bits(&file.unpack(field, Arithmetic::Fused).unwrap(), &gdal);
             let separate = same_bits(&file.unpack(field, Arithmetic::Separate).unwrap(), &gdal);
-            assert!(fused || separate, "band {band}: neither arithmetic reproduces GDAL");
+            assert!(
+                fused || separate,
+                "band {band}: neither arithmetic reproduces GDAL"
+            );
             // The fixture must tell the two apart, or the calibration it
             // drives in the parity tests would never leave GDAL.
             decided |= fused != separate;
-            assert!(same_bits(&file.read_band_f64(&dataset, band).unwrap(), &gdal));
+            assert!(same_bits(
+                &file.read_band_f64(&dataset, band).unwrap(),
+                &gdal
+            ));
         }
         assert!(decided, "the fixture does not separate the two arithmetics");
     }

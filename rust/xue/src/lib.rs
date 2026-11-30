@@ -45,8 +45,8 @@
 //!   the module does not exist, so linking it would dangle there.
 
 pub mod column;
-pub mod format;
 pub mod decode;
+pub mod format;
 pub mod level3;
 pub mod network;
 pub mod projection;
@@ -56,7 +56,6 @@ pub mod zarr;
 mod schematie;
 
 pub use decode::{decode_chunk, decode_chunk_u16, Bundle, StreamingBundle};
-pub use level3::{read_level3, Level3Sweep, LEVEL3_BEAMS};
 pub use format::{
     align8, ChunkEntry, Compression, DecodeError, FixedHeader, FrameRequest, GroupEntry,
     IndexHeader, IndexHeaderV2, PlaneEntry, Predictor, TileGeometry, TileRect, VariableEntry,
@@ -65,6 +64,7 @@ pub use format::{
     INDEX_VERSION_V2, MAGIC, MAX_PLANE_LENGTH, NO_DEPENDENCY, VARIABLE_ENTRY_SIZE, VERSION,
     VERSION_V2,
 };
+pub use level3::{read_level3, Level3Sweep, LEVEL3_BEAMS};
 
 // The experimental native encoder, behind an off-by-default feature because it
 // links GDAL. Everything else in this crate is the decoder, which links nothing.

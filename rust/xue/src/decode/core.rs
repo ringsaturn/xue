@@ -41,7 +41,9 @@ pub(crate) fn decompress_zstd(
     checksum: ContentChecksum,
 ) -> Result<Vec<u8>, DecodeError> {
     if checksum == ContentChecksum::Require && !zstd_frame_declares_checksum(raw) {
-        return Err(err("chunk must be a Zstandard frame with a content checksum"));
+        return Err(err(
+            "chunk must be a Zstandard frame with a content checksum",
+        ));
     }
     let mut decoder = ruzstd::decoding::StreamingDecoder::new(raw)
         .map_err(|error| err(format!("zstd frame error: {error}")))?;
@@ -169,7 +171,9 @@ fn chunk_cells(
     match predictor {
         Predictor::Raw | Predictor::Previous => {}
         Predictor::Anchor | Predictor::Zero => {
-            return Err(err("a chunk is RAW or PREVIOUS; ANCHOR and ZERO are plane predictors"))
+            return Err(err(
+                "a chunk is RAW or PREVIOUS; ANCHOR and ZERO are plane predictors",
+            ))
         }
     }
     Ok((total as usize, stride as usize))
@@ -179,7 +183,10 @@ fn chunk_cells(
 /// filled in by [`crate::StreamingBundle::insert_range`].
 pub(crate) enum PayloadStore {
     Full(Vec<u8>),
-    Sparse { payloads: Vec<Option<Vec<u8>>>, resident_bytes: u64 },
+    Sparse {
+        payloads: Vec<Option<Vec<u8>>>,
+        resident_bytes: u64,
+    },
 }
 
 impl PayloadStore {
@@ -198,7 +205,9 @@ impl PayloadStore {
     pub(crate) fn is_resident(&self, position: usize, span: (u64, u64)) -> bool {
         match self {
             PayloadStore::Full(_) => true,
-            PayloadStore::Sparse { payloads, .. } => span.0 == span.1 || payloads[position].is_some(),
+            PayloadStore::Sparse { payloads, .. } => {
+                span.0 == span.1 || payloads[position].is_some()
+            }
         }
     }
 }
@@ -257,7 +266,9 @@ impl Core {
                 }
                 Ok(raw.to_vec())
             }
-            Compression::ZstdDict => Err(err("ZSTD_DICT payloads require an embedded dictionary decoder")),
+            Compression::ZstdDict => Err(err(
+                "ZSTD_DICT payloads require an embedded dictionary decoder",
+            )),
             Compression::Zstd => decompress_zstd(raw, expected, ContentChecksum::Ignore),
         }
     }
@@ -272,9 +283,21 @@ impl Core {
         Ok((position, planes.entries[position]))
     }
 
-    fn decompress_plane(&self, position: usize, entry: &PlaneEntry) -> Result<Vec<u8>, DecodeError> {
-        let span = (entry.data_offset, entry.data_offset + u64::from(entry.compressed_length));
-        self.decompress(position, span, entry.compression, entry.decoded_length as usize)
+    fn decompress_plane(
+        &self,
+        position: usize,
+        entry: &PlaneEntry,
+    ) -> Result<Vec<u8>, DecodeError> {
+        let span = (
+            entry.data_offset,
+            entry.data_offset + u64::from(entry.compressed_length),
+        );
+        self.decompress(
+            position,
+            span,
+            entry.compression,
+            entry.decoded_length as usize,
+        )
     }
 
     fn checked_plane(&self, entry: &PlaneEntry, plane: Vec<u8>) -> Result<Vec<u8>, DecodeError> {
@@ -286,7 +309,9 @@ impl Core {
         }
         let (minimum, maximum) = plane
             .iter()
-            .fold((u8::MAX, u8::MIN), |(low, high), &value| (low.min(value), high.max(value)));
+            .fold((u8::MAX, u8::MIN), |(low, high), &value| {
+                (low.min(value), high.max(value))
+            });
         if minimum != entry.minimum_code || maximum != entry.maximum_code {
             return Err(err("plane code range mismatch"));
         }
@@ -450,7 +475,12 @@ impl Core {
     /// independent of how many frames the axis has — which is the whole point
     /// of the tiled container. Chunks are read straight through rather than
     /// cached: each is touched once.
-    pub(crate) fn decode_series(&mut self, variable_id: u8, column: u32, row: u32) -> Result<Vec<u8>, DecodeError> {
+    pub(crate) fn decode_series(
+        &mut self,
+        variable_id: u8,
+        column: u32,
+        row: u32,
+    ) -> Result<Vec<u8>, DecodeError> {
         let layout = self.tiles()?;
         let variable_position = layout.variable_position(variable_id)?;
         let tile = layout.geometry.tile_of(row, column)?;
@@ -567,7 +597,10 @@ mod tests {
     fn a_u16_chunk_round_trips_raw_and_previous() {
         let codes: Vec<u16> = vec![0, 300, 65_535, 1500, 7, 8];
         let frame = u16_frame(&codes);
-        assert_eq!(decode_chunk_u16(&frame, 3, 1, 2, Predictor::Raw).unwrap(), codes);
+        assert_eq!(
+            decode_chunk_u16(&frame, 3, 1, 2, Predictor::Raw).unwrap(),
+            codes
+        );
         // Residuals stored mod 65536 replay to the codes, through the wrap.
         let series: Vec<u16> = vec![65_534, 2, 65_535, 0, 1, 65_000];
         let mut residuals = series.clone();
@@ -577,7 +610,8 @@ mod tests {
                     series[frame * 2 + cell].wrapping_sub(series[(frame - 1) * 2 + cell]);
             }
         }
-        let decoded = decode_chunk_u16(&u16_frame(&residuals), 3, 1, 2, Predictor::Previous).unwrap();
+        let decoded =
+            decode_chunk_u16(&u16_frame(&residuals), 3, 1, 2, Predictor::Previous).unwrap();
         assert_eq!(decoded, series);
         // The shape counts codes, not bytes.
         assert!(decode_chunk_u16(&frame, 6, 1, 2, Predictor::Raw).is_err());

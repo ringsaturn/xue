@@ -154,7 +154,14 @@ impl GridInfo {
         Self {
             crop,
             projection: Some(projection),
-            ..Self::new(projection.width, projection.height, f64::NAN, f64::NAN, f64::NAN, f64::NAN)
+            ..Self::new(
+                projection.width,
+                projection.height,
+                f64::NAN,
+                f64::NAN,
+                f64::NAN,
+                f64::NAN,
+            )
         }
     }
 
@@ -193,7 +200,10 @@ impl GridInfo {
             crop: None,
             downsample: None,
             projection: None,
-            gaussian: self.gaussian.map(|rows| GaussianRows { row_stride: rows.row_stride * 2, ..rows }),
+            gaussian: self.gaussian.map(|rows| GaussianRows {
+                row_stride: rows.row_stride * 2,
+                ..rows
+            }),
         }
     }
 
@@ -288,14 +298,19 @@ pub fn gaussian_rows(grid: &GridInfo, n: u32, path: &Path) -> Result<GaussianRow
     if first_row < 0.0
         || first_row + grid.height as f64 > order
         || (step * 2.0 * f64::from(n) - 180.0).abs() > 1.8
-        || (gaussian_latitude(n, first_row as u32) - grid.first_latitude).abs() > step * GAUSSIAN_ROW_TOLERANCE
+        || (gaussian_latitude(n, first_row as u32) - grid.first_latitude).abs()
+            > step * GAUSSIAN_ROW_TOLERANCE
     {
         return Err(EncodeError::conversion(format!(
             "{} is not on the Gaussian grid of {n} latitudes per hemisphere",
             path.display()
         )));
     }
-    Ok(GaussianRows { n, first_row: first_row as u32, row_stride: 1 })
+    Ok(GaussianRows {
+        n,
+        first_row: first_row as u32,
+        row_stride: 1,
+    })
 }
 
 /// How far short of (or past) a full circle a grid's columns may fall, as a
@@ -379,7 +394,9 @@ fn snap_axis(step: f64, first: f64, count: usize) -> (f64, f64) {
     for (unit, divisor) in regional_step_units() {
         let units = (step / unit + 0.5).floor();
         let rounded = units / divisor;
-        if units == 0.0 || (count * step - count * rounded).abs() > step.abs() * GLOBAL_SPAN_TOLERANCE_CELLS {
+        if units == 0.0
+            || (count * step - count * rounded).abs() > step.abs() * GLOBAL_SPAN_TOLERANCE_CELLS
+        {
             continue;
         }
         let half_steps = (first / (rounded / 2.0) + 0.5).floor();
@@ -507,7 +524,8 @@ pub fn crop_grid(grid: GridInfo, bbox: (f64, f64, f64, f64)) -> Result<GridInfo>
         )));
     }
 
-    let row_start = (((north - grid.first_latitude) / grid.latitude_step + 1e-9).floor() as i64).max(0);
+    let row_start =
+        (((north - grid.first_latitude) / grid.latitude_step + 1e-9).floor() as i64).max(0);
     let row_end = (((south - grid.first_latitude) / grid.latitude_step - 1e-9).ceil() as i64)
         .min(grid.height as i64 - 1);
     let height = row_end - row_start + 1;
@@ -577,10 +595,15 @@ fn crop_projected(
     for index in 0..BBOX_EDGE_POINTS {
         let longitude = west + (east - west) * index as f64 / last;
         let latitude = south + (north - south) * index as f64 / last;
-        for (point_longitude, point_latitude) in
-            [(longitude, south), (longitude, north), (west, latitude), (east, latitude)]
-        {
-            let (x, y) = projected.projection.forward_wrapped(point_longitude, point_latitude);
+        for (point_longitude, point_latitude) in [
+            (longitude, south),
+            (longitude, north),
+            (west, latitude),
+            (east, latitude),
+        ] {
+            let (x, y) = projected
+                .projection
+                .forward_wrapped(point_longitude, point_latitude);
             let column = (x - projected.x0) / projected.dx;
             let row = (y - projected.y0) / projected.dy;
             lowest_column = lowest_column.min(column);
@@ -618,8 +641,8 @@ fn crop_projected(
 #[cfg(test)]
 mod tests {
     use super::{
-        crop_grid, gaussian_rows, normalize_longitudes, snap_global_longitudes, snap_regional_steps,
-        BlockReduction, GridInfo,
+        crop_grid, gaussian_rows, normalize_longitudes, snap_global_longitudes,
+        snap_regional_steps, BlockReduction, GridInfo,
     };
     use crate::encode::reproject::{LambertConformal, ProjectedGrid};
     use crate::projection::GaussianRows;
@@ -646,7 +669,8 @@ mod tests {
     #[test]
     fn a_box_on_a_projected_grid_is_the_window_around_its_edges() {
         let grid = hrrr();
-        let cropped = crop_grid(GridInfo::projected(grid, None), (-100.0, 35.0, -95.0, 40.0)).expect("window");
+        let cropped = crop_grid(GridInfo::projected(grid, None), (-100.0, 35.0, -95.0, 40.0))
+            .expect("window");
         let crop = cropped.crop.expect("a window");
         assert_eq!((crop.source_width, crop.source_height), (1799, 1059));
         assert_eq!((crop.width, crop.height), (cropped.width, cropped.height));
@@ -655,15 +679,25 @@ mod tests {
         assert_eq!(window.x0, grid.x0 + crop.column_start as f64 * grid.dx);
         assert_eq!(window.y0, grid.y0 + crop.row_start as f64 * grid.dy);
         // Every corner of the box lies inside the window, spelled either way.
-        for (longitude, latitude) in [(-100.0, 35.0), (-95.0, 35.0), (-100.0, 40.0), (260.0, 40.0)] {
+        for (longitude, latitude) in [(-100.0, 35.0), (-95.0, 35.0), (-100.0, 40.0), (260.0, 40.0)]
+        {
             let (x, y) = grid.projection.forward_wrapped(longitude, latitude);
             let (column, row) = ((x - window.x0) / window.dx, (y - window.y0) / window.dy);
-            assert!(column >= 0.0 && column <= (window.width - 1) as f64, "{longitude} {column}");
-            assert!(row >= 0.0 && row <= (window.height - 1) as f64, "{latitude} {row}");
+            assert!(
+                column >= 0.0 && column <= (window.width - 1) as f64,
+                "{longitude} {column}"
+            );
+            assert!(
+                row >= 0.0 && row <= (window.height - 1) as f64,
+                "{latitude} {row}"
+            );
         }
         assert!(crop_grid(GridInfo::projected(grid, None), (-95.0, 35.0, -100.0, 40.0)).is_err());
         assert!(crop_grid(GridInfo::projected(grid, None), (100.0, 35.0, 110.0, 40.0)).is_err());
-        assert!(crop_grid(cropped, (-100.0, 35.0, -95.0, 40.0)).is_err(), "cropped once");
+        assert!(
+            crop_grid(cropped, (-100.0, 35.0, -95.0, 40.0)).is_err(),
+            "cropped once"
+        );
     }
 
     #[test]
@@ -671,7 +705,15 @@ mod tests {
         let block = GridInfo::projected(hrrr(), None).decimated().metadata();
         assert_eq!(
             block.keys().map(String::as_str).collect::<Vec<_>>(),
-            ["width", "height", "layout", "rowOrder", "columnOrder", "wrapLongitude", "projection"]
+            [
+                "width",
+                "height",
+                "layout",
+                "rowOrder",
+                "columnOrder",
+                "wrapLongitude",
+                "projection"
+            ]
         );
         assert_eq!(block["width"], 900);
         assert_eq!(block["projection"]["dy"], -6000.0);
@@ -684,26 +726,60 @@ mod tests {
         let path = Path::new("x");
         let step = -180.0 / 190.0;
         let whole = GridInfo::new(384, 190, -180.0, 89.7507 + step / 2.0, 0.9375, step);
-        assert_eq!(gaussian_rows(&whole, 95, path).unwrap(), GaussianRows { n: 95, first_row: 0, row_stride: 1 });
+        assert_eq!(
+            gaussian_rows(&whole, 95, path).unwrap(),
+            GaussianRows {
+                n: 95,
+                first_row: 0,
+                row_stride: 1
+            }
+        );
         let first = crate::projection::gaussian_latitude(95, 30);
         let window = GridInfo::new(48, 40, 90.0, first, 0.9375, step);
         assert_eq!(gaussian_rows(&window, 95, path).unwrap().first_row, 30);
         // Half a row off, past the last row, or at another grid's step.
-        assert!(gaussian_rows(&GridInfo::new(48, 40, 90.0, first + step / 2.0, 0.9375, step), 95, path).is_err());
-        assert!(gaussian_rows(&GridInfo::new(48, 170, 90.0, first, 0.9375, step), 95, path).is_err());
-        assert!(gaussian_rows(&GridInfo::new(48, 40, 90.0, first, 0.9375, -0.5), 95, path).is_err());
+        assert!(gaussian_rows(
+            &GridInfo::new(48, 40, 90.0, first + step / 2.0, 0.9375, step),
+            95,
+            path
+        )
+        .is_err());
+        assert!(
+            gaussian_rows(&GridInfo::new(48, 170, 90.0, first, 0.9375, step), 95, path).is_err()
+        );
+        assert!(
+            gaussian_rows(&GridInfo::new(48, 40, 90.0, first, 0.9375, -0.5), 95, path).is_err()
+        );
     }
 
     #[test]
     fn a_crop_and_a_tier_keep_a_gaussian_grid_s_rows() {
         let step = -180.0 / 190.0;
         let mut grid = GridInfo::new(384, 190, -180.0, 89.277, 0.9375, step);
-        grid.gaussian = Some(GaussianRows { n: 95, first_row: 0, row_stride: 1 });
+        grid.gaussian = Some(GaussianRows {
+            n: 95,
+            first_row: 0,
+            row_stride: 1,
+        });
         let cropped = crop_grid(grid, (0.0, 0.0, 30.0, 30.0)).expect("window");
         let row_start = cropped.crop.expect("a window").row_start as u32;
-        assert_eq!(cropped.gaussian, Some(GaussianRows { n: 95, first_row: row_start, row_stride: 1 }));
+        assert_eq!(
+            cropped.gaussian,
+            Some(GaussianRows {
+                n: 95,
+                first_row: row_start,
+                row_stride: 1
+            })
+        );
         let tier = cropped.decimated();
-        assert_eq!(tier.gaussian, Some(GaussianRows { n: 95, first_row: row_start, row_stride: 2 }));
+        assert_eq!(
+            tier.gaussian,
+            Some(GaussianRows {
+                n: 95,
+                first_row: row_start,
+                row_stride: 2
+            })
+        );
         assert_eq!(tier.metadata()["gaussian"]["rowStride"], 2);
     }
 
@@ -733,10 +809,20 @@ mod tests {
 
     #[test]
     fn the_wave_grid_snaps_to_the_pgrb2_grid() {
-        let raw = GridInfo::new(1440, 721, WAVE_ORIGIN + WAVE_STEP / 2.0, 90.0, WAVE_STEP, -0.25);
+        let raw = GridInfo::new(
+            1440,
+            721,
+            WAVE_ORIGIN + WAVE_STEP / 2.0,
+            90.0,
+            WAVE_STEP,
+            -0.25,
+        );
         assert!(!raw.wraps(), "as GDAL reports it, the grid does not close");
         let snapped = snap_global_longitudes(raw);
-        assert_eq!((snapped.longitude_step, snapped.first_longitude), (0.25, -180.0));
+        assert_eq!(
+            (snapped.longitude_step, snapped.first_longitude),
+            (0.25, -180.0)
+        );
         assert!(snapped.wraps());
     }
 
@@ -776,12 +862,27 @@ mod tests {
     fn the_mrms_grid_snaps_to_its_hundredth() {
         let step = 0.0099999997142449;
         let full = snap_regional_steps(GridInfo::new(
-            7000, 3500, -129.99999999985712 + step / 2.0, 54.9999999998571 - 0.0099999997142041 / 2.0, step, -0.0099999997142041,
+            7000,
+            3500,
+            -129.99999999985712 + step / 2.0,
+            54.9999999998571 - 0.0099999997142041 / 2.0,
+            step,
+            -0.0099999997142041,
         ));
         assert_eq!((full.longitude_step, full.latitude_step), (0.01, -0.01));
-        assert_eq!((full.first_longitude, full.first_latitude), (-129.995, 54.995));
+        assert_eq!(
+            (full.first_longitude, full.first_latitude),
+            (-129.995, 54.995)
+        );
         let crop_step = 0.009999993710692;
-        let crop = snap_regional_steps(GridInfo::new(160, 160, -77.60000099685537 + crop_step / 2.0, 51.795, crop_step, -0.01));
+        let crop = snap_regional_steps(GridInfo::new(
+            160,
+            160,
+            -77.60000099685537 + crop_step / 2.0,
+            51.795,
+            crop_step,
+            -0.01,
+        ));
         assert_eq!((crop.longitude_step, crop.first_longitude), (0.01, -77.595));
         // A step that is not near a thousandth — the radar mosaic's
         // power-of-two tiles, the Gaussian grid — passes through.
@@ -794,7 +895,8 @@ mod tests {
             assert_eq!(same.first_longitude, grid.first_longitude);
         }
         // 0.03 comes out as the double nearest 0.03, not 30 * 0.001.
-        let thirty = snap_regional_steps(GridInfo::new(100, 100, -100.0, 40.0, 0.03 + 1e-10, -0.03));
+        let thirty =
+            snap_regional_steps(GridInfo::new(100, 100, -100.0, 40.0, 0.03 + 1e-10, -0.03));
         assert_eq!(thirty.longitude_step, 0.03);
     }
 
@@ -806,18 +908,44 @@ mod tests {
     #[test]
     fn the_efas_grid_snaps_to_its_arc_minute() {
         let (lon_step, lat_step) = (0.016666666666666607, -0.016666666666666226);
-        let full = snap_regional_steps(GridInfo::new(4530, 2970, -25.25 + lon_step / 2.0, 72.25 + lat_step / 2.0, lon_step, lat_step));
-        assert_eq!((full.longitude_step, full.latitude_step), (1.0 / 60.0, -1.0 / 60.0));
-        assert_eq!((full.first_longitude, full.first_latitude), (-3029.0 / 120.0, 8669.0 / 120.0));
-        let crop = snap_regional_steps(GridInfo::new(21, 15, -0.75 + lon_step / 2.0, 39.55 + lat_step / 2.0, lon_step, lat_step));
-        assert_eq!((crop.first_longitude, crop.first_latitude), (-89.0 / 120.0, 4745.0 / 120.0));
+        let full = snap_regional_steps(GridInfo::new(
+            4530,
+            2970,
+            -25.25 + lon_step / 2.0,
+            72.25 + lat_step / 2.0,
+            lon_step,
+            lat_step,
+        ));
+        assert_eq!(
+            (full.longitude_step, full.latitude_step),
+            (1.0 / 60.0, -1.0 / 60.0)
+        );
+        assert_eq!(
+            (full.first_longitude, full.first_latitude),
+            (-3029.0 / 120.0, 8669.0 / 120.0)
+        );
+        let crop = snap_regional_steps(GridInfo::new(
+            21,
+            15,
+            -0.75 + lon_step / 2.0,
+            39.55 + lat_step / 2.0,
+            lon_step,
+            lat_step,
+        ));
+        assert_eq!(
+            (crop.first_longitude, crop.first_latitude),
+            (-89.0 / 120.0, 4745.0 / 120.0)
+        );
         // A step a whole thousandth off stays off; so does one near no minute.
         for grid in [
             GridInfo::new(100, 100, -100.0, 40.0, 0.011, -0.011),
             GridInfo::new(100, 100, -100.0, 40.0, 0.0175, -0.0175),
         ] {
             let same = snap_regional_steps(grid.clone());
-            assert_eq!((same.longitude_step, same.first_longitude), (grid.longitude_step, grid.first_longitude));
+            assert_eq!(
+                (same.longitude_step, same.first_longitude),
+                (grid.longitude_step, grid.first_longitude)
+            );
         }
     }
 
@@ -904,7 +1032,10 @@ mod tests {
         assert_eq!((snapped.longitude_step, snapped.latitude_step), (1.0, -1.0));
         let rolled = normalize_longitudes(snapped);
         assert_eq!(rolled.column_roll, 0);
-        assert_eq!((rolled.first_longitude, rolled.first_latitude), (-180.0, 90.0));
+        assert_eq!(
+            (rolled.first_longitude, rolled.first_latitude),
+            (-180.0, 90.0)
+        );
         assert_eq!((rolled.width, rolled.height), (360, 181));
         // 181 rows of 1° is pole to pole, the row count the 90 x 91 tile
         // cuts into two rows of tiles, the last one cell short.
@@ -922,7 +1053,10 @@ mod tests {
         assert!(!raw.wraps());
         let snapped = snap_regional_steps(snap_global_longitudes(raw));
         assert_eq!((snapped.longitude_step, snapped.latitude_step), (1.0, -1.0));
-        assert_eq!((snapped.first_longitude, snapped.first_latitude), (90.0, 60.0));
+        assert_eq!(
+            (snapped.first_longitude, snapped.first_latitude),
+            (90.0, 60.0)
+        );
         assert_eq!(normalize_longitudes(snapped).column_roll, 0);
     }
 
@@ -932,15 +1066,27 @@ mod tests {
             .downsampled(2, Path::new("x"))
             .expect("divides");
         assert_eq!((grid.width, grid.height), (2, 1));
-        assert_eq!((grid.first_longitude, grid.first_latitude), (-129.99, 54.99));
+        assert_eq!(
+            (grid.first_longitude, grid.first_latitude),
+            (-129.99, 54.99)
+        );
         assert_eq!((grid.longitude_step, grid.latitude_step), (0.02, -0.02));
         assert_eq!(grid.source_shape(), (2, 4));
         let reduction = grid.downsample.expect("reduction");
-        assert_eq!(reduction, BlockReduction { factor: 2, source_width: 4, source_height: 2 });
+        assert_eq!(
+            reduction,
+            BlockReduction {
+                factor: 2,
+                source_width: 4,
+                source_height: 2
+            }
+        );
         let plane = [0.0, 5.5, -1.0, f64::NAN, 3.0, 1.0, 2.0, 0.0];
         let reduced = reduction.take(&plane).expect("reduces");
         assert_eq!(reduced[0], 5.5);
         assert!(reduced[1].is_nan());
-        assert!(GridInfo::new(5, 2, -129.995, 54.995, 0.01, -0.01).downsampled(2, Path::new("x")).is_err());
+        assert!(GridInfo::new(5, 2, -129.995, 54.995, 0.01, -0.01)
+            .downsampled(2, Path::new("x"))
+            .is_err());
     }
 }

@@ -22,8 +22,7 @@ where
     T: Send,
     E: Send,
 {
-    let slots: Mutex<Vec<Option<Result<T, E>>>> =
-        Mutex::new((0..count).map(|_| None).collect());
+    let slots: Mutex<Vec<Option<Result<T, E>>>> = Mutex::new((0..count).map(|_| None).collect());
     let cursor = AtomicUsize::new(0);
     let task = &task;
     let slots_ref = &slots;

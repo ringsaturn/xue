@@ -26,8 +26,7 @@ pub(crate) fn dumps_indented(value: &Value) -> String {
 /// both the spaced form and `ensure_ascii`.
 pub(crate) fn dumps_default(value: &Value) -> String {
     let mut output = Vec::new();
-    let mut serializer =
-        serde_json::Serializer::with_formatter(&mut output, SpacedFormatter);
+    let mut serializer = serde_json::Serializer::with_formatter(&mut output, SpacedFormatter);
     serde::Serialize::serialize(value, &mut serializer).expect("serializable value");
     String::from_utf8(output).expect("UTF-8 JSON")
 }

@@ -101,9 +101,7 @@ pub(super) fn discover_frames(inputs: &[PathBuf], source: &SourceSpec) -> Result
                 if directory.is_dir() {
                     return Ok(discover_inputs(&[directory])?
                         .into_iter()
-                        .map(|path| {
-                            inputs[0].join(path.file_name().unwrap_or(path.as_os_str()))
-                        })
+                        .map(|path| inputs[0].join(path.file_name().unwrap_or(path.as_os_str())))
                         .collect());
                 }
             }
@@ -165,7 +163,9 @@ pub(super) fn prepare_frames_all(
             if !family_path.is_file() {
                 return Err(EncodeError::conversion(format!(
                     "the {family} records of {} are missing: {} does not exist",
-                    path.file_name().unwrap_or(path.as_os_str()).to_string_lossy(),
+                    path.file_name()
+                        .unwrap_or(path.as_os_str())
+                        .to_string_lossy(),
                     family_path.display()
                 )));
             }
@@ -179,18 +179,25 @@ pub(super) fn prepare_frames_all(
     // A variable with a first hour or a step of its own is missing off that
     // cadence; its presence on it is required below.
     let hours_of = |table: &[(String, i64)], variable_id: &str| {
-        table.iter().find(|(id, _)| id == variable_id).map(|(_, hours)| *hours)
+        table
+            .iter()
+            .find(|(id, _)| id == variable_id)
+            .map(|(_, hours)| *hours)
     };
     let off_cadence = |variable_id: &str, lead: i64| {
         let first = hours_of(first_hours, variable_id).unwrap_or(0) * HOUR_SECONDS;
         if lead < first {
             return true;
         }
-        hours_of(step_hours, variable_id).is_some_and(|step| (lead - first).rem_euclid(step * HOUR_SECONDS) != 0)
+        hours_of(step_hours, variable_id)
+            .is_some_and(|step| (lead - first).rem_euclid(step * HOUR_SECONDS) != 0)
     };
-    inspection_optional.extend(variable_ids.iter().copied().filter(|id| {
-        hours_of(first_hours, id).is_some() || hours_of(step_hours, id).is_some()
-    }));
+    inspection_optional.extend(
+        variable_ids
+            .iter()
+            .copied()
+            .filter(|id| hours_of(first_hours, id).is_some() || hours_of(step_hours, id).is_some()),
+    );
     let inspect_all = |inspect: &(dyn Fn(&Path, &[&str]) -> Result<FileFrames> + Sync)| -> Result<Vec<FileFrames>> {
         paths
             .par_iter()
@@ -208,13 +215,12 @@ pub(super) fn prepare_frames_all(
             .collect::<Result<Vec<_>>>()
     };
 
-    let fast: Result<Vec<FileFrames>> = inspect_all(&|path, ids| {
-        inspect_grib_fast(path, ids, &inspection_optional, registry)
-    })
-    .and_then(|per_file| {
-        check_reference_frames(&per_file[0], reference_frames, variable_ids, registry)?;
-        Ok(per_file)
-    });
+    let fast: Result<Vec<FileFrames>> =
+        inspect_all(&|path, ids| inspect_grib_fast(path, ids, &inspection_optional, registry))
+            .and_then(|per_file| {
+                check_reference_frames(&per_file[0], reference_frames, variable_ids, registry)?;
+                Ok(per_file)
+            });
     let mut per_file = match fast {
         Ok(per_file) => per_file,
         Err(error) => {
@@ -326,12 +332,21 @@ pub(super) fn prepare_frames_all(
 /// `cadence_seconds` slot (the products of one frame are stamped apart and
 /// agree on the slot), the run time is the whole hour the first slot falls
 /// in, and a frame's lead is its slot's distance from it.
-fn snap_observation_frames(per_file: Vec<FileFrames>, cadence_seconds: i64) -> Result<Vec<FileFrames>> {
+fn snap_observation_frames(
+    per_file: Vec<FileFrames>,
+    cadence_seconds: i64,
+) -> Result<Vec<FileFrames>> {
     let mut slots = Vec::with_capacity(per_file.len());
     for frames in &per_file {
         let mut file_slots: Vec<i64> = frames
             .iter()
-            .map(|(_, frame)| frame.valid_time.unix_timestamp().div_euclid(cadence_seconds) * cadence_seconds)
+            .map(|(_, frame)| {
+                frame
+                    .valid_time
+                    .unix_timestamp()
+                    .div_euclid(cadence_seconds)
+                    * cadence_seconds
+            })
             .collect();
         file_slots.sort_unstable();
         file_slots.dedup();
@@ -343,13 +358,20 @@ fn snap_observation_frames(per_file: Vec<FileFrames>, cadence_seconds: i64) -> R
         }
         slots.push(file_slots[0]);
     }
-    let window_start = slots.iter().copied().min().unwrap_or(0).div_euclid(HOUR_SECONDS) * HOUR_SECONDS;
+    let window_start = slots
+        .iter()
+        .copied()
+        .min()
+        .unwrap_or(0)
+        .div_euclid(HOUR_SECONDS)
+        * HOUR_SECONDS;
     let run_time = OffsetDateTime::from_unix_timestamp(window_start)
         .map_err(|error| EncodeError::conversion(format!("invalid observation time: {error}")))?;
     let mut snapped = Vec::with_capacity(per_file.len());
     for (frames, slot) in per_file.into_iter().zip(slots) {
-        let valid_time = OffsetDateTime::from_unix_timestamp(slot)
-            .map_err(|error| EncodeError::conversion(format!("invalid observation time: {error}")))?;
+        let valid_time = OffsetDateTime::from_unix_timestamp(slot).map_err(|error| {
+            EncodeError::conversion(format!("invalid observation time: {error}"))
+        })?;
         snapped.push(
             frames
                 .into_iter()
@@ -519,11 +541,12 @@ pub(super) fn discover_series<'a>(
     // silently shortened.
     if let Some(last_hour) = options.last_hour {
         let cutoff = last_hour * HOUR_SECONDS;
-        let ends_at = per_file
-            .last()
-            .map_or(0, |frames| frames[0].1.lead_seconds);
+        let ends_at = per_file.last().map_or(0, |frames| frames[0].1.lead_seconds);
         per_file.retain(|frames| frames[0].1.lead_seconds <= cutoff);
-        if per_file.last().is_none_or(|frames| frames[0].1.lead_seconds != cutoff) {
+        if per_file
+            .last()
+            .is_none_or(|frames| frames[0].1.lead_seconds != cutoff)
+        {
             return Err(EncodeError::conversion(format!(
                 "{} has no frame exactly at hour {last_hour}; its series ends at hour {}",
                 inputs[0].display(),
@@ -603,7 +626,11 @@ pub(super) fn discover_records<'a>(
     // fetched before the wind components joined the download set still
     // build cleanly) and serves as the per-run cross-check reference for
     // the GRIB2 header index used on every file.
-    let mut inspect_ids: Vec<&str> = source.input_variable_ids.iter().map(String::as_str).collect();
+    let mut inspect_ids: Vec<&str> = source
+        .input_variable_ids
+        .iter()
+        .map(String::as_str)
+        .collect();
     if let Some(bundle_ids) = &options.bundle_ids {
         let needed: Vec<String> = bundle_ids
             .iter()
@@ -643,11 +670,19 @@ pub(super) fn discover_records<'a>(
             }
         }
     }
-    let mut optional: Vec<&str> = source.optional_at_analysis.iter().map(String::as_str).collect();
+    let mut optional: Vec<&str> = source
+        .optional_at_analysis
+        .iter()
+        .map(String::as_str)
+        .collect();
     optional.extend(vector_only_ids.iter().map(String::as_str));
     // The reference file is the run's first, before any variable's own
     // first hour.
-    for (id, _) in source.variable_first_hours.iter().chain(&source.variable_step_hours) {
+    for (id, _) in source
+        .variable_first_hours
+        .iter()
+        .chain(&source.variable_step_hours)
+    {
         if !optional.contains(&id.as_str()) {
             optional.push(id.as_str());
         }
@@ -780,7 +815,11 @@ pub(super) fn discover_records<'a>(
         .copied()
         .filter(|id| registry.is_static(id))
         .collect();
-    let optional_at_analysis: Vec<&str> = source.optional_at_analysis.iter().map(String::as_str).collect();
+    let optional_at_analysis: Vec<&str> = source
+        .optional_at_analysis
+        .iter()
+        .map(String::as_str)
+        .collect();
     per_file = prepare_frames_all(
         &paths,
         &ordered_refs,
@@ -808,11 +847,13 @@ pub(super) fn discover_records<'a>(
                 .is_none_or(|ids| ids.iter().any(|wanted| wanted == bundle_id))
         })
         .filter(|bundle_id| {
-            registry.volume_components(bundle_id).is_some_and(|members| {
-                members
-                    .iter()
-                    .all(|id| reference_frames.iter().any(|(name, _)| name == id))
-            })
+            registry
+                .volume_components(bundle_id)
+                .is_some_and(|members| {
+                    members
+                        .iter()
+                        .all(|id| reference_frames.iter().any(|(name, _)| name == id))
+                })
         })
         .collect();
     grid_path = paths[0].clone();

@@ -86,10 +86,14 @@ impl Array {
     /// Hand the reader one inner chunk out of the shard that holds it.
     fn feed(&mut self, time_chunk: u32, tile: u32) {
         let shard = self.reader.shard_of(time_chunk).unwrap();
-        let payload = self.reader.chunk_range(time_chunk, tile).unwrap().map(|entry| {
-            let start = entry.offset as usize;
-            &self.shards[shard as usize][start..start + entry.length as usize]
-        });
+        let payload = self
+            .reader
+            .chunk_range(time_chunk, tile)
+            .unwrap()
+            .map(|entry| {
+                let start = entry.offset as usize;
+                &self.shards[shard as usize][start..start + entry.length as usize]
+            });
         self.reader.feed_chunk(time_chunk, tile, payload).unwrap();
     }
 
@@ -116,7 +120,10 @@ fn frames_match_the_container(store: &str, bundle: &str, container: &str) {
         Bundle::open(&read(fixture_root().join(container))).expect("the fixture's container opens");
     for variable in &group.metadata.variables {
         let mut array = Array::open(&store, &variable.id);
-        assert_eq!(array.layout().frame_count as usize, group.metadata.offsets.len());
+        assert_eq!(
+            array.layout().frame_count as usize,
+            group.metadata.offsets.len()
+        );
         for (frame, &frame_offset) in group.metadata.offsets.iter().enumerate() {
             let plane = array.frame(frame as u32, None);
             let expected = reference
@@ -141,10 +148,14 @@ fn series(array: &Array, row: u32, column: u32) -> Result<Vec<u16>, xue::DecodeE
     let chunks: Vec<Option<&[u8]>> = (0..layout.time_chunks)
         .map(|time_chunk| {
             let shard = array.reader.shard_of(time_chunk).unwrap();
-            array.reader.chunk_range(time_chunk, tile).unwrap().map(|entry| {
-                let start = entry.offset as usize;
-                &array.shards[shard as usize][start..start + entry.length as usize]
-            })
+            array
+                .reader
+                .chunk_range(time_chunk, tile)
+                .unwrap()
+                .map(|entry| {
+                    let start = entry.offset as usize;
+                    &array.shards[shard as usize][start..start + entry.length as usize]
+                })
         })
         .collect();
     zarr::series_from_chunks(&layout, row, column, chunks)
@@ -164,13 +175,23 @@ fn series_match_the_container(store: &str, bundle: &str, container: &str) {
         let array = Array::open(&store, &variable.id);
         let layout = array.layout();
         let (bottom, right) = (layout.height - 1, layout.width - 1);
-        for (row, column) in [(0, 0), (0, right), (bottom, 0), (bottom, right), (bottom / 2, right / 3)] {
+        for (row, column) in [
+            (0, 0),
+            (0, right),
+            (bottom, 0),
+            (bottom, right),
+            (bottom / 2, right / 3),
+        ] {
             let expected = reference
                 .decode_series(variable.numeric_id, column, row)
                 .expect("the container decodes the series");
             assert_eq!(expected.len(), layout.frame_count as usize);
             assert!(
-                series(&array, row, column).unwrap() == expected.iter().map(|&code| u16::from(code)).collect::<Vec<u16>>(),
+                series(&array, row, column).unwrap()
+                    == expected
+                        .iter()
+                        .map(|&code| u16::from(code))
+                        .collect::<Vec<u16>>(),
                 "{} series at ({row}, {column}) of {store:?} differs from {container}",
                 variable.id
             );
@@ -242,8 +263,18 @@ fn a_frame_over_rectangles_holds_their_tiles_and_zero_elsewhere() {
 
     // Two rectangles that overlap in one tile, and the clipped last tile.
     let rects = [
-        TileRect { first_column: 1, first_row: 1, last_column: 2, last_row: 2 },
-        TileRect { first_column: 2, first_row: 2, last_column: 2, last_row: 2 },
+        TileRect {
+            first_column: 1,
+            first_row: 1,
+            last_column: 2,
+            last_row: 2,
+        },
+        TileRect {
+            first_column: 2,
+            first_row: 2,
+            last_column: 2,
+            last_row: 2,
+        },
         TileRect {
             first_column: layout.tile_columns - 1,
             first_row: layout.tile_rows - 1,
@@ -256,7 +287,13 @@ fn a_frame_over_rectangles_holds_their_tiles_and_zero_elsewhere() {
     let columns = layout.tile_columns;
     assert_eq!(
         tiles,
-        [columns + 1, columns + 2, 2 * columns + 1, 2 * columns + 2, layout.tile_count - 1]
+        [
+            columns + 1,
+            columns + 2,
+            2 * columns + 1,
+            2 * columns + 2,
+            layout.tile_count - 1
+        ]
     );
     let plane = partial.frame(frame, Some(&rects));
     assert_eq!(plane.len(), full.len());
@@ -282,7 +319,12 @@ fn a_frame_over_rectangles_holds_their_tiles_and_zero_elsewhere() {
     assert_eq!(partial.reader.undecoded_tiles(0, &tiles), tiles);
     // Reading the other time chunk drops this one's tiles.
     partial.frame(0, Some(&rects));
-    assert_eq!(partial.reader.undecoded_tiles(frame / layout.time_chunk, &tiles), tiles);
+    assert_eq!(
+        partial
+            .reader
+            .undecoded_tiles(frame / layout.time_chunk, &tiles),
+        tiles
+    );
     partial.reader.clear_cache();
     assert_eq!(partial.reader.undecoded_tiles(0, &tiles), tiles);
 }
@@ -292,7 +334,12 @@ fn a_chunk_the_shard_never_held_reads_as_the_fill_value() {
     ensure_fixtures();
     let mut array = Array::open(&fixture_root().join("bundles.zarr"), "tmp2m");
     let layout = array.layout();
-    let rect = [TileRect { first_column: 0, first_row: 0, last_column: 1, last_row: 0 }];
+    let rect = [TileRect {
+        first_column: 0,
+        first_row: 0,
+        last_column: 1,
+        last_row: 0,
+    }];
     array.feed(0, 0);
     array.reader.feed_chunk(0, 1, None).unwrap();
     let plane = array.reader.assemble_frame(0, Some(&rect)).unwrap();
@@ -300,7 +347,10 @@ fn a_chunk_the_shard_never_held_reads_as_the_fill_value() {
     let (origin_row, origin_column) = zarr::tile_origin(&layout, 1);
     for row in origin_row..origin_row + rows {
         for column in origin_column..origin_column + columns {
-            assert_eq!(u16::from(plane[(row * layout.width + column) as usize]), layout.fill_value);
+            assert_eq!(
+                u16::from(plane[(row * layout.width + column) as usize]),
+                layout.fill_value
+            );
         }
     }
 }
@@ -317,16 +367,25 @@ fn a_reader_refuses_what_is_outside_the_array_or_not_a_chunk() {
         last_row: 0,
     }];
     assert!(array.reader.tiles_for(Some(&outside)).is_err());
-    assert!(array.reader.feed_chunk(layout.time_chunks, 0, None).is_err());
+    assert!(array
+        .reader
+        .feed_chunk(layout.time_chunks, 0, None)
+        .is_err());
     assert!(array.reader.feed_chunk(0, layout.tile_count, None).is_err());
 
     // A payload that is not the chunk is refused, and leaves what is held.
     array.frame(0, None);
     let tiles = array.reader.tiles_for(None).unwrap();
-    assert!(array.reader.feed_chunk(1, 0, Some(b"not a zstandard frame")).is_err());
+    assert!(array
+        .reader
+        .feed_chunk(1, 0, Some(b"not a zstandard frame"))
+        .is_err());
     assert!(array.reader.undecoded_tiles(0, &tiles).is_empty());
     assert!(array.reader.assemble_frame(0, None).is_ok());
-    assert!(array.reader.assemble_frame(layout.frame_count, None).is_err());
+    assert!(array
+        .reader
+        .assemble_frame(layout.frame_count, None)
+        .is_err());
 }
 
 // -- series stores built inline ------------------------------------------------
@@ -353,8 +412,20 @@ struct SeriesWidth {
     offset: f64,
 }
 
-const UINT16: SeriesWidth = SeriesWidth { data_type: "uint16", nodata: 65_535, maximum: 1500, scale: 0.1, offset: -90.0 };
-const UINT8: SeriesWidth = SeriesWidth { data_type: "uint8", nodata: 255, maximum: 220, scale: 0.5, offset: -60.0 };
+const UINT16: SeriesWidth = SeriesWidth {
+    data_type: "uint16",
+    nodata: 65_535,
+    maximum: 1500,
+    scale: 0.1,
+    offset: -90.0,
+};
+const UINT8: SeriesWidth = SeriesWidth {
+    data_type: "uint8",
+    nodata: 255,
+    maximum: 220,
+    scale: 0.5,
+    offset: -60.0,
+};
 
 /// The code at `(frame, row, column)`. Cell (0, 0) walks through the
 /// no-data code into 0 and back down, so the stored residuals wrap both
@@ -367,7 +438,11 @@ fn series_code(width: SeriesWidth, frame: usize, row: usize, column: usize) -> u
     ((frame * 97 + row * 7 + column * 13) % (usize::from(width.maximum) + 1)) as u16
 }
 
-fn series_document(width: SeriesWidth, delta: bool, edit: impl FnOnce(&mut serde_json::Value)) -> String {
+fn series_document(
+    width: SeriesWidth,
+    delta: bool,
+    edit: impl FnOnce(&mut serde_json::Value),
+) -> String {
     use serde_json::json;
     let bytes = if width.data_type == "uint8" {
         json!({"name": "bytes"})
@@ -420,14 +495,18 @@ fn series_shard(width: SeriesWidth, delta: bool, skipped: Option<usize>) -> Vec<
             entries.push(None);
             continue;
         }
-        let (origin_row, origin_column) = ((block / BLOCK_COLUMNS) * BLOCK_HEIGHT, (block % BLOCK_COLUMNS) * BLOCK_WIDTH);
+        let (origin_row, origin_column) = (
+            (block / BLOCK_COLUMNS) * BLOCK_HEIGHT,
+            (block % BLOCK_COLUMNS) * BLOCK_WIDTH,
+        );
         let mut codes = vec![width.nodata; SERIES_FRAMES * BLOCK_HEIGHT * BLOCK_WIDTH];
         for frame in 0..SERIES_FRAMES {
             for row in 0..BLOCK_HEIGHT {
                 for column in 0..BLOCK_WIDTH {
                     let (r, c) = (origin_row + row, origin_column + column);
                     if r < SERIES_HEIGHT && c < SERIES_WIDTH {
-                        codes[(frame * BLOCK_HEIGHT + row) * BLOCK_WIDTH + column] = series_code(width, frame, r, c);
+                        codes[(frame * BLOCK_HEIGHT + row) * BLOCK_WIDTH + column] =
+                            series_code(width, frame, r, c);
                     }
                 }
             }
@@ -436,7 +515,9 @@ fn series_shard(width: SeriesWidth, delta: bool, skipped: Option<usize>) -> Vec<
         if delta {
             let modulus = u32::from(width.nodata) + 1;
             for index in (stride..codes.len()).rev() {
-                let residual = (u32::from(codes[index]) + modulus - u32::from(codes[index - stride])) % modulus;
+                let residual = (u32::from(codes[index]) + modulus
+                    - u32::from(codes[index - stride]))
+                    % modulus;
                 codes[index] = residual as u16;
             }
         }
@@ -469,25 +550,37 @@ fn series_store_reads_back(width: SeriesWidth, delta: bool) {
     let layout = document.layout;
     assert_eq!(layout.data_type.name(), width.data_type);
     assert_eq!(layout.fill_value, width.nodata);
-    assert_eq!((layout.time_chunk, layout.time_chunks, layout.tile_count), (SERIES_FRAMES as u32, 1, 4));
+    assert_eq!(
+        (layout.time_chunk, layout.time_chunks, layout.tile_count),
+        (SERIES_FRAMES as u32, 1, 4)
+    );
     let skipped = BLOCK_ROWS * BLOCK_COLUMNS - 1;
     let shard = series_shard(width, delta, Some(skipped));
     let length = zarr::shard_index_length(layout.chunks_per_shard as usize);
     let mut reader = ArrayReader::new(layout);
-    reader.set_shard_index(0, &shard[shard.len() - length..]).unwrap();
+    reader
+        .set_shard_index(0, &shard[shard.len() - length..])
+        .unwrap();
     for row in 0..SERIES_HEIGHT as u32 {
         for column in 0..SERIES_WIDTH as u32 {
             let tile = zarr::tile_of(&layout, row, column).unwrap();
-            let payload = reader.chunk_range(0, tile).unwrap().map(|entry| {
-                &shard[entry.offset as usize..(entry.offset + entry.length) as usize]
-            });
+            let payload = reader
+                .chunk_range(0, tile)
+                .unwrap()
+                .map(|entry| &shard[entry.offset as usize..(entry.offset + entry.length) as usize]);
             let series = zarr::series_from_chunks(&layout, row, column, [payload]).unwrap();
             let expected: Vec<u16> = if tile as usize == skipped {
                 vec![width.nodata; SERIES_FRAMES]
             } else {
-                (0..SERIES_FRAMES).map(|frame| series_code(width, frame, row as usize, column as usize)).collect()
+                (0..SERIES_FRAMES)
+                    .map(|frame| series_code(width, frame, row as usize, column as usize))
+                    .collect()
             };
-            assert_eq!(series, expected, "{} cell ({row}, {column})", width.data_type);
+            assert_eq!(
+                series, expected,
+                "{} cell ({row}, {column})",
+                width.data_type
+            );
         }
     }
 }
@@ -509,7 +602,11 @@ fn a_uint16_series_dequantizes_past_a_byte() {
     let layout = zarr::parse_array_metadata(&series_document(UINT16, true, |_| {})).unwrap();
     let shard = series_shard(UINT16, true, None);
     let length = zarr::shard_index_length(layout.chunks_per_shard as usize);
-    let index = zarr::parse_shard_index(&shard[shard.len() - length..], layout.chunks_per_shard as usize).unwrap();
+    let index = zarr::parse_shard_index(
+        &shard[shard.len() - length..],
+        layout.chunks_per_shard as usize,
+    )
+    .unwrap();
     let entry = index[0].unwrap();
     let payload = &shard[entry.offset as usize..(entry.offset + entry.length) as usize];
     let series = zarr::series_from_chunks(&layout, 0, 0, [Some(payload)]).unwrap();
@@ -522,7 +619,10 @@ fn a_uint16_series_dequantizes_past_a_byte() {
         nodata_code: 65_535.0,
     };
     zarr::check_codebook(&layout, &quantization).unwrap();
-    let values: Vec<Option<f64>> = series.iter().map(|&code| zarr::decode_value(&quantization, code)).collect();
+    let values: Vec<Option<f64>> = series
+        .iter()
+        .map(|&code| zarr::decode_value(&quantization, code))
+        .collect();
     assert_eq!(values[0], None);
     assert!((values[1].unwrap() + 90.0).abs() < 1e-9);
     assert!((values[2].unwrap() - 60.0).abs() < 1e-9);
@@ -531,7 +631,10 @@ fn a_uint16_series_dequantizes_past_a_byte() {
     let codes = zarr::decode_inner_chunk(&layout, payload).unwrap();
     let cell = zarr::tile_cell(&layout, 1, 3).unwrap();
     for frame in 0..SERIES_FRAMES as u32 {
-        assert_eq!(cell.code(&layout, &codes, frame).unwrap(), series_code(UINT16, frame as usize, 1, 3));
+        assert_eq!(
+            cell.code(&layout, &codes, frame).unwrap(),
+            series_code(UINT16, frame as usize, 1, 3)
+        );
     }
 }
 
@@ -541,7 +644,9 @@ fn a_uint16_array_is_not_read_as_map_frames() {
     let shard = series_shard(UINT16, true, None);
     let length = zarr::shard_index_length(layout.chunks_per_shard as usize);
     let mut reader = ArrayReader::new(layout);
-    reader.set_shard_index(0, &shard[shard.len() - length..]).unwrap();
+    reader
+        .set_shard_index(0, &shard[shard.len() - length..])
+        .unwrap();
     let entry = reader.chunk_range(0, 0).unwrap().unwrap();
     let payload = &shard[entry.offset as usize..(entry.offset + entry.length) as usize];
     let error = reader.feed_chunk(0, 0, Some(payload)).unwrap_err();
@@ -565,18 +670,27 @@ fn malformed_uint16_arrays_are_refused() {
         // Big-endian, or no endian at all on a 16-bit array.
         |d| d["codecs"][0]["configuration"]["codecs"][1]["configuration"]["endian"] = json!("big"),
         |d| {
-            d["codecs"][0]["configuration"]["codecs"][1].as_object_mut().unwrap().remove("configuration");
+            d["codecs"][0]["configuration"]["codecs"][1]
+                .as_object_mut()
+                .unwrap()
+                .remove("configuration");
         },
         |d| d["codecs"][0]["configuration"]["codecs"][1]["configuration"] = json!({}),
         // A 16-bit array must say what its codes mean.
         |d| {
-            d["attributes"]["xue"].as_object_mut().unwrap().remove("variable");
+            d["attributes"]["xue"]
+                .as_object_mut()
+                .unwrap()
+                .remove("variable");
         },
         |d| d["data_type"] = json!("uint32"),
     ];
     for edit in edits {
         let text = series_document(UINT16, true, edit);
-        assert!(zarr::parse_array_document(&text).is_err(), "{text} was accepted");
+        assert!(
+            zarr::parse_array_document(&text).is_err(),
+            "{text} was accepted"
+        );
     }
     // A uint8 array's codebook must fit a byte, and its bytes codec may not
     // say big-endian either.

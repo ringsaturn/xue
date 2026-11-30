@@ -908,10 +908,11 @@ mod tests {
         assert_eq!(consolidated_network_array(&plain).unwrap(), None);
         let array: Value = serde_json::from_str(&array_document(|_| {})).unwrap();
         let inline = group_document(|d| {
-            d["consolidated_metadata"] =
-                json!({"kind": "inline", "must_understand": false, "metadata": {"streamflow": array}});
+            d["consolidated_metadata"] = json!({"kind": "inline", "must_understand": false, "metadata": {"streamflow": array}});
         });
-        let text = consolidated_network_array(&inline).unwrap().expect("the group carries the array");
+        let text = consolidated_network_array(&inline)
+            .unwrap()
+            .expect("the group carries the array");
         let group = parse_network_group(&inline).unwrap();
         // The codebook's `1.0` and `100000.0` come back as written, so the
         // array still repeats the group's variable.

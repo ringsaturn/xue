@@ -252,7 +252,13 @@ pub trait Routes {
     /// Answer a `GET` of `path`, one [`Routes::route`] claimed. `now` is
     /// milliseconds since the epoch. `data` is the server's own: an answer
     /// built on the API's may ask it with [`crate::dispatch`].
-    fn answer<'a>(&'a self, path: &'a str, url: &'a url::Url, data: &'a Data, now: f64) -> Answering<'a>;
+    fn answer<'a>(
+        &'a self,
+        path: &'a str,
+        url: &'a url::Url,
+        data: &'a Data,
+        now: f64,
+    ) -> Answering<'a>;
 
     /// OpenAPI documents describing these routes, merged into the served
     /// contract (`/v1/openapi.json`, and so `/docs/`): their `tags`, `paths`
@@ -354,7 +360,11 @@ impl Drop for Slot<'_> {
 
 /// Compares in time independent of where the inputs first differ.
 fn same_bytes(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |difference, (x, y)| difference | (x ^ y)) == 0
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .fold(0u8, |difference, (x, y)| difference | (x ^ y))
+            == 0
 }
 
 /// Whether `XUE_API_REQUIRE_HEADER`, when set, is satisfied. `/health` is
@@ -543,8 +553,7 @@ async fn serve_metrics(listener: TcpListener, state: Rc<State>) {
                     let mut response = if request.method() == Method::GET
                         && request.uri().path() == "/metrics"
                     {
-                        let mut response =
-                            Response::new(Full::new(Bytes::from(scrape(&state))));
+                        let mut response = Response::new(Full::new(Bytes::from(scrape(&state))));
                         set(
                             &mut response,
                             "content-type",
@@ -640,7 +649,11 @@ async fn respond(state: &State, request: Request<Incoming>) -> Response<Body> {
     let handled = if admitted(state, &request) {
         handle(state, &method, &target, client.as_deref()).await
     } else {
-        Err(HttpError::new(403, "forbidden", "this origin answers only its proxy"))
+        Err(HttpError::new(
+            403,
+            "forbidden",
+            "this origin answers only its proxy",
+        ))
     };
     let (mut response, outcome) = match handled {
         Ok(answered) => answered,
@@ -795,7 +808,11 @@ async fn handle(
         }
     }
     let slot = Slot::take(&state.slots, client)?;
-    let answer = match state.routes.as_ref().filter(|routes| routes.route(path).is_some()) {
+    let answer = match state
+        .routes
+        .as_ref()
+        .filter(|routes| routes.route(path).is_some())
+    {
         Some(routes) => routes.answer(path, &url, &state.data, now_ms()).await,
         None => route::dispatch(path, &url, &state.data, now_ms()).await,
     };
