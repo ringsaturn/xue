@@ -16,9 +16,10 @@ hero:
     alt: ECMWF 250 hPa wind on the globe, five days of the East Asian jet
     url: "https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120"
     external: true
+  # The cover is the point of the page: shown at every width
+  # (assets/css/project.css puts it under the copy on a narrow screen).
   media:
     ratio: '1fr 1fr'
-    hide_below: md
   actions:
     - { label: Open the viewer, url: "https://xue.ringsaturn.me", style: primary, external: true }
     - { label: Specifications, url: spec/, style: ghost }
