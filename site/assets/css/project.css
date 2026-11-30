@@ -37,9 +37,13 @@
 
 /* The cover as a link (the hero override): a block like the div it
    replaces, with a focus ring. Below 900px the theme stacks the hero and
-   hides its cover; this rule outranks that hide, so it restates it. */
+   hides its cover; this rule outranks that hide, so it restates it. The
+   theme scales its cover by 1.1, which suits an illustration with room
+   around it; a recording fills its box, so the scale pushed it over the
+   page's right margin between 900px and about 1300px. */
 .xue-hero-media-link {
   display: block;
+  transform: none;
 }
 
 @media (max-width: 900px) {
