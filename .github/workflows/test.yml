@@ -33,6 +33,55 @@ env:
   WASM_PACK_VERSION: v0.13.1
 
 jobs:
+  # Formatting and lints for the three trees; `make lint` runs the same.
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.14"
+
+      # Only the pinned ruff: the project and its dependencies are not needed.
+      - name: Ruff
+        run: |
+          uv run --only-group dev ruff format --check --diff .
+          uv run --only-group dev ruff check --output-format github .
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Rustfmt
+        working-directory: rust
+        run: cargo fmt --all --check
+
+      # DOCS_RS makes gdal-sys use its prebuilt bindings, so the encoder is
+      # checked without GDAL's headers or libclang; clippy links nothing.
+      - name: Clippy
+        working-directory: rust
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        env:
+          DOCS_RS: "1"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Biome
+        run: npx biome ci --error-on-warnings --reporter=github .
+
   python:
     name: python 3.14
     runs-on: ubuntu-24.04

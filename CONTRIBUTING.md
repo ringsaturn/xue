@@ -30,6 +30,13 @@ the deploy steps are in
 make test          # Rust + Python + web unit tests, including encoder parity
 ```
 
+Formatting and lints (ruff, rustfmt, clippy, biome; CI runs the same):
+
+```sh
+make fmt           # format and apply the safe fixes
+make lint          # check only
+```
+
 Single tests and what each suite holds:
 [docs/contribution/testing.md](docs/contribution/testing.md). Browser tests
 (`make test-e2e`) run in CI.

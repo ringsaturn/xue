@@ -31,6 +31,7 @@ forever.
 uv sync && make check            # toolchain
 make wasm                        # wasm decoder into web/src/wasm/ (needed before any frontend build)
 make test                        # rust + python + web unit tests (incl. encoder parity)
+make fmt && make lint            # ruff, rustfmt, clippy, biome (CI's lint job)
 make mvp MODEL=gfs && make serve # build one run end to end and preview it
 npm run dev                      # vite dev server
 make help                        # every target
