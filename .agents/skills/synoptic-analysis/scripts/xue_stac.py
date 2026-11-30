@@ -156,7 +156,6 @@ def open_store(url: str | list[str], bundle: str | None = None):
 
 def _dequantize(da, var: dict):
     q = var["quantization"]
-    nodata = q["nodataCode"]
     # xarray applied scale_factor/add_offset for linear codebooks and masked
     # _FillValue; for log1p it returned raw codes with nodata masked.
     if q["type"] == "linear":

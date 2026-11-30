@@ -94,4 +94,14 @@ ignore = [
     # the shorter input used to win), so each call would need its own reading.
     "B905",
     "B912",
+    # np.dtype() defaults are immutable; the closures B023 flags run inside the
+    # loop that defines them.
+    "B008",
+    "B023",
+    "E731",
+    "E741",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# A test may assert that a malformed input raises at all.
+"tests/**" = ["B017"]

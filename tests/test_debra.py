@@ -229,8 +229,8 @@ class AncillaryReaderTests(unittest.TestCase):
         )
         record = (DEBRA_FIXTURES / "gfs.tmpsfc.gobi.grib2").read_bytes()
         index = (
-            "1:0:d=2026091618:PRMSL:mean sea level:9 hour fcst:\n2:100:d=2026091618:TMP:surface:9 hour fcst:\n3:%d:d=2026091618:TMP:2 m above ground:9 hour fcst:\n"
-            % (100 + len(record))
+            "1:0:d=2026091618:PRMSL:mean sea level:9 hour fcst:\n2:100:d=2026091618:TMP:surface:9 hour fcst:\n"
+            f"3:{100 + len(record)}:d=2026091618:TMP:2 m above ground:9 hour fcst:\n"
         )
         asked: list[tuple[str, object]] = []
 

@@ -249,7 +249,7 @@ def strip_frame_record(frame: Path, out: Path) -> None:
     vrt = out.with_suffix(".vrt")
     subprocess.run(["gdal_translate", "-q", "-of", "VRT", str(frame), str(vrt)], check=True)
     text = vrt.read_text(encoding="utf-8")
-    stripped = re.sub(r'\s*<MDI key="%s">.*?</MDI>' % assemble.FRAME_RECORD_ITEM, "", text, flags=re.S)
+    stripped = re.sub(rf'\s*<MDI key="{assemble.FRAME_RECORD_ITEM}">.*?</MDI>', "", text, flags=re.S)
     if stripped == text:
         raise AssertionError(f"{frame} carries no {assemble.FRAME_RECORD_ITEM} item")
     vrt.write_text(stripped, encoding="utf-8")
@@ -1134,11 +1134,11 @@ class FetchTests(TempRoot, unittest.TestCase):
             np.testing.assert_allclose(clear[gun_id], ground, atol=1e-12)
         self.assertGreater(min(TRUE_COLOR_NIGHT_GROUND), 0.0)
         # The same tint on every imager: the disks meet without a seam.
-        for platform in (GOES_EAST, METEOSAT):
+        for imager in (GOES_EAST, METEOSAT):
             inputs = {
                 channel_id: plane for channel_id, plane in self.true_color_planes(ir104=295.0, ir039=295.0).items()
             }
-            other = TRUECOLOR.run(platform, inputs, {}, slot=midnight, grid=TILE_GRID)
+            other = TRUECOLOR.run(imager, inputs, {}, slot=midnight, grid=TILE_GRID)
             for gun_id in TRUE_COLOR_COMPONENT_IDS:
                 np.testing.assert_array_equal(other[gun_id], clear[gun_id])
         # Colder is whiter, and a cold top is white in all three guns.

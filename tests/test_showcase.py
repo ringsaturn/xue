@@ -343,7 +343,7 @@ class CaseDefinitionTest(unittest.TestCase):
         self.assertTrue(parse_case(observation_payload()).from_dataset)
         self.assertFalse(parse_case(case_payload()).from_dataset)
         with self.assertRaises(ShowcaseError):
-            spec.dataset_path
+            _ = spec.dataset_path
 
     def test_a_fetched_observation_case_names_a_window_not_a_file(self) -> None:
         with self.assertRaises(ShowcaseError):
