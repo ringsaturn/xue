@@ -1,9 +1,6 @@
-/* The viewer's look over OINK's Paper preset: warm paper and ink by day,
-   void and ice blue by night (web/src/style.css, its design tokens), the
-   platform's face for text and IBM Plex Mono for code. Paper's own values
-   are replaced token by token with the same selectors, so this file wins by
-   coming later. Prose links take a deep shade of the viewer's ice blue in
-   the light theme, where the viewer's accent is ink and a link needs a hue. */
+/* Over OINK's Paper preset, whose light and dark palettes are used as they
+   are: IBM Plex Mono for code, as in the viewer, and the home page's
+   adjustments below. */
 
 @font-face {
   font-family: "IBM Plex Mono";
@@ -24,81 +21,6 @@
 :root {
   --td-code-font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --td-brand-font-family: var(--td-ui-font-family);
-}
-
-[data-td-preset='paper'] {
-  --bs-body-bg: #f3efe6;
-  --bs-body-bg-rgb: 243, 239, 230;
-  --bs-body-color: #1b1a17;
-  --bs-body-color-rgb: 27, 26, 23;
-  --bs-emphasis-color: #1b1a17;
-  --bs-emphasis-color-rgb: 27, 26, 23;
-  --bs-secondary-color: #6e6a60;
-  --bs-secondary-color-rgb: 110, 106, 96;
-  --bs-tertiary-color: #6e6a60;
-  --bs-tertiary-color-rgb: 110, 106, 96;
-  --bs-secondary-bg: #ebe6da;
-  --bs-secondary-bg-rgb: 235, 230, 218;
-  --bs-tertiary-bg: #fbf9f4;
-  --bs-tertiary-bg-rgb: 251, 249, 244;
-  --bs-border-color: rgba(27, 26, 23, 0.16);
-  --bs-border-color-translucent: rgba(27, 26, 23, 0.16);
-  --bs-link-color: #1d5f87;
-  --bs-link-color-rgb: 29, 95, 135;
-  --bs-link-hover-color: #134a6b;
-  --bs-link-hover-color-rgb: 19, 74, 107;
-  --bs-code-color: #1b1a17;
-  --td-code-inline-bg: rgba(27, 26, 23, 0.07);
-  --td-code-strong-fg: #1b1a17;
-  --td-code-header-bg: #ebe6da;
-  --td-pre-bg: #fbf9f4;
-  --td-brand-elev: #fbf9f4;
-  --td-brand-silk: #6e6a60;
-  --td-brand-copper: #b3541e;
-  --td-brand-copper-dim: rgba(179, 84, 30, 0.5);
-  --td-brand-line-strong: rgba(27, 26, 23, 0.24);
-  --td-brand-header-bg: rgba(243, 239, 230, 0.88);
-  --td-brand-mark-from: #1b1a17;
-  --td-brand-mark-to: #1b1a17;
-  --td-on-link: #fbf9f4;
-}
-
-[data-td-preset='paper'][data-bs-theme='dark'],
-[data-td-preset='paper'] [data-bs-theme='dark'] {
-  --bs-body-bg: #000;
-  --bs-body-bg-rgb: 0, 0, 0;
-  --bs-body-color: #fff;
-  --bs-body-color-rgb: 255, 255, 255;
-  --bs-emphasis-color: #fff;
-  --bs-emphasis-color-rgb: 255, 255, 255;
-  --bs-secondary-color: #9e9e9e;
-  --bs-secondary-color-rgb: 158, 158, 158;
-  --bs-tertiary-color: #8c8c8c;
-  --bs-tertiary-color-rgb: 140, 140, 140;
-  --bs-secondary-bg: #111;
-  --bs-secondary-bg-rgb: 17, 17, 17;
-  --bs-tertiary-bg: #161616;
-  --bs-tertiary-bg-rgb: 22, 22, 22;
-  --bs-border-color: rgba(255, 255, 255, 0.18);
-  --bs-border-color-translucent: rgba(255, 255, 255, 0.18);
-  --bs-link-color: #7fd1ff;
-  --bs-link-color-rgb: 127, 209, 255;
-  --bs-link-hover-color: #b0e4ff;
-  --bs-link-hover-color-rgb: 176, 228, 255;
-  --bs-code-color: #f0f0f0;
-  --td-code-inline-bg: rgba(255, 255, 255, 0.08);
-  --td-code-strong-fg: #fff;
-  --td-code-header-bg: #111;
-  --td-pre-bg: #0a0a0a;
-  --td-brand-elev: #111;
-  --td-brand-silk: #9e9e9e;
-  --td-brand-copper: #ffc857;
-  --td-brand-copper-dim: rgba(255, 200, 87, 0.5);
-  --td-brand-line-strong: rgba(255, 255, 255, 0.28);
-  --td-brand-header-bg: rgba(0, 0, 0, 0.82);
-  --td-brand-mark-from: #fff;
-  --td-brand-mark-to: #fff;
-  --td-on-link: #000;
 }
 
 /* The home page's eyebrow is set in capitals; the viewer's address in it

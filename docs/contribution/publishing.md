@@ -537,9 +537,9 @@ title, and a tree's `README.md` is its section page.
 `site/layouts/_markup/render-link.html` resolves each relative link against
 the document's path in the repository: another document becomes its page, a
 schema the copy the site serves, anything else a link to GitHub. The site
-takes the viewer's icons and monospace face, mounted from `web/`, and its
-default preset (Paper) the viewer's palette (`site/assets/css/project.css`);
-the theme's other presets stay in the menu with their own. One theme
+takes the viewer's icons and monospace face, mounted from `web/`
+(`site/assets/css/project.css`), and the theme's own palettes: Paper by
+default, the other presets in the menu. One theme
 template is overridden: `site/layouts/_partials/landing/sections/hero.html`,
 a copy of OINK's with the home page's cover made a link, which an OINK
 upgrade has to carry over.

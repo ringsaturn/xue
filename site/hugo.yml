@@ -54,10 +54,9 @@ params:
   # The viewer's mark (static/, mounted from web/public/ below).
   logo: favicon.svg
   ui:
-    # The default look is the viewer's: Paper with xue's paper and void
-    # grounds laid over it in assets/css/project.css, and the platform's own
-    # face as in the viewer. The other presets stay on offer with their own
-    # palettes; project.css only recolors Paper.
+    # Paper with its own palettes and the platform's face, as in the viewer;
+    # assets/css/project.css sets only the code face and the home page's
+    # adjustments. The other presets stay on offer.
     preset: paper
     preset_menu: [paper, slate, github, ink, news, terminal]
     typography: system
