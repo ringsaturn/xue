@@ -31,9 +31,6 @@ import { mountSettingsSheet } from "./settingssheet";
 import { dataBaseUrl } from "../site/site";
 import { ViewControl } from "../map/viewcontrol";
 import {
-  type FramePlanes,
-} from "../render/layer";
-import {
   steppedPrecipitationPalette,
 } from "../derive/composite";
 import { gibsDays, gibsLayer } from "../products/gibs/gibs";
@@ -148,7 +145,6 @@ import {
   zoneAt,
 } from "../ui/timezone";
 import {
-  coversTiles,
   sameTileRects,
   viewportTileRects,
   type TileGeometry,
@@ -217,6 +213,7 @@ import { createParticles, PARTICLES_KEY, type WindState } from "../features/part
 import { createLegendView, variableUi } from "./legendview";
 import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
 import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
+import { createFrameSelection } from "./frameselection";
 import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "../products/gibs/gibsview";
 import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../features/mosaic/mosaicview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
@@ -339,6 +336,73 @@ const totalsState: TotalsState = {
   shownKeys: [],
 };
 
+/** What goes on screen for a frame of the primary axis (`frameselection.ts`).
+ * Built ahead of every controller that holds its entry points, and before
+ * most of what it reads exists, so it reads through getters and arrows.
+ * Those controllers hold the hoisted forwarders below of the same names. */
+const frameSelection = createFrameSelection({
+  page,
+  primarySlot,
+  overlaySlots,
+  get linesSlot() {
+    return slots.lines;
+  },
+  slotOffsetForFrame,
+  modelDomain,
+  get planeCache() {
+    return planeCache;
+  },
+  get decodeQueue() {
+    return decodeQueue;
+  },
+  frameOffset,
+  frameIndexForOffset,
+  frameCount,
+  imageryMode: () => imageryMode(),
+  frameRequested: updateFrameReadout,
+  syncFrameMarks,
+  restartCadence: (index) => restartCadence(index),
+  get totals() {
+    return totals;
+  },
+  totalsState,
+  get volumeState() {
+    return volumeState;
+  },
+  get volume() {
+    return volumeView;
+  },
+  get windState() {
+    return windState;
+  },
+  ensureWindGrid: (session) => ensureWindGrid(session),
+  scheduleLabels: (frame, force) => scheduleLabels(frame, force),
+  clearLabels: () => clearLabels(),
+  syncPrecipPhase: (index) => syncPrecipPhase(index),
+  get composite() {
+    return composite;
+  },
+  get fireDerived() {
+    return fireDerived;
+  },
+  get thickness() {
+    return thickness;
+  },
+  get fireWind() {
+    return fireWind;
+  },
+  trySelectComposite: (index) => trySelectComposite(index),
+  trySelectFireDerived: (index) => trySelectFireDerived(index),
+  trySelectThickness: (index) => trySelectThickness(index),
+  trySelectFireWind: (index) => trySelectFireWind(index),
+  compositeSessions: () => compositeSessions(),
+  requestCompositeDecode: (session, index) => requestCompositeDecode(session, index),
+  requestColumnFrame: () => requestColumnFrame(),
+  get crossSection() {
+    return crossSection;
+  },
+});
+
 /** The precipitation totals (`totalsview.ts`). Built before most of what it
  * reads exists, so it reads through getters and arrows. */
 const totals = createTotals({
@@ -385,10 +449,6 @@ const {
   totalFrames,
   frameLeads,
   totalTerms,
-  totalPlane,
-  syncPrimaryPalette,
-  trySelectTotal,
-  trySelectRange,
   defaultRange,
   setAccumulation,
 } = totals;
@@ -1618,10 +1678,6 @@ const volumeView = createVolumeView({
   syncRailDensity: () => syncRailDensity(),
 });
 const {
-  trySelectVolumeOverlay,
-  requestVolumeOverlayDecode,
-  blendVolumeOverlay,
-  volumeRegion,
   pressDragTool,
   clearVolumeSelection,
   syncVolumeTools,
@@ -1765,72 +1821,7 @@ function blendFrames(index: number, next: number, weight: number): boolean {
       syncFireWindArrow();
     }
   }
-  const session = page.activeSession;
-  const slot = primarySlot();
-  if (!session || !slot || !page.activeVariable) return false;
-  if (slot.displayedReal !== session.id) return false;
-  let blended = false;
-  const current = framePlanes(session, index);
-  const upcoming = framePlanes(session, next);
-  // One coverage box serves both slots, so a pair decoded for different views
-  // (a pan mid-playback) holds the current image instead of blending a plane
-  // against another frame's stale bytes.
-  const total = accumulationOn(session);
-  if (total) {
-    const from = totalPlane(session, index, total);
-    const to = from ? totalPlane(session, next, total) : null;
-    if (from && to && totalsState.palette) {
-      ensureSlotGrid(slot, session);
-      slot.layer.setBlend(from, to, weight, sessionCoverage(session, session.viewTiles));
-      blended = true;
-    }
-  } else if (current && upcoming && session.volume && sameTileRects(current[0]!.tiles, upcoming[0]!.tiles)) {
-    volumeState.layer?.setRegion(volumeRegion(session));
-    volumeState.layer?.setBlend(
-      current.map((frame) => frame.plane),
-      upcoming.map((frame) => frame.plane),
-      weight,
-    );
-    blended = true;
-  } else if (current && upcoming && sameTileRects(current[0]!.tiles, upcoming[0]!.tiles)) {
-    ensureSlotGrid(slot, session);
-    slot.layer.setBlend(
-      displayPlane(session, index, current),
-      displayPlane(session, next, upcoming),
-      weight,
-      sessionCoverage(session, current[0]!.tiles),
-    );
-    blended = true;
-  }
-  // The lines blend their own pair on the same clock, so at any instant the
-  // two slots sit at the same fraction of the step. An overlay still catching
-  // up (its plane for this frame not decoded, or not on its axis) holds.
-  for (const overlay of overlaySlots()) blendOverlay(overlay, index, next, weight);
-  blendVolumeOverlay(index, next, weight);
-  return blended;
-}
-
-/** Sweep one overlay between the planes it holds for two primary frames,
- * found by lead time on its own axis. Nothing happens unless the overlay is
- * showing exactly the current frame and has the next one cached too. */
-function blendOverlay(slot: RasterSlot, index: number, next: number, weight: number): void {
-  const session = slot.session;
-  if (!session || slot.displayedReal !== session.id) return;
-  const offsetA = slotOffsetForFrame(slot, index);
-  const offsetB = slotOffsetForFrame(slot, next);
-  if (offsetA === null || offsetB === null) return;
-  const variables = session.composite ? session.variables : [session.variable];
-  const keyA = cacheKey(session, variables[0]!, offsetA);
-  if (slot.shownKey !== keyA) return;
-  const framesA = variables.map((variable) => planeCache.get(cacheKey(session, variable, offsetA)));
-  const framesB = variables.map((variable) => planeCache.get(cacheKey(session, variable, offsetB)));
-  const planeA = framesA[0];
-  if (!planeA || [...framesA, ...framesB].some((frame) => !frame || !sameTileRects(planeA.tiles, frame.tiles))) return;
-  ensureSlotGrid(slot, session);
-  // A composite blends its three guns together, as the primary does.
-  const planesA = session.composite ? framesA.map((frame) => frame!.plane) : planeA.plane;
-  const planesB = session.composite ? framesB.map((frame) => frame!.plane) : framesB[0]!.plane;
-  slot.layer.setBlend(planesA, planesB, weight, sessionCoverage(session, planeA.tiles));
+  return frameSelection.blendFrames(index, next, weight);
 }
 
 
@@ -1885,15 +1876,9 @@ function syncFrameMarks(): void {
   syncGibs();
 }
 
-/** Reconfigure a slot's layer for its session's own bundle grid (poster
- * grid, full grid, and variant grids all differ) before showing a real
- * plane of that session. */
+/** A slot's layer configured for its session's grid (`frameselection.ts`). */
 function ensureSlotGrid(slot: RasterSlot, session: VariableSession): void {
-  if (slot.gridSource === session.metadata) return;
-  slot.layer.configureGrid(session.metadata);
-  slot.layer.setDomain(modelDomain(session.metadata));
-  slot.layer.setBand(slot.band);
-  slot.gridSource = session.metadata;
+  frameSelection.ensureSlotGrid(slot, session);
 }
 
 /** The footprint a bundle is clipped to: a regional model's own on its map
@@ -2013,7 +1998,7 @@ function disposeSession(session: VariableSession): void {
   sessionRegistry.release(session);
   planeCache.dropSession(session);
   decodeQueue.dropSession(session);
-  vectorPlanes.clear();
+  frameSelection.forgetPacked();
   updateCacheReadout();
 }
 
@@ -2071,299 +2056,36 @@ async function retierPrimary(): Promise<void> {
   }
 }
 
-/** The plane cached under `key`, but only if it covers the session's current
- * view. A plane decoded for a viewport that has since moved is not a hit. */
+// The frame selection's entry points, hoisted so the controllers built
+// before it (and the deps objects that name them) can hold them; each is
+// called only at run time, after `frameSelection` exists.
+
 function cachedFrame(key: string, session: VariableSession): DecodedFrame | undefined {
-  const frame = planeCache.get(key);
-  return frame && coversTiles(frame.tiles, session.viewTiles) ? frame : undefined;
+  return frameSelection.cachedFrame(key, session);
 }
 
-/** Every plane one frame of this session needs, straight out of the cache —
- * the u/v pair for wind, one plane otherwise — or null when any is missing.
- * A pair decoded for different tile sets is refused too: the two channels
- * share one coverage box, and the wider of them would be read from stale
- * bytes outside the narrower one. */
-function framePlanes(session: VariableSession, index: number): DecodedFrame[] | null {
-  const hour = frameOffset(index);
-  const planes: DecodedFrame[] = [];
-  for (const variable of session.variables) {
-    const frame = planeCache.get(cacheKey(session, variable, hour));
-    if (!frame) return null;
-    if (planes.length > 0 && !sameTileRects(planes[0]!.tiles, frame.tiles)) return null;
-    planes.push(frame);
-  }
-  return planes;
-}
-
-/** Interleaved wind planes, keyed by the frame they belong to. Packing a
- * 1440x721 pair copies two megabytes, and a blend sweep asks for the same
- * two frames on every animation frame, so the result is kept and reused as
- * long as it was built from the very planes still in the cache. Four is the
- * blend's two plus the step moving onto the next pair. A composite is never
- * packed: its guns go to the layer as the three planes they are. */
-const vectorPlanes = new Map<string, { sources: Uint8Array[]; packed: Uint8Array }>();
-const VECTOR_PLANE_CACHE = 4;
-
-/** The bytes the scalar layer draws for one frame: the plane itself for a
- * scalar session; for wind the u/v pair interleaved into one RG plane — u
- * codes in red, v in green, the same packing the particle layer builds for
- * its own texture, which is what the layer's magnitude mode reads; and for
- * a composite the three guns as the three planes the decoder made, which
- * its composite mode uploads as three textures. */
-function displayPlane(session: VariableSession, index: number, planes: DecodedFrame[]): FramePlanes {
-  if (session.composite && planes.length >= 3) return planes.slice(0, 3).map((frame) => frame.plane);
-  const channels = session.vector && planes.length >= 2 ? 2 : 1;
-  if (channels === 1) return planes[0]!.plane;
-  const key = cacheKey(session, session.variables[0]!, frameOffset(index));
-  const sources = planes.slice(0, channels).map((frame) => frame.plane);
-  const held = vectorPlanes.get(key);
-  if (held && held.sources.length === sources.length && held.sources.every((plane, at) => plane === sources[at])) {
-    return held.packed;
-  }
-  const length = sources[0]!.length;
-  const packed = new Uint8Array(length * channels);
-  for (let channel = 0; channel < channels; channel += 1) {
-    const source = sources[channel]!;
-    for (let cell = 0; cell < length; cell += 1) packed[cell * channels + channel] = source[cell]!;
-  }
-  vectorPlanes.set(key, { sources, packed });
-  // Oldest first, and never the one just built.
-  while (vectorPlanes.size > VECTOR_PLANE_CACHE) {
-    const oldest = vectorPlanes.keys().next().value;
-    if (oldest === undefined || oldest === key) break;
-    vectorPlanes.delete(oldest);
-  }
-  return packed;
-}
-
-/** Show the frame if every needed plane is decoded (one for scalars, the u/v
- * pair for wind); otherwise request the missing decodes. */
 function trySelectFrame(index: number): boolean {
-  // The imagery dataset has no planes to wait on: the day is the picture.
-  if (imageryMode()) {
-    if (!page.metadata) return false;
-    page.requestedFrameIndex = index;
-    page.activeFrameIndex = index;
-    updateFrameReadout(index);
-    return true;
-  }
-  const session = page.activeSession;
-  const slot = primarySlot();
-  if (!session || !slot || !page.layersAdded) return false;
-  const hour = frameOffset(index);
-  page.requestedFrameIndex = index;
-  updateFrameReadout(index);
-  planeCache.sendPrefetchWindow(index);
-  const total = accumulationOn(session);
-  if (total) return total.range ? trySelectRange(session, slot, index, total, total.range) : trySelectTotal(session, slot, index, total);
-  totalsState.shownKeys = [];
-  totalsState.rangeWanted = new Set();
-  const keys = session.variables.map((variable) => cacheKey(session, variable, hour));
-  const planes = keys.map((key) => cachedFrame(key, session));
-  if (planes.every((plane) => plane !== undefined)) {
-    // Refresh LRU positions, then swap textures — no opacity involved.
-    for (const [position, key] of keys.entries()) {
-      planeCache.refresh(key, planes[position]!);
-    }
-    ensureSlotGrid(slot, session);
-    if (session.volume) {
-      volumeState.layer?.setRegion(volumeRegion(session));
-      volumeState.layer?.setFrame(planes.map((plane) => plane!.plane));
-    } else if (session.composite) {
-      // One coverage box serves the three guns, so it has to be a box all
-      // three planes hold: their own tiles when they agree, the view's
-      // otherwise — cachedFrame has already proved every plane covers that.
-      const agreed = planes.every((plane) => sameTileRects(planes[0]!.tiles, plane!.tiles));
-      const tiles = agreed ? planes[0]!.tiles : session.viewTiles;
-      slot.layer.setFrame(displayPlane(session, index, planes as DecodedFrame[]), sessionCoverage(session, tiles));
-    } else if (session.vector) {
-      // One coverage box serves both channels, so it has to be a box both
-      // planes hold: their own tiles when the pair agrees, and the view's
-      // otherwise — cachedFrame has already proved every plane covers that.
-      const tiles = sameTileRects(planes[0]!.tiles, planes[1]!.tiles) ? planes[0]!.tiles : session.viewTiles;
-      slot.layer.setFrame(displayPlane(session, index, planes as DecodedFrame[]), sessionCoverage(session, tiles));
-      // The particles respawn anywhere on the grid, so they can only run on
-      // whole planes. A narrowed session draws the field alone until the
-      // overlay is switched back on and widens the session again.
-      if (windState.layer && planes.every((plane) => plane!.tiles === null)) {
-        ensureWindGrid(session);
-        windState.layer.setWindPlanes(planes[0]!.plane, planes[1]!.plane);
-      }
-    } else {
-      if (slot === primarySlot()) syncPrimaryPalette(slot, session, false);
-      slot.layer.setFrame(planes[0]!.plane, sessionCoverage(session, planes[0]!.tiles));
-      if (slot === slots.lines) scheduleLabels(planes[0]!, false);
-    }
-    slot.displayedReal = session.id;
-    slot.shownKey = keys[0]!;
-    slot.shownGuns = [];
-    frameShown(index);
-    return true;
-  }
-  // Track the first missing plane; when it arrives the frame is retried,
-  // which walks desiredKey to the next still-missing plane (if any).
-  decodeQueue.desiredKey = keys.find((_, position) => planes[position] === undefined) ?? null;
-  for (const [position] of keys.entries()) {
-    if (planes[position] !== undefined) continue;
-    decodeQueue.request(session, session.variables[position]!, hour);
-  }
-  frameMissing(index);
-  return false;
+  return frameSelection.trySelectFrame(index);
 }
 
-
-
-
-/** What follows a primary frame going on screen: the overlays, derived
- * layers and marks catch up to it, and the frames after it are asked for. */
 function frameShown(index: number): void {
-  page.activeFrameIndex = index;
-  decodeQueue.desiredKey = null;
-  syncFrameMarks();
-  // The overlays follow the frame that is actually on screen, not the one
-  // asked for: a line chart of one hour over a field of another would be
-  // the wrong picture, whichever of the two were ahead.
-  for (const overlay of overlaySlots()) trySelectOverlayFrame(overlay, index);
-  trySelectVolumeOverlay(index);
-  trySelectComposite(index);
-  trySelectFireDerived(index);
-  trySelectThickness(index);
-  trySelectFireWind(index);
-  requestColumnFrame();
-  prefetchNext(index);
-  crossSection.frameShown();
+  frameSelection.frameShown(index);
 }
 
-/** While a primary frame is still decoding: the overlays' planes for it
- * are asked for now too, after the primary's, so they are as likely to be
- * there when it lands. */
 function frameMissing(index: number): void {
-  for (const overlay of overlaySlots()) requestOverlayDecode(overlay, index);
-  requestVolumeOverlayDecode(index);
+  frameSelection.frameMissing(index);
 }
 
-/** The overlay's frame offset for a primary frame, or null when its axis has
- * no frame at that lead time. */
-function overlayOffset(slot: RasterSlot, index: number): number | null {
-  return slotOffsetForFrame(slot, index);
-}
-
-/** Show an overlay's plane for the primary frame at `index` if it is
- * decoded; otherwise keep what it has and ask for the plane. A frame that is
- * not on the overlay's axis at all hides the slot: "not decoded yet" and
- * "does not exist" are different — the first is a slightly old chart, the
- * second would be a chart of another hour drawn over this one. */
 function trySelectOverlayFrame(slot: RasterSlot, index: number): void {
-  const session = slot.session;
-  if (!session) return;
-  const offset = overlayOffset(slot, index);
-  if (offset === null) {
-    slot.layer.setVisible(false);
-    slot.wantedKey = null;
-    if (slot === slots.lines) clearLabels();
-    if (slot.role === "phase") syncPrecipPhase(index);
-    return;
-  }
-  // A composite (a member of the satellite mosaic showing true colour or
-  // dust RGB) is three planes, one per gun, and the layer takes them only
-  // together; anything else on an overlay is one plane.
-  const variables = session.composite ? session.variables : [session.variable];
-  const keys = variables.map((variable) => cacheKey(session, variable, offset));
-  const frames = keys.map((key) => cachedFrame(key, session));
-  const missing = keys.findIndex((_, at) => !frames[at]);
-  if (missing >= 0) {
-    // The slot waits on one key at a time: the decode that lands it
-    // comes back here and asks for the next.
-    slot.wantedKey = keys[missing]!;
-    for (const [at, variable] of variables.entries()) {
-      if (!frames[at]) decodeQueue.request(session, variable, offset);
-    }
-    return;
-  }
-  for (const [at, key] of keys.entries()) {
-    planeCache.refresh(key, frames[at]!);
-  }
-  const frame = frames[0]!;
-  ensureSlotGrid(slot, session);
-  if (session.composite) {
-    const agreed = frames.every((plane) => sameTileRects(frame.tiles, plane!.tiles));
-    const planes = frames.map((plane) => plane!.plane);
-    slot.layer.setFrame(planes, sessionCoverage(session, agreed ? frame.tiles : session.viewTiles));
-  } else {
-    slot.layer.setFrame(frame.plane, sessionCoverage(session, frame.tiles));
-  }
-  slot.layer.setVisible(true);
-  slot.displayedReal = session.id;
-  slot.shownKey = keys[0]!;
-  slot.shownGuns = keys.slice(1);
-  slot.wantedKey = null;
-  if (slot === slots.lines) scheduleLabels(frame, false);
-  if (slot.role === "phase") syncPrecipPhase(index);
+  frameSelection.trySelectOverlayFrame(slot, index);
 }
 
-/** Ask for an overlay's plane for a primary frame without showing anything. */
 function requestOverlayDecode(slot: RasterSlot, index: number): void {
-  const session = slot.session;
-  const offset = overlayOffset(slot, index);
-  if (!session || offset === null) return;
-  for (const variable of session.composite ? session.variables : [session.variable]) {
-    if (!cachedFrame(cacheKey(session, variable, offset), session)) decodeQueue.request(session, variable, offset);
-  }
+  frameSelection.requestOverlayDecode(slot, index);
 }
 
-
-
-
-
-/** Frames decoded ahead of the playhead during playback. One is not enough:
- * a single slow decode (byte-budget eviction forces perpetual re-decodes on
- * long loops) then stalls the very next frame step. A small pipeline absorbs
- * that jitter; the inflight cap in decodeQueue.request still bounds worker load. */
-const PLAYBACK_DECODE_AHEAD = 3;
-
-function prefetchNext(index: number): void {
-  const session = page.activeSession;
-  if (!session || !page.playing) return;
-  for (let step = 1; step <= PLAYBACK_DECODE_AHEAD; step += 1) {
-    const frame = (index + step) % frameCount();
-    const hour = frameOffset(frame);
-    const total = accumulationOn(session);
-    if (total && !total.range) {
-      for (const term of totalTerms(session, frame, total)) {
-        if (!cachedFrame(term.key, session)) decodeQueue.request(session, session.variable, term.hour);
-      }
-    }
-    for (const variable of session.variables) {
-      const key = cacheKey(session, variable, hour);
-      if (!cachedFrame(key, session)) decodeQueue.request(session, variable, hour);
-    }
-    for (const overlay of overlaySlots()) requestOverlayDecode(overlay, frame);
-    requestVolumeOverlayDecode(frame);
-    for (const input of compositeSessions()) requestCompositeDecode(input, frame);
-  }
-}
-
-/** Every key a layer on screen draws, which the plane cache's eviction
- * spares: the blend path may still sample them, and wind keeps a u/v pair
- * displayed. */
 function displayedKeys(): Set<string> {
-  const displayedKeys = new Set<string>();
-  if (page.activeSession && page.activeFrameIndex !== null) {
-    for (const variable of page.activeSession.variables) {
-      displayedKeys.add(cacheKey(page.activeSession, variable, frameOffset(page.activeFrameIndex)));
-    }
-  }
-  for (const overlay of overlaySlots()) {
-    if (overlay.shownKey !== null) displayedKeys.add(overlay.shownKey);
-    for (const gun of overlay.shownGuns) displayedKeys.add(gun);
-  }
-  for (const shown of totalsState.shownKeys) displayedKeys.add(shown);
-  for (const shown of composite.shownKeys) displayedKeys.add(shown);
-  for (const shown of fireDerived.shownKeys) displayedKeys.add(shown);
-  for (const shown of thickness.shownKeys) displayedKeys.add(shown);
-  for (const shown of fireWind.shownKeys) displayedKeys.add(shown);
-  for (const shown of volumeState.overlay.shownKeys) displayedKeys.add(shown);
-  return displayedKeys;
+  return frameSelection.displayedKeys();
 }
 
 /** A landed plane's readers that keep a copy or a cell of it, before
@@ -2377,39 +2099,9 @@ function planeArrived(session: VariableSession, variable: BundleVariable, plane:
   }
 }
 
-/** What a landed plane puts on screen. */
+/** What a landed plane puts on screen (`frameselection.ts`). */
 function frameLanded(key: string, frameOffset: number, wanted: boolean): void {
-  // Any frame of the range on screen is added as it lands, the one asked
-  // for or not: the range does not keep its planes.
-  if (totalsState.rangeWanted.has(key) && page.activeVariable && page.requestedFrameIndex !== null) {
-    const shown = trySelectFrame(page.requestedFrameIndex);
-    if (shown && page.playing) restartCadence(page.requestedFrameIndex);
-    return;
-  }
-  // Display only the newest requested target; stale decodes stay cached.
-  if (wanted && page.activeVariable) {
-    // A total's missing plane is another frame of the window than the one
-    // asked for.
-    const index =
-      accumulationOn() && page.requestedFrameIndex !== null ? page.requestedFrameIndex : frameIndexForOffset(frameOffset);
-    if (index < 0) return;
-    const shown = trySelectFrame(index);
-    // A stalled playhead resumes here, off the decode completion, so restart
-    // the cadence too: without this the next rAF tick sees a long-expired
-    // deadline and steps again immediately — the fast half of the visible
-    // fast/slow playback jitter.
-    if (shown && page.playing) restartCadence(index);
-    return;
-  }
-  // An overlay's plane for the frame on screen: swap it in now.
-  for (const overlay of overlaySlots()) {
-    if (overlay.wantedKey === key && page.activeFrameIndex !== null) trySelectOverlayFrame(overlay, page.activeFrameIndex);
-  }
-  if (volumeState.overlay.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectVolumeOverlay(page.activeFrameIndex);
-  if (composite.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectComposite(page.activeFrameIndex);
-  if (fireDerived.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectFireDerived(page.activeFrameIndex);
-  if (thickness.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectThickness(page.activeFrameIndex);
-  if (fireWind.wantedKeys.has(key) && page.activeFrameIndex !== null) trySelectFireWind(page.activeFrameIndex);
+  frameSelection.frameLanded(key, frameOffset, wanted);
 }
 
 /** The track: ticks, the strip under them, the now mark and the range band
@@ -3645,7 +3337,7 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   page.switching = false;
   decodeQueue.reset();
   planeCache.reset();
-  vectorPlanes.clear();
+  frameSelection.forgetPacked();
   probePanelControl.probe?.clear();
   probeSeriesRequests.clear();
   probeCorners.clear();

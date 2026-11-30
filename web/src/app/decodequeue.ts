@@ -2,10 +2,10 @@
 // "a worker handed it back". Requests in flight by request id, the one
 // request held back while the inflight cap is reached, the key the primary
 // waits on, and the decode timings the stats panel graphs. A landed plane
-// is filed into the plane cache here; what it changes on screen stays with
-// `main.ts`, behind `planeArrived` and `frameLanded`. Which planes to ask
-// for, and whether one already cached still covers the view, is the
-// caller's decision.
+// is filed into the plane cache here; what it changes on screen is behind
+// `planeArrived` (in `main.ts`) and `frameLanded` (`frameselection.ts`).
+// Which planes to ask for, and whether one already cached still covers the
+// view, is the caller's decision.
 import type { BundleVariable } from "../data/manifest";
 import { cacheKey, type PlaneCache } from "./planecache";
 import type { VariableSession } from "./session";

@@ -1,7 +1,8 @@
 // The transport: PLAY and PAUSE, the rate, and the animation-frame loop
 // that steps the playhead on each frame's own hold (`playback.ts` sizes the
 // holds) and sweeps the blend toward the next frame between steps. What a
-// step and a blend draw is `main.ts::trySelectFrame` and `blendFrames`.
+// step and a blend draw is `frameselection.ts::trySelectFrame` and
+// `blendFrames`.
 import { t } from "../ui/i18n/i18n";
 import type { PlaybackFps } from "../ui/playback";
 import type { PageState } from "./pagestate";

@@ -37,7 +37,7 @@ export interface ParticlesDeps {
 }
 
 /** The particle layer's mutable state, owned by `main.ts` and read by the
- * frame selection there as well as by this controller. */
+ * frame selection (`frameselection.ts`) as well as by this controller. */
 export interface WindState {
   /** Wind GPU particle layer; created alongside the scalar layer and
    * toggled by the active variable. */

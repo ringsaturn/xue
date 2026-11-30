@@ -2,7 +2,8 @@
 // offers, the frames a window or a range sums, the running sums
 // (`accumulation.ts` adds them), the palette swapped with the plane it
 // colours, and selecting a total's frame or a range's once its planes are
-// in. The decode scheduling it asks of stays in `main.ts`.
+// in. The frame selection (`frameselection.ts`) hands it the primary while
+// a total is on.
 import type { createDecodeQueue } from "../../app/decodequeue";
 import type { createPlaneCache } from "../../app/planecache";
 import { type Accumulation, accumulationPalette, accumulationParam, accumulationPlan, accumulationWindows, rangeIndices, rangePlan, RangeSum, rateKind, type RateKind, type TermPlane, type TotalOn, windowFits, WindowTotals } from "./accumulation";
@@ -47,7 +48,7 @@ export interface TotalsDeps {
 }
 
 /** The totals' mutable state, owned by `main.ts` and read by the frame
- * selection there as well as by this controller. */
+ * selection (`frameselection.ts`) as well as by this controller. */
 export interface TotalsState {
   /** The running sums of each rate session that has drawn a total. */
   windows: WeakMap<VariableSession, WindowTotals>;
@@ -261,6 +262,14 @@ export function createTotals(deps: TotalsDeps) {
     return false;
   }
 
+  /** Forget the total on screen, for a primary frame drawn as it is: its
+   * keys are no longer spared from eviction, nor its range's landings
+   * waited on. */
+  function clearShown(): void {
+    deps.totalsState.shownKeys = [];
+    deps.totalsState.rangeWanted = new Set();
+  }
+
   /** The range RANGE opens: the window on screen's span, or a day (an hour
    * on an observation window), ending at the playhead — or starting there
    * when the axis has no room before it. */
@@ -317,6 +326,7 @@ export function createTotals(deps: TotalsDeps) {
     syncPrimaryPalette,
     trySelectTotal,
     trySelectRange,
+    clearShown,
     defaultRange,
     setAccumulation,
   };
