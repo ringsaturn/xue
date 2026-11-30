@@ -1,4 +1,6 @@
-sections: [hero, cards, gallery]
+# Pictures first: the viewer is what Xue is for. The data, the API and the
+# decoders under it get one module each, and the documents come last.
+sections: [hero, gallery, capabilities, cards]
 
 hero:
   eyebrow: "Xue documentation · [xue.ringsaturn.me](https://xue.ringsaturn.me)"
@@ -18,21 +20,8 @@ hero:
     ratio: '1fr 1fr'
     hide_below: md
   actions:
-    - { label: Specifications, url: spec/, style: primary }
-    - { label: Live viewer, url: "https://xue.ringsaturn.me", style: ghost }
-
-cards:
-  columns: 3
-  items:
-    - title: Specifications
-      desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They win over the code.
-      url: spec/
-    - title: Developer documentation
-      desc: How the encoder, the decoders and the shell are built, tested, published and released.
-      url: dev/
-    - title: Rust API
-      desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
-      url: api/xue/
+    - { label: Open the viewer, url: "https://xue.ringsaturn.me", style: primary, external: true }
+    - { label: Specifications, url: spec/, style: ghost }
 
 # The README's other animations, each opening the view it was recorded from.
 gallery:
@@ -60,3 +49,70 @@ gallery:
       image: media/workbench-jet.gif
       url: "https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark"
       external: true
+
+capabilities:
+  title: Under the viewer
+  desc: The data the viewer plays is published as it is, for any other reader.
+  items:
+    - ref: 01 / DATA
+      title: Zarr v3 stores and a STAC catalog
+      url: spec/zarr-profile/
+      motto: Every run, every field, as static files
+      bullets:
+        - "Per-variable Zarr v3 stores, sharded for range reads: a tile of six frames, or one cell's series."
+        - A STAC catalog lists every source, and each source's live pointer moves when a new run lands.
+        - Read by HTTP Range from a CDN, with xarray or any Zarr v3 reader.
+      visual:
+        type: code
+        title: Python
+        aria_label: Opening a GFS field from the STAC catalog with xarray
+        lines:
+          - { class: k, text: "import pystac, xarray as xr" }
+          - { text: "cat = pystac.Catalog.from_file(" }
+          - { class: s, text: '    "https://dataset.ringsaturn.me/xue/catalog.json")' }
+          - { text: 'run = next(cat.get_child("gfs").get_items())' }
+          - { text: 'ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href())' }
+    - ref: 02 / API
+      title: Point API
+      url: spec/api/
+      motto: One grid cell's series as JSON
+      bullets:
+        - '`/v1/point` for the live run or a pinned one; radiosondes, METAR / TAF, storms and alerts beside it.'
+        - An OpenAPI 3.1 contract at `/openapi.json`.
+        - Experimental, read-only, and the viewer does not depend on it.
+      visual:
+        type: code
+        title: curl
+        aria_label: Requesting GFS 2 m temperature and 10 m wind at Tokyo
+        lines:
+          - { class: p, prefix: "$ ", text: 'curl "https://xue-api.ringsaturn.me/v1/point?source=gfs\' }
+          - { class: s, text: '&lat=35.7&lon=139.7&variables=tmp2m,wind10m"' }
+          - { class: c, prefix: "# ", text: 'run, cell, times, and values per variable' }
+    - ref: 03 / DECODERS
+      title: Decoders and building on Xue
+      url: dev/building-on-xue/
+      motto: The viewer's decoder, outside the viewer
+      bullets:
+        - The Rust crate `xue`, the Python wheel `xuepy` (`import xue`) and the wasm build the viewer runs.
+        - The viewer shell can carry a site of your own, on your own data origin.
+      visual:
+        type: code
+        title: install
+        aria_label: Installing the Python and Rust decoders
+        lines:
+          - { class: p, prefix: "$ ", text: pip install xuepy }
+          - { class: p, prefix: "$ ", text: cargo add xue }
+
+cards:
+  title: Documentation
+  columns: 3
+  items:
+    - title: Specifications
+      desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They win over the code.
+      url: spec/
+    - title: Developer documentation
+      desc: How the encoder, the decoders and the shell are built, tested, published and released.
+      url: dev/
+    - title: Rust API
+      desc: The rust/xue crate as it stands on main, ahead of the docs.rs release.
+      url: api/xue/
