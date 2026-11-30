@@ -267,6 +267,8 @@ const page: PageState = {
   generation: 0,
   playing: false,
   ready: false,
+  switching: false,
+  resume: null,
 };
 
 const MP4_SIZE_KEY = "xue-mp4-size";
@@ -854,7 +856,7 @@ function preferredPressureVariable(): PressureBundleId {
 const modelSheetControl = createSheet({
   trigger: modelTrigger,
   sheet: modelSheet,
-  canOpen: () => !page.activeCase && !switchingVariable,
+  canOpen: () => !page.activeCase && !page.switching,
   initialFocus: (sheet) => sheet.querySelector<HTMLAnchorElement>('a[aria-current="true"]'),
 });
 
@@ -910,7 +912,7 @@ mountSettingsSheet(
 const fieldSheetControl = createSheet({
   trigger: fieldMore,
   sheet: fieldSheet,
-  canOpen: () => page.manifest !== null && !switchingVariable,
+  canOpen: () => page.manifest !== null && !page.switching,
   initialFocus: (sheet) => sheet.querySelector<HTMLButtonElement>('button[aria-pressed="true"]'),
 });
 
@@ -1098,7 +1100,6 @@ function primaryResolutionPreference(variableId: string): ResolutionPreference {
 /** A case's own default layer applies on the first load only; after that the
  * viewer keeps whatever the visitor picked, even across a retry. */
 let caseDefaultApplied = false;
-let switchingVariable = false;
 /** The embed API (`embed.ts`), installed once the map has loaded. */
 let embedHub: EmbedHub | null = null;
 
@@ -1340,7 +1341,7 @@ function embedSeek(validTime: number): number | null {
 function embedOpenCase(id: string, options: EmbedOpenCase): boolean {
   if (page.activeCase === null) return false;
   page.requestedCaseId = id;
-  resumeOnNewRun = {
+  page.resume = {
     validTime: options.time ?? Number.NEGATIVE_INFINITY,
     atEnd: false,
     playing: options.play !== false,
@@ -2021,7 +2022,7 @@ function disposeSession(session: VariableSession): void {
 
 async function retierPrimary(): Promise<void> {
   const session = page.activeSession;
-  if (!session || !page.manifest || !page.ready || switchingVariable) return;
+  if (!session || !page.manifest || !page.ready || page.switching) return;
   if (retiering) {
     retierAgain = true;
     return;
@@ -2514,9 +2515,6 @@ const levelRowControl = createLevelRow({
   set lastField(value) {
     lastField = value;
   },
-  get switchingVariable() {
-    return switchingVariable;
-  },
   get radarLevelGroup() {
     return overlaysControl.radarLevelGroup;
   },
@@ -2554,9 +2552,6 @@ const fieldSheetView = createFieldSheet({
   fieldList,
   setupTile,
   closeSheet: () => fieldSheetControl.close(),
-  get switchingVariable() {
-    return switchingVariable;
-  },
   get variableButtonsDisabled() {
     return variableButtonsDisabled;
   },
@@ -2596,9 +2591,6 @@ const railView = createRail({
   aqTile,
   alertsTile,
   closeFieldSheet: () => fieldSheetControl.close(),
-  get switchingVariable() {
-    return switchingVariable;
-  },
   get variableButtonsDisabled() {
     return variableButtonsDisabled;
   },
@@ -3426,11 +3418,10 @@ const mosaicControl = createMosaic({
   get probe() {
     return probePanelControl.probe;
   },
-  switchingVariable: () => switchingVariable,
   reopenForNewRun: () => {
     if (page.metadata) {
       const frame = page.activeFrameIndex ?? Number(slider.value);
-      resumeOnNewRun = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
+      page.resume = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
     }
     void initialize();
   },
@@ -3580,7 +3571,7 @@ async function activateComposition(
   { fire = null, setup, thickness: withThickness }: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean } = {},
 ): Promise<void> {
   variableChosen = true;
-  if (!page.manifest || !page.layersAdded || switchingVariable) return;
+  if (!page.manifest || !page.layersAdded || page.switching) return;
   // A chart says whether the thickness lines are on it; anything else
   // keeps them as they were, like the lines.
   if (withThickness !== undefined) view.thickness = withThickness;
@@ -3626,7 +3617,7 @@ function applySetupPalette(): void {
 
 async function activateVariable(variableId: ForecastBundleId): Promise<void> {
   variableChosen = true;
-  if (!page.manifest || !page.layersAdded || switchingVariable || variableId === page.activeSession?.id) return;
+  if (!page.manifest || !page.layersAdded || page.switching || variableId === page.activeSession?.id) return;
   const sequence = page.initializeSequence;
   // A pin's series store session may stand under the id; it holds no
   // frames, so the field then opens through `load` like any other.
@@ -3639,7 +3630,7 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
     loadStatus.className = "load-status";
     return;
   }
-  switchingVariable = true;
+  page.switching = true;
   const wasPlaying = page.playing;
   stopPlayback();
   setVariableButtonsDisabled(true);
@@ -3662,7 +3653,7 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
     if (error instanceof DOMException && error.name === "AbortError") return;
     showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
   } finally {
-    switchingVariable = false;
+    page.switching = false;
     if (sequence === page.initializeSequence && page.ready) setVariableButtonsDisabled(false);
   }
 }
@@ -3677,11 +3668,11 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   const sequence = ++page.initializeSequence;
   // Taken here, so a resume the poll asked for never outlives the open it
   // was meant for.
-  const resume = resumeOnNewRun;
-  resumeOnNewRun = null;
+  const resume = page.resume;
+  page.resume = null;
   stopPlayback();
   page.ready = false;
-  switchingVariable = false;
+  page.switching = false;
   decodeQueue.reset();
   planeCache.reset();
   vectorPlanes.clear();
@@ -4054,7 +4045,7 @@ for (const row of modelRows) {
     const modelId = row.dataset.model;
     modelSheetControl.close();
     if (!modelId || !FORECAST_MODEL_IDS.includes(modelId as ForecastModelId)) return;
-    if (page.activeCase || modelId === page.selectedModelId || switchingVariable) return;
+    if (page.activeCase || modelId === page.selectedModelId || page.switching) return;
     // A model is a separate dataset (own pointer, own run, own time axis), so
     // switching tears the whole session state down and re-tunes, keeping the
     // currently selected variable.
@@ -4336,9 +4327,6 @@ particlesToggle.addEventListener("click", () => setParticlesEnabled(!view.partic
 phaseToggle.addEventListener("click", () => setPhaseShown(!view.phase));
 volumeTile.addEventListener("click", () => setVolumeShown(volumeOverField(view) === null));
 
-/** Where the next open puts the playhead; `hold` keeps the map's picture
- * through the open (`detachSlot`), for a case an embedding page steps on to. */
-let resumeOnNewRun: { validTime: number; atEnd: boolean; playing: boolean; hold?: boolean } | null = null;
 /** The live pointer poll (`runpoll.ts`). */
 const runPoll = createRunPoll({
   page,
@@ -4347,15 +4335,6 @@ const runPoll = createRunPoll({
   sessionRegistry,
   get embedHub() {
     return embedHub;
-  },
-  get switchingVariable() {
-    return switchingVariable;
-  },
-  get resumeOnNewRun() {
-    return resumeOnNewRun;
-  },
-  set resumeOnNewRun(value) {
-    resumeOnNewRun = value;
   },
   checkMosaicForNewRuns,
   ensureProbeSessions,

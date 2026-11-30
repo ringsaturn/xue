@@ -29,7 +29,7 @@ export interface LevelRowDeps {
   readonly offeredWindows: (session: VariableSession) => { kind: RateKind; windows: Map<number, number>; frames: (window: number) => number | null; } | null;
   /** The radar's group, kept across a rebuild after the run's own. */
   readonly radarLevelGroup: { readonly root: HTMLElement } | null;
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeSession" | "manifest" | "selectedModelId">>;
+  readonly page: Readonly<Pick<PageState, "activeCase" | "activeSession" | "manifest" | "selectedModelId" | "switching">>;
   readonly preferredPressureVariable: () => PressureBundleId;
   readonly renderTcLevelGroup: () => void;
   readonly setAccumulation: (accumulation: Accumulation | null) => void;
@@ -39,7 +39,6 @@ export interface LevelRowDeps {
   readonly setupFlows: (run: ForecastManifest) => ForecastBundleId[];
   readonly setupOn: () => boolean;
   readonly showingObservations: () => boolean;
-  readonly switchingVariable: boolean;
   readonly thicknessPublished: (run: ForecastManifest | null) => boolean;
   readonly view: ViewState;
 }
@@ -220,7 +219,7 @@ export function createLevelRow(deps: LevelRowDeps) {
         button.dataset.variable = id;
         button.dataset.level = "";
         button.dataset.slot = group.slot;
-        button.disabled = deps.switchingVariable;
+        button.disabled = deps.page.switching;
         button.setAttribute("aria-pressed", String(id === group.active));
         const statistic = group.statistics?.find((member) => member.id === id);
         if (statistic) button.dataset.statistic = statistic.statistic;
@@ -268,7 +267,7 @@ export function createLevelRow(deps: LevelRowDeps) {
         button.type = "button";
         button.dataset.switch = "thickness";
         button.dataset.slot = group.slot;
-        button.disabled = deps.switchingVariable;
+        button.disabled = deps.page.switching;
         button.setAttribute("aria-pressed", String(group.thickness));
         button.title = t("thicknessTitle");
         const glyph = document.createElement("b");
@@ -293,7 +292,7 @@ export function createLevelRow(deps: LevelRowDeps) {
         button.type = "button";
         button.dataset.alone = "";
         button.dataset.slot = group.slot;
-        button.disabled = deps.switchingVariable;
+        button.disabled = deps.page.switching;
         button.setAttribute("aria-pressed", String(group.alone));
         button.title = t("levelAloneTitle");
         const glyph = document.createElement("b");
@@ -378,7 +377,7 @@ export function createLevelRow(deps: LevelRowDeps) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.accum = window === null ? "" : String(window);
-      button.disabled = deps.switchingVariable;
+      button.disabled = deps.page.switching;
       button.setAttribute("aria-pressed", String(window === shown));
       const glyph = document.createElement("b");
       glyph.setAttribute("aria-hidden", "true");
@@ -412,7 +411,7 @@ export function createLevelRow(deps: LevelRowDeps) {
     input.spellcheck = false;
     input.size = 4;
     input.placeholder = deps.showingObservations() ? "20M" : "9H";
-    input.disabled = deps.switchingVariable;
+    input.disabled = deps.page.switching;
     input.setAttribute("aria-label", t("accumWindowInputAria"));
     input.title = t("accumWindowInputAria");
     const commit = () => {
@@ -453,7 +452,7 @@ export function createLevelRow(deps: LevelRowDeps) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.accum = "range";
-    button.disabled = deps.switchingVariable;
+    button.disabled = deps.page.switching;
     button.setAttribute("aria-pressed", String(pressed));
     const glyph = document.createElement("b");
     glyph.setAttribute("aria-hidden", "true");

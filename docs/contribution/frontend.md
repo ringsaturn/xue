@@ -31,7 +31,7 @@ belongs to.
 | Module | Role |
 | --- | --- |
 | `app/main.ts` | Composition root: sessions, slots, playback, rail, polling. Feature controllers are factories it wires up with their state as explicit `Deps`. |
-| `app/pagestate.ts` | `PageState`, what the page has loaded and is showing (the run, the primary session, the playhead, the case, the lifecycle counters and flags), as the one object `main.ts` owns and writes. A controller's `Deps.page` is a `Pick` of the fields it reads, read at the point of use; `ViewState` stays what the visitor chose. |
+| `app/pagestate.ts` | `PageState`, what the page has loaded and is showing (the run, the primary session, the playhead, the case, the lifecycle counters and flags, among them `switching` while the primary swaps and `resume`, where the next open puts the playhead), as the one object `main.ts` owns and writes; the run poll writes `resume` too. A controller's `Deps.page` is a `Pick` of the fields it reads, read at the point of use; `ViewState` stays what the visitor chose. |
 | `app/rasterslot.ts` | `RasterSlot` (a raster layer and the session, grid and planes it shows) and `MosaicMember`; `makeSlot` builds an empty one. |
 | `app/levelrow.ts` | The level row (`createLevelRow`): its groups for the composition on screen (the fill's surfaces, statistics, the setup's flow, the lines and ALONE, thickness) and the precipitation's rate, window and range buttons, rebuilt on each change and scrolled to the press that rebuilt it. What a total does to the frames stays in `totalsview.ts::setAccumulation`. |
 | `app/fieldsheet.ts` | The field sheet behind the rail's MORE tile (`createFieldSheet`): every field the run publishes as rows grouped like the variable table, the chart presets first and the bundles no tile stands for last. |
@@ -204,7 +204,7 @@ substitute for deploying the shell before the data
 
 New runs: a changed `manifestCrc32` on a polled pointer is a new run; a
 rolling observation window keeps the playhead by observation time, or
-follows the end if it was there (`checkForNewRun`, `resumeOnNewRun`).
+follows the end if it was there (`checkForNewRun`, `PageState.resume`).
 
 ### Composition and tiers
 

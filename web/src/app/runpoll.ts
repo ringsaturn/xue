@@ -17,12 +17,10 @@ export interface RunPollDeps {
   readonly frameCount: () => number;
   readonly frameValidTime: (index: number) => number;
   readonly initialize: (options?: { frame?: boolean; }) => Promise<void>;
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "currentRun" | "initializeSequence" | "metadata" | "mosaic" | "playing" | "selectedModelId">> & Pick<PageState, "currentManifestCrc" | "manifest" | "manifestUrl">;
-  resumeOnNewRun: { validTime: number; atEnd: boolean; playing: boolean; hold?: boolean; } | null;
+  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "currentRun" | "initializeSequence" | "metadata" | "mosaic" | "playing" | "selectedModelId" | "switching">> & Pick<PageState, "currentManifestCrc" | "manifest" | "manifestUrl" | "resume">;
   readonly sessionRegistry: { readonly columns: { end(): void } };
   readonly showingObservations: () => boolean;
   readonly slider: HTMLInputElement;
-  readonly switchingVariable: boolean;
 }
 
 /** How often the live pointer is re-checked for a new run: a forecast
@@ -58,7 +56,7 @@ export function createRunPoll(deps: RunPollDeps) {
     }
     // The page moved on meanwhile, by an open or by another poll's answer, or
     // is between two fields: the next poll asks again.
-    if (sequence !== deps.page.initializeSequence || model !== deps.page.selectedModelId || deps.page.currentManifestCrc !== crc || deps.switchingVariable) return true;
+    if (sequence !== deps.page.initializeSequence || model !== deps.page.selectedModelId || deps.page.currentManifestCrc !== crc || deps.page.switching) return true;
     const adopted = deps.page.manifest && adoptColumns(deps.page.manifest, loaded.manifest);
     if (!deps.page.manifest || !adopted) return false;
     const moved = !sameColumns(deps.page.manifest, adopted);
@@ -81,7 +79,7 @@ export function createRunPoll(deps: RunPollDeps) {
    * id, an observation window's every few minutes under the same id. */
   async function checkForNewRun(): Promise<void> {
     // A case is a fixed historical run; there is no newer one to move to.
-    if (deps.page.activeCase || !deps.page.currentRun || deps.page.currentManifestCrc === null || document.hidden || deps.switchingVariable) return;
+    if (deps.page.activeCase || !deps.page.currentRun || deps.page.currentManifestCrc === null || document.hidden || deps.page.switching) return;
     if (deps.page.mosaic) {
       try {
         await deps.checkMosaicForNewRuns();
@@ -103,7 +101,7 @@ export function createRunPoll(deps: RunPollDeps) {
       // cycle opens at its analysis as it always has.
       if ((deps.showingObservations() || latest.run === deps.page.currentRun) && deps.page.metadata) {
         const index = deps.page.activeFrameIndex ?? Number(deps.slider.value);
-        deps.resumeOnNewRun = {
+        deps.page.resume = {
           validTime: deps.frameValidTime(index),
           atEnd: index >= deps.frameCount() - 1,
           playing: deps.page.playing,

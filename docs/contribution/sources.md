@@ -85,7 +85,7 @@ runs only on a run change. Each scheduled job runs one round (`ONCE=true`,
 so no runner is held for an hour); a `loop` dispatch runs rounds to twenty
 past the next hour and yields through `scripts/successor_queued.sh`. The
 shell treats a changed `manifestCrc32` on the pointer as a new run
-(`checkForNewRun` / `resumeOnNewRun` in `main.ts`).
+(`checkForNewRun` in `runpoll.ts`, `PageState.resume`).
 
 **Feeds.** `SourceSpec.feed` names the family a source is fetched
 through, a key of `xuebuild/feeds.py::FEEDS`. Its fetcher answers the four

@@ -26,7 +26,7 @@ import { dataBaseUrl } from "../../site/site";
 /** What the mosaic reads off the page, at call time. */
 export interface MosaicDeps {
   readonly page: Readonly<
-    Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "layersAdded" | "ready" | "requestedFrameIndex" | "selectedModelId">
+    Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "layersAdded" | "ready" | "requestedFrameIndex" | "selectedModelId" | "switching">
   > &
     Pick<PageState, "mosaic">;
   readonly map: MaplibreMap;
@@ -36,7 +36,6 @@ export interface MosaicDeps {
   readonly showError: (message: string) => void;
   /** The pinned point, while there is one. */
   readonly probe: { readonly longitude: number } | null;
-  readonly switchingVariable: () => boolean;
   /** The primary member's run moved: reopen the view the way a new run of
    * any dataset does, keeping the playhead by observation time. */
   readonly reopenForNewRun: () => void;
@@ -261,7 +260,7 @@ export function createMosaic(deps: MosaicDeps) {
    * new run does; a changed other member swaps its own sessions alone; a
    * member that has appeared changes the bands. */
   async function checkMosaicForNewRuns(): Promise<void> {
-    if (!deps.page.mosaic || document.hidden || deps.switchingVariable()) return;
+    if (!deps.page.mosaic || document.hidden || deps.page.switching) return;
     const current = deps.page.mosaic;
     const infos = mosaicMembers(deps.page.selectedModelId);
     const settled = await Promise.allSettled(infos.map((info) => fetchLatestPointer(dataBaseUrl(), info.id)));

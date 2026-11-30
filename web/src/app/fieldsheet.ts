@@ -26,13 +26,12 @@ export interface FieldSheetDeps {
   readonly fireField: () => DerivedFireId | null;
   readonly fireInputsPublished: (run: ForecastManifest, id: DerivedFireId) => boolean;
   readonly openSetup: () => void;
-  readonly page: Readonly<Pick<PageState, "selectedModelId">>;
+  readonly page: Readonly<Pick<PageState, "selectedModelId" | "switching">>;
   readonly preferredFamilyMember: (family: IsobaricFamily) => ForecastBundleId;
   readonly railTileStandsFor: (id: string) => boolean;
   readonly setupOn: () => boolean;
   readonly setupPublished: (run: ForecastManifest | null) => boolean;
   readonly setupTile: HTMLButtonElement;
-  readonly switchingVariable: boolean;
   readonly unknownRailIcon: () => SVGSVGElement;
   readonly variableButtonsDisabled: boolean;
   readonly view: ViewState;
@@ -173,7 +172,7 @@ export function createFieldSheet(deps: FieldSheetDeps) {
       // A chart row is named by its pair, so `data-field` stays one row per field.
       if (row.chart) button.dataset.chart = `${row.chart.fill}+${row.chart.lines}${row.chart.thickness ? "+thickness" : ""}`;
       else button.dataset.field = row.id;
-      button.disabled = deps.variableButtonsDisabled || deps.switchingVariable;
+      button.disabled = deps.variableButtonsDisabled || deps.page.switching;
       button.setAttribute("aria-pressed", String(row.current));
       const icon = document.createElement("span");
       icon.className = "field-row-icon";
@@ -237,7 +236,7 @@ export function createFieldSheet(deps: FieldSheetDeps) {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.dataset.member = member;
-        chip.disabled = deps.variableButtonsDisabled || deps.switchingVariable;
+        chip.disabled = deps.variableButtonsDisabled || deps.page.switching;
         chip.setAttribute("aria-pressed", String(member === deps.view.field));
         chip.textContent = levelLabel(member);
         chip.title = familyLabel(member);
