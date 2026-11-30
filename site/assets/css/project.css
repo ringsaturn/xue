@@ -114,9 +114,16 @@
 }
 
 /* The cover as a link (the hero override): a block like the div it
-   replaces, with a focus ring. */
+   replaces, with a focus ring. Below 900px the theme stacks the hero and
+   hides its cover; this rule outranks that hide, so it restates it. */
 .xue-hero-media-link {
   display: block;
+}
+
+@media (max-width: 900px) {
+  .xue-hero-media-link {
+    display: none;
+  }
 }
 
 .xue-hero-media-link:focus-visible {
