@@ -38,7 +38,7 @@ import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } 
 import { supportsRangeRequests } from "../data/rangeprobe";
 import { coverageBox, parseTileGeometry, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry, type TileRect } from "../render/tiles";
 import type { DataBackend } from "./urlstate";
-import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/volume";
+import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/levels";
 import { openZarrHubChannel, spawnZarrWorker, zarrInitMessage, zarrProbeUrl, zarrStoreFor } from "../decode/zarr/channel";
 import type { PageState } from "./pagestate";
 

@@ -172,7 +172,7 @@ import {
   type ShowcaseCase,
 } from "../features/case/showcase-catalog";
 import { workbenchUrl, type WorkbenchPlace } from "../pages/workbench/workbenchlink";
-import { MeasureTool, type MeasureKind } from "../map/measure";
+import type { MeasureKind, MeasureTool } from "../map/measure";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
   artifactUrl,
@@ -534,17 +534,35 @@ const mapDecor = createMapDecor({
 });
 const { applyBasemapTheme, applyBasemapInk, startCoordinateGrid, startTerrainContours, startTerrainShadows, syncShadowTime, syncBasemapStyle } = mapDecor;
 
-/** The ruler and the area tool (`measure.ts`), made on first press. */
+/** The ruler and the area tool (`measure.ts`), made on first press; its
+ * module is loaded then too, as most readers never measure. */
 let measureTool: MeasureTool | null = null;
+let measureLoading: Promise<MeasureTool | null> | null = null;
+
+function loadMeasureTool(): Promise<MeasureTool | null> {
+  measureLoading ??= import("../map/measure")
+    .then(({ MeasureTool }) => {
+      measureTool = new MeasureTool(map, (armed) => viewControl.setMeasure(armed));
+      measureTool.setInk(document.body.dataset.ground === "dark");
+      return measureTool;
+    })
+    .catch((error: unknown) => {
+      // A tool that did not come up is no fault in the data on screen, as
+      // with the cross-section; the next press asks again.
+      console.warn("measure: not loaded:", error instanceof Error ? error.message : error);
+      measureLoading = null;
+      return null;
+    });
+  return measureLoading;
+}
 
 function pressMeasureTool(kind: MeasureKind): void {
-  if (!measureTool) {
-    measureTool = new MeasureTool(map, (armed) => viewControl.setMeasure(armed));
-    measureTool.setInk(document.body.dataset.ground === "dark");
-  }
-  // The volume tools' sheet would take the clicks the measure needs.
-  if (volumeState.tool?.armed) volumeState.tool.arm(null);
-  measureTool.arm(measureTool.armed === kind ? null : kind);
+  void loadMeasureTool().then((tool) => {
+    if (!tool) return;
+    // The volume tools' sheet would take the clicks the measure needs.
+    if (volumeState.tool?.armed) volumeState.tool.arm(null);
+    tool.arm(tool.armed === kind ? null : kind);
+  });
 }
 
 /** The rail's box starts under the map's controls, whose column grows and
@@ -1608,7 +1626,7 @@ const {
   pressDragTool,
   clearVolumeSelection,
   syncVolumeTools,
-  ensureVolumeLayer,
+  withVolumeLayer,
   applyVolumeOverlay,
   detachVolumeOverlay,
   volumeOverlaySession,
@@ -3152,12 +3170,21 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
     layer.setContours(null);
     layer.setPalette(buildPalette(session.variable, session.identity));
     layer.setVisible(false);
-    const volumeView = ensureVolumeLayer();
-    const volumeGrid = volumeGridOf(session);
-    if (volumeGrid) {
-      volumeView.configure(volumeGrid, session.volume);
-      volumeView.setPalette(buildPalette(session.variable, session.identity));
-    }
+    const levels = session.volume;
+    withVolumeLayer((volumeView, late) => {
+      if (late && slot.session !== session) return;
+      const volumeGrid = volumeGridOf(session);
+      if (volumeGrid) {
+        volumeView.configure(volumeGrid, levels);
+        volumeView.setPalette(buildPalette(session.variable, session.identity));
+      }
+      if (!late || page.activeSession !== session) return;
+      // What the dataset's opening told a layer that was not there yet.
+      volumeView.setVisible(true);
+      volumeView.setSection(volumeState.section);
+      const index = page.requestedFrameIndex ?? page.activeFrameIndex;
+      if (index !== null) trySelectFrame(index);
+    });
   } else if (session.composite) {
     // A composite is a picture: its three guns drawn straight as colour
     // through the same projection, blend and coverage clip, no palette.
