@@ -171,6 +171,65 @@ describe("decode queue", () => {
     expect(decodes(owner).map((message) => message.frameOffset)).toEqual([0, 1]);
   });
 
+  it("keeps a held request's explicit tiles", () => {
+    const owner = session(1);
+    const background = session(2);
+    const tiles: TileRect[] = [{ firstColumn: 0, firstRow: 0, lastColumn: 0, lastRow: 0 }];
+    const { queue } = harness([owner]);
+    queue.request(owner, variable(owner), 0);
+    queue.request(owner, variable(owner), 1);
+    queue.request(background, variable(background), 0, tiles);
+    expect(decodes(background)).toEqual([]);
+    queue.handleFrame(owner, answer(decodes(owner)[0]!));
+    expect(decodes(background).map((message) => message.tiles)).toEqual([tiles]);
+  });
+
+  it("keeps a held request's null tiles apart from no tiles", () => {
+    // On screen, no tiles means the view's tiles and null means the whole plane.
+    const owner = session(1);
+    const viewTiles: TileRect[] = [{ firstColumn: 0, firstRow: 0, lastColumn: 0, lastRow: 0 }];
+    (owner as { viewTiles: unknown }).viewTiles = viewTiles;
+    const { queue } = harness([owner]);
+    queue.request(owner, variable(owner), 0);
+    queue.request(owner, variable(owner), 1);
+    queue.request(owner, variable(owner), 2, null);
+    queue.handleFrame(owner, answer(decodes(owner)[0]!));
+    queue.request(owner, variable(owner), 3);
+    queue.handleFrame(owner, answer(decodes(owner)[1]!));
+    expect(decodes(owner).map((message) => [message.frameOffset, message.tiles])).toEqual([
+      [0, viewTiles],
+      [1, viewTiles],
+      [2, undefined],
+      [3, viewTiles],
+    ]);
+  });
+
+  it("sends the held request when the requests in flight fail", () => {
+    const owner = session(1);
+    const { queue } = harness([owner]);
+    queue.request(owner, variable(owner), 0);
+    queue.request(owner, variable(owner), 1);
+    queue.request(owner, variable(owner), 2);
+    const [first, second] = decodes(owner);
+    queue.settle(first!.requestId);
+    queue.settle(second!.requestId);
+    expect(decodes(owner).map((message) => message.frameOffset)).toEqual([0, 1, 2]);
+    expect(queue.inflightCount).toBe(1);
+  });
+
+  it("gives a disposed session's slots to another session's held request", () => {
+    const gone = session(1);
+    const kept = session(11);
+    const { queue } = harness([gone]);
+    queue.request(gone, variable(gone), 0);
+    queue.request(gone, variable(gone), 1);
+    queue.request(kept, variable(kept), 0);
+    expect(decodes(kept)).toEqual([]);
+    queue.dropSession(gone);
+    expect(decodes(kept).map((message) => message.frameOffset)).toEqual([0]);
+    expect(queue.inflightCount).toBe(1);
+  });
+
   it("widens the cap with the planes a frame of the view needs", () => {
     const wind = session(1, 2);
     const overlay = session(2);

@@ -54,6 +54,9 @@ interface QueuedRequest {
   session: VariableSession;
   variable: BundleVariable;
   hour: number;
+  /** Kept as given: `undefined` (the default rule) and `null` (whole
+   * planes) differ for a session on screen. */
+  tiles: TileRect[] | null | undefined;
 }
 
 export function createDecodeQueue(deps: DecodeQueueDeps) {
@@ -117,7 +120,7 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
     // so the inflight cap scales with the planes one frame of the view needs.
     if (inflight.size >= 2 * planesPerFrame()) {
       // Keep only the newest queued request while scrubbing.
-      queuedRequest = { session, variable, hour };
+      queuedRequest = { session, variable, hour, tiles };
       return;
     }
     const requestId = nextRequestId++;
@@ -134,19 +137,44 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
     });
   }
 
-  /** A worker answered a request with an error: it is no longer in flight. */
-  function settle(requestId: unknown): void {
+  function forget(requestId: unknown): void {
     if (typeof requestId === "number") inflight.delete(requestId);
+  }
+
+  /** Send the request held back by the cap, now that a slot may be free,
+   * unless it is the plane that just landed or one already cached. When
+   * the cap is still full, `request` holds it back again. */
+  function advance(landedKey: string | null): void {
+    if (!queuedRequest) return;
+    const queued = queuedRequest;
+    queuedRequest = null;
+    const queuedKey = cacheKey(queued.session, queued.variable, queued.hour);
+    if (queuedKey === landedKey || deps.planeCache.has(queuedKey)) return;
+    request(queued.session, queued.variable, queued.hour, queued.tiles);
+  }
+
+  /** A worker answered a request with an error: it is no longer in flight,
+   * and its slot goes to the request held back. Otherwise a cap full of
+   * failures would park that request until an unrelated plane landed. */
+  function settle(requestId: unknown): void {
+    forget(requestId);
+    advance(null);
   }
 
   /** File a plane a session's worker decoded, evict by byte budget, send
    * the request held back by the cap, and hand the landing to the page. */
   function handleFrame(session: VariableSession, message: DecodedFrameMessage): void {
-    settle(message.requestId);
+    // Not `settle`: the held request must wait until this plane is filed,
+    // or it could re-ask for the plane that is landing.
+    forget(message.requestId);
     // The message names a variable of *its own* file; the session it arrived
     // on is what makes that a key.
     const variable = session.variables.find((item) => item.numericId === message.variableId);
-    if (!variable) return;
+    if (!variable) {
+      // Nothing to file, but the slot is free all the same.
+      advance(null);
+      return;
+    }
     const key = cacheKey(session, variable, message.frameOffset);
     const plane = new Uint8Array(message.buffer);
     deps.planeCache.store(key, { plane, decodeMs: message.decodeMs, tiles: message.tiles ?? null, session });
@@ -157,14 +185,7 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
     deps.planeCache.evict(key);
     deps.cacheChanged();
 
-    if (queuedRequest) {
-      const queued = queuedRequest;
-      queuedRequest = null;
-      const queuedKey = cacheKey(queued.session, queued.variable, queued.hour);
-      if (queuedKey !== key && !deps.planeCache.has(queuedKey)) {
-        request(queued.session, queued.variable, queued.hour);
-      }
-    }
+    advance(key);
     deps.frameLanded(key, message.frameOffset, desiredKey === key);
   }
 
@@ -174,6 +195,8 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
       if (key.startsWith(`${session.key}:`)) inflight.delete(requestId);
     }
     if (queuedRequest?.session === session) queuedRequest = null;
+    // The freed slots go to another session's held request.
+    advance(null);
   }
 
   /** Forget everything, for a new run. Request ids keep counting. */
