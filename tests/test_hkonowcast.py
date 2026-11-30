@@ -24,8 +24,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     requires_gdal,
@@ -34,8 +34,8 @@ from tests._support import (
 )
 from xuebuild import binconvert, hkonowcast
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import observation_window_start, resolve_run
 from xuebuild.feeds import HkoNowcast, fetcher
+from xuebuild.fetch import observation_window_start, resolve_run
 from xuebuild.idx import ByteRange
 from xuebuild.model import GfsRun
 from xuebuild.sources import source_spec

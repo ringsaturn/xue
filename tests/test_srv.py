@@ -13,9 +13,10 @@ import numpy as np
 
 from tests._support import requires_native
 from xuebuild import binformat
-
 from xuebuild.binconvert import _bundle_chunks
 from xuebuild.bundles import WIND_COMPONENT_IDS
+from xuebuild.errors import ManifestError
+from xuebuild.grid import GridInfo
 from xuebuild.ladder import (
     VARIANT_TIERS,
     bundle_tile,
@@ -24,10 +25,6 @@ from xuebuild.ladder import (
     variant_grid,
     variant_tier,
 )
-from xuebuild.poster import decode_poster, encode_poster
-from xuebuild.metadata import build_metadata
-from xuebuild.grid import GridInfo
-from xuebuild.errors import ManifestError
 from xuebuild.manifest import (
     build_bin_manifest,
     build_latest_pointer,
@@ -35,6 +32,8 @@ from xuebuild.manifest import (
     validate_latest_pointer,
     write_latest_pointer,
 )
+from xuebuild.metadata import build_metadata
+from xuebuild.poster import decode_poster, encode_poster
 
 
 class LatestPointerTests(unittest.TestCase):
@@ -486,7 +485,7 @@ class WindBundleTests(unittest.TestCase):
 
     TILE = (4, 4)
 
-    def _tiles(self) -> "binformat.TileGeometry":
+    def _tiles(self) -> binformat.TileGeometry:
         return binformat.TileGeometry(8, 8, *self.TILE)
 
     def test_chunks_interleave_components_within_a_tile(self) -> None:

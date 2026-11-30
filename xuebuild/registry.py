@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, is_dataclass
-from functools import lru_cache
+from functools import cache
 from typing import Any
 
 from .bundles import BUNDLES
@@ -200,7 +200,7 @@ def _source_slice(whole: dict[str, Any], source_id: str) -> dict[str, Any]:
     }
 
 
-@lru_cache(maxsize=None)
+@cache
 def source_document_json(source_id: str) -> str:
     """The document a build of one source hands the wheel. A wheel refuses a
     document whole when it names a rule the wheel lacks, so a build carries

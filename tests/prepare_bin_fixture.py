@@ -8,8 +8,8 @@ import numpy as np
 
 from xuebuild import binformat, temporal, zarrstore, zstdcli
 from xuebuild.binconvert import convert_bin
-from xuebuild.metadata import build_metadata
 from xuebuild.grid import GridInfo
+from xuebuild.metadata import build_metadata
 from xuebuild.sources import source_spec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]

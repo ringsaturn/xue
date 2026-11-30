@@ -23,10 +23,10 @@ import numpy as np
 from tests._support import ClassTempRoot, requires_native
 from xuebuild import binconvert, binformat, zarrcodec, zarrstore, zstdcli
 from xuebuild.discover import published_bundle_ids
-from xuebuild.metadata import build_metadata
-from xuebuild.grid import GridInfo
 from xuebuild.errors import BundleError, ManifestError
+from xuebuild.grid import GridInfo
 from xuebuild.manifest import validate_bin_manifest
+from xuebuild.metadata import build_metadata
 from xuebuild.quantize import SERIES_CODEBOOK_TABLE, SERIES_CODEBOOKS, codebook_from_metadata
 from xuebuild.sources import source_spec
 

@@ -16,9 +16,9 @@ from xuebuild.registry import (
     _source_slice,
     document,
     document_json,
-    source_document_json,
     shell_document,
     shell_module,
+    source_document_json,
 )
 
 # Inside the crate, so the native encoder can embed it; one copy only.

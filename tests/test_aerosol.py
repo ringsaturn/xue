@@ -36,8 +36,8 @@ from pathlib import Path
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     ParityCase,
     ReferenceBuild,
     assert_gdalinfo_agrees,
@@ -47,8 +47,8 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, grib2, quantize
-from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.binformat import BundleError, parse_metadata
+from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import GEFS_BASE_URL, _run_is_complete, gefsaero_object_url, model_object_url, resolve_run
 from xuebuild.gdal import _band_matches, raster_expression

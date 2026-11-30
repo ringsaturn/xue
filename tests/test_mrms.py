@@ -43,8 +43,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     requires_gdalinfo,
@@ -52,18 +52,8 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, cli, fetch, grib2
-from xuebuild.metadata import axis_unit_seconds
-from xuebuild.discover import prepare_frames_all, published_bundle_ids, snap_observation_frames
-from xuebuild.grid import (
-    BlockReduction,
-    GridInfo,
-    crop_grid,
-    downsample_grid,
-    grid_info,
-    snap_axis,
-    snap_regional_steps,
-)
 from xuebuild.binconvert import _extract_planes
+from xuebuild.discover import prepare_frames_all, published_bundle_ids, snap_observation_frames
 from xuebuild.errors import ConversionError, DownloadError, ManifestError
 from xuebuild.fetch import (
     MRMS_BASE_URL,
@@ -82,12 +72,22 @@ from xuebuild.fetch import (
     window_summary,
 )
 from xuebuild.gdal import _band_matches, inspect_grib_multi, raster_expression
+from xuebuild.grid import (
+    BlockReduction,
+    GridInfo,
+    crop_grid,
+    downsample_grid,
+    grid_info,
+    snap_axis,
+    snap_regional_steps,
+)
 from xuebuild.manifest import (
     build_bin_manifest,
     build_latest_pointer,
     validate_bin_manifest,
     validate_latest_pointer,
 )
+from xuebuild.metadata import axis_unit_seconds
 from xuebuild.model import GfsRun, SourceFrame
 from xuebuild.showcase import LOCALES, ShowcaseError, build_case, parse_case
 from xuebuild.sources import SOURCES, Downsample, source_spec

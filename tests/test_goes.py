@@ -420,9 +420,9 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     @requires_shachen
     def test_the_dust_rgb_takes_the_abi_stretches(self) -> None:
+        import xarray as xr  # noqa: PLC0415
         from shachen.constants import DUST_RGB, DUST_RGB_ABI  # noqa: PLC0415
         from shachen.dustrgb import dust_rgb  # noqa: PLC0415
-        import xarray as xr  # noqa: PLC0415
 
         window = self.fetch_window(channels=INFRARED, producers=(DUST,))
         self.assertEqual([(item.slot, item.tiles) for item in window.slots], [(SLOT_1510, 6), (SLOT_1520, 6)])

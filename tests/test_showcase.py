@@ -11,10 +11,10 @@ import numpy as np
 
 from tests._support import TempRoot
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
-from xuebuild.grid import GridInfo, crop_grid
-from xuebuild.reproject import LambertConformal, ProjectedGrid
 from xuebuild.errors import ConversionError, ManifestError, XueError
+from xuebuild.grid import GridInfo, crop_grid
 from xuebuild.manifest import build_bin_manifest, validate_bin_manifest
+from xuebuild.reproject import LambertConformal, ProjectedGrid
 from xuebuild.showcase import (
     LOCALES,
     OBSERVATION_ROOT_ENV,

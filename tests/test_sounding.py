@@ -50,11 +50,11 @@ from xuebuild.sounding.fetch import (
     source_directory,
 )
 from xuebuild.sounding.schema import (
+    SOUNDINGS_FILENAME,
     build_pointer,
     crc32_hex,
     encode_json,
     parse_issue,
-    SOUNDINGS_FILENAME,
     validate_derived,
     validate_index,
     validate_pointer,
@@ -720,7 +720,7 @@ class ListingTests(unittest.TestCase):
             '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
             f"<Name>wis2globalcache</Name><IsTruncated>{truncated}</IsTruncated>{continuation}{rows}"
             "</ListBucketResult>"
-        ).encode("utf-8")
+        ).encode()
 
     def branch(self, url: str, objects: list[tuple[str, str, int]]) -> bytes:
         """The objects of the one branch of the heading tree a listing asks for."""
@@ -906,7 +906,7 @@ class NativeNodeTests(unittest.TestCase):
             '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
             f"<Name>wis2globalcache</Name><IsTruncated>false</IsTruncated>{rows}{common}"
             "</ListBucketResult>"
-        ).encode("utf-8")
+        ).encode()
 
     def test_the_default_sources_add_the_node_discovery_and_the_two_servers(self) -> None:
         self.assertEqual(DEFAULT_SOURCES, (*SOURCE_IDS, "wis2", "meteofrance", "nws-tgftp"))

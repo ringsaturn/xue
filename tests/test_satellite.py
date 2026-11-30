@@ -55,8 +55,8 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     decimated_rung,
@@ -68,7 +68,6 @@ from tests._support import (
 from xuebuild import binconvert, observation
 from xuebuild.bundles import COMPOSITE_BUNDLES, bundle_variable_ids
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
-from xuebuild.grid import GridInfo, crop_grid
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
     _fetch_satellite_run,
@@ -79,14 +78,13 @@ from xuebuild.fetch import (
     satellite_grid,
     window_summary,
 )
+from xuebuild.grid import GridInfo, crop_grid
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
-from xuebuild.satellite import HIMAWARI, METEOSAT, PLATFORMS, platform
-from xuebuild.satellite import assemble, readers
+from xuebuild.satellite import HIMAWARI, METEOSAT, PLATFORMS, ancillary, assemble, platform, readers
 from xuebuild.satellite import fetch as satellite_fetch
 from xuebuild.satellite.platforms import ABI_CHANNELS, AHI_CHANNELS, GOES_EAST
-from xuebuild.satellite import ancillary
 from xuebuild.satellite.producers import (
     PRODUCERS,
     TRUE_COLOR_CLOUD_EXPONENT,
@@ -118,7 +116,6 @@ from xuebuild.sources import SOURCES, SatelliteBand, source_spec
 from xuebuild.stac import _source_prose
 from xuebuild.variables import (
     DUST_CF_BUNDLE_ID,
-    ZHOUYE_BUNDLE_ID,
     DUST_RGB_BUNDLE_ID,
     DUST_RGB_COMPONENT_IDS,
     SATELLITE_CHANNEL_IDS,
@@ -128,6 +125,7 @@ from xuebuild.variables import (
     TRUE_COLOR_BUNDLE_ID,
     TRUE_COLOR_COMPONENT_IDS,
     VARIABLES,
+    ZHOUYE_BUNDLE_ID,
     variable_spec,
 )
 

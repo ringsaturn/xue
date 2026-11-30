@@ -178,7 +178,8 @@ def _knows_source_by_empty_input(module: Any, spec: Any, bundle_ids: list[str], 
 
 def version() -> str | None:
     """The installed wheel's version, for the build report and the logs."""
-    from importlib.metadata import PackageNotFoundError, version as distribution_version
+    from importlib.metadata import PackageNotFoundError
+    from importlib.metadata import version as distribution_version
 
     try:
         return distribution_version(DISTRIBUTION)

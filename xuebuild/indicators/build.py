@@ -27,9 +27,10 @@ from typing import Any
 from ..common import crc32_hex, iso_z, write_bytes_atomic
 from ..errors import XueError
 from ..sources import source_spec
-from . import calendar, season, weights as weights_module
+from . import calendar, season
+from . import weights as weights_module
 from .features import SOIL_FIELDS, SOIL_WATER_FIELDS, Series, daily_features, frame_steps, mask_soil, round2, summarize
-from .regions import REGION_IDS, regions_index, region
+from .regions import REGION_IDS, region, regions_index
 from .schema import (
     PRODUCT,
     RANGES,

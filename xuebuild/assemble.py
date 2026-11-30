@@ -22,7 +22,6 @@ from . import zarrstore
 from .columnarrays import column_bundle_ids
 from .discover import bundle_input_ids, published_bundle_ids
 from .errors import BundleError, ManifestError
-from .variables import variable_spec
 from .manifest import (
     _parse_time,
     build_bin_manifest,
@@ -31,6 +30,7 @@ from .manifest import (
     write_pointer_to_manifest,
 )
 from .sources import SourceSpec, source_spec
+from .variables import variable_spec
 
 LOG = logging.getLogger(__name__)
 

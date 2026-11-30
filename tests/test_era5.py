@@ -30,8 +30,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdal,
     requires_native_source,

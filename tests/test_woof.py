@@ -48,8 +48,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdal,
     requires_native_source,
@@ -57,8 +57,8 @@ from tests._support import (
 )
 from xuebuild import binconvert, observation
 from xuebuild.bundles import DERIVED_VECTORS, VOLUME_BUNDLES
-from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.derive import interval_rate
+from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import resolve_run
 from xuebuild.manifest import validate_bin_manifest

@@ -17,7 +17,6 @@ from .model import SourceFrame
 from .rules import ENSEMBLE_TEMPLATE_NUMBERS, EnsembleIdentity, EnsembleRecord, GdalRule
 from .variables import AerosolIdentity, VariableSpec, variable_spec
 
-
 SUPPORTED_EXTENSIONS = {".grb", ".grb2", ".grib2"}
 
 
@@ -60,8 +59,8 @@ def _native_gdal_info() -> Any:
     """
     # Imported here, not at module scope: `encoder` imports `binconvert`,
     # which imports this module.
-    from .encoder import selection  # noqa: PLC0415
     from . import native  # noqa: PLC0415
+    from .encoder import selection  # noqa: PLC0415
 
     requested = selection()
     if requested == "python":
@@ -163,12 +162,12 @@ def _surface_value_matches(values: list[int], level_value: float | None) -> bool
     return scaled_value != 0xFFFFFFFF and scaled_value / (10.0**scale) == level_value
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _height_re(metres: int) -> re.Pattern[str]:
     return re.compile(rf"(?:^|[^0-9]){metres}(?:\.0+)?\s*m(?:eter)?s?\s+above\s+ground", re.IGNORECASE)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _isobaric_level_re(level_hpa: int) -> re.Pattern[str]:
     """The level written either way: ``850 mb`` / ``850 hPa`` / ``85000 Pa``
     (GDAL writes the pascals form with the unit bracketed, ``85000[Pa]``)."""

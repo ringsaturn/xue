@@ -12,8 +12,8 @@ window) and the CRC32 pattern.
 from __future__ import annotations
 
 import re
-from functools import partial
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 

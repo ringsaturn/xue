@@ -40,12 +40,12 @@ from tests._support import FIXTURES
 from xuebuild import grib2
 from xuebuild.binconvert import _convert_units, _extract_planes
 from xuebuild.bundles import VECTOR_BUNDLES
-from xuebuild.discover import published_bundle_ids
 from xuebuild.derive import SOIL_KELVIN_THRESHOLD, soil_temperature_unit
-from xuebuild.grid import grid_info
+from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError
 from xuebuild.gdal import _band_matches, inspect_grib_multi, raster_expression
 from xuebuild.grib2 import MessageInfo, _matches
+from xuebuild.grid import grid_info
 from xuebuild.idx import ecmwf_field_byte_range, ecmwf_level_selector
 from xuebuild.model import SourceFrame
 from xuebuild.quantize import PROFILES

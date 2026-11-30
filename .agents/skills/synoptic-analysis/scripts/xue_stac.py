@@ -21,9 +21,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import sys
 from datetime import datetime, timezone
-from functools import lru_cache
+from functools import cache
 from urllib.parse import urljoin
 
 import numpy as np
@@ -50,7 +49,7 @@ def get_json(url: str, *, mutable: bool = False) -> dict:
 # --- catalog -----------------------------------------------------------------
 
 
-@lru_cache(maxsize=None)
+@cache
 def catalog() -> dict:
     return get_json(urljoin(ROOT, "catalog.json"), mutable=True)
 

@@ -29,7 +29,6 @@ from tests.prepare_indicators_golden import (
 )
 from xuebuild import zarrstore
 from xuebuild.binconvert import _store_source
-from xuebuild.metadata import build_metadata
 from xuebuild.indicators import calendar, season, store
 from xuebuild.indicators import weights as weights_module
 from xuebuild.indicators.features import (
@@ -43,6 +42,7 @@ from xuebuild.indicators.features import (
 )
 from xuebuild.indicators.regions import REGION_IDS, REGIONS, region
 from xuebuild.indicators.schema import IndicatorsError
+from xuebuild.metadata import build_metadata
 from xuebuild.quantize import PROFILES, codebook_from_metadata
 
 HOUR = 3600

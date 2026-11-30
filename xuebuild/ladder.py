@@ -14,7 +14,6 @@ from .grid import GridInfo
 from .quantize import PROFILES
 from .variables import variable_spec
 
-
 # The resolution ladder's tier names by decimation factor: the suffix of
 # the rendition's files (`<bundle>.half.xue`, the shared `bundles.half.zarr`) and its
 # STAC `xue:tier`. A source's `SourceSpec.variant_factors` picks its rungs

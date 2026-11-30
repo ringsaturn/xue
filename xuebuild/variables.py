@@ -26,7 +26,6 @@ from dataclasses import dataclass, replace
 from . import rules
 from .rules import STANDARD_GRAVITY, Conversion, EnsembleIdentity, GdalRule  # noqa: F401  (re-exported)
 
-
 #: The fill value of the EFAS series ``xue efas-series`` writes: a cell
 #: that is not a river, or whose return-period class EFAS does not
 #: evaluate. Every river variable declares it as its one ``fill_values``

@@ -12,7 +12,6 @@ from .common import crc32_hex, iso_z
 from .errors import BundleError, ManifestError
 from .sources import MODEL_CORE_BUNDLES, MODEL_PRODUCTS
 
-
 # A bundle's `variable` is a name, not a registered number: it must look like
 # one (`^[a-z][a-z0-9]*$`) and be unique within the manifest, and nothing more.
 # A manifest is a description of one run's artifacts, so a name it carries that

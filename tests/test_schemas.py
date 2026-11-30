@@ -265,7 +265,8 @@ def build_alerts_archive(root: Path) -> None:
     as for alerts in force across the turn of the month; the first round
     folds that month and its own, the second (compacted) folds into the
     month on disk."""
-    from tests.prepare_alerts_golden import FIXTURES as ALERTS, ROUNDS
+    from tests.prepare_alerts_golden import FIXTURES as ALERTS
+    from tests.prepare_alerts_golden import ROUNDS
     from xuebuild.alerts import archive
     from xuebuild.alerts.schema import parse_round
 

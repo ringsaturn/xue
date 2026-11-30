@@ -16,7 +16,6 @@ from unittest import mock
 import numpy as np
 
 from xuebuild.bundles import CAT_SHEAR_LAYERS, DERIVED_SCALARS, cat_level
-from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.derive import (
     CAT_EDR_LOG_MEAN,
     CAT_EDR_LOG_STD,
@@ -27,8 +26,9 @@ from xuebuild.derive import (
     ellrod_ti1,
     uncropped_latitudes,
 )
-from xuebuild.grid import CropWindow, GridInfo
+from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError
+from xuebuild.grid import CropWindow, GridInfo
 from xuebuild.quantize import PROFILES, QUALITY_CAT
 from xuebuild.sources import source_spec
 from xuebuild.variables import CAT_LEVELS_HPA, variable_spec

@@ -13,15 +13,15 @@ import json
 import os
 import tempfile
 import unittest
-from pathlib import Path
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest import mock
 
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdalinfo,
     requires_native_source,

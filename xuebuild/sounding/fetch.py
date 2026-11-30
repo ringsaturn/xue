@@ -52,11 +52,12 @@ import re
 import shutil
 import urllib.error
 import urllib.parse
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .. import __version__
 from ..common import S3_NAMESPACE, iso_z, s3_list_pages, s3_list_query, write_bytes_atomic

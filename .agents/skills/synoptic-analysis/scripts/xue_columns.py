@@ -37,7 +37,6 @@ Library:
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -202,7 +201,7 @@ class ColumnStore:
         self._lat = self._lon = None
 
     @classmethod
-    def live(cls, source: str = "gfs") -> "ColumnStore":
+    def live(cls, source: str = "gfs") -> ColumnStore:
         item = X.live_item(source)
         if "columns" not in item["assets"]:
             raise SystemExit(f"{source} ({item['id']}) has no column store; only sources listed by `info` ship one")

@@ -22,10 +22,9 @@ import os
 import shutil
 import tempfile
 import zlib
-from collections.abc import Iterator
-from contextlib import contextmanager
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,7 +32,7 @@ from typing import Any
 
 import numpy as np
 
-from . import binformat, temporal, zarrstore, zstdcli
+from . import binformat, rules, temporal, zarrstore, zstdcli
 from .bundles import (
     DERIVED_SCALARS,
     DERIVED_VECTORS,
@@ -71,7 +70,6 @@ from .discover import (
     store_dimensions,
 )
 from .errors import ConversionError, DownloadError
-from . import rules
 from .gdal import (
     require_command,
     run_command,

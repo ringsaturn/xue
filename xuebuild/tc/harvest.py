@@ -28,8 +28,8 @@ from . import ibtracs
 from .archive import Archive, BestMatcher, make_best, make_record, start_position
 from .build import ECMWF_OWN_NUMBERING
 from .fetch import IBTRACS_URL
-from .registry import canonical_basin, season_of
 from .identity import dominant_cluster
+from .registry import canonical_basin, season_of
 from .schema import ATCF_ID, INDEX_FILENAME, issue_directory
 from .track import MISSING
 

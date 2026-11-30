@@ -45,11 +45,11 @@ import numpy as np
 
 from xuebuild import zarrstore
 from xuebuild.binconvert import _store_source
-from xuebuild.ladder import bundle_tile
-from xuebuild.metadata import build_metadata
-from xuebuild.grid import GridInfo
 from xuebuild.common import crc32_hex
+from xuebuild.grid import GridInfo
+from xuebuild.ladder import bundle_tile
 from xuebuild.manifest import build_bin_manifest, build_latest_pointer
+from xuebuild.metadata import build_metadata
 from xuebuild.quantize import PROFILES
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "indicators"

@@ -343,7 +343,7 @@ class VariableEntry:
         return _VARIABLE_ENTRY_STRUCT.pack(self.variable_id, self.predictor, 0)
 
     @classmethod
-    def unpack(cls, data: bytes) -> "VariableEntry":
+    def unpack(cls, data: bytes) -> VariableEntry:
         variable_id, predictor, reserved = _VARIABLE_ENTRY_STRUCT.unpack(data)
         if reserved != 0:
             raise BundleError("variable entry reserved must be 0")
@@ -361,7 +361,7 @@ class GroupEntry:
         return _GROUP_ENTRY_STRUCT.pack(self.first_frame, self.frame_count, 0)
 
     @classmethod
-    def unpack(cls, data: bytes) -> "GroupEntry":
+    def unpack(cls, data: bytes) -> GroupEntry:
         first_frame, frame_count, reserved = _GROUP_ENTRY_STRUCT.unpack(data)
         if reserved != 0:
             raise BundleError("group entry reserved must be 0")
@@ -384,7 +384,7 @@ class ChunkEntry:
         return _CHUNK_ENTRY_STRUCT.pack(self.compressed_length, self.crc32)
 
     @classmethod
-    def unpack(cls, data: bytes) -> "ChunkEntry":
+    def unpack(cls, data: bytes) -> ChunkEntry:
         compressed_length, checksum = _CHUNK_ENTRY_STRUCT.unpack(data)
         return cls(compressed_length=compressed_length, crc32=checksum)
 
@@ -433,7 +433,7 @@ class PlaneEntry:
         )
 
     @classmethod
-    def unpack(cls, data: bytes) -> "PlaneEntry":
+    def unpack(cls, data: bytes) -> PlaneEntry:
         fields = _ENTRY_STRUCT.unpack(data)
         if fields[7] != 0:
             raise BundleError("index entry reserved0 must be 0")

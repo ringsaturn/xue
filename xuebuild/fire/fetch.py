@@ -17,8 +17,8 @@ from pathlib import Path
 
 from ..airport.fetch import FetchRecord, SourceStatus
 from ..errors import DownloadError
-from ..pointproduct import write_bytes_atomic
 from ..http import get
+from ..pointproduct import write_bytes_atomic
 from .schema import round_directory, round_name
 from .sensors import SOURCES
 

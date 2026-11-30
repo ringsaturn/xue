@@ -21,10 +21,9 @@ from tests import jsonschemas
 from tests.prepare_alerts_golden import FIXTURES, ROUNDS, build_rounds, pretty
 from xuebuild.airport.fetch import SourceStatus
 from xuebuild.alerts import archive, areas, cma, cnmaps, eccc, hko, jma, meteoalarm, nws
-from xuebuild.alerts.build import build_product, load_previous_index
-from xuebuild.alerts.geometry import bbox, normalize
 from xuebuild.alerts.boxes import area_box, load_boxes
-from xuebuild.alerts.build import _union
+from xuebuild.alerts.build import _union, build_product, load_previous_index
+from xuebuild.alerts.geometry import bbox, normalize
 from xuebuild.alerts.networks import CMA_AREAS, JMA_CLASS20, METEOALARM_AREAS, NETWORKS, NWS_ZONES
 from xuebuild.alerts.schema import (
     CATEGORIES,
