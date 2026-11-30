@@ -644,7 +644,8 @@ describe("retier", () => {
     const retier = h.primary.retierPrimary();
     settle(h.loads[0]!.answer);
     await retier;
-    await h.primary.retierPrimary();
+    // Its load stays open: what counts is that it was asked for.
+    void h.primary.retierPrimary();
     expect(h.loads).toHaveLength(2);
   });
 
@@ -657,7 +658,7 @@ describe("retier", () => {
     await flush();
     h.loads[1]!.answer.resolve(session("t2m"));
     await reopen;
-    await h.primary.retierPrimary();
+    void h.primary.retierPrimary();
     expect(h.loads).toHaveLength(3);
   });
 
