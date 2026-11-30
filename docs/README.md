@@ -30,7 +30,12 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 
 | In the viewer | Shows | Specified in |
 |---|---|---|
-| [`/<source id>`](https://xue.ringsaturn.me/gfs), e.g. `/gfs`, `/hrrr`, `/himawari` | One source's live run or window | [sources.md](sources.md), [zarr-profile.md](zarr-profile.md), [satellite.md](satellite.md) |
+| [`/gfs`](https://xue.ringsaturn.me/gfs), [`/sflux`](https://xue.ringsaturn.me/sflux), [`/ecmwf`](https://xue.ringsaturn.me/ecmwf), [`/ifs`](https://xue.ringsaturn.me/ifs), [`/aifs`](https://xue.ringsaturn.me/aifs), [`/ifshres`](https://xue.ringsaturn.me/ifshres), [`/arpege`](https://xue.ringsaturn.me/arpege), [`/cmageps`](https://xue.ringsaturn.me/cmageps), [`/cfs`](https://xue.ringsaturn.me/cfs) | Global forecasts | [sources.md](sources.md#forecasts), [zarr-profile.md](zarr-profile.md) |
+| [`/hrrr`](https://xue.ringsaturn.me/hrrr), [`/rrfs`](https://xue.ringsaturn.me/rrfs), [`/woofnam`](https://xue.ringsaturn.me/woofnam), [`/iconeu`](https://xue.ringsaturn.me/iconeu) | Regional forecasts | [sources.md](sources.md#forecasts) |
+| [`/gefsaero`](https://xue.ringsaturn.me/gefsaero), [`/cmadust`](https://xue.ringsaturn.me/cmadust), [`/silam`](https://xue.ringsaturn.me/silam) | Aerosol, dust and air-quality forecasts | [sources.md](sources.md#forecasts) |
+| [`/mrms`](https://xue.ringsaturn.me/mrms), [`/jma`](https://xue.ringsaturn.me/jma), [`/hkonowcast`](https://xue.ringsaturn.me/hkonowcast), [`/cwa`](https://xue.ringsaturn.me/cwa) | Radar and precipitation nowcasts, rolling windows | [sources.md](sources.md#observations-rolling-windows) |
+| [`/himawari`](https://xue.ringsaturn.me/himawari), [`/himawarijp`](https://xue.ringsaturn.me/himawarijp), [`/goeseast`](https://xue.ringsaturn.me/goeseast), [`/goeswest`](https://xue.ringsaturn.me/goeswest), [`/meteosat`](https://xue.ringsaturn.me/meteosat) | Geostationary imagery and its composites | [satellite.md](satellite.md) |
+| [`/aurora`](https://xue.ringsaturn.me/aurora) | The aurora forecast | [sources.md](sources.md#observations-rolling-windows) |
 | [`/showcase`](https://xue.ringsaturn.me/showcase) | Historical cases, some with river flow or fires | [stac.md](stac.md), [river.md](river.md), [fire.md](fire.md) |
 | [`/typhoon`](https://xue.ringsaturn.me/typhoon), [`/tc/`](https://xue.ringsaturn.me/tc/) | Tropical cyclone tracks, forecasts and track errors | [tc.md](tc.md) |
 | [`/airports/`](https://xue.ringsaturn.me/airports/) | One page per airport: METAR and TAF | [airport.md](airport.md) |
