@@ -35,7 +35,6 @@ import type { WindParticleLayer } from "../particles/particles";
 import { FPS_LADDER, parseStoredFps, type PlaybackFps } from "../../ui/playback";
 import { chartReady, leavePaper, prepareChart, printAllowedNow, printPrepared, type PrintSheetDeps } from "./printmap";
 import { createSheet } from "../../ui/sheet";
-import { exportStill } from "./stillexport";
 import type { PageState } from "../../app/pagestate";
 
 /** What the export sheet reads off the page: its own elements, the
@@ -457,6 +456,8 @@ export function createExportSheet(deps: ExportSheetDeps) {
     exportFailed = false;
     try {
       const index = deps.page.activeFrameIndex ?? Number(slider.value);
+      // The legend painter comes with the first still saved.
+      const { exportStill } = await import("./stillexport");
       const blob = await exportStill(gifHost, index, deps.legend);
       await deliverFile(blob, exportFileName(variableCode.textContent ?? "", frameValidTime(index), "png"), "image/png");
     } catch (error) {

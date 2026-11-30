@@ -62,10 +62,10 @@ belongs to.
 | `map/grid/gridlayer.ts`, `map/grid/mgrs.ts`, `map/grid/gars.ts`, `map/grid/bng.ts`, `map/grid/coordinates.ts`, `map/mapprefs.ts` | The coordinate grids (`?grid=`): MGRS and UTM (UTM/UPS, zone exceptions, 100 km letters), GARS, the British National Grid (OSGB36 by Helmert, good to a few metres) and parallels and meridians, as GeoJSON recomputed per viewport on `moveend` from each zone's own projection and cut to its cell, finer levels skipped past a line budget; one source, three layers (`coordinate-grid-casing`, `-lines`, `-labels`) under the basemap's first symbol layer, inked per ground and per grid. `coordinates.ts::formatCoordinate` is the one reference formatter the pin and the storm cards use. |
 | `map/shadow/shadowlayer.ts` + `map/shadow/shadow.worker.ts`, `map/shadow/shadowgl.ts`, `map/shadow/shadow.ts`, `map/shadow/shadowtypes.ts` | Terrain cast shadows: the main-thread controller, the worker that ray-marches the DEM, its GPU marcher, its pure functions, the message contract. |
 | `features/export/gifexport.ts` + `features/export/gif.worker.ts` | The GIF export, and the capture loop both exports share (`prepareCapture`, `captureFrame`, `deliverFile`): up to 48 frames, each captured off the map canvas in its `render` event, caption and credits burnt in, one palette for the loop (`gifenc`, in a worker); a share sheet on touch screens, a download elsewhere. |
-| `features/export/mp4export.ts` | The MP4 export (1080P, 1440P or 4K as the canvas offers), offered only once `VideoEncoder.isConfigSupported` accepts an H.264 configuration (High, Main, then Constrained Baseline at level 4.0, hardware first). Same host and captions as the GIF, up to 240 data frames at the canvas size capped to 1920 wide (even sides), but sampled on a 30 fps clock: `mp4Schedule` gives each data frame the span `frameHoldMs` holds it for on screen, and every tick inside the span captures the shader blend swept that far toward the next frame (`GifHost.blend` → `main.ts::blendFrames`, the sweep playback itself runs), so the file keeps the rate chosen for it and the motion the viewer sees rather than a stepped loop. The bitrate is `mp4Bitrate` (9 Mbit/s at 1080p30, scaled by pixels^0.9 and fps^0.6, clamped to 1.5–45 Mbit/s); one key frame only, because a periodic I-frame re-seeds the particle trails and reads as a pulse; `mp4-muxer` writes a fast-start MP4 in memory, bundled, never from a CDN (the bucket's CORS is a whitelist). |
+| `features/export/mp4export.ts` | The MP4 export (1080P, 1440P or 4K as the canvas offers), offered only once `VideoEncoder.isConfigSupported` accepts an H.264 configuration (High, Main, then Constrained Baseline at level 4.0, hardware first). Same host and captions as the GIF, up to 240 data frames at the canvas size capped to 1920 wide (even sides), but sampled on a 30 fps clock: `mp4Schedule` gives each data frame the span `frameHoldMs` holds it for on screen, and every tick inside the span captures the shader blend swept that far toward the next frame (`GifHost.blend` → `main.ts::blendFrames`, the sweep playback itself runs), so the file keeps the rate chosen for it and the motion the viewer sees rather than a stepped loop. The bitrate is `mp4Bitrate` (9 Mbit/s at 1080p30, scaled by pixels^0.9 and fps^0.6, clamped to 1.5–45 Mbit/s); one key frame only, because a periodic I-frame re-seeds the particle trails and reads as a pulse; `mp4-muxer` writes a fast-start MP4 in memory, bundled as a chunk of its own loaded with the first cut, never from a CDN (the bucket's CORS is a whitelist). |
 | `features/export/stillexport.ts`, `features/export/printmap.ts` | The frame on screen as a PNG (the caption and credits as the GIF has them, the legend painted off its laid-out boxes) and as a printed chart on a paper ground. A print is prepared first, and a phone drops `window.print()` once the tap that asked for it has expired (`navigator.userActivation`), so the button then asks for a second tap and prints in it. |
 | `features/export/exportsheet.ts` (`createExportSheet`, `#export-sheet`) | Both exports start here, off the timeline capsule so its row stays the level chips, the rate and play: a round trigger in the top-right row (heading the right-hand column on phones, the view tile a slot lower) opens a sheet with format, size, rate (the playback ladder; follows the playback rate until one is picked) and a FROM/TO span (default from the frame on screen, clamped to the format's ceiling), a size estimate (MP4 from `mp4Bitrate`, GIF from a rough bytes-per-pixel mean) and EXPORT/Cancel. Format, size and rate are kept in `localStorage`; the span is kept while the axis keeps its length. A long press on the trigger saves with the settings as they stand; progress fills a ring round the trigger and a bar in the sheet. |
-| `features/volume/volume.ts` | The volumes (`refl3d`, `cloud3d`): a 3D texture per frame, raymarched in a Mercator box, the transfer function chosen by the levels' parameter, stopped by the terrain's depth. |
+| `features/volume/volume.ts`, `features/volume/levels.ts` | The volumes (`refl3d`, `cloud3d`): a 3D texture per frame, raymarched in a Mercator box, the transfer function chosen by the levels' parameter, stopped by the terrain's depth. `levels.ts` is what the page reads of a volume bundle without drawing it (its levels, a close-up's cells); the layer is loaded with the first volume drawn (see "First load"). |
 | `render/palettes.ts`, `ui/units.ts`, `data/domain.ts` | Ramps, display units, Lambert conformal arithmetic and the footprints of resampled regional runs. |
 | `map/basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`GROUND_TONES`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
 | `ui/playback.ts`, `ui/timeline.ts` | Frame-rate ladder and dwell; transport geometry. |
@@ -112,6 +112,40 @@ belongs to.
 | `products/river/` | A case's river data (`docs/river.md`): the index and gauge lines (`index.ts`), the reaches' GeoParquet read by range (`parquet.ts`, `wkb.ts`), the network store (`store.ts`), the line layer (`layer.ts`, `palette.ts`), gauges and extents on the map with the case-panel controls (`case.ts`), the gauge's hydrograph in the probe panel (`gauge.ts`, `hydrograph.ts`). See "River layer" below. |
 | `app/overlays.ts` | The overlays controller (`createOverlays`): the single-site radar (feed, overlay, title, chip, legend, site and product switches) and a case's fire, river and context layers. |
 | `products/radar/` | Single-site radar overlay (`docs/nexrad.md`): two feeds behind one session (`feed.ts`) — a case's window manifest, one unit per round, and the live source bucket (`live.ts`, §7), one unit per Level 3 object, over the static `sites.json` — a worker that range-reads a round and decodes it with the WASM `decodeChunk` (RAW) or reads a live sweep whole and decodes it with `decodeLevel3`, a session that streams units outward from the playhead, a live site's newest first (≤ 6 in flight, byte budget 384 MB desktop / 96 MB narrow, farthest rounds evicted first), the polar `R8UI` shader on the projection prelude, and radome site marks with ICAO labels. A chosen site is drawn alone (`ForecastLayer.setSuppressed` holds the field off screen; its slot keeps running), its scale takes the field legend (`legend[data-radar]`), REF / VEL are a radio pair on the rail under the radar tile, shown while a site is open, and the level row's `radar` group carries the sweep time and the site as a pressed chip whose ✕ closes it. Follows the playhead, never holds it; not draped on terrain. |
+
+### First load
+
+What `main.ts` imports statically is what every reader downloads before
+the first frame: Vite writes it as the entry script and its
+`modulepreload` links. A feature the default view does not draw is loaded
+with `import()` the first time it is wanted, memoized, behind a static
+part that keeps its controller's shape:
+
+| Loaded on demand | When | Static in its place |
+| --- | --- | --- |
+| Locale dictionaries other than English | the page's language, before the first render | `i18n.ts` |
+| `features/crosssection/` (control, source, panel, worker) | a line is drawn, the tool is taken up, or `?section=` names one | `shell.ts` |
+| `features/volume/volume.ts` (the raymarching layer) | a volume is the field or is drawn over one (`?volume=`, a case's view) | `volumeview.ts::withVolumeLayer`, and `levels.ts` for what sessions read of a volume bundle |
+| `map/measure.ts` (with `measureprofile.ts`, `geodesy.ts`) | the ruler or the area tool is first pressed | `main.ts::loadMeasureTool` |
+| `mp4-muxer` | the first MP4 cut | the rest of `mp4export.ts`, whose sizes and rates the sheet reads |
+| `features/export/stillexport.ts` | the first PNG saved | `exportsheet.ts` |
+
+A late layer is configured by the call that asked for it only if what it
+was asked for is still on screen, and then re-selects the frame. A module
+that fails to load is asked for again next time: the volume's failure is
+reported like a layer's (`showError`), a tool's or a file's is logged.
+
+The probe panel and its skew-T section stay static: their state (the pin,
+its sessions, `probe.sample` on every decoded frame, the sheet trigger)
+is read synchronously throughout `main.ts` and `marks.ts`.
+
+CI's `web` job holds the total to a budget after `npm run build`:
+`node web/tooling/entrysize.ts` reads `dist/index.html` and `dist/gfs.html`
+(the pages in `web/tooling/size-budget.json`), sums the entry script and
+every `modulepreload` raw and gzipped, prints the table (and the job
+summary), and fails when a page's gzip total is over `gzipBytes`.
+Workers, WASM, fonts, CSS and data are not counted. When a change moves
+the number for good, set the budget to the measured total plus about 5%.
 
 ## Sessions and delivery
 

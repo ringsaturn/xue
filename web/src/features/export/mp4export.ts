@@ -1,5 +1,3 @@
-import { ArrayBufferTarget, Muxer } from "mp4-muxer";
-
 import {
   captureFrame,
   deliverFile,
@@ -205,6 +203,11 @@ export async function exportMp4(
   const size = mp4Size(source.width, source.height, rung.width, rung.height);
   const config = await mp4EncoderConfig(size.width, size.height, MP4_FPS);
   if (!config) throw new Error("no H.264 encoder configuration is supported");
+  // The muxer is loaded with the first MP4 cut, before the capture touches
+  // the map: the sheet reads only this module's sizes and rates, and most
+  // readers never save a loop.
+  const { ArrayBufferTarget, Muxer } = await import("mp4-muxer");
+  if (signal.aborted) throw exportCancelled("MP4");
   const target = await prepareCapture(host, size, "MP4");
   const schedule = mp4Schedule(frames.map((index) => host.holdMs(index)), MP4_FPS);
   const muxer = new Muxer({

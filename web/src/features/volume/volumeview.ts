@@ -17,9 +17,10 @@ import { sessionOffsetForLead } from "../../app/sessions";
 import { viewportTileRects } from "../../render/tiles";
 import { parseVerticalExaggerationFromSearch } from "../../app/urlstate";
 import { type ViewState, volumeOverField } from "../../app/viewstate";
-import { tileRegion, VOLUME_BUNDLE_LEVELS, VolumeLayer } from "./volume";
+import { tileRegion, VOLUME_BUNDLE_LEVELS } from "./levels";
+import type { VolumeLayer } from "./volume";
 import { boxBounds, type LonLat, type VolumeDrag, VolumeTool, type VolumeToolKind } from "./volumetool";
-import { MeasureTool } from "../../map/measure";
+import type { MeasureTool } from "../../map/measure";
 import type { PageState } from "../../app/pagestate";
 import { ViewControl } from "../../map/viewcontrol";
 import type { RegularGrid } from "../../data/gridmap";
@@ -51,7 +52,7 @@ export interface VolumeViewDeps {
 /** The radar volume's mutable state, owned by `main.ts` and read by the
  * frame selection there as well as by this controller. */
 export interface VolumeState {
-  /** The volume's layer, made on first use (`ensureVolumeLayer`). */
+  /** The volume's layer, made on first use (`withVolumeLayer`). */
   layer: VolumeLayer | null;
   layerAdded: boolean;
   /** The close-up: the box dragged over a storm, whose tiles alone the
@@ -241,18 +242,39 @@ export function createVolumeView(deps: VolumeViewDeps) {
     });
   }
 
-  /** Create the volume layer on first use, above the plane layers and
-   * below the boundary lines. `?vexag=` sets its vertical exaggeration; with
-   * none, the volume's own default applies (volume.ts). */
-  function ensureVolumeLayer(): VolumeLayer {
-    if (!deps.volumeState.layer) {
-      deps.volumeState.layer = new VolumeLayer((message) => deps.showError(message), parseVerticalExaggerationFromSearch(window.location.search));
+  /** The layer's module, asked for once: only a run that ships a volume
+   * draws one, so the raymarcher is not part of the page's first load. */
+  let layerModule: Promise<typeof import("./volume") | null> | null = null;
+
+  /** Hand `use` the volume layer, made on first use above the plane layers
+   * and below the boundary lines. `?vexag=` sets its vertical exaggeration;
+   * with none, the volume's own default applies (volume.ts). With the layer
+   * there, `use` runs at once and `late` is false; the first time, it runs
+   * once the module has loaded, with `late` true, and must check that what
+   * it was asked for is still on screen. A module that fails to load is
+   * reported like a layer that fails, and asked for again next time. */
+  function withVolumeLayer(use: (layer: VolumeLayer, late: boolean) => void): void {
+    const add = (layer: VolumeLayer): VolumeLayer => {
+      if (!deps.volumeState.layerAdded) {
+        deps.map.addLayer(layer, FORECAST_ANCHOR_LAYER);
+        deps.volumeState.layerAdded = true;
+      }
+      return layer;
+    };
+    if (deps.volumeState.layer) {
+      use(add(deps.volumeState.layer), false);
+      return;
     }
-    if (!deps.volumeState.layerAdded) {
-      deps.map.addLayer(deps.volumeState.layer, FORECAST_ANCHOR_LAYER);
-      deps.volumeState.layerAdded = true;
-    }
-    return deps.volumeState.layer;
+    layerModule ??= import("./volume").catch((error: unknown) => {
+      layerModule = null;
+      deps.showError(error instanceof Error ? error.message : String(error));
+      return null;
+    });
+    void layerModule.then((module) => {
+      if (!module) return;
+      deps.volumeState.layer ??= new module.VolumeLayer((message) => deps.showError(message), parseVerticalExaggerationFromSearch(window.location.search));
+      use(add(deps.volumeState.layer), true);
+    });
   }
 
   /** The volume bundle the run ships for the overlay switch, or null: the
@@ -305,11 +327,15 @@ export function createVolumeView(deps: VolumeViewDeps) {
   function configureVolumeOverlay(session: VariableSession): void {
     const volumeGrid = deps.volumeGridOf(session);
     if (!volumeGrid) return;
-    const layer = ensureVolumeLayer();
-    layer.configure(volumeGrid, session.volume!);
-    layer.setPalette(buildPalette(session.variable, session.identity));
-    layer.setRegion(null);
-    layer.setSection(null);
+    withVolumeLayer((layer, late) => {
+      if (late && deps.volumeState.overlay.session !== session) return;
+      layer.configure(volumeGrid, session.volume!);
+      layer.setPalette(buildPalette(session.variable, session.identity));
+      layer.setRegion(null);
+      layer.setSection(null);
+      // The frame was asked for while there was no layer to show it on.
+      if (late && deps.page.activeFrameIndex !== null) trySelectVolumeOverlay(deps.page.activeFrameIndex);
+    });
   }
 
   /** Put a loaded volume session over the field and hand it the frame on
@@ -371,7 +397,7 @@ export function createVolumeView(deps: VolumeViewDeps) {
     pressDragTool,
     clearVolumeSelection,
     syncVolumeTools,
-    ensureVolumeLayer,
+    withVolumeLayer,
     applyVolumeOverlay,
     detachVolumeOverlay,
     volumeOverlaySession,
