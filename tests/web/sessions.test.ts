@@ -252,11 +252,12 @@ describe("session registry", () => {
       const registryDeps = deps({
         manifest: run,
         showError: (message) => shown.push(message),
-        initializeChannel: (channel, message, transfer, opened) => {
+        initializeChannel: (channel, message, transfer, opened, signal) => {
           const handshake = channelHandshake(channel, message, transfer, {
             current: () => opened === sequence,
             stream: () => {},
             settle: () => {},
+            signal,
           });
           reached(channel);
           return handshake;
