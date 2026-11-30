@@ -1,0 +1,13 @@
+# Tree-wide mechanical reformats, skipped by git blame and GitHub's blame view.
+# Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format python with ruff
+e38535b4b577c709b4755b1542342e64b373342a
+# style: sort python imports and apply ruff's safe fixes
+1e37342db0d2a407ab7efbe9c2ebb892675f173f
+# style: format rust with rustfmt
+4c35c1b1c08d38515647a363877dc695c6153a64
+# style: format typescript and css with biome
+0054bf9ee56eb29b643bf14eba1e6ceb1f4090ce
+# style: organize typescript imports and apply biome's safe fixes
+2b861125bca2bbaca579112d3a2314e40de504df
