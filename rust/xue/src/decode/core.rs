@@ -131,8 +131,10 @@ pub fn decode_chunk_u16(
     let (total, stride) = chunk_cells(frames, height, width, predictor)?;
     let raw = decompress_zstd(bytes, total * 2, ContentChecksum::Require)?;
     let mut chunk: Vec<u16> = raw
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&pair| u16::from_le_bytes(pair))
         .collect();
     if predictor == Predictor::Previous {
         replay_previous_u16(&mut chunk, frames as usize, stride);

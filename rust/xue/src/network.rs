@@ -812,8 +812,10 @@ fn exact_length(bytes: &[u8], count: u32, width: usize, what: &str) -> Result<()
 pub fn read_feature_ids(layout: &NetworkLayout, bytes: &[u8]) -> Result<Vec<i64>, DecodeError> {
     exact_length(bytes, layout.feature_count, 8, "feature_id")?;
     Ok(bytes
-        .chunks_exact(8)
-        .map(|value| i64::from_le_bytes(value.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&value| i64::from_le_bytes(value))
         .collect())
 }
 
@@ -822,8 +824,10 @@ pub fn read_feature_ids(layout: &NetworkLayout, bytes: &[u8]) -> Result<Vec<i64>
 pub fn read_frame_times(group: &NetworkGroup, bytes: &[u8]) -> Result<Vec<i64>, DecodeError> {
     exact_length(bytes, group.frame_count(), 8, "time")?;
     let times: Vec<i64> = bytes
-        .chunks_exact(8)
-        .map(|value| i64::from_le_bytes(value.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&value| i64::from_le_bytes(value))
         .collect();
     if times != group.frame_times() {
         return Err(err("time array disagrees with the group's time block"));
@@ -836,8 +840,10 @@ pub fn read_frame_times(group: &NetworkGroup, bytes: &[u8]) -> Result<Vec<i64>, 
 pub fn read_baseflow(layout: &NetworkLayout, bytes: &[u8]) -> Result<Vec<f32>, DecodeError> {
     exact_length(bytes, layout.feature_count, 4, "baseflow")?;
     Ok(bytes
-        .chunks_exact(4)
-        .map(|value| f32::from_le_bytes(value.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&value| f32::from_le_bytes(value))
         .collect())
 }
 

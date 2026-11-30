@@ -201,9 +201,9 @@ struct Responses {
 
 impl Responses {
     fn get(&mut self, key: &str, now: Instant) -> Option<(&Held, u64)> {
-        let fresh = match self.map.get(key) {
-            Some(held) => held.expires > now,
-            None => return None,
+        let fresh = {
+            let held = self.map.get(key)?;
+            held.expires > now
         };
         if !fresh {
             self.remove(key);

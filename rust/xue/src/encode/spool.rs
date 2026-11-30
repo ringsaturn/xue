@@ -290,8 +290,8 @@ impl WideCodes for SpooledPlanes {
         let mut bytes = vec![0u8; out.len() * 2];
         let offset = ((self.rows[frame] * self.plane_length + start) * 2) as u64;
         read_at(&self.file, &mut bytes, offset).map_err(|error| spool_error(&self.path, &error))?;
-        for (code, pair) in out.iter_mut().zip(bytes.chunks_exact(2)) {
-            *code = u16::from_le_bytes([pair[0], pair[1]]);
+        for (code, &pair) in out.iter_mut().zip(bytes.as_chunks::<2>().0) {
+            *code = u16::from_le_bytes(pair);
         }
         Ok(())
     }
