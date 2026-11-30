@@ -94,7 +94,7 @@ Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
   (`budget.ts::zarrPayloadBudgetBytes`), bounding memory by the prefetch
   window rather than the axis; a decode re-fetches what eviction took.
 - A tab that refuses a live manifest or cannot open a live store reloads
-  once per manifest (`main.ts::reloadForNewerShell`), the insurance behind
+  once per manifest (`primaryswitch.ts::reloadForNewerShell`), the insurance behind
   shell-first deploys.
 - `tests/web/zarr.test.ts` holds frames and series byte-identical to the
   `.xue` path; `npm run measure:backends` compares backends.

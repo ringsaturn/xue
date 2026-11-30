@@ -30,7 +30,7 @@ belongs to.
 
 | Module | Role |
 | --- | --- |
-| `app/main.ts` | Composition root: sessions, slots, playback, rail, polling. Feature controllers are factories it wires up with their state as explicit `Deps`. |
+| `app/main.ts` | Composition root: sessions, slots, playback, rail, polling. Feature controllers are factories it wires up with their state as explicit `Deps`. What an open resets (`teardown`), how a run is found (`openRun`: a case, a mosaic or the live pointer, then the composition and the rail) and what committing a primary means (`applyVariable`) stay here; when they happen is `primaryswitch.ts`'s. |
 | `app/pagestate.ts` | `PageState`, what the page has loaded and is showing (the run, the primary session, the playhead, the case, the lifecycle counters and flags, among them `switching` while the primary swaps and `resume`, where the next open puts the playhead), as the one object `main.ts` owns and writes; the run poll writes `resume` too. A controller's `Deps.page` is a `Pick` of the fields it reads, read at the point of use; `ViewState` stays what the visitor chose. |
 | `app/loadstatus.ts` | The page's loading and error state (`createLoadStatus`): the status line, the body's loading class and the data card's busy flag, the error card, the transport, and the lock on the layer switches (rail, level row, field sheet, model rows) with its flag read by whatever builds a switch while a run opens. `markLoading` / `markReady` are what an open and a field switch share; the transport is enabled before playback starts, because the loop does not run on a disabled slider. |
 | `app/rasterslot.ts` | `RasterSlot` (a raster layer and the session, grid and planes it shows) and `MosaicMember`; `makeSlot` builds an empty one. |
@@ -43,6 +43,7 @@ belongs to.
 | `app/planecache.ts` | The decoded-plane (frame) cache (`createPlaneCache`): planes by `cacheKey` in LRU order under a byte budget sized to the primary's frame, eviction that spares what the frame selection reports on screen (`displayedKeys`) and recycles a container's buffers into its worker, and the windowed prefetch (`sendPrefetchWindow`) with its per-session memo. |
 | `app/decodequeue.ts` | The decode request queue (`createDecodeQueue`): requests in flight by id (one per key), the newest request held back at the inflight cap (twice the planes a frame of the view needs) with its tiles and sent when a slot frees (a plane lands, a request fails, a session is dropped), the key the primary frame waits on, landed planes filed into the plane cache, and the decode timings the stats graph reads. What a landed plane changes on screen, and which planes to ask for, are the frame selection's (`frameselection.ts`). |
 | `app/frameselection.ts` | The frame selection (`createFrameSelection`): a primary frame goes on screen only once every plane it needs (the u/v pair, a composite's guns) is decoded and covers the view (`cachedFrame`), otherwise the picture stays and the missing planes are asked for with the first as the queue's `desiredKey`; a landing (`frameLanded`) shows only the frame asked for and restarts playback's cadence in the same task; the overlays follow the frame on screen by lead time, hidden where their axis has no frame and kept while theirs decodes; the derived layers and the frames ahead of a playing playhead follow; `displayedKeys` for eviction; the blend between two frames and the packed wind planes it reuses (four held). `main.ts` keeps the readout, the marks and the sweep of the reaches and fires, and hoisted forwarders of the entry points for the controllers built before it. |
+| `app/primaryswitch.ts` | The primary session's lifecycle (`createPrimarySwitch`): opening a run (`initialize`), switching the field (`activateVariable`) and the retier (`scheduleRetier`, `retierPrimary`). Each takes `initializeSequence` before its first await and drops its result once a newer open has bumped it, so an overtaken open neither commits, shows an error nor unlocks the switches; an open takes `resume` before that await too, so a resume goes to one open alone. The page is marked ready before the commit, the generation moves before the linked time or the resume places the playhead, and the transport is enabled before playback starts. A field switch clears `switching` in its `finally` and unlocks the switches only while it is current and the page ready. A retier is skipped while a field switches, coalesces requests made while it runs into one re-run, disposes the old session only once the registry holds the replacement under the id, and commits only while the primary is still the one it weighed. A refused live manifest or store reloads the tab once per manifest crc (`reloadForNewerShell`). `main.ts` passes in the teardown, `openRun`, the commit, the tier arithmetic (`wantedTier`) and what follows an open, and keeps hoisted forwarders of the entry points for the controllers and listeners built before it. |
 | `app/stats.ts` | The data card's "stats for nerds" rows and decode graph, the debug copy and the map's context menu (`createStats`). |
 | `app/budget.ts` | What a view may spend: the connection and device probes, the grid width a zoom can show, the cell budgets `pickBundleVariant` weighs a bundle's, a volume's and a mosaic's tiers against, and the Zarr worker's chunk budget. Pure apart from `navigator`; `main.ts` passes the view bounds. |
 | `data/manifest.ts` | Pointer/manifest validation, `FORECAST_MODELS`, bundle metadata, tier picks. |
@@ -200,7 +201,7 @@ bound to its session by closure.
 
 A tab whose validator refuses a live manifest (`ManifestRejectedError`) or
 cannot open a live store (`StoreRejectedError`) reloads once per manifest
-(`reloadForNewerShell`, crc32 in `sessionStorage`). It is insurance, not a
+(`primaryswitch.ts::reloadForNewerShell`, crc32 in `sessionStorage`). It is insurance, not a
 substitute for deploying the shell before the data
 ([publishing.md](publishing.md)).
 
@@ -237,7 +238,7 @@ satellite disk thus plays at lower rungs zoomed out but full on a storm.
 `?res=half|full` pins. Overlays take the half tier unless `?res=full`;
 overlays and mosaic members never re-tier.
 
-When the camera rests (400 ms), `retierPrimary` asks `settleBundleVariant`
+When the camera rests (400 ms), `retierPrimary` (`primaryswitch.ts`, with the budget arithmetic passed in from `main.ts`) asks `settleBundleVariant`
 (a 20 % dead band so a boundary does not flap), opens the new rung beside
 the old with `sessionRegistry.load(…, { replace, tier })`, keeps the old frame up
 until the new lands, then disposes the old session. The plane cache grows
