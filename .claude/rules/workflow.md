@@ -19,6 +19,7 @@
 | Web unit | `npx vitest run tests/web/manifest.test.ts` |
 | Typecheck + build | `npm run build` |
 | e2e | CI only (`make test-e2e` needs `npx playwright install chromium`) |
+| Format / lint | `make fmt` writes, `make lint` checks (ruff, rustfmt, clippy, biome) |
 
 Fixtures: Playwright's are synthetic (`tests/prepare_web_fixture.py`, no
 network, no GDAL). The Rust golden is built by `tests/prepare_bin_fixture.py`.
@@ -32,6 +33,9 @@ Regenerate a fixture only on purpose, and say so in the commit.
 - Keep commits small and single-purpose. Stage files explicitly: other
   sessions may share the worktree.
 - Never commit generated or fetched data (see `.gitignore`).
+- Run `make fmt` before committing; CI's lint job fails on any diff.
+  A tree-wide reformat goes in a commit of its own, and its hash (as it
+  lands on `main`) into `.git-blame-ignore-revs`.
 
 ## Documentation
 

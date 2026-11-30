@@ -14,7 +14,7 @@ PROFILE ?= balanced
 ROUND ?=
 RUN_DIR = $(MODEL).$(RUN)$(if $(ROUND),/$(ROUND))
 
-.PHONY: check help install wasm schemas api-worker api-dev api-dev-cdn test test-rust test-e2e encoder-rust encoder-rust-test encoder-wheel encoder-py mvp serve
+.PHONY: check help install lint fmt wasm schemas api-worker api-dev api-dev-cdn test test-rust test-e2e encoder-rust encoder-rust-test encoder-wheel encoder-py mvp serve
 
 check: ## Verify Python / GDAL / node / wasm-pack versions
 	$(PYTHON) scripts/check_dependencies.py
@@ -24,6 +24,21 @@ help: ## List the public targets
 
 install: ## Install the frontend's npm dependencies
 	npm ci
+
+# DOCS_RS makes gdal-sys use its prebuilt bindings, so clippy checks the
+# encoder without GDAL's headers or libclang (nothing is linked).
+lint: ## Check formatting and lints: ruff, rustfmt, clippy, biome
+	uv run --only-group dev ruff format --check .
+	uv run --only-group dev ruff check .
+	cd rust && cargo fmt --all --check
+	cd rust && DOCS_RS=1 cargo clippy --workspace --all-targets --all-features -- -D warnings
+	npx biome ci --error-on-warnings .
+
+fmt: ## Format and apply safe lint fixes: ruff, rustfmt, biome
+	uv run --only-group dev ruff check --fix .
+	uv run --only-group dev ruff format .
+	cd rust && cargo fmt --all
+	npx biome check --write .
 
 wasm: ## Build the WASM decoder into web/src/wasm/
 	cd rust && wasm-pack build xue-wasm --target web --out-dir ../../web/src/wasm --out-name xue
