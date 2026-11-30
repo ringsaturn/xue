@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "web/**/*.ts",
+      "web/**/*.css",
+      "tests/web/**/*.ts",
+      "tests/e2e/**/*.ts",
+      "scripts/**/*.mjs",
+      "*.config.ts",
+      "!web/src/wasm",
+      "!web/src/schema/generated",
+      "!web/src/data/registry.ts",
+      "!web/src/map/terrain/terraincoverage.ts",
+      "!web/public"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // noUncheckedIndexedAccess is on, and `!` is how the code says an
+        // index is in range.
+        "noNonNullAssertion": "off",
+        // The stylesheets order rules by component, and moving one to satisfy
+        // specificity order changes the cascade.
+        "noDescendingSpecificity": "off"
+      },
+      "suspicious": {
+        // `x !== x` is the NaN test in the hot decode and render paths.
+        "noSelfCompare": "off",
+        // `while ((match = re.exec(text)))` and its kin.
+        "noAssignInExpressions": "off",
+        // `forEach((x) => set.add(x))` returns a value nobody reads.
+        "useIterableCallbackReturn": "off",
+        // CSS fallbacks: `height: 100vh; height: 100dvh`.
+        "noDuplicateProperties": "off"
+      },
+      "complexity": {
+        "noImportantStyles": "off",
+        // It cannot tell numbers from strings, and its fix turns a comparison
+        // of ISO dates into Math.max, which is NaN.
+        "useMathMinMax": "off"
+      },
+      // Matches any function named `describe`, not only Playwright's.
+      "correctness": {
+        "usePlaywrightValidDescribeCallback": "off"
+      }
+    }
+  },
+  "css": {
+    "linter": { "enabled": true }
+  },
+  "overrides": [
+    {
+      // Test doubles stand in for wasm and DOM objects with partial shapes.
+      "includes": ["tests/**"],
+      // Playwright's innerText() is the rendered text the user sees, which is
+      // what the end-to-end tests assert on.
+      "linter": {
+        "rules": {
+          "suspicious": { "noExplicitAny": "off" },
+          "performance": { "useDomNodeTextContent": "off" }
+        }
+      }
+    }
+  ],
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
+}

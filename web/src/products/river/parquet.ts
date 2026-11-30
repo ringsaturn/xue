@@ -115,7 +115,7 @@ export async function openReaches(
     throw new Error(`reaches file holds ${metadata.num_rows} rows, not the ${expected.featureCount} the index names`);
   }
   const geometry = metadata.schema.find((element) => element.name === "geometry");
-  if (!geometry || geometry.type !== "BYTE_ARRAY") throw new Error("reaches file has no WKB geometry column");
+  if (geometry?.type !== "BYTE_ARRAY") throw new Error("reaches file has no WKB geometry column");
   let rowStart = 0;
   const groups = metadata.row_groups.map((group, index) => {
     const rowCount = Number(group.num_rows);

@@ -233,7 +233,7 @@ class Generator {
     const prefix = (schema.prefixItems as Schema[] | undefined) ?? [];
     const rest =
       schema.items === undefined ? "unknown" : schema.items === false ? null : this.type(schema.items as Schema);
-    if (prefix.length === 0) return `${rest && rest.includes(" ") ? `(${rest})` : rest}[]`;
+    if (prefix.length === 0) return `${rest?.includes(" ") ? `(${rest})` : rest}[]`;
     const minimum = typeof schema.minItems === "number" ? schema.minItems : 0;
     const parts = prefix.map((item, index) => `${this.type(item)}${index < minimum ? "" : "?"}`);
     if (rest !== null) parts.push(`...(${rest})[]`);

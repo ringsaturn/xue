@@ -2025,10 +2025,7 @@ function planeArrived(
   if (reliefControl.relief?.session === session && !message.tiles) acceptReliefPlane(session, plane);
   acceptColumnPlane(session, message.frameOffset, plane);
   // The probe reads its cell here: one byte is kept, never the plane.
-  if (
-    probePanelControl.probe &&
-    probePanelControl.probe.sample(session.metadata, probeKey(session, variable), message.frameOffset, plane)
-  ) {
+  if (probePanelControl.probe?.sample(session.metadata, probeKey(session, variable), message.frameOffset, plane)) {
     scheduleProbeRender();
   }
 }

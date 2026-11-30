@@ -78,7 +78,7 @@ export async function routeStores(
     const isDocument = relative.endsWith("zarr.json");
     return fulfillWithRanges(
       readFileSync(path),
-      route.request().headers()["range"],
+      route.request().headers().range,
       (length) => {
         if (!isDocument) hooks.onRange?.(relative, length);
       },

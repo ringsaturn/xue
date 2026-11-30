@@ -1054,7 +1054,7 @@ export function createMarks(deps: MarksDeps) {
   /** Whether the open card already lists exactly these warnings: a second
    * click on the same area is the way past the card to the point's data. */
   function alertsCardShows(hits: readonly AlertHit[]): boolean {
-    return stationCard !== null && stationCard.isOpen() && alertsCardKey !== null && alertsCardKey === alertsKey(hits);
+    return stationCard?.isOpen() === true && alertsCardKey !== null && alertsCardKey === alertsKey(hits);
   }
 
   /** The warnings card at a clicked point: every warning drawn there. */

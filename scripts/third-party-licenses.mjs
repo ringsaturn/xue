@@ -221,12 +221,12 @@ function renderText(sections) {
   return parts.join("\n\n");
 }
 
-const escape = (value) =>
+const escapeHtml = (value) =>
   String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** Bare URLs in a licence text become links; everything else is text. */
 const linkify = (text) =>
-  escape(text).replace(
+  escapeHtml(text).replace(
     /https?:\/\/[^\s)&<>"]+[^\s)&<>".,;:]/g,
     (url) => `<a href="${url}" rel="noreferrer">${url}</a>`,
   );
@@ -247,11 +247,11 @@ function renderHtml(sections) {
       ? section.entries
           .map(
             (entry) => `
-        <details class="row" data-search="${escape(`${entry.name} ${entry.licence}`.toLowerCase())}">
+        <details class="row" data-search="${escapeHtml(`${entry.name} ${entry.licence}`.toLowerCase())}">
           <summary>
-            <span class="name">${escape(entry.name)}</span>
-            <span class="version">${escape(entry.version)}</span>
-            <span class="pill${/ODbL|OFL/.test(entry.licence) ? " pill-accent" : ""}">${escape(entry.licence)}</span>
+            <span class="name">${escapeHtml(entry.name)}</span>
+            <span class="version">${escapeHtml(entry.version)}</span>
+            <span class="pill${/ODbL|OFL/.test(entry.licence) ? " pill-accent" : ""}">${escapeHtml(entry.licence)}</span>
             <span class="chevron" aria-hidden="true"></span>
           </summary>
           <pre>${linkify(entry.text)}</pre>
@@ -261,18 +261,18 @@ function renderHtml(sections) {
       : section.groups
           .map(
             (group) => `
-        <details class="row group" data-search="${escape(`${group.licence} ${group.spdx} ${group.crates.join(" ")}`.toLowerCase())}">
+        <details class="row group" data-search="${escapeHtml(`${group.licence} ${group.spdx} ${group.crates.join(" ")}`.toLowerCase())}">
           <summary>
-            <span class="name">${escape(group.licence)}</span>
+            <span class="name">${escapeHtml(group.licence)}</span>
             <span class="version">${group.crates.length} ${group.crates.length === 1 ? "crate" : "crates"}</span>
-            <span class="pill${/ODbL/.test(group.spdx) ? " pill-accent" : ""}">${escape(group.spdx)}</span>
+            <span class="pill${/ODbL/.test(group.spdx) ? " pill-accent" : ""}">${escapeHtml(group.spdx)}</span>
             <span class="chevron" aria-hidden="true"></span>
-            <span class="crates">${group.crates.map((crate) => `<span>${escape(crate)}</span>`).join("")}</span>
+            <span class="crates">${group.crates.map((crate) => `<span>${escapeHtml(crate)}</span>`).join("")}</span>
           </summary>
           ${group.texts
             .map(
               (variant) =>
-                `${group.texts.length > 1 ? `<p class="variant">${escape(variant.crates.join(", "))}</p>` : ""}<pre>${linkify(variant.text)}</pre>`,
+                `${group.texts.length > 1 ? `<p class="variant">${escapeHtml(variant.crates.join(", "))}</p>` : ""}<pre>${linkify(variant.text)}</pre>`,
             )
             .join("")}
         </details>`,
@@ -465,16 +465,16 @@ function renderHtml(sections) {
       <p class="eyebrow"><a href="/">Xue</a> · Credits</p>
       <h1>Third-party licences</h1>
       <p class="lede">What the viewer ships to your browser that is not Xue's own code, with each licence in full. Xue itself is MIT OR Apache-2.0. The weather data it plays back keeps each source's terms, listed in <a href="https://github.com/ringsaturn/xue/blob/main/THIRD-PARTY-NOTICES.md" rel="noreferrer">THIRD-PARTY-NOTICES.md</a> and in every STAC Collection.</p>
-      <div class="stats">${stats.map(([label, value]) => `<div><strong>${value}</strong><span>${escape(label)}</span></div>`).join("")}</div>
+      <div class="stats">${stats.map(([label, value]) => `<div><strong>${value}</strong><span>${escapeHtml(label)}</span></div>`).join("")}</div>
       <div class="toolbar">
         <input id="filter" type="search" placeholder="Filter by name or licence" aria-label="Filter by name or licence" autocomplete="off" />
-        <nav>${sections.map((section) => `<a href="#${section.id}">${escape(section.title.split(" · ").pop())}</a>`).join("")}</nav>
+        <nav>${sections.map((section) => `<a href="#${section.id}">${escapeHtml(section.title.split(" · ").pop())}</a>`).join("")}</nav>
       </div>
 ${sections
   .map(
     (section) => `      <section id="${section.id}">
-        <header><h2>${escape(section.title)}</h2><span class="count">${count(section)}</span></header>
-        <p class="note">${escape(section.note)}</p>
+        <header><h2>${escapeHtml(section.title)}</h2><span class="count">${count(section)}</span></header>
+        <p class="note">${escapeHtml(section.note)}</p>
         <div class="list">${rows(section)}
           <p class="empty">Nothing here matches.</p>
         </div>

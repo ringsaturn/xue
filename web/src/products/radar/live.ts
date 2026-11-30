@@ -63,7 +63,7 @@ async function listPrefix(prefix: string, startAfter: string | null, signal: Abo
     const url = new URL(LEVEL3_BUCKET_URL);
     url.searchParams.set("list-type", "2");
     url.searchParams.set("prefix", prefix);
-    if (startAfter && startAfter.startsWith(prefix)) url.searchParams.set("start-after", startAfter);
+    if (startAfter?.startsWith(prefix)) url.searchParams.set("start-after", startAfter);
     if (token) url.searchParams.set("continuation-token", token);
     const response = await fetch(url, { cache: "no-store", signal });
     if (!response.ok) throw new Error(`listing ${prefix} failed: ${response.status}`);

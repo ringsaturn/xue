@@ -12,7 +12,7 @@ function table(offset: number, scale: number): Float32Array {
 }
 
 /** The value a fill code stands for. */
-function valueOf(fill: Parameters<typeof sectionLegend>[0], code: number): number {
+function codeValue(fill: Parameters<typeof sectionLegend>[0], code: number): number {
   const { min, max } = sectionLegend(fill);
   return min + ((max - min) * code) / 253;
 }
@@ -26,21 +26,21 @@ describe("the map's field", () => {
   it("puts a value on the fill's own scale, a cell none of whose inputs is read left as none", () => {
     const tmp = table(-85, 0.5);
     const codes = fillCodes("tmp", [Uint8Array.of(170, 255)], [tmp], 500);
-    expect(valueOf("tmp", codes[0]!)).toBeCloseTo(0, 0);
+    expect(codeValue("tmp", codes[0]!)).toBeCloseTo(0, 0);
     expect(codes[1]).toBe(255);
   });
 
   it("reads the wind's speed off its two components", () => {
     const wind = table(-100, 1);
     const codes = fillCodes("wind", [Uint8Array.of(130), Uint8Array.of(140)], [wind, wind], 500);
-    expect(valueOf("wind", codes[0]!)).toBeCloseTo(50, 0);
+    expect(codeValue("wind", codes[0]!)).toBeCloseTo(50, 0);
   });
 
   it("has the equivalent potential temperature of a temperature and a humidity", () => {
     const tmp = table(-85, 0.5);
     const rh = table(0, 1);
     const codes = fillCodes("thetae", [Uint8Array.of(190), Uint8Array.of(100)], [tmp, rh], 850);
-    expect(valueOf("thetae", codes[0]!)).toBeCloseTo(equivalentPotentialTemperature(10, 10, 850), -0.5);
+    expect(codeValue("thetae", codes[0]!)).toBeCloseTo(equivalentPotentialTemperature(10, 10, 850), -0.5);
   });
 
   it("holds a value past the ramp's ends at its ends", () => {
