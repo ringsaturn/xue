@@ -33,7 +33,7 @@ export interface RailDeps {
   readonly fireTileShown: (run: ForecastManifest, id: DerivedFireId) => boolean;
   readonly imageryMode: () => boolean;
   readonly isFireDerivedId: (id: DerivedId) => id is DerivedFireId;
-  readonly page: Readonly<Pick<PageState, "selectedModelId">>;
+  readonly page: Readonly<Pick<PageState, "selectedModelId" | "switching">>;
   readonly particlesToggle: HTMLButtonElement;
   readonly radarTile: HTMLButtonElement;
   readonly renderFieldSheet: (rows: FieldSheetRow[]) => void;
@@ -41,7 +41,6 @@ export interface RailDeps {
   readonly setupPublished: (run: ForecastManifest | null) => boolean;
   readonly setupTile: HTMLButtonElement;
   readonly soundingTile: HTMLButtonElement;
-  readonly switchingVariable: boolean;
   readonly syncVolumeTile: () => void;
   readonly synopTile: HTMLButtonElement;
   readonly variableButtons: () => HTMLButtonElement[];
@@ -103,7 +102,7 @@ export function createRail(deps: RailDeps) {
     button.type = "button";
     button.dataset.variable = id;
     button.dataset.unknown = "";
-    button.disabled = deps.variableButtonsDisabled || deps.switchingVariable;
+    button.disabled = deps.variableButtonsDisabled || deps.page.switching;
     button.setAttribute("aria-pressed", "false");
     // The id is all the tooltip can say before the bundle is open.
     button.dataset.tip = id;

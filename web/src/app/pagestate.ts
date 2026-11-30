@@ -85,4 +85,14 @@ export interface PageState {
   generation: number;
   playing: boolean;
   ready: boolean;
+  /** Set while `activateVariable` swaps the primary session. The rail,
+   * the level row, the field and model sheets and the polls all refuse a
+   * new switch or a re-open meanwhile, so it lives here where each of them
+   * already reads the page. */
+  switching: boolean;
+  /** Where the next open puts the playhead; `hold` keeps the map's picture
+   * through the open (`detachSlot`), for a case an embedding page steps on
+   * to. Written by whoever asks for the re-open (the run poll, an embedding
+   * page) and taken once by the open, so it lives on the page both see. */
+  resume: { validTime: number; atEnd: boolean; playing: boolean; hold?: boolean } | null;
 }
