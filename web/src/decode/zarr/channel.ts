@@ -14,14 +14,14 @@
  * point's sessions share a few (`openZarrHubChannel`).
  */
 
+import type { DecodeChannel } from "../../app/session";
 import type { DataBackend } from "../../app/urlstate";
 import {
-  zarrSegments,
   type VariableBundleDescriptor,
   type VariantDescriptor,
   type ZarrDescriptor,
+  zarrSegments,
 } from "../../data/manifest";
-import type { DecodeChannel } from "../../app/session";
 import type {
   ColumnWorkerRequest,
   ZarrHubEndpoint,

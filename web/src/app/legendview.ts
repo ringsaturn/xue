@@ -3,14 +3,16 @@
 // the setup's, a fire field's, a radar's), the page's title and summary,
 // and the eyebrow naming the dataset. `variableUi` and `legendGradientFor`
 // read a session alone.
-import { accumulationLegend, type TotalOn, windowCode } from "../features/totals/accumulation";
-import { steppedPrecipitationLegend } from "../derive/composite";
-import { locale, type MessageKey, t } from "../ui/i18n/i18n";
+
 import { familyOf, type IsobaricFamily, niceStep, rangeLegend, scalarLegendRange } from "../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, HOUR_SECONDS } from "../data/manifest";
-import { modelEyebrowText } from "../site/modelpage";
+import { pressureLevelForIdentity } from "../data/pressure";
+import { type LegendSwatch, variableSpec } from "../data/variables";
+import { steppedPrecipitationLegend } from "../derive/composite";
+import { localizedText } from "../features/case/showcase-catalog";
 import { MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES } from "../features/mosaic/mosaicview";
-import { applyPageMeta } from "../site/pagemeta";
+import { accumulationLegend, type TotalOn, windowCode } from "../features/totals/accumulation";
+import type { RadarReadout } from "../products/radar/overlay";
 import {
   buildPalette,
   encodeLog,
@@ -19,11 +21,10 @@ import {
   legendGradient,
   logCodebookLegend,
 } from "../render/palettes";
-import { pressureLevelForIdentity } from "../data/pressure";
-import { type VariableSession } from "./session";
-import { vectorPalette } from "./sessions";
-import { localizedText } from "../features/case/showcase-catalog";
+import { modelEyebrowText } from "../site/modelpage";
+import { applyPageMeta } from "../site/pagemeta";
 import { casePathname } from "../site/sitepaths";
+import { locale, type MessageKey, t } from "../ui/i18n/i18n";
 import {
   convertFileLegendLabel,
   convertLegendLabel,
@@ -31,10 +32,10 @@ import {
   isDifferenceStatistic,
   variableDisplayUnit,
 } from "../ui/units";
-import { type DerivedFireId, SETUP_ANCHOR } from "./urlstate";
-import { type LegendSwatch, variableSpec } from "../data/variables";
-import { type RadarReadout } from "../products/radar/overlay";
 import type { PageState } from "./pagestate";
+import type { VariableSession } from "./session";
+import { vectorPalette } from "./sessions";
+import { type DerivedFireId, SETUP_ANCHOR } from "./urlstate";
 import type { ViewState } from "./viewstate";
 
 /** What this reads off the page, at call time. */

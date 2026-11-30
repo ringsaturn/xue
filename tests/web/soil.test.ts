@@ -8,19 +8,19 @@ import {
 } from "../../web/src/data/identity";
 import {
   FAMILIES,
-  SOIL_MOISTURE_CHART_MAX,
-  SOIL_TEMPERATURE_CHART_RANGE,
   familyLabel,
   familyLevels,
   familyMembers,
   familyOf,
   familyVariants,
   levelCode,
+  SOIL_MOISTURE_CHART_MAX,
+  SOIL_TEMPERATURE_CHART_RANGE,
   scalarLegendRange,
 } from "../../web/src/data/levels";
-import { KNOWN_BUNDLE_IDS, SOIL_IDS, isVectorBundle, type BundleVariable } from "../../web/src/data/manifest";
-import { buildPalette, decodeValue } from "../../web/src/render/palettes";
+import { type BundleVariable, isVectorBundle, KNOWN_BUNDLE_IDS, SOIL_IDS } from "../../web/src/data/manifest";
 import { variableSpec } from "../../web/src/data/variables";
+import { buildPalette, decodeValue } from "../../web/src/render/palettes";
 import { registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`). */

@@ -5,35 +5,35 @@ import {
   DOMAIN_UNIFORM_NAMES,
   GRID_GLSL,
   GRID_TABLE_GLSL,
-  setDomainUniforms,
   type LambertDomain,
+  setDomainUniforms,
 } from "../data/domain";
-import { geoGrid, gridForm, gridMapFor, gridTable, type GeoGrid, type GridForm, type GridTable } from "../data/gridmap";
+import { type GeoGrid, type GridForm, type GridTable, geoGrid, gridForm, gridMapFor, gridTable } from "../data/gridmap";
+import type { BundleMetadata } from "../data/manifest";
+import type { Sampling } from "../data/variables";
 import { SITE_TEMPERATURE_GLSL } from "../derive/lapse";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
+import type { PhaseField } from "../features/precipphase/precipphase";
 import { t } from "../ui/i18n/i18n";
-import type { BundleMetadata } from "../data/manifest";
 import {
   bindSurfaceTile,
   createLinearSampler,
   gridMesh,
   isGlobe,
-  projectionPrelude,
   PROJECTION_UNIFORM_NAMES,
-  setProjectionUniforms,
+  projectionPrelude,
   SKIRT_OFFSET,
+  setProjectionUniforms,
   skirtedTileMesh,
   surfaceTiles,
-  terrainMeshSize,
   TERRAIN_SHADE_GLSL,
   TERRAIN_UNIFORM_NAMES,
   TERRAIN_VERTEX_GLSL,
+  terrainMeshSize,
   withDefines,
   worldRowAt,
 } from "./projection";
-import type { PhaseField } from "../features/precipphase/precipphase";
-import { WHOLE_PLANE_COVERAGE, type CoverageBox } from "./tiles";
-import type { Sampling } from "../data/variables";
+import { type CoverageBox, WHOLE_PLANE_COVERAGE } from "./tiles";
 
 /**
  * MapLibre custom layer that renders one quantized R8 forecast plane on the

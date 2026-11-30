@@ -14,7 +14,7 @@
 
 import { element } from "../../ui/dom";
 import { intlLocale, t } from "../../ui/i18n/i18n";
-import { drawHydrograph, valueNear, type HydrographData, type HydrographPeak, type TimedSeries } from "./hydrograph";
+import { drawHydrograph, type HydrographData, type HydrographPeak, type TimedSeries, valueNear } from "./hydrograph";
 import { fetchGaugeSeries, type GaugeSeries, type LoadedRiverIndex, type RiverGauge } from "./index";
 
 /** The chart's height, CSS pixels: four or five decades readable. */

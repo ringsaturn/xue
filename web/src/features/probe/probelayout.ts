@@ -22,9 +22,9 @@
  */
 
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { t } from "../../ui/i18n/i18n";
 import type { SoundingSection } from "../../products/sounding/section";
 import type { ObservationSection } from "../../products/stations/obssection";
+import { t } from "../../ui/i18n/i18n";
 
 export type ProbeLayoutMode = "side" | "tabs";
 export type ProbePage = "rows" | "obs" | "sounding";

@@ -7,17 +7,17 @@
  * the decoder never holds back the METAR. A model whose run or bundle cannot
  * be read is left out of the chart; the block says so only when none is. */
 
+import type { ForecastBundleId, ForecastModelId, LoadedManifest } from "../../data/manifest";
 import {
   fetchModelRun,
+  type PointSeries,
   publishedOf,
   readPointSeries,
   seriesValues,
-  type PointSeries,
 } from "../../pages/compare/series";
-import type { ForecastBundleId, ForecastModelId, LoadedManifest } from "../../data/manifest";
-import type { Metar } from "../stations/schema";
 import { convertTemperature, convertWind, variableDisplayUnit, variableDisplayValue } from "../../ui/units";
-import { airportModelLabel, airportModels, renderModelChart, type ChartPoint, type ChartRow } from "./modelchart";
+import type { Metar } from "../stations/schema";
+import { airportModelLabel, airportModels, type ChartPoint, type ChartRow, renderModelChart } from "./modelchart";
 import type { LiveConfig } from "./pages";
 
 /** The rows, in order: the bundle each reads and the quantity off a report. */

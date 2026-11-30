@@ -10,8 +10,8 @@
  * drives the default.
  */
 
-import type { Page, Route } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
+import type { Page, Route } from "@playwright/test";
 
 /** One range-capable answer for a fixture file — an exact 206 for
  * `bytes=a-b`, the object's tail for `bytes=-n` — or the whole file.

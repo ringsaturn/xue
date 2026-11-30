@@ -2,16 +2,16 @@
 // they are drawn in (over a field, a picture, the setup's flux), and the
 // overlay's switch, whose choice is kept between visits.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { FORECAST_ANCHOR_LAYER } from "../../map/basemap";
+import type { PageState } from "../../app/pagestate";
+import type { VariableSession } from "../../app/session";
+import { sessionMaxMagnitude, sessionParticlePace } from "../../app/sessions";
+import type { ViewState } from "../../app/viewstate";
+import type { LambertDomain } from "../../data/domain";
 import { familyOf } from "../../data/levels";
 import { type BundleMetadata, FORECAST_MODELS, type ForecastBundleId } from "../../data/manifest";
-import { WindParticleLayer } from "./particles";
-import { type VariableSession } from "../../app/session";
-import { sessionMaxMagnitude, sessionParticlePace } from "../../app/sessions";
+import { FORECAST_ANCHOR_LAYER } from "../../map/basemap";
 import { isDark } from "../../ui/theme";
-import type { LambertDomain } from "../../data/domain";
-import type { PageState } from "../../app/pagestate";
-import type { ViewState } from "../../app/viewstate";
+import { WindParticleLayer } from "./particles";
 
 /** What this reads off the page, at call time. */
 export interface ParticlesDeps {

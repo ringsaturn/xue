@@ -1,8 +1,7 @@
 import { statSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
-
-import { loadEnv } from "vite";
 import type { Connect, Plugin } from "vite";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 import { airportPageIds } from "./web/tooling/airportpages";

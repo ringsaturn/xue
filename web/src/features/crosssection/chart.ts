@@ -19,7 +19,7 @@ export function pressureY(pressure: number, top: number, height: number): number
 
 /** The pressure a number of pixels under the top edge, hPa. */
 export function yPressure(y: number, top: number, height: number): number {
-  return top * Math.pow(P_BOTTOM / top, y / height);
+  return top * (P_BOTTOM / top) ** (y / height);
 }
 
 /** Pixels from the left edge of a point of the plan. */

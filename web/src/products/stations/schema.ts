@@ -20,14 +20,14 @@
  * reader survives an added optional field. */
 
 import { checkAirportIndex } from "../../schema/generated/airport-index";
-import { checkAirportLine, type CloudLayer as CloudLayerRecord } from "../../schema/generated/airport-line";
+import { type CloudLayer as CloudLayerRecord, checkAirportLine } from "../../schema/generated/airport-line";
 import { checkSoundingIndex } from "../../schema/generated/sounding-index";
 import { checkSoundingLine, type Sounding as SoundingRecord } from "../../schema/generated/sounding-line";
 import { checkSynopIndex } from "../../schema/generated/synop-index";
 import { checkSynopIndexV1 } from "../../schema/generated/synop-index-v1";
 import { checkSynopLine } from "../../schema/generated/synop-line";
 import { checkSynopStationsFile } from "../../schema/generated/synop-stations";
-import { integer, object, pointer, schemaVersion, type ProductPointer } from "../../schema/validate";
+import { integer, object, type ProductPointer, pointer, schemaVersion } from "../../schema/validate";
 
 const STATION_SCHEMA_VERSION = 1;
 export const SOUNDING_POINTER_FILENAME = "latest-sounding.json";

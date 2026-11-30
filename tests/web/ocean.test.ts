@@ -1,40 +1,39 @@
 import { describe, expect, it } from "vitest";
-
-import { setLocale } from "../../web/src/ui/i18n/i18n";
 import {
   identifyBundle,
   identityForBundleId,
   identityForParameter,
+  identityForParameterPair,
   registeredBundleId,
 } from "../../web/src/data/identity";
 import {
   FAMILIES,
-  ICE_THICKNESS_CHART_MAX,
-  WAVE_HEIGHT_CHART_MAX,
-  WAVE_PERIOD_CHART_MAX,
   familyLevels,
   familyMembers,
-  familyVariants,
   familyOf,
+  familyVariants,
+  ICE_THICKNESS_CHART_MAX,
   isobaricLegend,
   levelCode,
   levelLabel,
   scalarLegendRange,
   temperaturePaletteDomain,
+  vectorMaxMagnitude,
+  WAVE_HEIGHT_CHART_MAX,
+  WAVE_PERIOD_CHART_MAX,
 } from "../../web/src/data/levels";
 import {
+  type BundleVariable,
+  isVectorBundle,
   KNOWN_BUNDLE_IDS,
   OCEAN_IDS,
   SWELL_COMPONENT_IDS,
   VECTOR_BUNDLES,
   WAVE_COMPONENT_IDS,
   WINDWAVE_COMPONENT_IDS,
-  isVectorBundle,
-  type BundleVariable,
 } from "../../web/src/data/manifest";
 import { buildPalette, buildWaveFieldPalette, decodeValue } from "../../web/src/render/palettes";
-import { identityForParameterPair } from "../../web/src/data/identity";
-import { vectorMaxMagnitude } from "../../web/src/data/levels";
+import { setLocale } from "../../web/src/ui/i18n/i18n";
 import { registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the

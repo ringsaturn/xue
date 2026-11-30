@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import type { DecodeChannel, PointSession } from "../../web/src/app/session";
+import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
 import {
   askingOf,
+  type ColumnSeriesReply,
+  type ColumnSourceDeps,
   columnBundles,
   createColumnSource,
   readingFrom,
-  type ColumnSeriesReply,
-  type ColumnSourceDeps,
 } from "../../web/src/decode/columnsource";
-import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
-import type { DecodeChannel, PointSession } from "../../web/src/app/session";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
 const RUN_TIME = "2026-08-15T06:00:00Z";

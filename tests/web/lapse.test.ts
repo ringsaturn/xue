@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import golden from "../fixtures/lapse-golden.json";
 import {
   COLD_ANOMALY_DECAY_M,
   freeAtmosphere,
@@ -9,6 +8,7 @@ import {
   sortedColumn,
   WARM_ANOMALY_DECAY_M,
 } from "../../web/src/derive/lapse";
+import golden from "../fixtures/lapse-golden.json";
 
 describe("site temperature", () => {
   it("is the evaluated method on every golden cell", () => {

@@ -1,6 +1,6 @@
+import mlcontour from "maplibre-contour";
 import type { ExpressionSpecification, Map as MaplibreMap } from "maplibre-gl";
 import { addProtocol } from "maplibre-gl";
-import mlcontour from "maplibre-contour";
 
 import { TERRAIN_MAX_ZOOM, TERRAIN_TILE_URL } from "./terrain";
 

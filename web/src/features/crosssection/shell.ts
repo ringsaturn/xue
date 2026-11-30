@@ -8,8 +8,8 @@
  * never throws into it.
  */
 
-import type { LinePreview } from "../volume/volumetool";
 import type { DataBackend } from "../../app/urlstate";
+import type { LinePreview } from "../volume/volumetool";
 import type { CrossSection, CrossSectionDeps } from "./control";
 import type { SectionSourceDeps } from "./source";
 import type { LonLat } from "./types";

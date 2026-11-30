@@ -5,23 +5,23 @@
 // following the playhead by valid time, opened for whichever bundle the
 // primary shows. Wired up by `main.ts`.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
+import type { PageState } from "../../app/pagestate";
+import { type MosaicMember, makeSlot, type RasterSlot } from "../../app/rasterslot";
+import type { VariableSession } from "../../app/session";
+import type { createSessionRegistry } from "../../app/sessions";
 import {
   FORECAST_MODELS,
+  type ForecastBundleId,
+  type ForecastModelId,
   fetchLatestPointer,
   fetchManifest,
   hasBundle,
   mosaicMembers,
-  type ForecastBundleId,
-  type ForecastModelId,
   type VariantDescriptor,
 } from "../../data/manifest";
-import { bandContains, mosaicBands, primaryMember } from "./mosaic";
-import type { PageState } from "../../app/pagestate";
-import { makeSlot, type MosaicMember, type RasterSlot } from "../../app/rasterslot";
-import type { VariableSession } from "../../app/session";
-import type { createSessionRegistry } from "../../app/sessions";
+import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
 import { dataBaseUrl } from "../../site/site";
+import { bandContains, mosaicBands, primaryMember } from "./mosaic";
 
 /** What the mosaic reads off the page, at call time. */
 export interface MosaicDeps {

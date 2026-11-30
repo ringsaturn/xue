@@ -16,10 +16,10 @@
 
 import { sameTileRects, type TileRect } from "../../render/tiles";
 import { parseZarrGroup, WasmZarrArray } from "../../wasm/xue";
+import type { ZarrCodec } from "./documents";
 import type { ZarrDecodeMessage, ZarrInitStreamMessage, ZarrSeriesMessage, ZarrWorkerRequest } from "./protocol";
 import { SegmentedZarrSession } from "./segmented";
-import { ZarrSession, type ChunkKey, type ZarrReader } from "./session";
-import type { ZarrCodec } from "./documents";
+import { type ChunkKey, type ZarrReader, ZarrSession } from "./session";
 import { ZarrStore } from "./store";
 import { loadWasm } from "./wasm";
 

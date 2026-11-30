@@ -6,26 +6,24 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-
-import aqPointerJson from "../fixtures/aq/expected/latest-aq.json";
-
 import {
+  type AqIndex,
   aqUnit,
   assembleAqIndex,
   parseAqIndex,
   parseAqPointer,
   parseAqStation,
   parseAqStationTable,
-  type AqIndex,
 } from "../../web/src/products/aq/schema";
 import {
   aqColorExpression,
   aqFeatures,
-  pm25Color,
   PM25_STEPS,
+  pm25Color,
   stationDataOf,
 } from "../../web/src/products/stations/layers";
 import { nearestAq } from "../../web/src/products/stations/nearest";
+import aqPointerJson from "../fixtures/aq/expected/latest-aq.json";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

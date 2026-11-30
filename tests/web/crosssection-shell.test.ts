@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { createCrossSectionShell, type CrossSectionShellDeps } from "../../web/src/features/crosssection/shell";
-import type { ForecastManifest } from "../../web/src/data/manifest";
 import { parseView } from "../../web/src/app/viewstate";
+import type { ForecastManifest } from "../../web/src/data/manifest";
+import { type CrossSectionShellDeps, createCrossSectionShell } from "../../web/src/features/crosssection/shell";
 
 /** The control the shell loads, as it was told things. */
 const control = vi.hoisted(() => ({ calls: [] as unknown[][], made: 0, throws: false, seen: null as unknown }));

@@ -31,17 +31,16 @@ import { dirname, join } from "node:path";
 import { constants as zlibConstants, zstdCompressSync } from "node:zlib";
 
 import { beforeAll, describe, expect, it } from "vitest";
-
-import { viewportTileRects, type TileRect } from "../../web/src/render/tiles";
+import { type BundleVariable, parseBundleMetadata } from "../../web/src/data/manifest";
+import { zarrInitMessage } from "../../web/src/decode/zarr/channel";
 import { readArray, readGroup, type ZarrArrayReader } from "../../web/src/decode/zarr/documents";
 import { canonicalTimeBlock, mergeSegmentMetadata, SegmentedZarrSession } from "../../web/src/decode/zarr/segmented";
 import { ZarrSession } from "../../web/src/decode/zarr/session";
-import { coalesceRanges, ZarrStore, type FetchLike } from "../../web/src/decode/zarr/store";
-import { zarrInitMessage } from "../../web/src/decode/zarr/channel";
-import { localFetch, newFetchLog } from "../../web/tooling/localfetch";
-import { parseBundleMetadata, type BundleVariable } from "../../web/src/data/manifest";
+import { coalesceRanges, type FetchLike, ZarrStore } from "../../web/src/decode/zarr/store";
+import { ProbeSeries, probeSeriesValues } from "../../web/src/features/probe/probe";
 import { decodeLog, decodeValue } from "../../web/src/render/palettes";
-import { probeSeriesValues, ProbeSeries } from "../../web/src/features/probe/probe";
+import { type TileRect, viewportTileRects } from "../../web/src/render/tiles";
+import { localFetch, newFetchLog } from "../../web/tooling/localfetch";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the repository is
  * found from the working directory: the directory holding pyproject.toml. */

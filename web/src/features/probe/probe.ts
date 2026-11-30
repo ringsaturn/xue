@@ -24,11 +24,11 @@
 
 import { geoGrid, gridMapFor, wrap } from "../../data/gridmap";
 import { identifyBundle } from "../../data/identity";
-import { decodeValue, readingValue } from "../../render/palettes";
 import type { BundleMetadata, BundleVariable } from "../../data/manifest";
+import { decodeValue, readingValue } from "../../render/palettes";
 
-export { geoGrid, wrap };
 export type { GeoGrid } from "../../data/gridmap";
+export { geoGrid, wrap };
 
 /** The grid cell a probe reads, and the coordinates of its center. */
 export interface ProbeCell {

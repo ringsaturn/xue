@@ -37,7 +37,7 @@
  *   and one range request per group — instead of decoding every plane.
  */
 
-import { frameOffsets, type BundleTimeAxis } from "../data/manifest";
+import { type BundleTimeAxis, frameOffsets } from "../data/manifest";
 import { flattenTileRects, sameTileRects, type TileRect } from "../render/tiles";
 import wasmInit, { WasmBundle, WasmStreamingBundle } from "../wasm/xue";
 import wasmUrl from "../wasm/xue_bg.wasm?url";

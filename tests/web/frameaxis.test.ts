@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFrameAxis, dayOfYear, formatUtcDay, type FrameAxisDeps } from "../../web/src/app/frameaxis";
+import { createFrameAxis, dayOfYear, type FrameAxisDeps, formatUtcDay } from "../../web/src/app/frameaxis";
 import type { BundleMetadata } from "../../web/src/data/manifest";
 
 const RUN = "2026-08-15T06:00:00Z";

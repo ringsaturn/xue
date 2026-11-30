@@ -6,9 +6,8 @@
  */
 
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-
-import { nearestCell } from "../../derive/composite";
 import type { GeoGrid } from "../../data/gridmap";
+import { nearestCell } from "../../derive/composite";
 import { drawBarb } from "../../products/sounding/skewt";
 import type { CoverageBox } from "../../render/tiles";
 

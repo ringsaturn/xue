@@ -4,18 +4,17 @@
  * the URL state, the case block, the disc mesh and the site marks. */
 
 import { describe, expect, it, vi } from "vitest";
-
-import pointerJson from "../fixtures/nexrad/expected/latest-nexrad.json";
-import caseJson from "../fixtures/nexrad/expected/case/index.json";
-import windowJson from "../fixtures/nexrad/expected/nexrad.202303250145/index.json";
+import { parseRadarFromSearch, searchWithRadar } from "../../web/src/app/urlstate";
+import { validateCatalog } from "../../web/src/features/case/showcase-catalog";
+import { windowFeed } from "../../web/src/products/radar/feed";
 
 import { discMesh } from "../../web/src/products/radar/layer";
-import { windowFeed } from "../../web/src/products/radar/feed";
 import { hourPrefix, keyTime, LIVE_SITES, parseListing } from "../../web/src/products/radar/live";
 import { siteFeatures } from "../../web/src/products/radar/overlay";
 import { parseNexradPointer, parseRadarWindow } from "../../web/src/products/radar/schema";
-import { validateCatalog } from "../../web/src/features/case/showcase-catalog";
-import { parseRadarFromSearch, searchWithRadar } from "../../web/src/app/urlstate";
+import caseJson from "../fixtures/nexrad/expected/case/index.json";
+import pointerJson from "../fixtures/nexrad/expected/latest-nexrad.json";
+import windowJson from "../fixtures/nexrad/expected/nexrad.202303250145/index.json";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

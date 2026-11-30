@@ -18,10 +18,10 @@
  * the march, the step that costs.
  */
 
-import { apparentSun, latitudeAt, marchLit, planMosaic, type MosaicGeometry, type MosaicTile } from "./shadow";
+import { TERRAIN_TILE_SIZE, terrainTileUrl, terrariumElevation } from "../terrain/terrain";
+import { apparentSun, latitudeAt, type MosaicGeometry, type MosaicTile, marchLit, planMosaic } from "./shadow";
 import { ShadowGL } from "./shadowgl";
 import type { ShadowBackend, ShadowError, ShadowRequest, ShadowResult } from "./shadowtypes";
-import { TERRAIN_TILE_SIZE, terrainTileUrl, terrariumElevation } from "../terrain/terrain";
 
 const MAX_CACHED_TILES = 96;
 const scope = self as unknown as DedicatedWorkerGlobalScope;

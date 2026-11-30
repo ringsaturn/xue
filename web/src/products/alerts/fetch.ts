@@ -5,18 +5,18 @@
  * the map. */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../../data/pointerindex";
+import { type LoadedIndex, loadPointerIndex } from "../../data/pointerindex";
 import { stationFileUrl } from "../stations/fetch";
 import {
   ALERTS_POINTER_FILENAME,
-  parseAlertLines,
-  parseAlertsIndex,
-  parseAlertsPointer,
   type AlertLine,
   type AlertsAreas,
   type AlertsIndex,
   type AlertsNetwork,
   type AlertsPointer,
+  parseAlertLines,
+  parseAlertsIndex,
+  parseAlertsPointer,
 } from "./schema";
 
 export type LoadedAlertsIndex = LoadedIndex<AlertsPointer, AlertsIndex>;

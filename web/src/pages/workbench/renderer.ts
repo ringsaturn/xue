@@ -3,7 +3,7 @@
  * planes' canvases are handed to, or here where they cannot be.
  */
 
-import type { SectionArrayId, FieldSpec } from "../../features/crosssection/field";
+import type { FieldSpec, SectionArrayId } from "../../features/crosssection/field";
 import { sectionArrays } from "../../features/crosssection/field";
 import { sectionBands } from "../../features/crosssection/ramps";
 import { fieldSpec, owned } from "../../features/crosssection/renderer";

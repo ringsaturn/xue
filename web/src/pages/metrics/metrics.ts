@@ -1,29 +1,29 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
-import { applyStaticMessages, localeReady, onLocaleChange, t, type MessageKey } from "../../ui/i18n/i18n";
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
+import { applyPageMeta } from "../../site/pagemeta";
+import { dataBaseUrl } from "../../site/site";
+import { applyStaticMessages, localeReady, type MessageKey, onLocaleChange, t } from "../../ui/i18n/i18n";
+import { mountLanguagePicker } from "../../ui/sheet";
+import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 import {
-  TYPICAL_UPSTREAM_MINUTES,
   buildTimeline,
+  type DeadlineGroup,
   formatCycleHour,
   formatHours,
   formatMinutes,
   formatRun,
   formatUtcMinute,
   groupDeadlines,
-  metricsWindow,
-  orderSources,
-  orderedOutcomes,
-  parseLatencyMetrics,
-  type DeadlineGroup,
   type LatencyMetrics,
+  metricsWindow,
+  orderedOutcomes,
+  orderSources,
+  parseLatencyMetrics,
   type SourceMetrics,
+  TYPICAL_UPSTREAM_MINUTES,
 } from "./latency";
-import { applyPageMeta } from "../../site/pagemeta";
-import { mountLanguagePicker } from "../../ui/sheet";
-import { dataBaseUrl } from "../../site/site";
-import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 
 /**
  * The run-metrics page.

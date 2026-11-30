@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   latitudeAt,
+  type MosaicGeometry,
   marchLit,
   mercatorX,
   metresPerPixel,
   planMosaic,
-  refraction,
   refractedElevation,
+  refraction,
   solarPosition,
   worldPixels,
-  type MosaicGeometry,
 } from "../../web/src/map/shadow/shadow";
 import { MAX_MARCH_STEPS, marchStepBound, marchUniforms } from "../../web/src/map/shadow/shadowgl";
 

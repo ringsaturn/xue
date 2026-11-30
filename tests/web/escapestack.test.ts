@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapes, EscapeStack } from "../../web/src/ui/escapestack";
+import { EscapeStack, escapes } from "../../web/src/ui/escapestack";
 
 function surface(name: string, log: string[]) {
   const made = {

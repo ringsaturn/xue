@@ -11,34 +11,33 @@
  */
 
 import type { Map as MaplibreMap } from "maplibre-gl";
-
-import { FIELD_ANCHOR_LAYER, FORECAST_ANCHOR_LAYER } from "../../map/basemap";
+import type { DecodeChannel } from "../../app/session";
+import { geoGrid } from "../../data/gridmap";
+import type { ColumnQuantity } from "../../data/identity";
+import {
+  axisUnitSeconds,
+  type BundleMetadata,
+  frameOffsets,
+  type LoadedManifest,
+  parseBundleMetadata,
+} from "../../data/manifest";
+import { openZarrHubChannel, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
 import { decodeTable } from "../../derive/composite";
 import { equivalentPotentialTemperature } from "../../features/crosssection/derive";
 import { sectionBands, sectionLegend } from "../../features/crosssection/ramps";
 import type { SectionFill, SectionStore } from "../../features/crosssection/types";
-import type { ColumnQuantity } from "../../data/identity";
-import { geoGrid } from "../../data/gridmap";
-import { ForecastLayer, type ContourStyle } from "../../render/layer";
-import { MapBarbs } from "./mapbarbs";
-import {
-  axisUnitSeconds,
-  frameOffsets,
-  parseBundleMetadata,
-  type BundleMetadata,
-  type LoadedManifest,
-} from "../../data/manifest";
-import type { DecodeChannel } from "../../app/session";
+import { FIELD_ANCHOR_LAYER, FORECAST_ANCHOR_LAYER } from "../../map/basemap";
+import { type ContourStyle, ForecastLayer } from "../../render/layer";
 import {
   coverageBox,
   parseTileGeometry,
   sameTileRects,
-  viewportTileRects,
-  WHOLE_PLANE_COVERAGE,
   type TileGeometry,
   type TileRect,
+  viewportTileRects,
+  WHOLE_PLANE_COVERAGE,
 } from "../../render/tiles";
-import { openZarrHubChannel, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
+import { MapBarbs } from "./mapbarbs";
 
 /** What the map is asked to show. */
 export interface MapFieldView {

@@ -1,11 +1,11 @@
 /** The bar between the map and the charts: playing through time, the three
  * coordinates with a step either way, and how the charts are drawn. */
 
-import type { SectionFill } from "../../features/crosssection/types";
 import { legendTicks, legendUnit } from "../../features/crosssection/displayunits";
 import { sectionLegend } from "../../features/crosssection/ramps";
+import type { SectionFill } from "../../features/crosssection/types";
 import { element } from "../../ui/dom";
-import { t, type MessageKey } from "../../ui/i18n/i18n";
+import { type MessageKey, t } from "../../ui/i18n/i18n";
 import { MAP_SIZES, type MapSize } from "./layout";
 import { FILLS, SPANS, TOPS } from "./state";
 

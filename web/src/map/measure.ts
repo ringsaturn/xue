@@ -30,23 +30,22 @@
 
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type {
-  Popup,
   CircleLayerSpecification,
   FillLayerSpecification,
   LineLayerSpecification,
   Map as MaplibreMap,
   MapMouseEvent,
+  Popup,
   SymbolLayerSpecification,
 } from "maplibre-gl";
-
-import { cardPopup } from "../ui/cardpopup";
 import { contextInk } from "../features/case/casecontext";
+import { cardPopup } from "../ui/cardpopup";
 import { escapes } from "../ui/escapestack";
-import { profileChart, type ProfilePoint } from "./measureprofile";
-import { AUTHALIC_RADIUS, geodesicDistance, straightLineDistance } from "./geodesy";
 import { onLocaleChange, t } from "../ui/i18n/i18n";
-import { demElevationsAt, demPixelMetres, TERRAIN_MAX_ZOOM } from "./terrain/terrain";
 import { convertDistance, convertHeight, formatHeight, onUnitsChange, UNIT_LABELS, units } from "../ui/units";
+import { AUTHALIC_RADIUS, geodesicDistance, straightLineDistance } from "./geodesy";
+import { type ProfilePoint, profileChart } from "./measureprofile";
+import { demElevationsAt, demPixelMetres, TERRAIN_MAX_ZOOM } from "./terrain/terrain";
 
 export type MeasureKind = "distance" | "area";
 

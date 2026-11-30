@@ -20,8 +20,8 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
 import {
-  PROJECTION_UNIFORM_NAMES,
   mercatorYUnclamped,
+  PROJECTION_UNIFORM_NAMES,
   projectionPrelude,
   setProjectionUniforms,
 } from "../../render/projection";

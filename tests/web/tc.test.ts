@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { setCoordinateFormat } from "../../web/src/map/mapprefs";
-import { toMgrs } from "../../web/src/map/grid/mgrs";
-
-import expectedIndex from "../fixtures/tc/expected/index.json";
-import expectedPointer from "../fixtures/tc/expected/latest-tc.json";
-import expectedStorm from "../fixtures/tc/expected/EP142026.json";
-
+import { parseTcFromSearch, searchWithTc } from "../../web/src/app/urlstate";
 import { REGISTRY } from "../../web/src/data/registry";
+import { toMgrs } from "../../web/src/map/grid/mgrs";
+import { setCoordinateFormat } from "../../web/src/map/mapprefs";
 import { TC_AGENCIES, TC_BASINS, TC_MODELS } from "../../web/src/products/tc/agencies";
 import {
   ensembleMembers,
@@ -26,7 +22,9 @@ import {
   stormBounds,
   unwrapLongitudes,
 } from "../../web/src/products/tc/tracks";
-import { parseTcFromSearch, searchWithTc } from "../../web/src/app/urlstate";
+import expectedStorm from "../fixtures/tc/expected/EP142026.json";
+import expectedIndex from "../fixtures/tc/expected/index.json";
+import expectedPointer from "../fixtures/tc/expected/latest-tc.json";
 
 /** The storm registry as the encoder writes it (`xuebuild/tc/registry.py`),
  * carried by the shell's registry. */

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-
+import { parseModelFromSearch } from "../../web/src/app/urlstate";
 import {
+  type ChartFamily,
   identifyBundle,
   identityForBundleId,
   identityForParameter,
   registeredBundleId,
-  type ChartFamily,
 } from "../../web/src/data/identity";
 import {
   AEROSOL_CHARTS,
-  FAMILIES,
   aerosolChart,
+  FAMILIES,
   familyLevels,
   familyMembers,
   familyOf,
@@ -23,21 +23,20 @@ import {
 } from "../../web/src/data/levels";
 import {
   AEROSOL_IDS,
-  FORECAST_MODELS,
-  KNOWN_BUNDLE_IDS,
-  isVectorBundle,
-  parseBundleMetadata,
   type BundleAerosol,
   type BundleParameter,
   type BundleVariable,
+  FORECAST_MODELS,
+  isVectorBundle,
+  KNOWN_BUNDLE_IDS,
   type LogQuantization,
+  parseBundleMetadata,
 } from "../../web/src/data/manifest";
+import { FIELD_GROUPS, variableIds, variableSpec } from "../../web/src/data/variables";
 import { meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue, encodeLog } from "../../web/src/render/palettes";
 import { displayUnit } from "../../web/src/ui/units";
-import { parseModelFromSearch } from "../../web/src/app/urlstate";
-import { FIELD_GROUPS, variableIds, variableSpec } from "../../web/src/data/variables";
-import { metadataJson, registryEntries, registryVariable, rgba, type RegistryEntry } from "./helpers";
+import { metadataJson, type RegistryEntry, registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the
  * nine aerosol fields with their parameter and aerosol blocks and their

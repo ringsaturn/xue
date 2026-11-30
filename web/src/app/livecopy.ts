@@ -1,6 +1,6 @@
 // Long-lived status copy: an element that shows a message keeps its key,
 // so a locale switch rewrites it in place (`say`, `resayAll`).
-import { t, type MessageKey } from "../ui/i18n/i18n";
+import { type MessageKey, t } from "../ui/i18n/i18n";
 
 /** Status copy that stays up for a long time — the load status, the data
  * card's state line, the run stamp before a manifest, the error hint — is

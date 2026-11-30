@@ -1,11 +1,12 @@
 // The contour lines a pressure surface is charted with: interval,
 // emphasis, named values, widths, ink and smoothing, as `ForecastLayer`
 // takes them (`ContourStyle`).
-import type { BundleVariable } from "../data/manifest";
+
 import { identityForBundleId, type VariableIdentity } from "../data/identity";
-import { type ContourStyle, MAX_NAMED_CONTOURS } from "./layer";
+import type { BundleVariable } from "../data/manifest";
 import { contourSmoothingCells, pressureLevelForIdentity } from "../data/pressure";
 import { isDark } from "../ui/theme";
+import { type ContourStyle, MAX_NAMED_CONTOURS } from "./layer";
 
 /** Half-widths in device pixels for the two weights a chart draws. Thin
  * enough that a 4 hPa surface analysis does not fill in over a low, heavy

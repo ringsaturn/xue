@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { lineAim } from "../../web/src/features/crosssection/aim";
 import { pressureY } from "../../web/src/features/crosssection/chart";
 import { fillForField } from "../../web/src/features/crosssection/control";
-import { sectionFeatures } from "../../web/src/features/crosssection/maplayer";
 import {
   axisDistance,
   axisHeight,
@@ -13,6 +12,7 @@ import {
   legendTicks,
   legendUnit,
 } from "../../web/src/features/crosssection/displayunits";
+import { sectionFeatures } from "../../web/src/features/crosssection/maplayer";
 import {
   axisSteps,
   labelsFit,

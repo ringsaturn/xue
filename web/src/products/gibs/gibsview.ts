@@ -4,21 +4,21 @@
 // the playhead's UTC day (`gibs.ts` holds the layer and the WMTS reads).
 // Opening the dataset stays in `main.ts::openImagery`.
 import type { Map as MaplibreMap } from "maplibre-gl";
+import type { PageState } from "../../app/pagestate";
+import type { RasterSlot } from "../../app/rasterslot";
+import type { ViewState } from "../../app/viewstate";
+import { FORECAST_MODELS } from "../../data/manifest";
 import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
+import { t } from "../../ui/i18n/i18n";
 import {
   GIBS_PLATFORM_GLYPH,
   GIBS_PLATFORMS,
-  gibsDate,
   GibsImagery,
+  gibsDate,
   gibsLayer,
   gibsLayerFor,
   gibsLayerOnDay,
 } from "./gibs";
-import { t } from "../../ui/i18n/i18n";
-import { FORECAST_MODELS } from "../../data/manifest";
-import type { PageState } from "../../app/pagestate";
-import type { RasterSlot } from "../../app/rasterslot";
-import type { ViewState } from "../../app/viewstate";
 
 /** What this reads off the page, at call time. */
 export interface GibsViewDeps {

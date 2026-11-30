@@ -11,8 +11,8 @@
  * Nothing here imports the manifest at run time: `i18n.ts` reads this
  * module, and the manifest reads `i18n.ts`. */
 
-import type { ForecastModelId } from "./manifest";
 import { isHomePath, localizedPath, splitLocalePath } from "../site/sitepaths";
+import type { ForecastModelId } from "./manifest";
 
 /** The datasets in the model switch's order: the twelve live forecasts, the
  * twelve rolling observation windows (MRMS and its 3D volume, the JMA

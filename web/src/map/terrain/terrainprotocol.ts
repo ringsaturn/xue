@@ -1,5 +1,5 @@
-import { AJAXError, addProtocol } from "maplibre-gl";
 import type { GetResourceResponse, RequestParameters } from "maplibre-gl";
+import { AJAXError, addProtocol } from "maplibre-gl";
 import { TERRAIN_MAX_ZOOM, terrainTileUrl } from "./terrain";
 import { TERRAIN_COVERAGE_CELL_ZOOM, TERRAIN_COVERAGE_CELLS } from "./terraincoverage";
 

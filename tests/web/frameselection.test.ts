@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createDecodeQueue, type DecodedFrameMessage } from "../../web/src/app/decodequeue";
 import { createFrameSelection, type FrameSelection, type FrameSelectionDeps } from "../../web/src/app/frameselection";
-import { cacheKey, createPlaneCache, MEBIBYTE } from "../../web/src/app/planecache";
 import type { PageState } from "../../web/src/app/pagestate";
+import { cacheKey, createPlaneCache, MEBIBYTE } from "../../web/src/app/planecache";
 import type { RasterSlot } from "../../web/src/app/rasterslot";
 import type { VariableSession } from "../../web/src/app/session";
 import type { TileRect } from "../../web/src/render/tiles";

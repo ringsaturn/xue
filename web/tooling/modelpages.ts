@@ -18,9 +18,9 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 
-import { FORECAST_MODELS, mosaicMembers, pageModelIds, type ForecastModelId } from "../src/data/manifest";
-import type { DatasetProvenance } from "../src/site/modelpage";
+import { FORECAST_MODELS, type ForecastModelId, mosaicMembers, pageModelIds } from "../src/data/manifest";
 import { archivePagePath, PAGE_PREFIXES } from "../src/products/tc/pages";
+import type { DatasetProvenance } from "../src/site/modelpage";
 
 /** The datasets with a page on a build serving `sources` (the build's
  * `VITE_SOURCES`, comma-separated; empty serves every one) — the set the

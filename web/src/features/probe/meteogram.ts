@@ -27,9 +27,9 @@
  * between them behind its trace: the half of the members in the middle.
  */
 
-import type { ProbeValue } from "./probe";
 import { statisticPercentile } from "../../data/statistics";
 import { statisticMembers, variableSpec } from "../../data/variables";
+import type { ProbeValue } from "./probe";
 
 export type MeteogramRowId =
   | "temperature"

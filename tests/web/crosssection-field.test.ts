@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  SectionField,
-  fillAvailable,
-  frameAt,
-  sectionArrays,
   type FieldArray,
   type FieldSpec,
+  fillAvailable,
+  frameAt,
+  SectionField,
+  sectionArrays,
 } from "../../web/src/features/crosssection/field";
 import type { SectionArray } from "../../web/src/features/crosssection/types";
 

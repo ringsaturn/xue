@@ -13,16 +13,15 @@
  */
 
 import { expect, test } from "@playwright/test";
-
+import { gridForm, gridMapFor, gridTable, type LambertGrid, parseGrid } from "../../web/src/data/gridmap";
 import {
   FRAGMENT_SHADER,
+  gaussianWeights,
   MAX_SMOOTHING_RADIUS,
   SMOOTH_FRAGMENT_SHADER,
   SMOOTH_VERTEX_SHADER,
   VERTEX_SHADER,
-  gaussianWeights,
 } from "../../web/src/render/layer";
-import { gridForm, gridMapFor, gridTable, parseGrid, type LambertGrid } from "../../web/src/data/gridmap";
 
 const GRID_WIDTH = 8;
 const GRID_HEIGHT = 4;

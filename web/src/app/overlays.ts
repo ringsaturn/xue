@@ -3,31 +3,31 @@
 // river/, casecontext.ts). Those hold the layers and the reads; this is
 // the controller.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { FORECAST_ANCHOR_LAYER } from "../map/basemap";
-import { CaseContextLayers, type ContextCollection, fetchCaseContext } from "../features/case/casecontext";
 import { fetchImmutable } from "../data/fetchimmutable";
-import { fetchCaseFireIndex, type LoadedFireIndex } from "../products/fire/fetch";
-import { intlLocale, t } from "../ui/i18n/i18n";
-import type { ForecastLayer } from "../render/layer";
 import type { ForecastBundleId } from "../data/manifest";
-import { firstSymbolLayerId } from "./marks";
-import { applyPageMeta } from "../site/pagemeta";
-import { buildPalette } from "../render/palettes";
+import type { LegendSwatch } from "../data/variables";
+import { CaseContextLayers, type ContextCollection, fetchCaseContext } from "../features/case/casecontext";
+import type { ShowcaseCase } from "../features/case/showcase-catalog";
+import { FORECAST_ANCHOR_LAYER } from "../map/basemap";
+import { fetchCaseFireIndex, type LoadedFireIndex } from "../products/fire/fetch";
 import { type RadarFeed, windowFeed } from "../products/radar/feed";
 import { liveFeed } from "../products/radar/live";
 import { RADAR_SITE_LAYER, RadarOverlay, type RadarReadout } from "../products/radar/overlay";
 import { GATE_KM, GATES, parseRadarWindow } from "../products/radar/schema";
 import { RiverCase } from "../products/river/case";
 import { fetchRiverIndex } from "../products/river/index";
-import type { VariableSession } from "./session";
-import type { ShowcaseCase } from "../features/case/showcase-catalog";
+import type { ForecastLayer } from "../render/layer";
+import { buildPalette } from "../render/palettes";
+import { applyPageMeta } from "../site/pagemeta";
 import { dataBaseUrl } from "../site/site";
-import { convertLegendLabel, displayUnit } from "../ui/units";
+import { intlLocale, t } from "../ui/i18n/i18n";
 import { displayZone, formatStamp } from "../ui/timezone";
-import type { DerivedFireId } from "./urlstate";
-import type { LegendSwatch } from "../data/variables";
-import type { ViewState } from "./viewstate";
+import { convertLegendLabel, displayUnit } from "../ui/units";
+import { firstSymbolLayerId } from "./marks";
 import type { PageState } from "./pagestate";
+import type { VariableSession } from "./session";
+import type { DerivedFireId } from "./urlstate";
+import type { ViewState } from "./viewstate";
 
 /** What the overlays read off the page: the title, legend and rail
  * elements the radar writes into, the case and the playhead (live,

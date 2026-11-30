@@ -7,20 +7,20 @@ import { renderLive } from "../../web/src/products/airports/live";
 import { airportModels, localMidnights, renderModelChart } from "../../web/src/products/airports/modelchart";
 import { airportIndexPath, airportPagePath, fill } from "../../web/src/products/airports/pages";
 import { dayExtremes, localDay } from "../../web/src/products/airports/today";
-import { SITE_ORIGIN } from "../../web/src/site/site";
 import type { AirportStationHistory, Metar } from "../../web/src/products/stations/schema";
+import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
+  AIRPORT_PAGES_REVISED,
   airportCards,
   airportName,
-  AIRPORT_PAGES_REVISED,
   buildAirportSite,
   liveScript,
   loadAirports,
+  localCity,
   nearestAirports,
   renderAirportIndex,
   renderAirportPage,
   validateAirports,
-  localCity,
   WORDS,
 } from "../../web/tooling/airportpages";
 import { pageFile } from "../../web/tooling/stormpages";

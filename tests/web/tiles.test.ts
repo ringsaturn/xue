@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-
+import type { BundleMetadata } from "../../web/src/data/manifest";
 import {
   coverageBox,
   coversTiles,
   flattenTileRects,
   parseTileGeometry,
   sameTileRects,
+  type TileGeometry,
+  type TileRect,
   tileCount,
   tileFraction,
   viewportTileRects,
   WHOLE_PLANE_COVERAGE,
-  type TileGeometry,
-  type TileRect,
 } from "../../web/src/render/tiles";
-import type { BundleMetadata } from "../../web/src/data/manifest";
 import { globalGrid } from "./helpers";
 
 /** A showcase crop over the western Pacific: 10 degrees square, no wrap. */

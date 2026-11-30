@@ -18,10 +18,10 @@
  * canonical URL on purpose: it is the same page, and ranking one beats
  * splitting it forty ways. */
 
-import { LOCALES, locale, localeHtmlLang, localeOgLocale } from "../ui/i18n/i18n";
 import type { Locale } from "../ui/i18n/i18n";
-import { localizedPath } from "./sitepaths";
+import { LOCALES, locale, localeHtmlLang, localeOgLocale } from "../ui/i18n/i18n";
 import { SITE_NAME, SITE_ORIGIN } from "./site";
+import { localizedPath } from "./sitepaths";
 
 interface PageMeta {
   /** Root-relative path within a language, with the query that defines the

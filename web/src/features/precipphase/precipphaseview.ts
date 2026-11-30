@@ -4,28 +4,35 @@
 // legend's key. The planes and the field are `precipphase.ts`; this is the
 // controller, wired up by `main.ts`.
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { steppedPhaseGradient, steppedPhasePalette } from "../../derive/composite";
+import { firstSymbolLayerId } from "../../app/marks";
+import type { PageState } from "../../app/pagestate";
+import { cacheKey } from "../../app/planecache";
+import { makeSlot, type RasterSlot } from "../../app/rasterslot";
+import type { DecodedFrame, VariableSession } from "../../app/session";
+import { sessionCoverage } from "../../app/sessions";
 import type { DerivedFireId } from "../../app/urlstate";
-import { geoGrid, gridMapFor } from "../../data/gridmap";
-import { t, type MessageKey } from "../../ui/i18n/i18n";
-import { ForecastLayer, type ContourStyle } from "../../render/layer";
+import type { ViewState } from "../../app/viewstate";
 import type { LambertDomain } from "../../data/domain";
+import { geoGrid, gridMapFor } from "../../data/gridmap";
 import {
-  hasBundle,
   type BundleMetadata,
   type BundleVariable,
   type ForecastBundleId,
+  hasBundle,
   type LinearQuantization,
 } from "../../data/manifest";
-import { firstSymbolLayerId } from "../../app/marks";
-import type { PageState } from "../../app/pagestate";
+import { contourSmoothingCells } from "../../data/pressure";
+import { steppedPhaseGradient, steppedPhasePalette } from "../../derive/composite";
+import { type ContourStyle, ForecastLayer } from "../../render/layer";
 import { buildPhasePalette, phaseLegendGradient } from "../../render/palettes";
-import { cacheKey } from "../../app/planecache";
+import type { TileRect } from "../../render/tiles";
+import { type MessageKey, t } from "../../ui/i18n/i18n";
+import { isDark } from "../../ui/theme";
+import { formatTemperature } from "../../ui/units";
 import {
   buildFrostPlane,
   buildPhaseField,
   FROST_PLANE_VARIABLE,
-  phaseAnchors,
   PHASE_FREEZING_RAIN,
   PHASE_ICE_PELLETS,
   PHASE_MIX,
@@ -34,15 +41,8 @@ import {
   type PhaseAnchor,
   type PhaseField,
   type PhasePlane,
+  phaseAnchors,
 } from "./precipphase";
-import { contourSmoothingCells } from "../../data/pressure";
-import { makeSlot, type RasterSlot } from "../../app/rasterslot";
-import type { DecodedFrame, VariableSession } from "../../app/session";
-import { sessionCoverage } from "../../app/sessions";
-import { isDark } from "../../ui/theme";
-import type { TileRect } from "../../render/tiles";
-import { formatTemperature } from "../../ui/units";
-import type { ViewState } from "../../app/viewstate";
 
 /** What the phase reads off the page. `main.ts` builds this before most of
  * what it names exists, so everything below is read at call time. */

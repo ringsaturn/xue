@@ -12,7 +12,6 @@
  * that own them.
  */
 
-import { onLocaleChange, t, type MessageKey } from "../ui/i18n/i18n";
 import {
   COORDINATE_FORMATS,
   coordinateFormat,
@@ -21,7 +20,7 @@ import {
   setCoordinateFormat,
   setGrid,
 } from "../map/mapprefs";
-import { GRID_KINDS, type GridKind } from "./urlstate";
+import { type MessageKey, onLocaleChange, t } from "../ui/i18n/i18n";
 import { createSheet, mountLanguageList } from "../ui/sheet";
 import { isDark, onThemeChange, toggleTheme } from "../ui/theme";
 import {
@@ -44,11 +43,12 @@ import {
   UNIT_OPTIONS,
   UNIT_PRESETS,
   UNIT_QUANTITIES,
-  unitPrefs,
-  units,
   type UnitPreset,
   type UnitQuantity,
+  unitPrefs,
+  units,
 } from "../ui/units";
+import { GRID_KINDS, type GridKind } from "./urlstate";
 
 const PRESET_KEYS: Record<UnitPreset, MessageKey> = {
   auto: "unitsAuto",

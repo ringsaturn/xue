@@ -1,38 +1,29 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-import airportIndexJson from "../fixtures/airport/expected/airport/2026/09/16/airport.202609161440/index.json";
-import airportPointerJson from "../fixtures/airport/expected/latest-airport.json";
-import soundingIndexJson from "../fixtures/sounding/expected/index.json";
-import soundingPointerJson from "../fixtures/sounding/expected/latest-sounding.json";
-import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
-import synopIndexJson from "../fixtures/synop/expected/synop/2026/10/05/synop.202610050010/index.json";
-
+import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 import {
   fetchAirportStation,
   fetchSoundingStation,
+  type LoadedAirportIndex,
+  type LoadedSoundingIndex,
   parseContentRange,
   rangeHeader,
   stationFileUrl,
-  type LoadedAirportIndex,
-  type LoadedSoundingIndex,
 } from "../../web/src/products/stations/fetch";
-import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
-
 import {
   AIRPORT_ALL_ZOOM,
   AIRPORT_STALE_MS,
-  SOUNDING_STALE_MS,
-  SYNOP_AUTOMATIC_ZOOM,
-  SYNOP_GAUGE_ZOOM,
   airportDrawnAtZoom,
   airportFeatures,
   categoryColor,
   categoryColorExpression,
   freshnessOpacity,
   isStale,
+  SOUNDING_STALE_MS,
+  SYNOP_AUTOMATIC_ZOOM,
+  SYNOP_GAUGE_ZOOM,
   soundingFeatures,
   soundingFill,
   stationDataOf,
@@ -40,6 +31,7 @@ import {
   stationSourceSpecs,
 } from "../../web/src/products/stations/layers";
 import {
+  type AirportStation,
   parseAirportIndex,
   parseAirportPointer,
   parseAirportStation,
@@ -48,9 +40,13 @@ import {
   parseSoundingStation,
   parseSynopIndex,
   parseSynopPointer,
-  type AirportStation,
 } from "../../web/src/products/stations/schema";
-import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
+import airportIndexJson from "../fixtures/airport/expected/airport/2026/09/16/airport.202609161440/index.json";
+import airportPointerJson from "../fixtures/airport/expected/latest-airport.json";
+import soundingIndexJson from "../fixtures/sounding/expected/index.json";
+import soundingPointerJson from "../fixtures/sounding/expected/latest-sounding.json";
+import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
+import synopIndexJson from "../fixtures/synop/expected/synop/2026/10/05/synop.202610050010/index.json";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the two `.jsonl`
  * goldens — which are not JSON modules and cannot be imported — are found

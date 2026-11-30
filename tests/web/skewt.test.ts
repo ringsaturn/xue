@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { analyseProfile, liftParcel } from "../../web/src/products/sounding/analysis";
 import {
-  SIG,
   clipBelowSurface,
   convectiveCondensation,
-  dryAdiabat,
   dewPointFromRelativeHumidity,
+  dryAdiabat,
   hasSig,
   interpolateAtPressure,
   lcl,
@@ -14,9 +13,11 @@ import {
   moistAdiabat,
   profileFromModel,
   profileFromSounding,
+  SIG,
   windFromComponents,
 } from "../../web/src/products/sounding/profile";
 import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/products/sounding/sample";
+import type { SkewTInk } from "../../web/src/products/sounding/skewt";
 import {
   barbLevels,
   drawSkewT,
@@ -30,7 +31,6 @@ import {
   skewTLayout,
   toXY,
 } from "../../web/src/products/sounding/skewt";
-import type { SkewTInk } from "../../web/src/products/sounding/skewt";
 
 const LAYOUT = skewTLayout({ x: 40, y: 20, width: 600, height: 500 });
 const WAKKANAI = SAMPLE_WAKKANAI.soundings[0]!;

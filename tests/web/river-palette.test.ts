@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { DISRP_CLASSES } from "../../web/src/data/levels";
+import type { LinearQuantization, LogQuantization } from "../../web/src/data/manifest";
 import { decadeLabel, logRange, valueNear } from "../../web/src/products/river/hydrograph";
 import { boundsMeetTile, instanceBounds, packValues, segmentInstances } from "../../web/src/products/river/layer";
-import type { LinearQuantization, LogQuantization } from "../../web/src/data/manifest";
-import { encodeLog } from "../../web/src/render/palettes";
 import {
+  RIVER_NODATA_COLOR,
   reachClass,
   reachCode,
   reachRatio,
   reachWidthPx,
   riverClassColors,
-  RIVER_NODATA_COLOR,
 } from "../../web/src/products/river/palette";
+import { encodeLog } from "../../web/src/render/palettes";
 
 describe("river classes", () => {
   it("take the ratio against the usual flow, floored at 1 m³/s", () => {

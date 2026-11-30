@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createDecodeQueue, type DecodeQueueDeps, type DecodedFrameMessage } from "../../web/src/app/decodequeue";
-import type { BundleVariable } from "../../web/src/data/manifest";
+import { createDecodeQueue, type DecodedFrameMessage, type DecodeQueueDeps } from "../../web/src/app/decodequeue";
 import { cacheKey, createPlaneCache } from "../../web/src/app/planecache";
 import type { VariableSession } from "../../web/src/app/session";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import type { TileRect } from "../../web/src/render/tiles";
 
 /** A worker that records what it is sent. */

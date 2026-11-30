@@ -1,21 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  FORECAST_MODELS,
-  isCaseOnlyModel,
-  liveModelIds,
-  pageModelIds,
-  type ForecastModelId,
-} from "../../web/src/data/manifest";
-
-import {
   legacyModelUrl,
   livePathname,
-  searchForLiveModel,
-  parseModelFromLocation,
   parseBackendFromSearch,
   parseCameraFromHash,
   parseFlowFromSearch,
   parseLinesFromSearch,
+  parseModelFromLocation,
   parseModelFromSearch,
   parseParticlesFromSearch,
   parseResolutionFromSearch,
@@ -24,14 +15,22 @@ import {
   parseVariableFromSearch,
   parseVerticalExaggerationFromSearch,
   parseVolumeFromSearch,
+  searchForLiveModel,
   searchForVariable,
-  searchWithSetup,
   searchWithLines,
   searchWithParticles,
   searchWithScene,
+  searchWithSetup,
   searchWithVolume,
 } from "../../web/src/app/urlstate";
 import type { KnownBundleId } from "../../web/src/data/manifest";
+import {
+  FORECAST_MODELS,
+  type ForecastModelId,
+  isCaseOnlyModel,
+  liveModelIds,
+  pageModelIds,
+} from "../../web/src/data/manifest";
 
 describe("parseVariableFromSearch", () => {
   it("resolves the canonical type names", () => {

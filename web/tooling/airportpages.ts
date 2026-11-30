@@ -26,22 +26,22 @@ import {
   airportPagePath,
   LIVE_CONFIG_ID,
   LIVE_ELEMENT_ID,
-  MODELS_ELEMENT_ID,
   type LiveConfig,
   type LiveWords,
+  MODELS_ELEMENT_ID,
 } from "../src/products/airports/pages";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath } from "../src/site/sitepaths";
 import {
   LANGUAGE_REDIRECT,
   PAGE_LANGS,
-  pageFile,
   PAGES_CSS,
-  siteNav,
+  type PageLang,
+  pageFile,
   STORM_IMAGE_HEIGHT,
   STORM_IMAGE_WIDTH,
+  siteNav,
   stylesheetHref,
-  type PageLang,
 } from "./stormpages";
 
 // --- the list ----------------------------------------------------------------------

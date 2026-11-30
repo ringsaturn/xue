@@ -2,9 +2,9 @@ import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 import "./workbench.css";
 
-import { applyStaticMessages, localeReady } from "../../ui/i18n/i18n";
-import { applyPageMeta } from "../../site/pagemeta";
 import { mountSettingsSheet } from "../../app/settingssheet";
+import { applyPageMeta } from "../../site/pagemeta";
+import { applyStaticMessages, localeReady } from "../../ui/i18n/i18n";
 import { applyTheme } from "../../ui/theme";
 import { mountWorkbench } from "./page";
 

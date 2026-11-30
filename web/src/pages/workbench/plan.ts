@@ -5,8 +5,8 @@
  */
 
 import { wrap } from "../../data/gridmap";
-import type { LonLat, SectionPlan } from "../../features/crosssection/types";
 import type { SectionGrid } from "../../features/crosssection/line";
+import type { LonLat, SectionPlan } from "../../features/crosssection/types";
 
 /** The cell nearest a place, or null off the grid. */
 function nearestCell(grid: SectionGrid, [lon, lat]: LonLat): { row: number; column: number } | null {

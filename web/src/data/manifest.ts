@@ -1,13 +1,13 @@
-import { HRRR_DOMAIN, type LambertDomain } from "./domain";
-import { fetchImmutable } from "./fetchimmutable";
-import { t } from "../ui/i18n/i18n";
-// Type-only: both modules import this one at runtime.
-import { gridMapFor, parseGrid, type LambertGrid, type RegularGrid } from "./gridmap";
 import type { ViewportBounds } from "../render/tiles";
-import { FORECAST_MODEL_IDS, hasModelPage } from "./modelpaths";
-import { REGISTRY } from "./registry";
 import { checkBundleMetadataV3 } from "../schema/generated/bundle-metadata";
 import { checkRunManifest } from "../schema/generated/manifest";
+import { t } from "../ui/i18n/i18n";
+import { HRRR_DOMAIN, type LambertDomain } from "./domain";
+import { fetchImmutable } from "./fetchimmutable";
+// Type-only: both modules import this one at runtime.
+import { gridMapFor, type LambertGrid, parseGrid, type RegularGrid } from "./gridmap";
+import { FORECAST_MODEL_IDS, hasModelPage } from "./modelpaths";
+import { REGISTRY } from "./registry";
 
 type ForecastVariableId = "tmp2m" | "prate";
 const FORECAST_VARIABLE_IDS: readonly ForecastVariableId[] = ["tmp2m", "prate"];

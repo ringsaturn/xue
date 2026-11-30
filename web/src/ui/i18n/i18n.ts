@@ -29,20 +29,20 @@
  * Technical diagnostics (thrown Error messages, the worker, debug info) stay
  * English in every locale; only human-facing UI copy lives here. */
 
-import { en, type MessageKey } from "./locales/en";
 import { FORECAST_MODEL_IDS } from "../../data/modelpaths";
+import { isStaticPagePath, pagePrefix } from "../../products/tc/pages";
 import {
   casePathname,
   isShellPath,
+  type Locale,
   legacyLocaleLocation,
   localizedPath,
   normalizeLocale,
   relocalizePath,
   splitLocalePath,
-  type Locale,
 } from "../../site/sitepaths";
-import { isStaticPagePath, pagePrefix } from "../../products/tc/pages";
 import { convertTemperature, formatWind, UNIT_LABELS, units } from "../units";
+import { en, type MessageKey } from "./locales/en";
 
 export type { Locale, MessageKey };
 export { normalizeLocale };

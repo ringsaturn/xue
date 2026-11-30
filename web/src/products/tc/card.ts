@@ -7,10 +7,10 @@
  * text and stay English — a threshold is named in knots whatever the wind
  * unit; the valid time is the shell's, read in its display zone. */
 
+import { formatCoordinate } from "../../map/grid/coordinates";
+import { coordinateFormat } from "../../map/mapprefs";
 import { element } from "../../ui/dom";
 import { t } from "../../ui/i18n/i18n";
-import { coordinateFormat } from "../../map/mapprefs";
-import { formatCoordinate } from "../../map/grid/coordinates";
 import {
   convertDistance,
   formatDistance,

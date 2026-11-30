@@ -12,11 +12,11 @@
  * (`models.ts`), loaded only then. */
 
 import { dataBaseUrl } from "../../site/site";
+import { convertTemperature, formatPressure, formatTemperature, UNIT_LABELS, units } from "../../ui/units";
 import { fetchAirportIndex, fetchAirportStation } from "../stations/fetch";
 import { formatClouds, formatVisibility, formatWindGust } from "../stations/observations";
 import type { AirportStationHistory, Metar, Taf, TafPeriod } from "../stations/schema";
-import { convertTemperature, formatPressure, formatTemperature, UNIT_LABELS, units } from "../../ui/units";
-import { fill, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, MODELS_ELEMENT_ID, type LiveConfig } from "./pages";
+import { fill, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, type LiveConfig, MODELS_ELEMENT_ID } from "./pages";
 import { dayExtremes } from "./today";
 
 function escapeHtml(value: string): string {

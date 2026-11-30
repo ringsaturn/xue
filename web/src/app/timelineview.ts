@@ -2,13 +2,14 @@
 // below them (`timeline.ts` lays them out), the "now" mark on a forecast
 // axis, and the range a total is drawn over — dragged out on the track,
 // shown as a band. Wired up by `main.ts`.
-import { intlLocale } from "../ui/i18n/i18n";
+
 import { DAY_SECONDS, HOUR_SECONDS } from "../data/manifest";
-import { timelinePlan, type TimelineSegment } from "../ui/timeline";
-import { displayZone, formatMonthMark, monthKey } from "../ui/timezone";
-import type { VariableSession } from "./session";
 import type { Accumulation, TotalOn } from "../features/totals/accumulation";
+import { intlLocale } from "../ui/i18n/i18n";
+import { type TimelineSegment, timelinePlan } from "../ui/timeline";
+import { displayZone, formatMonthMark, monthKey } from "../ui/timezone";
 import type { PageState } from "./pagestate";
+import type { VariableSession } from "./session";
 
 /** What this reads off the page, at call time. */
 export interface TimelineViewDeps {

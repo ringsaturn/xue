@@ -5,13 +5,9 @@
 // channel progress that reaches a session by its stream key, and how
 // sessions end. What is on screen (the primary, the slots) stays in
 // `main.ts`; the types are `session.ts`.
-import { createColumnSource } from "../decode/columnsource";
-import type { SectionSourceDeps } from "../features/crosssection/source";
+
 import { CRC32_INITIAL, crc32Hex, crc32Update } from "../data/crc32";
 import { fetchImmutable } from "../data/fetchimmutable";
-import { t, type MessageKey } from "../ui/i18n/i18n";
-import type { CompositeField, VectorField } from "../render/layer";
-import { isWaveVector, vectorMaxMagnitude } from "../data/levels";
 import {
   identifyBundle,
   identityForBundleId,
@@ -21,31 +17,21 @@ import {
   sameChart,
   type VariableIdentity,
 } from "../data/identity";
+import { isWaveVector, vectorMaxMagnitude } from "../data/levels";
 import {
   axisUnitSeconds,
-  containerOf,
-  frameOffsets,
-  parseBundleMetadata,
   type BundleMetadata,
   type BundleVariable,
+  containerOf,
   type ForecastBundleId,
   type ForecastManifest,
   type ForecastModelId,
+  frameOffsets,
+  parseBundleMetadata,
   type VariantDescriptor,
 } from "../data/manifest";
-import type { DecodeChannel, PointSession, VariableSession } from "./session";
-import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } from "../render/palettes";
 import { supportsRangeRequests } from "../data/rangeprobe";
-import {
-  coverageBox,
-  parseTileGeometry,
-  WHOLE_PLANE_COVERAGE,
-  type CoverageBox,
-  type TileGeometry,
-  type TileRect,
-} from "../render/tiles";
-import type { DataBackend } from "./urlstate";
-import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/levels";
+import { createColumnSource } from "../decode/columnsource";
 import {
   openZarrHubChannel,
   spawnZarrWorker,
@@ -53,7 +39,22 @@ import {
   zarrProbeUrl,
   zarrStoreFor,
 } from "../decode/zarr/channel";
+import type { SectionSourceDeps } from "../features/crosssection/source";
+import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/levels";
+import type { CompositeField, VectorField } from "../render/layer";
+import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } from "../render/palettes";
+import {
+  type CoverageBox,
+  coverageBox,
+  parseTileGeometry,
+  type TileGeometry,
+  type TileRect,
+  WHOLE_PLANE_COVERAGE,
+} from "../render/tiles";
+import { type MessageKey, t } from "../ui/i18n/i18n";
 import type { PageState } from "./pagestate";
+import type { DecodeChannel, PointSession, VariableSession } from "./session";
+import type { DataBackend } from "./urlstate";
 
 /** Who a session is opened for: the primary layer, an overlay slot, or the
  * probe panel's rows. */

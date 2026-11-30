@@ -3,14 +3,7 @@
 // the thickness switch and the precipitation's rate, totals and range. It
 // is rebuilt from the manifest and the view on every change; what a press
 // does goes back to `main.ts` through the deps.
-import {
-  type Accumulation,
-  parseWindow,
-  type RateKind,
-  type TotalOn,
-  windowCode,
-} from "../features/totals/accumulation";
-import { t } from "../ui/i18n/i18n";
+
 import {
   bundleLevel,
   FAMILIES,
@@ -30,13 +23,21 @@ import {
   modelDefaultVariable,
 } from "../data/manifest";
 import { isPressureBundle, PRESSURE_BUNDLE_IDS, type PressureBundleId } from "../data/pressure";
-import type { RasterSlot } from "./rasterslot";
 import { statisticNote } from "../data/statistics";
-import { DEFAULT_VARIABLE, type DerivedFireId } from "./urlstate";
 import { type StatisticMember, statisticMembers } from "../data/variables";
-import type { VariableSession } from "./session";
-import { type ViewComposition, type ViewState } from "./viewstate";
+import {
+  type Accumulation,
+  parseWindow,
+  type RateKind,
+  type TotalOn,
+  windowCode,
+} from "../features/totals/accumulation";
+import { t } from "../ui/i18n/i18n";
 import type { PageState } from "./pagestate";
+import type { RasterSlot } from "./rasterslot";
+import type { VariableSession } from "./session";
+import { DEFAULT_VARIABLE, type DerivedFireId } from "./urlstate";
+import type { ViewComposition, ViewState } from "./viewstate";
 
 /** What the row reads off the page, at call time. */
 export interface LevelRowDeps {

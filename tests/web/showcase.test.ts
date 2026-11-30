@@ -1,19 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-
-import { FORECAST_MODELS, isCaseOnlyModel, validateManifest, type ForecastModelId } from "../../web/src/data/manifest";
-import { spawnWindow } from "../../web/src/features/particles/particles";
+import { parseCaseFromLocation, searchForCaseVariable } from "../../web/src/app/urlstate";
+import { FORECAST_MODELS, type ForecastModelId, isCaseOnlyModel, validateManifest } from "../../web/src/data/manifest";
 import {
   boundsCentre,
   boundsWidth,
   caseCameraLimits,
-  fitBoundsCorners,
   caseParts,
+  fitBoundsCorners,
   listedCases,
   localizedText,
   radarReachBox,
   validateCatalog,
 } from "../../web/src/features/case/showcase-catalog";
-import { parseCaseFromLocation, searchForCaseVariable } from "../../web/src/app/urlstate";
+import { spawnWindow } from "../../web/src/features/particles/particles";
 
 function caseFixture(overrides: Record<string, unknown> = {}) {
   return {

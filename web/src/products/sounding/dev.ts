@@ -17,11 +17,11 @@
  */
 
 import { analyseProfile } from "./analysis";
-import { profileFromModel, profileFromSounding } from "./profile";
 import type { ModelLevel, Profile } from "./profile";
+import { profileFromModel, profileFromSounding } from "./profile";
 import { SAMPLE_STATIONS, type SampleStation } from "./sample";
-import { drawSkewT, fittedSkew, pressureAtHeight, readoutAt, skewTLayout, toXY } from "./skewt";
 import type { SkewTInk, SkewTLayout, SkewTMark } from "./skewt";
+import { drawSkewT, fittedSkew, pressureAtHeight, readoutAt, skewTLayout, toXY } from "./skewt";
 
 /** The shell's paper palette, resolved by hand: the chart is handed its ink
  * and never reads a stylesheet, so a dev page can hold both themes on screen

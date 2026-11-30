@@ -5,7 +5,7 @@
 // lifecycle flags. `main.ts` owns the one instance and writes it; a
 // controller is handed the fields it reads as a `Pick` and reads them at
 // the point of use, never copying one out.
-import type { BasemapStyle } from "../map/basemap";
+
 import type {
   BundleMetadata,
   BundleVariable,
@@ -13,11 +13,12 @@ import type {
   ForecastManifest,
   ForecastModelId,
 } from "../data/manifest";
+import type { ShowcaseCase, ShowcasePart } from "../features/case/showcase-catalog";
+import type { BasemapStyle } from "../map/basemap";
 import type { PlaybackFps } from "../ui/playback";
+import type { TimelinePlan } from "../ui/timeline";
 import type { MosaicMember } from "./rasterslot";
 import type { VariableSession } from "./session";
-import type { ShowcaseCase, ShowcasePart } from "../features/case/showcase-catalog";
-import type { TimelinePlan } from "../ui/timeline";
 
 export interface PageState {
   /** Playback pacing (the ladder and the per-frame dwell live in

@@ -12,9 +12,8 @@ import type {
   Map as MaplibreMap,
   SymbolLayerSpecification,
 } from "maplibre-gl";
-
-import { contextInk } from "../case/casecontext";
 import { greatCircle } from "../../map/measure";
+import { contextInk } from "../case/casecontext";
 import type { LonLat, SectionLine } from "./types";
 
 interface LineProperties {

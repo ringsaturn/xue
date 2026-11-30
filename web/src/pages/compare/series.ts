@@ -18,22 +18,22 @@
  */
 
 import { domainContains, lambertCone } from "../../data/domain";
-import { identifyBundle, type BundleIdentity } from "../../data/identity";
+import { type BundleIdentity, identifyBundle } from "../../data/identity";
 import {
-  FORECAST_MODELS,
   axisUnitSeconds,
-  fetchManifest,
-  frameOffsets,
-  parseBundleMetadata,
   type BundleMetadata,
   type BundleVariable,
+  FORECAST_MODELS,
   type ForecastBundleId,
   type ForecastModelId,
+  fetchManifest,
+  frameOffsets,
   type LoadedManifest,
+  parseBundleMetadata,
 } from "../../data/manifest";
-import { decodeValue } from "../../render/palettes";
-import { probeCell, wrap, type ProbeCell } from "../../features/probe/probe";
 import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
+import { type ProbeCell, probeCell, wrap } from "../../features/probe/probe";
+import { decodeValue } from "../../render/palettes";
 
 /** One bundle's series at the point. `codes` is one array per data variable
  * (a scalar has one, a vector its u/v pair), each with one code per frame of

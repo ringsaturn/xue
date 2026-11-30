@@ -12,8 +12,8 @@
  * Arithmetic only: no canvas, no DOM.
  */
 
-import { surfacePressure, type ColumnSurface } from "../../products/sounding/column";
-import { KAPPA, dewPointFromRelativeHumidity, type ModelLevel } from "../../products/sounding/profile";
+import { type ColumnSurface, surfacePressure } from "../../products/sounding/column";
+import { dewPointFromRelativeHumidity, KAPPA, type ModelLevel } from "../../products/sounding/profile";
 import { P_BOTTOM, SECTION_ROWS } from "./chart";
 import { GROUND_ARRAYS, groupArrays, type SectionArrayId, type SectionField, type SectionGroup } from "./field";
 import type { SectionReading } from "./types";
@@ -44,7 +44,7 @@ export function relativeHumidity(t: number, td: number): number {
 
 /** Potential temperature, K. */
 export function potentialTemperature(t: number, p: number): number {
-  return (t + KELVIN) * Math.pow(1000 / p, KAPPA);
+  return (t + KELVIN) * (1000 / p) ** KAPPA;
 }
 
 /** Equivalent potential temperature, K, from °C and hPa: Bolton (1980) eq. 43

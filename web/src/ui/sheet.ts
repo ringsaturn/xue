@@ -10,7 +10,7 @@
  * focus moves into the panel on open and comes back to the trigger on close. */
 
 import { escapes } from "./escapestack";
-import { locale, localeHtmlLang, LOCALES, setLocale, type Locale } from "./i18n/i18n";
+import { LOCALES, type Locale, locale, localeHtmlLang, setLocale } from "./i18n/i18n";
 
 interface SheetOptions {
   /** The control that opens it; carries `aria-expanded`. */

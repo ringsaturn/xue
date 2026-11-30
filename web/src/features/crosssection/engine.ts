@@ -4,11 +4,11 @@
  * `renderer.ts` runs it on it where a canvas cannot be handed over.
  */
 
-import { SectionDeriver, roundHeights } from "./derive";
+import { roundHeights, SectionDeriver } from "./derive";
 import { DrawBuffers, drawSection } from "./draw";
-import { SectionField, fillGroup, groupAvailable, type FieldSpec, type SectionGroup } from "./field";
+import { type FieldSpec, fillGroup, groupAvailable, SectionField, type SectionGroup } from "./field";
 import type { SectionBands } from "./ramps";
-import type { SectionDrawState, SectionDrawn, SectionReading } from "./types";
+import type { SectionDrawn, SectionDrawState, SectionReading } from "./types";
 
 /** What the engine is told. `epoch` counts sections, and what is said of one
  * carries its own, so nothing of the last is taken for the one on screen. */

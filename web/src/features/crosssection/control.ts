@@ -16,26 +16,25 @@
  */
 
 import type { Map as MaplibreMap } from "maplibre-gl";
-
-import { escapes } from "../../ui/escapestack";
-import { onLocaleChange, t } from "../../ui/i18n/i18n";
+import { sectionLine } from "../../app/urlstate";
+import type { ViewState } from "../../app/viewstate";
 import { bundleLevel, familyOf } from "../../data/levels";
 import type { ForecastManifest } from "../../data/manifest";
 import { onMapPrefsChange } from "../../map/mapprefs";
 import { distance, formatDistance, greatCircle } from "../../map/measure";
+import type { WorkbenchPlace } from "../../pages/workbench/workbenchlink";
 import { isGlobeProjection } from "../../render/projection";
+import { escapes } from "../../ui/escapestack";
+import { onLocaleChange, t } from "../../ui/i18n/i18n";
 import { isDark, onThemeChange } from "../../ui/theme";
 import { onUnitsChange } from "../../ui/units";
-import { sectionLine } from "../../app/urlstate";
-import type { ViewState } from "../../app/viewstate";
 import type { LinePreview } from "../volume/volumetool";
-import type { WorkbenchPlace } from "../../pages/workbench/workbenchlink";
 import { lineAim } from "./aim";
 import { drawUnits } from "./displayunits";
 import { fillAvailable, GROUND_ARRAYS, sectionArrays } from "./field";
 import { clampLine, planSection, validateLine } from "./line";
 import { SectionMapLayer } from "./maplayer";
-import { SECTION_FILLS, SectionPanel, type SectionCursor, type SectionOptions } from "./panel";
+import { SECTION_FILLS, type SectionCursor, type SectionOptions, SectionPanel } from "./panel";
 import { linePreview } from "./preview";
 import { SectionRenderer } from "./renderer";
 import { SectionError, type SectionRead, type SectionSource } from "./source";

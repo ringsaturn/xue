@@ -11,8 +11,8 @@
  * stretched up to `MAX_STRETCH` times: the picture is of the season, not
  * a map. */
 
-import { SSHS_CLASSES } from "./intensity";
 import type { SeasonOverview } from "./archive";
+import { SSHS_CLASSES } from "./intensity";
 
 const MARGIN = 0.06;
 const MAX_STRETCH = 2.2;

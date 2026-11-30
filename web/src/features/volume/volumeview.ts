@@ -3,28 +3,29 @@
 // section tools, the close-up a box focuses the decode on, and the volume
 // tile. The frame selection (`frameselection.ts`) reads the same
 // `VolumeState`.
-import type { createCrossSectionShell } from "../crosssection/shell";
-import type { createDecodeQueue } from "../../app/decodequeue";
-import type { createPlaneCache } from "../../app/planecache";
-import type { createSessionRegistry } from "../../app/sessions";
+
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { FORECAST_ANCHOR_LAYER } from "../../map/basemap";
-import { t } from "../../ui/i18n/i18n";
-import { type ForecastBundleId, hasBundle } from "../../data/manifest";
-import { buildPalette } from "../../render/palettes";
+import type { createDecodeQueue } from "../../app/decodequeue";
+import type { PageState } from "../../app/pagestate";
+import type { createPlaneCache } from "../../app/planecache";
 import { cacheKey } from "../../app/planecache";
-import { type VariableSession } from "../../app/session";
+import type { VariableSession } from "../../app/session";
+import type { createSessionRegistry } from "../../app/sessions";
 import { sessionOffsetForLead } from "../../app/sessions";
-import { viewportTileRects } from "../../render/tiles";
 import { parseVerticalExaggerationFromSearch } from "../../app/urlstate";
 import { type ViewState, volumeOverField } from "../../app/viewstate";
+import type { RegularGrid } from "../../data/gridmap";
+import { type ForecastBundleId, hasBundle } from "../../data/manifest";
+import { FORECAST_ANCHOR_LAYER } from "../../map/basemap";
+import type { MeasureTool } from "../../map/measure";
+import type { ViewControl } from "../../map/viewcontrol";
+import { buildPalette } from "../../render/palettes";
+import { viewportTileRects } from "../../render/tiles";
+import { t } from "../../ui/i18n/i18n";
+import type { createCrossSectionShell } from "../crosssection/shell";
 import { tileRegion, VOLUME_BUNDLE_LEVELS } from "./levels";
 import type { VolumeLayer } from "./volume";
 import { boxBounds, type LonLat, type VolumeDrag, VolumeTool, type VolumeToolKind } from "./volumetool";
-import type { MeasureTool } from "../../map/measure";
-import type { PageState } from "../../app/pagestate";
-import { ViewControl } from "../../map/viewcontrol";
-import type { RegularGrid } from "../../data/gridmap";
 
 /** What this reads off the page, at call time. */
 export interface VolumeViewDeps {

@@ -3,35 +3,7 @@
 // firewx.ts; this is the controller that opens the inputs, waits for
 // their planes and feeds the layers.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { DERIVED_MAX_CODE, frontPalette, inflowPalette, thermalFrontZone, warmMoistInflow } from "./composite";
-import type { LambertDomain } from "../data/domain";
-import { fireWeatherAlert, fireWeatherAlertPalette, fosbergPalette, fosbergPlane } from "./firewx";
-import { hotspotPalette, hotspots } from "./hotspot";
-import type { MessageKey } from "../ui/i18n/i18n";
-import { type ContourStyle, ForecastLayer } from "../render/layer";
-import {
-  type BundleMetadata,
-  type BundleVariable,
-  FORECAST_MODELS,
-  type ForecastBundleId,
-  type ForecastManifest,
-  frameOffsets,
-  hasBundle,
-  type VariantDescriptor,
-} from "../data/manifest";
-import type { WindParticleLayer } from "../features/particles/particles";
-import { familyLevels, offeredMembers } from "../data/levels";
-import { gridMapFor } from "../data/gridmap";
-import { contourSmoothingCells } from "../data/pressure";
-import { geoGrid } from "../features/probe/probe";
-import {
-  THICKNESS_EMPHASIS,
-  THICKNESS_INPUTS,
-  THICKNESS_INTERVAL,
-  THICKNESS_OFFSET,
-  THICKNESS_SCALE,
-  thicknessPlane,
-} from "./thickness";
+import type { PageState } from "../app/pagestate";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import {
   DERIVED_FIRE_IDS,
@@ -43,7 +15,35 @@ import {
   SETUP_INPUTS,
 } from "../app/urlstate";
 import { setupInView, type ViewState } from "../app/viewstate";
-import type { PageState } from "../app/pagestate";
+import type { LambertDomain } from "../data/domain";
+import { gridMapFor } from "../data/gridmap";
+import { familyLevels, offeredMembers } from "../data/levels";
+import {
+  type BundleMetadata,
+  type BundleVariable,
+  FORECAST_MODELS,
+  type ForecastBundleId,
+  type ForecastManifest,
+  frameOffsets,
+  hasBundle,
+  type VariantDescriptor,
+} from "../data/manifest";
+import { contourSmoothingCells } from "../data/pressure";
+import type { WindParticleLayer } from "../features/particles/particles";
+import { geoGrid } from "../features/probe/probe";
+import { type ContourStyle, ForecastLayer } from "../render/layer";
+import type { MessageKey } from "../ui/i18n/i18n";
+import { DERIVED_MAX_CODE, frontPalette, inflowPalette, thermalFrontZone, warmMoistInflow } from "./composite";
+import { fireWeatherAlert, fireWeatherAlertPalette, fosbergPalette, fosbergPlane } from "./firewx";
+import { hotspotPalette, hotspots } from "./hotspot";
+import {
+  THICKNESS_EMPHASIS,
+  THICKNESS_INPUTS,
+  THICKNESS_INTERVAL,
+  THICKNESS_OFFSET,
+  THICKNESS_SCALE,
+  thicknessPlane,
+} from "./thickness";
 
 /** What the derived layers read off the page: the map, the legend rows
  * and rail tiles they drive, the run and the playhead (live, through

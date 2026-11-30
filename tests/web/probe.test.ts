@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
-
+import type { BundleMetadata, BundleVariable } from "../../web/src/data/manifest";
 import {
   bilinearCells,
   blendValues,
   normalizeLongitude,
-  probeCell,
   ProbeSeries,
+  probeCell,
   probeSeriesValues,
   probeWindDirection,
 } from "../../web/src/features/probe/probe";
-import type { BundleMetadata, BundleVariable } from "../../web/src/data/manifest";
 import { globalGrid } from "./helpers";
 
 /** A showcase crop over the western Pacific: no wrap, and everything outside

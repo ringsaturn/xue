@@ -8,29 +8,27 @@ import { dirname, join } from "node:path";
 
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-
-import alertsPointerJson from "../fixtures/alerts/expected/latest-alerts.json";
-
 import { alertBody, alertHeadline } from "../../web/src/products/alerts/card";
 import {
+  type AlertHit,
   areaColorExpression,
   areaFilter,
   areaLayersFor,
   areaTargets,
   inlineFeatures,
   sortHits,
-  type AlertHit,
 } from "../../web/src/products/alerts/layer";
 import { pmtilesSourceUrl } from "../../web/src/products/alerts/pmtiles";
 import {
+  type AlertLine,
+  type AlertsIndex,
   parseAlertLine,
   parseAlertLines,
   parseAlertsIndex,
   parseAlertsPointer,
-  type AlertLine,
-  type AlertsIndex,
 } from "../../web/src/products/alerts/schema";
 import { pickLanguageTag } from "../../web/src/ui/i18n/langtag";
+import alertsPointerJson from "../fixtures/alerts/expected/latest-alerts.json";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

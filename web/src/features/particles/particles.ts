@@ -1,13 +1,16 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
-import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, setDomainUniforms, type LambertDomain } from "../../data/domain";
-import { geoGrid, gridForm, gridMapFor, type GeoGrid, type GridForm } from "../../data/gridmap";
-import { t } from "../../ui/i18n/i18n";
+import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, type LambertDomain, setDomainUniforms } from "../../data/domain";
+import { type GeoGrid, type GridForm, geoGrid, gridForm, gridMapFor } from "../../data/gridmap";
+import type { BundleMetadata, LinearQuantization } from "../../data/manifest";
+import { type BundleVariable, type DataVariableId, WIND_COMPONENT_IDS } from "../../data/manifest";
+import { mercatorY } from "../../render/mercator";
+import { buildWindSpeedPalette, WIND_SPEED_MAX } from "../../render/palettes";
 import {
   bindSurfaceTile,
   isGlobe,
-  projectionPrelude,
   PROJECTION_UNIFORM_NAMES,
+  projectionPrelude,
   setProjectionUniforms,
   surfaceTiles,
   TERRAIN_DEPTH_GLSL,
@@ -15,10 +18,7 @@ import {
   TERRAIN_VERTEX_GLSL,
   withDefines,
 } from "../../render/projection";
-import type { BundleMetadata, LinearQuantization } from "../../data/manifest";
-import { WIND_COMPONENT_IDS, type BundleVariable, type DataVariableId } from "../../data/manifest";
-import { mercatorY } from "../../render/mercator";
-import { buildWindSpeedPalette, WIND_SPEED_MAX } from "../../render/palettes";
+import { t } from "../../ui/i18n/i18n";
 
 /**
  * MapLibre custom layer that advects GPU particles through the 10 m wind

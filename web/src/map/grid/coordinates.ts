@@ -4,9 +4,9 @@
  * longitude into an MGRS, UTM, GARS or British National Grid reference.
  */
 
-import { toBngReference } from "./bng";
-import { toGars, type GarsPrecision } from "./gars";
 import type { CoordinateFormat } from "../mapprefs";
+import { toBngReference } from "./bng";
+import { type GarsPrecision, toGars } from "./gars";
 import { toMgrs, toUtmReference } from "./mgrs";
 
 /** Digits per axis for a resolution in metres: 1 m → 5, 10 m → 4, 100 m →

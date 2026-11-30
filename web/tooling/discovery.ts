@@ -25,7 +25,7 @@ import { join, posix } from "node:path";
 import type { Plugin } from "vite";
 
 import type { ForecastModelId } from "../src/data/manifest";
-import { CATALOG_FILENAME, validateCatalog, type ShowcaseCase } from "../src/features/case/showcase-catalog";
+import { CATALOG_FILENAME, type ShowcaseCase, validateCatalog } from "../src/features/case/showcase-catalog";
 import { REPO_URL, SITE_ORIGIN } from "../src/site/site";
 import { splitLocalePath } from "../src/site/sitepaths";
 import { buildAirportSite, liveScript, loadAirportCards, loadAirports } from "./airportpages";

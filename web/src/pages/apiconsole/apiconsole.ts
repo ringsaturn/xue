@@ -1,21 +1,21 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
+import { FORECAST_MODEL_IDS } from "../../data/manifest";
+import { DATA_ORIGIN } from "../../site/site";
+import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 import {
+  type Cell,
+  type CellGrid,
   cellOf,
   cellQuery,
   coordinateError,
   encodeQueryValue,
+  type GridGroup,
   groupByGrid,
   manifestGrids,
   runDirectory,
-  type Cell,
-  type CellGrid,
-  type GridGroup,
 } from "./locate";
-import { FORECAST_MODEL_IDS } from "../../data/manifest";
-import { DATA_ORIGIN } from "../../site/site";
-import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 
 /**
  * The API console (api.html): build a request to the data API, send it from

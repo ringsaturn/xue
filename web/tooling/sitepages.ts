@@ -26,25 +26,12 @@
 import { existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 import type { Connect, Plugin } from "vite";
-
-import { airportIndexPath } from "../src/products/airports/pages";
 import { MARKER_GLYPHS } from "../src/features/case/casemarkers";
+import { airportIndexPath } from "../src/products/airports/pages";
 import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
 import "../src/ui/i18n/alllocales";
-import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
-import { FORECAST_MODELS, isObservationModel, modelDefaultVariable, type ForecastModelId } from "../src/data/manifest";
-import {
-  fieldLabel,
-  modelEyebrowText,
-  modelPageHead,
-  PERSON_ID,
-  provenanceNodes,
-  SITE_DATASET_ID,
-  type DatasetProvenance,
-  type ModelPageHead,
-} from "../src/site/modelpage";
+import { FORECAST_MODELS, type ForecastModelId, isObservationModel, modelDefaultVariable } from "../src/data/manifest";
 import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/data/modelpaths";
-import { alternateUrls, pageUrl } from "../src/site/pagemeta";
 import {
   caseParts,
   listedCases,
@@ -52,6 +39,18 @@ import {
   type ShowcaseCase,
   type ShowcaseMarker,
 } from "../src/features/case/showcase-catalog";
+import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/products/tc/pages";
+import {
+  type DatasetProvenance,
+  fieldLabel,
+  type ModelPageHead,
+  modelEyebrowText,
+  modelPageHead,
+  PERSON_ID,
+  provenanceNodes,
+  SITE_DATASET_ID,
+} from "../src/site/modelpage";
+import { alternateUrls, pageUrl } from "../src/site/pagemeta";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import {
   caseFromPath,
@@ -60,13 +59,13 @@ import {
   LANGUAGE_CHOOSER,
   LOCALE_CODES,
   LOCALE_PREFIXES,
+  type Locale,
   localizedPath,
   SHELL_PAGES,
   SHOWCASE_PATH,
   splitLocalePath,
-  type Locale,
 } from "../src/site/sitepaths";
-import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/products/tc/pages";
+import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
 
 // --- words -------------------------------------------------------------------
 

@@ -4,15 +4,15 @@
 // `devicePixelRatio`; the caller passes the view.
 import { geoGrid, gridMapFor } from "../data/gridmap";
 import {
-  parseBundleMetadata,
-  visibleGridShare,
-  VOLUME_BUNDLE_LEVELS,
   type ForecastBundleId,
   type ForecastManifest,
+  parseBundleMetadata,
   type VariantBudget,
+  VOLUME_BUNDLE_LEVELS,
+  visibleGridShare,
 } from "../data/manifest";
-import { MEBIBYTE } from "./planecache";
 import type { ViewportBounds } from "../render/tiles";
+import { MEBIBYTE } from "./planecache";
 
 type BundleDescriptor = ForecastManifest["bundles"][number];
 

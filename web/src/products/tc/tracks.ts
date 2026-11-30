@@ -5,7 +5,7 @@
  * touches the map. */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../../data/pointerindex";
+import { type LoadedIndex, loadPointerIndex } from "../../data/pointerindex";
 import {
   ensembleMembers,
   isTcEnsemble,

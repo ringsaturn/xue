@@ -18,11 +18,11 @@
 import { mercatorX, mercatorY } from "../render/mercator";
 import {
   LAMBERT_LATITUDE_LIMIT,
+  type LambertCone,
+  type LambertDomain,
   lambertCone,
   lambertForward,
   lambertInverse,
-  type LambertCone,
-  type LambertDomain,
 } from "./domain";
 
 export interface LambertProjection {

@@ -21,8 +21,8 @@
  * world and a zoomed-in coast both come to about the same number of cells.
  */
 
-import { gridMapFor, wrap, type GeoGrid } from "../data/gridmap";
-import { domainContains, lambertCone, type LambertDomain } from "../data/domain";
+import { domainContains, type LambertDomain, lambertCone } from "../data/domain";
+import { type GeoGrid, gridMapFor, wrap } from "../data/gridmap";
 import type { CoverageBox } from "./tiles";
 
 /** A rectangle of full-resolution cells. `column0 + columns` may exceed the

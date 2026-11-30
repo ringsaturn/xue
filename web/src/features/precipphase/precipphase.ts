@@ -14,10 +14,10 @@
  */
 
 import { axesAlign, gridForm, gridMapFor } from "../../data/gridmap";
-import { decodeValue } from "../../render/palettes";
 import type { BundleVariable } from "../../data/manifest";
-import type { GeoGrid } from "../probe/probe";
+import { decodeValue } from "../../render/palettes";
 import type { TileGeometry, TileRect } from "../../render/tiles";
+import type { GeoGrid } from "../probe/probe";
 
 /** The classes, as the rows of the phase palette (`buildPhasePalette`). Each
  * class but rain is a channel of the weights; rain is what they leave over,

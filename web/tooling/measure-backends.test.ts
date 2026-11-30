@@ -28,10 +28,10 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { parseBundleMetadata } from "../src/data/manifest";
-import type { TileRect } from "../src/render/tiles";
 import { ZarrSession } from "../src/decode/zarr/session";
 import { ZarrStore } from "../src/decode/zarr/store";
-import { localFetch, newFetchLog, type LocalFetchLog } from "./localfetch";
+import type { TileRect } from "../src/render/tiles";
+import { type LocalFetchLog, localFetch, newFetchLog } from "./localfetch";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

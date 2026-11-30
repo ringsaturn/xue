@@ -20,28 +20,34 @@
  * every parameter the shell understands.
  */
 
-import type { Accumulation } from "../features/totals/accumulation";
-import { VOLUME_BUNDLE_LEVELS, type ForecastBundleId } from "../data/manifest";
+import { type ForecastBundleId, VOLUME_BUNDLE_LEVELS } from "../data/manifest";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import type { SectionLine } from "../features/crosssection/types";
+import type { Accumulation } from "../features/totals/accumulation";
 import {
+  type DerivedFireState,
   parseAccumulationFromSearch,
-  parseGibsFromSearch,
   parseFlowFromSearch,
+  parseGibsFromSearch,
   parseLinesFromSearch,
   parseParticlesFromSearch,
-  parsePointFromSearch,
   parsePhaseFromSearch,
-  parseStationsFromSearch,
+  parsePointFromSearch,
   parseRadarFromSearch,
   parseSectionFromSearch,
   parseSetupFromSearch,
+  parseStationsFromSearch,
   parseTcFromSearch,
   parseThicknessFromSearch,
   parseVariableFromSearch,
   parseVolumeFromSearch,
+  type RadarUrlState,
+  SETUP_ANCHOR,
+  SETUP_DEFAULT_LINES,
+  type StationsUrlState,
   searchForCaseVariable,
   searchForVariable,
+  searchNamesVolume,
   searchWithAccumulation,
   searchWithGibs,
   searchWithLines,
@@ -54,13 +60,7 @@ import {
   searchWithStations,
   searchWithTc,
   searchWithThickness,
-  searchNamesVolume,
   searchWithVolume,
-  type DerivedFireState,
-  type RadarUrlState,
-  SETUP_ANCHOR,
-  SETUP_DEFAULT_LINES,
-  type StationsUrlState,
   type TcUrlState,
 } from "./urlstate";
 

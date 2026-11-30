@@ -44,7 +44,7 @@
  * frame is located by dividing its axis index, never by consulting a group.
  */
 
-import { parseBundleMetadata, type BundleMetadata } from "../../data/manifest";
+import { type BundleMetadata, parseBundleMetadata } from "../../data/manifest";
 import { checkStoreArray } from "../../schema/generated/store-array";
 import { checkStoreGroup } from "../../schema/generated/store-group";
 import type * as Wasm from "../../wasm/xue";

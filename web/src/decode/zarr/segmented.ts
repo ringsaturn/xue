@@ -18,8 +18,8 @@
 
 import { axisUnitSeconds, frameOffsets, HOUR_SECONDS, parseBundleMetadata } from "../../data/manifest";
 import type { TileRect } from "../../render/tiles";
-import { PayloadPool, ZarrSession, type ChunkKey, type ZarrReader } from "./session";
 import type { ZarrCodec } from "./documents";
+import { type ChunkKey, PayloadPool, type ZarrReader, ZarrSession } from "./session";
 import type { ZarrStore } from "./store";
 
 /** A chunk of one segment: the segment's own key plus which segment. */

@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { BundleMetadata, ForecastManifest } from "../../web/src/data/manifest";
 import type { DecodeChannel, VariableSession } from "../../web/src/app/session";
 import {
   artifactUrl,
@@ -9,11 +7,12 @@ import {
   createSessionRegistry,
   HANDSHAKE_SILENCE_MS,
   memberSessionKey,
+  type SessionRegistryDeps,
   sessionCoverage,
   sessionOffsetForLead,
   tierGlyph,
-  type SessionRegistryDeps,
 } from "../../web/src/app/sessions";
+import type { BundleMetadata, ForecastManifest } from "../../web/src/data/manifest";
 import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 

@@ -15,11 +15,9 @@
  * (`units.ts`); the level a sounding's headline is read at (500 hPa) is
  * the level's name, not a measurement, and stays in hPa. */
 
+import { AIRPORT_PAGE_ICAOS } from "virtual:airport-pages";
 import { element } from "../../ui/dom";
 import { formatPointDegrees } from "../../ui/format";
-import { AIRPORT_PAGE_ICAOS } from "virtual:airport-pages";
-
-import { airportPagePath } from "../airports/pages";
 import { locale, t } from "../../ui/i18n/i18n";
 import {
   convertDistance,
@@ -35,6 +33,7 @@ import {
   formatWind,
   units,
 } from "../../ui/units";
+import { airportPagePath } from "../airports/pages";
 import { categoryColor } from "./layers";
 import { formatVisibility as visibility, formatWindGust as wind } from "./observations";
 import type {

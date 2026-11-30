@@ -9,13 +9,16 @@
  * the charts beside it show it and go back when the mouse does.
  */
 
-import { publishedOf, readPointSeries, seriesValues } from "../compare/series";
+import { formatLinkTime, linkPoint, sectionLine } from "../../app/urlstate";
+import { FORECAST_MODELS } from "../../data/manifest";
+import { supportsRangeRequests } from "../../data/rangeprobe";
+import { openZarrHubChannel } from "../../decode/zarr/channel";
 import { drawUnits } from "../../features/crosssection/displayunits";
-import { GROUND_ARRAYS, fillAvailable, sectionArrays } from "../../features/crosssection/field";
+import { fillAvailable, GROUND_ARRAYS, sectionArrays } from "../../features/crosssection/field";
 import { clampLine, planSection, validateLine } from "../../features/crosssection/line";
 import { sectionPosition } from "../../features/crosssection/panel";
 import { linePreview } from "../../features/crosssection/preview";
-import { SectionError, createSectionSource, type SectionRead } from "../../features/crosssection/source";
+import { createSectionSource, SectionError, type SectionRead } from "../../features/crosssection/source";
 import type {
   LonLat,
   SectionDrawn,
@@ -25,52 +28,49 @@ import type {
   SectionStore,
   SectionUnavailable,
 } from "../../features/crosssection/types";
-import { element } from "../../ui/dom";
-import { guardContextLoss } from "../../render/glguard";
-import { intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
-import { FORECAST_MODELS } from "../../data/manifest";
 import { onMapPrefsChange } from "../../map/mapprefs";
 import { formatDistance } from "../../map/measure";
-import { supportsRangeRequests } from "../../data/rangeprobe";
-import { dataBaseUrl } from "../../site/site";
 import { altitude, windText } from "../../products/sounding/summary";
+import { guardContextLoss } from "../../render/glguard";
+import { dataBaseUrl } from "../../site/site";
+import { element } from "../../ui/dom";
+import { intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 import { isDark, onThemeChange } from "../../ui/theme";
 import {
   displayZone,
+  formatClockStamp,
   formatCompactStamp,
   formatDayMark,
-  formatClockStamp,
   onDisplayZoneChange,
   setPinnedZone,
   zoneAt,
   zoneOffsetLabel,
 } from "../../ui/timezone";
 import { formatPrecipitation, formatPressure, formatTemperature, formatWind, onUnitsChange } from "../../ui/units";
-import { formatLinkTime, linkPoint, sectionLine } from "../../app/urlstate";
-import { openZarrHubChannel } from "../../decode/zarr/channel";
-import { HOUR, dayLabels, distanceLabels, lineAxis, timeAxis, timeRules } from "./axes";
-import { Bar, fillLabel, type BarSwitch, type Coordinate, type Shown } from "./bar";
-import { mapFill } from "./mapfield";
+import { publishedOf, readPointSeries, seriesValues } from "../compare/series";
+import { dayLabels, distanceLabels, HOUR, lineAxis, timeAxis, timeRules } from "./axes";
+import { Bar, type BarSwitch, type Coordinate, fillLabel, type Shown } from "./bar";
 import type { LaneValues, PlaceReading, Plane } from "./engine";
-import { SETTLE_MS, createHistory } from "./history";
-import { LaneView, type LaneExtra } from "./lanes";
-import { LANES, MAP_SIZES, ROWS, workbenchLayout, type Layout, type MapSize } from "./layout";
+import { createHistory, SETTLE_MS } from "./history";
+import { type LaneExtra, LaneView } from "./lanes";
+import { LANES, type Layout, MAP_SIZES, type MapSize, ROWS, workbenchLayout } from "./layout";
 import { KEY_DEGREES, Locator } from "./locator";
+import { mapFill } from "./mapfield";
 import { Pad, type PadCoordinate, type PadHandlers } from "./pad";
 import { planPoint } from "./plan";
 import { ProfileView, profileReading } from "./profile";
 import { WorkbenchRenderer } from "./renderer";
 import { createRun, type WorkbenchRun } from "./run";
 import {
-  FILLS,
-  WORKBENCH_MODELS,
   defaultState,
+  FILLS,
   nearestFrame,
   nearestLevel,
   parseState,
   probeOnLine,
   searchForState,
   stepLevel,
+  WORKBENCH_MODELS,
   type WorkbenchState,
 } from "./state";
 

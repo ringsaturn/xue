@@ -11,11 +11,10 @@
 
 import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap, SymbolLayerSpecification } from "maplibre-gl";
-
-import { RadarLayer } from "./layer";
 import type { RadarFeed } from "./feed";
+import { RadarLayer } from "./layer";
 import { GATES, type RadarProduct, type RadarSite } from "./schema";
-import { RadarSession, SWEEP_MAX_AGE_MS, type RadarSessionStats } from "./session";
+import { RadarSession, type RadarSessionStats, SWEEP_MAX_AGE_MS } from "./session";
 
 const SITES_SOURCE = "radar-sites";
 export const RADAR_SITE_LAYER = "radar-sites";

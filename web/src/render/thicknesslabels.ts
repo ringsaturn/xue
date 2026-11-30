@@ -8,18 +8,18 @@
 
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { viewportCellWindow } from "./contourlabels";
+import { firstSymbolLayerId } from "../app/marks";
+import type { PageState } from "../app/pagestate";
 import type { LambertDomain } from "../data/domain";
 import { gridMapFor } from "../data/gridmap";
+import type { BundleMetadata } from "../data/manifest";
+import { contourSmoothingCells } from "../data/pressure";
+import { THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE } from "../derive/thickness";
+import { geoGrid } from "../features/probe/probe";
+import { viewportCellWindow } from "./contourlabels";
 import { type LabelRequest, strideFor } from "./isolines";
 import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker";
-import type { BundleMetadata } from "../data/manifest";
-import { firstSymbolLayerId } from "../app/marks";
-import { contourSmoothingCells } from "../data/pressure";
-import { geoGrid } from "../features/probe/probe";
-import { THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE } from "../derive/thickness";
 import { WHOLE_PLANE_COVERAGE } from "./tiles";
-import type { PageState } from "../app/pagestate";
 
 export interface ThicknessLabelsDeps {
   /** The page state this controller reads (`pagestate.ts`). */

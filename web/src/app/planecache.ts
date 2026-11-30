@@ -7,9 +7,9 @@
 // the frame selection's (`frameselection.ts`), reported through
 // `displayedKeys`.
 import type { BundleVariable } from "../data/manifest";
-import type { DecodedFrame, VariableSession } from "./session";
 import { frameCacheKey } from "../data/sessionkeys";
 import type { PageState } from "./pagestate";
+import type { DecodedFrame, VariableSession } from "./session";
 
 export const MEBIBYTE = 1024 * 1024;
 

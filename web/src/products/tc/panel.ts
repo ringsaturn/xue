@@ -7,8 +7,8 @@
 
 import { t } from "../../ui/i18n/i18n";
 import { agencyCode, TC_AGENCIES, TC_MODELS } from "./agencies";
-import type { TcIndex, TcIndexEntry } from "./schema";
 import { localStormName } from "./names";
+import type { TcIndex, TcIndexEntry } from "./schema";
 
 interface TcPanelState {
   index: TcIndex | null;

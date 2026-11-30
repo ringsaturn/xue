@@ -17,7 +17,7 @@
 import { checkAqIndex } from "../../schema/generated/aq-index";
 import { checkAqLine } from "../../schema/generated/aq-line";
 import { checkAqStationsFile } from "../../schema/generated/aq-stations";
-import { pointer, schemaVersion, type ProductPointer } from "../../schema/validate";
+import { type ProductPointer, pointer, schemaVersion } from "../../schema/validate";
 
 const AQ_SCHEMA_VERSION = 1;
 export const AQ_POINTER_FILENAME = "latest-aq.json";

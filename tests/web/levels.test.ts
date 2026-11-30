@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-
+import { identityForBundleId } from "../../web/src/data/identity";
 import {
-  FAMILIES,
-  ISOBARIC_FAMILIES,
-  ISOBARIC_FILL_IDS,
   bundleLevel,
+  FAMILIES,
   familyLabel,
   familyLevels,
   familyMembers,
-  familyVariants,
   familyOf,
+  familyVariants,
+  ISOBARIC_FAMILIES,
+  ISOBARIC_FILL_IDS,
   isobaricCode,
   isobaricLegend,
   isobaricRange,
@@ -20,24 +20,23 @@ import {
   thetaEPaletteDomain,
   vectorMaxMagnitude,
 } from "../../web/src/data/levels";
-import { identityForBundleId } from "../../web/src/data/identity";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import {
-  KNOWN_BUNDLE_IDS,
   ISOBARIC_LEVELS,
-  VECTOR_BUNDLES,
-  isVectorBundle,
-  vectorComponents,
   type IsobaricScalarBundleId,
+  isVectorBundle,
+  KNOWN_BUNDLE_IDS,
   type LinearQuantization,
+  VECTOR_BUNDLES,
+  vectorComponents,
 } from "../../web/src/data/manifest";
+import { PRESSURE_BUNDLE_IDS } from "../../web/src/data/pressure";
 import {
   buildPalette,
   buildVapourFluxPalette,
   buildWindFieldPalette,
   legendGradient,
 } from "../../web/src/render/palettes";
-import { PRESSURE_BUNDLE_IDS } from "../../web/src/data/pressure";
-import type { BundleVariable } from "../../web/src/data/manifest";
 import { REGISTRY_DOCUMENT, registryEntries } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): every

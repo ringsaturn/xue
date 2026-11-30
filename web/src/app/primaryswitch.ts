@@ -6,16 +6,16 @@
 // What an open resets, how a run is found, what committing a session
 // means and what follows it are the page's (`main.ts`), passed in.
 import {
-  ManifestRejectedError,
   type ForecastBundleId,
   type ForecastManifest,
+  ManifestRejectedError,
   type VariantDescriptor,
 } from "../data/manifest";
 import { t } from "../ui/i18n/i18n";
 import type { createLoadStatus } from "./loadstatus";
 import type { PageState } from "./pagestate";
 import type { VariableSession } from "./session";
-import { StoreRejectedError, type SessionRegistry } from "./sessions";
+import { type SessionRegistry, StoreRejectedError } from "./sessions";
 
 type BundleDescriptor = ForecastManifest["bundles"][number];
 

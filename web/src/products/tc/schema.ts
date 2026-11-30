@@ -10,7 +10,7 @@
 
 import { checkTcIndex } from "../../schema/generated/tc-index";
 import { checkTcStorm, type TcPoint as TcPointRecord } from "../../schema/generated/tc-storm";
-import { pointer, schemaVersion, type ProductPointer } from "../../schema/validate";
+import { type ProductPointer, pointer, schemaVersion } from "../../schema/validate";
 
 const TC_SCHEMA_VERSION = 1;
 export const TC_POINTER_FILENAME = "latest-tc.json";

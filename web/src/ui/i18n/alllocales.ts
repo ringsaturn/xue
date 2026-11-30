@@ -4,7 +4,7 @@
  * never imports it: that would put all thirteen back in its first load,
  * where `loadLocale` fetches the one it reads. */
 
-import { registerMessages, type Locale, type MessageKey } from "./i18n";
+import { type Locale, type MessageKey, registerMessages } from "./i18n";
 import { ar } from "./locales/ar";
 import { de } from "./locales/de";
 import { en } from "./locales/en";

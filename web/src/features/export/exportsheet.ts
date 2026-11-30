@@ -1,21 +1,25 @@
 // The export sheet: both loop exports start here. The capture and the
 // encoders are gifexport.ts and mp4export.ts; this is the controller.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { captionText } from "../case/casecaptions";
+import type { PageState } from "../../app/pagestate";
 import { formatBytes } from "../../ui/format";
+import { locale, onLocaleChange, t } from "../../ui/i18n/i18n";
+import { FPS_LADDER, type PlaybackFps, parseStoredFps } from "../../ui/playback";
+import { createSheet } from "../../ui/sheet";
+import { captionText } from "../case/casecaptions";
+import type { WindParticleLayer } from "../particles/particles";
 import {
   deliverFile,
   deliverGif,
   exportFileName,
   exportGif,
   GIF_MAX_FRAMES,
-  gifFileName,
-  gifFrameWindow,
   type GifHost,
   type GifProgress,
+  gifFileName,
+  gifFrameWindow,
   gifSize,
 } from "./gifexport";
-import { locale, onLocaleChange, t } from "../../ui/i18n/i18n";
 import {
   deliverMp4,
   exportMp4,
@@ -23,19 +27,15 @@ import {
   MP4_DEFAULT_SIZE,
   MP4_FPS,
   MP4_MAX_FRAMES,
+  type Mp4SizeId,
   mp4Bitrate,
   mp4FileName,
   mp4Size,
   mp4SizeChoices,
-  type Mp4SizeId,
   mp4SizeRung,
   parseStoredMp4Size,
 } from "./mp4export";
-import type { WindParticleLayer } from "../particles/particles";
-import { FPS_LADDER, parseStoredFps, type PlaybackFps } from "../../ui/playback";
-import { chartReady, leavePaper, prepareChart, printAllowedNow, printPrepared, type PrintSheetDeps } from "./printmap";
-import { createSheet } from "../../ui/sheet";
-import type { PageState } from "../../app/pagestate";
+import { chartReady, leavePaper, type PrintSheetDeps, prepareChart, printAllowedNow, printPrepared } from "./printmap";
 
 /** What the export sheet reads off the page: its own elements, the
  * playhead and the axis (live, through getters), and the transport it

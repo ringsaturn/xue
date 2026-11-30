@@ -25,8 +25,8 @@
  */
 
 import type { MeteogramBand, MeteogramObservation, MeteogramRowId } from "../../features/probe/meteogram";
-import type { CloudLayer, Metar, Taf, TafPeriod } from "./schema";
 import { formatDistance, formatHeight, formatWind as formatWindSpeed, units } from "../../ui/units";
+import type { CloudLayer, Metar, Taf, TafPeriod } from "./schema";
 
 /**
  * Sky cover in eighths, by the code a layer is reported under.

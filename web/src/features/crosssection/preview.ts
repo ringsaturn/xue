@@ -1,7 +1,7 @@
 /** What a line being dragged would be drawn as, and what is said of it. */
 
-import { t } from "../../ui/i18n/i18n";
 import { distance, formatDistance, greatCircle } from "../../map/measure";
+import { t } from "../../ui/i18n/i18n";
 import type { LinePreview } from "../volume/volumetool";
 import { clampLine, MIN_LENGTH, validateLine } from "./line";
 import type { LonLat, SectionStore } from "./types";

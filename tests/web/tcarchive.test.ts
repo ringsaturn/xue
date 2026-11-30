@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  type ArchiveRecord,
   archiveBounds,
+  type BestRecord,
   forecastsAt,
   isArchiveStormId,
   issueTimes,
+  type StormErrors,
   seasonHasForecasts,
-  seasonQuality,
   seasonOfStorm,
+  seasonQuality,
   sourcesOf,
   stormAt,
   stormCode,
@@ -22,9 +25,6 @@ import {
   validateSeasonIndex,
   validateSeasonOverview,
   validateStormErrors,
-  type ArchiveRecord,
-  type BestRecord,
-  type StormErrors,
 } from "../../web/src/products/tc/archive";
 
 const REF = { byteLength: 10, crc32: "0123abcd" };

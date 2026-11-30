@@ -5,21 +5,20 @@
  * enforces can be broken one at a time. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-import { fetchFireLines, sensorSpan, splitLines, type LoadedFireIndex } from "../../web/src/products/fire/fetch";
+import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
+import { fetchFireLines, type LoadedFireIndex, sensorSpan, splitLines } from "../../web/src/products/fire/fetch";
 import {
   FIRE_SPAN_HOURS,
-  PASS_GAP_MS,
   fetchSpan,
   fireFeatures,
   latestNotAfter,
+  PASS_GAP_MS,
   passColorExpression,
   passTimeline,
   shownSpan,
   spanCovers,
 } from "../../web/src/products/fire/layer";
 import { parseFireIndex, parseFireLine, parseFirePointer } from "../../web/src/products/fire/schema";
-import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
 
 const HOUR = 3600;
 const H0 = Date.parse("2026-10-12T02:00:00Z") / 1000;

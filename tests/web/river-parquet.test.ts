@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   openReaches,
+  type RangeLog,
   rangeAsyncBuffer,
   readRowGroupLines,
   rowGroupsMeeting,
-  type RangeLog,
 } from "../../web/src/products/river/parquet";
 import { buildReachesParquet, sampleReaches } from "./fixtures/river";
 

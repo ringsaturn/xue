@@ -7,10 +7,10 @@
  * other derived fields (composite.ts).
  */
 
-import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
-import type { BundleVariable } from "../data/manifest";
 import { forEachCell } from "../data/gridmap";
+import type { BundleVariable } from "../data/manifest";
 import type { GeoGrid } from "../features/probe/probe";
+import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
 
 /** One decoded scalar plane on its own grid. */
 export interface ScalarInput {

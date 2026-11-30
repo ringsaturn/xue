@@ -1,9 +1,9 @@
 /** The way from the viewer into the workbench, and what it carries there. */
 
+import { formatLinkTime, linkPoint, searchWithPoint, searchWithSection } from "../../app/urlstate";
+import type { ForecastModelId } from "../../data/manifest";
 import type { SectionFill, SectionLine } from "../../features/crosssection/types";
 import { shellPath } from "../../ui/i18n/i18n";
-import type { ForecastModelId } from "../../data/manifest";
-import { formatLinkTime, linkPoint, searchWithPoint, searchWithSection } from "../../app/urlstate";
 
 export interface WorkbenchPlace {
   line?: SectionLine;

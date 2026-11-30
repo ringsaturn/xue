@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-import { ManifestRejectedError, type ForecastManifest, type VariantDescriptor } from "../../web/src/data/manifest";
-import { createPrimarySwitch, type PrimarySwitchDeps } from "../../web/src/app/primaryswitch";
 import type { PageState } from "../../web/src/app/pagestate";
+import { createPrimarySwitch, type PrimarySwitchDeps } from "../../web/src/app/primaryswitch";
 import type { VariableSession } from "../../web/src/app/session";
 import { StoreRejectedError } from "../../web/src/app/sessions";
+import { type ForecastManifest, ManifestRejectedError, type VariantDescriptor } from "../../web/src/data/manifest";
 
 interface Deferred<T> {
   promise: Promise<T>;

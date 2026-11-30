@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   EMBED_READY_EVENT,
-  EmbedHub,
-  installEmbedApi,
   type EmbedHost,
+  EmbedHub,
   type EmbedOpenCase,
   type EmbedSource,
+  installEmbedApi,
 } from "../../web/src/app/embed";
 
 const GFS: EmbedSource = {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  METEOGRAM_BUNDLE_IDS,
   alignSeries,
   columnX,
   fitRange,
   frameIndexAtX,
+  METEOGRAM_BUNDLE_IDS,
   meteogramRowCode,
   meteogramRows,
   seriesState,
