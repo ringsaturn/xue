@@ -99,7 +99,12 @@ def layer_of(code: str) -> str:
 
 def _to_wgs(coordinates: Any) -> Any:
     """A GeoJSON coordinate array of any depth, GCJ-02 → WGS84."""
-    if coordinates and isinstance(coordinates[0], list) and coordinates[0] and isinstance(coordinates[0][0], (int, float)):
+    if (
+        coordinates
+        and isinstance(coordinates[0], list)
+        and coordinates[0]
+        and isinstance(coordinates[0][0], (int, float))
+    ):
         ring = np.asarray([position[:2] for position in coordinates], dtype=np.float64)
         lon, lat = gcj_to_wgs(ring[:, 0], ring[:, 1])
         return np.column_stack((lon, lat)).tolist()

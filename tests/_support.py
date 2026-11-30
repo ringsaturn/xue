@@ -91,9 +91,7 @@ def requires_hdf5plugin(item):
     return unittest.skipIf(reason is not None, reason or "")(item)
 
 
-requires_shachen = unittest.skipUnless(
-    _importable("shachen"), "shachen is not installed (uv sync --group satellite)"
-)
+requires_shachen = unittest.skipUnless(_importable("shachen"), "shachen is not installed (uv sync --group satellite)")
 requires_native = unittest.skipUnless(native.available(), f"{native.DISTRIBUTION} is not installed")
 
 
@@ -197,9 +195,7 @@ def tree_listing(root: Path) -> list[str]:
     return sorted(path.relative_to(root).as_posix() for path in root.rglob("*"))
 
 
-def assert_trees_identical(
-    case: unittest.TestCase, reference: Path, subject: Path, expect: Iterable[str] = ()
-) -> None:
+def assert_trees_identical(case: unittest.TestCase, reference: Path, subject: Path, expect: Iterable[str] = ()) -> None:
     """The same paths under both roots, every file byte for byte.
 
     ``expect`` names relative paths that must be among them, so a parity
@@ -260,7 +256,9 @@ def describe_difference(reference: Path, subject: Path, limit: int = 12) -> str:
             left, right = xue.Bundle.open(reference), xue.Bundle.open(subject)
             found = _json_differences(left.metadata, right.metadata)
             if found:
-                return "metadata " + "; ".join(found[:limit]) + (f"; … {len(found)} in all" if len(found) > limit else "")
+                return (
+                    "metadata " + "; ".join(found[:limit]) + (f"; … {len(found)} in all" if len(found) > limit else "")
+                )
             names = {variable["numericId"]: variable.get("id") for variable in left.metadata["variables"]}
             for numeric_id in left.variable_ids:
                 for offset in left.frame_offsets:
@@ -277,7 +275,10 @@ def describe_difference(reference: Path, subject: Path, limit: int = 12) -> str:
                         return "planes " + "; ".join(found)
             return "planes " + "; ".join(found) if found else "same metadata and planes, the bytes differ elsewhere"
         one_bytes, other_bytes = reference.read_bytes(), subject.read_bytes()
-        first = next((index for index, (a, b) in enumerate(zip(one_bytes, other_bytes)) if a != b), min(len(one_bytes), len(other_bytes)))
+        first = next(
+            (index for index, (a, b) in enumerate(zip(one_bytes, other_bytes)) if a != b),
+            min(len(one_bytes), len(other_bytes)),
+        )
         return f"{len(one_bytes)} vs {len(other_bytes)} bytes, first difference at offset {first}"
     except Exception as exc:  # noqa: BLE001 - a diagnosis must never hide the failure
         return f"(could not describe: {exc!r})"
@@ -300,16 +301,12 @@ def assert_native_matches(
     unless they say otherwise, as production publishes."""
     require_native_wide_series(case, model, options.get("bundle_ids"), series=options.get("series", True))
     with mock.patch.dict(os.environ, {"XUE_ENCODER": "native"}):
-        report = native.convert_bin(
-            inputs, subject, model=model, manifest_path=subject / "manifest.json", **options
-        )
+        report = native.convert_bin(inputs, subject, model=model, manifest_path=subject / "manifest.json", **options)
     require_comparable_compression(case, reference_report, report)
     assert_trees_identical(case, reference, subject)
 
 
-def assert_gdalinfo_agrees(
-    case: unittest.TestCase, cases: Iterable[tuple[Path, Sequence[str], Sequence[str]]]
-) -> None:
+def assert_gdalinfo_agrees(case: unittest.TestCase, cases: Iterable[tuple[Path, Sequence[str], Sequence[str]]]) -> None:
     """The GRIB2 header index and GDAL's band metadata find the same frames.
 
     ``cases`` is ``(path, variable ids, optional ids)`` per file; GDAL is the
@@ -389,7 +386,10 @@ class StoredBundle:
         """One cell's code on every frame, in axis order."""
         import numpy as np  # noqa: PLC0415
 
-        return np.array([plane[row, column] for plane in zarrstore.read_frames(self.store, self.variable_ids[numeric_id])], dtype=np.uint8)
+        return np.array(
+            [plane[row, column] for plane in zarrstore.read_frames(self.store, self.variable_ids[numeric_id])],
+            dtype=np.uint8,
+        )
 
 
 def stored_bundle(directory: Path, name: str) -> StoredBundle:
@@ -568,7 +568,8 @@ def decimated_rung(plane: Any, factor: int, variable_id: str, profile: str = "qu
     nodata = PROFILES[profile][variable_id].nodata_code
     half = factor // 2
     signed = np.where(plane == nodata, -1, plane.astype(np.int16))
-    windows = sliding_window_view(np.pad(signed, half, constant_values=-1), (2 * half + 1, 2 * half + 1))[::factor, ::factor]
+    windows = sliding_window_view(np.pad(signed, half, constant_values=-1), (2 * half + 1, 2 * half + 1))[
+        ::factor, ::factor
+    ]
     peak = windows.max(axis=(2, 3))
     return np.where(peak < 0, nodata, peak).astype(plane.dtype)
-

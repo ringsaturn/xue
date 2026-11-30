@@ -99,14 +99,18 @@ def _listed(payload: Any) -> list[str]:
 
 def _download(path: str) -> bytes:
     url = CAP_URL.format(path=path)
-    response = get(url, accept="application/xml", compressed=True, timeout=CAP_TIMEOUT, pace=False, max_elapsed=CAP_DEADLINE)
+    response = get(
+        url, accept="application/xml", compressed=True, timeout=CAP_TIMEOUT, pace=False, max_elapsed=CAP_DEADLINE
+    )
     if response.body is None:
         raise XueError(f"{url}: HTTP {response.status}")
     ET.fromstring(response.body)
     return response.body
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     """The listing into ``<round>/cma/wmo_all.json`` and every China
     message it names into ``<round>/cma/cap/``, from the cache where it
     is there. ``new`` counts the messages fetched this round, ``missing``
@@ -225,7 +229,9 @@ def convert(body: bytes, path: str, moment: datetime) -> dict[str, Any] | None:
         return None
     infos = alert.findall(_q("info"))
     by_language = {(_text(info, "language") or ""): info for info in infos}
-    primary = next((info for language, info in by_language.items() if language.startswith("zh")), infos[0] if infos else None)
+    primary = next(
+        (info for language, info in by_language.items() if language.startswith("zh")), infos[0] if infos else None
+    )
     event = _text(primary, "event")
     if primary is None or event is None:
         return None
@@ -293,7 +299,9 @@ def read(raw_root: Path, moment: datetime, statuses: dict[str, SourceStatus]) ->
     stamp = payload.get("lastUpdated") if isinstance(payload, dict) else None
     # SWIC writes its UTC times without a zone, "2026-11-12 02:09:20".
     latest = parse_utc(f"{stamp.replace(' ', 'T')}Z") if isinstance(stamp, str) else None
-    missing = {CAP_URL.format(path=path) for path in paths if not (directory / CAP_DIRECTORY / _cap_filename(path)).exists()}
+    missing = {
+        CAP_URL.format(path=path) for path in paths if not (directory / CAP_DIRECTORY / _cap_filename(path)).exists()
+    }
     alerts: dict[str, dict[str, Any]] = {}
     skipped = 0
     caps: list[bytes] = []

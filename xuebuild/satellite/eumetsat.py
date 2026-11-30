@@ -130,7 +130,7 @@ def parse_products(payload: str, collection: str) -> tuple[list[Product], int]:
         raise DownloadError(f"the Data Store search for {collection} is not a feature collection")
     try:
         total = int(document.get("totalResults", 0))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         total = 0
     products: list[Product] = []
     for feature in document.get("features") or []:
@@ -248,7 +248,7 @@ def retry_after_seconds(body: bytes, *, now: datetime | None = None) -> float | 
     try:
         document = json.loads(body)
         stamp = float(document["message"]["retryAfter"]) / 1000.0
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+    except json.JSONDecodeError, KeyError, TypeError, ValueError:
         return None
     current = (now or datetime.now(UTC)).timestamp()
     return max(0.0, stamp - current)

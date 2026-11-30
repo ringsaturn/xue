@@ -98,7 +98,9 @@ def _read_previous_network(
     merges onto a v1 round like any other. A file that cannot be read is
     not fatal — the network's window starts again."""
     entries: dict[str, dict[str, Any]] = {}
-    described = next((network for network in previous_index.get("networks", []) if network.get("id") == network_id), None)
+    described = next(
+        (network for network in previous_index.get("networks", []) if network.get("id") == network_id), None
+    )
     if described is None:
         return entries
     issued = datetime.fromisoformat(previous_index["issued"])
@@ -138,16 +140,21 @@ def _read_previous_network(
     return entries
 
 
-def _read_network(network: Network, raw_root: Path, record_statuses: dict[str, SourceStatus]) -> tuple[NetworkRead, list[SourceStatus]]:
+def _read_network(
+    network: Network, raw_root: Path, record_statuses: dict[str, SourceStatus]
+) -> tuple[NetworkRead, list[SourceStatus]]:
     statuses = {
-        source: record_statuses.get(source) or SourceStatus(source, False, error="not fetched") for source in network.sources
+        source: record_statuses.get(source) or SourceStatus(source, False, error="not fetched")
+        for source in network.sources
     }
     try:
         result = network.read(raw_root, statuses)
     except (XueError, OSError, ValueError) as exc:
         LOG.warning("synop %s: read failed: %s", network.id, exc)
         first = network.sources[0]
-        statuses[first] = SourceStatus(first, False, fetched=statuses[first].fetched, url=statuses[first].url, error=f"parse: {exc}")
+        statuses[first] = SourceStatus(
+            first, False, fetched=statuses[first].fetched, url=statuses[first].url, error=f"parse: {exc}"
+        )
         result = NetworkRead({}, [], False)
     return result, [statuses[source] for source in network.sources]
 
@@ -164,7 +171,9 @@ def _current_values(observations: dict[int, dict[str, Any]], newest: int) -> lis
             epochs = tuple(epoch for epoch in recent if epoch >= newest - lag)
         else:
             epochs = recent
-        values.append(next((observations[epoch][key] for epoch in epochs if observations[epoch].get(key) is not None), None))
+        values.append(
+            next((observations[epoch][key] for epoch in epochs if observations[epoch].get(key) is not None), None)
+        )
     return values
 
 
@@ -241,7 +250,11 @@ def build_product(
         result, statuses = _read_network(network, raw_root, record_statuses)
         sources.extend(statuses)
         any_ok = any_ok or result.ok
-        entries = _read_previous_network(output_root, previous_index, network.id, network.quality_codes) if previous_index else {}
+        entries = (
+            _read_previous_network(output_root, previous_index, network.id, network.quality_codes)
+            if previous_index
+            else {}
+        )
         for station_id, meta in result.stations.items():
             # The table wins over what the previous round carried: a moved
             # or renamed station is placed by today's table.

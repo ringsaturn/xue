@@ -139,7 +139,9 @@ def build_report(
         # report still writes.
         "videos": [],
         "byteLength": sum(delivered_byte_length(bundle) for bundle in bundle_reports),
-        "temperatureMaxAbsError": max((item.max_abs_error for item in stats if item.variable_id == "tmp2m"), default=0.0),
+        "temperatureMaxAbsError": max(
+            (item.max_abs_error for item in stats if item.variable_id == "tmp2m"), default=0.0
+        ),
         "temperatureClampedPoints": sum(item.clamped_points for item in stats if item.variable_id == "tmp2m"),
         "precipitationOverflowPoints": sum(item.overflow_points for item in stats if item.variable_id == "prate"),
     }

@@ -144,7 +144,7 @@ def parse_file(data: bytes) -> list[tuple[str, int, dict[str, float | None]]]:
         stamp = (element.findtext("DateTime") or "").strip()
         try:
             moment = parsedate_to_datetime(stamp)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             LOG.warning("hkepd: %s has no usable DateTime %r; skipping it", name or "a row", stamp)
             continue
         if moment.tzinfo is None:

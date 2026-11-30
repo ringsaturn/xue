@@ -257,9 +257,7 @@ class CaseSpec:
         return root / path
 
 
-def _localized(
-    value: object, label: str, case_id: str, required: tuple[str, ...] = LOCALES
-) -> dict[str, str]:
+def _localized(value: object, label: str, case_id: str, required: tuple[str, ...] = LOCALES) -> dict[str, str]:
     if not isinstance(value, dict):
         raise ShowcaseError(f"case {case_id}: {label} must be an object keyed by locale")
     missing = [locale for locale in required if not isinstance(value.get(locale), str) or not value[locale].strip()]
@@ -307,8 +305,7 @@ def parse_case(payload: dict[str, Any], *, source_name: str = "<case>") -> CaseS
             raise ShowcaseError(f"case {case_id}: a case built from a dataset has no run to name")
         if not isinstance(dataset, str) or not dataset:
             raise ShowcaseError(
-                f"case {case_id}: dataset must name the series file or directory to build "
-                f"{source.manifest_model} from"
+                f"case {case_id}: dataset must name the series file or directory to build {source.manifest_model} from"
             )
     else:
         if dataset:
@@ -555,7 +552,9 @@ def _imagery_block(value: object, case_id: str) -> dict[str, Any]:
             raise ShowcaseError(f"case {case_id}: imagery days must map UTC dates to GIBS layers")
         for day, layer in days.items():
             if not isinstance(day, str) or not _is_utc_date(day) or layer not in GIBS_LAYERS:
-                raise ShowcaseError(f"case {case_id}: imagery day {day!r} must be YYYY-MM-DD naming one of {GIBS_LAYERS}")
+                raise ShowcaseError(
+                    f"case {case_id}: imagery day {day!r} must be YYYY-MM-DD naming one of {GIBS_LAYERS}"
+                )
         block["days"] = dict(sorted(days.items()))
     return block
 
@@ -616,12 +615,7 @@ def _context_block(value: object, case_id: str) -> dict[str, str]:
     if not isinstance(value, dict) or set(value) - {"file", "credit", "byteLength", "crc32"}:
         raise ShowcaseError(f"case {case_id}: context must be {{file, credit}}")
     file = value.get("file")
-    if (
-        not isinstance(file, str)
-        or not file.endswith(".geojson")
-        or file.startswith("/")
-        or ".." in file.split("/")
-    ):
+    if not isinstance(file, str) or not file.endswith(".geojson") or file.startswith("/") or ".." in file.split("/"):
         raise ShowcaseError(f"case {case_id}: context.file must be a .geojson inside the case directory")
     credit = value.get("credit")
     # One line on the shell's credit line.
@@ -782,9 +776,7 @@ def _instant(value: object, what: str, case_id: str) -> datetime:
     return parsed
 
 
-def _captions_block(
-    value: object, case_id: str, required: tuple[str, ...] = LOCALES
-) -> list[dict[str, Any]]:
+def _captions_block(value: object, case_id: str, required: tuple[str, ...] = LOCALES) -> list[dict[str, Any]]:
     """A case's ``captions``: each a ``from`` and a ``to`` (ISO, with a
     zone) and a ``text`` held to the same locales as the title, one short
     line of at most :data:`MAX_CAPTION_CHARACTERS` characters. The spans run
@@ -819,9 +811,7 @@ MAX_PARTS = 16
 MAX_PART_LABEL_CHARACTERS = 32
 
 
-def _parts_block(
-    value: object, case_id: str, required: tuple[str, ...] = LOCALES
-) -> list[dict[str, Any]]:
+def _parts_block(value: object, case_id: str, required: tuple[str, ...] = LOCALES) -> list[dict[str, Any]]:
     """A case's ``parts``: the cases one event is split across, each a
     ``case`` id and a ``label`` held to the same locales as the title, one
     line of at most :data:`MAX_PART_LABEL_CHARACTERS` characters. The case
@@ -901,7 +891,9 @@ def _view_block(value: object, case_id: str, variables: Sequence[str]) -> dict[s
     if "volume" in value:
         volume = value["volume"]
         if not isinstance(volume, str) or volume not in VOLUME_BUNDLES:
-            raise ShowcaseError(f"case {case_id}: view.volume must be one of the volume bundles {sorted(VOLUME_BUNDLES)}")
+            raise ShowcaseError(
+                f"case {case_id}: view.volume must be one of the volume bundles {sorted(VOLUME_BUNDLES)}"
+            )
         if volume not in variables:
             raise ShowcaseError(f"case {case_id}: view.volume names {volume}, which is not among the case's variables")
         view["volume"] = volume
@@ -943,7 +935,9 @@ def _grid_extent(grid: dict[str, Any]) -> list[float]:
     antimeridian reports an east smaller than its west, exactly like the
     requested bbox does. A projected window's are read off its footprint."""
     if "projection" in grid:
-        west, south, east, north = ProjectedGrid.from_metadata(grid["projection"], grid["width"], grid["height"]).footprint()
+        west, south, east, north = ProjectedGrid.from_metadata(
+            grid["projection"], grid["width"], grid["height"]
+        ).footprint()
         return [round(west, 6), round(south, 6), round(east, 6), round(north, 6)]
     east = grid["firstLongitude"] + (grid["width"] - 1) * grid["longitudeStep"]
     if grid["width"] * grid["longitudeStep"] < 360.0:

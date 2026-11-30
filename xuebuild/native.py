@@ -73,9 +73,7 @@ def require() -> Any:
             f"(or set XUE_ENCODER=python to use the CLI pipeline)"
         ) from exc
     if not hasattr(xue, "convert_bin"):  # pragma: no cover - a foreign 'xue'
-        raise ConversionError(
-            f"the importable 'xue' module is not {DISTRIBUTION}: it has no convert_bin"
-        )
+        raise ConversionError(f"the importable 'xue' module is not {DISTRIBUTION}: it has no convert_bin")
     return xue
 
 
@@ -93,9 +91,7 @@ def columns_available() -> bool:
     return available() and hasattr(require(), "write_columns")
 
 
-def write_columns(
-    run_directory: Path, plan: dict[str, Any], output: Path, jobs: int | None = None
-) -> dict[str, Any]:
+def write_columns(run_directory: Path, plan: dict[str, Any], output: Path, jobs: int | None = None) -> dict[str, Any]:
     """`columns.write_column_store`, run through the native encoder: the same
     plan, the same report, the same bytes."""
     module = require()
@@ -275,10 +271,7 @@ def _rewrite_manifest(
     expected_hours = existing["forecastHours"]
     payload = build_bin_manifest(
         _run_time(existing),
-        bundles=[
-            _manifest_entry(entry)
-            for entry in existing["bundles"]
-        ],
+        bundles=[_manifest_entry(entry) for entry in existing["bundles"]],
         expected_hours=expected_hours,
         model=existing["model"],
         product=existing["product"],
@@ -327,11 +320,7 @@ def convert_bin(
         raise ConversionError("a build without the container needs the store: pass zarr=True")
     module = require()
     source = source_spec(model)
-    inputs = (
-        [Path(input_path)]
-        if isinstance(input_path, (str, Path))
-        else [Path(item) for item in input_path]
-    )
+    inputs = [Path(input_path)] if isinstance(input_path, (str, Path)) else [Path(item) for item in input_path]
     # A whole build owns the run's shared stores and starts them empty, as
     # the reference does; the wheel cannot tell a whole build from a
     # fanned-out job (which shares the stores with the run's other jobs),
@@ -377,9 +366,7 @@ def convert_bin(
     # encoders alike; that case never reaches this check because the inputs
     # were fetched off the same tables.)
     expected = tuple(
-        bundle_id
-        for bundle_id in published_bundle_ids(source)
-        if bundle_ids is None or bundle_id in bundle_ids
+        bundle_id for bundle_id in published_bundle_ids(source) if bundle_ids is None or bundle_id in bundle_ids
     )
     written = tuple(bundle["variable"] for bundle in report["bundles"])
     # A bundle read from a cadenced input (``variable_first_hours``,

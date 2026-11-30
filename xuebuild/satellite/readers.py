@@ -41,6 +41,7 @@ from ..gdal import require_command, run_command
 from . import eumetsat
 from .platforms import Channel, Platform
 
+
 @dataclass(frozen=True)
 class SlotObject:
     """One object of one slot on the bucket."""
@@ -121,7 +122,9 @@ class Reader(Protocol):
     a cached frame of another version is warped again. Raised when a fix
     moves pixels, so the frame cache does not keep serving the old ones."""
 
-    def list_slots(self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None) -> list[datetime]:
+    def list_slots(
+        self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None
+    ) -> list[datetime]:
         """The scan slots the bucket has a directory for on one UTC day,
         in time order; a slot listed may still be incomplete."""
         ...
@@ -230,7 +233,18 @@ def parse_isatss_key(key: str) -> ISatSSKey | None:
 #: ``tile_row_offset`` / ``tile_column_offset`` (T020 is row 2, column 5:
 #: offsets 1100 and 2750 at 2 km); a tile covers the same scan angles in
 #: every band (550 px at 2 km, 1100 at 1 km, 2200 at 0.5 km).
-ISATSS_TILE_ROWS: tuple[tuple[int, int], ...] = ((2, 6), (1, 8), (0, 10), (0, 10), (0, 10), (0, 10), (0, 10), (0, 10), (1, 8), (2, 6))
+ISATSS_TILE_ROWS: tuple[tuple[int, int], ...] = (
+    (2, 6),
+    (1, 8),
+    (0, 10),
+    (0, 10),
+    (0, 10),
+    (0, 10),
+    (0, 10),
+    (0, 10),
+    (1, 8),
+    (2, 6),
+)
 #: A tile is 550 x 550 pixels at 2 km of a 5500 x 5500 disk, whose west
 #: and north edges the tiles' geotransforms put 2751 pixels from nadir
 #: (T020's origin is one pixel west of the sub-satellite column, 1651
@@ -293,7 +307,9 @@ def geostationary_lonlat(
 
 
 @functools.cache
-def isatss_tile_footprint(platform: Platform, tile: int, *, samples: int = 56) -> tuple[float, float, float, float] | None:
+def isatss_tile_footprint(
+    platform: Platform, tile: int, *, samples: int = 56
+) -> tuple[float, float, float, float] | None:
     """The ``(west, south, east, north)`` box of one tile's Earth-viewing
     pixels, from a ``samples`` x ``samples`` lattice of scan angles over
     the tile (edges included); None for a tile that sees no Earth."""
@@ -314,14 +330,18 @@ def isatss_tile_footprint(platform: Platform, tile: int, *, samples: int = 56) -
     return (float(np.nanmin(lon)), float(np.nanmin(lat)), float(np.nanmax(lon)), float(np.nanmax(lat)))
 
 
-def boxes_overlap(box: tuple[float, float, float, float], region: tuple[float, float, float, float], margin: float = 0.0) -> bool:
+def boxes_overlap(
+    box: tuple[float, float, float, float], region: tuple[float, float, float, float], margin: float = 0.0
+) -> bool:
     """Whether two ``(west, south, east, north)`` boxes overlap, either
     spelled in any copy of the world (a disk's 80.7 … 200.7 and a box at
     −170 … −160 do)."""
     west, south, east, north = box
     if south > region[3] + margin or north < region[1] - margin:
         return False
-    return any(west + shift <= region[2] + margin and east + shift >= region[0] - margin for shift in (-360.0, 0.0, 360.0))
+    return any(
+        west + shift <= region[2] + margin and east + shift >= region[0] - margin for shift in (-360.0, 0.0, 360.0)
+    )
 
 
 class ISatSSReader:
@@ -345,7 +365,9 @@ class ISatSSReader:
             f"OR_HFD-{int(round(channel.resolution_km * 10)):03d}-B{channel.bit_depth:02d}-M1C{channel.band:02d}-"
         )
 
-    def list_slots(self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None) -> list[datetime]:
+    def list_slots(
+        self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None
+    ) -> list[datetime]:
         """The day's full-disk slots. The prefix also holds the rapid
         scans (``OR_HR3-*``, the target area every two and a half minutes)
         under directories of their own — ``0002``, ``0004``, ``0007``,
@@ -491,7 +513,9 @@ def _shift_one_pixel_south_east(vrt: str) -> str:
     if transform is None or transform.text is None:
         raise ConversionError("the ISatSS mosaic has no GeoTransform to correct")
     origin_x, pixel_x, rotation_x, origin_y, rotation_y, pixel_y = (float(value) for value in transform.text.split(","))
-    transform.text = ", ".join(repr(value) for value in (origin_x + pixel_x, pixel_x, rotation_x, origin_y + pixel_y, rotation_y, pixel_y))
+    transform.text = ", ".join(
+        repr(value) for value in (origin_x + pixel_x, pixel_x, rotation_x, origin_y + pixel_y, rotation_y, pixel_y)
+    )
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
@@ -598,7 +622,9 @@ class CMIPFReader:
                 by_slot[slot] = candidate
         return by_slot
 
-    def list_hours(self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None) -> list[datetime]:
+    def list_hours(
+        self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None
+    ) -> list[datetime]:
         """The hour directories the bucket lists for one UTC day, one
         request, in time order."""
         _, prefixes = list_prefix(platform.bucket, f"{platform.prefix}/{day:%Y/%j}/", delimiter="/", fetch=fetch)
@@ -609,13 +635,17 @@ class CMIPFReader:
                 continue
             try:
                 hours.append(
-                    datetime.strptime(f"{match.group('year')}{match.group('day')}{match.group('hour')}", "%Y%j%H").replace(tzinfo=UTC)
+                    datetime.strptime(
+                        f"{match.group('year')}{match.group('day')}{match.group('hour')}", "%Y%j%H"
+                    ).replace(tzinfo=UTC)
                 )
             except ValueError:
                 continue
         return sorted(hours)
 
-    def list_slots(self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None) -> list[datetime]:
+    def list_slots(
+        self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None
+    ) -> list[datetime]:
         """The day's slots: every hour directory the bucket lists for the
         day, each listed for the platform's reference channel — up to
         twenty-five requests, so the live window's end asks
@@ -641,7 +671,9 @@ class CMIPFReader:
             for hour in reversed(self.list_hours(platform, listed_day, fetch=fetch)):
                 if hour > now:
                     continue
-                slots += sorted((slot for slot in self.list_hour(platform, channel, hour, fetch=fetch) if slot <= now), reverse=True)
+                slots += sorted(
+                    (slot for slot in self.list_hour(platform, channel, hour, fetch=fetch) if slot <= now), reverse=True
+                )
                 if len(slots) >= limit:
                     return slots[:limit]
         return slots
@@ -752,9 +784,25 @@ def parse_fci_chunk(name: str) -> FCIChunkKey | None:
 #: order (``FCI_CHANNELS``): ``/data/<group>/measured/effective_radiance``
 #: is the channel's radiance.
 FCI_GROUPS: tuple[str, ...] = (
-    "vis_04", "vis_05", "vis_06", "vis_08", "vis_09", "nir_13", "nir_16", "nir_22",
-    "ir_38", "wv_63", "wv_73", "ir_87", "ir_97", "ir_105", "ir_123", "ir_133",
+    "vis_04",
+    "vis_05",
+    "vis_06",
+    "vis_08",
+    "vis_09",
+    "nir_13",
+    "nir_16",
+    "nir_22",
+    "ir_38",
+    "wv_63",
+    "wv_73",
+    "ir_87",
+    "ir_97",
+    "ir_105",
+    "ir_123",
+    "ir_133",
 )
+
+
 @dataclass(frozen=True)
 class FCIGrid:
     """One of the full-disk grids an FDHSI chunk carries its channels on:
@@ -814,6 +862,8 @@ FCI_BT_OFFSET_SOLAR_WINDOW = 200.0
 def fci_bt_offset(channel: Channel) -> float:
     """The offset a channel's brightness temperature strip packs about."""
     return FCI_BT_OFFSET_SOLAR_WINDOW if channel.id == "ir039" else FCI_BT_OFFSET
+
+
 #: The HDF5 filter every FCI chunk is compressed with (JPEG-LS, filter
 #: 32018): a stock GDAL fails on it with "undefined filter"; the plugin
 #: comes with the ``hdf5plugin`` distribution (the ``satellite`` group)
@@ -914,7 +964,9 @@ class FCIReader:
                 by_slot[slot] = product
         return by_slot
 
-    def list_slots(self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None) -> list[datetime]:
+    def list_slots(
+        self, platform: Platform, day: datetime, *, fetch: Callable[[str], str] | None = None
+    ) -> list[datetime]:
         """The day's cycles: one search over the day (two pages at most)."""
         return sorted(self.products(platform, day, day + timedelta(days=1) - timedelta(seconds=1), fetch=fetch))
 
@@ -938,7 +990,9 @@ class FCIReader:
         the same for every channel since a chunk carries them all; the
         product's ``CHK-TRAIL``, metadata and quicklook entries are not
         chunks and are left out."""
-        product = self.products(platform, slot, slot + timedelta(seconds=platform.cadence_seconds - 1), fetch=fetch).get(slot)
+        product = self.products(
+            platform, slot, slot + timedelta(seconds=platform.cadence_seconds - 1), fetch=fetch
+        ).get(slot)
         if product is None:
             return []
         by_chunk: dict[int, SlotObject] = {}
@@ -1045,7 +1099,10 @@ class FCIReader:
         workdir.mkdir(parents=True, exist_ok=True)
         environment = hdf5_plugin_environment()
         calibration = self.calibration(files.paths[0], channel, environment)
-        strips = [self.write_strip(chunk_file, channel, calibration, self.strip_path(files, channel, chunk_file), environment) for chunk_file in files.paths]
+        strips = [
+            self.write_strip(chunk_file, channel, calibration, self.strip_path(files, channel, chunk_file), environment)
+            for chunk_file in files.paths
+        ]
         vrt = workdir / f"{files.slot:%Y%m%d%H%M%S}.{channel.id}.vrt"
         run_command(
             ["gdalbuildvrt", "-q", "-overwrite", "-resolution", "highest", str(vrt), *map(str, strips)],
@@ -1104,7 +1161,9 @@ class FCIReader:
         radiance's units times sr) and the mean Earth–Sun distance of the
         chunk's rows (``state/celestial``, km) in AU."""
         group = self.group(channel)
-        irradiance = self._array_values(chunk_file, f"/data/{group}/measured/channel_effective_solar_irradiance", environment)
+        irradiance = self._array_values(
+            chunk_file, f"/data/{group}/measured/channel_effective_solar_irradiance", environment
+        )
         distances = [
             value
             for value in self._array_values(chunk_file, "/state/celestial/earth_sun_distance", environment)
@@ -1123,10 +1182,14 @@ class FCIReader:
         group = self.group(channel)
         values: dict[str, float] = {}
         for name in ("constant_c1", "constant_c2", "coefficient_a", "coefficient_b", "coefficient_wavenumber"):
-            found = self._array_values(chunk_file, f"/data/{group}/measured/radiance_to_bt_conversion_{name}", environment)
+            found = self._array_values(
+                chunk_file, f"/data/{group}/measured/radiance_to_bt_conversion_{name}", environment
+            )
             values[name] = found[0] if found else math.nan
         if not all(math.isfinite(value) for value in values.values()) or values["coefficient_wavenumber"] <= 0:
-            raise ConversionError(f"{chunk_file.name}: {group} carries no Planck coefficients (not an infrared channel?)")
+            raise ConversionError(
+                f"{chunk_file.name}: {group} carries no Planck coefficients (not an infrared channel?)"
+            )
         return values
 
     def write_strip(
@@ -1141,7 +1204,9 @@ class FCIReader:
         grid = fci_grid(channel)
         subdataset = self.subdataset(chunk_file, channel)
         result = run_command(
-            [require_command("gdalinfo"), "-json", subdataset], description=f"inspect {chunk_file.name}", env=environment
+            [require_command("gdalinfo"), "-json", subdataset],
+            description=f"inspect {chunk_file.name}",
+            env=environment,
         )
         try:
             info = json.loads(result.stdout)
@@ -1163,22 +1228,30 @@ class FCIReader:
         except (KeyError, ValueError) as exc:
             raise ConversionError(f"{chunk_file.name} does not say how its rows and columns are packed") from exc
         if (
-            not (math.isclose(step, grid.angle_step, rel_tol=1e-6) and math.isclose(offset, grid.angle_offset, rel_tol=1e-6))
-            or not (math.isclose(column_step, -grid.angle_step, rel_tol=1e-6) and math.isclose(column_offset, -grid.angle_offset, rel_tol=1e-6))
+            not (
+                math.isclose(step, grid.angle_step, rel_tol=1e-6)
+                and math.isclose(offset, grid.angle_offset, rel_tol=1e-6)
+            )
+            or not (
+                math.isclose(column_step, -grid.angle_step, rel_tol=1e-6)
+                and math.isclose(column_offset, -grid.angle_offset, rel_tol=1e-6)
+            )
             or width != grid.size
         ):
             raise ConversionError(
                 f"{chunk_file.name} {group} is not on the FCI {channel.resolution_km:g} km grid the reader knows ({width} columns, row step {step}, offset {offset}, column step {column_step}, offset {column_offset})"
             )
         if not math.isclose(abs(transform[5]), grid.angle_step, rel_tol=1e-6):
-            raise ConversionError(f"{chunk_file.name} {group}: GDAL reads a row step of {transform[5]}, not the grid's {grid.angle_step}")
+            raise ConversionError(
+                f"{chunk_file.name} {group}: GDAL reads a row step of {transform[5]}, not the grid's {grid.angle_step}"
+            )
         projection = "/data/mtg_geos_projection#"
         try:
             height_m = float(metadata[projection + "perspective_point_height"])
             semi_major = float(metadata[projection + "semi_major_axis"])
             semi_minor = float(metadata[projection + "semi_minor_axis"])
             longitude = float(metadata[projection + "longitude_of_projection_origin"])
-            sweep = str(metadata[projection + "sweep_angle_axis"]).strip().strip("“”\"")
+            sweep = str(metadata[projection + "sweep_angle_axis"]).strip().strip('“”"')
         except (KeyError, ValueError) as exc:
             raise ConversionError(f"{chunk_file.name} carries no geostationary grid mapping") from exc
         if sweep not in ("x", "y"):
@@ -1337,4 +1410,3 @@ def reader_for(platform: Platform) -> Reader:
         return READERS[platform.reader]
     except KeyError as exc:
         raise DownloadError(f"{platform.spacecraft}: no reader is implemented for {platform.reader!r}") from exc
-

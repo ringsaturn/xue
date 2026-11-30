@@ -39,7 +39,15 @@ from xuebuild.tc.backfill import backfill, backfill_hko, deck_records, ecmwf_rec
 from xuebuild.tc.build import ecmwf_key
 from xuebuild.tc.harvest import _follow, canonical_storm, clustered_ensemble, ibtracs_best, storm_records
 from xuebuild.tc.identity import dominant_cluster
-from xuebuild.tc.score import along_cross, forecast_positions, great_circle_km, mean_position, score_stale, score_storm, summarise
+from xuebuild.tc.score import (
+    along_cross,
+    forecast_positions,
+    great_circle_km,
+    mean_position,
+    score_stale,
+    score_storm,
+    summarise,
+)
 from xuebuild.tc.track import MISSING
 from xuebuild.tc.registry import season_of
 
@@ -49,8 +57,19 @@ def _forecast(base: str, lat: float = 15.0, *, run: bool = True) -> dict:
     if run:
         payload["run"] = base[:4] + base[5:7] + base[8:10] + base[11:13]
     payload["points"] = [
-        {"time": base, "lead": 0, "lat": lat, "lon": 140.0, "vmax": 20.0, "pmin": 995.0,
-         "radii": None, "class": None, "rmw": None, "gust": None, "cone": None},
+        {
+            "time": base,
+            "lead": 0,
+            "lat": lat,
+            "lon": 140.0,
+            "vmax": 20.0,
+            "pmin": 995.0,
+            "radii": None,
+            "class": None,
+            "rmw": None,
+            "gust": None,
+            "cone": None,
+        },
     ]
     return payload
 
@@ -60,10 +79,30 @@ def _track(source: str, last: str, *, provisional: bool) -> dict:
         "source": source,
         "provisional": provisional,
         "points": [
-            {"time": "2026-10-01T00:00:00Z", "lat": 10.0, "lon": 140.0, "vmax": 15.0, "pmin": 1000.0,
-             "radii": None, "class": None, "rmw": None, "gust": None, "cone": None},
-            {"time": last, "lat": 12.0, "lon": 139.0, "vmax": 25.0, "pmin": 990.0,
-             "radii": None, "class": None, "rmw": None, "gust": None, "cone": None},
+            {
+                "time": "2026-10-01T00:00:00Z",
+                "lat": 10.0,
+                "lon": 140.0,
+                "vmax": 15.0,
+                "pmin": 1000.0,
+                "radii": None,
+                "class": None,
+                "rmw": None,
+                "gust": None,
+                "cone": None,
+            },
+            {
+                "time": last,
+                "lat": 12.0,
+                "lon": 139.0,
+                "vmax": 25.0,
+                "pmin": 990.0,
+                "radii": None,
+                "class": None,
+                "rmw": None,
+                "gust": None,
+                "cone": None,
+            },
         ],
     }
 
@@ -79,7 +118,6 @@ class SeasonTest(unittest.TestCase):
         record = atcf.parse_line(line)
         assert record is not None
         self.assertEqual(record.storm_id, "SH032026")
-
 
     def test_tracker_sub_basins_fold_into_the_jtwc_basin(self) -> None:
         record = atcf.parse_line("BB, 02, 2026102500, 03, AVNO,   0, 150N,  880E,  35, 1000, XX")
@@ -101,7 +139,9 @@ class SeasonTest(unittest.TestCase):
 class MergeTest(unittest.TestCase):
     def test_later_replaces_but_live_is_never_replaced_by_a_backfill(self) -> None:
         live = make_record("WP302026", "WP", None, "gfs", "model", "live", _forecast("2026-10-20T00:00:00Z"))
-        backfilled = make_record("WP302026", "WP", None, "gfs", "model", "ucar-atcf", _forecast("2026-10-20T00:00:00Z", 16))
+        backfilled = make_record(
+            "WP302026", "WP", None, "gfs", "model", "ucar-atcf", _forecast("2026-10-20T00:00:00Z", 16)
+        )
         records: dict = {}
         self.assertEqual(merge_records(records, [backfilled]), 1)
         self.assertEqual(merge_records(records, [live]), 1)
@@ -130,12 +170,23 @@ class MergeTest(unittest.TestCase):
             "agencies": {"jtwc": _forecast("2026-10-20T00:00:00Z", run=False)},
             "models": {
                 "gfs": _forecast("2026-10-20T00:00:00Z"),
-                "gefs": {"issued": "2026-10-20T00:00:00Z", "base": "2026-10-20T00:00:00Z", "leads": [0],
-                         "members": [0], "lat": [1500], "lon": [14000], "vmax": [200], "pmin": [9950], "mean": None},
+                "gefs": {
+                    "issued": "2026-10-20T00:00:00Z",
+                    "base": "2026-10-20T00:00:00Z",
+                    "leads": [0],
+                    "members": [0],
+                    "lat": [1500],
+                    "lon": [14000],
+                    "vmax": [200],
+                    "pmin": [9950],
+                    "mean": None,
+                },
             },
         }
         records = storm_records(storm, "WP302026")
-        self.assertEqual([(r["source"], r["kind"]) for r in records], [("jtwc", "agency"), ("gfs", "model"), ("gefs", "ensemble")])
+        self.assertEqual(
+            [(r["source"], r["kind"]) for r in records], [("jtwc", "agency"), ("gfs", "model"), ("gefs", "ensemble")]
+        )
         self.assertTrue(all(r["storm"] == "WP302026" and r["origin"] == "live" for r in records))
 
 
@@ -151,13 +202,23 @@ class TreeTest(unittest.TestCase):
         archive.add_records(
             [
                 make_record("WP302026", "WP", "FUNG-WONG", "gfs", "model", "live", _forecast("2026-10-20T00:00:00Z")),
-                make_record("WP302026", "WP", None, "jtwc", "agency", "live", _forecast("2026-10-20T00:00:00Z", run=False)),
+                make_record(
+                    "WP302026", "WP", None, "jtwc", "agency", "live", _forecast("2026-10-20T00:00:00Z", run=False)
+                ),
                 make_record("EP222026", "EP", None, "gfs", "model", "nhc-atcf", _forecast("2026-10-31T18:00:00Z")),
                 make_record("EP222026", "EP", None, "gfs", "model", "nhc-atcf", _forecast("2026-11-01T00:00:00Z")),
                 make_record("SH022026", "SH", None, "ecmwf", "model", "ecmwf-aws", _forecast("2025-11-01T00:00:00Z")),
             ]
         )
-        archive.add_best(make_best("WP302026", "FUNG-WONG", "2026290N10140", [], {"usa": _track("ibtracs", "2026-10-05T00:00:00Z", provisional=True)}))
+        archive.add_best(
+            make_best(
+                "WP302026",
+                "FUNG-WONG",
+                "2026290N10140",
+                [],
+                {"usa": _track("ibtracs", "2026-10-05T00:00:00Z", provisional=True)},
+            )
+        )
 
     def test_months_seasons_and_catalog(self) -> None:
         archive = Archive.open(self.root)
@@ -208,7 +269,9 @@ class TreeTest(unittest.TestCase):
         self._fill(archive)
         archive.write()
         later = Archive.open(self.root)
-        later.add_records([make_record("WP302026", "WP", None, "ecmwf", "model", "ecmwf-aws", _forecast("2026-10-19T12:00:00Z"))])
+        later.add_records(
+            [make_record("WP302026", "WP", None, "ecmwf", "model", "ecmwf-aws", _forecast("2026-10-19T12:00:00Z"))]
+        )
         later.write()
         self.assertEqual(
             later.written,
@@ -225,9 +288,17 @@ class TreeTest(unittest.TestCase):
     def test_rejects_malformed_records(self) -> None:
         archive = Archive.open(self.root)
         with self.assertRaises(TcProductError):
-            archive.add_records([make_record("x-wp-2026101000-1", "WP", None, "gfs", "model", "live", _forecast("2026-10-20T00:00:00Z"))])
+            archive.add_records(
+                [
+                    make_record(
+                        "x-wp-2026101000-1", "WP", None, "gfs", "model", "live", _forecast("2026-10-20T00:00:00Z")
+                    )
+                ]
+            )
         with self.assertRaises(TcProductError):
-            archive.add_records([make_record("WP302026", "WP", None, "gfs", "model", "elsewhere", _forecast("2026-10-20T00:00:00Z"))])
+            archive.add_records(
+                [make_record("WP302026", "WP", None, "gfs", "model", "elsewhere", _forecast("2026-10-20T00:00:00Z"))]
+            )
 
 
 DECK = """\
@@ -277,15 +348,30 @@ class DeckTest(unittest.TestCase):
         last = datetime(2025, 9, 6, 18, tzinfo=UTC)
         self.assertFalse(released(record, last + timedelta(hours=47)))
         self.assertTrue(released(record, last + timedelta(hours=48)))
-        self.assertTrue(released(next(r for r in deck_records(DECK, "WP222025", "nhc-atcf") if r["source"] == "gfs"), last))
+        self.assertTrue(
+            released(next(r for r in deck_records(DECK, "WP222025", "nhc-atcf") if r["source"] == "gfs"), last)
+        )
 
 
-def _point(time: str, lat: float, lon: float, *, cls: str | None = "TS", vmax: float | None = 25.0, lead: int | None = None) -> dict:
+def _point(
+    time: str, lat: float, lon: float, *, cls: str | None = "TS", vmax: float | None = 25.0, lead: int | None = None
+) -> dict:
     point = {"time": time}
     if lead is not None:
         point["lead"] = lead
-    point.update({"lat": lat, "lon": lon, "vmax": vmax, "pmin": 990.0, "radii": None, "class": cls,
-                  "rmw": None, "gust": None, "cone": None})
+    point.update(
+        {
+            "lat": lat,
+            "lon": lon,
+            "vmax": vmax,
+            "pmin": 990.0,
+            "radii": None,
+            "class": cls,
+            "rmw": None,
+            "gust": None,
+            "cone": None,
+        }
+    )
     return point
 
 
@@ -294,16 +380,22 @@ class ScoreTest(unittest.TestCase):
 
     def _best(self) -> dict:
         # Due north at one degree a day, a storm from start to end.
-        return {"usa": {"source": "ibtracs", "provisional": False, "points": [
-            _point("2026-10-19T18:00:00Z", 14.75, 140.0),
-            _point("2026-10-20T00:00:00Z", 15.0, 140.0),
-            _point("2026-10-20T03:00:00Z", 15.1, 140.0),
-            _point("2026-10-20T06:00:00Z", 15.25, 140.0),
-            _point("2026-10-20T18:00:00Z", 15.75, 140.0),
-            _point("2026-10-21T00:00:00Z", 16.0, 140.0),
-            _point("2026-10-21T06:00:00Z", 16.25, 140.0),
-            _point("2026-10-22T00:00:00Z", 17.0, 140.0, cls="EX"),
-        ]}}
+        return {
+            "usa": {
+                "source": "ibtracs",
+                "provisional": False,
+                "points": [
+                    _point("2026-10-19T18:00:00Z", 14.75, 140.0),
+                    _point("2026-10-20T00:00:00Z", 15.0, 140.0),
+                    _point("2026-10-20T03:00:00Z", 15.1, 140.0),
+                    _point("2026-10-20T06:00:00Z", 15.25, 140.0),
+                    _point("2026-10-20T18:00:00Z", 15.75, 140.0),
+                    _point("2026-10-21T00:00:00Z", 16.0, 140.0),
+                    _point("2026-10-21T06:00:00Z", 16.25, 140.0),
+                    _point("2026-10-22T00:00:00Z", 17.0, 140.0, cls="EX"),
+                ],
+            }
+        }
 
     def _record(self, source: str, points: list[dict]) -> dict:
         forecast = {"issued": self.BASE, "base": self.BASE, "points": points}
@@ -320,12 +412,15 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(mean_position([10, 10], [179.0, -179.0]), (10.0, 180.0))
 
     def test_score_storm_verifies_tropical_synoptic_points_only(self) -> None:
-        record = self._record("gfs", [
-            _point("2026-10-20T00:00:00Z", 15.0, 141.0, lead=0),
-            _point("2026-10-20T03:00:00Z", 15.0, 141.0, lead=10800),
-            _point("2026-10-21T00:00:00Z", 16.0, 140.0, vmax=30.0, lead=86400),
-            _point("2026-10-22T00:00:00Z", 17.0, 140.0, lead=172800),
-        ])
+        record = self._record(
+            "gfs",
+            [
+                _point("2026-10-20T00:00:00Z", 15.0, 141.0, lead=0),
+                _point("2026-10-20T03:00:00Z", 15.0, 141.0, lead=10800),
+                _point("2026-10-21T00:00:00Z", 16.0, 140.0, vmax=30.0, lead=86400),
+                _point("2026-10-22T00:00:00Z", 17.0, 140.0, lead=172800),
+            ],
+        )
         scored = score_storm([record], self._best(), "WP")
         self.assertEqual(list(scored), ["usa"])
         column = scored["usa"]["gfs"]
@@ -347,10 +442,17 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(score_storm([record], best, "WP"), {})
 
     def test_ensemble_mean_needs_a_quorum_and_one_system(self) -> None:
-        forecast = {"issued": self.BASE, "base": self.BASE, "leads": [0, 86400], "members": [1, 2, 3, 4],
-                    "lat": [1500, 1600, 1500, MISSING, 3100, 3200, 1500, MISSING],
-                    "lon": [14000, 14000, 14000, MISSING, 12600, 12600, 14000, MISSING],
-                    "vmax": [250] * 8, "pmin": [9900] * 8, "mean": None}
+        forecast = {
+            "issued": self.BASE,
+            "base": self.BASE,
+            "leads": [0, 86400],
+            "members": [1, 2, 3, 4],
+            "lat": [1500, 1600, 1500, MISSING, 3100, 3200, 1500, MISSING],
+            "lon": [14000, 14000, 14000, MISSING, 12600, 12600, 14000, MISSING],
+            "vmax": [250] * 8,
+            "pmin": [9900] * 8,
+            "mean": None,
+        }
         record = make_record("WP302026", "WP", None, "ecmwfens", "ensemble", "live", forecast)
         positions = forecast_positions(record)
         self.assertEqual(positions[0]["lat"], 15.0)  # the member at 31°N follows another system
@@ -361,26 +463,68 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(dominant_cluster(firsts), [0, 1])
         self.assertEqual(dominant_cluster(firsts, (13.2, 164.2)), [2])
         self.assertEqual(dominant_cluster(firsts, (0.0, 0.0)), [])
-        forecast = {"leads": [0], "members": [1, 2, 3], "lat": [3100, 3110, 1300], "lon": [12600, 12610, 16400],
-                    "vmax": [1, 2, 3], "pmin": [9000, 9001, 9002]}
+        forecast = {
+            "leads": [0],
+            "members": [1, 2, 3],
+            "lat": [3100, 3110, 1300],
+            "lon": [12600, 12610, 16400],
+            "vmax": [1, 2, 3],
+            "pmin": [9000, 9001, 9002],
+        }
         kept = clustered_ensemble(forecast, (13.2, 164.2))
         self.assertEqual((kept["members"], kept["lat"], kept["pmin"]), ([3], [1300], [9002]))
 
     def test_summary_and_homogeneous(self) -> None:
         storms = {
-            "WP302026": ("WP", {"usa": {
-                "jtwc": {"base": [self.BASE, self.BASE], "lead": [24, 48], "track": [50.0, 100.0],
-                         "along": [1.0, 2.0], "cross": [0.0, 0.0], "vmax": [1.0, None], "pmin": [None, None]},
-                "gfs": {"base": [self.BASE, "2026-10-20T06:00:00Z"], "lead": [24, 24], "track": [100.0, 80.0],
-                        "along": [None, None], "cross": [None, None], "vmax": [-2.0, -4.0], "pmin": [3.0, 1.0]},
-            }}),
+            "WP302026": (
+                "WP",
+                {
+                    "usa": {
+                        "jtwc": {
+                            "base": [self.BASE, self.BASE],
+                            "lead": [24, 48],
+                            "track": [50.0, 100.0],
+                            "along": [1.0, 2.0],
+                            "cross": [0.0, 0.0],
+                            "vmax": [1.0, None],
+                            "pmin": [None, None],
+                        },
+                        "gfs": {
+                            "base": [self.BASE, "2026-10-20T06:00:00Z"],
+                            "lead": [24, 24],
+                            "track": [100.0, 80.0],
+                            "along": [None, None],
+                            "cross": [None, None],
+                            "vmax": [-2.0, -4.0],
+                            "pmin": [3.0, 1.0],
+                        },
+                    }
+                },
+            ),
         }
         summary, homogeneous = summarise(storms)
         gfs24 = next(r for r in summary if r["source"] == "gfs" and r["lead"] == 24)
-        self.assertEqual((gfs24["n"], gfs24["track"], gfs24["vmaxBias"], gfs24["vmaxMae"], gfs24["along"]), (2, 90.0, -3.0, 3.0, None))
+        self.assertEqual(
+            (gfs24["n"], gfs24["track"], gfs24["vmaxBias"], gfs24["vmaxMae"], gfs24["along"]),
+            (2, 90.0, -3.0, 3.0, None),
+        )
         pair = [r for r in homogeneous if r["reference"] == "jtwc"]
-        self.assertEqual(pair, [{"basin": "WP", "truth": "usa", "reference": "jtwc", "source": "gfs", "lead": 24,
-                                 "n": 1, "track": 100.0, "referenceTrack": 50.0, "skill": -1.0}])
+        self.assertEqual(
+            pair,
+            [
+                {
+                    "basin": "WP",
+                    "truth": "usa",
+                    "reference": "jtwc",
+                    "source": "gfs",
+                    "lead": 24,
+                    "n": 1,
+                    "track": 100.0,
+                    "referenceTrack": 50.0,
+                    "skill": -1.0,
+                }
+            ],
+        )
 
 
 class PlacementTest(unittest.TestCase):
@@ -388,8 +532,14 @@ class PlacementTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.archive = Archive.open(Path(self.directory.name))
         for storm, lat in (("WP292026", 15.0), ("WP302026", 25.0)):
-            track = {"source": "jtwc", "provisional": True, "points": [
-                _point("2026-10-25T00:00:00Z", lat, 140.0), _point("2026-10-25T06:00:00Z", lat + 0.2, 140.0)]}
+            track = {
+                "source": "jtwc",
+                "provisional": True,
+                "points": [
+                    _point("2026-10-25T00:00:00Z", lat, 140.0),
+                    _point("2026-10-25T06:00:00Z", lat + 0.2, 140.0),
+                ],
+            }
             self.archive.add_best(make_best(storm, None, None, [], {"usa": track}))
 
     def tearDown(self) -> None:
@@ -412,8 +562,13 @@ class PlacementTest(unittest.TestCase):
         self.assertIsNone(matcher.match("EP", "2026-10-25T00:00:00Z", 15.0, 140.0))
 
     def test_start_position_of_an_ensemble_is_its_centroid_at_the_first_lead_it_has(self) -> None:
-        forecast = {"base": "2026-10-25T00:00:00Z", "leads": [0, 21600], "members": [1, 2],
-                    "lat": [MISSING, 1500, MISSING, 1600], "lon": [MISSING, 17950, MISSING, -17950]}
+        forecast = {
+            "base": "2026-10-25T00:00:00Z",
+            "leads": [0, 21600],
+            "members": [1, 2],
+            "lat": [MISSING, 1500, MISSING, 1600],
+            "lon": [MISSING, 17950, MISSING, -17950],
+        }
         self.assertEqual(start_position("ensemble", forecast), ("2026-10-25T06:00:00Z", 15.5, 180.0))
 
     def test_ecmwf_records_keep_shared_numbers_and_place_their_own(self) -> None:
@@ -424,17 +579,21 @@ class PlacementTest(unittest.TestCase):
             ("71W", "WP", None, "model", _forecast("2026-10-25T00:00:00Z", 40.0)),
         ]
         records = ecmwf_records(tracks, "ecmwf", BestMatcher(self.archive))
-        self.assertEqual([(r["storm"], r["origin"]) for r in records],
-                         [("EP142026", "ecmwf-aws"), ("WP292026", "ecmwf-aws"), ("WP302026", "ecmwf-aws")])
+        self.assertEqual(
+            [(r["storm"], r["origin"]) for r in records],
+            [("EP142026", "ecmwf-aws"), ("WP292026", "ecmwf-aws"), ("WP302026", "ecmwf-aws")],
+        )
 
     def test_rekey_moves_misfiled_records_and_keeps_the_nearer_on_a_collision(self) -> None:
         base = "2026-10-25T00:00:00Z"
-        self.archive.add_records([
-            make_record("WP362026", "WP", None, "ecmwf", "model", "live", _forecast(base, 15.1)),
-            make_record("WP292026", "WP", None, "ecmwf", "model", "live", _forecast(base, 15.8)),
-            make_record("WP372026", "WP", None, "ecmwfens", "model", "live", _forecast(base, 33.0)),
-            make_record("WP292026", "WP", None, "gfs", "model", "live", _forecast(base, 40.0)),
-        ])
+        self.archive.add_records(
+            [
+                make_record("WP362026", "WP", None, "ecmwf", "model", "live", _forecast(base, 15.1)),
+                make_record("WP292026", "WP", None, "ecmwf", "model", "live", _forecast(base, 15.8)),
+                make_record("WP372026", "WP", None, "ecmwfens", "model", "live", _forecast(base, 33.0)),
+                make_record("WP292026", "WP", None, "gfs", "model", "live", _forecast(base, 40.0)),
+            ]
+        )
         self.archive.write()
         result = rekey(self.archive, BestMatcher(self.archive), ["2026-10"], {"ecmwf", "ecmwfens"}, {"WP"})
         self.assertEqual(result, {"moved": 1, "dropped": 1})
@@ -458,8 +617,12 @@ class CuratedTest(unittest.TestCase):
         self.archive = Archive.open(Path(self.directory.name))
 
     def test_a_curated_storm_keeps_its_sources_through_a_merge(self) -> None:
-        self.assertEqual(backfill(self.archive, ["curated"], "1944-01", "1944-12"), [{"source": "curated", "storms": 1}])
-        self.assertEqual(backfill(self.archive, ["curated"], "1950-01", "1950-12"), [{"source": "curated", "storms": 0}])
+        self.assertEqual(
+            backfill(self.archive, ["curated"], "1944-01", "1944-12"), [{"source": "curated", "storms": 1}]
+        )
+        self.assertEqual(
+            backfill(self.archive, ["curated"], "1950-01", "1950-12"), [{"source": "curated", "storms": 0}]
+        )
         record = self.archive.season(1944)["WP-COBRA-1944"]
         again = make_best("WP-COBRA-1944", None, None, [], {"usa": record["best"]["curated"]})
         self.archive.add_best(again)
@@ -473,9 +636,15 @@ class CuratedTest(unittest.TestCase):
         self.assertEqual(len(overview_track(self.archive.season(1944)["WP-COBRA-1944"])), 7)
 
     def test_a_curated_stretch_sits_beside_the_agency_track_and_can_raise_the_peak(self) -> None:
-        track = {"source": "usa", "provisional": False, "points": [_point("1945-06-05T18:00:00Z", 28.0, 137.0, vmax=36.0)]}
+        track = {
+            "source": "usa",
+            "provisional": False,
+            "points": [_point("1945-06-05T18:00:00Z", 28.0, 137.0, vmax=36.0)],
+        }
         self.archive.add_best(make_best("WP031945", "CONNIE", "1945153N11133", ["WP031945"], {"usa": track}))
-        self.assertEqual(backfill(self.archive, ["curated"], "1945-01", "1945-12"), [{"source": "curated", "storms": 1}])
+        self.assertEqual(
+            backfill(self.archive, ["curated"], "1945-01", "1945-12"), [{"source": "curated", "storms": 1}]
+        )
         record = self.archive.season(1945)["WP031945"]
         self.assertEqual(sorted(record["best"]), ["curated", "usa"])
         self.assertEqual(record["sid"], "1945153N11133")
@@ -505,18 +674,30 @@ class HkoBackfillTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.archive = Archive.open(Path(self.directory.name))
-        self.served = {name: (HKO_FIXTURES / name).read_bytes() for name in ("hko_tctrack_2649.xml", "hko_tctrack_2620.xml")}
+        self.served = {
+            name: (HKO_FIXTURES / name).read_bytes() for name in ("hko_tctrack_2649.xml", "hko_tctrack_2620.xml")
+        }
 
     def _get(self, url: str) -> bytes | None:
         return self.served.get(url.rsplit("/", 1)[1])
 
     def test_a_bulletin_joins_the_storm_its_positions_lie_on(self) -> None:
         # JTWC's track of CEMPAKA, a little off the Observatory's.
-        usa = {"source": "ibtracs", "provisional": True, "points": [
-            _point("2026-11-08T00:00:00Z", 20.0, 131.0), _point("2026-11-10T06:00:00Z", 25.6, 139.7)]}
+        usa = {
+            "source": "ibtracs",
+            "provisional": True,
+            "points": [_point("2026-11-08T00:00:00Z", 20.0, 131.0), _point("2026-11-10T06:00:00Z", 25.6, 139.7)],
+        }
         self.archive.add_best(make_best("WP312026", "CEMPAKA", None, ["WP312026"], {"usa": usa}))
-        self.archive.add_best(make_best("WP302026", "IN-FA", None, ["WP302026"], {"usa": {**usa, "points": [
-            _point("2026-11-10T06:00:00Z", 10.0, 160.0)]}}))
+        self.archive.add_best(
+            make_best(
+                "WP302026",
+                "IN-FA",
+                None,
+                ["WP302026"],
+                {"usa": {**usa, "points": [_point("2026-11-10T06:00:00Z", 10.0, 160.0)]}},
+            )
+        )
         report = backfill_hko(self.archive, "2026-01", "2026-12", get=self._get)
         self.assertEqual(report, {"source": "hko", "bulletins": 2, "storms": ["2649 WP312026"], "unmatched": ["2620"]})
         record = self.archive.season(2026)["WP312026"]
@@ -602,7 +783,12 @@ class IbtracsHistoryTest(unittest.TestCase):
 
     def test_a_forecast_still_needs_an_atcf_id(self) -> None:
         record = make_record(
-            "WP-1900123N10140-1900", "WP", None, "gfs", "model", "nhc-atcf",
+            "WP-1900123N10140-1900",
+            "WP",
+            None,
+            "gfs",
+            "model",
+            "nhc-atcf",
             {"issued": "1900-05-03T00:00:00Z", "base": "1900-05-03T00:00:00Z", "points": []},
         )
         with self.assertRaises(TcProductError):

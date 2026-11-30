@@ -94,7 +94,9 @@ class LatLonField:
 
     def __post_init__(self) -> None:
         if self.values.shape != (self.latitudes.size, self.longitudes.size):
-            raise ConversionError(f"a {self.values.shape} raster does not match {self.latitudes.size} x {self.longitudes.size} coordinates")
+            raise ConversionError(
+                f"a {self.values.shape} raster does not match {self.latitudes.size} x {self.longitudes.size} coordinates"
+            )
 
     @property
     def extent(self) -> tuple[float, float, float, float]:
@@ -110,7 +112,9 @@ class LatLonField:
         )
 
 
-def read_raster(name: str, *, dtype: str = "Float64", options: tuple[str, ...] = ()) -> tuple[LatLonField, dict[str, str]]:
+def read_raster(
+    name: str, *, dtype: str = "Float64", options: tuple[str, ...] = ()
+) -> tuple[LatLonField, dict[str, str]]:
     """One band of a dataset GDAL opens on a regular latitude/longitude
     grid as a :class:`LatLonField`, with the band's metadata: the raster
     is read through ``gdal_translate`` into raw floats and the
@@ -136,7 +140,19 @@ def read_raster(name: str, *, dtype: str = "Float64", options: tuple[str, ...] =
     with tempfile.TemporaryDirectory(prefix="xue-ancillary-") as scratch:
         raw = Path(scratch) / "raster.bin"
         run_command(
-            [require_command("gdal_translate"), *config, "-q", "-of", "ENVI", "-ot", dtype, "-co", "INTERLEAVE=BSQ", name, str(raw)],
+            [
+                require_command("gdal_translate"),
+                *config,
+                "-q",
+                "-of",
+                "ENVI",
+                "-ot",
+                dtype,
+                "-co",
+                "INTERLEAVE=BSQ",
+                name,
+                str(raw),
+            ],
             description=f"read {name}",
         )
         values = np.fromfile(raw, dtype={"Float64": "<f8", "Float32": "<f4"}[dtype]).astype(np.float64)
@@ -245,7 +261,9 @@ def _axis(source: np.ndarray, target: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return lower, np.clip(weight, 0.0, 1.0), inside
 
 
-def _bilinear(lats: np.ndarray, lons: np.ndarray, values: np.ndarray, target_lats: np.ndarray, target_lons: np.ndarray) -> np.ndarray:
+def _bilinear(
+    lats: np.ndarray, lons: np.ndarray, values: np.ndarray, target_lats: np.ndarray, target_lons: np.ndarray
+) -> np.ndarray:
     j0, wy, in_y = _axis(lats, target_lats)
     i0, wx, in_x = _axis(lons, target_lons)
     wy = wy[:, None]
@@ -359,7 +377,13 @@ def fetch_skin_temperature(
         partial = target.with_name(target.name + ".part")
         partial.write_bytes(payload)
         partial.replace(target)
-        LOG.info("skin temperature for %s: GFS %s f%03d (%d bytes)", slot.strftime("%Y-%m-%dT%H:%M:%SZ"), cycle.strftime("%Y%m%d%H"), forecast_hour, len(payload))
+        LOG.info(
+            "skin temperature for %s: GFS %s f%03d (%d bytes)",
+            slot.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            cycle.strftime("%Y%m%d%H"),
+            forecast_hour,
+            len(payload),
+        )
         return SkinTemperatureSource(target, cycle, forecast_hour)
     raise DownloadError(f"no GFS surface temperature reaches {slot:%Y-%m-%d %H:%M}Z; tried {', '.join(tried)}")
 
@@ -369,7 +393,9 @@ def skin_temperature_source(path: Path) -> SkinTemperatureSource:
     match = re.search(rf"gfs_{SKIN_TEMPERATURE_ID}_(\d{{10}})_f(\d{{3}})\.grib2$", Path(path).name)
     if match is None:
         raise ConversionError(f"{path} is not a cached GFS skin-temperature record")
-    return SkinTemperatureSource(Path(path), datetime.strptime(match.group(1), "%Y%m%d%H").replace(tzinfo=UTC), int(match.group(2)))
+    return SkinTemperatureSource(
+        Path(path), datetime.strptime(match.group(1), "%Y%m%d%H").replace(tzinfo=UTC), int(match.group(2))
+    )
 
 
 def read_skin_temperature(path: Path) -> LatLonField:
@@ -487,7 +513,9 @@ def emissivity_on_grid(regions: list[StagedEmissivity], grid: TargetGrid) -> tup
     target_lats = grid.first_latitude - np.arange(grid.height, dtype=np.float64) * grid.step
     for region in regions:
         west, south, east, north = extent_on_grid(region.fields[EMISSIVITY_VARIABLES[0]], grid)
-        inside = ((target_lats >= south) & (target_lats <= north))[:, None] & ((target_lons >= west) & (target_lons <= east))[None, :]
+        inside = ((target_lats >= south) & (target_lats <= north))[:, None] & (
+            (target_lons >= west) & (target_lons <= east)
+        )[None, :]
         if not inside.any():
             LOG.info("staged %s emissivity lies outside the grid", region.region)
             continue

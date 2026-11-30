@@ -226,7 +226,9 @@ def walk(
                 break
             except HeadTruncated:
                 if length >= min(HEAD_LIMIT, end - offset):
-                    raise DownloadError(f"{url}: no GRIB2 product definition in the {length} bytes at offset {offset}") from None
+                    raise DownloadError(
+                        f"{url}: no GRIB2 product definition in the {length} bytes at offset {offset}"
+                    ) from None
                 length = min(2 * length, HEAD_LIMIT, end - offset)
         if record.length < 20 or offset + record.length > end:
             raise DownloadError(f"{url}: a GRIB2 message length is out of bounds at offset {offset}")
@@ -269,7 +271,9 @@ def frame_records(
                     raise DownloadError(
                         f"{candidate.url} is of the run {record.identity.reference_time:%Y%m%d%H}, not {run.id}"
                     )
-            return b"".join(read_record(candidate.url, records[variable_id], read_range) for variable_id in variable_ids)
+            return b"".join(
+                read_record(candidate.url, records[variable_id], read_range) for variable_id in variable_ids
+            )
         except DownloadError as exc:
             LOG.warning("%s +%d h from the %s cache failed (%s)", spec.manifest_model, hour, candidate.cache, exc)
             errors.append(f"{candidate.cache}: {exc}")

@@ -42,9 +42,7 @@ S3_NAMESPACE = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 """The XML namespace of an S3 ``ListObjectsV2`` response."""
 
 
-def s3_list_query(
-    prefix: str, token: str | None, *, max_keys: int | None = None, delimiter: str | None = None
-) -> str:
+def s3_list_query(prefix: str, token: str | None, *, max_keys: int | None = None, delimiter: str | None = None) -> str:
     """The query string of one unsigned ``list-type=2`` page."""
     query = {"list-type": "2", "prefix": prefix}
     if max_keys is not None:

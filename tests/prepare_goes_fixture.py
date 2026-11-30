@@ -62,7 +62,11 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures" / "goes"
 
 
 def cut(source: Path, out: Path) -> None:
-    info = json.loads(subprocess.run(["gdalinfo", "-json", f'NETCDF:"{source}":CMI'], check=True, capture_output=True, text=True).stdout)
+    info = json.loads(
+        subprocess.run(
+            ["gdalinfo", "-json", f'NETCDF:"{source}":CMI'], check=True, capture_output=True, text=True
+        ).stdout
+    )
     ratio = info["size"][0] // INFRARED_SIDE
     window = tuple(value * ratio for value in WINDOW)
     subprocess.run(
@@ -81,7 +85,9 @@ def cut(source: Path, out: Path) -> None:
         ],
         check=True,
     )
-    info = json.loads(subprocess.run(["gdalinfo", "-json", f'NETCDF:"{out}":CMI'], check=True, capture_output=True, text=True).stdout)
+    info = json.loads(
+        subprocess.run(["gdalinfo", "-json", f'NETCDF:"{out}":CMI'], check=True, capture_output=True, text=True).stdout
+    )
     wkt = info["coordinateSystem"]["wkt"]
     band = info["bands"][0]
     if "Geostationary" not in wkt or "sweep=x" not in wkt:

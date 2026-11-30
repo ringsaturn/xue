@@ -153,7 +153,7 @@ def _parse_nhc(directory: Path, files: list[str]) -> list[Sighting]:
                 storm_id = str(storm.get("id", "")).upper()
                 if storm.get("name"):
                     names[storm_id] = str(storm["name"]).upper()
-        except (json.JSONDecodeError, AttributeError):
+        except json.JSONDecodeError, AttributeError:
             pass
     decks: dict[str, dict[str, list[atcf.AtcfRecord]]] = {}
     for name in files:
@@ -344,9 +344,14 @@ def ecmwf_tracks(path: Path, *, ensemble: bool) -> list[tuple[str, str, BufrStor
             continue
         key, basin = resolved
         if ensemble and not ATCF_KEY.match(key):
-            firsts = [(m.forecast.points[0].lat, m.forecast.points[0].lon) if m.forecast.points else None for m in storm.members]
+            firsts = [
+                (m.forecast.points[0].lat, m.forecast.points[0].lon) if m.forecast.points else None
+                for m in storm.members
+            ]
             keep = set(dominant_cluster(firsts))
-            storm = BufrStorm(storm.identifier, storm.name, storm.base, tuple(m for i, m in enumerate(storm.members) if i in keep))
+            storm = BufrStorm(
+                storm.identifier, storm.name, storm.base, tuple(m for i, m in enumerate(storm.members) if i in keep)
+            )
             if not storm.members:
                 continue
         if ensemble:

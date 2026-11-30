@@ -40,9 +40,7 @@ def run(arguments: list) -> None:
 
 def grib_band(source: Path, element: str) -> int:
     info = json.loads(
-        subprocess.run(
-            ["gdalinfo", "-json", str(source)], check=True, capture_output=True, text=True
-        ).stdout
+        subprocess.run(["gdalinfo", "-json", str(source)], check=True, capture_output=True, text=True).stdout
     )
     bands = [
         int(band["band"])
@@ -59,20 +57,58 @@ def pmtiles_bytes(variable: str, hour: int) -> int:
     source = RAW / f"gfs.2026081506.f{hour:03d}.grib2"
     with tempfile.TemporaryDirectory(prefix=f"{variable}-f{hour:03d}-") as temporary:
         work = Path(temporary)
-        run(["gdal_translate", "-q", "-b", grib_band(source, element), "-of", "GTiff",
-             source, work / "selected.tif"])
-        run(["gdal_calc.py", "-A", work / "selected.tif",
-             f"--outfile={work / 'physical.tif'}", f"--calc={expression}",
-             "--NoDataValue=-9999", "--type=Float32", "--quiet"])
-        run(["gdalwarp", "-q", "-t_srs", "EPSG:3857",
-             "-te", f"-{MERCATOR}", f"-{MERCATOR}", MERCATOR, MERCATOR,
-             "-ts", "4096", "4096", "-r", "bilinear",
-             "-srcnodata", "-9999", "-dstnodata", "-9999",
-             work / "physical.tif", work / "projected.tif"])
-        run(["gdaldem", "color-relief", "-q", "-alpha",
-             work / "projected.tif", palette, work / "colored.tif"])
-        run(["gdal_translate", "-q", "-of", "MBTILES", "-co", "TILE_FORMAT=PNG8",
-             "-co", "ZOOM_LEVEL_STRATEGY=LOWER", work / "colored.tif", work / "tiles.mbtiles"])
+        run(["gdal_translate", "-q", "-b", grib_band(source, element), "-of", "GTiff", source, work / "selected.tif"])
+        run(
+            [
+                "gdal_calc.py",
+                "-A",
+                work / "selected.tif",
+                f"--outfile={work / 'physical.tif'}",
+                f"--calc={expression}",
+                "--NoDataValue=-9999",
+                "--type=Float32",
+                "--quiet",
+            ]
+        )
+        run(
+            [
+                "gdalwarp",
+                "-q",
+                "-t_srs",
+                "EPSG:3857",
+                "-te",
+                f"-{MERCATOR}",
+                f"-{MERCATOR}",
+                MERCATOR,
+                MERCATOR,
+                "-ts",
+                "4096",
+                "4096",
+                "-r",
+                "bilinear",
+                "-srcnodata",
+                "-9999",
+                "-dstnodata",
+                "-9999",
+                work / "physical.tif",
+                work / "projected.tif",
+            ]
+        )
+        run(["gdaldem", "color-relief", "-q", "-alpha", work / "projected.tif", palette, work / "colored.tif"])
+        run(
+            [
+                "gdal_translate",
+                "-q",
+                "-of",
+                "MBTILES",
+                "-co",
+                "TILE_FORMAT=PNG8",
+                "-co",
+                "ZOOM_LEVEL_STRATEGY=LOWER",
+                work / "colored.tif",
+                work / "tiles.mbtiles",
+            ]
+        )
         run(["gdaladdo", "-q", "-r", "average", work / "tiles.mbtiles", "2", "4", "8", "16"])
         run(["pmtiles", "convert", work / "tiles.mbtiles", work / "frame.pmtiles"])
         return (work / "frame.pmtiles").stat().st_size
@@ -85,8 +121,7 @@ def main() -> int:
     args = parser.parse_args()
     hours = tuple(range(121)) if args.all else DEFAULT_HOURS
 
-    missing = [f"f{hour:03d}" for hour in hours
-               if not (RAW / f"gfs.2026081506.f{hour:03d}.grib2").is_file()]
+    missing = [f"f{hour:03d}" for hour in hours if not (RAW / f"gfs.2026081506.f{hour:03d}.grib2").is_file()]
     if missing:
         raise SystemExit(
             f"missing GRIB2 files under {RAW}: {', '.join(missing)}\n"
@@ -102,15 +137,13 @@ def main() -> int:
             variable, hour = futures[future]
             size = future.result()
             total += size
-            print(f"[{position}/{len(tasks)}] {variable} f{hour:03d} {size / 1e6:.3f} MB",
-                  flush=True)
+            print(f"[{position}/{len(tasks)}] {variable} f{hour:03d} {size / 1e6:.3f} MB", flush=True)
 
     print(f"\nsource GRIB2: {source_bytes:,} bytes = {source_bytes / 1e6:.2f} MB")
     print(f"PMTiles, {len(tasks)} frames measured: {total:,} bytes = {total / 1e6:.2f} MB")
     if len(tasks) < FULL_RUN_FRAMES:
         projected = round(total / len(tasks) * FULL_RUN_FRAMES)
-        print(f"extrapolated to {FULL_RUN_FRAMES} frames: {projected:,} bytes"
-              f" = {projected / 1e6:.2f} MB")
+        print(f"extrapolated to {FULL_RUN_FRAMES} frames: {projected:,} bytes = {projected / 1e6:.2f} MB")
     return 0
 
 

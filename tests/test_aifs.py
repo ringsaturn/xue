@@ -35,7 +35,15 @@ from datetime import UTC, datetime
 
 import numpy as np
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
@@ -77,10 +85,35 @@ DROPPED = tuple(f"rh{level}" for level in (1000, 925, 850, 700, 600, 500, 400, 3
     "soilw4",
 )
 NOT_TAKEN_UP = (
-    "hgt1000", "hgt925", "hgt600", "hgt400", "hgt300", "hgt200", "hgt150", "hgt100",
-    "tmp1000", "tmp700", "tmp600", "tmp400", "tmp300", "tmp250", "tmp200", "tmp150", "tmp100",
-    "wind1000", "wind700", "wind600", "wind500", "wind400", "wind300", "wind200", "wind150", "wind100",
-    "cat300", "cat250", "cat200",
+    "hgt1000",
+    "hgt925",
+    "hgt600",
+    "hgt400",
+    "hgt300",
+    "hgt200",
+    "hgt150",
+    "hgt100",
+    "tmp1000",
+    "tmp700",
+    "tmp600",
+    "tmp400",
+    "tmp300",
+    "tmp250",
+    "tmp200",
+    "tmp150",
+    "tmp100",
+    "wind1000",
+    "wind700",
+    "wind600",
+    "wind500",
+    "wind400",
+    "wind300",
+    "wind200",
+    "wind150",
+    "wind100",
+    "cat300",
+    "cat250",
+    "cat200",
 )
 ADDED = ("lcdc", "mcdc", "hcdc")
 
@@ -96,7 +129,9 @@ class SourceRegistryTests(unittest.TestCase):
     def test_aifs_publishes_the_ifs_set_less_what_it_lacks_plus_the_cloud_layers(self) -> None:
         gfs = published_bundle_ids(GFS)
         # The IFS ensemble's statistics are no part of the deterministic set.
-        ecmwf = tuple(bundle_id for bundle_id in published_bundle_ids(ECMWF) if bundle_id not in ECMWF_ENSEMBLE_PRODUCT_IDS)
+        ecmwf = tuple(
+            bundle_id for bundle_id in published_bundle_ids(ECMWF) if bundle_id not in ECMWF_ENSEMBLE_PRODUCT_IDS
+        )
         aifs = published_bundle_ids(AIFS)
         self.assertEqual([bundle_id for bundle_id in gfs if bundle_id in aifs], list(aifs), "GFS order")
         for bundle_id in DROPPED:
@@ -132,8 +167,19 @@ class SourceRegistryTests(unittest.TestCase):
         for variable_id in AIFS.input_variable_ids:
             self.assertNotEqual(variable_spec(variable_id).ecmwf_param, "", variable_id)
         self.assertEqual(
-            {variable_id: variable_spec(variable_id).ecmwf_param for variable_id in ("tcdc", *ADDED, "tmpsfc", "htsgw", "dirpw")},
-            {"tcdc": "tcc", "lcdc": "lcc", "mcdc": "mcc", "hcdc": "hcc", "tmpsfc": "skt", "htsgw": "swh", "dirpw": "mwd"},
+            {
+                variable_id: variable_spec(variable_id).ecmwf_param
+                for variable_id in ("tcdc", *ADDED, "tmpsfc", "htsgw", "dirpw")
+            },
+            {
+                "tcdc": "tcc",
+                "lcdc": "lcc",
+                "mcdc": "mcc",
+                "hcdc": "hcc",
+                "tmpsfc": "skt",
+                "htsgw": "swh",
+                "dirpw": "mwd",
+            },
         )
         self.assertEqual(AIFS.companion_files[0].variable_ids, ("htsgw", "dirpw"))
         self.assertEqual(AIFS.primary_input_ids(), AIFS.input_variable_ids[:-2])
@@ -148,7 +194,10 @@ class RegistryAlternateTests(unittest.TestCase):
     def test_the_five_aifs_encodings_are_alternates_of_the_gfs_identities(self) -> None:
         tp = variable_spec("tp")
         (aifs_tp,) = tp.grib2_alternates
-        self.assertEqual((aifs_tp.triple, aifs_tp.level_type, aifs_tp.statistical, aifs_tp.gdal_unit), ((0, 1, 52), 1, 1, "kg/(m^2*s)"))
+        self.assertEqual(
+            (aifs_tp.triple, aifs_tp.level_type, aifs_tp.statistical, aifs_tp.gdal_unit),
+            ((0, 1, 52), 1, 1, "kg/(m^2*s)"),
+        )
         self.assertEqual((tp.grib2_number, tp.gdal_unit), (193, "-"), "the IFS record is still the identity")
         tcdc = variable_spec("tcdc")
         # The third alternate is NCEP's CFSv2 spelling of the identity's own
@@ -158,11 +207,19 @@ class RegistryAlternateTests(unittest.TestCase):
             [((0, 6, 192), 1), ((0, 6, 1), 1), ((0, 6, 1), 200)],
         )
         self.assertEqual(tcdc.grib2_alternates[1].gdal_unit, "", "percent, the identity's own unit")
-        for layer, number, surface, value in (("lcdc", 3, 1, None), ("mcdc", 4, 100, 80000.0), ("hcdc", 5, 100, 45000.0)):
+        for layer, number, surface, value in (
+            ("lcdc", 3, 1, None),
+            ("mcdc", 4, 100, 80000.0),
+            ("hcdc", 5, 100, 45000.0),
+        ):
             spec = variable_spec(layer)
             (alternate,) = spec.grib2_alternates
-            self.assertEqual((alternate.triple, alternate.level_type, alternate.level_value), ((0, 6, number), surface, value))
-            self.assertEqual(spec.grib2_level_type, {"lcdc": 214, "mcdc": 224, "hcdc": 234}[layer], "the identity written")
+            self.assertEqual(
+                (alternate.triple, alternate.level_type, alternate.level_value), ((0, 6, number), surface, value)
+            )
+            self.assertEqual(
+                spec.grib2_level_type, {"lcdc": 214, "mcdc": 224, "hcdc": 234}[layer], "the identity written"
+            )
 
     def test_the_millimetre_accumulation_is_left_alone(self) -> None:
         tp = variable_spec("tp")
@@ -191,7 +248,9 @@ class FetchTests(unittest.TestCase):
         )
         self.assertEqual(model_object_url(run, 6, "aifs"), ecmwf_object_url(run, 6, model="aifs"))
         self.assertEqual(model_object_url(run, 6, "ecmwf"), ecmwf_object_url(run, 6))
-        self.assertTrue(ecmwf_object_url(run, 6, model="aifs", base_url=ECMWF_BASE_URLS[1]).startswith(ECMWF_BASE_URLS[1]))
+        self.assertTrue(
+            ecmwf_object_url(run, 6, model="aifs", base_url=ECMWF_BASE_URLS[1]).startswith(ECMWF_BASE_URLS[1])
+        )
         with self.assertRaises(DownloadError):
             ecmwf_object_url(run, 6, model="gfs")
 
@@ -221,7 +280,9 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(run.id, "2026091706")
         self.assertTrue(any("/12z/aifs-single/" in url for url in seen), "the newest cycle is probed first")
         seen.clear()
-        run = resolve_run("latest", hours=240, now=now, exists=lambda url: "/00z/" in url and "/ifs/" in url, model="ecmwf")
+        run = resolve_run(
+            "latest", hours=240, now=now, exists=lambda url: "/00z/" in url and "/ifs/" in url, model="ecmwf"
+        )
         self.assertEqual(run.id, "2026091700")
 
 
@@ -251,7 +312,9 @@ class MatcherTests(unittest.TestCase):
         self.assertEqual((tp.discipline, tp.parameter_category, tp.parameter_number), (0, 1, 52))
         self.assertEqual((tp.level_type, tp.statistical_process), (1, 1))
         tcc = by_band[frames["tcdc"].band]
-        self.assertEqual((tcc.parameter_category, tcc.parameter_number, tcc.level_type, tcc.level_value), (6, 1, 1, None))
+        self.assertEqual(
+            (tcc.parameter_category, tcc.parameter_number, tcc.level_type, tcc.level_value), (6, 1, 1, None)
+        )
         lcc = by_band[frames["lcdc"].band]
         self.assertEqual((lcc.parameter_number, lcc.level_type, lcc.level_value), (3, 1, None))
         mcc = by_band[frames["mcdc"].band]
@@ -293,7 +356,9 @@ class ConversionTests(unittest.TestCase):
         # The fixture's step carries up to 3.4 mm over six hours; a plane
         # scaled a thousandfold would be all overflow.
         codes, metadata = self._plane("prate", 6)
-        self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 1, "frameStep": 1})
+        self.assertEqual(
+            metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 1, "frameStep": 1}
+        )
         quantization = metadata["variables"][0]["quantization"]
         self.assertNotIn(quantization["overflowCode"], codes)
         codebook = quantize.PROFILES["quality"]["prate"]
@@ -312,7 +377,11 @@ class ConversionTests(unittest.TestCase):
             self.assertEqual(int(codes.max()), 200, f"an overcast {variable_id} cell is 100 %")
             self.assertEqual(int(codes.min()), 0, variable_id)
             parameter = metadata["variables"][0]["parameter"]
-            self.assertEqual((parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (number, surface), "the GFS identity is written")
+            self.assertEqual(
+                (parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]),
+                (number, surface),
+                "the GFS identity is written",
+            )
             self.assertIsNone(parameter["scaledValueOfFirstFixedSurface"])
 
     def test_land_is_the_bottom_of_the_wave_codebook(self) -> None:

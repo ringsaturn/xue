@@ -221,7 +221,11 @@ def _dataset(frames: list[tuple[datetime, np.ndarray]]) -> object:
         coords={
             "time": ("time", times, {"long_name": "time", "axis": "T"}),
             "lat": ("lat", latitudes, {"long_name": "latitude", "standard_name": "latitude", "units": "degrees_north"}),
-            "lon": ("lon", longitudes, {"long_name": "longitude", "standard_name": "longitude", "units": "degrees_east"}),
+            "lon": (
+                "lon",
+                longitudes,
+                {"long_name": "longitude", "standard_name": "longitude", "units": "degrees_east"},
+            ),
         },
         attrs={
             "Conventions": "CF-1.8",

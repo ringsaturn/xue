@@ -364,6 +364,8 @@ COMPACT_WAVE_DIRECTION = TemperatureCodebook(minimum=0.0, maximum=357.0, step=3.
 # magnitude palette must paint as nothing, a fifth of a metre off it.
 QUALITY_WAVE_VECTOR = TemperatureCodebook(minimum=-25.4, maximum=25.4, step=0.2, name="wave vector")
 COMPACT_WAVE_VECTOR = TemperatureCodebook(minimum=-25.2, maximum=25.2, step=0.4, name="wave vector")
+
+
 # The satellite infrared window: brightness temperature from 180 K, which
 # is also what the cells outside the disk become (variables.py), to 331.8 K
 # at 0.6 K — 254 codes, the full space; the hottest desert surface a 10 µm
@@ -424,6 +426,8 @@ def _reflectance(channel_id: str) -> tuple[TemperatureCodebook, TemperatureCodeb
         TemperatureCodebook(minimum=-0.01, maximum=1.255, step=0.005, name=channel_id),
         TemperatureCodebook(minimum=-0.01, maximum=1.25, step=0.01, name=channel_id),
     )
+
+
 # The aerosol fields, three log1p codebooks. Their interesting range spans
 # orders of magnitude the way a rain rate's does — a clear sky reads an
 # optical depth of 0.05, a dust plume 2, and a linear step fine enough for
@@ -453,7 +457,9 @@ COMPACT_PM10 = PrecipitationCodebook(
 
 
 def _aerosol_codebooks(*, compact: bool) -> dict[str, PrecipitationCodebook]:
-    aod, pm25, pm10 = (COMPACT_AOD, COMPACT_PM25, COMPACT_PM10) if compact else (QUALITY_AOD, QUALITY_PM25, QUALITY_PM10)
+    aod, pm25, pm10 = (
+        (COMPACT_AOD, COMPACT_PM25, COMPACT_PM10) if compact else (QUALITY_AOD, QUALITY_PM25, QUALITY_PM10)
+    )
     books: dict[str, PrecipitationCodebook] = {}
     for variable_id in AEROSOL_VARIABLE_IDS:
         if variable_id.startswith("aod"):
@@ -696,13 +702,9 @@ def _pressure_codebook(variable_id: str, *, compact: bool) -> TemperatureCodeboo
 
 PRESSURE_VARIABLE_IDS: tuple[str, ...] = tuple(_PRESSURE_STEPS)
 QUALITY_PRESSURE = {
-    variable_id: _pressure_codebook(variable_id, compact=False)
-    for variable_id in PRESSURE_VARIABLE_IDS
+    variable_id: _pressure_codebook(variable_id, compact=False) for variable_id in PRESSURE_VARIABLE_IDS
 }
-COMPACT_PRESSURE = {
-    variable_id: _pressure_codebook(variable_id, compact=True)
-    for variable_id in PRESSURE_VARIABLE_IDS
-}
+COMPACT_PRESSURE = {variable_id: _pressure_codebook(variable_id, compact=True) for variable_id in PRESSURE_VARIABLE_IDS}
 
 # The filled isobaric families — temperature, relative humidity, specific
 # humidity, the wind components and the water vapour flux components on the
@@ -837,7 +839,10 @@ _THETA_E_OFFSETS: dict[int, float] = {
 def _theta_e_codebook(level_hpa: int, *, compact: bool) -> TemperatureCodebook:
     offset = _THETA_E_OFFSETS[level_hpa]
     return TemperatureCodebook(
-        minimum=offset, maximum=offset + 127.0, step=1.0 if compact else 0.5, name=isobaric_variable_id("thetae", level_hpa)
+        minimum=offset,
+        maximum=offset + 127.0,
+        step=1.0 if compact else 0.5,
+        name=isobaric_variable_id("thetae", level_hpa),
     )
 
 
@@ -887,9 +892,7 @@ def _isobaric_codebooks(*, compact: bool) -> dict[str, TemperatureCodebook]:
             books[isobaric_variable_id(family, level)] = COMPACT_ISOBARIC_WIND if compact else QUALITY_ISOBARIC_WIND
         for family in ("uqflx", "vqflx"):
             books[isobaric_variable_id(family, level)] = COMPACT_VAPOUR_FLUX if compact else QUALITY_VAPOUR_FLUX
-        books[isobaric_variable_id("vvel", level)] = (
-            COMPACT_VERTICAL_VELOCITY if compact else QUALITY_VERTICAL_VELOCITY
-        )
+        books[isobaric_variable_id("vvel", level)] = COMPACT_VERTICAL_VELOCITY if compact else QUALITY_VERTICAL_VELOCITY
         books[isobaric_variable_id("thetae", level)] = _theta_e_codebook(level, compact=compact)
     for level in CAT_LEVELS_HPA:
         books[isobaric_variable_id("cat", level)] = COMPACT_CAT if compact else QUALITY_CAT
@@ -1168,8 +1171,10 @@ def codebook_from_metadata(
             nodata_code=code("nodataCode"),
             name=name,
         )
-        if not 0 < codebook.trace < codebook.maximum or codebook.scale <= 0 or not (
-            1 < codebook.maximum_code < codebook.overflow_code < codebook.nodata_code
+        if (
+            not 0 < codebook.trace < codebook.maximum
+            or codebook.scale <= 0
+            or not (1 < codebook.maximum_code < codebook.overflow_code < codebook.nodata_code)
         ):
             raise ConversionError(f"{name} log1p quantization parameters are inconsistent")
         return codebook

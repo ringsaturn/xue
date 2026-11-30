@@ -450,4 +450,3 @@ def score_stale(archive: Archive, *, seasons: list[int] | None = None) -> dict[s
     if scored:
         archive.write_scores_catalog(scored)
     return {"scored": scored}
-

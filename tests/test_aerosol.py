@@ -35,7 +35,17 @@ from pathlib import Path
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, registry_entry, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    registry_entry,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import binconvert, grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.binformat import BundleError, parse_metadata
@@ -158,15 +168,28 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(spec.grib2_discipline, 0)
         for variable_id in AOD_IDS:
             spec = variable_spec(variable_id)
-            self.assertEqual((spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value), (20, 102, 10, None))
+            self.assertEqual(
+                (spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value),
+                (20, 102, 10, None),
+            )
             self.assertEqual((spec.grib_element, spec.gdal_unit, spec.output_unit), ("AOTK", "Numeric", "1"))
             identity = spec.grib2_aerosol
             assert identity is not None
             self.assertEqual((identity.size_type, identity.size_first, identity.size_second), (0, (6, 20), (0, 0)))
-            self.assertEqual((identity.wavelength_type, identity.wavelength_first, identity.wavelength_second), (7, (9, 545), (9, 565)))
-        for variable_id, number, element, limit in (("pm25", 193, "PMTF", (7, 25)), ("pm10", 192, "PMTC", (6, 10)), ("pm10dust", 192, "PMTC", (6, 10))):
+            self.assertEqual(
+                (identity.wavelength_type, identity.wavelength_first, identity.wavelength_second),
+                (7, (9, 545), (9, 565)),
+            )
+        for variable_id, number, element, limit in (
+            ("pm25", 193, "PMTF", (7, 25)),
+            ("pm10", 192, "PMTC", (6, 10)),
+            ("pm10dust", 192, "PMTC", (6, 10)),
+        ):
             spec = variable_spec(variable_id)
-            self.assertEqual((spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value), (13, number, 1, 0.0))
+            self.assertEqual(
+                (spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value),
+                (13, number, 1, 0.0),
+            )
             self.assertEqual((spec.grib_element, spec.gdal_unit, spec.output_unit), (element, "10^-6g/m^3", "µg/m³"))
             identity = spec.grib2_aerosol
             assert identity is not None
@@ -202,7 +225,9 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(quality.name, variable_id)
                 self.assertEqual((quality.maximum_code, quality.overflow_code, quality.nodata_code), (253, 254, 255))
                 self.assertEqual((compact.maximum_code, compact.overflow_code, compact.nodata_code), (125, 126, 127))
-                self.assertEqual((compact.trace, compact.scale, compact.maximum), (quality.trace, quality.scale, quality.maximum))
+                self.assertEqual(
+                    (compact.trace, compact.scale, compact.maximum), (quality.trace, quality.scale, quality.maximum)
+                )
                 self.assertEqual(quality.maximum, float(variable_spec(variable_id).value_range[1]))
                 # The expression clamps at the maximum, so the overflow code
                 # is never written and a value above the maximum decodes to
@@ -211,10 +236,23 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(int(top[0]), quality.maximum_code)
                 self.assertEqual(int(quality.quantize(np.array([0.0]))[0]), 0)
                 self.assertEqual(int(quality.quantize(np.array([quality.trace / 2]))[0]), 0)
-        self.assertEqual((PROFILES["quality"]["aod"].trace, PROFILES["quality"]["aod"].scale, PROFILES["quality"]["aod"].maximum), (0.005, 0.05, 5.0))
-        self.assertEqual((PROFILES["quality"]["pm25"].trace, PROFILES["quality"]["pm25"].scale, PROFILES["quality"]["pm25"].maximum), (0.5, 5.0, 1000.0))
+        self.assertEqual(
+            (PROFILES["quality"]["aod"].trace, PROFILES["quality"]["aod"].scale, PROFILES["quality"]["aod"].maximum),
+            (0.005, 0.05, 5.0),
+        )
+        self.assertEqual(
+            (PROFILES["quality"]["pm25"].trace, PROFILES["quality"]["pm25"].scale, PROFILES["quality"]["pm25"].maximum),
+            (0.5, 5.0, 1000.0),
+        )
         for variable_id in ("pm10", "pm10dust"):
-            self.assertEqual((PROFILES["quality"][variable_id].trace, PROFILES["quality"][variable_id].scale, PROFILES["quality"][variable_id].maximum), (0.5, 5.0, 2000.0))
+            self.assertEqual(
+                (
+                    PROFILES["quality"][variable_id].trace,
+                    PROFILES["quality"][variable_id].scale,
+                    PROFILES["quality"][variable_id].maximum,
+                ),
+                (0.5, 5.0, 2000.0),
+            )
         # A code resolves a hundredth of an optical depth at 0.1 and a
         # microgram at the PM2.5 air quality thresholds.
         aod = PROFILES["quality"]["aod"]
@@ -263,7 +301,9 @@ class SourceRegistryTests(unittest.TestCase):
             GEFSAERO.forecast_hours(4)
 
     def test_the_grid_video_and_catalog_prose(self) -> None:
-        self.assertEqual((GEFSAERO.production_grid, GEFSAERO.tile, GEFSAERO.variant_factors), ((1440, 721), (48, 52), (2,)))
+        self.assertEqual(
+            (GEFSAERO.production_grid, GEFSAERO.tile, GEFSAERO.variant_factors), ((1440, 721), (48, 52), (2,))
+        )
         self.assertFalse(GEFSAERO.video)
         prose = _PROSE["sources"]["gefsaero"]
         self.assertEqual(prose["license"], "other")
@@ -314,7 +354,9 @@ class FetchTests(unittest.TestCase):
         now = datetime(2026, 9, 19, 13, tzinfo=UTC)
         complete = GfsRun(datetime(2026, 9, 19, 6, tzinfo=UTC))
         ends = {gefsaero_object_url(complete, 0), gefsaero_object_url(complete, 120)}
-        self.assertEqual(resolve_run("latest", hours=120, now=now, exists=lambda url: url in ends, model="gefsaero"), complete)
+        self.assertEqual(
+            resolve_run("latest", hours=120, now=now, exists=lambda url: url in ends, model="gefsaero"), complete
+        )
 
 
 class MatcherTests(unittest.TestCase):
@@ -322,7 +364,9 @@ class MatcherTests(unittest.TestCase):
         for path, lead in zip(FIXTURE_FRAMES, (0, 3 * 3600)):
             frames = grib2.inspect_grib_fast(path, GEFSAERO.input_variable_ids)
             self.assertEqual(len(frames), 9, path.name)
-            self.assertEqual([frames[variable_id].band for variable_id in GEFSAERO.input_variable_ids], list(range(1, 10)))
+            self.assertEqual(
+                [frames[variable_id].band for variable_id in GEFSAERO.input_variable_ids], list(range(1, 10))
+            )
             for variable_id, frame in frames.items():
                 self.assertEqual(frame.lead_seconds, lead, variable_id)
                 self.assertEqual(frame.unit, variable_spec(variable_id).gdal_unit, variable_id)
@@ -343,15 +387,26 @@ class MatcherTests(unittest.TestCase):
         # A record of another species matches nothing but its own variable,
         # and a variable of another quantity matches no aerosol record.
         dust = messages[1]
-        self.assertEqual([variable_id for variable_id in AEROSOL_VARIABLE_IDS if grib2._matches(variable_spec(variable_id), dust)], ["aoddust"])
+        self.assertEqual(
+            [variable_id for variable_id in AEROSOL_VARIABLE_IDS if grib2._matches(variable_spec(variable_id), dust)],
+            ["aoddust"],
+        )
         for variable_id in ("tcdc", "cref", "tmp2m", "prate"):
-            self.assertFalse(any(grib2._matches(variable_spec(variable_id), message) for message in messages), variable_id)
+            self.assertFalse(
+                any(grib2._matches(variable_spec(variable_id), message) for message in messages), variable_id
+            )
 
     def test_a_record_of_the_wrong_band_or_size_is_not_the_variable(self) -> None:
         message = next(message for message in grib2.index_messages(FIXTURE_FRAMES[0]) if message.band == 1)
         assert message.aerosol is not None
         other_band = AerosolIdentity(
-            62000, size_type=0, size_first=(6, 20), size_second=(0, 0), wavelength_type=7, wavelength_first=(9, 430), wavelength_second=(9, 450)
+            62000,
+            size_type=0,
+            size_first=(6, 20),
+            size_second=(0, 0),
+            wavelength_type=7,
+            wavelength_first=(9, 430),
+            wavelength_second=(9, 450),
         )
         self.assertNotEqual(message.aerosol, other_band)
         from dataclasses import replace
@@ -386,10 +441,17 @@ class MatcherTests(unittest.TestCase):
         # not this record whatever the element says.
         self.assertFalse(_band_matches("pm10", {**pm10, "GRIB_PDS_PDTN": "0"}, ""))
         self.assertFalse(_band_matches("pm10", {**pm10, "GRIB_DISCIPLINE": "2(Land)"}, ""))
-        self.assertFalse(_band_matches("pm10", {key: value for key, value in pm10.items() if key != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"}, ""))
+        self.assertFalse(
+            _band_matches(
+                "pm10", {key: value for key, value in pm10.items() if key != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"}, ""
+            )
+        )
         self.assertFalse(_band_matches("pm10", {**pm10, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "13 192"}, ""))
         # The 340 nm total is not the 550 nm total.
-        uv = {**dust, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "20 102 62000 0 6 20 0 0 7 9 338 9 342 2 0 96 0 0 1 3 10 0 0 255 0 0"}
+        uv = {
+            **dust,
+            "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "20 102 62000 0 6 20 0 0 7 9 338 9 342 2 0 96 0 0 1 3 10 0 0 255 0 0",
+        }
         self.assertFalse(_band_matches("aod", uv, ""))
 
 
@@ -422,7 +484,9 @@ class ConversionTests(unittest.TestCase):
             variable = metadata["variables"][0]
             with self.subTest(variable=variable_id):
                 self.assertEqual(metadata["schemaVersion"], 3)
-                self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3})
+                self.assertEqual(
+                    metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3}
+                )
                 self.assertEqual(variable["id"], variable_id)
                 self.assertEqual(variable["parameter"], registry[variable_id]["parameter"])
                 self.assertEqual(variable["aerosol"], registry[variable_id]["aerosol"])
@@ -568,6 +632,7 @@ class MetadataValidationTests(ClassTempRoot, unittest.TestCase):
             with self.subTest(edit=edit.__name__):
                 with self.assertRaisesRegex(BundleError, "aerosol"):
                     self._parse(self._edited(self.pm25, edit))
+
         # The AOD block, whose wavelength interval is present, refuses a
         # null limit the same way.
         def null_wavelength(variable):

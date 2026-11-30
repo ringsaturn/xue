@@ -215,7 +215,9 @@ def _model_argument(parser: argparse.ArgumentParser, *, fetched_only: bool = Tru
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(prog="xue", description="Pack weather forecasts into Xue bundles and build the viewer")
+    root = argparse.ArgumentParser(
+        prog="xue", description="Pack weather forecasts into Xue bundles and build the viewer"
+    )
     root.add_argument("-v", "--verbose", action="store_true", help="show detailed progress")
     commands = root.add_subparsers(dest="command", required=True)
 
@@ -224,7 +226,9 @@ def parser() -> argparse.ArgumentParser:
     _model_argument(fetch)
     fetch.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
 
-    build_bin_parser = commands.add_parser("build-bin", help="fetch a run and build per-variable Xue bundles and the manifest")
+    build_bin_parser = commands.add_parser(
+        "build-bin", help="fetch a run and build per-variable Xue bundles and the manifest"
+    )
     _common_run_arguments(build_bin_parser, force_help="replace existing bundle and manifest")
     _model_argument(build_bin_parser)
     build_bin_parser.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
@@ -276,7 +280,7 @@ def parser() -> argparse.ArgumentParser:
         "--segments",
         action="store_true",
         help="with --round: cut every store into clock-aligned segments under <model>.segments/ "
-        "(docs/zarr-profile.md, \"Segmented stores\"), naming again the ones the live round already published",
+        '(docs/zarr-profile.md, "Segmented stores"), naming again the ones the live round already published',
     )
     build_bin_parser.add_argument(
         "--live-pointer",
@@ -338,7 +342,9 @@ def parser() -> argparse.ArgumentParser:
     )
     columns_parser.add_argument("--run", required=True, help="the UTC cycle whose manifest is on disk, YYYYMMDDHH")
     columns_parser.add_argument("--jobs", type=int, default=None, help="shards cut at once (default: one per core)")
-    columns_parser.add_argument("--dry", action="store_true", help="check the inputs and print the arrays; write nothing")
+    columns_parser.add_argument(
+        "--dry", action="store_true", help="check the inputs and print the arrays; write nothing"
+    )
     _model_argument(columns_parser)
     columns_parser.add_argument("--output-dir", type=Path, default=Path("web/public/data"))
 
@@ -353,16 +359,17 @@ def parser() -> argparse.ArgumentParser:
         help="print true when the source ships a column store and this manifest names none, false otherwise",
     )
     _model_argument(missing_parser)
-    missing_parser.add_argument(
-        "--base-manifest", type=Path, required=True, help="the run's manifest as published"
-    )
+    missing_parser.add_argument("--base-manifest", type=Path, required=True, help="the run's manifest as published")
 
     registry_parser = commands.add_parser(
-        "registry", help="print the registry document (docs/registry.md): the variables, bundles and sources this tree builds"
+        "registry",
+        help="print the registry document (docs/registry.md): the variables, bundles and sources this tree builds",
     )
     registry_parser.add_argument("--output", type=Path, help="write the document here instead of standard output")
     registry_parser.add_argument(
-        "--shell", type=Path, help="also write the shell's trimmed copy here (web/src/data/registry.ts, docs/registry.md)"
+        "--shell",
+        type=Path,
+        help="also write the shell's trimmed copy here (web/src/data/registry.ts, docs/registry.md)",
     )
 
     stac_parser = commands.add_parser(
@@ -420,7 +427,9 @@ def parser() -> argparse.ArgumentParser:
         default=None,
         help="last forecast hour, inclusive, on the model's published axis; defaults to the whole axis",
     )
-    local_parser.add_argument("--bbox", metavar="W,S,E,N", help="crop to this box in degrees; the whole domain when omitted")
+    local_parser.add_argument(
+        "--bbox", metavar="W,S,E,N", help="crop to this box in degrees; the whole domain when omitted"
+    )
     local_parser.add_argument(
         "--bundles",
         nargs="+",
@@ -493,7 +502,9 @@ def parser() -> argparse.ArgumentParser:
         "refresh",
         help="rewrite built cases' catalog rows (title, summary, tags, credit) from their definitions, without rebuilding",
     )
-    showcase_refresh.add_argument("cases", nargs="*", help="case ids; every built definition in --cases-dir when omitted")
+    showcase_refresh.add_argument(
+        "cases", nargs="*", help="case ids; every built definition in --cases-dir when omitted"
+    )
     showcase_refresh.add_argument("--cases-dir", type=Path, default=Path("showcase/cases"))
     showcase_refresh.add_argument("--output-dir", type=Path, default=Path("web/public/data"))
 
@@ -623,9 +634,13 @@ def parser() -> argparse.ArgumentParser:
         help="the previous round's index.json, whose history.jsonl this round merges onto (default: the one the "
         "local latest-airport.json names, if any; `make live-airport-index` fetches the live one and its history)",
     )
-    airport_build.add_argument("--offline", action="store_true", help="build from what is already fetched; touch no network")
+    airport_build.add_argument(
+        "--offline", action="store_true", help="build from what is already fetched; touch no network"
+    )
     airport_build.add_argument("--force", action="store_true", help="rebuild a round whose index exists")
-    airport_build.add_argument("--force-download", action="store_true", help="fetch every source again, station table included")
+    airport_build.add_argument(
+        "--force-download", action="store_true", help="fetch every source again, station table included"
+    )
 
     nexrad_build = commands.add_parser(
         "nexrad-build",
@@ -644,7 +659,9 @@ def parser() -> argparse.ArgumentParser:
     )
     nexrad_build.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     nexrad_build.add_argument("--output-dir", type=Path, default=Path("web/public/data"))
-    nexrad_build.add_argument("--offline", action="store_true", help="build from the sweeps already on disk; touch no network")
+    nexrad_build.add_argument(
+        "--offline", action="store_true", help="build from the sweeps already on disk; touch no network"
+    )
 
     nexrad_case = commands.add_parser(
         "nexrad-case",
@@ -686,9 +703,13 @@ def parser() -> argparse.ArgumentParser:
         help="the previous round's index.json, whose network files this round merges onto (default: the one the "
         "local latest-synop.json names, if any; `make live-synop-index` fetches the live one and its files)",
     )
-    synop_build.add_argument("--offline", action="store_true", help="build from what is already fetched; touch no network")
+    synop_build.add_argument(
+        "--offline", action="store_true", help="build from what is already fetched; touch no network"
+    )
     synop_build.add_argument("--force", action="store_true", help="rebuild a round whose index exists")
-    synop_build.add_argument("--force-download", action="store_true", help="fetch every source again, station tables included")
+    synop_build.add_argument(
+        "--force-download", action="store_true", help="fetch every source again, station tables included"
+    )
 
     aq_cli.add_parser(commands)
     alerts_build = commands.add_parser(
@@ -721,8 +742,12 @@ def parser() -> argparse.ArgumentParser:
         help="the data origin a boundary set's bbox file is fetched from when the raw directory's alerts-areas/ "
         "lacks it (not with --offline)",
     )
-    alerts_build.add_argument("--offline", action="store_true", help="build from what is already fetched; touch no network")
-    alerts_build.add_argument("--force", action="store_true", help="rebuild a round whose index exists, and fetch it again")
+    alerts_build.add_argument(
+        "--offline", action="store_true", help="build from what is already fetched; touch no network"
+    )
+    alerts_build.add_argument(
+        "--force", action="store_true", help="rebuild a round whose index exists, and fetch it again"
+    )
 
     alerts_archive = commands.add_parser(
         "alerts-archive",
@@ -730,7 +755,9 @@ def parser() -> argparse.ArgumentParser:
         "into the month files (docs/alerts.md §12); prints the files to upload, in order",
     )
     alerts_archive.add_argument("--round", required=True, help="the round just published, YYYYMMDDHHMM")
-    alerts_archive.add_argument("--output-dir", type=Path, default=Path("web/public/data"), help="where the round and the one before it are")
+    alerts_archive.add_argument(
+        "--output-dir", type=Path, default=Path("web/public/data"), help="where the round and the one before it are"
+    )
     alerts_archive.add_argument(
         "--archive-dir",
         type=Path,
@@ -738,9 +765,13 @@ def parser() -> argparse.ArgumentParser:
         help="the publisher's persistent archive state: the journal and alerts/archive/ as published",
     )
     alerts_archive.add_argument(
-        "--base-url", default=ALERTS_DATA_ORIGIN, help="the data origin the published catalog and missing months are read from"
+        "--base-url",
+        default=ALERTS_DATA_ORIGIN,
+        help="the data origin the published catalog and missing months are read from",
     )
-    alerts_archive.add_argument("--offline", action="store_true", help="read no published catalog; the archive directory's own stands for it")
+    alerts_archive.add_argument(
+        "--offline", action="store_true", help="read no published catalog; the archive directory's own stands for it"
+    )
     alerts_archive.add_argument("--compact", action="store_true", help="fold the journal now, whatever the hour")
 
     alerts_areas = commands.add_parser(
@@ -749,8 +780,14 @@ def parser() -> argparse.ArgumentParser:
         "tippecanoe (docs/alerts.md §9); prints the length and CRC32 the network table pins",
     )
     alerts_areas.add_argument("--set", required=True, choices=tuple(ALERTS_AREA_SETS), dest="area_set")
-    alerts_areas.add_argument("--source", type=Path, required=True, help="the directory holding the release's shapefiles or zips")
-    alerts_areas.add_argument("--version", required=True, help="the day the set is built, YYYYMMDD (a letter after it for a second build that day)")
+    alerts_areas.add_argument(
+        "--source", type=Path, required=True, help="the directory holding the release's shapefiles or zips"
+    )
+    alerts_areas.add_argument(
+        "--version",
+        required=True,
+        help="the day the set is built, YYYYMMDD (a letter after it for a second build that day)",
+    )
     alerts_areas.add_argument("--output", type=Path, default=Path("web/public/data/alerts-areas"))
 
     fire_build = commands.add_parser(
@@ -776,7 +813,9 @@ def parser() -> argparse.ArgumentParser:
         help="the previous round's index.json, whose sensor files this round merges onto (default: the one the "
         "local latest-fire.json names, if any; `make live-fire-index` fetches the live one and its files)",
     )
-    fire_build.add_argument("--offline", action="store_true", help="build from what is already fetched; touch no network")
+    fire_build.add_argument(
+        "--offline", action="store_true", help="build from what is already fetched; touch no network"
+    )
     fire_build.add_argument("--force", action="store_true", help="rebuild a round whose index exists")
     fire_build.add_argument("--force-download", action="store_true", help="fetch every file again")
     fire_build.add_argument(
@@ -877,9 +916,14 @@ def parser() -> argparse.ArgumentParser:
     metrics_latency.add_argument(
         "--workflows-dir", type=Path, default=Path(".github/workflows"), help="where the publish-*.yml callers are"
     )
-    metrics_latency.add_argument("--repo", default="ringsaturn/xue", help="owner/name of the repository whose runs to read")
     metrics_latency.add_argument(
-        "--budget", type=int, default=600, help="API calls one build may make; the rest waits for the next (default 600)"
+        "--repo", default="ringsaturn/xue", help="owner/name of the repository whose runs to read"
+    )
+    metrics_latency.add_argument(
+        "--budget",
+        type=int,
+        default=600,
+        help="API calls one build may make; the rest waits for the next (default 600)",
     )
     metrics_latency.add_argument("--window-days", type=int, default=30, help="days the summaries cover (default 30)")
     metrics_latency.add_argument("--dry-run", action="store_true", help="fetch and report; write nothing")
@@ -892,7 +936,9 @@ def parser() -> argparse.ArgumentParser:
     wrf_series.add_argument("run_dir", type=Path, help="the run directory holding experiment.toml and run/wrfout/")
     wrf_series.add_argument("--domain", default="d04", help="the nest to convert, as its files name it (default d04)")
     wrf_series.add_argument("--out", type=Path, required=True, help="directory the series files are written into")
-    wrf_series.add_argument("--step", type=float, default=0.005, help="cell size of the regular grid in degrees (default 0.005)")
+    wrf_series.add_argument(
+        "--step", type=float, default=0.005, help="cell size of the regular grid in degrees (default 0.005)"
+    )
     wrf_series.add_argument("--force", action="store_true", help="replace series files already in --out")
 
     efas_series = commands.add_parser(
@@ -903,7 +949,10 @@ def parser() -> argparse.ArgumentParser:
     )
     efas_series.add_argument("grib", type=Path, help="the EFAS GRIB2 file, every message dis06 on the EFAS grid")
     efas_series.add_argument(
-        "--model", choices=("efas", "efaswb"), default="efas", help="efas, a HRES forecast cycle (default); efaswb, the water balance"
+        "--model",
+        choices=("efas", "efaswb"),
+        default="efas",
+        help="efas, a HRES forecast cycle (default); efaswb, the water balance",
     )
     efas_series.add_argument(
         "--thresholds",
@@ -911,7 +960,9 @@ def parser() -> argparse.ArgumentParser:
         required=True,
         help="directory holding the four EFAS v5.1 return levels, flood_threshold_efas_v5.1_rl_{1.5,2.0,5.0,20.0}.nc",
     )
-    efas_series.add_argument("--upstream", type=Path, required=True, help="the EFAS v5 upstream area map (ec_upArea, m²)")
+    efas_series.add_argument(
+        "--upstream", type=Path, required=True, help="the EFAS v5 upstream area map (ec_upArea, m²)"
+    )
     efas_series.add_argument("--out", type=Path, required=True, help="directory the series files are written into")
     efas_series.add_argument(
         "--start",
@@ -920,7 +971,8 @@ def parser() -> argparse.ArgumentParser:
     )
     efas_series.add_argument("--hours", type=int, help="the last forecast hour written (default: the whole 120 h axis)")
     efas_series.add_argument(
-        "--bbox", help="west,south,east,north: write only the cells whose centres lie inside (default: the whole EFAS grid)"
+        "--bbox",
+        help="west,south,east,north: write only the cells whose centres lie inside (default: the whole EFAS grid)",
     )
     efas_series.add_argument("--force", action="store_true", help="replace series files already in --out")
 
@@ -938,9 +990,12 @@ def parser() -> argparse.ArgumentParser:
         "beside the series as era5.<start>.cds.zip",
     )
     era5_series.add_argument("--start", required=True, help="the window's first hour as ISO 8601 UTC; it names the run")
-    era5_series.add_argument("--hours", type=int, help="the window's last hour after --start (default: the whole 1440 h axis)")
     era5_series.add_argument(
-        "--bbox", help="west,south,east,north: write only the cells whose centres lie inside (required to request a window)"
+        "--hours", type=int, help="the window's last hour after --start (default: the whole 1440 h axis)"
+    )
+    era5_series.add_argument(
+        "--bbox",
+        help="west,south,east,north: write only the cells whose centres lie inside (required to request a window)",
     )
     era5_series.add_argument("--out", type=Path, required=True, help="directory the series files are written into")
     era5_series.add_argument("--force", action="store_true", help="replace series files already in --out")
@@ -957,10 +1012,15 @@ def parser() -> argparse.ArgumentParser:
         help="a Data Store download (the zip of NetCDF it sends); without it the window is requested with cdsapi "
         "(the key from CDSAPI_KEY or ~/.cdsapirc) and saved beside the series as cams.<start>.ads.zip",
     )
-    cams_series.add_argument("--start", required=True, help="the window's first hour as ISO 8601 UTC, a multiple of 3 h; it names the run")
-    cams_series.add_argument("--hours", type=int, help="the window's last hour after --start (default: the whole 1440 h axis)")
     cams_series.add_argument(
-        "--bbox", help="west,south,east,north: write only the cells whose centres lie inside (required to request a window)"
+        "--start", required=True, help="the window's first hour as ISO 8601 UTC, a multiple of 3 h; it names the run"
+    )
+    cams_series.add_argument(
+        "--hours", type=int, help="the window's last hour after --start (default: the whole 1440 h axis)"
+    )
+    cams_series.add_argument(
+        "--bbox",
+        help="west,south,east,north: write only the cells whose centres lie inside (required to request a window)",
     )
     cams_series.add_argument("--out", type=Path, required=True, help="directory the series files are written into")
     cams_series.add_argument("--force", action="store_true", help="replace series files already in --out")
@@ -1085,7 +1145,9 @@ def main(argv: list[str] | None = None) -> int:
         elif arguments.command == "river-case":
             from .river.build import build as build_river, load_definition as load_river_definition  # noqa: PLC0415
 
-            index = build_river(load_river_definition(arguments.definition, work=arguments.work, output=arguments.output))
+            index = build_river(
+                load_river_definition(arguments.definition, work=arguments.work, output=arguments.output)
+            )
             print(json.dumps({key: index[key] for key in index if key != "gauges"}, indent=2, ensure_ascii=False))
         elif arguments.command == "build-local":
             source = source_spec(arguments.model)
@@ -1113,7 +1175,9 @@ def main(argv: list[str] | None = None) -> int:
                     # Every definition that has a build on disk; the rest are
                     # simply not published yet.
                     specs = [
-                        spec for spec in specs if (arguments.output_dir / spec.output_subdirectory / CASE_SIDECAR).is_file()
+                        spec
+                        for spec in specs
+                        if (arguments.output_dir / spec.output_subdirectory / CASE_SIDECAR).is_file()
                     ]
                 entries = [refresh_sidecar(spec, arguments.output_dir) for spec in specs]
                 write_catalog(arguments.output_dir)
@@ -1150,7 +1214,9 @@ def main(argv: list[str] | None = None) -> int:
             if arguments.round is not None and bundle_ids is not None:
                 raise ConversionError("--round builds a whole run; it cannot be combined with --bundles")
             if arguments.segments and (arguments.round is None or not source.observation):
-                raise ConversionError("--segments cuts a rolling window's round; it needs --round on an observation source")
+                raise ConversionError(
+                    "--segments cuts a rolling window's round; it needs --round on an observation source"
+                )
             run = resolve_run(arguments.run, hours=arguments.hours, model=arguments.model, raw_root=arguments.raw_dir)
             run_directory = f"{source.id}.{run.id}"
             output_directory = arguments.output_dir / run_directory
@@ -1199,9 +1265,7 @@ def main(argv: list[str] | None = None) -> int:
                 window = window_summary(raw_root / run_directory)
                 window.update({"run": run.id, "round": arguments.round, "hours": arguments.hours})
                 output_directory.mkdir(parents=True, exist_ok=True)
-                (output_directory / WINDOW_FILENAME).write_text(
-                    json.dumps(window, indent=2) + "\n", encoding="utf-8"
-                )
+                (output_directory / WINDOW_FILENAME).write_text(json.dumps(window, indent=2) + "\n", encoding="utf-8")
             report = convert_bin(
                 raw_root / run_directory,
                 output_directory,
@@ -1303,7 +1367,14 @@ def main(argv: list[str] | None = None) -> int:
             if arguments.product in ("tc", "sounding"):
                 issue = arguments.issue
                 candidates.insert(
-                    0, arguments.output_dir / arguments.product / issue[:4] / issue[4:6] / issue[6:8] / flat.parent.name / "index.json"
+                    0,
+                    arguments.output_dir
+                    / arguments.product
+                    / issue[:4]
+                    / issue[4:6]
+                    / issue[6:8]
+                    / flat.parent.name
+                    / "index.json",
                 )
             index_path = next((path for path in candidates if path.is_file()), None)
             if index_path is None:
@@ -1327,7 +1398,11 @@ def main(argv: list[str] | None = None) -> int:
             manifest_path = run_directory / "manifest.json"
             if not manifest_path.is_file():
                 raise XueError(f"no manifest at {manifest_path}")
-            print(json.dumps(write_run_documents(arguments.output_dir, source=source, manifest_path=manifest_path), indent=2))
+            print(
+                json.dumps(
+                    write_run_documents(arguments.output_dir, source=source, manifest_path=manifest_path), indent=2
+                )
+            )
         elif arguments.command == "bundle-groups":
             source = source_spec(arguments.model)
             bundle_ids = None
@@ -1379,7 +1454,9 @@ def main(argv: list[str] | None = None) -> int:
                     raise XueError("--backfill needs --from (and optionally --to) as YYYY-MM")
                 if arguments.first > last:
                     raise XueError("--from is after --to")
-                report = {"backfill": tc_backfill(archive, sources, arguments.first, last, ibtracs_csv=arguments.ibtracs_csv)}
+                report = {
+                    "backfill": tc_backfill(archive, sources, arguments.first, last, ibtracs_csv=arguments.ibtracs_csv)
+                }
             else:
                 if arguments.offline:
                     raise XueError("harvesting reads the published issues; --offline is for --backfill only")
@@ -1444,7 +1521,11 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(json.dumps(report, indent=2))
         elif arguments.command == "nexrad-build":
-            moment = floor_nexrad_round(datetime.now(UTC)) if arguments.round == "now" else parse_nexrad_round(arguments.round)
+            moment = (
+                floor_nexrad_round(datetime.now(UTC))
+                if arguments.round == "now"
+                else parse_nexrad_round(arguments.round)
+            )
             stations = load_nexrad_stations(arguments.raw_dir, fetch=not arguments.offline)
             sites = (
                 sorted(stations)
@@ -1500,7 +1581,17 @@ def main(argv: list[str] | None = None) -> int:
                 output_root=arguments.output_dir / case["id"] / "radar",
                 fetch=not arguments.offline,
             )
-            print(json.dumps({"case": case["id"], "rounds": len(report["window"]["rounds"]), "stores": report["stores"], "sources": report["sources"]}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "case": case["id"],
+                        "rounds": len(report["window"]["rounds"]),
+                        "stores": report["stores"],
+                        "sources": report["sources"],
+                    },
+                    indent=2,
+                )
+            )
         elif arguments.command == "nexrad-sites":
             day = datetime.now(UTC) - timedelta(days=1)
             table = nexrad_shell_sites(load_nexrad_stations(arguments.raw_dir), nexrad_published_sites("n0b", day))
@@ -1508,7 +1599,9 @@ def main(argv: list[str] | None = None) -> int:
             arguments.output.write_text(f"[\n{rows}\n]\n", encoding="utf-8")
             print(json.dumps({"sites": len(table), "output": str(arguments.output)}))
         elif arguments.command == "synop-build":
-            moment = floor_synop_round(datetime.now(UTC)) if arguments.round == "now" else parse_synop_round(arguments.round)
+            moment = (
+                floor_synop_round(datetime.now(UTC)) if arguments.round == "now" else parse_synop_round(arguments.round)
+            )
             networks = None
             if arguments.networks:
                 known = tuple(network.id for network in SYNOP_NETWORKS)
@@ -1519,7 +1612,11 @@ def main(argv: list[str] | None = None) -> int:
             previous = load_previous_synop_index(arguments.previous_index, arguments.output_dir)
             if not arguments.offline:
                 fetch_synop_round(
-                    arguments.raw_dir, moment, previous_index=previous, networks=networks, force=arguments.force_download
+                    arguments.raw_dir,
+                    moment,
+                    previous_index=previous,
+                    networks=networks,
+                    force=arguments.force_download,
                 )
             report = build_synop_product(
                 moment,
@@ -1532,11 +1629,17 @@ def main(argv: list[str] | None = None) -> int:
         elif arguments.command == aq_cli.COMMAND:
             aq_cli.run(arguments)
         elif arguments.command == "alerts-build":
-            moment = floor_alerts_round(datetime.now(UTC)) if arguments.round == "now" else parse_alerts_round(arguments.round)
+            moment = (
+                floor_alerts_round(datetime.now(UTC))
+                if arguments.round == "now"
+                else parse_alerts_round(arguments.round)
+            )
             alerts_networks = None
             if arguments.networks:
                 known = tuple(network.id for network in ALERTS_NETWORKS)
-                alerts_networks = tuple(dict.fromkeys(item.strip() for item in arguments.networks.split(",") if item.strip()))
+                alerts_networks = tuple(
+                    dict.fromkeys(item.strip() for item in arguments.networks.split(",") if item.strip())
+                )
                 unknown = [item for item in alerts_networks if item not in known]
                 if unknown:
                     raise XueError(f"unknown alerts networks {unknown}; choose from {', '.join(known)}")
@@ -1567,11 +1670,15 @@ def main(argv: list[str] | None = None) -> int:
             report = build_alerts_area_set(arguments.area_set, arguments.source, arguments.version, arguments.output)
             print(json.dumps(report, indent=2, ensure_ascii=False))
         elif arguments.command == "fire-build":
-            moment = floor_fire_round(datetime.now(UTC)) if arguments.round == "now" else parse_fire_round(arguments.round)
+            moment = (
+                floor_fire_round(datetime.now(UTC)) if arguments.round == "now" else parse_fire_round(arguments.round)
+            )
             fire_sources = None
             if arguments.sources:
                 known = tuple(source.id for source in FIRE_SOURCES)
-                fire_sources = tuple(dict.fromkeys(item.strip() for item in arguments.sources.split(",") if item.strip()))
+                fire_sources = tuple(
+                    dict.fromkeys(item.strip() for item in arguments.sources.split(",") if item.strip())
+                )
                 unknown = [item for item in fire_sources if item not in known]
                 if unknown:
                     raise XueError(f"unknown fire sources {unknown}; choose from {', '.join(known)}")

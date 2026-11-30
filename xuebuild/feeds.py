@@ -108,7 +108,9 @@ class FrameFeed(Feed):
         """One frame's GRIB records, in the source's input order."""
         raise NotImplementedError
 
-    def prepare(self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool) -> None:
+    def prepare(
+        self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
+    ) -> None:
         """Whatever the frames are cut from, fetched before the first frame."""
 
     def fetch_run(
@@ -223,7 +225,9 @@ class MeteoFranceArpege(FrameFeed):
     ) -> bool:
         return fetch._arpege_run_is_complete(spec, run, hours, exists)
 
-    def prepare(self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool) -> None:
+    def prepare(
+        self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
+    ) -> None:
         # The packages the frames not on disk yet reach.
         missing = [
             hour
@@ -260,7 +264,9 @@ class CmaGeps(FrameFeed):
         # must name every lead time.
         return cmageps.run_is_complete(spec, run, hours, fetch=fetch.fetch_text)
 
-    def prepare(self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool) -> None:
+    def prepare(
+        self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
+    ) -> None:
         objects = cmageps.list_run(run, fetch=fetch.fetch_text)
         missing = [hour for hour in forecast_hours if not objects.get(hour)]
         if missing:

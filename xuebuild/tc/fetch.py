@@ -283,7 +283,7 @@ def fetch_sources(
         if not force and record.exists():
             try:
                 existing = json.loads(record.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+            except OSError, json.JSONDecodeError:
                 existing = None
             if existing and existing.get("ok"):
                 LOG.info("tc %s: already fetched", source_id)
@@ -325,5 +325,5 @@ def read_fetch_record(directory: Path, source_id: str) -> FetchResult | None:
         return None
     try:
         return _result_from_record(json.loads(record.read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValueError):
+    except OSError, json.JSONDecodeError, ValueError:
         return FetchResult(SourceStatus(source_id, False, error="fetch.json unreadable"), [])

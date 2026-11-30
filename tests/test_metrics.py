@@ -14,7 +14,9 @@ def step(name, conclusion, completed="2026-10-12T05:45:59Z"):
     return {"name": name, "conclusion": conclusion, "completed_at": completed}
 
 
-def finalize_job(name="publish / finalize gfs 2026101200", conclusion="success", verify="success", landed="2026-10-12T05:45:59Z"):
+def finalize_job(
+    name="publish / finalize gfs 2026101200", conclusion="success", verify="success", landed="2026-10-12T05:45:59Z"
+):
     return {
         "name": name,
         "conclusion": conclusion,
@@ -52,7 +54,11 @@ class FakeApi:
             return {"jobs": self.jobs[int(path.split("/")[-2])]}
         if path.endswith("/artifacts"):
             identifier = int(path.split("/")[-2])
-            return {"artifacts": [{"id": identifier, "name": name, "expired": False} for name in self.artifacts.get(identifier, {})]}
+            return {
+                "artifacts": [
+                    {"id": identifier, "name": name, "expired": False} for name in self.artifacts.get(identifier, {})
+                ]
+            }
         raise AssertionError(path)
 
     def download(self, path):
@@ -166,15 +172,23 @@ class BuildTest(unittest.TestCase):
     NOW = datetime(2026, 10, 13, 0, 0, tzinfo=UTC)
 
     def test_reads_new_runs_only_and_resolves_old_names_from_the_artifact(self):
-        runs = {"publish-gfs.yml": [workflow_run(2, started="2026-10-12T11:30:00Z") | {"status": "completed"},
-                                     workflow_run(1) | {"status": "completed"},
-                                     {"id": 3, "status": "in_progress"}]}
+        runs = {
+            "publish-gfs.yml": [
+                workflow_run(2, started="2026-10-12T11:30:00Z") | {"status": "completed"},
+                workflow_run(1) | {"status": "completed"},
+                {"id": 3, "status": "in_progress"},
+            ]
+        }
         jobs = {2: [finalize_job(name="publish / finalize gfs", landed="2026-10-12T11:40:00Z")]}
         artifacts = {2: {"publish-report-gfs": {"run": "2026101206"}}}
-        previous = {"schemaVersion": 1, "sources": {"gfs": {"workflowRuns": [
-            metrics.record_from_jobs(workflow_run(1), [finalize_job()])]}}}
+        previous = {
+            "schemaVersion": 1,
+            "sources": {"gfs": {"workflowRuns": [metrics.record_from_jobs(workflow_run(1), [finalize_job()])]}},
+        }
         api = FakeApi(runs, jobs, artifacts)
-        payload = metrics.build_latency(api, repo="o/r", workflows={"gfs": "publish-gfs.yml"}, previous=previous, now=self.NOW)
+        payload = metrics.build_latency(
+            api, repo="o/r", workflows={"gfs": "publish-gfs.yml"}, previous=previous, now=self.NOW
+        )
         gfs = payload["sources"]["gfs"]
         self.assertEqual([item["run"] for item in gfs["arrivals"]], ["2026101200", "2026101206"])
         self.assertEqual(gfs["cadenceHours"], 6)
@@ -185,7 +199,9 @@ class BuildTest(unittest.TestCase):
         runs = {"publish-gfs.yml": [workflow_run(identifier) | {"status": "completed"} for identifier in (1, 2, 3)]}
         jobs = {identifier: [finalize_job()] for identifier in (1, 2, 3)}
         api = FakeApi(runs, jobs, budget=2)
-        payload = metrics.build_latency(api, repo="o/r", workflows={"gfs": "publish-gfs.yml"}, previous=None, now=self.NOW)
+        payload = metrics.build_latency(
+            api, repo="o/r", workflows={"gfs": "publish-gfs.yml"}, previous=None, now=self.NOW
+        )
         self.assertEqual(payload["sources"]["gfs"]["backlog"], 2)
 
 

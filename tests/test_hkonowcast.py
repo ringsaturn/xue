@@ -104,7 +104,9 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(float(a.accumulations[0, -1, 0]), float(first[4]))
 
     def test_the_head_names_the_issue(self) -> None:
-        self.assertEqual(hkonowcast.parse_head(_text(LATE)[: hkonowcast.HEAD_BYTES]), datetime(2026, 11, 12, 12, 36, tzinfo=UTC))
+        self.assertEqual(
+            hkonowcast.parse_head(_text(LATE)[: hkonowcast.HEAD_BYTES]), datetime(2026, 11, 12, 12, 36, tzinfo=UTC)
+        )
 
     def test_a_truncated_file_is_refused(self) -> None:
         lines = _text(LATE).splitlines()
@@ -148,7 +150,9 @@ class RegridTests(unittest.TestCase):
 
     def test_a_target_past_the_points_is_left_empty(self) -> None:
         points = np.array([1.0, 2.0, 3.0])
-        self.assertEqual(hkonowcast.nearest_points(points, np.array([0.4, 0.6, 2.5, 3.4, 3.6])).tolist(), [-1, 0, 1, 2, -1])
+        self.assertEqual(
+            hkonowcast.nearest_points(points, np.array([0.4, 0.6, 2.5, 3.4, 3.6])).tolist(), [-1, 0, 1, 2, -1]
+        )
 
     def test_the_axis_is_snapped_to_the_step(self) -> None:
         axis = hkonowcast.regular_axis(np.array([21.328, 23.487]), 18)
@@ -234,8 +238,13 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_an_input_the_source_does_not_publish_is_refused(self) -> None:
         with self.assertRaisesRegex(DownloadError, "publishes"):
             hkonowcast.fetch_run(
-                HKO, GfsRun(datetime(2026, 11, 12, 13, tzinfo=UTC)), 3, self.root,
-                force=False, input_ids=("cref",), fetch_bytes=lambda url: b"",
+                HKO,
+                GfsRun(datetime(2026, 11, 12, 13, tzinfo=UTC)),
+                3,
+                self.root,
+                force=False,
+                input_ids=("cref",),
+                fetch_bytes=lambda url: b"",
             )
 
     def test_the_feed_is_registered_under_the_source_s_family(self) -> None:
@@ -277,7 +286,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(manifest["runTime"], "2026-11-12T13:00:00Z")
         bundle = stored_bundle(out, "prate")
         # 13:06, 13:36, 14:06 and 14:36 from 13:00.
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 360, "firstFrameOffset": 1, "frameCount": 4, "frameStep": 5})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 360, "firstFrameOffset": 1, "frameCount": 4, "frameStep": 5}
+        )
         grid = bundle.metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (25, 24))
         self.assertEqual((grid["firstLongitude"], grid["firstLatitude"]), (113.031, 22.122))
@@ -296,14 +307,18 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         manifest = json.loads((out / "manifest.json").read_text())
         self.assertEqual(manifest["runTime"], "2026-11-12T12:00:00Z")
         bundle = stored_bundle(out, "prate")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 1800, "firstFrameOffset": 1, "frameCount": 4, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 1800, "firstFrameOffset": 1, "frameCount": 4, "frameStep": 1}
+        )
 
     @requires_native_source("hkonowcast")
     def test_the_native_encoder_writes_the_same_bytes(self) -> None:
         for name in ("early", "late"):
             with self.subTest(issue=name):
                 _, inputs, report = self.builds[name]
-                assert_native_matches(self, inputs, self.root / name / "out", report, self.root / name / "native", model="hkonowcast")
+                assert_native_matches(
+                    self, inputs, self.root / name / "out", report, self.root / name / "native", model="hkonowcast"
+                )
 
 
 if __name__ == "__main__":  # pragma: no cover

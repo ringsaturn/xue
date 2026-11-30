@@ -195,7 +195,9 @@ def _segment_path_is_relative(path: str) -> bool:
     return climb <= MAX_SEGMENT_CLIMB and bool(rest) and ".." not in rest and "" not in rest
 
 
-def _validate_store_fields(store: dict[str, Any], variable: str, paths: set[str], suffix: str, *, segment: bool) -> None:
+def _validate_store_fields(
+    store: dict[str, Any], variable: str, paths: set[str], suffix: str, *, segment: bool
+) -> None:
     path = store.get("path")
     if (
         not isinstance(path, str)
@@ -402,9 +404,7 @@ def write_bin_manifest(
     expected_hours: int = 120,
     require_core_variables: bool = True,
 ) -> None:
-    validate_bin_manifest(
-        payload, expected_hours=expected_hours, require_core_variables=require_core_variables
-    )
+    validate_bin_manifest(payload, expected_hours=expected_hours, require_core_variables=require_core_variables)
     _write_json_atomic(path, payload, force=force)
 
 

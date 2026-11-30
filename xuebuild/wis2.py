@@ -104,7 +104,10 @@ def parse_listing(
         except ValueError:
             continue
         found.setdefault(parsed[1], []).append((key, CacheObject(cache.name, object_url(cache, key), size)))
-    return {hour: [item for _, item in sorted(items, key=lambda pair: pair[0], reverse=True)] for hour, items in found.items()}
+    return {
+        hour: [item for _, item in sorted(items, key=lambda pair: pair[0], reverse=True)]
+        for hour, items in found.items()
+    }
 
 
 def list_run(
@@ -126,7 +129,11 @@ def list_run(
 
 
 def candidates(
-    caches: tuple[Cache | NamedCache, ...], run: GfsRun, objects: dict[int, list[CacheObject]], hour: int, file_name: str
+    caches: tuple[Cache | NamedCache, ...],
+    run: GfsRun,
+    objects: dict[int, list[CacheObject]],
+    hour: int,
+    file_name: str,
 ) -> list[CacheObject]:
     """Where one lead time's file is read from, in order: wherever the
     listings put it, cache by cache in ``caches`` order, then each

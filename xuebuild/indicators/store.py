@@ -153,6 +153,7 @@ def _json(fetch: Fetch, url: str) -> dict[str, Any]:
 
 # -- runs ----------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class RunRef:
     """One published run: where its manifest lives and what it says."""
@@ -220,6 +221,7 @@ def open_run(source: str, run: str, base_url: str, fetch: Fetch = http_fetch) ->
 
 
 # -- arrays --------------------------------------------------------------------
+
 
 def parse_bundle_metadata(metadata: object) -> binformat.Bundle:
     """The bundle metadata a store's group carries, validated by the
@@ -353,9 +355,8 @@ def _shard_url(array: StoreArray, shard: int) -> str:
 
 # -- shards and inner chunks (shared with the weights reader) --------------------
 
-def read_shard_index(
-    fetch: Fetch, url: str, count: int, index_location: str, label: str
-) -> list[tuple[int, int]]:
+
+def read_shard_index(fetch: Fetch, url: str, count: int, index_location: str, label: str) -> list[tuple[int, int]]:
     """A shard's ``(offset, nbytes)`` pairs: one read at the end the array
     declares (the suffix range ``bytes=-N`` at the end), CRC-32C checked."""
     length = _INDEX_ENTRY.size * count + 4
@@ -394,7 +395,9 @@ Span = tuple[int, int, list[tuple[int, int, int]]]
 length, tile)``."""
 
 
-def plan_ranges(index: Sequence[tuple[int, int]], first_slot: int, tiles: Sequence[int], gap: int = MERGE_GAP) -> list[Span]:
+def plan_ranges(
+    index: Sequence[tuple[int, int]], first_slot: int, tiles: Sequence[int], gap: int = MERGE_GAP
+) -> list[Span]:
     """The ranges that fetch ``tiles`` of one run of a shard index (the run
     starting at ``first_slot``): sorted by offset, neighbours within ``gap``
     merged. A never-written chunk is left out; it reads as the fill value."""
@@ -484,8 +487,13 @@ def read_codes(
     def load(request: tuple[int, int, Span]) -> list[tuple[int, int, np.ndarray]]:
         time_chunk, shard, span = request
         blocks = load_range(
-            fetch, _shard_url(array, shard), span, geometry.inner_shape, np.dtype(np.uint8),
-            require_checksum=True, label=f"{array.url} time chunk {time_chunk}",
+            fetch,
+            _shard_url(array, shard),
+            span,
+            geometry.inner_shape,
+            np.dtype(np.uint8),
+            require_checksum=True,
+            label=f"{array.url} time chunk {time_chunk}",
         )
         if array.delta:
             return [(time_chunk, tile, np.cumsum(block, axis=0, dtype=np.uint8)) for tile, block in blocks]
@@ -497,7 +505,9 @@ def read_codes(
 
     result: dict[str, np.ndarray] = {}
     for name, (rows, cols) in windows.items():
-        out = np.full((geometry.frame_count, rows.stop - rows.start, cols.stop - cols.start), array.fill_value, np.uint8)
+        out = np.full(
+            (geometry.frame_count, rows.stop - rows.start, cols.stop - cols.start), array.fill_value, np.uint8
+        )
         for tile in tiles_for(geometry, rows, cols):
             for time_chunk in range(geometry.time_chunks):
                 block = chunks.get((time_chunk, tile))

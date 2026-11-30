@@ -122,7 +122,9 @@ def storm_records(storm: dict[str, Any], target: str) -> list[dict[str, Any]]:
     """A storm file's forecasts as archive records under ``target``."""
     records = []
     sections = [("agency", source, f) for source, f in storm.get("agencies", {}).items()]
-    sections += [("ensemble" if "members" in f else "model", source, f) for source, f in storm.get("models", {}).items()]
+    sections += [
+        ("ensemble" if "members" in f else "model", source, f) for source, f in storm.get("models", {}).items()
+    ]
     for kind, source, forecast in sections:
         if kind == "ensemble":
             forecast = clustered_ensemble(forecast, _anchor(storm, forecast["base"]))
@@ -246,11 +248,7 @@ def ibtracs_best(
             continue
         if first_season is not None and int(storm_id[-4:]) < first_season:
             continue
-        best = {
-            key: {**track.to_json(), "source": "ibtracs"}
-            for key, track in storm.agencies.items()
-            if track.points
-        }
+        best = {key: {**track.to_json(), "source": "ibtracs"} for key, track in storm.agencies.items() if track.points}
         if best:
             ids = [atcf_id for atcf_id in storm.atcf_ids if ATCF_ID.match(atcf_id)]
             records.append(make_best(storm_id, storm.name, storm.sid, ids, best))

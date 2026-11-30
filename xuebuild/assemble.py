@@ -398,11 +398,11 @@ def assemble_run(
     stores = assemble_stores(run_directory, payload, base_stores=base_stores)
     columns_dropped = None
     if columns is not None:
-        columns_dropped = attach_columns(
-            payload, columns, source=source, run_id=run_id, expected_hours=expected_hours
-        )
+        columns_dropped = attach_columns(payload, columns, source=source, run_id=run_id, expected_hours=expected_hours)
         if columns_dropped is not None:
-            LOG.warning("column store descriptor %s not used, the run goes live without its store: %s", columns, columns_dropped)
+            LOG.warning(
+                "column store descriptor %s not used, the run goes live without its store: %s", columns, columns_dropped
+            )
             print(f"::warning::column store not attached: {columns_dropped}", file=sys.stderr)
     manifest_path = run_directory / "manifest.json"
     write_bin_manifest(manifest_path, payload, force=force, expected_hours=expected_hours)
@@ -429,7 +429,9 @@ def assemble_run(
         # top-up, the bundles added to the live manifest (or rebuilt over
         # it), and the live entries that are no longer published.
         "built": fresh,
-        "dropped": [] if base is None else [v for v in manifest_bundle_ids(base) if v not in published_bundle_ids(source)],
+        "dropped": []
+        if base is None
+        else [v for v in manifest_bundle_ids(base) if v not in published_bundle_ids(source)],
         "byteLength": sum(
             _delivery_bytes(bundle) + sum(_delivery_bytes(variant) for variant in bundle.get("variants", []))
             for bundle in payload["bundles"]

@@ -91,7 +91,9 @@ def fetch_features(
     box = f"({south},{west},{north},{east})"
     features: list[tuple[str, Any]] = []
 
-    for element in overpass(f'[out:json][timeout:300];way["boundary"="administrative"]["admin_level"="2"]{box};out geom;'):
+    for element in overpass(
+        f'[out:json][timeout:300];way["boundary"="administrative"]["admin_level"="2"]{box};out geom;'
+    ):
         if len(line := _line(element)) >= 2:
             features.append(("border", LineString(line)))
 
@@ -119,8 +121,12 @@ def fetch_features(
         (relation,) = overpass(f"[out:json][timeout:300];rel(id:{relation_id});out geom;")
         rings = {
             role: unary_union(
-                [LineString(line) for member in relation["members"] if member["type"] == "way" and member["role"] == role
-                 if len(line := _line(member)) >= 2]
+                [
+                    LineString(line)
+                    for member in relation["members"]
+                    if member["type"] == "way" and member["role"] == role
+                    if len(line := _line(member)) >= 2
+                ]
             )
             for role in ("outer", "inner")
         }
@@ -170,7 +176,9 @@ def build_collection(
         polygons = [part for part in parts if part.geom_type in ("Polygon", "MultiPolygon") and not part.is_empty]
         for group in (lines, polygons):
             if group:
-                out.append({"type": "Feature", "properties": {"kind": kind}, "geometry": _rounded(mapping(unary_union(group)))})
+                out.append(
+                    {"type": "Feature", "properties": {"kind": kind}, "geometry": _rounded(mapping(unary_union(group)))}
+                )
     for collection in extras:
         for feature in collection["features"]:
             kind = feature.get("properties", {}).get("kind")
@@ -191,8 +199,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("case", type=Path, help="the case definition, whose bbox and context.file are used")
     parser.add_argument("--data-root", type=Path, default=Path("web/public/data"))
     parser.add_argument("--detail-area", type=int, help="OSM relation id roads, tracks and streams are taken inside")
-    parser.add_argument("--protected", type=int, action="append", default=[], help="OSM relation id of a protected area")
-    parser.add_argument("--extra", type=Path, action="append", default=[], help="a GeoJSON file of features carrying their kind")
+    parser.add_argument(
+        "--protected", type=int, action="append", default=[], help="OSM relation id of a protected area"
+    )
+    parser.add_argument(
+        "--extra", type=Path, action="append", default=[], help="a GeoJSON file of features carrying their kind"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 

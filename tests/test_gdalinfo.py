@@ -43,9 +43,7 @@ BAND_KEYS = ("band", "description", "unit", "scale", "offset", "noDataValue")
 
 
 def cli_info(path: Path) -> dict:
-    result = subprocess.run(
-        ["gdalinfo", "-json", str(path)], capture_output=True, text=True, check=True
-    )
+    result = subprocess.run(["gdalinfo", "-json", str(path)], capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
 
 
@@ -128,13 +126,9 @@ class InspectionAgreesThroughEitherSource(unittest.TestCase):
     def test_inspect_grib_multi_agrees(self) -> None:
         variable_ids = ("tmp2m", "prate")
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "native"}):
-            through_wheel = gdal.inspect_grib_multi(
-                FIXTURE_GRIB, variable_ids, optional_ids=variable_ids
-            )
+            through_wheel = gdal.inspect_grib_multi(FIXTURE_GRIB, variable_ids, optional_ids=variable_ids)
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
-            through_cli = gdal.inspect_grib_multi(
-                FIXTURE_GRIB, variable_ids, optional_ids=variable_ids
-            )
+            through_cli = gdal.inspect_grib_multi(FIXTURE_GRIB, variable_ids, optional_ids=variable_ids)
         self.assertEqual(through_wheel.keys(), through_cli.keys())
         self.assertTrue(through_wheel, "the fixture must carry at least one variable")
         for variable_id, frame in through_wheel.items():
@@ -169,9 +163,7 @@ class TheSourceFollowsTheEncoderSelection(unittest.TestCase):
         # Rather than after fetching a whole run: the fetch path inspects
         # every file it downloads, so this is the first thing that asks.
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "native"}):
-            with mock.patch.object(
-                native, "require", side_effect=ConversionError("no wheel")
-            ):
+            with mock.patch.object(native, "require", side_effect=ConversionError("no wheel")):
                 with self.assertRaises(ConversionError):
                     gdal._native_gdal_info()
 

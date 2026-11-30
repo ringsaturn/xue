@@ -416,8 +416,7 @@ TILED_HOURS = [0, 1, 2, 3, 4, 5, 6, 7]
 def tiled_planes() -> dict[int, dict[int, np.ndarray]]:
     points = TILED_WIDTH * TILED_HEIGHT
     return {
-        hour: {1: ((np.arange(points, dtype=np.uint16) * 5 + hour * 11) % 251).astype(np.uint8)}
-        for hour in TILED_HOURS
+        hour: {1: ((np.arange(points, dtype=np.uint16) * 5 + hour * 11) % 251).astype(np.uint8)} for hour in TILED_HOURS
     }
 
 
@@ -552,9 +551,7 @@ class TiledContainerTests(unittest.TestCase):
             ChunkPayload(replace(entry, compressed_length=len(stored.tobytes())), stored.tobytes())
             for entry, stored in raw
         ]
-        metadata = synthetic_metadata(
-            width=TILED_WIDTH, height=TILED_HEIGHT, frame_count=len(TILED_HOURS)
-        )
+        metadata = synthetic_metadata(width=TILED_WIDTH, height=TILED_HEIGHT, frame_count=len(TILED_HOURS))
         arguments = dict(
             tile_width=TILE_WIDTH,
             tile_height=TILE_HEIGHT,
@@ -565,9 +562,7 @@ class TiledContainerTests(unittest.TestCase):
         with self.assertRaises(BundleError):
             write_bundle_v2(self.path, metadata, **{**arguments, "chunks": chunks[:-1]})
         with self.assertRaises(BundleError):
-            write_bundle_v2(
-                self.path, metadata, **{**arguments, "groups": [GroupEntry(0, len(TILED_HOURS) - 1)]}
-            )
+            write_bundle_v2(self.path, metadata, **{**arguments, "groups": [GroupEntry(0, len(TILED_HOURS) - 1)]})
         with self.assertRaises(BundleError):
             write_bundle_v2(
                 self.path,
@@ -741,7 +736,11 @@ class SourceLadderTests(unittest.TestCase):
                 # of a GFS one, the HKO nowcast 124 × 121 cells and the CWA
                 # radar 921 × 881 rebuilt every ten minutes: they publish no
                 # reduced tier; every other grid has at least the half.
-                self.assertEqual(bool(factors), source_id not in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa"), "a source publishes at least the half tier")
+                self.assertEqual(
+                    bool(factors),
+                    source_id not in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa"),
+                    "a source publishes at least the half tier",
+                )
                 self.assertEqual(list(factors), sorted(set(factors)), "ascending, no repeats")
                 for factor in factors:
                     self.assertGreaterEqual(factor, 2)
@@ -761,7 +760,11 @@ class SourceLadderTests(unittest.TestCase):
                 # cells and a satellite disk 9 M, past the shell's frame
                 # budget, so they take two rungs; every other grid the half.
                 expected = (
-                    (2, 4) if source_id in satellites | {"ifshres", "ifs"} else () if source_id in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa") else (2,)
+                    (2, 4)
+                    if source_id in satellites | {"ifshres", "ifs"}
+                    else ()
+                    if source_id in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa")
+                    else (2,)
                 )
                 self.assertEqual(factors, expected)
 
@@ -822,8 +825,9 @@ class ParameterMetadataTests(unittest.TestCase):
         from xuebuild.metadata import build_metadata
         from xuebuild.grid import GridInfo
 
-        grid = GridInfo(width=4, height=3, first_longitude=-180.0, first_latitude=90.0,
-                        longitude_step=0.25, latitude_step=-0.25)
+        grid = GridInfo(
+            width=4, height=3, first_longitude=-180.0, first_latitude=90.0, longitude_step=0.25, latitude_step=-0.25
+        )
         return build_metadata(datetime(2026, 8, 15, 6, tzinfo=UTC), [0, 1], grid, "quality", ("tmp2m",))
 
     def _reject(self, metadata: dict) -> None:
@@ -853,11 +857,16 @@ class ParameterMetadataTests(unittest.TestCase):
         from xuebuild.grid import GridInfo
         from xuebuild.sources import source_spec
 
-        grid = GridInfo(width=4, height=3, first_longitude=-180.0, first_latitude=90.0,
-                        longitude_step=0.25, latitude_step=-0.25)
+        grid = GridInfo(
+            width=4, height=3, first_longitude=-180.0, first_latitude=90.0, longitude_step=0.25, latitude_step=-0.25
+        )
         for model, expected in (("gfs", None), ("ecmwf", 0), ("sflux", 0)):
             metadata = build_metadata(
-                datetime(2026, 8, 15, 6, tzinfo=UTC), [3, 6], grid, "quality", ("prate",),
+                datetime(2026, 8, 15, 6, tzinfo=UTC),
+                [3, 6],
+                grid,
+                "quality",
+                ("prate",),
                 source=source_spec(model),
             )
             parameter = metadata["variables"][0]["parameter"]
@@ -962,22 +971,32 @@ class ParameterMetadataTests(unittest.TestCase):
         from xuebuild.grid import GridInfo
         from xuebuild.sources import SatelliteBand, source_spec
 
-        grid = GridInfo(width=4, height=3, first_longitude=-180.0, first_latitude=90.0,
-                        longitude_step=0.25, latitude_step=-0.25)
-        band = SatelliteBand(satellite_series=0, satellite_number=174, instrument_type=297,
-                             central_wavenumber=96061)
+        grid = GridInfo(
+            width=4, height=3, first_longitude=-180.0, first_latitude=90.0, longitude_step=0.25, latitude_step=-0.25
+        )
+        band = SatelliteBand(satellite_series=0, satellite_number=174, instrument_type=297, central_wavenumber=96061)
         source = replace(source_spec("cma"), bands=(("cref", band),))
         metadata = build_metadata(
-            datetime(2026, 8, 15, 6, tzinfo=UTC), [0, 1], grid, "quality", ("cref",),
-            source=source, unit_seconds=360,
+            datetime(2026, 8, 15, 6, tzinfo=UTC),
+            [0, 1],
+            grid,
+            "quality",
+            ("cref",),
+            source=source,
+            unit_seconds=360,
         )
         variable = metadata["variables"][0]
         self.assertEqual(variable["band"], self.BAND)
         self.assertEqual(list(variable), ["numericId", "id", "label", "unit", "parameter", "band", "quantization"])
         self.assertEqual(binformat.parse_metadata(metadata).metadata["variables"][0]["band"], self.BAND)
         plain = build_metadata(
-            datetime(2026, 8, 15, 6, tzinfo=UTC), [0, 1], grid, "quality", ("cref",),
-            source=source_spec("cma"), unit_seconds=360,
+            datetime(2026, 8, 15, 6, tzinfo=UTC),
+            [0, 1],
+            grid,
+            "quality",
+            ("cref",),
+            source=source_spec("cma"),
+            unit_seconds=360,
         )
         self.assertNotIn("band", plain["variables"][0])
 

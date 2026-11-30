@@ -36,9 +36,7 @@ def selection() -> str:
     """The requested policy, as set in the environment."""
     requested = os.environ.get(SELECTION_VARIABLE, "auto").strip().lower() or "auto"
     if requested not in SELECTIONS:
-        raise ConversionError(
-            f"{SELECTION_VARIABLE} must be one of {', '.join(SELECTIONS)}, not {requested!r}"
-        )
+        raise ConversionError(f"{SELECTION_VARIABLE} must be one of {', '.join(SELECTIONS)}, not {requested!r}")
     return requested
 
 
@@ -55,17 +53,14 @@ def resolve() -> str:
     if native.available():
         return "native"
     LOG.info(
-        "%s is not installed; converting with the Python pipeline "
-        "(set %s=native to require the wheel)",
+        "%s is not installed; converting with the Python pipeline (set %s=native to require the wheel)",
         native.DISTRIBUTION,
         SELECTION_VARIABLE,
     )
     return "python"
 
 
-def convert_bin(
-    input_path: Path | Sequence[Path], output_dir: Path, **options: Any
-) -> dict[str, Any]:
+def convert_bin(input_path: Path | Sequence[Path], output_dir: Path, **options: Any) -> dict[str, Any]:
     """Convert a run through the selected encoder.
 
     A thin dispatch: both sides take the same arguments and return the same

@@ -62,9 +62,7 @@ class RegistryTests(unittest.TestCase):
             compact = PROFILES["compact"][variable_id]
             with self.subTest(variable=variable_id):
                 if variable_id not in NEGATIVE_OFFSET_IDS:
-                    self.assertEqual(
-                        quality.minimum, 0.0, "one-sided, like every quantity but a temperature and CIN"
-                    )
+                    self.assertEqual(quality.minimum, 0.0, "one-sided, like every quantity but a temperature and CIN")
                 self.assertEqual(compact.minimum, quality.minimum)
                 self.assertEqual(compact.maximum, quality.maximum)
                 if variable_id in CATEGORICAL_IDS:
@@ -96,10 +94,15 @@ class RegistryTests(unittest.TestCase):
             self.assertIsNone(spec.grib2_level_value, "a cloud layer surface carries no value")
             self.assertEqual(spec.excluded_index_phrases, ("ave fcst",))
         vis = variable_spec("vis")
-        self.assertEqual((vis.grib2_category, vis.grib2_number, vis.grib2_level_type, vis.output_unit), (19, 0, 1, "km"))
+        self.assertEqual(
+            (vis.grib2_category, vis.grib2_number, vis.grib2_level_type, vis.output_unit), (19, 0, 1, "km")
+        )
         for two_metre, number in (("dpt2m", 6), ("aptmp2m", 21)):
             spec = variable_spec(two_metre)
-            self.assertEqual((spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value), (0, number, 103, 2.0))
+            self.assertEqual(
+                (spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value),
+                (0, number, 103, 2.0),
+            )
             self.assertEqual(spec.index_field, f":{spec.grib_element}:2 m above ground:")
         # Precipitable water sits on NCEP's local "entire atmosphere
         # (considered as a single layer)" surface (type 200), which carries
@@ -135,7 +138,15 @@ class RegistryTests(unittest.TestCase):
         # carry. AIFS open data carries the layers (``lcc`` / ``mcc`` /
         # ``hcc``) on surfaces of its own and the total under the WMO 0/6/1
         # from the ground surface up, each an alternate too.
-        ecmwf_params = {"dpt2m": "2d", "gust": "10fg", "tcdc": "tcc", "cape": "mucape", "lcdc": "lcc", "mcdc": "mcc", "hcdc": "hcc"}
+        ecmwf_params = {
+            "dpt2m": "2d",
+            "gust": "10fg",
+            "tcdc": "tcc",
+            "cape": "mucape",
+            "lcdc": "lcc",
+            "mcdc": "mcc",
+            "hcdc": "hcc",
+        }
         with_alternates = ("gust", "tcdc", "cape", "lcdc", "mcdc", "hcdc")
         for variable_id in SURFACE_VARIABLE_IDS:
             spec = variable_spec(variable_id)
@@ -148,10 +159,20 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual((tcdc.triple, tcdc.level_type, tcdc.level_value, tcdc.gdal_unit), ((0, 6, 192), 1, None, "-"))
         self.assertEqual((cape.triple, cape.level_type, cape.level_value), ((0, 7, 6), 17, None))
         aifs_tcdc = variable_spec("tcdc").grib2_alternates[1]
-        self.assertEqual((aifs_tcdc.triple, aifs_tcdc.level_type, aifs_tcdc.level_value, aifs_tcdc.gdal_unit), ((0, 6, 1), 1, None, ""))
-        for layer, number, surface, value in (("lcdc", 3, 1, None), ("mcdc", 4, 100, 80000.0), ("hcdc", 5, 100, 45000.0)):
+        self.assertEqual(
+            (aifs_tcdc.triple, aifs_tcdc.level_type, aifs_tcdc.level_value, aifs_tcdc.gdal_unit),
+            ((0, 6, 1), 1, None, ""),
+        )
+        for layer, number, surface, value in (
+            ("lcdc", 3, 1, None),
+            ("mcdc", 4, 100, 80000.0),
+            ("hcdc", 5, 100, 45000.0),
+        ):
             (alternate,) = variable_spec(layer).grib2_alternates
-            self.assertEqual((alternate.triple, alternate.level_type, alternate.level_value, alternate.statistical), ((0, 6, number), surface, value, None))
+            self.assertEqual(
+                (alternate.triple, alternate.level_type, alternate.level_value, alternate.statistical),
+                ((0, 6, number), surface, value, None),
+            )
 
     def test_gfs_publishes_them_all_and_ecmwf_what_the_open_data_carries(self) -> None:
         gfs = published_bundle_ids(source_spec("gfs"))
@@ -201,7 +222,9 @@ class PrecipitationTypeTests(unittest.TestCase):
 
 class MatcherTests(unittest.TestCase):
     def test_the_header_index_accepts_only_the_instantaneous_record(self) -> None:
-        def message(category: int, number: int, level_type: int, level_value: float | None, statistical: int | None) -> MessageInfo:
+        def message(
+            category: int, number: int, level_type: int, level_value: float | None, statistical: int | None
+        ) -> MessageInfo:
             return MessageInfo(
                 band=1,
                 discipline=0,
@@ -215,7 +238,9 @@ class MatcherTests(unittest.TestCase):
             )
 
         self.assertTrue(_matches(variable_spec("gust"), message(2, 22, 1, 0.0, None)))
-        self.assertFalse(_matches(variable_spec("gust"), message(2, 22, 103, 10.0, None)), "the 10 m gust is another field")
+        self.assertFalse(
+            _matches(variable_spec("gust"), message(2, 22, 103, 10.0, None)), "the 10 m gust is another field"
+        )
         self.assertTrue(_matches(variable_spec("cape"), message(7, 6, 1, 0.0, None)))
         self.assertFalse(_matches(variable_spec("cape"), message(7, 6, 108, 18000.0, None)), "mixed-layer CAPE")
         self.assertTrue(_matches(variable_spec("tcdc"), message(6, 1, 10, None, None)))
@@ -225,7 +250,9 @@ class MatcherTests(unittest.TestCase):
         # mixed-layer variants on the "pressure difference from ground"
         # surface; the flags and the 100 m wind pair are their own records.
         self.assertTrue(_matches(variable_spec("pwat"), message(1, 3, 200, 0.0, None)))
-        self.assertFalse(_matches(variable_spec("pwat"), message(1, 3, 1, 0.0, None)), "the total cloud cover's surface")
+        self.assertFalse(
+            _matches(variable_spec("pwat"), message(1, 3, 1, 0.0, None)), "the total cloud cover's surface"
+        )
         self.assertTrue(_matches(variable_spec("cin"), message(7, 7, 1, 0.0, None)))
         self.assertFalse(_matches(variable_spec("cin"), message(7, 7, 108, 18000.0, None)), "the 180–0 mb CIN")
         self.assertTrue(_matches(variable_spec("hpbl"), message(3, 196, 1, 0.0, None)))
@@ -276,9 +303,15 @@ class MatcherTests(unittest.TestCase):
         self.assertFalse(_band_matches("tcdc", {"GRIB_ELEMENT": "TCDC", "GRIB_SHORT_NAME": "0-LCY"}, "low cloud layer"))
         self.assertFalse(_band_matches("tcdc", {"GRIB_ELEMENT": "CAPE", "GRIB_SHORT_NAME": "0-EATM"}, ""))
         # ECMWF's tcc is the local 0/6/192 GDAL does not know, at the surface.
-        ecmwf_tcc = {"GRIB_ELEMENT": "unknown", "GRIB_SHORT_NAME": "0-SFC", "GRIB_COMMENT": "(prodType 0, cat 6, subcat 192) [-]"}
+        ecmwf_tcc = {
+            "GRIB_ELEMENT": "unknown",
+            "GRIB_SHORT_NAME": "0-SFC",
+            "GRIB_COMMENT": "(prodType 0, cat 6, subcat 192) [-]",
+        }
         self.assertTrue(_band_matches("tcdc", ecmwf_tcc, '0[-] SFC="Ground or water surface"'))
-        self.assertFalse(_band_matches("tcdc", {**ecmwf_tcc, "GRIB_COMMENT": "(prodType 0, cat 1, subcat 193) [-]"}, ""))
+        self.assertFalse(
+            _band_matches("tcdc", {**ecmwf_tcc, "GRIB_COMMENT": "(prodType 0, cat 1, subcat 193) [-]"}, "")
+        )
         self.assertFalse(_band_matches("tp", ecmwf_tcc, '0[-] SFC="Ground or water surface"'))
         # The new surface diagnostics: the precipitable water on the entire
         # atmosphere (GDAL spells type 200 like the WMO type 10), the
@@ -286,7 +319,11 @@ class MatcherTests(unittest.TestCase):
         # categorical flags, and the 100 m wind pair (which the 10 m matcher
         # must not accept and vice versa).
         self.assertTrue(_band_matches("pwat", {"GRIB_ELEMENT": "PWAT", "GRIB_SHORT_NAME": "0-EATM"}, ""))
-        self.assertTrue(_band_matches("pwat", {"GRIB_ELEMENT": "PWAT"}, '0[-] EATM="Entire atmosphere (considered as a single layer)"'))
+        self.assertTrue(
+            _band_matches(
+                "pwat", {"GRIB_ELEMENT": "PWAT"}, '0[-] EATM="Entire atmosphere (considered as a single layer)"'
+            )
+        )
         self.assertFalse(_band_matches("pwat", {"GRIB_ELEMENT": "TCDC", "GRIB_SHORT_NAME": "0-EATM"}, ""))
         self.assertTrue(_band_matches("cin", {"GRIB_ELEMENT": "CIN", "GRIB_SHORT_NAME": "0-SFC"}, ""))
         self.assertTrue(_band_matches("hpbl", {"GRIB_ELEMENT": "HPBL", "GRIB_SHORT_NAME": "0-SFC"}, ""))
@@ -317,14 +354,22 @@ class MatcherTests(unittest.TestCase):
         self.assertEqual(raster_expression(variable_spec("dpt2m"), "[C]"), "A")
         self.assertEqual(raster_expression(variable_spec("dpt2m"), "K"), "A-273.15")
         self.assertEqual(raster_expression(variable_spec("aptmp2m"), "[C]"), "A")
-        self.assertEqual(raster_expression(variable_spec("lcdc"), "[%]"), raster_expression(variable_spec("tcdc"), "[%]"))
+        self.assertEqual(
+            raster_expression(variable_spec("lcdc"), "[%]"), raster_expression(variable_spec("tcdc"), "[%]")
+        )
         self.assertEqual(raster_expression(variable_spec("cin"), "[J/kg]"), "A")
         self.assertEqual(raster_expression(variable_spec("pwat"), "[kg/(m^2)]"), "A")
         self.assertEqual(raster_expression(variable_spec("pwat"), "kg m**-2"), "A")
         self.assertEqual(raster_expression(variable_spec("hpbl"), "[m]"), "A")
         self.assertEqual(raster_expression(variable_spec("ptype"), "[1]"), "A")
         self.assertEqual(raster_expression(variable_spec("crain"), "(Code table 4.222)"), "A")
-        for variable_id, unit in (("gust", "km/h"), ("tcdc", "kg/kg"), ("cape", "m^2/s^2"), ("vis", "km"), ("dpt2m", "%")):
+        for variable_id, unit in (
+            ("gust", "km/h"),
+            ("tcdc", "kg/kg"),
+            ("cape", "m^2/s^2"),
+            ("vis", "km"),
+            ("dpt2m", "%"),
+        ):
             with self.assertRaises(ConversionError):
                 raster_expression(variable_spec(variable_id), unit)
 

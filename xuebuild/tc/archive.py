@@ -231,7 +231,9 @@ def best_summary(record: dict[str, Any]) -> dict[str, Any]:
         if winds:
             vmax = max(winds)
             break
-    observed = [point["vmax"] for point in record["best"].get("curated", {"points": []})["points"] if point["vmax"] is not None]
+    observed = [
+        point["vmax"] for point in record["best"].get("curated", {"points": []})["points"] if point["vmax"] is not None
+    ]
     vmax = max(observed + ([] if vmax is None else [vmax]), default=None)
     return {"first": min(times) if times else None, "last": max(times) if times else None, "vmax": vmax}
 
@@ -277,7 +279,9 @@ def validate_best(record: object, label: str) -> None:
         raise TcProductError(f"{label}.provenance must be a list")
     for index, source in enumerate(provenance):
         where = f"{label}.provenance[{index}]"
-        if not isinstance(source, dict) or not all(isinstance(source.get(k), str) and source[k] for k in ("publisher", "title")):
+        if not isinstance(source, dict) or not all(
+            isinstance(source.get(k), str) and source[k] for k in ("publisher", "title")
+        ):
             raise TcProductError(f"{where} must name a publisher and a title")
         if not str(source.get("url")).startswith("https://") or source.get("use") not in PROVENANCE_USES:
             raise TcProductError(f"{where} must have an https url and a use out of {sorted(PROVENANCE_USES)}")
@@ -356,7 +360,9 @@ class Archive:
                 LOG.warning("tc archive: pulling %s failed (%s), attempt %d", relative, exc, attempt + 1)
                 continue
             if crc32_hex(body) != crc:
-                problem = TcProductError(f"{relative} arrived as CRC32 {crc32_hex(body)}, not the {crc} its index names")
+                problem = TcProductError(
+                    f"{relative} arrived as CRC32 {crc32_hex(body)}, not the {crc} its index names"
+                )
                 LOG.warning("tc archive: %s", problem)
                 continue
             write_bytes_atomic(path, body)
@@ -503,8 +509,15 @@ class Archive:
             line = encode_json(record) + b"\n"
             if not storms or storms[-1]["id"] != record["storm"]:
                 storms.append(
-                    {"id": record["storm"], "basin": record["basin"], "name": None, "offset": len(lines), "length": 0,
-                     "records": 0, "sources": []}
+                    {
+                        "id": record["storm"],
+                        "basin": record["basin"],
+                        "name": None,
+                        "offset": len(lines),
+                        "length": 0,
+                        "records": 0,
+                        "sources": [],
+                    }
                 )
             entry = storms[-1]
             entry["name"] = record["name"] or entry["name"]
@@ -567,9 +580,19 @@ class Archive:
         for storm in sorted(set(months) - set(entries)):
             in_months, sources = months[storm]
             entries[storm] = {
-                "id": storm, "basin": storm[:2], "name": None, "sid": None, "atcf": [storm],
-                "offset": None, "length": None, "best": [], "first": None, "last": None, "vmax": None,
-                "months": in_months, "sources": sorted(sources),
+                "id": storm,
+                "basin": storm[:2],
+                "name": None,
+                "sid": None,
+                "atcf": [storm],
+                "offset": None,
+                "length": None,
+                "best": [],
+                "first": None,
+                "last": None,
+                "vmax": None,
+                "months": in_months,
+                "sources": sorted(sources),
             }
         if not entries:
             return
@@ -727,7 +750,9 @@ def start_position(kind: str, forecast: dict[str, Any]) -> tuple[str, float, flo
     return None
 
 
-def rekey(archive: Archive, matcher: BestMatcher, months: Iterable[str], sources: set[str], basins: set[str]) -> dict[str, int]:
+def rekey(
+    archive: Archive, matcher: BestMatcher, months: Iterable[str], sources: set[str], basins: set[str]
+) -> dict[str, int]:
     """Move the archived forecasts of ``sources`` in ``basins`` to the storm
     their start places them on (:class:`BestMatcher`); one that matches no
     storm is dropped. On a collision the record starting nearer the best

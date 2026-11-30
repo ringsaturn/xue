@@ -63,7 +63,9 @@ def fetch_round(
             LOG.info("alerts %s: %s %s", status.id, "ok" if status.ok else "failed", status.error or status.detail)
             statuses.append(status)
     record = FetchRecord(round_name(moment), statuses)
-    write_bytes_atomic(raw_root / raw_directory(moment) / FETCH_FILENAME, json.dumps(record.to_json(), indent=2).encode("utf-8"))
+    write_bytes_atomic(
+        raw_root / raw_directory(moment) / FETCH_FILENAME, json.dumps(record.to_json(), indent=2).encode("utf-8")
+    )
     return record
 
 
@@ -74,6 +76,8 @@ def read_fetch_record(raw_root: Path, moment: datetime) -> FetchRecord | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         sources = [SourceStatus.from_json(status) for status in payload.get("sources", [])]
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError):
-        return FetchRecord(round_name(moment), [SourceStatus(source, False, error="fetch.json unreadable") for source in source_ids()])
+    except OSError, json.JSONDecodeError, AttributeError, TypeError:
+        return FetchRecord(
+            round_name(moment), [SourceStatus(source, False, error="fetch.json unreadable") for source in source_ids()]
+        )
     return FetchRecord(str(payload.get("round", round_name(moment))), sources)

@@ -17,7 +17,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import aurora, binconvert
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import _fetch_aurora_run, latest_aurora_slot, observation_window_start
@@ -50,13 +58,22 @@ def ovation_payload(stamp: str = "2026-10-03T04:41:00Z", offset: float = 0.0) ->
         for lat in range(-90, 91):
             probability = float((lon + lat + 90) % 40) + offset
             coordinates.append([lon, lat, probability])
-    return json.dumps({"Observation Time": "2026-10-03T03:12:00Z", "Forecast Time": stamp, "Data Format": "[Longitude, Latitude, Aurora]", "coordinates": coordinates})
+    return json.dumps(
+        {
+            "Observation Time": "2026-10-03T03:12:00Z",
+            "Forecast Time": stamp,
+            "Data Format": "[Longitude, Latitude, Aurora]",
+            "coordinates": coordinates,
+        }
+    )
 
 
 class RegistryTests(unittest.TestCase):
     def test_the_source_is_the_fetched_observation_it_claims_to_be(self) -> None:
         self.assertEqual((AURORA.window_hours, AURORA.horizon_hours, AURORA.cadence_seconds), (12, 12, 300))
-        self.assertEqual((AURORA.input_variable_ids, AURORA.bundle_scalar_ids, AURORA.core_bundle_ids), (("aurora",),) * 3)
+        self.assertEqual(
+            (AURORA.input_variable_ids, AURORA.bundle_scalar_ids, AURORA.core_bundle_ids), (("aurora",),) * 3
+        )
         self.assertTrue(AURORA.observation and AURORA.series_file and AURORA.fetched and AURORA.live)
         self.assertFalse(AURORA.video)
 
@@ -97,9 +114,15 @@ class ParseTests(unittest.TestCase):
             aurora.parse_ovation(json.dumps(payload))
 
     def test_snap_slot_takes_the_five_minute_mark_below(self) -> None:
-        self.assertEqual(aurora.snap_slot(datetime(2026, 10, 3, 4, 41, 59, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC))
-        self.assertEqual(aurora.snap_slot(datetime(2026, 10, 3, 4, 40, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC))
-        self.assertEqual(aurora.snap_slot(datetime(2026, 10, 3, 4, 44, 59, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC))
+        self.assertEqual(
+            aurora.snap_slot(datetime(2026, 10, 3, 4, 41, 59, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC)
+        )
+        self.assertEqual(
+            aurora.snap_slot(datetime(2026, 10, 3, 4, 40, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC)
+        )
+        self.assertEqual(
+            aurora.snap_slot(datetime(2026, 10, 3, 4, 44, 59, tzinfo=UTC)), datetime(2026, 10, 3, 4, 40, tzinfo=UTC)
+        )
 
     def test_a_frame_name_and_its_time_round_trip(self) -> None:
         moment = datetime(2026, 10, 3, 4, 40, tzinfo=UTC)
@@ -125,11 +148,14 @@ class CacheTests(TempRoot, unittest.TestCase):
     def test_the_cache_lists_oldest_first_and_windows_by_the_run(self) -> None:
         for minute in (5, 0, 10):
             self._touch(datetime(2026, 10, 3, 4, minute, tzinfo=UTC))
-        self.assertEqual([slot for slot, _ in aurora.cached_frames(self.frames_dir)], [
-            datetime(2026, 10, 3, 4, 0, tzinfo=UTC),
-            datetime(2026, 10, 3, 4, 5, tzinfo=UTC),
-            datetime(2026, 10, 3, 4, 10, tzinfo=UTC),
-        ])
+        self.assertEqual(
+            [slot for slot, _ in aurora.cached_frames(self.frames_dir)],
+            [
+                datetime(2026, 10, 3, 4, 0, tzinfo=UTC),
+                datetime(2026, 10, 3, 4, 5, tzinfo=UTC),
+                datetime(2026, 10, 3, 4, 10, tzinfo=UTC),
+            ],
+        )
         window = aurora.window_frames(self.frames_dir, datetime(2026, 10, 3, 4, 0, tzinfo=UTC), 3)
         self.assertEqual(len(window), 3)
         narrow = aurora.window_frames(self.frames_dir, datetime(2026, 10, 3, 4, 0, tzinfo=UTC), 0)
@@ -154,7 +180,9 @@ class SeriesTests(TempRoot, unittest.TestCase):
         frame = aurora.parse_ovation(ovation_payload())
         written = aurora.write_frame(self.frames_dir, frame)
         self.assertTrue(written.is_file())
-        aurora.write_frame(self.frames_dir, aurora.OvationFrame(frame.valid_time + timedelta(minutes=5), frame.values + 1.0))
+        aurora.write_frame(
+            self.frames_dir, aurora.OvationFrame(frame.valid_time + timedelta(minutes=5), frame.values + 1.0)
+        )
         output = self.root / "aurora.2026100304.nc"
         start = frame.valid_time.replace(minute=0, second=0, microsecond=0)
         slots = aurora.write_window(self.frames_dir, start, 3, output)
@@ -188,7 +216,9 @@ class FetchTests(TempRoot, unittest.TestCase):
     @unittest.skipUnless(NETCDF, "the aurora group (xarray + netCDF4) is not installed")
     def test_a_fetch_writes_the_frame_and_the_window_and_grows_with_it(self) -> None:
         payloads = iter([ovation_payload("2026-10-03T04:41:00Z"), ovation_payload("2026-10-03T04:46:00Z", offset=1.0)])
-        outputs = _fetch_aurora_run(AURORA, self.run, 3, self.root, force=False, input_ids=None, fetch=lambda url: next(payloads))
+        outputs = _fetch_aurora_run(
+            AURORA, self.run, 3, self.root, force=False, input_ids=None, fetch=lambda url: next(payloads)
+        )
         self.assertEqual(outputs, [self.root / f"aurora.{self.run.id}" / f"aurora.{self.run.id}.nc"])
         self.assertTrue(outputs[0].is_file())
         record = json.loads((self.root / f"aurora.{self.run.id}" / "fetch.json").read_text(encoding="utf-8"))
@@ -199,11 +229,15 @@ class FetchTests(TempRoot, unittest.TestCase):
         # is never cleared (force would rebuild the series, not drop history).
         _fetch_aurora_run(AURORA, self.run, 3, self.root, force=True, input_ids=None, fetch=lambda url: next(payloads))
         record = json.loads((self.root / f"aurora.{self.run.id}" / "fetch.json").read_text(encoding="utf-8"))
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-10-03T04:40:00Z", "2026-10-03T04:45:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-10-03T04:40:00Z", "2026-10-03T04:45:00Z"]
+        )
 
     def test_an_input_the_source_does_not_publish_is_refused(self) -> None:
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_aurora_run(AURORA, self.run, 3, self.root, force=False, input_ids=("cref",), fetch=lambda url: ovation_payload())
+            _fetch_aurora_run(
+                AURORA, self.run, 3, self.root, force=False, input_ids=("cref",), fetch=lambda url: ovation_payload()
+            )
 
 
 class WindowStartTests(TempRoot, unittest.TestCase):
@@ -227,21 +261,30 @@ class WindowStartTests(TempRoot, unittest.TestCase):
 
     def test_a_cold_cache_starts_at_the_newest_frames_hour(self) -> None:
         newest = datetime(2026, 10, 3, 12, 35, tzinfo=UTC)
-        self.assertEqual(observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 12, 0, tzinfo=UTC))
+        self.assertEqual(
+            observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 12, 0, tzinfo=UTC)
+        )
 
     def test_a_partial_cache_starts_at_its_earliest_frame(self) -> None:
         self._touch(datetime(2026, 10, 3, 11, 5, tzinfo=UTC))
         newest = datetime(2026, 10, 3, 12, 35, tzinfo=UTC)
-        self.assertEqual(observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 11, 0, tzinfo=UTC))
+        self.assertEqual(
+            observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 11, 0, tzinfo=UTC)
+        )
 
     def test_a_full_cache_starts_a_whole_window_back(self) -> None:
         self._touch(datetime(2026, 10, 3, 10, 5, tzinfo=UTC))
         newest = datetime(2026, 10, 3, 12, 35, tzinfo=UTC)
-        self.assertEqual(observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 10, 0, tzinfo=UTC))
+        self.assertEqual(
+            observation_window_start(AURORA, newest, 3, self.root), datetime(2026, 10, 3, 10, 0, tzinfo=UTC)
+        )
 
     def test_other_observations_keep_the_plain_rule(self) -> None:
         newest = datetime(2026, 10, 3, 12, 35, tzinfo=UTC)
-        self.assertEqual(observation_window_start(source_spec("mrms"), newest, 3, self.root), datetime(2026, 10, 3, 10, 0, tzinfo=UTC))
+        self.assertEqual(
+            observation_window_start(source_spec("mrms"), newest, 3, self.root),
+            datetime(2026, 10, 3, 10, 0, tzinfo=UTC),
+        )
         self.assertEqual(observation_window_start(AURORA, newest, 3, None), datetime(2026, 10, 3, 10, 0, tzinfo=UTC))
 
 
@@ -306,7 +349,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with self.assertRaisesRegex(ConversionError, "360x181 grid"):
                 binconvert.convert_bin(
-                    self.inputs, self.root / "complete", model="aurora", require_complete=True, expected_hours=3,
+                    self.inputs,
+                    self.root / "complete",
+                    model="aurora",
+                    require_complete=True,
+                    expected_hours=3,
                 )
 
     @requires_native_source("aurora")

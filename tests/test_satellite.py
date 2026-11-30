@@ -54,7 +54,17 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, decimated_rung, requires_gdal_warp, requires_native_source, requires_shachen, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    decimated_rung,
+    requires_gdal_warp,
+    requires_native_source,
+    requires_shachen,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.bundles import COMPOSITE_BUNDLES, bundle_variable_ids
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
@@ -134,10 +144,7 @@ SOLAR = tuple(channel for channel in CHANNELS if channel.kind == "reflectance")
 #: in series order: the channels, the Dust RGB's guns, the confidences,
 #: the true colour's guns.
 SERIES_IDS = (
-    SPEC.input_variable_ids
-    + DUST_RGB_COMPONENT_IDS
-    + (DUST_CF_BUNDLE_ID, ZHOUYE_BUNDLE_ID)
-    + TRUE_COLOR_COMPONENT_IDS
+    SPEC.input_variable_ids + DUST_RGB_COMPONENT_IDS + (DUST_CF_BUNDLE_ID, ZHOUYE_BUNDLE_ID) + TRUE_COLOR_COMPONENT_IDS
 )
 DUST = PRODUCERS[DUST_RGB_BUNDLE_ID]
 DEBRA = PRODUCERS[DUST_CF_BUNDLE_ID]
@@ -206,7 +213,9 @@ def registry_document() -> dict[str, object]:
     return {"variables": variables, "bundles": {bundle_id: list(ids) for bundle_id, ids in COMPOSITE_BUNDLES.items()}}
 
 
-def bucket(keys: dict[str, Path], *, sizes: dict[str, int] | None = None) -> tuple[Callable[[str], str], Callable[[str], bytes]]:
+def bucket(
+    keys: dict[str, Path], *, sizes: dict[str, int] | None = None
+) -> tuple[Callable[[str], str], Callable[[str], bytes]]:
     """A stand-in for the bucket: an S3 ``list-type=2`` listing over
     ``keys`` (with ``delimiter`` honoured) and a download of them."""
 
@@ -246,7 +255,9 @@ def strip_frame_record(frame: Path, out: Path) -> None:
     if stripped == text:
         raise AssertionError(f"{frame} carries no {assemble.FRAME_RECORD_ITEM} item")
     vrt.write_text(stripped, encoding="utf-8")
-    subprocess.run(["gdal_translate", "-q", "-co", "COMPRESS=DEFLATE", "-co", "TILED=YES", str(vrt), str(out)], check=True)
+    subprocess.run(
+        ["gdal_translate", "-q", "-co", "COMPRESS=DEFLATE", "-co", "TILED=YES", str(vrt), str(out)], check=True
+    )
     vrt.unlink()
 
 
@@ -302,7 +313,15 @@ class FrameRecordTests(TempRoot, unittest.TestCase):
             "</GDALMetadata>"
         )
         self.assertIsNone(self.read(tiff_with_metadata(self.root / "band.tif", xml)))
-        self.assertEqual(self.read(tiff_with_metadata(self.root / "both.tif", xml.replace("</GDALMetadata>", gdal_metadata(self.record)[len("<GDALMetadata>"):]))), self.record)
+        self.assertEqual(
+            self.read(
+                tiff_with_metadata(
+                    self.root / "both.tif",
+                    xml.replace("</GDALMetadata>", gdal_metadata(self.record)[len("<GDALMetadata>") :]),
+                )
+            ),
+            self.record,
+        )
 
     def test_a_frame_without_the_tag_reads_its_sidecar_and_the_tag_wins_over_one(self) -> None:
         bare = tiff_with_metadata(self.root / "bare.tif", None)
@@ -346,21 +365,34 @@ class FrameRecordTests(TempRoot, unittest.TestCase):
         with self.assertRaisesRegex(ConversionError, "not XML"):
             self.read(tiff_with_metadata(self.root / "xml.tif", "<GDALMetadata><Item"))
         with self.assertRaisesRegex(ConversionError, "not JSON"):
-            self.read(tiff_with_metadata(self.root / "json.tif", '<GDALMetadata><Item name="XUE_FRAME">{nope</Item></GDALMetadata>'))
+            self.read(
+                tiff_with_metadata(
+                    self.root / "json.tif", '<GDALMetadata><Item name="XUE_FRAME">{nope</Item></GDALMetadata>'
+                )
+            )
         with self.assertRaisesRegex(ConversionError, "not a JSON object"):
             self.read(tiff_with_metadata(self.root / "list.tif", gdal_metadata([1, 2])))
         typed = self.root / "typed.tif"
-        typed.write_bytes(b"II" + struct.pack("<HI", 42, 8) + struct.pack("<H", 1) + struct.pack("<HHII", assemble.GDAL_METADATA_TAG, 7, 4, 0) + struct.pack("<I", 0))
+        typed.write_bytes(
+            b"II"
+            + struct.pack("<HI", 42, 8)
+            + struct.pack("<H", 1)
+            + struct.pack("<HHII", assemble.GDAL_METADATA_TAG, 7, 4, 0)
+            + struct.pack("<I", 0)
+        )
         with self.assertRaisesRegex(ConversionError, "not ASCII"):
             self.read(typed)
         # A record that is no packing is refused when the packing is asked for.
         with self.assertRaisesRegex(ConversionError, "not a packing record"):
             assemble.frame_packing(tiff_with_metadata(self.root / "nopacking.tif", gdal_metadata({"scale": 1})))
 
+
 class RegistryTests(unittest.TestCase):
     def test_brightness_temperature_is_the_top_of_atmosphere_parameter(self) -> None:
         parameter = variable_spec("ir104").parameter_metadata()
-        self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (0, 4, 4))
+        self.assertEqual(
+            (parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (0, 4, 4)
+        )
         self.assertEqual(parameter["typeOfFirstFixedSurface"], 8)
         self.assertIsNone(parameter["scaledValueOfFirstFixedSurface"])
 
@@ -385,7 +417,15 @@ class RegistryTests(unittest.TestCase):
         for variable_id in SATELLITE_REFLECTANCE_IDS:
             spec = variable_spec(variable_id)
             parameter = spec.parameter_metadata()
-            self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (3, 0, 1, 8))
+            self.assertEqual(
+                (
+                    parameter["discipline"],
+                    parameter["parameterCategory"],
+                    parameter["parameterNumber"],
+                    parameter["typeOfFirstFixedSurface"],
+                ),
+                (3, 0, 1, 8),
+            )
             self.assertEqual((spec.output_unit, spec.value_range, spec.producer_id), ("1", (-0.01, 1.255), None))
         codes = PROFILES["quality"]["vis064"].quantize(np.array([-0.01, 0.0, 0.5, 1.255, 1.4]))
         self.assertEqual(codes.tolist(), [0, 2, 102, 253, 253])
@@ -402,14 +442,24 @@ class RegistryTests(unittest.TestCase):
         for number, gun_id in enumerate(DUST_RGB_COMPONENT_IDS, start=1):
             spec = variable_spec(gun_id)
             parameter = spec.parameter_metadata()
-            self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (3, 192, number))
+            self.assertEqual(
+                (parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]),
+                (3, 192, number),
+            )
             self.assertEqual(parameter["typeOfFirstFixedSurface"], 8)
             self.assertEqual((spec.producer_id, spec.output_unit, spec.value_range), ("shachen", "1", (-0.004, 1)))
             for profile in PROFILES:
                 codebook = PROFILES[profile][gun_id]
                 self.assertEqual(
                     codebook.metadata(),
-                    {"type": "linear", "offset": -0.004, "scale": 0.004, "minimumCode": 0, "maximumCode": 251, "nodataCode": 255},
+                    {
+                        "type": "linear",
+                        "offset": -0.004,
+                        "scale": 0.004,
+                        "minimumCode": 0,
+                        "maximumCode": 251,
+                        "nodataCode": 255,
+                    },
                 )
         self.assertIsNone(variable_spec("ir104").producer_id)
         codes = PROFILES["quality"]["dustr"].quantize(np.array([-0.004, 0.0, 0.5, 1.0]))
@@ -431,7 +481,15 @@ class RegistryTests(unittest.TestCase):
         # producer, with the guns' codebook: code 0 is no data, 0.0 is code 1.
         spec = variable_spec("dustcf")
         parameter = spec.parameter_metadata()
-        self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (3, 192, 4, 8))
+        self.assertEqual(
+            (
+                parameter["discipline"],
+                parameter["parameterCategory"],
+                parameter["parameterNumber"],
+                parameter["typeOfFirstFixedSurface"],
+            ),
+            (3, 192, 4, 8),
+        )
         self.assertEqual((spec.producer_id, spec.output_unit, spec.value_range), ("shachen", "1", (-0.004, 1)))
         for profile in PROFILES:
             self.assertEqual(PROFILES[profile]["dustcf"].metadata(), PROFILES[profile]["dustr"].metadata())
@@ -440,7 +498,15 @@ class RegistryTests(unittest.TestCase):
         for number, gun_id in zip((7, 8, 9), TRUE_COLOR_COMPONENT_IDS):
             spec = variable_spec(gun_id)
             parameter = spec.parameter_metadata()
-            self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (3, 192, number, 8))
+            self.assertEqual(
+                (
+                    parameter["discipline"],
+                    parameter["parameterCategory"],
+                    parameter["parameterNumber"],
+                    parameter["typeOfFirstFixedSurface"],
+                ),
+                (3, 192, number, 8),
+            )
             self.assertEqual((spec.producer_id, spec.output_unit, spec.value_range), ("xue", "1", (-0.004, 1)))
             for profile in PROFILES:
                 self.assertEqual(PROFILES[profile][gun_id].metadata(), PROFILES[profile]["dustr"].metadata())
@@ -452,21 +518,35 @@ class RegistryTests(unittest.TestCase):
         for gun_id in ("nightr", "nightg", "nightb"):
             self.assertNotIn(gun_id, VARIABLES)
         self.assertFalse(
-            [spec.id for spec in VARIABLES.values() if spec.grib2_discipline == 3 and spec.grib2_category == 192 and spec.grib2_number in (10, 11, 12)]
+            [
+                spec.id
+                for spec in VARIABLES.values()
+                if spec.grib2_discipline == 3 and spec.grib2_category == 192 and spec.grib2_number in (10, 11, 12)
+            ]
         )
 
     def test_the_source_is_a_satellite_series_file_observation(self) -> None:
         self.assertTrue(SPEC.observation and SPEC.series_file and SPEC.fetched and SPEC.live)
-        self.assertEqual((SPEC.platform, SPEC.grid_step, SPEC.cadence_seconds, SPEC.window_hours), ("himawari", 0.04, 600, 6))
-        self.assertEqual(SPEC.input_variable_ids, ("ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086"))
+        self.assertEqual(
+            (SPEC.platform, SPEC.grid_step, SPEC.cadence_seconds, SPEC.window_hours), ("himawari", 0.04, 600, 6)
+        )
+        self.assertEqual(
+            SPEC.input_variable_ids,
+            ("ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086"),
+        )
         self.assertEqual(SPEC.input_variable_ids, SATELLITE_CHANNEL_IDS)
-        self.assertEqual((SPEC.bundle_scalar_ids, SPEC.bundle_composite_ids, SPEC.core_bundle_ids), (("ir104", "ir039"), ("dustrgb", "dustcf", "zhouye", "truecolor"), ("ir104",)))
+        self.assertEqual(
+            (SPEC.bundle_scalar_ids, SPEC.bundle_composite_ids, SPEC.core_bundle_ids),
+            (("ir104", "ir039"), ("dustrgb", "dustcf", "zhouye", "truecolor"), ("ir104",)),
+        )
         self.assertEqual(published_bundle_ids(SPEC), ("ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"))
         # A composite's inputs, for the fetch, are the channels its
         # producer reads; a source that fetched fewer would not publish it.
         self.assertEqual(bundle_input_ids(SPEC, "dustrgb"), ("ir086", "ir104", "ir112", "ir123"))
         self.assertEqual(bundle_input_ids(SPEC, "dustcf"), ("ir039", "wv062", "ir086", "ir104", "ir123"))
-        self.assertEqual(bundle_input_ids(SPEC, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104"))
+        self.assertEqual(
+            bundle_input_ids(SPEC, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104")
+        )
         fewer = dataclasses.replace(SPEC, input_variable_ids=("ir104",))
         self.assertEqual(published_bundle_ids(fewer), ("ir104",))
         dust_only = dataclasses.replace(SPEC, input_variable_ids=("ir086", "ir104", "ir112", "ir123"))
@@ -475,16 +555,24 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(published_bundle_ids(windows_only), ("ir104", "ir039", "dustrgb", "dustcf", "zhouye"))
         solar_only = dataclasses.replace(SPEC, input_variable_ids=("ir104", *SATELLITE_REFLECTANCE_IDS))
         self.assertEqual(published_bundle_ids(solar_only), ("ir104",))
-        self.assertEqual([spec.id for spec in SOURCES.values() if spec.platform], ["himawari", "himawarijp", "goeseast", "goeswest", "meteosat"])
+        self.assertEqual(
+            [spec.id for spec in SOURCES.values() if spec.platform],
+            ["himawari", "himawarijp", "goeseast", "goeswest", "meteosat"],
+        )
 
     def test_the_source_band_is_the_platform_s(self) -> None:
         self.assertEqual([band_id for band_id, _ in SPEC.bands], list(SATELLITE_CHANNEL_IDS))
         band = dict(SPEC.bands)["ir104"]
-        self.assertEqual(band, SatelliteBand(satellite_series=0, satellite_number=174, instrument_type=297, central_wavenumber=96086))
+        self.assertEqual(
+            band, SatelliteBand(satellite_series=0, satellite_number=174, instrument_type=297, central_wavenumber=96086)
+        )
         self.assertEqual(round(1e6 / band.central_wavenumber, 2), 10.41)
         self.assertEqual(dict(SPEC.bands)["ir123"].central_wavenumber, 80772)
         # The solar bands by the AHI's own central wavelengths.
-        self.assertEqual([dict(SPEC.bands)[band_id].central_wavenumber for band_id in SATELLITE_REFLECTANCE_IDS], [2124811, 1960784, 1564602, 1167270])
+        self.assertEqual(
+            [dict(SPEC.bands)[band_id].central_wavenumber for band_id in SATELLITE_REFLECTANCE_IDS],
+            [2124811, 1960784, 1564602, 1167270],
+        )
 
     def test_the_production_grid_is_the_platform_region_at_the_step(self) -> None:
         grid = satellite_grid(SPEC)
@@ -546,7 +634,9 @@ class KeyTests(unittest.TestCase):
         key = "AHI-L2-FLDK-ISatSS/2026/09/17/0300/OR_HFD-020-B12-M1C13-T044_GH9_s20262600300000_c20262600308160.nc"
         parsed = parse_isatss_key(key)
         assert parsed is not None
-        self.assertEqual((parsed.resolution, parsed.bits, parsed.channel, parsed.tile, parsed.spacecraft), (20, 12, 13, 44, "GH9"))
+        self.assertEqual(
+            (parsed.resolution, parsed.bits, parsed.channel, parsed.tile, parsed.spacecraft), (20, 12, 13, 44, "GH9")
+        )
         self.assertEqual(parsed.start, SLOT_0300)
         self.assertEqual(parsed.created, datetime(2026, 9, 17, 3, 8, 16, tzinfo=UTC))
         self.assertIsNone(parse_isatss_key("AHI-L2-FLDK-ISatSS/2026/09/17/0300/something-else.nc"))
@@ -555,9 +645,15 @@ class KeyTests(unittest.TestCase):
         reader = ISatSSReader()
         prefix = reader.slot_prefix(HIMAWARI, IR104, SLOT_0300)
         self.assertEqual(prefix, "AHI-L2-FLDK-ISatSS/2026/09/17/0300/OR_HFD-020-B12-M1C13-")
-        self.assertTrue(reader.slot_prefix(HIMAWARI, HIMAWARI.channel("ir039"), SLOT_0300).endswith("OR_HFD-020-B14-M1C07-"))
-        self.assertTrue(reader.slot_prefix(HIMAWARI, HIMAWARI.channel("vis064"), SLOT_0300).endswith("OR_HFD-005-B11-M1C03-"))
-        self.assertTrue(reader.slot_prefix(HIMAWARI, HIMAWARI.channel("vis047"), SLOT_0300).endswith("OR_HFD-010-B11-M1C01-"))
+        self.assertTrue(
+            reader.slot_prefix(HIMAWARI, HIMAWARI.channel("ir039"), SLOT_0300).endswith("OR_HFD-020-B14-M1C07-")
+        )
+        self.assertTrue(
+            reader.slot_prefix(HIMAWARI, HIMAWARI.channel("vis064"), SLOT_0300).endswith("OR_HFD-005-B11-M1C03-")
+        )
+        self.assertTrue(
+            reader.slot_prefix(HIMAWARI, HIMAWARI.channel("vis047"), SLOT_0300).endswith("OR_HFD-010-B11-M1C01-")
+        )
 
 
 class ListingTests(unittest.TestCase):
@@ -580,9 +676,9 @@ class ListingTests(unittest.TestCase):
         # but the one right after a full-disk directory appeared.
         keys = dict(self.keys)
         for hhmm in ("0302", "0304", "0307", "0309", "0312", "0314"):
-            keys[f"{HIMAWARI.prefix}/2026/09/17/{hhmm}/OR_HR3-020-B12-M1C13-T001_GH9_s2026260{hhmm}160_c2026260{hhmm}410.nc"] = self.keys[
-                next(iter(self.keys))
-            ]
+            keys[
+                f"{HIMAWARI.prefix}/2026/09/17/{hhmm}/OR_HR3-020-B12-M1C13-T001_GH9_s2026260{hhmm}160_c2026260{hhmm}410.nc"
+            ] = self.keys[next(iter(self.keys))]
         listing, _ = bucket(keys)
         day = datetime(2026, 9, 17, tzinfo=UTC)
         self.assertEqual(self.reader.list_slots(HIMAWARI, day, fetch=listing), [SLOT_0300, SLOT_0310])
@@ -619,7 +715,9 @@ class ListingTests(unittest.TestCase):
         # Yesterday's directory is asked when today's is empty; two empty
         # days is a feed that is down.
         self.assertEqual(
-            satellite_fetch.latest_slot(TWO_TILES, IR104, now=datetime(2026, 9, 18, 0, 5, tzinfo=UTC), fetch=self.listing),
+            satellite_fetch.latest_slot(
+                TWO_TILES, IR104, now=datetime(2026, 9, 18, 0, 5, tzinfo=UTC), fetch=self.listing
+            ),
             SLOT_0310,
         )
         with self.assertRaisesRegex(DownloadError, "no complete ir104 slot"):
@@ -635,9 +733,13 @@ class ListingTests(unittest.TestCase):
                 # hour (six by default); a named window must have fully landed.
                 run = resolve_run("latest", hours=3, now=now, model="himawari")
                 self.assertEqual(run.id, "2026091701")
-                self.assertEqual(resolve_run("latest", hours=SPEC.window_hours, now=now, model="himawari").id, "2026091622")
+                self.assertEqual(
+                    resolve_run("latest", hours=SPEC.window_hours, now=now, model="himawari").id, "2026091622"
+                )
                 self.assertFalse(_satellite_run_is_complete(SPEC, GfsRun(SLOT_0300), 3, now=now))
-                self.assertTrue(_satellite_run_is_complete(SPEC, GfsRun(datetime(2026, 9, 17, 0, tzinfo=UTC)), 3, now=now))
+                self.assertTrue(
+                    _satellite_run_is_complete(SPEC, GfsRun(datetime(2026, 9, 17, 0, tzinfo=UTC)), 3, now=now)
+                )
                 with self.assertRaisesRegex(DownloadError, "has not fully landed"):
                     resolve_run("2026091703", hours=3, now=now, model="himawari")
 
@@ -749,13 +851,19 @@ class FetchTests(TempRoot, unittest.TestCase):
             # and the time axis — rather than its bytes: the HDF5 object
             # headers carry the second the file was written.
             info = json.loads(
-                subprocess.run(["gdalinfo", "-json", "-checksum", str(path)], check=True, capture_output=True, text=True).stdout
+                subprocess.run(
+                    ["gdalinfo", "-json", "-checksum", str(path)], check=True, capture_output=True, text=True
+                ).stdout
             )
             return [(band["checksum"], band.get("metadata", {})) for band in info["bands"]]
 
-        serial = warp_window(self.root, self.ancillary, self.listing, self.download_counting, series_concurrency=1, **kwargs)
+        serial = warp_window(
+            self.root, self.ancillary, self.listing, self.download_counting, series_concurrency=1, **kwargs
+        )
         serial_content = {key: content(path) for key, path in serial.series.items()}
-        parallel = warp_window(self.root, self.ancillary, self.listing, self.download_counting, series_concurrency=4, **kwargs)
+        parallel = warp_window(
+            self.root, self.ancillary, self.listing, self.download_counting, series_concurrency=4, **kwargs
+        )
         self.assertEqual(list(parallel.series), [channel.id for channel in CHANNELS])
         self.assertEqual(list(parallel.series), list(serial.series))
         for key, path in parallel.series.items():
@@ -795,7 +903,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         packing = assemble.frame_record(self.root / "himawari-frames" / "ir104" / "ir104_20260917030000.tif")
         self.assertEqual((packing["scale"], packing["offset"], packing["unit"]), (0.064208984375, 69.0, "kelvin"))
         self.assertEqual((packing["tiles"], len(packing["keys"]), packing["projector"]), (2, 2, "gdalwarp"))
-        self.assertEqual(assemble.frame_packing(window.slots[0].frames["ir104"]), assemble.Packing(0.064208984375, 69.0, "kelvin"))
+        self.assertEqual(
+            assemble.frame_packing(window.slots[0].frames["ir104"]), assemble.Packing(0.064208984375, 69.0, "kelvin")
+        )
         # The tiles are gone, the frames stay, and the next round downloads
         # nothing.
         again = self.fetch_window()
@@ -805,7 +915,10 @@ class FetchTests(TempRoot, unittest.TestCase):
         forced = self.fetch_window(force=True)
         self.assertEqual([item.tiles for item in forced.slots], [2, 2])
         self.assertEqual(len(self.downloads), 8)
-        self.assertTrue(filecmp.cmp(window.series["ir104"], forced.series["ir104"], shallow=False), "a frame is a pure function of its tiles")
+        self.assertTrue(
+            filecmp.cmp(window.series["ir104"], forced.series["ir104"], shallow=False),
+            "a frame is a pure function of its tiles",
+        )
 
     @requires_shachen
     def test_a_window_of_six_channels_composes_the_dust_rgb_per_slot(self) -> None:
@@ -816,12 +929,16 @@ class FetchTests(TempRoot, unittest.TestCase):
         left out whole, and every series carries the same axis."""
         # The class's window is the first round: every tile of both slots
         # fetched once and warped. The producer then runs on what it cached.
-        self.assertEqual([(item.slot, item.tiles) for item in self.seed_window.slots], [(SLOT_0300, 20), (SLOT_0310, 20)])
+        self.assertEqual(
+            [(item.slot, item.tiles) for item in self.seed_window.slots], [(SLOT_0300, 20), (SLOT_0310, 20)]
+        )
         self.assertEqual(len(self.seed_downloads), 40)
         self.from_seed()
         window = self.fetch_window(channels=INFRARED, producers=(DUST,))
         self.assertEqual(self.downloads, [])
-        self.assertEqual(list(window.series), ["ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "dustr", "dustg", "dustb"])
+        self.assertEqual(
+            list(window.series), ["ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "dustr", "dustg", "dustb"]
+        )
         self.assertEqual(list(window.slots[0].frames), list(window.series))
         # The seed's frame cache holds the solar bands too; this window's
         # variables are a subset of it.
@@ -837,7 +954,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         # The guns are shachen's, cell for cell: the frame holds them to four
         # decimals, and the cells the disk does not cover are no data in all
         # three.
-        planes = {channel.id: assemble.read_frame(window.slots[0].frames[channel.id], TILE_GRID) for channel in INFRARED}
+        planes = {
+            channel.id: assemble.read_frame(window.slots[0].frames[channel.id], TILE_GRID) for channel in INFRARED
+        }
         expected = DUST.run(HIMAWARI, planes, {}, slot=SLOT_0300, grid=TILE_GRID)
         covered = np.isfinite(planes["ir104"])
         self.assertGreater(float(covered.mean()), 0.5)
@@ -859,7 +978,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         shutil.rmtree(self.root / "himawari-frames")
         short = self.fetch_window(channels=INFRARED, producers=(DUST,), listing=listing)
         self.assertEqual([item.slot for item in short.slots], [SLOT_0300])
-        series = observation.inspect_observation(self.root / "himawari.2026091703", SPEC, ("ir104", *DUST_RGB_COMPONENT_IDS))
+        series = observation.inspect_observation(
+            self.root / "himawari.2026091703", SPEC, ("ir104", *DUST_RGB_COMPONENT_IDS)
+        )
         self.assertEqual(series.lead_seconds, [0])
         # A producer whose channels the window does not fetch is refused
         # before anything is downloaded.
@@ -881,10 +1002,15 @@ class FetchTests(TempRoot, unittest.TestCase):
         channels = tuple(HIMAWARI.channel(channel_id) for channel_id in TRUECOLOR.inputs)
         window = self.fetch_window(channels=channels, producers=(TRUECOLOR,))
         self.assertEqual(self.downloads, [])
-        self.assertEqual(list(window.series), ["vis047", "vis051", "vis064", "nir086", "ir039", "ir104", "truer", "trueg", "trueb"])
+        self.assertEqual(
+            list(window.series), ["vis047", "vis051", "vis064", "nir086", "ir039", "ir104", "truer", "trueg", "trueb"]
+        )
         for channel in SOLAR:
             record = assemble.frame_record(window.slots[0].frames[channel.id])
-            self.assertEqual((record["scale"], record["offset"], record["unit"], record["resampling"]), (0.00048828125, 0.0, "1", "average"))
+            self.assertEqual(
+                (record["scale"], record["offset"], record["unit"], record["resampling"]),
+                (0.00048828125, 0.0, "1", "average"),
+            )
         infrared_frame = self.root / "himawari-frames" / "ir104" / "ir104_20260917030000.tif"
         self.assertEqual(assemble.frame_record(infrared_frame)["resampling"], "bilinear")
         gun = window.slots[0].frames["trueg"]
@@ -917,7 +1043,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         np.testing.assert_array_equal(geometry.sun_cosine, cosine)
         column = rayleigh_column_fraction(np.maximum(planes["vis064"], 0.0) / divisor)
         normalized = {
-            channel_id: rayleigh_corrected(np.maximum(plane, 0.0) / divisor, HIMAWARI.channel(channel_id).wavelength_um, geometry, column)
+            channel_id: rayleigh_corrected(
+                np.maximum(plane, 0.0) / divisor, HIMAWARI.channel(channel_id).wavelength_um, geometry, column
+            )
             for channel_id, plane in planes.items()
         }
         green = TRUE_COLOR_HYBRID_GREEN[0] * normalized["vis051"] + TRUE_COLOR_HYBRID_GREEN[1] * normalized["nir086"]
@@ -966,42 +1094,64 @@ class FetchTests(TempRoot, unittest.TestCase):
         midnight = SLOT_0300 + timedelta(hours=12)
         # The fixture's own windows: every cell they cover is a value.
         self.from_seed()
-        window = self.fetch_window(channels=tuple(HIMAWARI.channel(c) for c in TRUECOLOR.inputs), producers=(TRUECOLOR,))
-        planes = {channel_id: assemble.read_frame(window.slots[0].frames[channel_id], TILE_GRID) for channel_id in TRUECOLOR.inputs}
+        window = self.fetch_window(
+            channels=tuple(HIMAWARI.channel(c) for c in TRUECOLOR.inputs), producers=(TRUECOLOR,)
+        )
+        planes = {
+            channel_id: assemble.read_frame(window.slots[0].frames[channel_id], TILE_GRID)
+            for channel_id in TRUECOLOR.inputs
+        }
         windows = np.isfinite(planes["ir104"]) & np.isfinite(planes["ir039"])
         self.assertGreater(float(windows.mean()), 0.5)
         night = TRUECOLOR.run(HIMAWARI, planes, {}, slot=midnight, grid=TILE_GRID)
         warm, cold = TRUE_COLOR_CLOUD_TEMPERATURE_K
         high = np.clip((warm - planes["ir104"]) / (warm - cold), 0.0, 1.0) ** TRUE_COLOR_CLOUD_EXPONENT
         start, end = TRUE_COLOR_LOW_CLOUD_DIFFERENCE_K
-        low = TRUE_COLOR_LOW_CLOUD_WHITE * np.clip((planes["ir104"] - planes["ir039"] - start) / (end - start), 0.0, 1.0)
+        low = TRUE_COLOR_LOW_CLOUD_WHITE * np.clip(
+            (planes["ir104"] - planes["ir039"] - start) / (end - start), 0.0, 1.0
+        )
         whiteness = np.maximum(high, low)
         for gun_id, ground in zip(TRUE_COLOR_COMPONENT_IDS, TRUE_COLOR_NIGHT_GROUND):
             self.assertEqual(np.isfinite(night[gun_id]).tolist(), windows.tolist(), gun_id)
-            np.testing.assert_allclose(night[gun_id][windows], (ground + (1.0 - ground) * whiteness)[windows], atol=1e-12)
+            np.testing.assert_allclose(
+                night[gun_id][windows], (ground + (1.0 - ground) * whiteness)[windows], atol=1e-12
+            )
             self.assertGreaterEqual(float(night[gun_id][windows].min()), ground - 1e-12)
         # The slot's deep convection reads white, not a flat field.
         self.assertGreater(float(np.nanstd(night["truer"])), 0.05)
         self.assertGreater(float(np.nanmax(night["truer"])), 0.75)
         # Night needs no reflectance: without them it is the same picture.
-        dark = {channel_id: (np.full_like(plane, np.nan) if channel_id.startswith(("vis", "nir")) else plane) for channel_id, plane in planes.items()}
+        dark = {
+            channel_id: (np.full_like(plane, np.nan) if channel_id.startswith(("vis", "nir")) else plane)
+            for channel_id, plane in planes.items()
+        }
         unlit = TRUECOLOR.run(HIMAWARI, dark, {}, slot=midnight, grid=TILE_GRID)
         for gun_id in TRUE_COLOR_COMPONENT_IDS:
             np.testing.assert_array_equal(unlit[gun_id], night[gun_id])
         # A clear warm cell is the ground, opaque: never code 0.
-        clear = TRUECOLOR.run(HIMAWARI, self.true_color_planes(ir104=295.0, ir039=295.0), {}, slot=midnight, grid=TILE_GRID)
+        clear = TRUECOLOR.run(
+            HIMAWARI, self.true_color_planes(ir104=295.0, ir039=295.0), {}, slot=midnight, grid=TILE_GRID
+        )
         for gun_id, ground in zip(TRUE_COLOR_COMPONENT_IDS, TRUE_COLOR_NIGHT_GROUND):
             np.testing.assert_allclose(clear[gun_id], ground, atol=1e-12)
         self.assertGreater(min(TRUE_COLOR_NIGHT_GROUND), 0.0)
         # The same tint on every imager: the disks meet without a seam.
         for platform in (GOES_EAST, METEOSAT):
-            inputs = {channel_id: plane for channel_id, plane in self.true_color_planes(ir104=295.0, ir039=295.0).items()}
+            inputs = {
+                channel_id: plane for channel_id, plane in self.true_color_planes(ir104=295.0, ir039=295.0).items()
+            }
             other = TRUECOLOR.run(platform, inputs, {}, slot=midnight, grid=TILE_GRID)
             for gun_id in TRUE_COLOR_COMPONENT_IDS:
                 np.testing.assert_array_equal(other[gun_id], clear[gun_id])
         # Colder is whiter, and a cold top is white in all three guns.
         tops = {
-            temperature: TRUECOLOR.run(HIMAWARI, self.true_color_planes(ir104=temperature, ir039=temperature), {}, slot=midnight, grid=TILE_GRID)
+            temperature: TRUECOLOR.run(
+                HIMAWARI,
+                self.true_color_planes(ir104=temperature, ir039=temperature),
+                {},
+                slot=midnight,
+                grid=TILE_GRID,
+            )
             for temperature in (270.0, 250.0, 230.0, 210.0)
         }
         reds = [float(tops[temperature]["truer"][0, 0]) for temperature in (270.0, 250.0, 230.0, 210.0)]
@@ -1011,8 +1161,12 @@ class FetchTests(TempRoot, unittest.TestCase):
             np.testing.assert_allclose(tops[210.0][gun_id], 1.0, atol=1e-12)
         # Fog: as warm as the ground at 10.4 µm, 8 K colder at 3.9 µm —
         # lit to the low cloud's softer grey; 1 K is clear.
-        fog = TRUECOLOR.run(HIMAWARI, self.true_color_planes(ir104=288.0, ir039=280.0), {}, slot=midnight, grid=TILE_GRID)
-        haze = TRUECOLOR.run(HIMAWARI, self.true_color_planes(ir104=288.0, ir039=287.0), {}, slot=midnight, grid=TILE_GRID)
+        fog = TRUECOLOR.run(
+            HIMAWARI, self.true_color_planes(ir104=288.0, ir039=280.0), {}, slot=midnight, grid=TILE_GRID
+        )
+        haze = TRUECOLOR.run(
+            HIMAWARI, self.true_color_planes(ir104=288.0, ir039=287.0), {}, slot=midnight, grid=TILE_GRID
+        )
         for gun_id, ground in zip(TRUE_COLOR_COMPONENT_IDS, TRUE_COLOR_NIGHT_GROUND):
             np.testing.assert_allclose(fog[gun_id], ground + (1.0 - ground) * TRUE_COLOR_LOW_CLOUD_WHITE, atol=1e-12)
             np.testing.assert_allclose(haze[gun_id], ground, atol=1e-12)
@@ -1031,7 +1185,11 @@ class FetchTests(TempRoot, unittest.TestCase):
         runs continuously from the day side into the night side. Full day
         keeps its picture without the night windows; a twilight cell
         needs both sides' inputs."""
-        np.testing.assert_allclose(true_color_day_weight(np.array([0.0, 80.0, 82.5, 85.0, 90.0, 120.0, 180.0])), [1.0, 1.0, 0.75, 0.5, 0.0, 0.0, 0.0], atol=1e-12)
+        np.testing.assert_allclose(
+            true_color_day_weight(np.array([0.0, 80.0, 82.5, 85.0, 90.0, 120.0, 180.0])),
+            [1.0, 1.0, 0.75, 0.5, 0.0, 0.0, 0.0],
+            atol=1e-12,
+        )
         sweep = true_color_day_weight(np.linspace(70.0, 100.0, 3001))
         self.assertTrue(np.all(np.diff(sweep) <= 0.0))
         self.assertLessEqual(float(np.abs(np.diff(sweep)).max()), 0.001 + 1e-12)
@@ -1082,7 +1240,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertGreater(float(noon["truer"][0, 0]), 0.0)
         # Missing inputs: in full day the night windows are not needed, in
         # twilight both sides' are.
-        no_windows = dict(planes, ir104=np.full_like(planes["ir104"], np.nan), ir039=np.full_like(planes["ir039"], np.nan))
+        no_windows = dict(
+            planes, ir104=np.full_like(planes["ir104"], np.nan), ir039=np.full_like(planes["ir039"], np.nan)
+        )
         day_only = TRUECOLOR.run(HIMAWARI, no_windows, {}, slot=SLOT_0300, grid=TILE_GRID)
         for gun_id in TRUE_COLOR_COMPONENT_IDS:
             np.testing.assert_array_equal(day_only[gun_id], noon[gun_id])
@@ -1123,10 +1283,18 @@ class FetchTests(TempRoot, unittest.TestCase):
             tau = rayleigh_optical_depth(0.47) * column
             airmass = 1.0 / mu_sun + 1.0 / mu_view
             lift = 1.0 + TRUE_COLOR_RAYLEIGH_MULTIPLE_SCATTERING * tau * airmass
-            path = 0.75 * (1.0 + (mu_sun * mu_view) ** 2) / (4.0 * (mu_sun + mu_view)) * (1.0 - np.exp(-tau * airmass)) * lift
+            path = (
+                0.75
+                * (1.0 + (mu_sun * mu_view) ** 2)
+                / (4.0 * (mu_sun + mu_view))
+                * (1.0 - np.exp(-tau * airmass))
+                * lift
+            )
             return (reflectance - path) / np.exp(-0.5 * tau * airmass)
 
-        np.testing.assert_allclose(rayleigh_corrected(np.array([0.2]), 0.47, at(30.0, 40.0, 90.0)), [by_hand(0.2, 30.0, 40.0)], atol=1e-12)
+        np.testing.assert_allclose(
+            rayleigh_corrected(np.array([0.2]), 0.47, at(30.0, 40.0, 90.0)), [by_hand(0.2, 30.0, 40.0)], atol=1e-12
+        )
         # Blue loses more than red: the sky is blue.
         blue = float(0.2 - rayleigh_corrected(np.array([0.2]), 0.47, at(30.0, 40.0, 90.0))[0])
         red = float(0.2 - rayleigh_corrected(np.array([0.2]), 0.64, at(30.0, 40.0, 90.0))[0])
@@ -1142,26 +1310,40 @@ class FetchTests(TempRoot, unittest.TestCase):
         # Over a bright cell only the air above the cloud is taken out: the
         # whole column to 0.2 of red reflectance, none from 1.0.
         self.assertEqual(TRUE_COLOR_RAYLEIGH_CLOUD_REFLECTANCE, (0.2, 1.0))
-        np.testing.assert_allclose(rayleigh_column_fraction(np.array([0.0, 0.2, 0.6, 1.0, 1.2, np.nan])), [1.0, 1.0, 0.5, 0.0, 0.0, 1.0])
         np.testing.assert_allclose(
-            rayleigh_corrected(np.array([0.6]), 0.47, at(30.0, 40.0, 90.0), np.array([0.5])), [by_hand(0.6, 30.0, 40.0, 0.5)], atol=1e-12
+            rayleigh_column_fraction(np.array([0.0, 0.2, 0.6, 1.0, 1.2, np.nan])), [1.0, 1.0, 0.5, 0.0, 0.0, 1.0]
         )
-        np.testing.assert_array_equal(rayleigh_corrected(np.array([0.9]), 0.47, at(30.0, 40.0, 90.0), np.array([0.0])), [0.9])
+        np.testing.assert_allclose(
+            rayleigh_corrected(np.array([0.6]), 0.47, at(30.0, 40.0, 90.0), np.array([0.5])),
+            [by_hand(0.6, 30.0, 40.0, 0.5)],
+            atol=1e-12,
+        )
+        np.testing.assert_array_equal(
+            rayleigh_corrected(np.array([0.9]), 0.47, at(30.0, 40.0, 90.0), np.array([0.0])), [0.9]
+        )
         # Past 88° of either zenith nothing is taken out; half way through
         # the fade, half of it.
         for sun, view in ((88.0, 40.0), (40.0, 88.0), (95.0, 40.0)):
             np.testing.assert_array_equal(rayleigh_corrected(np.array([0.2]), 0.47, at(sun, view, 90.0)), [0.2])
-        np.testing.assert_allclose(rayleigh_corrected(np.array([0.2]), 0.47, at(70.0, 40.0, 90.0)), [by_hand(0.2, 70.0, 40.0)], atol=1e-12)
         np.testing.assert_allclose(
-            rayleigh_corrected(np.array([0.2]), 0.47, at(79.0, 40.0, 90.0)), [0.5 * 0.2 + 0.5 * by_hand(0.2, 79.0, 40.0)], atol=1e-12
+            rayleigh_corrected(np.array([0.2]), 0.47, at(70.0, 40.0, 90.0)), [by_hand(0.2, 70.0, 40.0)], atol=1e-12
+        )
+        np.testing.assert_allclose(
+            rayleigh_corrected(np.array([0.2]), 0.47, at(79.0, 40.0, 90.0)),
+            [0.5 * 0.2 + 0.5 * by_hand(0.2, 79.0, 40.0)],
+            atol=1e-12,
         )
         # The satellite seen from the grid: straight overhead at the
         # sub-satellite point, lower towards the edge of the disk.
         grid = TargetGrid(west=140.0, south=-1.0, east=160.0, north=1.0, step=1.0)
         geometry = viewing_geometry(HIMAWARI, SLOT_0300, grid)
-        overhead = int(np.argmin(np.abs(grid.first_longitude + np.arange(grid.width) * grid.step - HIMAWARI.sub_longitude)))
+        overhead = int(
+            np.argmin(np.abs(grid.first_longitude + np.arange(grid.width) * grid.step - HIMAWARI.sub_longitude))
+        )
         self.assertLess(float(geometry.satellite_zenith[0, overhead]), 1.5)
-        self.assertGreater(float(geometry.satellite_zenith[0, -1]), float(geometry.satellite_zenith[0, overhead]) + 15.0)
+        self.assertGreater(
+            float(geometry.satellite_zenith[0, -1]), float(geometry.satellite_zenith[0, overhead]) + 15.0
+        )
 
     def test_an_isatss_mosaic_is_moved_one_pixel_south_east(self) -> None:
         """The tiles' coordinates put every band one of its own pixels
@@ -1183,7 +1365,14 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_a_frame_is_the_tiles_on_the_target_grid(self) -> None:
         self.from_seed()
         window = self.fetch_window()
-        info = json.loads(subprocess.run(["gdalinfo", "-json", "-stats", str(window.slots[0].frames["ir104"])], check=True, capture_output=True, text=True).stdout)
+        info = json.loads(
+            subprocess.run(
+                ["gdalinfo", "-json", "-stats", str(window.slots[0].frames["ir104"])],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
         self.assertEqual(info["size"], [600, 325])
         self.assertEqual(info["geoTransform"][:2], [140.0, 0.04])
         band = info["bands"][0]
@@ -1216,7 +1405,10 @@ class FetchTests(TempRoot, unittest.TestCase):
         with mock.patch.object(assemble, "_dataset_info", side_effect=AssertionError("gdalinfo ran")):
             record = assemble.frame_record(frame)
             self.assertEqual(assemble.frame_packing(frame), source_packing)
-        self.assertEqual((record["scale"], record["offset"], record["unit"], record["frameVersion"]), (0.064208984375, 69.0, "kelvin", 1))
+        self.assertEqual(
+            (record["scale"], record["offset"], record["unit"], record["frameVersion"]),
+            (0.064208984375, 69.0, "kelvin", 1),
+        )
         # A frame from before the record moved inside: the same codes and
         # band, no XUE_FRAME item.
         legacy = self.root / "legacy" / "ir104" / frame.name
@@ -1281,7 +1473,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertEqual(series.frames[1]["dustb"].unit, "1")
         alone = observation.inspect_observation(window.series["ir104"], SPEC, ("ir104",))
         self.assertEqual((list(alone.datasets), alone.lead_seconds, alone.producers), (["ir104"], [0, 600], {}))
-        self.assertEqual(observation.series_files(self.root / "himawari.2026091703", ("ir112",)), {"ir112": window.series["ir112"]})
+        self.assertEqual(
+            observation.series_files(self.root / "himawari.2026091703", ("ir112",)), {"ir112": window.series["ir112"]}
+        )
         # A gun the series does not stamp (or stamps as another producer's)
         # is refused.
         unstamped_dir = self.root / "unstamped"
@@ -1293,9 +1487,15 @@ class FetchTests(TempRoot, unittest.TestCase):
             assemble.write_packing(copy, assemble.Packing(0.0001, 0.0, "1"))
         unstamped = unstamped_dir / "x.dustr.nc"
         assemble.write_series(
-            [assemble.Frame(slot=slot.slot, path=unstamped_dir / "dustr" / slot.frames["dustr"].name) for slot in window.slots],
+            [
+                assemble.Frame(slot=slot.slot, path=unstamped_dir / "dustr" / slot.frames["dustr"].name)
+                for slot in window.slots
+            ],
             variable=assemble.SeriesVariable(id="dustr", unit="1", long_name="unstamped"),
-            platform=HIMAWARI, grid=TILE_GRID, run_time=SLOT_0300, out=unstamped,
+            platform=HIMAWARI,
+            grid=TILE_GRID,
+            run_time=SLOT_0300,
+            out=unstamped,
         )
         with self.assertRaisesRegex(ConversionError, "produced by <nothing>"):
             observation.inspect_observation(unstamped, SPEC, ("dustr",))
@@ -1308,24 +1508,57 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_the_source_fetch_writes_the_series_and_a_fetch_record(self) -> None:
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
             written = _fetch_satellite_run(
-                SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=None, fetch=self.listing, download=self.download
+                SPEC,
+                GfsRun(SLOT_0300),
+                3,
+                self.root,
+                force=False,
+                input_ids=None,
+                fetch=self.listing,
+                download=self.download,
             )
         run_dir = self.root / "himawari.2026091703"
         self.assertEqual(written, [run_dir / f"himawari.2026091703.{variable_id}.nc" for variable_id in SERIES_IDS])
         record = json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))
-        self.assertEqual((record["model"], record["run"], record["hours"], record["cadenceSeconds"]), ("himawari", "2026091703", 3, 600))
+        self.assertEqual(
+            (record["model"], record["run"], record["hours"], record["cadenceSeconds"]),
+            ("himawari", "2026091703", 3, 600),
+        )
         self.assertEqual(record["platform"], "Himawari-9")
-        self.assertEqual(record["grid"], {"step": 0.04, "width": 3000, "height": 3000, "firstLongitude": 80.72, "firstLatitude": 59.98})
+        self.assertEqual(
+            record["grid"],
+            {"step": 0.04, "width": 3000, "height": 3000, "firstLongitude": 80.72, "firstLatitude": 59.98},
+        )
         self.assertEqual(record["series"], {variable_id: path.name for variable_id, path in zip(SERIES_IDS, written)})
         self.assertEqual(
             record["producers"],
             [
-                {"bundle": "dustrgb", "bundles": ["dustrgb"], "id": "shachen", "version": DUST.version, "inputs": ["ir086", "ir104", "ir112", "ir123"]},
-                {"bundle": "dustcf", "bundles": ["dustcf", "zhouye"], "id": "shachen", "version": DEBRA.version, "inputs": ["ir039", "wv062", "ir086", "ir104", "ir123"]},
-                {"bundle": "truecolor", "bundles": ["truecolor"], "id": "xue", "version": TRUE_COLOR_VERSION, "inputs": ["vis047", "vis051", "vis064", "nir086", "ir039", "ir104"]},
+                {
+                    "bundle": "dustrgb",
+                    "bundles": ["dustrgb"],
+                    "id": "shachen",
+                    "version": DUST.version,
+                    "inputs": ["ir086", "ir104", "ir112", "ir123"],
+                },
+                {
+                    "bundle": "dustcf",
+                    "bundles": ["dustcf", "zhouye"],
+                    "id": "shachen",
+                    "version": DEBRA.version,
+                    "inputs": ["ir039", "wv062", "ir086", "ir104", "ir123"],
+                },
+                {
+                    "bundle": "truecolor",
+                    "bundles": ["truecolor"],
+                    "id": "xue",
+                    "version": TRUE_COLOR_VERSION,
+                    "inputs": ["vis047", "vis051", "vis064", "nir086", "ir039", "ir104"],
+                },
             ],
         )
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-17T03:00:00Z", "2026-09-17T03:10:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-09-17T03:00:00Z", "2026-09-17T03:10:00Z"]
+        )
         self.assertEqual([frame["tilesFetched"] for frame in record["frames"]], [20, 20])
         self.assertEqual(record["frames"][0]["frames"]["dustr"], "dustr_20260917030000.tif")
         self.assertEqual(record["frames"][0]["frames"]["dustcf"], "dustcf_20260917030000.tif")
@@ -1337,24 +1570,48 @@ class FetchTests(TempRoot, unittest.TestCase):
         summary = window_summary(run_dir)
         self.assertEqual((summary["frameCount"], summary["latestSlot"]), (2, "2026-09-17T03:10:00Z"))
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_satellite_run(SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=("cref",), fetch=self.listing)
+            _fetch_satellite_run(
+                SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=("cref",), fetch=self.listing
+            )
         # Asked for one channel, the fetch composes nothing and writes that
         # channel's series alone; asked for the Dust RGB's four, it composes
         # that and neither the confidence nor the true colour.
         shutil.rmtree(run_dir)
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
             alone = _fetch_satellite_run(
-                SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=("ir104",), fetch=self.listing, download=self.download
+                SPEC,
+                GfsRun(SLOT_0300),
+                3,
+                self.root,
+                force=False,
+                input_ids=("ir104",),
+                fetch=self.listing,
+                download=self.download,
             )
         self.assertEqual(alone, [run_dir / "himawari.2026091703.ir104.nc"])
         self.assertEqual(json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))["producers"], [])
         shutil.rmtree(run_dir)
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
             dust = _fetch_satellite_run(
-                SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=DUST.inputs, fetch=self.listing, download=self.download
+                SPEC,
+                GfsRun(SLOT_0300),
+                3,
+                self.root,
+                force=False,
+                input_ids=DUST.inputs,
+                fetch=self.listing,
+                download=self.download,
             )
-        self.assertEqual([path.name.split(".")[-2] for path in dust], ["ir086", "ir104", "ir112", "ir123", "dustr", "dustg", "dustb"])
-        self.assertEqual([entry["bundle"] for entry in json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))["producers"]], ["dustrgb"])
+        self.assertEqual(
+            [path.name.split(".")[-2] for path in dust], ["ir086", "ir104", "ir112", "ir123", "dustr", "dustg", "dustb"]
+        )
+        self.assertEqual(
+            [
+                entry["bundle"]
+                for entry in json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))["producers"]
+            ],
+            ["dustrgb"],
+        )
 
     def test_a_scan_segment_the_product_wrote_as_zero_kelvin_is_no_data(self) -> None:
         """ISatSS writes a segment the instrument never delivered as 0 K,
@@ -1375,7 +1632,9 @@ class FetchTests(TempRoot, unittest.TestCase):
             info = json.loads(
                 subprocess.run(
                     ["gdalinfo", "--config", "GDAL_PAM_ENABLED", "NO", "-json", "-stats", str(out)],
-                    check=True, capture_output=True, text=True,
+                    check=True,
+                    capture_output=True,
+                    text=True,
                 ).stdout
             )["bands"][0]["metadata"][""]
             valid[name] = float(info["STATISTICS_VALID_PERCENT"])
@@ -1391,8 +1650,12 @@ class FetchTests(TempRoot, unittest.TestCase):
         with self.assertRaisesRegex(ConversionError, "whole number"):
             TargetGrid(west=140.0, south=20.0, east=164.01, north=33.0, step=0.04)
         with self.assertRaisesRegex(ConversionError, "unsupported resampling"):
-            GdalWarpProjector().to_grid(self.root / "x.vrt", TILE_GRID, nodata=-32767, resampling="lanczos", out=self.root / "x.tif")
-        self.assertEqual(assemble.frame_path(self.root, IR104, SLOT_0310), self.root / "ir104" / "ir104_20260917031000.tif")
+            GdalWarpProjector().to_grid(
+                self.root / "x.vrt", TILE_GRID, nodata=-32767, resampling="lanczos", out=self.root / "x.tif"
+            )
+        self.assertEqual(
+            assemble.frame_path(self.root, IR104, SLOT_0310), self.root / "ir104" / "ir104_20260917031000.tif"
+        )
 
 
 @requires_gdal_warp
@@ -1406,7 +1669,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         listing, download = bucket(fixture_keys())
         stage_ancillary(cls.root, (SLOT_0300, SLOT_0310))
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
-            _fetch_satellite_run(SPEC, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download)
+            _fetch_satellite_run(
+                SPEC, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download
+            )
         cls.inputs = cls.root / "himawari.2026091703"
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             cls.report = binconvert.convert_bin(
@@ -1420,13 +1685,18 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             )
 
     def test_the_bundle_is_the_disk_grid_with_the_band_beside_the_parameter(self) -> None:
-        self.assertEqual([bundle["variable"] for bundle in self.report["bundles"]], ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"])
+        self.assertEqual(
+            [bundle["variable"] for bundle in self.report["bundles"]],
+            ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"],
+        )
         manifest = json.loads((self.root / "out" / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual((manifest["model"], manifest["product"]), ("HIMAWARI", "ahi-fldk-0p04"))
         self.assertEqual(manifest["runTime"], "2026-09-17T03:00:00Z")
         validate_bin_manifest(manifest, expected_hours=1, require_core_variables=True)
         bundle = stored_bundle(self.root / "out", "ir104")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1}
+        )
         grid = bundle.metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (3000, 3000))
         self.assertEqual((grid["firstLongitude"], grid["firstLatitude"]), (80.72, 59.98))
@@ -1451,15 +1721,25 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(len(entry["variants"]), 2)
         self.assertFalse((self.root / "out" / "dustrgb.poster.bin").exists())
         bundle = stored_bundle(self.root / "out", "dustrgb")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1}
+        )
         self.assertEqual(bundle.metadata["grid"], stored_bundle(self.root / "out", "ir104").metadata["grid"])
         variables = bundle.metadata["variables"]
-        self.assertEqual([(variable["numericId"], variable["id"]) for variable in variables], [(1, "dustr"), (2, "dustg"), (3, "dustb")])
+        self.assertEqual(
+            [(variable["numericId"], variable["id"]) for variable in variables],
+            [(1, "dustr"), (2, "dustg"), (3, "dustb")],
+        )
         for number, variable in enumerate(variables, start=1):
-            self.assertEqual(list(variable), ["numericId", "id", "label", "unit", "parameter", "producer", "quantization"])
+            self.assertEqual(
+                list(variable), ["numericId", "id", "label", "unit", "parameter", "producer", "quantization"]
+            )
             self.assertEqual(variable["unit"], "1")
             parameter = variable["parameter"]
-            self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (3, 192, number))
+            self.assertEqual(
+                (parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]),
+                (3, 192, number),
+            )
             self.assertEqual(parameter["typeOfFirstFixedSurface"], 8)
             self.assertEqual(variable["producer"], {"id": "shachen", "version": DUST.version})
             self.assertEqual(variable["quantization"], PROFILES["quality"]["dustr"].metadata())
@@ -1477,7 +1757,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         # channel frames the fetch cached agrees to a code.
         frames_dir = self.root / "himawari-frames"
         planes = {
-            channel_id: assemble.read_frame(frames_dir / channel_id / f"{channel_id}_20260917030000.tif", satellite_grid(SPEC))
+            channel_id: assemble.read_frame(
+                frames_dir / channel_id / f"{channel_id}_20260917030000.tif", satellite_grid(SPEC)
+            )
             for channel_id in DUST.inputs
         }
         expected = DUST.run(HIMAWARI, planes, {}, slot=SLOT_0300, grid=satellite_grid(SPEC))
@@ -1502,10 +1784,21 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         bundle = stored_bundle(self.root / "out", "truecolor")
         self.assertEqual(bundle.metadata["grid"], stored_bundle(self.root / "out", "ir104").metadata["grid"])
         variables = bundle.metadata["variables"]
-        self.assertEqual([(variable["numericId"], variable["id"]) for variable in variables], [(1, "truer"), (2, "trueg"), (3, "trueb")])
+        self.assertEqual(
+            [(variable["numericId"], variable["id"]) for variable in variables],
+            [(1, "truer"), (2, "trueg"), (3, "trueb")],
+        )
         for number, variable in zip((7, 8, 9), variables):
             parameter = variable["parameter"]
-            self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (3, 192, number, 8))
+            self.assertEqual(
+                (
+                    parameter["discipline"],
+                    parameter["parameterCategory"],
+                    parameter["parameterNumber"],
+                    parameter["typeOfFirstFixedSurface"],
+                ),
+                (3, 192, number, 8),
+            )
             self.assertEqual(variable["producer"], {"id": "xue", "version": "5"})
             self.assertEqual(variable["quantization"], PROFILES["quality"]["dustr"].metadata())
         empty = None
@@ -1527,19 +1820,32 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         channel has none and over land no emissivity is staged for, and a
         value in 1..251 elsewhere inside the disk."""
         manifest = json.loads((self.root / "out" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual([bundle["variable"] for bundle in manifest["bundles"]], ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"])
+        self.assertEqual(
+            [bundle["variable"] for bundle in manifest["bundles"]],
+            ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"],
+        )
         entry = next(bundle for bundle in manifest["bundles"] if bundle["variable"] == "dustcf")
         self.assertNotIn("poster", entry)
         self.assertNotIn("video", entry)
         self.assertEqual(len(entry["variants"]), 2)
         bundle = stored_bundle(self.root / "out", "dustcf")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1}
+        )
         self.assertEqual(bundle.metadata["grid"], stored_bundle(self.root / "out", "ir104").metadata["grid"])
         (variable,) = bundle.metadata["variables"]
         self.assertEqual((variable["numericId"], variable["id"], variable["unit"]), (1, "dustcf", "1"))
         self.assertEqual(list(variable), ["numericId", "id", "label", "unit", "parameter", "producer", "quantization"])
         parameter = variable["parameter"]
-        self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"], parameter["typeOfFirstFixedSurface"]), (3, 192, 4, 8))
+        self.assertEqual(
+            (
+                parameter["discipline"],
+                parameter["parameterCategory"],
+                parameter["parameterNumber"],
+                parameter["typeOfFirstFixedSurface"],
+            ),
+            (3, 192, 4, 8),
+        )
         self.assertEqual(variable["producer"], {"id": "shachen", "version": DEBRA.version})
         self.assertEqual(variable["quantization"], PROFILES["quality"]["dustr"].metadata())
         ir104 = np.asarray(stored_bundle(self.root / "out", "ir104").decode_plane(1, 0)).reshape(3000, 3000)
@@ -1586,10 +1892,18 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         for entry in manifest["bundles"]:
             bundle_id = entry["variable"]
             with self.subTest(bundle=bundle_id):
-                self.assertEqual([variant["zarr"]["path"] for variant in entry["variants"]], [f"bundles.{tier}.zarr" for tier, _, _, _ in rungs])
-                self.assertEqual([(variant["width"], variant["height"]) for variant in entry["variants"]], [(side, side) for _, _, side, _ in rungs])
+                self.assertEqual(
+                    [variant["zarr"]["path"] for variant in entry["variants"]],
+                    [f"bundles.{tier}.zarr" for tier, _, _, _ in rungs],
+                )
+                self.assertEqual(
+                    [(variant["width"], variant["height"]) for variant in entry["variants"]],
+                    [(side, side) for _, _, side, _ in rungs],
+                )
                 self.assertTrue(all(variant["bandwidth"] > 0 for variant in entry["variants"]))
-                self.assertGreater(entry["variants"][0]["zarr"]["byteLength"], entry["variants"][1]["zarr"]["byteLength"])
+                self.assertGreater(
+                    entry["variants"][0]["zarr"]["byteLength"], entry["variants"][1]["zarr"]["byteLength"]
+                )
                 full = stored_bundle(self.root / "out", bundle_id)
                 for tier, factor, side, tile in rungs:
                     rung = stored_bundle(self.root / "out", f"{bundle_id}.{tier}")
@@ -1606,15 +1920,26 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                     self.assertEqual(rung.metadata["variables"], full.metadata["variables"])
                     for numeric_id in full.variable_ids:
                         for offset in full.frame_offsets:
-                            expected = decimated_rung(np.asarray(full.decode_plane(numeric_id, offset)).reshape(3000, 3000), factor, bundle_id)
-                            np.testing.assert_array_equal(np.asarray(rung.decode_plane(numeric_id, offset)).reshape(side, side), expected)
+                            expected = decimated_rung(
+                                np.asarray(full.decode_plane(numeric_id, offset)).reshape(3000, 3000), factor, bundle_id
+                            )
+                            np.testing.assert_array_equal(
+                                np.asarray(rung.decode_plane(numeric_id, offset)).reshape(side, side), expected
+                            )
         # The build report lists the rungs per bundle, ascending, in the
         # bundles' own order.
         self.assertEqual(
             [(variant["zarr"]["bundle"], Path(variant["zarr"]["path"]).name) for variant in self.report["variants"]],
-            [(bundle_id, f"bundles.{tier}.zarr") for bundle_id in ("ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor") for tier, _, _, _ in rungs],
+            [
+                (bundle_id, f"bundles.{tier}.zarr")
+                for bundle_id in ("ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor")
+                for tier, _, _, _ in rungs
+            ],
         )
-        self.assertEqual(sorted(path.name for path in (self.root / "out").glob("*.zarr")), ["bundles.half.zarr", "bundles.quarter.zarr", "bundles.zarr"])
+        self.assertEqual(
+            sorted(path.name for path in (self.root / "out").glob("*.zarr")),
+            ["bundles.half.zarr", "bundles.quarter.zarr", "bundles.zarr"],
+        )
         self.assertEqual(list((self.root / "out").glob("*.xue")), [])
         self.assertEqual(source_spec("gfs").variant_factors, (2,))
 
@@ -1628,7 +1953,10 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
                 work_root=self.root / "crop-work",
                 bbox=(-175.0, 0.0, -160.0, 10.0),
             )
-        self.assertEqual([bundle["variable"] for bundle in report["bundles"]], ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"])
+        self.assertEqual(
+            [bundle["variable"] for bundle in report["bundles"]],
+            ["ir104", "ir039", "dustrgb", "dustcf", "zhouye", "truecolor"],
+        )
         grid = stored_bundle(self.root / "crop", "ir104").metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (376, 252))
         self.assertEqual(grid["firstLongitude"], -175.0)
@@ -1642,25 +1970,50 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with mock.patch.object(observation, "dataset_info", wraps=observation.dataset_info) as inspected:
                 report = binconvert.convert_bin(
-                    self.inputs, self.root / "only-ir", model="himawari", skip_variants=True,
-                    work_root=self.root / "only-ir-work", bundle_ids=("ir104",),
+                    self.inputs,
+                    self.root / "only-ir",
+                    model="himawari",
+                    skip_variants=True,
+                    work_root=self.root / "only-ir-work",
+                    bundle_ids=("ir104",),
                 )
             self.assertEqual([bundle["variable"] for bundle in report["bundles"]], ["ir104"])
-            self.assertEqual([str(call.args[0]) for call in inspected.call_args_list], [str(observation.netcdf_dataset(self.inputs / "himawari.2026091703.ir104.nc", "ir104"))])
+            self.assertEqual(
+                [str(call.args[0]) for call in inspected.call_args_list],
+                [str(observation.netcdf_dataset(self.inputs / "himawari.2026091703.ir104.nc", "ir104"))],
+            )
             report = binconvert.convert_bin(
-                self.inputs, self.root / "only-dust", model="himawari", skip_variants=True,
-                work_root=self.root / "only-dust-work", bundle_ids=("dustrgb",),
+                self.inputs,
+                self.root / "only-dust",
+                model="himawari",
+                skip_variants=True,
+                work_root=self.root / "only-dust-work",
+                bundle_ids=("dustrgb",),
             )
         self.assertEqual([bundle["variable"] for bundle in report["bundles"]], ["dustrgb"])
         alone, whole = stored_bundle(self.root / "only-dust", "dustrgb"), stored_bundle(self.root / "out", "dustrgb")
         self.assertEqual(alone.metadata, whole.metadata)
         for variable_id in whole.variable_ids.values():
             for relative in ("zarr.json", "c/0/0/0"):
-                self.assertTrue(filecmp.cmp(alone.store / variable_id / relative, whole.store / variable_id / relative, shallow=False), f"{variable_id}/{relative}")
+                self.assertTrue(
+                    filecmp.cmp(
+                        alone.store / variable_id / relative, whole.store / variable_id / relative, shallow=False
+                    ),
+                    f"{variable_id}/{relative}",
+                )
 
     @requires_native_source("himawari", "the himawari source's bundle set")
     def test_the_native_encoder_writes_the_same_bytes(self) -> None:
-        assert_native_matches(self, self.inputs, self.root / "out", self.report, self.root / "native", model="himawari", require_complete=True, expected_hours=3)
+        assert_native_matches(
+            self,
+            self.inputs,
+            self.root / "out",
+            self.report,
+            self.root / "native",
+            model="himawari",
+            require_complete=True,
+            expected_hours=3,
+        )
 
 
 #: The Japan box: the himawari platform on a region of its own at 0.01°.
@@ -1676,20 +2029,36 @@ NEEDS_T019 = (139.0, 25.0, 148.0, 32.0)
 class JapanSourceTests(unittest.TestCase):
     def test_the_source_is_the_platform_on_a_box_of_its_own(self) -> None:
         self.assertTrue(JAPAN.observation and JAPAN.series_file and JAPAN.fetched and JAPAN.live)
-        self.assertEqual((JAPAN.manifest_model, JAPAN.product, JAPAN.latest_filename), ("HIMAWARI-JP", "ahi-japan-0p01", "latest-himawarijp.json"))
-        self.assertEqual((JAPAN.platform, JAPAN.grid_step, JAPAN.region, JAPAN.cadence_seconds, JAPAN.window_hours), ("himawari", 0.01, JAPAN_REGION, 600, 3))
+        self.assertEqual(
+            (JAPAN.manifest_model, JAPAN.product, JAPAN.latest_filename),
+            ("HIMAWARI-JP", "ahi-japan-0p01", "latest-himawarijp.json"),
+        )
+        self.assertEqual(
+            (JAPAN.platform, JAPAN.grid_step, JAPAN.region, JAPAN.cadence_seconds, JAPAN.window_hours),
+            ("himawari", 0.01, JAPAN_REGION, 600, 3),
+        )
         self.assertEqual((JAPAN.production_grid, JAPAN.tile, JAPAN.variant_factors), ((2600, 2200), (64, 64), (2, 4)))
         # The Dust RGB's windows, the true colour's bands and night
         # windows, no confidence.
         self.assertEqual(published_bundle_ids(JAPAN), ("ir104", "ir039", "dustrgb", "truecolor"))
         self.assertEqual(bundle_input_ids(JAPAN, "dustrgb"), ("ir086", "ir104", "ir112", "ir123"))
-        self.assertEqual(bundle_input_ids(JAPAN, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104"))
-        self.assertEqual(JAPAN.input_variable_ids, ("ir039", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086"))
-        self.assertEqual(set(JAPAN.input_variable_ids), {*bundle_input_ids(JAPAN, "dustrgb"), *bundle_input_ids(JAPAN, "truecolor")})
+        self.assertEqual(
+            bundle_input_ids(JAPAN, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104")
+        )
+        self.assertEqual(
+            JAPAN.input_variable_ids,
+            ("ir039", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086"),
+        )
+        self.assertEqual(
+            set(JAPAN.input_variable_ids), {*bundle_input_ids(JAPAN, "dustrgb"), *bundle_input_ids(JAPAN, "truecolor")}
+        )
         # Its bands are the disk's, in the disk's order: same spacecraft,
         # same channels.
         self.assertTrue(set(JAPAN.bands) <= set(SPEC.bands))
-        self.assertEqual(list(JAPAN.input_variable_ids), [channel_id for channel_id in SPEC.input_variable_ids if channel_id in JAPAN.input_variable_ids])
+        self.assertEqual(
+            list(JAPAN.input_variable_ids),
+            [channel_id for channel_id in SPEC.input_variable_ids if channel_id in JAPAN.input_variable_ids],
+        )
         # Every full-disk source takes its platform's region.
         self.assertEqual([spec.id for spec in SOURCES.values() if spec.region is not None], ["himawarijp"])
 
@@ -1725,19 +2094,26 @@ class TileFootprintTests(unittest.TestCase):
             parsed = parse_isatss_key(path.name)
             assert parsed is not None
             info = json.loads(
-                subprocess.run(["gdalinfo", "-json", f'NETCDF:"{path}":Sectorized_CMI'], check=True, capture_output=True, text=True).stdout
+                subprocess.run(
+                    ["gdalinfo", "-json", f'NETCDF:"{path}":Sectorized_CMI'], check=True, capture_output=True, text=True
+                ).stdout
             )
             metadata = info["metadata"][""]
             self.assertEqual(
                 readers.isatss_tile_position(parsed.tile),
-                (int(metadata["NC_GLOBAL#tile_row_offset"]) // 550, int(metadata["NC_GLOBAL#tile_column_offset"]) // 550),
+                (
+                    int(metadata["NC_GLOBAL#tile_row_offset"]) // 550,
+                    int(metadata["NC_GLOBAL#tile_column_offset"]) // 550,
+                ),
             )
             corners = info["wgs84Extent"]["coordinates"][0]
             longitudes = [point[0] for point in corners]
             latitudes = [point[1] for point in corners]
             footprint = readers.isatss_tile_footprint(HIMAWARI, parsed.tile)
             assert footprint is not None
-            np.testing.assert_allclose(footprint, (min(longitudes), min(latitudes), max(longitudes), max(latitudes)), atol=0.01)
+            np.testing.assert_allclose(
+                footprint, (min(longitudes), min(latitudes), max(longitudes), max(latitudes)), atol=0.01
+            )
 
     def test_the_layout_is_eighty_eight_tiles_without_the_corners(self) -> None:
         self.assertEqual(sum(count for _, count in readers.ISATSS_TILE_ROWS), HIMAWARI.tile_count)
@@ -1769,7 +2145,9 @@ class TileFootprintTests(unittest.TestCase):
         self.assertFalse(satellite_fetch.slot_is_complete(HIMAWARI, objects))
         self.assertTrue(satellite_fetch.slot_is_complete(HIMAWARI, objects, region=T020_ONLY))
         self.assertFalse(satellite_fetch.slot_is_complete(HIMAWARI, objects, region=NEEDS_T019))
-        self.assertEqual([item.tile for item in satellite_fetch.covering_objects(HIMAWARI, objects, region=T020_ONLY)], [20])
+        self.assertEqual(
+            [item.tile for item in satellite_fetch.covering_objects(HIMAWARI, objects, region=T020_ONLY)], [20]
+        )
         self.assertEqual(satellite_fetch.covering_objects(HIMAWARI, objects), objects)
 
 
@@ -1812,11 +2190,15 @@ class JapanFetchTests(TempRoot, unittest.TestCase):
         self.assertTrue(all("-T020_" in url for url in self.downloads))
         # The frames are the source's, not the platform's: the disk caches
         # the same slot on another grid under himawari-frames.
-        self.assertEqual(sorted(path.name for path in self.root.iterdir() if path.name.endswith("-frames")), ["himawarijp-frames"])
+        self.assertEqual(
+            sorted(path.name for path in self.root.iterdir() if path.name.endswith("-frames")), ["himawarijp-frames"]
+        )
         frame = window.slots[0].frames["ir104"]
         self.assertEqual(frame.parent.parent, self.root / "himawarijp-frames")
         self.assertEqual(assemble.frame_record(frame)["tiles"], 1)
-        info = json.loads(subprocess.run(["gdalinfo", "-json", str(frame)], check=True, capture_output=True, text=True).stdout)
+        info = json.loads(
+            subprocess.run(["gdalinfo", "-json", str(frame)], check=True, capture_output=True, text=True).stdout
+        )
         self.assertEqual(info["size"], [175, 175])
         self.assertEqual(info["geoTransform"][:2], [141.0, 0.04])
 
@@ -1840,7 +2222,9 @@ class JapanConversionTests(ClassTempRoot, unittest.TestCase):
         super().setUpClass()
         listing, download = bucket(fixture_keys())
         with mock.patch.object(ISatSSReader, "tiles_covering", lambda self, platform, region: frozenset({20})):
-            cls.written = _fetch_satellite_run(JAPAN, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download)
+            cls.written = _fetch_satellite_run(
+                JAPAN, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download
+            )
         cls.inputs = cls.root / "himawarijp.2026091703"
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             cls.report = binconvert.convert_bin(
@@ -1854,25 +2238,45 @@ class JapanConversionTests(ClassTempRoot, unittest.TestCase):
             )
 
     def test_the_bundles_are_the_box_with_the_disk_s_band(self) -> None:
-        self.assertEqual([path.name.split(".")[-2] for path in self.written], [*JAPAN.input_variable_ids, *DUST_RGB_COMPONENT_IDS, *TRUE_COLOR_COMPONENT_IDS])
+        self.assertEqual(
+            [path.name.split(".")[-2] for path in self.written],
+            [*JAPAN.input_variable_ids, *DUST_RGB_COMPONENT_IDS, *TRUE_COLOR_COMPONENT_IDS],
+        )
         record = json.loads((self.inputs / "fetch.json").read_text(encoding="utf-8"))
-        self.assertEqual(record["grid"], {"step": 0.01, "width": 2600, "height": 2200, "firstLongitude": 122.005, "firstLatitude": 45.995})
+        self.assertEqual(
+            record["grid"],
+            {"step": 0.01, "width": 2600, "height": 2200, "firstLongitude": 122.005, "firstLatitude": 45.995},
+        )
         self.assertEqual([frame["tilesFetched"] for frame in record["frames"]], [9, 9])
         self.assertTrue((self.root / "himawarijp-frames" / "dustr").is_dir())
         self.assertFalse((self.root / "himawari-frames").exists())
-        self.assertEqual([bundle["variable"] for bundle in self.report["bundles"]], ["ir104", "ir039", "dustrgb", "truecolor"])
+        self.assertEqual(
+            [bundle["variable"] for bundle in self.report["bundles"]], ["ir104", "ir039", "dustrgb", "truecolor"]
+        )
         manifest = json.loads((self.root / "out" / "manifest.json").read_text(encoding="utf-8"))
         validate_bin_manifest(manifest, expected_hours=1, require_core_variables=True)
         self.assertEqual((manifest["model"], manifest["product"]), ("HIMAWARI-JP", "ahi-japan-0p01"))
         bundle = stored_bundle(self.root / "out", "ir104")
         grid = bundle.metadata["grid"]
-        self.assertEqual((grid["width"], grid["height"], grid["firstLongitude"], grid["firstLatitude"]), (2600, 2200, 122.005, 45.995))
+        self.assertEqual(
+            (grid["width"], grid["height"], grid["firstLongitude"], grid["firstLatitude"]),
+            (2600, 2200, 122.005, 45.995),
+        )
         self.assertEqual(bundle.metadata["variables"][0]["band"], HIMAWARI.band("ir104").metadata())
         self.assertEqual(bundle.geometry.tile_count, 41 * 35)
 
     @requires_native_source("himawarijp")
     def test_the_native_encoder_writes_the_same_bytes(self) -> None:
-        assert_native_matches(self, self.inputs, self.root / "out", self.report, self.root / "native", model="himawarijp", require_complete=True, expected_hours=3)
+        assert_native_matches(
+            self,
+            self.inputs,
+            self.root / "out",
+            self.report,
+            self.root / "native",
+            model="himawarijp",
+            require_complete=True,
+            expected_hours=3,
+        )
 
 
 class CaseGridTest(unittest.TestCase):
@@ -1909,7 +2313,9 @@ class CaseGridTest(unittest.TestCase):
             ),
             box,
         )
-        self.assertEqual((again.width, again.height, again.first_longitude), (case.width, case.height, case.first_longitude))
+        self.assertEqual(
+            (again.width, again.height, again.first_longitude), (case.width, case.height, case.first_longitude)
+        )
         # And the window fetches the few tiles over the box, not the disk.
         tiles = readers.reader_for(HIMAWARI).tiles_covering(HIMAWARI, (case.west, case.south, case.east, case.north))
         self.assertLess(len(tiles), HIMAWARI.tile_count // 10)

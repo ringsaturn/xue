@@ -223,7 +223,9 @@ class ParserTests(unittest.TestCase):
             for item in read_bulletin(name).soundings:
                 with self.subTest(bulletin=name, station=item.key):
                     self.assertTrue(all(b < a for a, b in zip(item.p, item.p[1:])))
-                    self.assertTrue(all(len(getattr(item, key)) == item.n for key in ("z", "t", "td", "wd", "ws", "sig")))
+                    self.assertTrue(
+                        all(len(getattr(item, key)) == item.n for key in ("z", "t", "td", "wd", "ws", "sig"))
+                    )
 
 
 class LevelWalkTests(unittest.TestCase):
@@ -467,9 +469,7 @@ class IdentityAndDedupTests(unittest.TestCase):
 
     def test_a_correction_supersedes_at_the_same_level_count(self) -> None:
         first = sounding(levels=70, arrived=utc(2026, 9, 14, 1, 23, 50))
-        correction = sounding(
-            levels=70, arrived=utc(2026, 9, 14, 2, 10), bulletin="IUSC01 RJTD 140000 CCA"
-        )
+        correction = sounding(levels=70, arrived=utc(2026, 9, 14, 2, 10), bulletin="IUSC01 RJTD 140000 CCA")
         self.assertEqual(bufr.deduplicate([first, correction])[0].bulletin, "IUSC01 RJTD 140000 CCA")
         self.assertEqual(bufr.deduplicate([correction, first])[0].bulletin, "IUSC01 RJTD 140000 CCA")
 
@@ -591,7 +591,6 @@ class IdentityAndDedupTests(unittest.TestCase):
         self.assertEqual(list(previous), ["0-20000-0-72649"])
         self.assertEqual([item["n"] for item in previous["0-20000-0-72649"]["soundings"]], [3])
 
-
     def test_a_line_keeps_the_newest_four_nominal_times(self) -> None:
         ascents = [sounding(time=utc(2026, 9, day)) for day in range(8, 15)]
         kept = newest_ascents(ascents)
@@ -711,8 +710,7 @@ class ListingTests(unittest.TestCase):
 
     def page(self, keys: list[tuple[str, str, int]], token: str | None = None) -> bytes:
         rows = "".join(
-            f"<Contents><Key>{key}</Key><LastModified>{modified}</LastModified>"
-            f"<Size>{size}</Size></Contents>"
+            f"<Contents><Key>{key}</Key><LastModified>{modified}</LastModified><Size>{size}</Size></Contents>"
             for key, modified, size in keys
         )
         truncated = "true" if token else "false"
@@ -782,9 +780,7 @@ class ListingTests(unittest.TestCase):
         wanted = objects_to_fetch(
             objects, utc(2026, 9, 14, 1, 0), now=utc(2026, 9, 14, 2), part_lookback=timedelta(hours=4)
         )
-        self.assertEqual(
-            [item.name for item in wanted], ["TEMP_AA_72649_a.bufr4", "TEMP_DD_72649_c.bufr4"]
-        )
+        self.assertEqual([item.name for item in wanted], ["TEMP_AA_72649_a.bufr4", "TEMP_DD_72649_c.bufr4"])
 
     def test_the_sources_are_the_two_gateways(self) -> None:
         self.assertEqual(SOURCE_IDS, ("jp-jma-gts-to-wis2", "de-dwd-gts-to-wis2"))
@@ -959,9 +955,7 @@ class NativeNodeTests(unittest.TestCase):
 
     def test_the_template_is_read_off_section_3(self) -> None:
         self.assertEqual(bufr.unexpanded_descriptors(bufr_message((301150, 309052))), (301150, 309052))
-        self.assertEqual(
-            bufr.unexpanded_descriptors(bufr_message((309057,), edition=3, optional=True)), (309057,)
-        )
+        self.assertEqual(bufr.unexpanded_descriptors(bufr_message((309057,), edition=3, optional=True)), (309057,))
         self.assertIsNone(bufr.unexpanded_descriptors(b"BUFR\x00\x00\x08\x02"))
         self.assertTrue(bufr.is_descent(bufr_message((301150, 309056))))
         self.assertFalse(bufr.is_descent(bufr_message((301150, 309052))))
@@ -1002,9 +996,7 @@ class NativeNodeTests(unittest.TestCase):
                 if "prefix=data%2F&" in url or url.endswith("prefix=data%2F"):
                     if discovery_fails:
                         raise DownloadError("HTTP Error 503: Service Unavailable")
-                    return self.listing(
-                        prefixes=["data/fr-meteofrance/", "data/kr-kma/", "data/jp-jma-gts-to-wis2/"]
-                    )
+                    return self.listing(prefixes=["data/fr-meteofrance/", "data/kr-kma/", "data/jp-jma-gts-to-wis2/"])
                 if "fr-meteofrance" in url:
                     return self.listing(objects)
                 return self.listing()
@@ -1033,7 +1025,9 @@ class NativeNodeTests(unittest.TestCase):
             self.assertFalse((root / "wis2" / "kr-kma").exists())
             self.assertFalse((root / "wis2" / "fetch.json").exists())
             self.assertFalse(any("jp-jma-gts-to-wis2" in url for url in requested[1:]))
-            self.assertEqual(fetched_sources(root, DEFAULT_SOURCES), (*SOURCE_IDS, "wis2:fr-meteofrance", "meteofrance", "nws-tgftp"))
+            self.assertEqual(
+                fetched_sources(root, DEFAULT_SOURCES), (*SOURCE_IDS, "wis2:fr-meteofrance", "meteofrance", "nws-tgftp")
+            )
             record = read_fetch_record(root, "wis2:fr-meteofrance")
             assert record is not None
             self.assertEqual(record.arrived, result.arrived)
@@ -1092,12 +1086,16 @@ def meteofrance_object(
     }
 
 
-def climbing(top_pa: int = 1000, step_pa: int = 50, start_s: int = 0) -> list[tuple[int, int, float, float, int, float, int]]:
+def climbing(
+    top_pa: int = 1000, step_pa: int = 50, start_s: int = 0
+) -> list[tuple[int, int, float, float, int, float, int]]:
     """A dense synthetic ascent from 1000 hPa: a level every ``step_pa``,
     two seconds apart."""
     levels = []
     for number, pressure in enumerate(range(100000, top_pa - 1, -step_pa)):
-        levels.append((pressure, number * 5, 288.0 - number * 0.01, 280.0 - number * 0.01, 270, 5.0, start_s + 2 * number))
+        levels.append(
+            (pressure, number * 5, 288.0 - number * 0.01, 280.0 - number * 0.01, 270, 5.0, start_s + 2 * number)
+        )
     return levels
 
 
@@ -1140,7 +1138,10 @@ class MeteoFranceTests(unittest.TestCase):
         self.assertEqual(sounding.time, utc(2026, 11, 10, 12))
         self.assertEqual(sounding.launched, utc(2026, 11, 10, 11, 15, 35))
         self.assertEqual((sounding.key, sounding.wmo, sounding.wigos), ("07145", "07145", None))
-        self.assertEqual((sounding.gateway, sounding.bulletin, sounding.sonde, sounding.elev), ("meteofrance", "07145.2026111012.json", 177, 168.0))
+        self.assertEqual(
+            (sounding.gateway, sounding.bulletin, sounding.sonde, sounding.elev),
+            ("meteofrance", "07145.2026111012.json", 177, 168.0),
+        )
         self.assertEqual(sounding.arrived, utc(2026, 11, 10, 13, 40))
 
     def test_the_launch_clock_files_the_ascent_not_the_batch(self) -> None:
@@ -1152,7 +1153,9 @@ class MeteoFranceTests(unittest.TestCase):
 
     def test_the_standard_surfaces_survive_the_thinning_unflagged(self) -> None:
         data = json.dumps([meteofrance_object("upward", "2026-11-10T23:15:00Z", climbing(step_pa=30)), {}]).encode()
-        (sounding,) = meteofrance.parse_file(data, name="07145.2026111100.json", arrived=utc(2026, 11, 11, 1, 40)).soundings
+        (sounding,) = meteofrance.parse_file(
+            data, name="07145.2026111100.json", arrived=utc(2026, 11, 11, 1, 40)
+        ).soundings
         self.assertGreater(sounding.reported, 3000)
         self.assertLess(sounding.n, 200)
         # The level nearest each surface is kept as measured, within a
@@ -1163,7 +1166,13 @@ class MeteoFranceTests(unittest.TestCase):
         self.assertIn(85000, sounding.p)
         self.assertIn(49990, sounding.p)
         self.assertTrue(all(flag == bufr.MISSING for flag in sounding.sig))
-        levels = {"p": list(sounding.p), "z": list(sounding.z), "t": list(sounding.t), "td": list(sounding.td), "sig": list(sounding.sig)}
+        levels = {
+            "p": list(sounding.p),
+            "z": list(sounding.z),
+            "t": list(sounding.t),
+            "td": list(sounding.td),
+            "sig": list(sounding.sig),
+        }
         self.assertIsNotNone(derive.headline(levels, derive.derive(levels))["t500"])
 
     def test_a_relaunch_is_settled_by_the_longer_ascent(self) -> None:
@@ -1178,7 +1187,9 @@ class MeteoFranceTests(unittest.TestCase):
 
     def test_a_fragment_of_one_level_is_dropped(self) -> None:
         fragment = meteofrance_object("upward", "2026-11-09T12:53:32Z", [(66188, 3500, 270.0, 260.0, 250, 10.0, 1072)])
-        result = meteofrance.parse_file(json.dumps([fragment, {}]).encode(), name="61998.2026110912.json", arrived=utc(2026, 11, 9, 13, 40))
+        result = meteofrance.parse_file(
+            json.dumps([fragment, {}]).encode(), name="61998.2026110912.json", arrived=utc(2026, 11, 9, 13, 40)
+        )
         self.assertEqual((result.soundings, result.ascents, result.dropped), ((), 1, 1))
 
     def test_a_file_that_is_not_the_documented_array_is_refused(self) -> None:
@@ -1234,7 +1245,12 @@ class MeteoFranceTests(unittest.TestCase):
             # so nothing behind it has gone.
             later = utc(2026, 11, 13, 6)
             results = fetch_sources(
-                raw, later, ("meteofrance",), watermarks={"meteofrance": utc(2026, 11, 11, 1, 40, 14)}, now=utc(2026, 11, 13, 6, 15), get=get
+                raw,
+                later,
+                ("meteofrance",),
+                watermarks={"meteofrance": utc(2026, 11, 11, 1, 40, 14)},
+                now=utc(2026, 11, 13, 6, 15),
+                get=get,
             )
             self.assertEqual(results["meteofrance"].files, [])
 
@@ -1321,7 +1337,9 @@ class TgftpTests(unittest.TestCase):
     def test_part_a_is_decoded(self) -> None:
         (sounding,) = self.parse(INUVIK["us/uscn01.cyev..txt"]).soundings
         self.assertEqual((sounding.key, sounding.time, sounding.launched), ("71957", utc(2026, 11, 25), None))
-        self.assertEqual((sounding.bulletin, sounding.gateway, sounding.part), ("USCN01 CYEV 250000", "nws-tgftp", "AA"))
+        self.assertEqual(
+            (sounding.bulletin, sounding.gateway, sounding.part), ("USCN01 CYEV 250000", "nws-tgftp", "AA")
+        )
         # 99017 is 1017 hPa, 211 an odd tenth and so -21.1 °C, 21 a
         # depression in tenths, 08003 80° at 3 knots.
         self.assertEqual(self.level(sounding, 101700), (103, 25205, 24995, 80, 15, bufr.SURFACE_BIT))
@@ -1458,7 +1476,12 @@ class TgftpTests(unittest.TestCase):
             requested.clear()
             later = utc(2026, 11, 25, 3)
             results = fetch_sources(
-                raw, later, ("nws-tgftp",), watermarks={"nws-tgftp": utc(2026, 11, 25, 1, 16)}, now=utc(2026, 11, 25, 3, 15), get=get
+                raw,
+                later,
+                ("nws-tgftp",),
+                watermarks={"nws-tgftp": utc(2026, 11, 25, 1, 16)},
+                now=utc(2026, 11, 25, 3, 15),
+                get=get,
             )
             self.assertEqual(len(results["nws-tgftp"].files), 4)
             self.assertEqual(results["nws-tgftp"].status.detail["reused"], 0)
@@ -1724,7 +1747,9 @@ class GoldenBuildTests(unittest.TestCase):
             # Météo-France's Rapa file of the 00 batch holds the 18Z ascent
             # of the day before, filed by its launch clock.
             self.assertTrue(statuses["meteofrance"]["ok"])
-            rapa = next(row for row in json.loads((directory / "index.json").read_bytes())["stations"] if row["wmo"] == "91958")
+            rapa = next(
+                row for row in json.loads((directory / "index.json").read_bytes())["stations"] if row["wmo"] == "91958"
+            )
             self.assertEqual(rapa["times"], ["2026-09-13T18:00:00Z"])
 
     def test_every_span_slices_out_its_own_station(self) -> None:
@@ -1746,7 +1771,9 @@ class GoldenBuildTests(unittest.TestCase):
                     self.assertEqual(station["id"], entry["id"])
                     self.assertEqual(station["lat"], entry["lat"])
                     self.assertEqual([s["time"] for s in station["soundings"]], entry["times"])
-                    self.assertEqual(blob[entry["offset"] + entry["length"] : entry["offset"] + entry["length"] + 1], b"\n")
+                    self.assertEqual(
+                        blob[entry["offset"] + entry["length"] : entry["offset"] + entry["length"] + 1], b"\n"
+                    )
                     validate_station_line(station, entry["id"])
 
     def test_the_spans_are_contiguous_and_cover_the_file(self) -> None:
@@ -1803,7 +1830,9 @@ class GoldenBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch)
             build_product(ISSUE, SOUNDING_FIXTURES, output, force=True, now=utc(2026, 9, 14, 2, 5))
-            previous = json.loads((output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes())
+            previous = json.loads(
+                (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes()
+            )
             later = parse_issue("2026091403")
             report = build_product(
                 later,
@@ -1821,7 +1850,9 @@ class GoldenBuildTests(unittest.TestCase):
                 (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / SOUNDINGS_FILENAME).read_bytes(),
                 (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091403" / SOUNDINGS_FILENAME).read_bytes(),
             )
-            index = json.loads((output / "sounding" / "2026" / "09" / "14" / "sounding.2026091403" / "index.json").read_bytes())
+            index = json.loads(
+                (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091403" / "index.json").read_bytes()
+            )
             self.assertEqual(
                 [(e["id"], e["offset"], e["length"]) for e in index["stations"]],
                 [(e["id"], e["offset"], e["length"]) for e in previous["stations"]],
@@ -1837,7 +1868,9 @@ class GoldenBuildTests(unittest.TestCase):
             raw = Path(scratch) / "raw"
             shutil.copytree(RAW, raw / "sounding.2026091403")
             build_product(ISSUE, SOUNDING_FIXTURES, output, force=True, now=utc(2026, 9, 14, 2, 5))
-            previous = json.loads((output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes())
+            previous = json.loads(
+                (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes()
+            )
             report = build_product(
                 parse_issue("2026091403"),
                 raw,
@@ -1856,7 +1889,9 @@ class GoldenBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch)
             build_product(ISSUE, SOUNDING_FIXTURES, output, force=True, now=utc(2026, 9, 14, 2, 5))
-            previous = json.loads((output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes())
+            previous = json.loads(
+                (output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402" / "index.json").read_bytes()
+            )
             stale = parse_issue("2026091702")
             report = build_product(
                 stale,
@@ -1887,7 +1922,9 @@ class GoldenBuildTests(unittest.TestCase):
             output = Path(scratch)
             build_product(ISSUE, SOUNDING_FIXTURES, output, force=True, now=utc(2026, 9, 14, 2, 5))
             directory = output / "sounding" / "2026" / "09" / "14" / "sounding.2026091402"
-            lines = [json.loads(line) | {"name": None} for line in (directory / SOUNDINGS_FILENAME).read_bytes().splitlines()]
+            lines = [
+                json.loads(line) | {"name": None} for line in (directory / SOUNDINGS_FILENAME).read_bytes().splitlines()
+            ]
             (directory / SOUNDINGS_FILENAME).write_bytes(b"".join(encode_json(line) + b"\n" for line in lines))
             previous = json.loads((directory / "index.json").read_bytes())
             report = build_product(

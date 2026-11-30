@@ -76,7 +76,9 @@ def index_of(output: Path, moment: datetime) -> dict:
 class TablesTest(unittest.TestCase):
     def test_tables_use_only_the_closed_categories(self) -> None:
         payload = tables()
-        used = set(payload["nws"]["categories"].values()) | {kind["category"] for kind in payload["jma"]["kinds"].values()}
+        used = set(payload["nws"]["categories"].values()) | {
+            kind["category"] for kind in payload["jma"]["kinds"].values()
+        }
         self.assertLessEqual(used, set(CATEGORIES))
 
     def test_nws_levels_follow_the_event_suffix(self) -> None:
@@ -144,7 +146,9 @@ class GeometryTest(unittest.TestCase):
         self.assertIsNone(normalize({"type": "Polygon", "coordinates": [[[0, 0], [0, 0], [0, 0], [0, 0]]]}))
 
     def test_normalized_geometry_validates(self) -> None:
-        feature = json.loads((FIXTURES / "alerts.202611010000/eccc/page-001.json").read_text(encoding="utf-8"))["features"][1]
+        feature = json.loads((FIXTURES / "alerts.202611010000/eccc/page-001.json").read_text(encoding="utf-8"))[
+            "features"
+        ][1]
         result = normalize(feature["geometry"])
         line = eccc.convert(feature)
         self.assertEqual(line["geometry"], result)
@@ -175,7 +179,9 @@ class NwsTest(unittest.TestCase):
 
     def test_an_update_names_what_it_replaces(self) -> None:
         line = nws.convert(self.payload["features"][0])  # an Update of an earlier flood warning
-        self.assertEqual(line["replaces"], ["nws:urn:oid:2.49.0.1.840.0.7a03a51affa066bb29da3c0017294f2962c3807a.001.1"])
+        self.assertEqual(
+            line["replaces"], ["nws:urn:oid:2.49.0.1.840.0.7a03a51affa066bb29da3c0017294f2962c3807a.001.1"]
+        )
         validate_alert_line(line, "nws")
         self.assertNotIn("replaces", nws.convert(self.payload["features"][2]))  # an Alert references nothing
         broken = copy.deepcopy(line)
@@ -230,7 +236,13 @@ class JmaTest(unittest.TestCase):
     def test_an_unchanged_map_time_carries_over(self) -> None:
         directory = FIXTURES / "alerts.202611010000/jma"
         map_time = jma.parse_map_time((directory / "map_time.json").read_text(encoding="utf-8"))
-        status = SourceStatus(jma.SOURCE, True, fetched=map_time + timedelta(minutes=5), file="alerts.202611010000/jma", detail={"unchanged": True})
+        status = SourceStatus(
+            jma.SOURCE,
+            True,
+            fetched=map_time + timedelta(minutes=5),
+            file="alerts.202611010000/jma",
+            detail={"unchanged": True},
+        )
         result = jma.read(FIXTURES, FIRST, {jma.SOURCE: status})
         self.assertTrue(result.ok and result.unchanged)
 
@@ -258,7 +270,9 @@ class BuildTest(unittest.TestCase):
                 self.assertEqual(pretty(index) + "\n", expected, directory)
                 for network in index["networks"]:
                     path = network["file"]["path"]
-                    self.assertEqual((output / directory / path).read_bytes(), (EXPECTED / directory / path).read_bytes(), path)
+                    self.assertEqual(
+                        (output / directory / path).read_bytes(), (EXPECTED / directory / path).read_bytes(), path
+                    )
             pointer = json.loads((output / "latest-alerts.json").read_bytes())
             self.assertEqual(pretty(pointer) + "\n", (EXPECTED / "latest-alerts.json").read_text(encoding="utf-8"))
 
@@ -279,12 +293,18 @@ class BuildTest(unittest.TestCase):
         scratch, output = built()
         with scratch:
             # MeteoAlarm's, CMA's and HKO's ends are held in their own tests.
-            rows = [row for row in index_of(output, SECOND)["ended"] if not row[0].startswith(("meteoalarm:", "cma:", "hko:"))]
+            rows = [
+                row
+                for row in index_of(output, SECOND)["ended"]
+                if not row[0].startswith(("meteoalarm:", "cma:", "hko:"))
+            ]
         ended = {row[0].split(":", 1)[0] + ":" + row[2] for row in rows}
         reasons = {row[0]: row[2] for row in rows}
         self.assertEqual(sorted(reasons.values()), ["cancelled", "expired", "expired", "gone", "replaced"])
         self.assertIn("eccc:expired", ended)
-        self.assertEqual(reasons["nws:urn:oid:2.49.0.1.840.0.0e283990ffa56627410f1c41a79337ea2e7e74d6.012.1"], "cancelled")
+        self.assertEqual(
+            reasons["nws:urn:oid:2.49.0.1.840.0.0e283990ffa56627410f1c41a79337ea2e7e74d6.012.1"], "cancelled"
+        )
         # An Update of the special weather statement names the one it replaced.
         statement = "nws:urn:oid:2.49.0.1.840.0.cad42b2581233afb49e1922a1d62d31e8b56842b"
         replaced = next(row for row in rows if row[2] == "replaced")
@@ -299,7 +319,8 @@ class BuildTest(unittest.TestCase):
                 after = (output / round_directory(SECOND) / f"{network_id}.jsonl").read_bytes().splitlines()
                 self.assertTrue(set(after) <= set(before), network_id)
             self.assertEqual(
-                (output / round_directory(FIRST) / "jma.jsonl").read_bytes(), (output / round_directory(SECOND) / "jma.jsonl").read_bytes()
+                (output / round_directory(FIRST) / "jma.jsonl").read_bytes(),
+                (output / round_directory(SECOND) / "jma.jsonl").read_bytes(),
             )
             eccc_first = next(network for network in first["networks"] if network["id"] == "eccc")
             eccc_second = next(network for network in second["networks"] if network["id"] == "eccc")
@@ -318,7 +339,9 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(index["networks"][0]["areas"]["path"], areas_path("nws-zones", NWS_ZONES.version))
         self.assertEqual(index["networks"][1]["areas"]["path"], areas_path("jma-class20", JMA_CLASS20.version))
         self.assertIsNone(index["networks"][2]["areas"])
-        self.assertEqual(index["networks"][3]["areas"]["path"], areas_path("meteoalarm-areas", METEOALARM_AREAS.version))
+        self.assertEqual(
+            index["networks"][3]["areas"]["path"], areas_path("meteoalarm-areas", METEOALARM_AREAS.version)
+        )
         self.assertEqual(index["networks"][3]["attribution"], "EUMETNET – MeteoAlarm")
         self.assertEqual(index["categories"], list(CATEGORIES))
 
@@ -328,7 +351,14 @@ class BuildTest(unittest.TestCase):
             directory = output / round_directory(FIRST)
             before = {path.name: path.read_bytes() for path in directory.iterdir()}
             with tempfile.TemporaryDirectory() as again:
-                build_product(FIRST, FIXTURES, Path(again), previous_index=None, force=True, now=datetime(2026, 11, 1, 0, 1, 40, tzinfo=UTC))
+                build_product(
+                    FIRST,
+                    FIXTURES,
+                    Path(again),
+                    previous_index=None,
+                    force=True,
+                    now=datetime(2026, 11, 1, 0, 1, 40, tzinfo=UTC),
+                )
                 after = {path.name: path.read_bytes() for path in (Path(again) / round_directory(FIRST)).iterdir()}
             self.assertEqual({name: before[name] for name in after}, after)
 
@@ -375,7 +405,9 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(parse_round("202611010005"), datetime(2026, 11, 1, 0, 5, tzinfo=UTC))
         with self.assertRaises(AlertsProductError):
             parse_round("202611010003")
-        self.assertEqual(floor_round(datetime(2026, 11, 1, 0, 9, 59, tzinfo=UTC)), datetime(2026, 11, 1, 0, 5, tzinfo=UTC))
+        self.assertEqual(
+            floor_round(datetime(2026, 11, 1, 0, 9, 59, tzinfo=UTC)), datetime(2026, 11, 1, 0, 5, tzinfo=UTC)
+        )
 
     def assertRejected(self, index: dict) -> None:
         with self.assertRaises(AlertsProductError):
@@ -438,7 +470,12 @@ class SchemaTest(unittest.TestCase):
         for change in (
             {"network": "nws"},
             {"areas": ["A", "A"]},
-            {"geometry": {"type": "MultiPolygon", "coordinates": [[[[0.12345, 0.0], [1.0, 0.0], [1.0, 1.0], [0.12345, 0.0]]]]}},
+            {
+                "geometry": {
+                    "type": "MultiPolygon",
+                    "coordinates": [[[[0.12345, 0.0], [1.0, 0.0], [1.0, 1.0], [0.12345, 0.0]]]],
+                }
+            },
             {"geometry": {"type": "MultiPolygon", "coordinates": [[[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]]]}},
         ):
             broken = line | change
@@ -482,7 +519,10 @@ class SchemaTest(unittest.TestCase):
             validate_pointer(pointer | {"path": f"{round_directory(FIRST)}/index.json"})
         for path in (f"alerts/2026/11/01/alerts.{ROUNDS[1]}/index.json", f"alerts.{ROUNDS[1]}/index.json"):
             validate_pointer(pointer | {"path": path})
-        for path in (f"alerts/2026/10/31/alerts.{ROUNDS[1]}/index.json", f"alerts/2026/11/01/alerts.{ROUNDS[0]}/index.json"):
+        for path in (
+            f"alerts/2026/10/31/alerts.{ROUNDS[1]}/index.json",
+            f"alerts/2026/11/01/alerts.{ROUNDS[0]}/index.json",
+        ):
             with self.subTest(path=path), self.assertRaises(AlertsProductError):
                 validate_pointer(pointer | {"path": path})
 
@@ -538,18 +578,25 @@ class MeteoAlarmTest(unittest.TestCase):
         self.assertEqual(update["replaces"], ["meteoalarm:2.49.0.0.250.0.FR.20261101060012.602021"])
 
     def test_a_cap_polygon_is_latitude_first(self) -> None:
-        self.assertEqual(meteoalarm._ring("45.0,7.0 45.0,8.0 46.0,8.0 45.0,7.0"), [[7.0, 45.0], [8.0, 45.0], [8.0, 46.0], [7.0, 45.0]])
+        self.assertEqual(
+            meteoalarm._ring("45.0,7.0 45.0,8.0 46.0,8.0 45.0,7.0"),
+            [[7.0, 45.0], [8.0, 45.0], [8.0, 46.0], [7.0, 45.0]],
+        )
         self.assertIsNone(meteoalarm._ring("45.0;7.0 45,8"))
 
     def test_an_area_is_named_by_its_preferred_geocode(self) -> None:
-        both = {"geocode": [{"valueName": "EMMA_ID", "value": "DE801"}, {"valueName": "WARNCELLID", "value": "501000005"}]}
+        both = {
+            "geocode": [{"valueName": "EMMA_ID", "value": "DE801"}, {"valueName": "WARNCELLID", "value": "501000005"}]
+        }
         self.assertEqual(meteoalarm._area_code(both), "WARNCELLID:501000005")
         self.assertEqual(meteoalarm._area_code({"geocode": [{"valueName": "NUTS3", "value": "FR711"}]}), "NUTS3:FR711")
         self.assertIsNone(meteoalarm._area_code({"geocode": []}))
 
     def test_a_failed_country_is_carried_and_the_others_read(self) -> None:
         statuses = {
-            f"meteoalarm-{country}": SourceStatus(f"meteoalarm-{country}", True, file=f"alerts.{ROUNDS[1]}/meteoalarm/{country}.json")
+            f"meteoalarm-{country}": SourceStatus(
+                f"meteoalarm-{country}", True, file=f"alerts.{ROUNDS[1]}/meteoalarm/{country}.json"
+            )
             for country in ("france", "italy")
         }
         result = meteoalarm.read(FIXTURES, SECOND, statuses)
@@ -575,7 +622,10 @@ class MeteoAlarmTest(unittest.TestCase):
         self.assertEqual([line for line in after if b'"country":"DE"' in line], german[1:])
         ended = {row[0]: row[2:] for row in second["ended"] if row[0].startswith("meteoalarm:")}
         self.assertEqual(sorted(reason[0] for reason in ended.values()), ["expired", "gone", "replaced"])
-        self.assertEqual(ended["meteoalarm:2.49.0.0.250.0.FR.20261101060012.602021"][1], "meteoalarm:2.49.0.0.250.0.FR.20261101060012.999021")
+        self.assertEqual(
+            ended["meteoalarm:2.49.0.0.250.0.FR.20261101060012.602021"][1],
+            "meteoalarm:2.49.0.0.250.0.FR.20261101060012.999021",
+        )
         # Warn cells and départements are boxed by the set; EMMA_ID is not.
         italian = rows["meteoalarm:2.49.0.0.380.3.IT.261031105004.036"]
         self.assertEqual(italian[8:12], [None, None, None, None])
@@ -583,7 +633,10 @@ class MeteoAlarmTest(unittest.TestCase):
         sources = {status["id"]: status for status in second["sources"]}
         self.assertFalse(sources["meteoalarm-germany"]["ok"])
         self.assertEqual(sources["meteoalarm-andorra"]["error"], "not fetched")
-        self.assertEqual(len([status for status in first["sources"] if status["id"].startswith("meteoalarm-")]), len(meteoalarm.COUNTRIES))
+        self.assertEqual(
+            len([status for status in first["sources"] if status["id"].startswith("meteoalarm-")]),
+            len(meteoalarm.COUNTRIES),
+        )
 
     def test_a_box_beside_a_polygon_is_the_union(self) -> None:
         self.assertEqual(_union((0.0, 0.0, 1.0, 1.0), (2.0, -1.0, 3.0, 0.5)), (0.0, -1.0, 3.0, 1.0))
@@ -601,7 +654,9 @@ class CmaTest(unittest.TestCase):
         }
 
     def test_levels_by_severity_and_categories_by_the_chinese_event(self) -> None:
-        self.assertEqual([cma_level(severity) for severity in ("Minor", "Moderate", "Severe", "Extreme", None)], [2, 2, 3, 4, 2])
+        self.assertEqual(
+            [cma_level(severity) for severity in ("Minor", "Moderate", "Severe", "Extreme", None)], [2, 2, 3, 4, 2]
+        )
         self.assertEqual(cma_category("大雾"), "fog")
         self.assertEqual(cma_category("地质灾害气象风险"), "landslide")
         self.assertEqual(cma_category("新的预警"), "other")
@@ -612,7 +667,10 @@ class CmaTest(unittest.TestCase):
         paths = cma._listed(listing)
         self.assertEqual(len(paths), 3)
         self.assertTrue(all(path.startswith("cn-cma-xx/") for path in paths))
-        self.assertEqual(cma._cap_filename("cn-cma-xx/2026/11/12/01/45/14-b8111d9e4d5a50fd37eba18cf1dc93c3.xml"), "20261112014514-b8111d9e4d5a50fd37eba18cf1dc93c3.xml")
+        self.assertEqual(
+            cma._cap_filename("cn-cma-xx/2026/11/12/01/45/14-b8111d9e4d5a50fd37eba18cf1dc93c3.xml"),
+            "20261112014514-b8111d9e4d5a50fd37eba18cf1dc93c3.xml",
+        )
         with self.assertRaises(ValueError):
             cma._listed({"items": None})
 
@@ -651,7 +709,12 @@ class CmaTest(unittest.TestCase):
         self.assertEqual(line["native"]["geocodes"][0][:6], "120115")
 
     def test_references_take_the_identifier_second_from_the_end(self) -> None:
-        update = next(line for path, body in self.caps(SECOND).items() for line in [cma.convert(body, path, SECOND)] if line and line["native"]["msgType"] == "Update")
+        update = next(
+            line
+            for path, body in self.caps(SECOND).items()
+            for line in [cma.convert(body, path, SECOND)]
+            if line and line["native"]["msgType"] == "Update"
+        )
         self.assertEqual(update["replaces"], ["cma:33011041600000_20261110151408"])
 
     def test_a_message_that_did_not_arrive_carries_over(self) -> None:
@@ -659,7 +722,13 @@ class CmaTest(unittest.TestCase):
         result = cma.read(FIXTURES, SECOND, {cma.SOURCE: status})
         self.assertTrue(result.ok)
         assert result.carry is not None
-        missing = next(path for path in cma._listed(json.loads((FIXTURES / f"alerts.{ROUNDS[1]}" / "cma" / cma.LIST_FILENAME).read_bytes())) if path not in self.caps(SECOND))
+        missing = next(
+            path
+            for path in cma._listed(
+                json.loads((FIXTURES / f"alerts.{ROUNDS[1]}" / "cma" / cma.LIST_FILENAME).read_bytes())
+            )
+            if path not in self.caps(SECOND)
+        )
         self.assertTrue(result.carry({"url": cma.CAP_URL.format(path=missing)}))
         self.assertFalse(result.carry({"url": None}))
         self.assertEqual(result.latest, datetime(2026, 11, 1, 0, 9, tzinfo=UTC))
@@ -672,13 +741,18 @@ class CmaTest(unittest.TestCase):
         self.assertEqual(ended["cma:33011041600000_20261110151408"], ["replaced", "cma:33011041600000_20261101080400"])
         rows = {row[0]: row for row in index["alerts"] if row[0].startswith("cma:")}
         self.assertIn("cma:12011541600000_20261111192247", rows)  # its message failed: carried over
-        self.assertEqual(rows["cma:23270341600000_20261112070109"][8:12], [122.6183, 50.9004, 127.0236, 52.8976])  # 新林区, drawn as 呼玛县
+        self.assertEqual(
+            rows["cma:23270341600000_20261112070109"][8:12], [122.6183, 50.9004, 127.0236, 52.8976]
+        )  # 新林区, drawn as 呼玛县
         self.assertTrue(all(row[8] is not None for row in rows.values()))
 
 
 class HkoTest(unittest.TestCase):
     def test_levels_and_categories_by_code(self) -> None:
-        self.assertEqual([hko_level(code) for code in ("WRAINA", "WRAINR", "WRAINB", "TC1", "TC8NE", "TC10", "WFNTSA")], [2, 3, 4, 2, 3, 4, 1])
+        self.assertEqual(
+            [hko_level(code) for code in ("WRAINA", "WRAINR", "WRAINB", "TC1", "TC8NE", "TC10", "WFNTSA")],
+            [2, 3, 4, 2, 3, 4, 1],
+        )
         self.assertEqual(hko_category("TC9"), "wind")
         self.assertEqual(hko_category("WL"), "landslide")
         self.assertEqual((hko_category("WNEW"), hko_level("WNEW")), ("other", 2))
@@ -706,7 +780,14 @@ class HkoTest(unittest.TestCase):
         self.assertEqual(result.cancelled, {"hko:WMSGNL-20261031T220000Z"})
         index = json.loads((EXPECTED / round_directory(SECOND) / "index.json").read_text(encoding="utf-8"))
         ended = {row[0]: row[2:] for row in index["ended"] if row[0].startswith("hko:")}
-        self.assertEqual(ended, {"hko:WMSGNL-20261031T220000Z": ["cancelled"], "hko:WRAINA-20261031T232000Z": ["gone"], "hko:WTS-20261031T231000Z": ["expired"]})
+        self.assertEqual(
+            ended,
+            {
+                "hko:WMSGNL-20261031T220000Z": ["cancelled"],
+                "hko:WRAINA-20261031T232000Z": ["gone"],
+                "hko:WTS-20261031T231000Z": ["expired"],
+            },
+        )
 
 
 class ArchiveTest(unittest.TestCase):
@@ -777,7 +858,9 @@ class ArchiveTest(unittest.TestCase):
         record = archive.fold(record, [{"round": "2026-11-01T00:10:00Z", "id": "nws:x", "ended": ended}])
         self.assertEqual(record["ended"], ended)
         record = archive.fold(record, [{"round": "2026-11-01T00:15:00Z", "id": "nws:x", "line": later}])
-        self.assertEqual((record["first"], record["ended"], record["alert"]["level"]), ("2026-11-01T00:05:00Z", None, 2))
+        self.assertEqual(
+            (record["first"], record["ended"], record["alert"]["level"]), ("2026-11-01T00:05:00Z", None, 2)
+        )
         self.assertIsNone(archive.fold(None, [{"round": "2026-11-01T00:10:00Z", "id": "nws:x", "ended": ended}]))
 
     def test_a_fold_is_due_once_an_hour(self) -> None:
@@ -808,7 +891,10 @@ class AreasTest(unittest.TestCase):
 
     def test_cma_codes_by_level_and_gcj_turned_into_wgs84(self) -> None:
         self.assertEqual(tuple(layer.name for layer in areas.SETS["cma-areas"].layers), CMA_AREAS.layers)
-        self.assertEqual([cnmaps.layer_of(code) for code in ("110000", "441900", "419001", "810000")], ["cn_province", "cn_prefecture", "cn_county", "cn_province"])
+        self.assertEqual(
+            [cnmaps.layer_of(code) for code in ("110000", "441900", "419001", "810000")],
+            ["cn_province", "cn_prefecture", "cn_county", "cn_province"],
+        )
         self.assertEqual(areas._adcode({"adcode": "120115"}), "120115")
         self.assertIsNone(areas._adcode({"adcode": "1201"}))
         # Tiananmen in GCJ-02 (Amap) and WGS84: the offset is about 600 m.
@@ -820,13 +906,21 @@ class AreasTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             land = Path(scratch) / "release" / cnmaps.LAND
             land.mkdir(parents=True)
-            square = {"type": "MultiPolygon", "coordinates": [[[[87.0, 44.0], [87.1, 44.0], [87.1, 44.1], [87.0, 44.0]]]]}
+            square = {
+                "type": "MultiPolygon",
+                "coordinates": [[[[87.0, 44.0], [87.1, 44.0], [87.1, 44.1], [87.0, 44.0]]]],
+            }
             for code in ("100000", "650000", "654200", "654223"):
                 (land / f"{code}.geojson").write_text(json.dumps(square), encoding="utf-8")
             directory = cnmaps.prepare(Path(scratch) / "release", Path(scratch))
             layers = {path.stem: json.loads(path.read_text()) for path in directory.glob("*.geojson")}
-            codes = {name: [feature["properties"]["adcode"] for feature in layer["features"]] for name, layer in layers.items()}
-            self.assertEqual(codes, {"cn_province": ["650000"], "cn_prefecture": ["654200"], "cn_county": ["654223", "654203"]})
+            codes = {
+                name: [feature["properties"]["adcode"] for feature in layer["features"]]
+                for name, layer in layers.items()
+            }
+            self.assertEqual(
+                codes, {"cn_province": ["650000"], "cn_prefecture": ["654200"], "cn_county": ["654223", "654203"]}
+            )
             ring = layers["cn_county"]["features"][0]["geometry"]["coordinates"][0][0]
             self.assertNotEqual(ring[0], [87.0, 44.0])  # moved off GCJ-02
             with self.assertRaises(AlertsProductError):
@@ -839,7 +933,11 @@ class AreasTest(unittest.TestCase):
             self.assertEqual(list(json.loads(body)["layers"]), list(area_set.layers))
 
     def test_a_box_is_the_union_of_its_codes_or_none(self) -> None:
-        boxes = {"zone": {"A": (0.0, 0.0, 1.0, 1.0)}, "fire": {"A": (5.0, 5.0, 6.0, 6.0)}, "marine": {"B": (-2.0, 3.0, -1.0, 4.0)}}
+        boxes = {
+            "zone": {"A": (0.0, 0.0, 1.0, 1.0)},
+            "fire": {"A": (5.0, 5.0, 6.0, 6.0)},
+            "marine": {"B": (-2.0, 3.0, -1.0, 4.0)},
+        }
         self.assertEqual(area_box(["A", "B"], ("zone", "marine"), boxes), (-2.0, 0.0, 1.0, 4.0))
         self.assertEqual(area_box(["A"], ("fire",), boxes), (5.0, 5.0, 6.0, 6.0))
         self.assertIsNone(area_box(["A", "C"], ("zone", "marine"), boxes))  # a code the set lacks

@@ -85,9 +85,7 @@ def field_byte_range(
         if matches:
             break
     if len(matches) != 1:
-        raise DownloadError(
-            f"expected exactly one {target_field}{qualifier} record in .idx, found {len(matches)}"
-        )
+        raise DownloadError(f"expected exactly one {target_field}{qualifier} record in .idx, found {len(matches)}")
     index = matches[0]
     start = records[index].offset
     if index + 1 < len(records):

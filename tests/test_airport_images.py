@@ -122,7 +122,11 @@ class PlanTest(unittest.TestCase):
         }
         draw, _ = images.plan(live, wanted)
         self.assertEqual([subject.icao for subject in draw], ["BIKF", "RJTT"])
-        draw, _ = images.plan({"airports": {"RJTT": {"source": sources["RJTT"], "card": {"path": "RJTT/card-00000000.png"}}}}, wanted, force=True)
+        draw, _ = images.plan(
+            {"airports": {"RJTT": {"source": sources["RJTT"], "card": {"path": "RJTT/card-00000000.png"}}}},
+            wanted,
+            force=True,
+        )
         self.assertEqual(len(draw), 2)
 
 
@@ -142,7 +146,9 @@ class PainterTest(unittest.TestCase):
 
         from xuebuild.tc.images import Land
 
-        painter = images.AirportPainter(Land([(135.0, 141.0, [(135.0, 34.0), (141.0, 34.0), (141.0, 37.0), (135.0, 37.0)])]))
+        painter = images.AirportPainter(
+            Land([(135.0, 141.0, [(135.0, 34.0), (141.0, 34.0), (141.0, 37.0), (135.0, 37.0)])])
+        )
         draw = images.painter_draw(painter)
         for subject in images.subjects([HANEDA, NARITA, PAGO, NADI]):
             picture = Image.open(io.BytesIO(draw(subject)))

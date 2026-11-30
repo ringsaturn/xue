@@ -13,6 +13,7 @@
 Options: --json writes the numbers as JSON beside the text. Every number is
 read from the live run's Zarr store through xue_stac.py; nothing is cached.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,6 +30,7 @@ KM_PER_DEG = 111.2
 
 
 # --- helpers -----------------------------------------------------------------
+
 
 def _load(source: str, bundle: str, cache: dict):
     if bundle not in cache:
@@ -64,10 +66,11 @@ def _extrema(field, kind: str, window: int, limit: int = 6, min_prominence: floa
     fill = np.nanmax(v) + 1 if kind == "min" else np.nanmin(v) - 1
     a = np.where(np.isnan(v), fill, v)
     pad = np.pad(a, window, mode="edge")
-    ext = a.copy(); opp = a.copy()
+    ext = a.copy()
+    opp = a.copy()
     for dy in range(-window, window + 1):
         for dx in range(-window, window + 1):
-            sh = pad[window + dy:window + dy + a.shape[0], window + dx:window + dx + a.shape[1]]
+            sh = pad[window + dy : window + dy + a.shape[0], window + dx : window + dx + a.shape[1]]
             ext = np.minimum(ext, sh) if kind == "min" else np.maximum(ext, sh)
             opp = np.maximum(opp, sh) if kind == "min" else np.minimum(opp, sh)
     hit = (a == ext) & ~np.isnan(v) & (np.abs(opp - a) >= min_prominence)
@@ -128,14 +131,19 @@ def _area_share(field, cond):
 
 # --- region ------------------------------------------------------------------
 
+
 def region_report(source: str, box, times, out: dict):
     cache = {"_item": X.live_item(source)}
     item = cache["_item"]
     p = item["properties"]
-    print(f"# {item['id']}  reference {p.get('forecast:reference_datetime') or p.get('xue:runTime')}  "
-          f"axis {p['start_datetime']} .. {p['end_datetime']}  box S{box[0]} N{box[1]} W{box[2]} E{box[3]}")
+    print(
+        f"# {item['id']}  reference {p.get('forecast:reference_datetime') or p.get('xue:runTime')}  "
+        f"axis {p['start_datetime']} .. {p['end_datetime']}  box S{box[0]} N{box[1]} W{box[2]} E{box[3]}"
+    )
     stores = X.store_assets(item)
-    out["run"] = item["id"]; out["reference"] = p.get("forecast:reference_datetime"); out["times"] = {}
+    out["run"] = item["id"]
+    out["reference"] = p.get("forecast:reference_datetime")
+    out["times"] = {}
     south, north, west, east = box
     span_deg = max(north - south, (east - west) % 360 or 360)
     window = max(2, int(round(3.0 / _grid_step(stores, cache))))  # ~3° neighbourhood
@@ -146,13 +154,15 @@ def region_report(source: str, box, times, out: dict):
 
         if "prmsl" in stores:
             f = _frame(_load(source, "prmsl", cache), "prmsl", t, box)
-            lows = _extrema(f, "min", window, min_prominence=3); highs = _extrema(f, "max", window, min_prominence=3)
+            lows = _extrema(f, "min", window, min_prominence=3)
+            highs = _extrema(f, "max", window, min_prominence=3)
             print(f"MSLP  range {np.nanmin(f.values):.0f}–{np.nanmax(f.values):.0f} hPa")
             for la, lo, v in lows:
                 print(f"  L {v:.0f} hPa at {_fmt_pos(la, lo)}")
             for la, lo, v in highs:
                 print(f"  H {v:.0f} hPa at {_fmt_pos(la, lo)}")
-            rec["lows"] = lows; rec["highs"] = highs
+            rec["lows"] = lows
+            rec["highs"] = highs
             g = _gradient_per_100km(f)
             print(f"  strongest pressure gradient {np.nanmax(g):.1f} hPa/100 km")
 
@@ -160,7 +170,8 @@ def region_report(source: str, box, times, out: dict):
             f = _frame(_load(source, "hgt500", cache), "hgt500", t, box)
             v = f.values
             print(f"H500  range {np.nanmin(v):.0f}–{np.nanmax(v):.0f} gpm")
-            lows = _extrema(f, "min", window, 4, min_prominence=30); highs = _extrema(f, "max", window, 3, min_prominence=30)
+            lows = _extrema(f, "min", window, 4, min_prominence=30)
+            highs = _extrema(f, "max", window, 3, min_prominence=30)
             for la, lo, hv in lows:
                 print(f"  500 hPa low/cut-off centre {hv:.0f} gpm at {_fmt_pos(la, lo)}")
             for la, lo, hv in highs:
@@ -169,50 +180,64 @@ def region_report(source: str, box, times, out: dict):
             m = v >= 5880
             if m.any():
                 ys, xs = np.where(m)
-                print(f"  5880 gpm area: westernmost {float(f.longitude[xs.min()]):.1f}°, northernmost {float(f.latitude[ys.min()]):.1f}°, "
-                      f"{_area_share(f, m):.0%} of box")
+                print(
+                    f"  5880 gpm area: westernmost {float(f.longitude[xs.min()]):.1f}°, northernmost {float(f.latitude[ys.min()]):.1f}°, "
+                    f"{_area_share(f, m):.0%} of box"
+                )
                 rec["h5880"] = {"west": float(f.longitude[xs.min()]), "north": float(f.latitude[ys.min()])}
             else:
                 print("  no 5880 gpm contour in box")
-            rec["hgt500_lows"] = lows; rec["hgt500_highs"] = highs
+            rec["hgt500_lows"] = lows
+            rec["hgt500_highs"] = highs
 
         if "wind250" in stores:
             ds = _load(source, "wind250", cache)
-            u = _frame(ds, "ugrd250", t, box); vv = _frame(ds, "vgrd250", t, box)
+            u = _frame(ds, "ugrd250", t, box)
+            vv = _frame(ds, "vgrd250", t, box)
             spd = u.copy(data=_speed(u.values, vv.values))
             m = _where_max(spd)
             if m:
                 d = _direction_from(u.values, vv.values)
                 i = np.unravel_index(np.nanargmax(spd.values), spd.shape)
-                print(f"JET250 max {m[2]:.0f} m/s ({m[2]*1.944:.0f} kt) at {_fmt_pos(m[0], m[1])}, from {d[i]:.0f}°; "
-                      f"≥30 m/s over {_area_share(spd, spd.values >= 30):.0%} of box")
+                print(
+                    f"JET250 max {m[2]:.0f} m/s ({m[2] * 1.944:.0f} kt) at {_fmt_pos(m[0], m[1])}, from {d[i]:.0f}°; "
+                    f"≥30 m/s over {_area_share(spd, spd.values >= 30):.0%} of box"
+                )
                 rec["jet"] = m
 
         if "tmp850" in stores:
             f = _frame(_load(source, "tmp850", cache), "tmp850", t, box)
             g = _gradient_per_100km(f)
             mx = _where_max(f.copy(data=g))
-            print(f"T850  range {np.nanmin(f.values):.1f}–{np.nanmax(f.values):.1f} °C; "
-                  f"strongest gradient {mx[2]:.1f} K/100 km at {_fmt_pos(mx[0], mx[1])}"
-                  f"{'  (frontal zone: > 1.5 K/100 km)' if mx[2] > 1.5 else ''}")
+            print(
+                f"T850  range {np.nanmin(f.values):.1f}–{np.nanmax(f.values):.1f} °C; "
+                f"strongest gradient {mx[2]:.1f} K/100 km at {_fmt_pos(mx[0], mx[1])}"
+                f"{'  (frontal zone: > 1.5 K/100 km)' if mx[2] > 1.5 else ''}"
+            )
             rec["t850_gradient"] = mx
 
         if "thetae850" in stores:
             f = _frame(_load(source, "thetae850", cache), "thetae850", t, box)
             g = _gradient_per_100km(f)
-            mx = _where_max(f.copy(data=g)); hi = _where_max(f)
-            print(f"θe850 max {hi[2]:.0f} K at {_fmt_pos(hi[0], hi[1])}; strongest θe gradient {mx[2]:.1f} K/100 km at {_fmt_pos(mx[0], mx[1])}")
+            mx = _where_max(f.copy(data=g))
+            hi = _where_max(f)
+            print(
+                f"θe850 max {hi[2]:.0f} K at {_fmt_pos(hi[0], hi[1])}; strongest θe gradient {mx[2]:.1f} K/100 km at {_fmt_pos(mx[0], mx[1])}"
+            )
             rec["thetae850"] = {"max": hi, "gradient": mx}
 
         if "qflux850" in stores:
             ds = _load(source, "qflux850", cache)
-            u = _frame(ds, "uqflx850", t, box); vv = _frame(ds, "vqflx850", t, box)
+            u = _frame(ds, "uqflx850", t, box)
+            vv = _frame(ds, "vqflx850", t, box)
             mag = u.copy(data=_speed(u.values, vv.values))
             m = _where_max(mag)
             i = np.unravel_index(np.nanargmax(mag.values), mag.shape)
             d = _direction_from(u.values, vv.values)[i]
-            print(f"QFLX850 max {m[2]:.1f} g/(cm·hPa·s) at {_fmt_pos(m[0], m[1])}, from {d:.0f}° "
-                  f"(moist transport ≥ 15 is a strong low-level jet / atmospheric river signal)")
+            print(
+                f"QFLX850 max {m[2]:.1f} g/(cm·hPa·s) at {_fmt_pos(m[0], m[1])}, from {d:.0f}° "
+                f"(moist transport ≥ 15 is a strong low-level jet / atmospheric river signal)"
+            )
             rec["qflux850"] = m
 
         if "rh700" in stores:
@@ -224,14 +249,18 @@ def region_report(source: str, box, times, out: dict):
                 f = _frame(_load(source, lev, cache), lev, t, box)
                 mn = _where_min(f)
                 floor = " (codebook floor, actual ascent may be stronger)" if mn[2] <= -6.3 else ""
-                print(f"{lev.upper()} strongest ascent {mn[2]:.2f} Pa/s{floor} at {_fmt_pos(mn[0], mn[1])}; "
-                      f"ascent < −0.3 Pa/s over {_area_share(f, f.values < -0.3):.0%} of box")
+                print(
+                    f"{lev.upper()} strongest ascent {mn[2]:.2f} Pa/s{floor} at {_fmt_pos(mn[0], mn[1])}; "
+                    f"ascent < −0.3 Pa/s over {_area_share(f, f.values < -0.3):.0%} of box"
+                )
                 rec[lev] = mn
 
         if "cape" in stores:
             f = _frame(_load(source, "cape", cache), "cape", t, box)
             mx = _where_max(f)
-            print(f"CAPE  max {mx[2]:.0f} J/kg at {_fmt_pos(mx[0], mx[1])}; ≥ 1000 over {_area_share(f, f.values >= 1000):.0%}, ≥ 2500 over {_area_share(f, f.values >= 2500):.0%}")
+            print(
+                f"CAPE  max {mx[2]:.0f} J/kg at {_fmt_pos(mx[0], mx[1])}; ≥ 1000 over {_area_share(f, f.values >= 1000):.0%}, ≥ 2500 over {_area_share(f, f.values >= 2500):.0%}"
+            )
             rec["cape"] = mx
 
         if "prate" in stores:
@@ -243,15 +272,20 @@ def region_report(source: str, box, times, out: dict):
                 print("PRATE no frame at this time (series starts after the analysis)")
             else:
                 mx = _where_max(f)
-                print(f"PRATE max {mx[2]:.1f} mm/h at {_fmt_pos(mx[0], mx[1])}; ≥ 1 mm/h over {_area_share(f, f.values >= 1):.0%}, ≥ 10 mm/h over {_area_share(f, f.values >= 10):.0%}")
+                print(
+                    f"PRATE max {mx[2]:.1f} mm/h at {_fmt_pos(mx[0], mx[1])}; ≥ 1 mm/h over {_area_share(f, f.values >= 1):.0%}, ≥ 10 mm/h over {_area_share(f, f.values >= 10):.0%}"
+                )
                 rec["prate"] = mx
 
         if "wind10m" in stores:
             ds = _load(source, "wind10m", cache)
-            u = _frame(ds, "ugrd10m", t, box); vv = _frame(ds, "vgrd10m", t, box)
+            u = _frame(ds, "ugrd10m", t, box)
+            vv = _frame(ds, "vgrd10m", t, box)
             spd = u.copy(data=_speed(u.values, vv.values))
             m = _where_max(spd)
-            print(f"WIND10 max {m[2]:.0f} m/s at {_fmt_pos(m[0], m[1])}; ≥ 17 m/s (gale) over {_area_share(spd, spd.values >= 17):.1%} of box")
+            print(
+                f"WIND10 max {m[2]:.0f} m/s at {_fmt_pos(m[0], m[1])}; ≥ 17 m/s (gale) over {_area_share(spd, spd.values >= 17):.1%} of box"
+            )
             rec["wind10m"] = m
         if "gust" in stores:
             try:
@@ -275,6 +309,7 @@ def _grid_step(stores, cache):
 
 # --- accumulations -----------------------------------------------------------
 
+
 def accumulate_mm(rate, times):
     """Integrate a rate series (mm/h at each frame) over the axis.
     A frame's rate is taken to hold until the next frame (a step function),
@@ -289,11 +324,14 @@ def accumulate_mm(rate, times):
 
 # --- meteogram ---------------------------------------------------------------
 
+
 def meteogram(source: str, lat: float, lon: float, hours: int | None, out: dict):
     cache = {"_item": X.live_item(source)}
-    item = cache["_item"]; stores = X.store_assets(item)
+    item = cache["_item"]
+    stores = X.store_assets(item)
     p = item["properties"]
     cols = {}
+
     def series(bundle, var):
         ds = _load(source, bundle, cache)
         if ds is None:
@@ -301,9 +339,12 @@ def meteogram(source: str, lat: float, lon: float, hours: int | None, out: dict)
         s = X.sel_point(ds[var], lat, lon).compute()
         cols["_lat"], cols["_lon"] = float(s.latitude), float(s.longitude)
         return s
+
     prmsl = series("prmsl", "prmsl") if "prmsl" in stores else None
-    t2 = series("tmp2m", "tmp2m"); td = series("dpt2m", "dpt2m") if "dpt2m" in stores else None
-    u = series("wind10m", "ugrd10m"); v = series("wind10m", "vgrd10m")
+    t2 = series("tmp2m", "tmp2m")
+    td = series("dpt2m", "dpt2m") if "dpt2m" in stores else None
+    u = series("wind10m", "ugrd10m")
+    v = series("wind10m", "vgrd10m")
     gust = series("gust", "gust") if "gust" in stores else None
     pr = series("prate", "prate")
     tcdc = series("tcdc", "tcdc") if "tcdc" in stores else None
@@ -321,19 +362,37 @@ def meteogram(source: str, lat: float, lon: float, hours: int | None, out: dict)
         i = np.where(s.time.values == t)[0]
         return float(s.values[i[0]]) if i.size else np.nan
 
-    print(f"# {item['id']}  reference {p.get('forecast:reference_datetime') or p.get('xue:runTime')}  cell {cols['_lat']:.3f},{cols['_lon']:.3f}")
+    print(
+        f"# {item['id']}  reference {p.get('forecast:reference_datetime') or p.get('xue:runTime')}  cell {cols['_lat']:.3f},{cols['_lon']:.3f}"
+    )
     print("valid(UTC)         MSLP   T2m   Td2m  wind(dir/spd m/s)  gust   rate(mm/h) accum(mm) cloud%  CAPE")
-    pr_acc = accumulate_mm(np.array([at(pr, t) for t in times]), times) if pr is not None else np.full(len(times), np.nan)
+    pr_acc = (
+        accumulate_mm(np.array([at(pr, t) for t in times]), times) if pr is not None else np.full(len(times), np.nan)
+    )
     rows = []
     for k, t in enumerate(times):
         if not keep[k]:
             break
         uu, vv = at(u, t), at(v, t)
-        spd = _speed(uu, vv); d = _direction_from(uu, vv)
-        row = dict(time=str(np.datetime_as_string(t, unit="m")), mslp=at(prmsl, t), t2m=at(t2, t), td2m=at(td, t),
-                   wdir=d, wspd=spd, gust=at(gust, t), rate=at(pr, t), accum=pr_acc[k], cloud=at(tcdc, t), cape=at(cape, t))
+        spd = _speed(uu, vv)
+        d = _direction_from(uu, vv)
+        row = dict(
+            time=str(np.datetime_as_string(t, unit="m")),
+            mslp=at(prmsl, t),
+            t2m=at(t2, t),
+            td2m=at(td, t),
+            wdir=d,
+            wspd=spd,
+            gust=at(gust, t),
+            rate=at(pr, t),
+            accum=pr_acc[k],
+            cloud=at(tcdc, t),
+            cape=at(cape, t),
+        )
         rows.append(row)
-        print(f"{row['time']:17} {row['mslp']:6.0f} {row['t2m']:5.1f} {row['td2m']:6.1f}   {d:3.0f}°/{spd:4.1f}       {row['gust']:5.1f}   {row['rate']:6.2f}    {row['accum']:6.1f}   {row['cloud']:4.0f}  {row['cape']:5.0f}")
+        print(
+            f"{row['time']:17} {row['mslp']:6.0f} {row['t2m']:5.1f} {row['td2m']:6.1f}   {d:3.0f}°/{spd:4.1f}       {row['gust']:5.1f}   {row['rate']:6.2f}    {row['accum']:6.1f}   {row['cloud']:4.0f}  {row['cape']:5.0f}"
+        )
     out["rows"] = rows
     # daily summary
     print("\nday (UTC)    Tmin  Tmax  precip(mm)  max wind  max gust  mean cloud")
@@ -343,11 +402,21 @@ def meteogram(source: str, lat: float, lon: float, hours: int | None, out: dict)
     daily = []
     for d, rs in days.items():
         acc = rs[-1]["accum"] - (daily[-1]["accum_end"] if daily else 0.0)
-        rec = dict(day=d, tmin=np.nanmin([r["t2m"] for r in rs]), tmax=np.nanmax([r["t2m"] for r in rs]), precip=acc,
-                   wmax=np.nanmax([r["wspd"] for r in rs]), gmax=np.nanmax([r["gust"] for r in rs]), cloud=np.nanmean([r["cloud"] for r in rs]),
-                   accum_end=rs[-1]["accum"], frames=len(rs))
+        rec = dict(
+            day=d,
+            tmin=np.nanmin([r["t2m"] for r in rs]),
+            tmax=np.nanmax([r["t2m"] for r in rs]),
+            precip=acc,
+            wmax=np.nanmax([r["wspd"] for r in rs]),
+            gmax=np.nanmax([r["gust"] for r in rs]),
+            cloud=np.nanmean([r["cloud"] for r in rs]),
+            accum_end=rs[-1]["accum"],
+            frames=len(rs),
+        )
         daily.append(rec)
-        print(f"{d}  {rec['tmin']:5.1f} {rec['tmax']:5.1f}  {rec['precip']:8.1f}    {rec['wmax']:6.1f}   {rec['gmax']:6.1f}     {rec['cloud']:5.0f}   ({rec['frames']} frames)")
+        print(
+            f"{d}  {rec['tmin']:5.1f} {rec['tmax']:5.1f}  {rec['precip']:8.1f}    {rec['wmax']:6.1f}   {rec['gmax']:6.1f}     {rec['cloud']:5.0f}   ({rec['frames']} frames)"
+        )
     out["daily"] = daily
 
 
@@ -358,35 +427,57 @@ def compare(lat: float, lon: float, sources: list[str], out: dict):
         try:
             cache = {"_item": X.live_item(src)}
         except Exception as e:  # a source without a live run
-            print(f"{src:9} unavailable ({e})"); continue
+            print(f"{src:9} unavailable ({e})")
+            continue
         stores = X.store_assets(cache["_item"])
+
         def s(b, v):
             ds = _load(src, b, cache)
             return X.sel_point(ds[v], lat, lon).compute() if ds is not None else None
-        t2 = s("tmp2m", "tmp2m"); pr = s("prate", "prate"); u = s("wind10m", "ugrd10m"); v = s("wind10m", "vgrd10m")
+
+        t2 = s("tmp2m", "tmp2m")
+        pr = s("prate", "prate")
+        u = s("wind10m", "ugrd10m")
+        v = s("wind10m", "vgrd10m")
         pm = s("prmsl", "prmsl") if "prmsl" in stores else None
         end = t2.time.values[0] + np.timedelta64(120, "h")
         k = t2.time.values <= end
         acc = accumulate_mm(pr.values.astype(float), pr.time.values)
         kp = pr.time.values <= end
         spd = _speed(u.values, v.values)[u.time.values <= end]
-        rec = dict(run=cache["_item"]["id"], tmin=float(np.nanmin(t2.values[k])), tmax=float(np.nanmax(t2.values[k])),
-                   precip=float(acc[kp][-1]), wmax=float(np.nanmax(spd)), mslp_min=float(np.nanmin(pm.values[pm.time.values <= end])) if pm is not None else np.nan)
+        rec = dict(
+            run=cache["_item"]["id"],
+            tmin=float(np.nanmin(t2.values[k])),
+            tmax=float(np.nanmax(t2.values[k])),
+            precip=float(acc[kp][-1]),
+            wmax=float(np.nanmax(spd)),
+            mslp_min=float(np.nanmin(pm.values[pm.time.values <= end])) if pm is not None else np.nan,
+        )
         out[src] = rec
-        print(f"{src:9} {rec['run']:14} {rec['tmin']:5.1f}  {rec['tmax']:5.1f}   {rec['precip']:8.1f}       {rec['wmax']:6.1f}   {rec['mslp_min']:7.0f}")
+        print(
+            f"{src:9} {rec['run']:14} {rec['tmin']:5.1f}  {rec['tmax']:5.1f}   {rec['precip']:8.1f}       {rec['wmax']:6.1f}   {rec['mslp_min']:7.0f}"
+        )
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("region"); p.add_argument("source")
+    p = sub.add_parser("region")
+    p.add_argument("source")
     p.add_argument("--box", nargs=4, type=float, required=True, metavar=("S", "N", "W", "E"))
     p.add_argument("--times", required=True, help="comma-separated valid times (ISO, UTC)")
     p.add_argument("--json")
-    p = sub.add_parser("meteogram"); p.add_argument("source"); p.add_argument("lat", type=float); p.add_argument("lon", type=float)
-    p.add_argument("--hours", type=int); p.add_argument("--json")
-    p = sub.add_parser("compare"); p.add_argument("lat", type=float); p.add_argument("lon", type=float)
-    p.add_argument("--sources", default="gfs,ecmwf,aifs,ifshres"); p.add_argument("--json")
+    p = sub.add_parser("meteogram")
+    p.add_argument("source")
+    p.add_argument("lat", type=float)
+    p.add_argument("lon", type=float)
+    p.add_argument("--hours", type=int)
+    p.add_argument("--json")
+    p = sub.add_parser("compare")
+    p.add_argument("lat", type=float)
+    p.add_argument("lon", type=float)
+    p.add_argument("--sources", default="gfs,ecmwf,aifs,ifshres")
+    p.add_argument("--json")
     a = ap.parse_args(argv)
     out = {}
     if a.cmd == "region":

@@ -42,7 +42,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdalinfo, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdalinfo,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, cli, fetch, grib2
 from xuebuild.metadata import axis_unit_seconds
 from xuebuild.discover import prepare_frames_all, published_bundle_ids, snap_observation_frames
@@ -188,12 +196,19 @@ class ManifestTests(unittest.TestCase):
         run_time = datetime(2026, 9, 13, 0, tzinfo=UTC)
         cref = {"variable": "cref", "path": "mrms.2026091300/cref.xue", "byteLength": 1, "crc32": "00000000"}
         prate = {"variable": "prate", "path": "mrms.2026091300/prate.xue", "byteLength": 1, "crc32": "00000000"}
-        payload = build_bin_manifest(run_time, bundles=[cref], expected_hours=3, model="NOAA-MRMS", product="conus-cref")
+        payload = build_bin_manifest(
+            run_time, bundles=[cref], expected_hours=3, model="NOAA-MRMS", product="conus-cref"
+        )
         validate_bin_manifest(payload, expected_hours=3)
         with self.assertRaisesRegex(ManifestError, "missing the required cref bundle"):
             build_bin_manifest(run_time, bundles=[prate], expected_hours=3, model="NOAA-MRMS", product="conus-cref")
         build_bin_manifest(
-            run_time, bundles=[prate], expected_hours=3, model="NOAA-MRMS", product="conus-cref", require_core_variables=False
+            run_time,
+            bundles=[prate],
+            expected_hours=3,
+            model="NOAA-MRMS",
+            product="conus-cref",
+            require_core_variables=False,
         )
         # A forecast still needs its pair.
         with self.assertRaisesRegex(ManifestError, "missing the required tmp2m bundle"):
@@ -203,7 +218,11 @@ class ManifestTests(unittest.TestCase):
 class ListingTests(unittest.TestCase):
     def test_keys_are_parsed_and_snapped_to_their_slot(self) -> None:
         objects, token = parse_mrms_listing(
-            listing(cref_key("20260913", "000042"), cref_key("20260913", "000241"), "CONUS/MergedReflectivityQCComposite_00.50/20260913/README")
+            listing(
+                cref_key("20260913", "000042"),
+                cref_key("20260913", "000241"),
+                "CONUS/MergedReflectivityQCComposite_00.50/20260913/README",
+            )
         )
         self.assertIsNone(token)
         self.assertEqual([item.observed.strftime("%H:%M:%S") for item in objects], ["00:00:42", "00:02:41"])
@@ -227,14 +246,21 @@ class ListingTests(unittest.TestCase):
             urls.append(url)
             return pages.pop(0)
 
-        objects = list_mrms_objects("MergedReflectivityQCComposite_00.50", datetime(2026, 9, 13, 5, tzinfo=UTC), fetch=fetch_text)
+        objects = list_mrms_objects(
+            "MergedReflectivityQCComposite_00.50", datetime(2026, 9, 13, 5, tzinfo=UTC), fetch=fetch_text
+        )
         self.assertEqual(len(objects), 2)
         self.assertEqual(len(urls), 2)
         self.assertTrue(urls[0].startswith(f"{MRMS_BASE_URL}/?list-type=2&prefix="))
         self.assertIn("CONUS%2FMergedReflectivityQCComposite_00.50%2F20260913%2F", urls[0])
         self.assertIn("continuation-token=abc%2Fdef%2Bghi%3D", urls[1])
-        self.assertEqual(mrms_product_prefix("PrecipRate_00.00", datetime(2026, 9, 13, 23, 59, tzinfo=UTC)), "CONUS/PrecipRate_00.00/20260913/")
-        self.assertEqual(mrms_object_url(cref_key("20260913", "000042")), f"{MRMS_BASE_URL}/{cref_key('20260913', '000042')}")
+        self.assertEqual(
+            mrms_product_prefix("PrecipRate_00.00", datetime(2026, 9, 13, 23, 59, tzinfo=UTC)),
+            "CONUS/PrecipRate_00.00/20260913/",
+        )
+        self.assertEqual(
+            mrms_object_url(cref_key("20260913", "000042")), f"{MRMS_BASE_URL}/{cref_key('20260913', '000042')}"
+        )
 
     def test_a_window_is_the_slots_every_product_has(self) -> None:
         def fetch_text(url: str) -> str:
@@ -278,9 +304,15 @@ class ListingTests(unittest.TestCase):
         self.assertEqual(sum("20260913" in url for url in listed), 3)
 
     def test_the_frame_name_is_the_slot_offset(self) -> None:
-        self.assertEqual(mrms_frame_name(MRMS, RUN, datetime(2026, 9, 13, 0, 2, tzinfo=UTC)), "mrms.2026091300.t0002.grib2")
-        self.assertEqual(mrms_frame_name(MRMS, RUN, datetime(2026, 9, 13, 2, 58, tzinfo=UTC)), "mrms.2026091300.t0258.grib2")
-        self.assertEqual(mrms_frame_name(MRMS, RUN, datetime(2026, 9, 14, 3, 0, tzinfo=UTC)), "mrms.2026091300.t2700.grib2")
+        self.assertEqual(
+            mrms_frame_name(MRMS, RUN, datetime(2026, 9, 13, 0, 2, tzinfo=UTC)), "mrms.2026091300.t0002.grib2"
+        )
+        self.assertEqual(
+            mrms_frame_name(MRMS, RUN, datetime(2026, 9, 13, 2, 58, tzinfo=UTC)), "mrms.2026091300.t0258.grib2"
+        )
+        self.assertEqual(
+            mrms_frame_name(MRMS, RUN, datetime(2026, 9, 14, 3, 0, tzinfo=UTC)), "mrms.2026091300.t2700.grib2"
+        )
         with self.assertRaises(DownloadError):
             mrms_frame_name(MRMS, RUN, datetime(2026, 9, 12, 23, 58, tzinfo=UTC))
 
@@ -319,7 +351,9 @@ class ListingTests(unittest.TestCase):
             if "20260913" not in url:
                 return listing()
             if "MergedReflectivityQCComposite" in url:
-                return listing(cref_key("20260913", "140042"), cref_key("20260913", "140241"), cref_key("20260913", "140441"))
+                return listing(
+                    cref_key("20260913", "140042"), cref_key("20260913", "140241"), cref_key("20260913", "140441")
+                )
             return listing(mark_key(url, "20260913", "140000"), mark_key(url, "20260913", "140200"))
 
         now = datetime(2026, 9, 13, 14, 5, 30, tzinfo=UTC)
@@ -426,11 +460,16 @@ class DownloadTests(TempRoot, unittest.TestCase):
             self.assertEqual(path.read_bytes(), fixture.read_bytes())
         record = json.loads((self.root / "mrms.2026091300" / "fetch.json").read_text())
         self.assertEqual((record["run"], record["hours"], record["cadenceSeconds"]), ("2026091300", 3, 120))
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-13T00:00:00Z", "2026-09-13T00:02:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-09-13T00:00:00Z", "2026-09-13T00:02:00Z"]
+        )
         self.assertEqual(record["frames"][1]["objects"]["cref"]["observed"], "2026-09-13T00:02:42Z")
         self.assertEqual(record["frames"][1]["objects"]["prate"]["key"], prate_key("20260913", "000200"))
         self.assertEqual(record["frames"][1]["objects"]["rqi"]["key"], rqi_key("20260913", "000200"))
-        with mock.patch("xuebuild.fetch.fetch_text", lambda url: listing()), self.assertRaisesRegex(DownloadError, "no frames"):
+        with (
+            mock.patch("xuebuild.fetch.fetch_text", lambda url: listing()),
+            self.assertRaisesRegex(DownloadError, "no frames"),
+        ):
             _fetch_mrms_run(MRMS, RUN, 3, self.root, force=False, input_ids=None)
         # What the window holds, for the rolling publish to compare the
         # bucket against.
@@ -473,7 +512,9 @@ class DownloadTests(TempRoot, unittest.TestCase):
         for path, fixture in zip(paths, FRAMES):
             self.assertEqual(path.read_bytes(), fixture.read_bytes())
         # Linked, not copied, where the filesystem allows.
-        self.assertEqual(paths[0].stat().st_ino, (self.root / "mrms.2026091300" / "mrms.2026091300.t0000.grib2").stat().st_ino)
+        self.assertEqual(
+            paths[0].stat().st_ino, (self.root / "mrms.2026091300" / "mrms.2026091300.t0000.grib2").stat().st_ino
+        )
         # A forced download replaces the link with a fresh download.
         with mock.patch("xuebuild.fetch._request", self.request), mock.patch("xuebuild.fetch.fetch_text", fetch_text):
             fetch.fetch_run(earlier, 2, self.root, model="mrms", force=True)
@@ -583,13 +624,19 @@ class RecordMatchingTests(unittest.TestCase):
         cref = variable_spec("cref")
         self.assertEqual(len(cref.grib2_alternates), 3)
         alternate = cref.grib2_alternates[0]
-        self.assertEqual((alternate.triple, alternate.level_type, alternate.level_value, alternate.gdal_unit), ((209, 10, 0), 102, 500.0, "dBZ"))
+        self.assertEqual(
+            (alternate.triple, alternate.level_type, alternate.level_value, alternate.gdal_unit),
+            ((209, 10, 0), 102, 500.0, "dBZ"),
+        )
         self.assertEqual(cref.fill_values, (-999.0, -99.0))
         self.assertEqual(cref.parameter_metadata()["discipline"], 0)
         self.assertEqual(cref.parameter_metadata()["typeOfFirstFixedSurface"], 10)
         prate = variable_spec("prate")
         alternate = prate.grib2_alternates[0]
-        self.assertEqual((alternate.triple, alternate.level_type, alternate.level_value, alternate.gdal_unit), ((209, 6, 1), 102, 0.0, "mm/hr"))
+        self.assertEqual(
+            (alternate.triple, alternate.level_type, alternate.level_value, alternate.gdal_unit),
+            ((209, 6, 1), 102, 0.0, "mm/hr"),
+        )
         self.assertEqual(prate.fill_values, (-3.0,))
         self.assertEqual(prate.parameter_metadata()["parameterCategory"], 1)
 
@@ -606,8 +653,18 @@ class RecordMatchingTests(unittest.TestCase):
         np.testing.assert_array_equal(binconvert._convert_units(frame, np.array([1.0 / 3600])), [1.0])
 
     def test_gdal_names_the_records_by_product(self) -> None:
-        composite = {"GRIB_ELEMENT": "MergedReflectivityQCComposite", "GRIB_SHORT_NAME": "500-GPML", "GRIB_DISCIPLINE": "209", "GRIB_COMMENT": "Composite Reflectivity Mosaic (optimal method) [dBZ]"}
-        rate = {"GRIB_ELEMENT": "PrecipRate", "GRIB_SHORT_NAME": "0-GPML", "GRIB_DISCIPLINE": "209", "GRIB_COMMENT": "Radar Precipitation Rate [mm/hr]"}
+        composite = {
+            "GRIB_ELEMENT": "MergedReflectivityQCComposite",
+            "GRIB_SHORT_NAME": "500-GPML",
+            "GRIB_DISCIPLINE": "209",
+            "GRIB_COMMENT": "Composite Reflectivity Mosaic (optimal method) [dBZ]",
+        }
+        rate = {
+            "GRIB_ELEMENT": "PrecipRate",
+            "GRIB_SHORT_NAME": "0-GPML",
+            "GRIB_DISCIPLINE": "209",
+            "GRIB_COMMENT": "Radar Precipitation Rate [mm/hr]",
+        }
         description = '500[m] GPML="Specific altitude above mean sea level"'
         self.assertTrue(_band_matches("cref", composite, description))
         self.assertFalse(_band_matches("prate", composite, description))
@@ -615,7 +672,12 @@ class RecordMatchingTests(unittest.TestCase):
         self.assertFalse(_band_matches("cref", rate, description))
         self.assertFalse(_band_matches("prate_ave", rate, description))
         self.assertFalse(_band_matches("tcdc", composite, description))
-        quality = {"GRIB_ELEMENT": "RadarQualityIndex", "GRIB_SHORT_NAME": "0-GPML", "GRIB_DISCIPLINE": "209", "GRIB_COMMENT": "Radar Quality Index [non-dim]"}
+        quality = {
+            "GRIB_ELEMENT": "RadarQualityIndex",
+            "GRIB_SHORT_NAME": "0-GPML",
+            "GRIB_DISCIPLINE": "209",
+            "GRIB_COMMENT": "Radar Quality Index [non-dim]",
+        }
         self.assertTrue(_band_matches("rqi", quality, description))
         self.assertFalse(_band_matches("prate", quality, description))
         self.assertFalse(_band_matches("rqi", rate, description))
@@ -659,7 +721,11 @@ class AxisTests(unittest.TestCase):
 
     def test_observation_times_snap_down_to_the_slot_and_the_hour_is_the_run(self) -> None:
         snapped = snap_observation_frames(
-            self.frames(("2026-09-13T00:02:41", "2026-09-13T00:02:00"), ("2026-09-13T00:00:42", "2026-09-13T00:00:00"), ("2026-09-13T02:58:37", "2026-09-13T02:58:00")),
+            self.frames(
+                ("2026-09-13T00:02:41", "2026-09-13T00:02:00"),
+                ("2026-09-13T00:00:42", "2026-09-13T00:00:00"),
+                ("2026-09-13T02:58:37", "2026-09-13T02:58:00"),
+            ),
             120,
         )
         self.assertEqual([frames["cref"].lead_seconds for frames in snapped], [120, 0, 2 * 3600 + 58 * 60])
@@ -687,7 +753,14 @@ class AxisTests(unittest.TestCase):
 class GridTests(unittest.TestCase):
     def test_regional_steps_snap_to_their_thousandth(self) -> None:
         step = 0.0099999997142449
-        raw = GridInfo(7000, 3500, -129.99999999985712 + step / 2, 54.9999999998571 - 0.0099999997142041 / 2, step, -0.0099999997142041)
+        raw = GridInfo(
+            7000,
+            3500,
+            -129.99999999985712 + step / 2,
+            54.9999999998571 - 0.0099999997142041 / 2,
+            step,
+            -0.0099999997142041,
+        )
         full = snap_regional_steps(raw)
         self.assertEqual((full.longitude_step, full.latitude_step), (0.01, -0.01))
         self.assertEqual((full.first_longitude, full.first_latitude), (-129.995, 54.995))
@@ -719,7 +792,9 @@ class GridTests(unittest.TestCase):
         # centers on the half-minute grid, as the native encoder's do
         # whatever digits `gdalinfo` printed.
         lon_step, lat_step = 0.016666666666666607, -0.016666666666666226
-        full = snap_regional_steps(GridInfo(4530, 2970, -25.25 + lon_step / 2, 72.25 + lat_step / 2, lon_step, lat_step))
+        full = snap_regional_steps(
+            GridInfo(4530, 2970, -25.25 + lon_step / 2, 72.25 + lat_step / 2, lon_step, lat_step)
+        )
         self.assertEqual((full.longitude_step, full.latitude_step), (1 / 60, -1 / 60))
         self.assertEqual((full.first_longitude, full.first_latitude), (-3029 / 120, 8669 / 120))
         crop = snap_regional_steps(GridInfo(21, 15, -0.75 + lon_step / 2, 39.55 + lat_step / 2, lon_step, lat_step))
@@ -816,7 +891,8 @@ class FixtureGridTests(unittest.TestCase):
             window = _extract_planes(frames, cropped, Path(work))["cref"].reshape(cropped.height, cropped.width)
         crop = cropped.crop
         np.testing.assert_array_equal(
-            window, whole[crop.row_start : crop.row_start + crop.height, crop.column_start : crop.column_start + crop.width]
+            window,
+            whole[crop.row_start : crop.row_start + crop.height, crop.column_start : crop.column_start + crop.width],
         )
 
 
@@ -866,14 +942,19 @@ class ShowcaseCaseTests(DownloadTests):
         # Only the case's product was fetched, into the case's own raw
         # directory, and recorded there.
         raw = self.root / "raw" / "showcase" / "mrms-window" / "mrms.2026091300"
-        self.assertEqual(sorted(path.name for path in raw.iterdir()), ["fetch.json", "mrms.2026091300.t0000.grib2", "mrms.2026091300.t0002.grib2"])
+        self.assertEqual(
+            sorted(path.name for path in raw.iterdir()),
+            ["fetch.json", "mrms.2026091300.t0000.grib2", "mrms.2026091300.t0002.grib2"],
+        )
         record = json.loads((raw / "fetch.json").read_text())
         self.assertEqual(list(record["frames"][0]["objects"]), ["cref"])
         # The catalog row is the forecast shape: the run is the window's
         # first hour, the axis the two-minute slots, the grid the crop of
         # the thinned 0.02° grid.
         self.assertEqual((entry["modelId"], entry["model"], entry["product"]), ("mrms", "NOAA-MRMS", "conus-cref"))
-        self.assertEqual((entry["run"], entry["runTime"], entry["forecastHours"]), ("2026091300", "2026-09-13T00:00:00Z", 1))
+        self.assertEqual(
+            (entry["run"], entry["runTime"], entry["forecastHours"]), ("2026091300", "2026-09-13T00:00:00Z", 1)
+        )
         self.assertEqual(entry["variables"], ["cref"])
         self.assertEqual(entry["credit"], "NOAA MRMS")
         self.assertEqual(entry["grid"], {"width": 27, "height": 27})
@@ -888,7 +969,14 @@ class ShowcaseCaseTests(DownloadTests):
         self.assertNotIn("variants", manifest["bundles"][0])
         bundle = stored_bundle((self.root / "out" / entry["manifestPath"]).parent, "cref")
         self.assertEqual(bundle.metadata["time"]["unitSeconds"], 120)
-        self.assertEqual((bundle.metadata["time"]["firstFrameOffset"], bundle.metadata["time"]["frameStep"], bundle.metadata["time"]["frameCount"]), (0, 1, 2))
+        self.assertEqual(
+            (
+                bundle.metadata["time"]["firstFrameOffset"],
+                bundle.metadata["time"]["frameStep"],
+                bundle.metadata["time"]["frameCount"],
+            ),
+            (0, 1, 2),
+        )
         self.assertEqual((bundle.metadata["grid"]["width"], bundle.metadata["grid"]["longitudeStep"]), (27, 0.02))
 
     def test_a_window_the_archive_cuts_short_is_refused(self) -> None:
@@ -927,14 +1015,18 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(manifest["runTime"], "2026-09-13T00:00:00Z")
         self.assertEqual(manifest["forecastHours"], 1)
         bundle = stored_bundle(self.root / "out", "cref")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 120, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 120, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1}
+        )
         grid = bundle.metadata["grid"]
         self.assertEqual((grid["width"], grid["height"]), (80, 80))
         self.assertEqual((grid["longitudeStep"], grid["latitudeStep"]), (0.02, -0.02))
         self.assertEqual((grid["firstLongitude"], grid["firstLatitude"]), (-77.59, 51.79))
         # The identity written is the mosaic's, never the MRMS-local one.
         parameter = bundle.metadata["variables"][0]["parameter"]
-        self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (0, 16, 5))
+        self.assertEqual(
+            (parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (0, 16, 5)
+        )
         self.assertEqual(bundle.metadata["variables"][0]["unit"], "dBZ")
         rate = stored_bundle(self.root / "out", "prate")
         self.assertEqual(rate.metadata["variables"][0]["parameter"]["parameterCategory"], 1)
@@ -949,7 +1041,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         # one, and codes "no coverage" 0 and an index of 0 as 1.
         quality = stored_bundle(self.root / "out", "rqi")
         parameter = quality.metadata["variables"][0]["parameter"]
-        self.assertEqual((parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (209, 8, 0))
+        self.assertEqual(
+            (parameter["discipline"], parameter["parameterCategory"], parameter["parameterNumber"]), (209, 8, 0)
+        )
         self.assertEqual(quality.metadata["variables"][0]["unit"], "1")
         self.assertEqual(
             {key: quality.metadata["variables"][0]["quantization"][key] for key in ("offset", "scale", "maximumCode")},
@@ -959,14 +1053,25 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(set(np.unique(codes).tolist()), {0, 1, 2, 3, 4, 5})
         self.assertGreater((codes == 0).sum(), 1000)
         self.assertGreater((codes == 1).sum(), 1000)
-        for name in ("bundles.half.zarr/cref/zarr.json", "cref.poster.bin", "bundles.half.zarr/prate/zarr.json", "prate.poster.bin", "bundles.half.zarr/rqi/zarr.json", "rqi.poster.bin"):
+        for name in (
+            "bundles.half.zarr/cref/zarr.json",
+            "cref.poster.bin",
+            "bundles.half.zarr/prate/zarr.json",
+            "prate.poster.bin",
+            "bundles.half.zarr/rqi/zarr.json",
+            "rqi.poster.bin",
+        ):
             self.assertTrue((self.root / "out" / name).is_file(), name)
 
     def test_a_complete_build_wants_the_production_grid(self) -> None:
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with self.assertRaisesRegex(ConversionError, "3500x1750 grid"):
                 binconvert.convert_bin(
-                    self.inputs, self.root / "complete", model="mrms", require_complete=True, expected_hours=3,
+                    self.inputs,
+                    self.root / "complete",
+                    model="mrms",
+                    require_complete=True,
+                    expected_hours=3,
                 )
 
     @requires_native_source("mrms", "the MRMS source")

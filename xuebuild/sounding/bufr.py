@@ -113,7 +113,22 @@ before thinning is published as ``reported`` beside ``n``, so nothing is
 hidden."""
 
 STANDARD_PRESSURES = (
-    100000, 92500, 85000, 70000, 50000, 40000, 30000, 25000, 20000, 15000, 10000, 7000, 5000, 3000, 2000, 1000
+    100000,
+    92500,
+    85000,
+    70000,
+    50000,
+    40000,
+    30000,
+    25000,
+    20000,
+    15000,
+    10000,
+    7000,
+    5000,
+    3000,
+    2000,
+    1000,
 )
 """The standard isobaric surfaces of a TEMP, pascals. A source that sends
 the full-resolution ascent with no significance flags (Météo-France's
@@ -282,9 +297,7 @@ def native_name(name: str, arrived: datetime) -> BulletinName:
     (``WIGOS_0-20000-0-07110_20261108T011100.bufr4``, ``TEMP_AA_17351_<uuid>.bufr4``,
     ``IUSG01WSSS060000.bufr``…): the object name stands in for the heading,
     and the arrival is the object's ``LastModified``."""
-    return BulletinName(
-        header=name, nominal=None, arrived=arrived.astimezone(UTC), correction=None, part=part_of(name)
-    )
+    return BulletinName(header=name, nominal=None, arrived=arrived.astimezone(UTC), correction=None, part=part_of(name))
 
 
 def part_of(name: str) -> str | None:
@@ -303,9 +316,7 @@ def content_part(p: Sequence[int], z: Sequence[int], sig: Sequence[int]) -> str 
     upper = p[0] <= PART_TOP_PA
     if not upper and p[-1] < PART_TOP_PA:
         return None
-    heights = any(
-        height != MISSING and (flags == MISSING or not flags & SURFACE_BIT) for height, flags in zip(z, sig)
-    )
+    heights = any(height != MISSING and (flags == MISSING or not flags & SURFACE_BIT) for height, flags in zip(z, sig))
     if upper:
         return "CC" if heights else "DD"
     return "AA" if heights else "BB"
@@ -791,13 +802,9 @@ def _from_ground(sounding: Sounding) -> Sounding:
     was measured on. Part A gives a height for every standard surface down
     to 1000 hPa, those under the ground included: extrapolations, and the
     profile starts at the surface."""
-    rows = list(
-        zip(sounding.p, sounding.z, sounding.t, sounding.td, sounding.wd, sounding.ws, sounding.sig)
-    )
+    rows = list(zip(sounding.p, sounding.z, sounding.t, sounding.td, sounding.wd, sounding.ws, sounding.sig))
     surface = max((row[0] for row in rows if row[-1] != MISSING and row[-1] & SURFACE_BIT), default=None)
-    kept = [
-        row for row in rows if surface is None or row[0] <= surface or any(value != MISSING for value in row[2:6])
-    ]
+    kept = [row for row in rows if surface is None or row[0] <= surface or any(value != MISSING for value in row[2:6])]
     if len(kept) == len(rows):
         return sounding
     p, z, t, td, wd, ws, sig = zip(*kept)
@@ -838,9 +845,7 @@ def merge_parts(soundings: list[Sounding]) -> Sounding | None:
     contributors = []
     for sounding in chosen:
         added = False
-        for p, *values in zip(
-            sounding.p, sounding.z, sounding.t, sounding.td, sounding.wd, sounding.ws, sounding.sig
-        ):
+        for p, *values in zip(sounding.p, sounding.z, sounding.t, sounding.td, sounding.wd, sounding.ws, sounding.sig):
             kept = levels.get(p)
             if kept is None:
                 levels[p] = values

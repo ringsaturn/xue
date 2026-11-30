@@ -61,7 +61,9 @@ RUN_TIME = datetime(2026, 8, 15, 6, tzinfo=UTC)
 RUN = f"{RUN_TIME:%Y%m%d%H}"
 HOURS = list(range(61))
 PROFILE = "balanced"
-GRID = GridInfo(width=30, height=20, first_longitude=-110.0, first_latitude=50.0, longitude_step=1.0, latitude_step=-1.0)
+GRID = GridInfo(
+    width=30, height=20, first_longitude=-110.0, first_latitude=50.0, longitude_step=1.0, latitude_step=-1.0
+)
 TILE = (8, 8)
 REGION = "us-ia"
 REGION_BOUNDS = (6, 11, 13, 21)

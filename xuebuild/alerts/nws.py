@@ -45,7 +45,9 @@ URL = "https://api.weather.gov/alerts/active?status=actual"
 FILENAME = "active.json"
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     destination = network_directory(raw_root, moment, NETWORK) / FILENAME
     relative = f"{raw_directory(moment)}/{NETWORK}/{FILENAME}"
     return [fetch_document(SOURCE, URL, destination, relative, now=now, accept="application/geo+json")]
@@ -173,5 +175,7 @@ def read(raw_root: Path, moment: datetime, statuses: dict[str, SourceStatus]) ->
             skipped += 1
             continue
         alerts.setdefault(line["id"], line)
-    status.detail.update({"reports": len(features), "skipped": skipped, "sha256": sha256_hex((raw_root / status.file).read_bytes())})
+    status.detail.update(
+        {"reports": len(features), "skipped": skipped, "sha256": sha256_hex((raw_root / status.file).read_bytes())}
+    )
     return NetworkRead(list(alerts.values()), True, latest=parse_utc(payload.get("updated")), cancelled=cancelled)

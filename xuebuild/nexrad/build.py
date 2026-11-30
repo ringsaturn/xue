@@ -143,7 +143,11 @@ def build_round(
             last = newest.get((product, site))
             start = datetime.fromtimestamp(last, UTC) if last else start_default
             try:
-                keys = list_keys(site, product, start, moment) if fetch else _keys_on_disk(raw_root, site, product, start, moment)
+                keys = (
+                    list_keys(site, product, start, moment)
+                    if fetch
+                    else _keys_on_disk(raw_root, site, product, start, moment)
+                )
                 if fetch:
                     _fetched, failed = download(raw_root, keys)
                     failed_total += failed
@@ -153,7 +157,11 @@ def build_round(
                 continue
             sweeps, failed = _read_sweeps(raw_root, keys)
             failed_total += [key for key in failed if key not in failed_total]
-            sweeps = [sweep for sweep in sweeps if (last is None or sweep.scan_time.timestamp() > last) and sweep.scan_time <= moment]
+            sweeps = [
+                sweep
+                for sweep in sweeps
+                if (last is None or sweep.scan_time.timestamp() > last) and sweep.scan_time <= moment
+            ]
             if not sweeps:
                 continue
             station = stations.get(site)
@@ -196,7 +204,10 @@ def build_round(
         "directory": str(directory),
         "window": window,
         "windowBytes": window_bytes,
-        "stores": {product: {"sites": len(block["chunks"]), "shardBytes": block["shard"]["byteLength"]} for product, block in held.products.items()},
+        "stores": {
+            product: {"sites": len(block["chunks"]), "shardBytes": block["shard"]["byteLength"]}
+            for product, block in held.products.items()
+        },
         "sources": sources,
     }
 
@@ -228,7 +239,9 @@ def _window_payload(
         station = stations.get(site)
         if station is None:
             raise NexradProductError(f"site {site} is not in the station table")
-        table.append([site, station.icao, round(station.latitude, 6), round(station.longitude, 6), round(station.height_m, 1)])
+        table.append(
+            [site, station.icao, round(station.latitude, 6), round(station.longitude, 6), round(station.height_m, 1)]
+        )
     entries = []
     for held in rounds:
         entry: dict[str, Any] = {
@@ -409,7 +422,11 @@ def build_case(
         error: str | None = None
         for site in sorted(sites):
             try:
-                keys = list_keys(site, product, start, end) if fetch else _keys_on_disk(raw_root, site, product, start, end)
+                keys = (
+                    list_keys(site, product, start, end)
+                    if fetch
+                    else _keys_on_disk(raw_root, site, product, start, end)
+                )
                 if fetch:
                     _fetched, failed = download(raw_root, keys)
                     failed_total += failed

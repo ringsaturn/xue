@@ -54,7 +54,9 @@ def _next_link(payload: Any) -> str | None:
     return None
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     directory = network_directory(raw_root, moment, NETWORK)
     relative = f"{raw_directory(moment)}/{NETWORK}"
     url: str | None = URL

@@ -178,13 +178,19 @@ def _side_arrays(
                 len(seconds),
                 "int64",
                 0,
-                {"units": "seconds since 1970-01-01T00:00:00Z", "calendar": "proleptic_gregorian", "standard_name": "time"},
+                {
+                    "units": "seconds since 1970-01-01T00:00:00Z",
+                    "calendar": "proleptic_gregorian",
+                    "standard_name": "time",
+                },
                 "time",
             ),
             seconds.tobytes(),
         ),
         "baseflow": (
-            zarrstore._coordinate_metadata(len(baseflow), "float32", "NaN", {"units": "m3/s", "long_name": "baseflow"}, "feature"),
+            zarrstore._coordinate_metadata(
+                len(baseflow), "float32", "NaN", {"units": "m3/s", "long_name": "baseflow"}, "feature"
+            ),
             baseflow.astype("<f4").tobytes(),
         ),
     }
@@ -244,20 +250,24 @@ def write_network_store(
     shard = zarrstore._ShardWriter(zarr_dir / ARRAY / "c" / "0" / "0", time_chunks * feature_chunks, "end")
     for chunk in range(time_chunks):
         blocks = [
-            np.ascontiguousarray(padded[chunk * TIME_CHUNK : (chunk + 1) * TIME_CHUNK, group * rows : (group + 1) * rows])
+            np.ascontiguousarray(
+                padded[chunk * TIME_CHUNK : (chunk + 1) * TIME_CHUNK, group * rows : (group + 1) * rows]
+            )
             for group in range(feature_chunks)
         ]
         if delta:
             blocks = [zarrstore._delta_encode(block) for block in blocks]
         shard.extend([zarrstore._compress_block(block) for block in blocks])
     report.shard_bytes = shard.close()
-    report.arrays[ARRAY] = report.shard_bytes + zarrstore._write(zarr_dir / ARRAY / "zarr.json", zarrstore._dump_json(array))
+    report.arrays[ARRAY] = report.shard_bytes + zarrstore._write(
+        zarr_dir / ARRAY / "zarr.json", zarrstore._dump_json(array)
+    )
 
     metadata = {ARRAY: array}
     for name, (document, data) in _side_arrays(feature_ids, valid_times, baseflow).items():
-        report.arrays[name] = zarrstore._write(zarr_dir / name / "zarr.json", zarrstore._dump_json(document)) + zarrstore._write(
-            zarr_dir / name / "c" / "0", data
-        )
+        report.arrays[name] = zarrstore._write(
+            zarr_dir / name / "zarr.json", zarrstore._dump_json(document)
+        ) + zarrstore._write(zarr_dir / name / "c" / "0", data)
         metadata[name] = document
 
     block = {
@@ -335,10 +345,21 @@ def read_group(zarr_dir: Path) -> dict[str, Any]:
     if "frameOffsets" in time and len(time["frameOffsets"]) != time["frameCount"]:
         raise NetworkStoreError(f"{zarr_dir}: frameOffsets must hold frameCount offsets")
     geometry = block.get("geometry")
-    if not isinstance(geometry, dict) or set(geometry) != {"path", "byteLength", "crc32", "featureCount", "rowGroupRows"}:
+    if not isinstance(geometry, dict) or set(geometry) != {
+        "path",
+        "byteLength",
+        "crc32",
+        "featureCount",
+        "rowGroupRows",
+    }:
         raise NetworkStoreError(f"{zarr_dir}: geometry must be {{path, byteLength, crc32, featureCount, rowGroupRows}}")
     variables = block.get("variables")
-    if not isinstance(variables, list) or len(variables) != 1 or not isinstance(variables[0], dict) or variables[0].get("id") != ARRAY:
+    if (
+        not isinstance(variables, list)
+        or len(variables) != 1
+        or not isinstance(variables[0], dict)
+        or variables[0].get("id") != ARRAY
+    ):
         raise NetworkStoreError(f"{zarr_dir}: variables must list the one {ARRAY} variable")
     return block
 
@@ -349,7 +370,11 @@ def _layout(zarr_dir: Path, block: dict[str, Any]) -> tuple[list[int], list[int]
     shape = array.get("shape")
     frames, features = block["time"]["frameCount"], block["geometry"]["featureCount"]
     rows = block["geometry"]["rowGroupRows"]
-    if array.get("data_type") != "uint8" or shape != [frames, features] or array.get("dimension_names") != list(DIMENSIONS):
+    if (
+        array.get("data_type") != "uint8"
+        or shape != [frames, features]
+        or array.get("dimension_names") != list(DIMENSIONS)
+    ):
         raise NetworkStoreError(f"{zarr_dir}: {ARRAY} must be uint8 [time, feature] matching the block")
     codecs = array.get("codecs")
     if not isinstance(codecs, list) or len(codecs) != 1 or codecs[0].get("name") != "sharding_indexed":

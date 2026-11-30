@@ -54,8 +54,7 @@ def prepare_tiled_fixture() -> None:
     the tiled layout too — clipped tiles, both predictors, and the mixed-step
     axis whose last group is short."""
     planes = {
-        hour: {variable_id: _tiled_plane(hour, variable_id) for variable_id in TILED_PREDICTORS}
-        for hour in MIXED_HOURS
+        hour: {variable_id: _tiled_plane(hour, variable_id) for variable_id in TILED_PREDICTORS} for hour in MIXED_HOURS
     }
     metadata = build_metadata(
         datetime(2026, 8, 14, 6, tzinfo=UTC), MIXED_HOURS, TILED_GRID, "quality", ("tmp2m", "prate")
@@ -65,9 +64,7 @@ def prepare_tiled_fixture() -> None:
     chunks = []
     for entry, stored in raw_chunks:
         payload = zstdcli.compress(stored.tobytes())
-        chunks.append(
-            binformat.ChunkPayload(replace(entry, compressed_length=len(payload)), payload)
-        )
+        chunks.append(binformat.ChunkPayload(replace(entry, compressed_length=len(payload)), payload))
     binformat.write_bundle_v2(
         GENERATED_ROOT / "tiled.xue",
         metadata,

@@ -26,7 +26,13 @@ from xuebuild.errors import BundleError, ConversionError, ManifestError
 from xuebuild.grid import GaussianRows, GridInfo, crop_grid, gaussian_rows
 from xuebuild.manifest import _validate_grid
 from xuebuild.metadata import build_metadata
-from xuebuild.reproject import LambertConformal, ProjectedGrid, gaussian_latitude, gaussian_latitudes, nearest_gaussian_row
+from xuebuild.reproject import (
+    LambertConformal,
+    ProjectedGrid,
+    gaussian_latitude,
+    gaussian_latitudes,
+    nearest_gaussian_row,
+)
 from xuebuild.sources import source_spec
 
 PROJECTION = {
@@ -546,7 +552,9 @@ class GaussianRowsTest(unittest.TestCase):
 
 
 RUN_TIME = datetime(2026, 11, 5, tzinfo=UTC)
-LAMBERT = ProjectedGrid(LambertConformal(6371229.0, 38.5, 38.5, 38.5, -97.5), 10, 7, -300000.0, 500000.0, 3000.0, -3000.0)
+LAMBERT = ProjectedGrid(
+    LambertConformal(6371229.0, 38.5, 38.5, 38.5, -97.5), 10, 7, -300000.0, 500000.0, 3000.0, -3000.0
+)
 LAMBERT_GRID = GridInfo.projected(LAMBERT)
 GAUSSIAN_GRID = GridInfo(16, 12, -180.0, 80.0, 22.5, -180.0 / 12.0, gaussian=GaussianRows(6))
 PROJECTED_NAMES = ("time", "y", "x")
@@ -622,9 +630,13 @@ class StoreWriterTest(TempRoot, unittest.TestCase):
 
     def test_the_wrong_names_for_the_grid_are_refused(self) -> None:
         with self.assertRaises(BundleError):
-            zarrstore.write_bundle_arrays(codes_source(LAMBERT_GRID, "hrrr"), self.root / "a", "tmp2m", ("time", "latitude", "longitude"))
+            zarrstore.write_bundle_arrays(
+                codes_source(LAMBERT_GRID, "hrrr"), self.root / "a", "tmp2m", ("time", "latitude", "longitude")
+            )
         with self.assertRaises(BundleError):
-            zarrstore.write_bundle_arrays(codes_source(GAUSSIAN_GRID, "sflux"), self.root / "b", "tmp2m", PROJECTED_NAMES)
+            zarrstore.write_bundle_arrays(
+                codes_source(GAUSSIAN_GRID, "sflux"), self.root / "b", "tmp2m", PROJECTED_NAMES
+            )
 
     def test_a_series_store_is_on_y_and_x_too(self) -> None:
         store = self.root / "tmp2m.series.zarr"

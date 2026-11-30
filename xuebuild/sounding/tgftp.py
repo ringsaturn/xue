@@ -61,9 +61,7 @@ LOOKBACK_HOURS = 48
 """How far back a listing with no watermark is taken: the build's
 staleness limit."""
 
-FILE_NAME = re.compile(
-    rf"^(?:{'|'.join(PART_DIRECTORIES)})(?:{'|'.join(COUNTRIES)})\d{{2}}\.[a-z]{{4}}\.[a-z]*\.txt$"
-)
+FILE_NAME = re.compile(rf"^(?:{'|'.join(PART_DIRECTORIES)})(?:{'|'.join(COUNTRIES)})\d{{2}}\.[a-z]{{4}}\.[a-z]*\.txt$")
 
 _ROW = re.compile(
     r"<a\s+href=\"[^\"]*\">(?P<name>[^<]+)</a>\s*</td>\s*<td[^>]*>\s*"
@@ -77,7 +75,18 @@ _REPORT = re.compile(r"\bTT(?P<part>AA|BB|CC|DD)\b(?P<body>.*?)(?==|\bTT(?:AA|BB
 _GROUP = re.compile(r"^[0-9/]{5}$")
 
 SECTION_ENDS = (
-    "31313", "41414", "51515", "52525", "53535", "54545", "56565", "57575", "58585", "59595", "61616", "62626"
+    "31313",
+    "41414",
+    "51515",
+    "52525",
+    "53535",
+    "54545",
+    "56565",
+    "57575",
+    "58585",
+    "59595",
+    "61616",
+    "62626",
 )
 """Indicators of the sections after the levels: the sounding system, cloud,
 and the regional and national ones. They end the levels only where a
@@ -218,9 +227,7 @@ def _report(part: str, groups: list[str], bulletin: bufr.BulletinName) -> bufr.S
     else:
         rows = significant_levels(part, body, unit=unit)
     rows = [row for row in rows if any(row.get(key) is not None for key in _MEASURED)]
-    if len(rows) < 2 or (
-        part == "AA" and sum(row["airTemperature"] is not None for row in rows) < MIN_TEMPERATURES
-    ):
+    if len(rows) < 2 or (part == "AA" and sum(row["airTemperature"] is not None for row in rows) < MIN_TEMPERATURES):
         return None
     return bufr.assemble(
         rows,

@@ -193,7 +193,9 @@ def read_static(path: Path, variable: str) -> np.ndarray:
         if variable not in dataset.variables:
             raise EfasError(f"{path} holds no {variable}")
         names = ("lat", "latitude"), ("lon", "longitude")
-        latitude, longitude = (next((dataset[name] for name in pair if name in dataset.variables), None) for pair in names)
+        latitude, longitude = (
+            next((dataset[name] for name in pair if name in dataset.variables), None) for pair in names
+        )
         if latitude is None or longitude is None:
             raise EfasError(f"{path} carries no lat/lon coordinates")
         _check_coordinates(path, np.asarray(latitude[:], dtype=np.float64), np.asarray(longitude[:], dtype=np.float64))
@@ -255,7 +257,11 @@ def read_messages(path: Path, *, values: bool = True) -> Iterator[Message]:
                 identity = (get("discipline"), get("parameterCategory"), get("parameterNumber"))
                 if identity != (1, 0, 7):
                     raise EfasError(f"{where} is {'/'.join(map(str, identity))}, not discharge (1/0/7)")
-                if get("typeOfStatisticalProcessing") != 0 or get("lengthOfTimeRange") != STEP_HOURS or get("indicatorOfUnitForTimeRange") != 1:
+                if (
+                    get("typeOfStatisticalProcessing") != 0
+                    or get("lengthOfTimeRange") != STEP_HOURS
+                    or get("indicatorOfUnitForTimeRange") != 1
+                ):
                     raise EfasError(f"{where} is not a {STEP_HOURS} h mean")
                 if (get("Ni"), get("Nj")) != (WIDTH, HEIGHT) or get("gridType") != "regular_ll":
                     raise EfasError(f"{where} is not on the {WIDTH}x{HEIGHT} EFAS grid")
@@ -297,9 +303,7 @@ class SeriesSummary:
         )
 
 
-def _create_series(
-    path: Path, variable_id: str, run: datetime, window: Window, attributes: dict[str, str]
-) -> Any:
+def _create_series(path: Path, variable_id: str, run: datetime, window: Window, attributes: dict[str, str]) -> Any:
     """Open one variable's CF series for appending, in the shape
     ``xuebuild.wrf.series.write_series`` writes: ``time`` in hours from the
     run, ``step`` beside it, the run as ``forecast_reference_time``,
@@ -316,17 +320,38 @@ def _create_series(
         dataset.createDimension("latitude", window.height)
         dataset.createDimension("longitude", window.width)
         time = dataset.createVariable("time", "f8", ("time",))
-        time.setncatts({"standard_name": "time", "long_name": "valid time", "units": f"hours since {epoch}", "calendar": "standard", "axis": "T"})
+        time.setncatts(
+            {
+                "standard_name": "time",
+                "long_name": "valid time",
+                "units": f"hours since {epoch}",
+                "calendar": "standard",
+                "axis": "T",
+            }
+        )
         step = dataset.createVariable("step", "f8", ("time",))
-        step.setncatts({"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"})
+        step.setncatts(
+            {"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"}
+        )
         reference = dataset.createVariable("forecast_reference_time", "f8", ())
-        reference.setncatts({"standard_name": "forecast_reference_time", "long_name": "initial time of forecast", "units": "seconds since 1970-01-01 00:00:00", "calendar": "standard"})
+        reference.setncatts(
+            {
+                "standard_name": "forecast_reference_time",
+                "long_name": "initial time of forecast",
+                "units": "seconds since 1970-01-01 00:00:00",
+                "calendar": "standard",
+            }
+        )
         reference[...] = run.timestamp()
         latitude = dataset.createVariable("latitude", "f8", ("latitude",))
-        latitude.setncatts({"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"})
+        latitude.setncatts(
+            {"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"}
+        )
         latitude[:] = window.latitudes
         longitude = dataset.createVariable("longitude", "f8", ("longitude",))
-        longitude.setncatts({"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"})
+        longitude.setncatts(
+            {"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"}
+        )
         longitude[:] = window.longitudes
         data = dataset.createVariable(
             variable_id,
@@ -338,7 +363,11 @@ def _create_series(
             fill_value=np.float32(SERIES_FILL),
         )
         spec = variable_spec(variable_id)
-        variable_attributes = {"long_name": LONG_NAMES[variable_id], "units": spec.output_unit, "coordinates": "forecast_reference_time step"}
+        variable_attributes = {
+            "long_name": LONG_NAMES[variable_id],
+            "units": spec.output_unit,
+            "coordinates": "forecast_reference_time step",
+        }
         if spec.producer_id is not None:
             variable_attributes |= {"producer_id": spec.producer_id, "producer_version": PRODUCER_VERSION}
         data.setncatts(variable_attributes)
@@ -428,7 +457,9 @@ def convert(
         by_lead[int(lead)] = message.index
     missing = [hour for hour in wanted if hour not in by_lead]
     if missing:
-        raise EfasError(f"{grib} lacks the frames at +{', +'.join(map(str, missing))} h of the {model} run {run:%Y%m%d%H}")
+        raise EfasError(
+            f"{grib} lacks the frames at +{', +'.join(map(str, missing))} h of the {model} run {run:%Y%m%d%H}"
+        )
     keep = {by_lead[hour]: hour for hour in wanted}
 
     stem = f"{model}.{run:%Y%m%d%H}"
@@ -442,7 +473,16 @@ def convert(
     levels = read_thresholds(thresholds)
     upstream_plane = window.take(upstream_km2).astype(np.float32)
     level_planes = tuple(window.take(level) for level in levels)
-    LOG.info("%s: %d of %d messages, %dx%d cells from row %d, column %d", stem, len(keep), len(headers), window.width, window.height, window.row_start, window.column_start)
+    LOG.info(
+        "%s: %d of %d messages, %dx%d cells from row %d, column %d",
+        stem,
+        len(keep),
+        len(headers),
+        window.width,
+        window.height,
+        window.row_start,
+        window.column_start,
+    )
 
     attributes = {
         "Conventions": "CF-1.10",
@@ -458,7 +498,10 @@ def convert(
         "history": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} {command}",
         "forecast_reference_time": run.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    datasets = {variable_id: _create_series(paths[variable_id], variable_id, run, window, attributes) for variable_id in VARIABLE_IDS}
+    datasets = {
+        variable_id: _create_series(paths[variable_id], variable_id, run, window, attributes)
+        for variable_id in VARIABLE_IDS
+    }
     extremes = {variable_id: [np.inf, -np.inf] for variable_id in VARIABLE_IDS}
     written = 0
     try:
@@ -479,7 +522,9 @@ def convert(
                 # NaN is the tool's own "no value"; the file says it with
                 # its declared fill, which the registry's ``fill_values``
                 # names, never with a NaN.
-                dataset[variable_id][written] = np.where(np.isfinite(plane), plane, np.float32(SERIES_FILL)).astype(np.float32)
+                dataset[variable_id][written] = np.where(np.isfinite(plane), plane, np.float32(SERIES_FILL)).astype(
+                    np.float32
+                )
                 if np.isfinite(plane).any():
                     low, high = extremes[variable_id]
                     extremes[variable_id] = [min(low, float(np.nanmin(plane))), max(high, float(np.nanmax(plane)))]

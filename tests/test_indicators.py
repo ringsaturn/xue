@@ -197,7 +197,9 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual([day["complete"] for day in days], [False, False])
 
     def test_frame_steps_and_the_summary(self) -> None:
-        self.assertEqual(frame_steps([hour * HOUR for hour in [*range(121), *range(123, 241, 3)]]), [[120, 1], [240, 3]])
+        self.assertEqual(
+            frame_steps([hour * HOUR for hour in [*range(121), *range(123, 241, 3)]]), [[120, 1], [240, 3]]
+        )
         days = features(constant(21.0, 24 * 20 + 1), constant(0.1, 24 * 20 + 1))
         summary = summarize(days)
         self.assertEqual(
@@ -224,9 +226,7 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(days[0]["tsoil1"], 18.0)
         # A layer the source does not publish is null.
         self.assertIsNone(days[0]["soilw4"])
-        self.assertEqual(
-            summarize(days, limit=2)["soilw1_change"], round(days[1]["soilw1"] - days[0]["soilw1"], 3)
-        )
+        self.assertEqual(summarize(days, limit=2)["soilw1_change"], round(days[1]["soilw1"] - days[0]["soilw1"], 3))
 
     def test_what_is_not_soil(self) -> None:
         # The bottom codes (GFS, AIFS), IFS's 0 over the sea, and a
@@ -345,7 +345,11 @@ class SeasonTests(unittest.TestCase):
         daily = self.seasons(lines)[("us-ia", "2026")]["daily"]
         self.assertEqual(
             [(day["date"], day["run"], day["lead_hours"], day["partial"]) for day in daily],
-            [("2026-07-10", "2026071000", 6, False), ("2026-07-11", "2026070912", 42, True), ("2026-07-12", "2026071200", 6, False)],
+            [
+                ("2026-07-10", "2026071000", 6, False),
+                ("2026-07-11", "2026070912", 42, True),
+                ("2026-07-12", "2026071200", 6, False),
+            ],
         )
 
     def test_a_day_waits_for_its_cycle_and_skips_incomplete_days(self) -> None:
@@ -394,7 +398,9 @@ class WeightsTests(unittest.TestCase):
         loaded = weights_module.load(WEIGHTS)
         self.assertEqual((loaded.grid, loaded.shape, loaded.version), ("mini", (GRID.height, GRID.width), "fixture-1"))
         rows, cols, values = loaded[REGION]
-        self.assertEqual((rows, cols), (slice(REGION_BOUNDS[0], REGION_BOUNDS[1]), slice(REGION_BOUNDS[2], REGION_BOUNDS[3])))
+        self.assertEqual(
+            (rows, cols), (slice(REGION_BOUNDS[0], REGION_BOUNDS[1]), slice(REGION_BOUNDS[2], REGION_BOUNDS[3]))
+        )
         self.assertAlmostEqual(float(values.sum()), 1.0, places=12)
         self.assertEqual(values[0, 0], 0.0)
         expected = region_weights()[rows, cols].astype(np.float64)
@@ -519,9 +525,7 @@ class StoreReaderTests(unittest.TestCase):
 
     def expected_codes(self, variable_id: str, rows: slice, cols: slice) -> np.ndarray:
         codes = self.codes[variable_id]
-        return np.stack(
-            [codes[hour][variable_id].reshape(GRID.height, GRID.width)[rows, cols] for hour in HOURS]
-        )
+        return np.stack([codes[hour][variable_id].reshape(GRID.height, GRID.width)[rows, cols] for hour in HOURS])
 
     def test_windows_read_back_the_bundles_codes(self) -> None:
         windows = {

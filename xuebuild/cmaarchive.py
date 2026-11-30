@@ -109,12 +109,16 @@ def _storage_options() -> dict[str, Any]:
     if not endpoint:
         account = os.environ.get("R2_ACCOUNT_ID", "").strip() or os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
         if not account:
-            raise DownloadError("set R2_ENDPOINT, R2_ACCOUNT_ID or CLOUDFLARE_ACCOUNT_ID to reach the CMA archive bucket")
+            raise DownloadError(
+                "set R2_ENDPOINT, R2_ACCOUNT_ID or CLOUDFLARE_ACCOUNT_ID to reach the CMA archive bucket"
+            )
         endpoint = f"https://{account}.r2.cloudflarestorage.com"
     key = os.environ.get("R2_ACCESS_KEY_ID", "").strip() or os.environ.get("AWS_ACCESS_KEY_ID", "").strip()
     secret = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip() or os.environ.get("AWS_SECRET_ACCESS_KEY", "").strip()
     if not key or not secret:
-        raise DownloadError("set R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (or the AWS_* pair) to read the CMA archive bucket")
+        raise DownloadError(
+            "set R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (or the AWS_* pair) to read the CMA archive bucket"
+        )
     return {
         "key": key,
         "secret": secret,
@@ -146,7 +150,7 @@ def _open_day(url: str) -> Any:
     zarr = _zarr()
     try:
         return zarr.open_group(store=_open_store(url), mode="r")
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError, ValueError:
         # zarr raises GroupNotFoundError (a ValueError) when nothing is there.
         return None
 
@@ -263,7 +267,9 @@ def read_window(base: str, start: datetime, end: datetime) -> Window | None:
         packed = np.asarray(root["cref"].oindex[indices, :, :], dtype=np.int16)
         frames.extend(unpack(frame) for frame in packed)
     assert latitudes is not None and longitudes is not None
-    return Window(frames=np.stack(frames), times=[slot.time for slot in slots], latitudes=latitudes, longitudes=longitudes)
+    return Window(
+        frames=np.stack(frames), times=[slot.time for slot in slots], latitudes=latitudes, longitudes=longitudes
+    )
 
 
 def write_series(window: Window, path: Path) -> None:
@@ -298,8 +304,16 @@ def write_series(window: Window, path: Path) -> None:
         },
         coords={
             "time": ("time", times, {"long_name": "time", "axis": "T"}),
-            "lat": ("lat", window.latitudes, {"long_name": "latitude", "standard_name": "latitude", "units": "degrees_north"}),
-            "lon": ("lon", window.longitudes, {"long_name": "longitude", "standard_name": "longitude", "units": "degrees_east"}),
+            "lat": (
+                "lat",
+                window.latitudes,
+                {"long_name": "latitude", "standard_name": "latitude", "units": "degrees_north"},
+            ),
+            "lon": (
+                "lon",
+                window.longitudes,
+                {"long_name": "longitude", "standard_name": "longitude", "units": "degrees_east"},
+            ),
         },
         attrs={
             "Conventions": "CF-1.8",

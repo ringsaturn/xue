@@ -48,9 +48,7 @@ def version() -> str:
     it — the fetch's first step, so a runner without the tool fails before
     it lists anything."""
     try:
-        result = subprocess.run(
-            [*command(), "version"], text=True, capture_output=True, check=False, timeout=120
-        )
+        result = subprocess.run([*command(), "version"], text=True, capture_output=True, check=False, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DownloadError(f"jma-radar is not available ({exc}); install it with: {INSTALL_HINT}") from exc
     if result.returncode != 0:

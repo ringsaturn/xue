@@ -30,7 +30,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, cmadust, fetch, observation
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
@@ -88,7 +96,13 @@ def product_file(
     }
     units = {"sconc_dust": "ug/m3", "aod550_dust": "-", **(units or {})}
     variables = [
-        ("lon", (0,), 6, {"units": "degrees_east"}, (cmadust.GRID_WEST + cmadust.GRID_STEP * np.arange(width)).astype(">f8")),
+        (
+            "lon",
+            (0,),
+            6,
+            {"units": "degrees_east"},
+            (cmadust.GRID_WEST + cmadust.GRID_STEP * np.arange(width)).astype(">f8"),
+        ),
         ("lat", (1,), 6, {"units": "degrees_north"}, (south + cmadust.GRID_STEP * np.arange(height)).astype(">f8")),
         ("level", (2,), 5, {"units": "hPa"}, np.array([1000.0, 500.0], dtype=">f4")),
         ("u", (2, 1, 0), 5, {"units": "m/s"}, np.zeros((2, height, width), dtype=">f4")),
@@ -126,7 +140,9 @@ class Bucket:
         for cache in cmadust.CACHES:
             for hour in files.get(cache.name, {}):
                 name = cmadust.file_name(RUN, hour)
-                key = f"{cache.prefix}{name}" if cache.name == "noaa" else f"{cache.prefix}{name[:-3]}/1793344389/{name}"
+                key = (
+                    f"{cache.prefix}{name}" if cache.name == "noaa" else f"{cache.prefix}{name[:-3]}/1793344389/{name}"
+                )
                 self.keys[cache.name].append((key, hour))
                 self.urls[cmadust.object_url(cache, key)] = (cache.name, hour)
 
@@ -152,7 +168,10 @@ class Bucket:
 
 class SourceRegistryTests(unittest.TestCase):
     def test_the_source_is_a_fetched_series_file_forecast(self) -> None:
-        self.assertEqual((SPEC.manifest_model, SPEC.product, SPEC.latest_filename), ("CMA-CW-DUST", "cma-cw-dust-0p15", "latest-cmadust.json"))
+        self.assertEqual(
+            (SPEC.manifest_model, SPEC.product, SPEC.latest_filename),
+            ("CMA-CW-DUST", "cma-cw-dust-0p15", "latest-cmadust.json"),
+        )
         self.assertTrue(SPEC.series_file and SPEC.fetched and SPEC.live)
         self.assertFalse(SPEC.observation)
         self.assertIsNone(SPEC.open_meteo)
@@ -161,7 +180,9 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual(SPEC.variant_factors, ())
 
     def test_the_axis_is_hourly_to_72_then_three_hourly_to_168(self) -> None:
-        self.assertEqual((SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((72, 1), (168, 3)), 0, 168, 12))
+        self.assertEqual(
+            (SPEC.steps, SPEC.first_hour, SPEC.horizon_hours, SPEC.cycle_hours), (((72, 1), (168, 3)), 0, 168, 12)
+        )
         hours = SPEC.forecast_hours(168)
         self.assertEqual(len(hours), 105)
         self.assertEqual(hours[70:76], [70, 71, 72, 75, 78, 81])
@@ -198,11 +219,15 @@ class SourceRegistryTests(unittest.TestCase):
 class VariableTests(unittest.TestCase):
     def test_the_surface_concentration_is_its_own_quantity(self) -> None:
         spec = variable_spec("dustsfc")
-        self.assertEqual((spec.label, spec.output_unit, spec.value_range), ("Surface dust concentration", "µg/m³", (0, 50000)))
+        self.assertEqual(
+            (spec.label, spec.output_unit, spec.value_range), ("Surface dust concentration", "µg/m³", (0, 50000))
+        )
         # Every particle size: not GEFS-Aerosols' dust under 10 µm, and no
         # GRIB band is matched for it.
         self.assertNotIn("dustsfc", AEROSOL_VARIABLE_IDS)
-        self.assertEqual((spec.grib2_discipline, spec.grib2_category, spec.grib2_number, spec.grib2_level_type), (0, 20, 0, 1))
+        self.assertEqual(
+            (spec.grib2_discipline, spec.grib2_category, spec.grib2_number, spec.grib2_level_type), (0, 20, 0, 1)
+        )
         identity = spec.grib2_aerosol
         assert identity is not None
         self.assertEqual((identity.aerosol_type, identity.size_type, identity.wavelength_type), (62001, 255, 255))
@@ -214,22 +239,38 @@ class VariableTests(unittest.TestCase):
             self.assertEqual(
                 PROFILES[profile]["dustsfc"].metadata(),
                 {
-                    "type": "log1p", "trace": 1.0, "scale": 10.0, "maximum": 50000.0,
-                    "minimumCode": 1, "maximumCode": 253, "zeroCode": 0, "overflowCode": 254, "nodataCode": 255,
+                    "type": "log1p",
+                    "trace": 1.0,
+                    "scale": 10.0,
+                    "maximum": 50000.0,
+                    "minimumCode": 1,
+                    "maximumCode": 253,
+                    "zeroCode": 0,
+                    "overflowCode": 254,
+                    "nodataCode": 255,
                 },
             )
         compact = PROFILES["compact"]["dustsfc"].metadata()
-        self.assertEqual((compact["maximum"], compact["maximumCode"], compact["overflowCode"], compact["nodataCode"]), (50000.0, 125, 126, 127))
+        self.assertEqual(
+            (compact["maximum"], compact["maximumCode"], compact["overflowCode"], compact["nodataCode"]),
+            (50000.0, 125, 126, 127),
+        )
 
     def test_the_series_units_are_ones_the_converter_reads(self) -> None:
         for variable_id in BUNDLES:
-            self.assertTrue(series_unit_accepted(variable_spec(variable_id), cmadust.SERIES_UNITS[variable_id]), variable_id)
+            self.assertTrue(
+                series_unit_accepted(variable_spec(variable_id), cmadust.SERIES_UNITS[variable_id]), variable_id
+            )
 
 
 class NamingTests(unittest.TestCase):
     def test_the_file_name_carries_the_lead_in_hundredths_of_an_hour(self) -> None:
-        self.assertEqual(cmadust.file_name(RUN, 24), "Z_NAFP_C_BABJ_20261030000000_P_CEMC-CMA-CW-DUST_15KM_ASIA-02400.nc")
-        self.assertEqual(cmadust.file_name(RUN, 168), "Z_NAFP_C_BABJ_20261030000000_P_CEMC-CMA-CW-DUST_15KM_ASIA-16800.nc")
+        self.assertEqual(
+            cmadust.file_name(RUN, 24), "Z_NAFP_C_BABJ_20261030000000_P_CEMC-CMA-CW-DUST_15KM_ASIA-02400.nc"
+        )
+        self.assertEqual(
+            cmadust.file_name(RUN, 168), "Z_NAFP_C_BABJ_20261030000000_P_CEMC-CMA-CW-DUST_15KM_ASIA-16800.nc"
+        )
         self.assertEqual(cmadust.parse_file_name(cmadust.file_name(RUN, 75)), (RUN.time, 75))
 
     def test_anything_but_a_whole_file_of_a_whole_hour_is_ignored(self) -> None:
@@ -257,7 +298,9 @@ class HeaderTests(unittest.TestCase):
         self.assertEqual(header.dimensions, {"lon": 835, "lat": 301, "level": 2})
         self.assertEqual(header.attributes["Model"], "CMA-CW v1.0/DUST")
         sconc = header.variables["sconc_dust"]
-        self.assertEqual((sconc.dimensions, sconc.shape, sconc.nc_type, sconc.vsize), (("lat", "lon"), (301, 835), 5, 301 * 835 * 4))
+        self.assertEqual(
+            (sconc.dimensions, sconc.shape, sconc.nc_type, sconc.vsize), (("lat", "lon"), (301, 835), 5, 301 * 835 * 4)
+        )
         self.assertEqual(sconc.attributes["units"], "ug/m3")
         self.assertEqual(header.data_end, len(body))
         self.assertEqual(header.variables["lon"].begin, header.length)
@@ -368,7 +411,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         bucket = Bucket({"noaa": {0: files[0][0], 2: files[2][0]}, "jma": {1: files[1][0]}})
         paths = self.run_fetch(bucket)
         destination = self.root / "cmadust.2026103000"
-        self.assertEqual(paths, [destination / "cmadust.2026103000.dustsfc.nc", destination / "cmadust.2026103000.aoddust.nc"])
+        self.assertEqual(
+            paths, [destination / "cmadust.2026103000.dustsfc.nc", destination / "cmadust.2026103000.aoddust.nc"]
+        )
         for variable_id, name in (("dustsfc", "sconc_dust"), ("aoddust", "aod550_dust")):
             data = (destination / f"cmadust.2026103000.{variable_id}.nc").read_bytes()
             header = cmadust.parse_header(data)
@@ -376,12 +421,16 @@ class FetchTests(TempRoot, unittest.TestCase):
             self.assertEqual(header.variables[variable_id].attributes["units"], cmadust.SERIES_UNITS[variable_id])
             series = cmadust.read_variable("s", header, variable_id, lambda url, span: data[span.start : span.end + 1])
             # South first, as the file has it.
-            latitudes = cmadust.read_variable("s", header, "latitude", lambda url, span: data[span.start : span.end + 1])
+            latitudes = cmadust.read_variable(
+                "s", header, "latitude", lambda url, span: data[span.start : span.end + 1]
+            )
             self.assertEqual((latitudes[0], latitudes[-1]), (15.0, 60.0))
             for hour in range(3):
                 np.testing.assert_array_equal(series[hour], files[hour][1][name], f"{variable_id} +{hour} h")
         record = json.loads((destination / "fetch.json").read_text())
-        self.assertEqual((record["model"], record["run"], record["hours"], record["frames"]), ("cmadust", "2026103000", 2, 3))
+        self.assertEqual(
+            (record["model"], record["run"], record["hours"], record["frames"]), ("cmadust", "2026103000", 2, 3)
+        )
         self.assertEqual(record["caches"], {"noaa": 2, "jma": 1})
         # One read of the header and the coordinates behind it, then one per
         # surface field: never the pressure-level fields.
@@ -453,7 +502,9 @@ class SeriesTests(unittest.TestCase):
 
     def test_every_input_is_a_series_of_its_own(self) -> None:
         files = observation.series_files(SERIES_DIR, SPEC.input_variable_ids)
-        self.assertEqual({v: path.name for v, path in files.items()}, {v: f"cmadust.2026103000.{v}.nc" for v in BUNDLES})
+        self.assertEqual(
+            {v: path.name for v, path in files.items()}, {v: f"cmadust.2026103000.{v}.nc" for v in BUNDLES}
+        )
 
 
 @requires_gdal
@@ -504,7 +555,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual(variable["parameter"]["parameterCategory"], 20)
         self.assertEqual(variable["parameter"]["parameterNumber"], 0)
         self.assertEqual(
-            (variable["aerosol"]["aerosolType"], variable["aerosol"]["typeOfSizeInterval"], variable["aerosol"]["typeOfWavelengthInterval"]),
+            (
+                variable["aerosol"]["aerosolType"],
+                variable["aerosol"]["typeOfSizeInterval"],
+                variable["aerosol"]["typeOfWavelengthInterval"],
+            ),
             (62001, 255, 255),
         )
 

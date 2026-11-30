@@ -115,7 +115,9 @@ def metar_row(icao: str, time: str, *, clouds: tuple[tuple[str, str], ...] = (),
     return ",".join(cells)
 
 
-def write_round(raw_root: Path, name: str, metars: str, tafs: str = EMPTY_TAFS, *, ok: tuple[str, ...] = SOURCE_IDS) -> None:
+def write_round(
+    raw_root: Path, name: str, metars: str, tafs: str = EMPTY_TAFS, *, ok: tuple[str, ...] = SOURCE_IDS
+) -> None:
     """A fetched round directory as :mod:`xuebuild.airport.fetch` leaves
     it, without the network."""
     directory = raw_root / f"airport.{name}"
@@ -187,7 +189,9 @@ class MetarTests(unittest.TestCase):
         self.assertIn("VRB04KT", variable.raw)
         self.assertIsNone(variable.wd)  # the CSV decodes VRB as 0, which reads as north
         self.assertEqual(variable.ws, 2.1)
-        calm = parse_metars(csv_document(metar_row("RJTT", "2026-09-16T14:30:00.000Z", wind_dir_degrees="0", wind_speed_kt="0")))[0]
+        calm = parse_metars(
+            csv_document(metar_row("RJTT", "2026-09-16T14:30:00.000Z", wind_dir_degrees="0", wind_speed_kt="0"))
+        )[0]
         self.assertEqual((calm.wd, calm.ws), (0, 0.0))
         gusting = parse_metars(
             csv_document(
@@ -261,7 +265,9 @@ class MetarTests(unittest.TestCase):
 
 class TafTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.tafs = {taf.icao: taf for taf in parse_tafs((FIXTURES / f"airport.{ROUNDS[0]}" / "tafs.cache.xml").read_text())}
+        self.tafs = {
+            taf.icao: taf for taf in parse_tafs((FIXTURES / f"airport.{ROUNDS[0]}" / "tafs.cache.xml").read_text())
+        }
 
     def test_periods_are_sorted_and_converted(self) -> None:
         haneda = self.tafs["RJTT"]
@@ -430,7 +436,9 @@ class BuildTests(unittest.TestCase):
         directory = output / round_directory(parse_round("202609161430"))
         index = read_index(directory / "index.json")
         history, stations = history_of(directory)
-        self.assertEqual((len(history), crc32_hex(history)), (index["history"]["byteLength"], index["history"]["crc32"]))
+        self.assertEqual(
+            (len(history), crc32_hex(history)), (index["history"]["byteLength"], index["history"]["crc32"])
+        )
         self.assertEqual(index["history"]["path"], HISTORY_FILENAME)
         covered = 0
         for row in index["stations"]:
@@ -502,7 +510,19 @@ class BuildTests(unittest.TestCase):
             ),
         )
         (raw / "airport-stations.json").write_text(
-            json.dumps([{"icaoId": "RJTT", "iataId": "HND", "wmoId": "47671", "site": "Tokyo/Haneda Intl", "lat": 35.553, "lon": 139.781, "elev": 5}]),
+            json.dumps(
+                [
+                    {
+                        "icaoId": "RJTT",
+                        "iataId": "HND",
+                        "wmoId": "47671",
+                        "site": "Tokyo/Haneda Intl",
+                        "lat": 35.553,
+                        "lon": 139.781,
+                        "elev": 5,
+                    }
+                ]
+            ),
             encoding="utf-8",
         )
         self.build(raw, output, "202609161430")
@@ -526,12 +546,16 @@ class BuildTests(unittest.TestCase):
         report = self.build(raw, output, "202609161430")
         self.assertIsNotNone(report["pointer"])
         self.assertEqual(report["stations"], 0)  # the TAFs alone publish nothing new
-        write_round(raw, "202609161440", csv_document(metar_row("RJTT", "2026-09-16T14:40:00.000Z")), ok=("awc-stations",))
+        write_round(
+            raw, "202609161440", csv_document(metar_row("RJTT", "2026-09-16T14:40:00.000Z")), ok=("awc-stations",)
+        )
         failed = self.build(raw, output, "202609161440")
         self.assertIsNone(failed["pointer"])
         self.assertTrue((output / round_directory(parse_round("202609161440")) / "index.json").exists())
         pointer = json.loads((output / "latest-airport.json").read_bytes())
-        self.assertEqual(pointer["path"], f"{round_directory(parse_round('202609161430'))}/index.json")  # the previous round stays live
+        self.assertEqual(
+            pointer["path"], f"{round_directory(parse_round('202609161430'))}/index.json"
+        )  # the previous round stays live
         statuses = {status["id"]: status for status in failed["sources"]}
         self.assertEqual(statuses["awc-metars"]["error"], "HTTP 503")
         self.assertFalse(statuses["awc-tafs"]["ok"])
@@ -623,14 +647,24 @@ class GoldenTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             self.build_both(Path(first))
             self.build_both(Path(second))
-            left = {str(path.relative_to(first)): path.read_bytes() for path in sorted(Path(first).rglob("*")) if path.is_file()}
-            right = {str(path.relative_to(second)): path.read_bytes() for path in sorted(Path(second).rglob("*")) if path.is_file()}
+            left = {
+                str(path.relative_to(first)): path.read_bytes()
+                for path in sorted(Path(first).rglob("*"))
+                if path.is_file()
+            }
+            right = {
+                str(path.relative_to(second)): path.read_bytes()
+                for path in sorted(Path(second).rglob("*"))
+                if path.is_file()
+            }
             self.assertEqual(left, right)
 
 
 class SchemaTests(unittest.TestCase):
     def index(self) -> dict[str, object]:
-        return json.loads((EXPECTED / round_directory(parse_round(ROUNDS[1])) / "index.json").read_text(encoding="utf-8"))
+        return json.loads(
+            (EXPECTED / round_directory(parse_round(ROUNDS[1])) / "index.json").read_text(encoding="utf-8")
+        )
 
     def station(self, icao: str = "RJTT") -> dict[str, object]:
         directory = EXPECTED / round_directory(parse_round(ROUNDS[1]))

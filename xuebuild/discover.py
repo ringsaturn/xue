@@ -91,9 +91,7 @@ def bundle_grid_family(source: SourceSpec, bundle_id: str) -> str | None:
     vapour flux at 850 hPa reads the specific humidity and the wind pair
     there, all three from the CFSv2 pressure-level family, which is what
     makes it one bundle's worth of one grid.)"""
-    families = {
-        grid_family_of(source, variable_id) for variable_id in bundle_input_ids(source, bundle_id)
-    }
+    families = {grid_family_of(source, variable_id) for variable_id in bundle_input_ids(source, bundle_id)}
     if len(families) > 1:
         named = sorted(family or "the primary file" for family in families)
         raise ConversionError(
@@ -290,9 +288,7 @@ def _check_reference_frames(
         reference = reference_frames.get(variable_id)
         if (fast is None) or (reference is None):
             if fast is not reference:
-                raise ConversionError(
-                    f"GRIB2 header index and gdalinfo disagree on the presence of {variable_id}"
-                )
+                raise ConversionError(f"GRIB2 header index and gdalinfo disagree on the presence of {variable_id}")
             continue
         if (
             fast.band != reference.band
@@ -303,8 +299,7 @@ def _check_reference_frames(
             != raster_expression(variable_spec(variable_id), reference.unit)
         ):
             raise ConversionError(
-                f"GRIB2 header index disagrees with gdalinfo for {variable_id} in {fast.path}: "
-                f"{fast} != {reference}"
+                f"GRIB2 header index disagrees with gdalinfo for {variable_id} in {fast.path}: {fast} != {reference}"
             )
 
 
@@ -398,9 +393,7 @@ def prepare_frames_all(
         for path in paths:
             family_path = family_frame_path(path, family)
             if not family_path.is_file():
-                raise ConversionError(
-                    f"the {family} records of {path.name} are missing: {family_path} does not exist"
-                )
+                raise ConversionError(f"the {family} records of {path.name} are missing: {family_path} does not exist")
 
     # A static record is expected only at the first frame, so it is optional
     # everywhere the inspector looks; its presence at the first frame is
@@ -434,9 +427,7 @@ def prepare_frames_all(
                 _check_reference_frames(per_file[0], reference_frames, variable_ids)
         except ConversionError as exc:
             LOG.warning("GRIB2 header index unavailable (%s); falling back to gdalinfo inspection", exc)
-            per_file = inspect_all(
-                lambda path, ids: inspect_grib_multi(path, ids, optional_ids=inspection_optional)
-            )
+            per_file = inspect_all(lambda path, ids: inspect_grib_multi(path, ids, optional_ids=inspection_optional))
     if cadence_seconds is not None:
         per_file = snap_observation_frames(per_file, cadence_seconds)
     for frames in per_file:
@@ -449,9 +440,7 @@ def prepare_frames_all(
         present = [frames[variable_id] for frames in per_file if variable_id in frames]
         if variable_id in static_ids:
             if not present or present[0].lead_seconds != first_lead:
-                raise ConversionError(
-                    f"missing static {variable_id} record at the first frame"
-                )
+                raise ConversionError(f"missing static {variable_id} record at the first frame")
             _check_frames(present, variable_id)
             continue
         for frames in per_file:
@@ -461,9 +450,7 @@ def prepare_frames_all(
             if off_cadence(variable_id, lead):
                 continue
             if variable_id not in optional_at_analysis or lead != 0:
-                raise ConversionError(
-                    f"missing {variable_id} record at forecast hour {lead // binformat.HOUR_SECONDS}"
-                )
+                raise ConversionError(f"missing {variable_id} record at forecast hour {lead // binformat.HOUR_SECONDS}")
         _check_frames(present, variable_id)
     return per_file
 
@@ -627,23 +614,18 @@ def discover_records(
     # Which grid family each input is read from — None for every input of
     # every source but CFSv2, whose pressure-level inputs sit in a frame
     # file of their own on a grid of their own (sources.CompanionFile).
-    input_families = {
-        variable_id: grid_family_of(source, variable_id) for variable_id in source.input_variable_ids
-    }
+    input_families = {variable_id: grid_family_of(source, variable_id) for variable_id in source.input_variable_ids}
     reference_frames: dict[str, SourceFrame] = {}
     for family in dict.fromkeys(input_families[variable_id] for variable_id in inspect_ids):
         reference_frames.update(
             inspect_grib_multi(
                 family_frame_path(paths[0], family),
-                tuple(
-                    variable_id for variable_id in inspect_ids if input_families[variable_id] == family
-                ),
+                tuple(variable_id for variable_id in inspect_ids if input_families[variable_id] == family),
                 optional_ids=source.optional_at_analysis
                 + derivation_only_ids
                 + tuple(
                     dict.fromkeys(
-                        variable_id
-                        for variable_id, _ in (*source.variable_first_hours, *source.variable_step_hours)
+                        variable_id for variable_id, _ in (*source.variable_first_hours, *source.variable_step_hours)
                     )
                 ),
             )
@@ -682,9 +664,7 @@ def discover_records(
     # window-averaged prate_ave, which _quantize_file de-accumulates /
     # de-averages into prate), plus the inputs of each vector bundle that
     # can be built.
-    input_scalar_ids = tuple(
-        variable_id for variable_id in inspect_ids if variable_id not in derivation_only_ids
-    )
+    input_scalar_ids = tuple(variable_id for variable_id in inspect_ids if variable_id not in derivation_only_ids)
     vector_read_ids = tuple(
         dict.fromkeys(
             variable_id

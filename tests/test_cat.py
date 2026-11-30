@@ -153,6 +153,7 @@ class ProjectionTests(unittest.TestCase):
         at_mean = self._edr(planes, math.log(ti1), std)
         self.assertLess(math.exp(CAT_EDR_LOG_MEAN), CAT_EDR_NIL)
         self.assertTrue((at_mean == 0.0).all())
+
         # The threshold itself: with std = CAT_EDR_LOG_STD and
         # mean = CAT_EDR_LOG_MEAN the projection is exp(ln TI1) (b = 1,
         # a = 0). exp never returns 0.10 exactly, so the cells tried are the
@@ -182,8 +183,14 @@ class ProjectionTests(unittest.TestCase):
 
     def test_a_crop_is_cut_after_the_derivation(self) -> None:
         rows, columns = 13, 24
-        grid = GridInfo(width=columns, height=rows, first_longitude=-180.0, first_latitude=60.0,
-                        longitude_step=15.0, latitude_step=-10.0)
+        grid = GridInfo(
+            width=columns,
+            height=rows,
+            first_longitude=-180.0,
+            first_latitude=60.0,
+            longitude_step=15.0,
+            latitude_step=-10.0,
+        )
         rng = np.random.default_rng(7)
         planes = {variable_id: rng.normal(size=rows * columns) * 20.0 for variable_id in DERIVED_SCALARS["cat250"]}
         planes["hgt200"] = planes["hgt200"] + 12000.0
@@ -192,8 +199,15 @@ class ProjectionTests(unittest.TestCase):
         whole = derive_cat_plane(planes, "cat250", grid, calibration).reshape(rows, columns)
         # A window across the antimeridian, touching the grid's first row.
         crop = CropWindow(source_width=columns, source_height=rows, row_start=0, column_start=20, width=8, height=5)
-        cropped_grid = GridInfo(width=8, height=5, first_longitude=120.0, first_latitude=60.0,
-                                longitude_step=15.0, latitude_step=-10.0, crop=crop)
+        cropped_grid = GridInfo(
+            width=8,
+            height=5,
+            first_longitude=120.0,
+            first_latitude=60.0,
+            longitude_step=15.0,
+            latitude_step=-10.0,
+            crop=crop,
+        )
         np.testing.assert_array_equal(uncropped_latitudes(cropped_grid), uncropped_latitudes(grid))
         cut = derive_cat_plane(planes, "cat250", cropped_grid, calibration).reshape(5, 8)
         np.testing.assert_array_equal(cut, crop.take(whole))

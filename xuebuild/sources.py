@@ -31,6 +31,7 @@ from .variables import (
     ensemble_spread_id,
 )
 
+
 def _quartiles(base_id: str) -> tuple[str, str]:
     return ensemble_quartile_id(base_id, 25), ensemble_quartile_id(base_id, 75)
 
@@ -669,12 +670,7 @@ class SourceSpec:
         if self.observation:
             raise DownloadError(f"{self.manifest_model} is an observation source and publishes no forecast axis")
         segments = self.steps
-        if (
-            cycle is not None
-            and cycle in self.long_cycles
-            and self.steps
-            and last_hour > self.steps[-1][0]
-        ):
+        if cycle is not None and cycle in self.long_cycles and self.steps and last_hour > self.steps[-1][0]:
             segments = self.steps + self.long_cycle_steps
         hours = [self.first_hour]
         for boundary, step in segments:
@@ -688,11 +684,11 @@ class SourceSpec:
                 published = f"from f{self.first_hour:03d}, {published}"
             if self.long_cycles:
                 cycles = "/".join(f"{hour:02d}" for hour in self.long_cycles)
-                extended = ", then ".join(f"{step}-hourly to f{boundary:03d}" for boundary, step in self.long_cycle_steps)
+                extended = ", then ".join(
+                    f"{step}-hourly to f{boundary:03d}" for boundary, step in self.long_cycle_steps
+                )
                 published = f"{published}; {extended} from the {cycles} UTC cycles"
-            raise DownloadError(
-                f"forecast hour {last_hour} is not on the {self.manifest_model} axis ({published})"
-            )
+            raise DownloadError(f"forecast hour {last_hour} is not on the {self.manifest_model} axis ({published})")
         return hours
 
 
@@ -2109,9 +2105,7 @@ SOURCES: dict[str, SourceSpec] = {
         # them carries the 1° grid. 90 x 91 cells cuts it into 4 x 2 = 8
         # tiles, the same shape as the surface grid's, with the last tile row
         # one cell short of the pole row (181 = 91 + 90).
-        companion_files=(
-            CompanionFile(id="pgb", variable_ids=CFS_PGB_IDS, production_grid=(360, 181), tile=(90, 91)),
-        ),
+        companion_files=(CompanionFile(id="pgb", variable_ids=CFS_PGB_IDS, production_grid=(360, 181), tile=(90, 91)),),
         # PRATE is already a rate; nothing is de-accumulated or de-averaged.
         accumulated_precipitation=False,
         # NCEP encodes every CFSv2 record as product definition template 4.0
@@ -2290,7 +2284,10 @@ SOURCES: dict[str, SourceSpec] = {
             *((rate_id, 0) for rate_id in _quartiles("prate")),
         ),
         ensembles=(
-            *((variable_id, EnsembleIdentity.percentile_of(50)) for variable_id in ("tmp2m", "prate", "gust", "tcdc", "cape", "tmp850")),
+            *(
+                (variable_id, EnsembleIdentity.percentile_of(50))
+                for variable_id in ("tmp2m", "prate", "gust", "tcdc", "cape", "tmp850")
+            ),
             *((variable_id, EnsembleIdentity.derived(0)) for variable_id in ("prmsl", "hgt500")),
         ),
         interval_precipitation_pairs=tuple(zip(_quartiles("prate"), _quartiles("apcp"))),
@@ -2797,9 +2794,22 @@ SOURCES: dict[str, SourceSpec] = {
         # colour composite reads: AHI bands 1–4 at 1, 1, 0.5 and 1 km,
         # some 700 MB of tiles a slot against the windows' 140 MB, which
         # is what a true colour picture costs a round.
-        input_variable_ids=("ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086"),
+        input_variable_ids=(
+            "ir039",
+            "wv062",
+            "ir086",
+            "ir104",
+            "ir112",
+            "ir123",
+            "vis047",
+            "vis051",
+            "vis064",
+            "nir086",
+        ),
         accumulated_precipitation=False,
-        bands=HIMAWARI.bands(("ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086")),
+        bands=HIMAWARI.bands(
+            ("ir039", "wv062", "ir086", "ir104", "ir112", "ir123", "vis047", "vis051", "vis064", "nir086")
+        ),
         bundle_scalar_ids=("ir104", "ir039"),
         bundle_composite_ids=("dustrgb", "dustcf", "zhouye", "truecolor"),
         core_bundle_ids=("ir104",),

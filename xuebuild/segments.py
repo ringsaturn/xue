@@ -114,7 +114,9 @@ def _content_digest(metadata: dict[str, Any], layout: tuple[bool, str], planes: 
     return digest.hexdigest()[:DIGEST_LENGTH]
 
 
-def _shared_digest(members: list[tuple[str, tuple[str, str, str], dict[str, Any], tuple[bool, str], dict[str, list[np.ndarray]]]]) -> str:
+def _shared_digest(
+    members: list[tuple[str, tuple[str, str, str], dict[str, Any], tuple[bool, str], dict[str, list[np.ndarray]]]],
+) -> str:
     """A shared segment's digest: SHA-256 over, bundle by bundle in the
     store's ``xue_bundles`` order, the bundle id and a newline, its
     dimension names (``json.dumps`` of the list), and then exactly what
@@ -361,11 +363,15 @@ def segment_round(
             if store is None or "segments" in store:
                 continue
             if "path" in entry:
-                raise ConversionError("a window round ships its stores alone; segmenting it would orphan its containers")
+                raise ConversionError(
+                    "a window round ships its stores alone; segmenting it would orphan its containers"
+                )
             named.setdefault(store["path"], []).append((bundle["variable"], entry))
     for path, entries in named.items():
         store_directory = round_directory / path
-        options = dict(round_directory=round_directory, data_root=data_root, source_id=source_id, live=live, report=report)
+        options = dict(
+            round_directory=round_directory, data_root=data_root, source_id=source_id, live=live, report=report
+        )
         if zarrstore.is_shared_store_path(path):
             descriptors = cut_shared_store(store_directory, [bundle_id for bundle_id, _ in entries], **options)
             for bundle_id, entry in entries:

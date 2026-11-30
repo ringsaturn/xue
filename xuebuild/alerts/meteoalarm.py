@@ -130,7 +130,9 @@ def _feed_filename(country: str) -> str:
 
 def _download(country: str) -> bytes:
     url = URL.format(country=country)
-    response = get(url, accept="application/json", compressed=True, timeout=FEED_TIMEOUT, pace=False, max_elapsed=FEED_DEADLINE)
+    response = get(
+        url, accept="application/json", compressed=True, timeout=FEED_TIMEOUT, pace=False, max_elapsed=FEED_DEADLINE
+    )
     if response.body is None:
         raise XueError(f"{url}: HTTP {response.status}")
     payload = json.loads(response.body)
@@ -139,7 +141,9 @@ def _download(country: str) -> bytes:
     return response.body
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     """Every country's feed into ``<round>/meteoalarm/<country>.json``, a
     status each. A feed that has not arrived by :data:`FEED_DEADLINE` (and
     a little) is a failure; its thread is left to finish on its own."""
@@ -162,15 +166,23 @@ def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bo
             # Written as each feed lands, so no more than the pool's
             # answers are held at once.
             write_bytes_atomic(directory / _feed_filename(country), body)
-            statuses[country] = SourceStatus(source, True, fetched=now, url=url, file=f"{relative}/{_feed_filename(country)}")
+            statuses[country] = SourceStatus(
+                source, True, fetched=now, url=url, file=f"{relative}/{_feed_filename(country)}"
+            )
     except concurrent.futures.TimeoutError:
-        LOG.warning("alerts meteoalarm: %d feeds still running after %.0f s", len(COUNTRIES) - len(statuses), time.monotonic() - started)
+        LOG.warning(
+            "alerts meteoalarm: %d feeds still running after %.0f s",
+            len(COUNTRIES) - len(statuses),
+            time.monotonic() - started,
+        )
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     for country in COUNTRIES:
         if country not in statuses:
             source = f"{SOURCE_PREFIX}{country}"
-            statuses[country] = SourceStatus(source, False, fetched=now, url=URL.format(country=country), error="timed out")
+            statuses[country] = SourceStatus(
+                source, False, fetched=now, url=URL.format(country=country), error="timed out"
+            )
             stale = directory / _feed_filename(country)
             if stale.exists():
                 stale.unlink()
@@ -180,7 +192,11 @@ def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bo
 def _parameters(info: dict[str, Any]) -> dict[str, str]:
     found: dict[str, str] = {}
     for parameter in info.get("parameter") or []:
-        if isinstance(parameter, dict) and isinstance(parameter.get("valueName"), str) and isinstance(parameter.get("value"), str):
+        if (
+            isinstance(parameter, dict)
+            and isinstance(parameter.get("valueName"), str)
+            and isinstance(parameter.get("value"), str)
+        ):
             found.setdefault(parameter["valueName"], parameter["value"])
     return found
 
@@ -208,7 +224,9 @@ def _area_code(area: dict[str, Any]) -> str | None:
     geocodes = [
         (geocode["valueName"].strip(), geocode["value"].strip())
         for geocode in area.get("geocode") or []
-        if isinstance(geocode, dict) and isinstance(geocode.get("valueName"), str) and isinstance(geocode.get("value"), str)
+        if isinstance(geocode, dict)
+        and isinstance(geocode.get("valueName"), str)
+        and isinstance(geocode.get("value"), str)
     ]
     geocodes = [(kind, value) for kind, value in geocodes if kind and value]
     for wanted in GEOCODE_PREFERENCE:
@@ -229,7 +247,13 @@ def _areas(info: dict[str, Any], use_polygon: bool) -> tuple[list[str], list[lis
             continue
         if isinstance(area.get("areaDesc"), str) and area["areaDesc"].strip():
             descriptions.append(area["areaDesc"].strip())
-        rings = [ring for polygon in area.get("polygon") or [] if isinstance(polygon, str) for ring in [_ring(polygon)] if ring]
+        rings = [
+            ring
+            for polygon in area.get("polygon") or []
+            if isinstance(polygon, str)
+            for ring in [_ring(polygon)]
+            if ring
+        ]
         code = _area_code(area)
         if rings and (use_polygon or code is None):
             polygons.extend([ring] for ring in rings)
@@ -314,8 +338,12 @@ def convert(warning: dict[str, Any], country: str, moment: datetime) -> dict[str
         "texts": languages,
         "areas": codes,
         "geometry": normalize({"type": "MultiPolygon", "coordinates": polygons}) if polygons else None,
-        "url": primary.get("web") if isinstance(primary.get("web"), str) and primary["web"].startswith("http") else None,
-        "sender": primary.get("senderName") if isinstance(primary.get("senderName"), str) and primary["senderName"] else None,
+        "url": primary.get("web")
+        if isinstance(primary.get("web"), str) and primary["web"].startswith("http")
+        else None,
+        "sender": primary.get("senderName")
+        if isinstance(primary.get("senderName"), str) and primary["senderName"]
+        else None,
     }
     replaces = sorted(set(references(alert)) - {line["id"]})
     if replaces:

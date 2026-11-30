@@ -32,7 +32,14 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, assert_native_matches, requires_gdalinfo, requires_native, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    assert_native_matches,
+    requires_gdalinfo,
+    requires_native,
+    stored_bundle,
+)
 from xuebuild import binconvert, grib2
 from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.binconvert import _extract_planes, _grid_relative_vectors
@@ -123,9 +130,7 @@ class SourceRegistryTests(unittest.TestCase):
             self.assertNotIn(absent, published, absent)
         # The fixture carries every input, in source order.
         self.assertEqual(len(HRRR.input_variable_ids), 31)
-        self.assertEqual(
-            HRRR.input_variable_ids[2:6], ("ugrd10m", "vgrd10m", "ugrd80m", "vgrd80m")
-        )
+        self.assertEqual(HRRR.input_variable_ids[2:6], ("ugrd10m", "vgrd10m", "ugrd80m", "vgrd80m"))
 
     def test_the_80_m_wind_is_a_vector_bundle_with_the_10_m_codebook(self) -> None:
         from xuebuild.quantize import PROFILES
@@ -139,7 +144,9 @@ class SourceRegistryTests(unittest.TestCase):
             self.assertEqual(spec.value_range, (-64, 64))
             for profile in PROFILES.values():
                 self.assertIs(profile[component], profile["ugrd10m"], component)
-        self.assertEqual(raster_expression(variable_spec("ugrd80m"), "m/s"), raster_expression(variable_spec("ugrd10m"), "m/s"))
+        self.assertEqual(
+            raster_expression(variable_spec("ugrd80m"), "m/s"), raster_expression(variable_spec("ugrd10m"), "m/s")
+        )
         eighty = {"GRIB_ELEMENT": "UGRD", "GRIB_SHORT_NAME": "80-HTGL", "GRIB_COMMENT": "u-component of wind [m/s]"}
         self.assertTrue(_band_matches("ugrd80m", eighty, '80[m] HTGL="Specified height level above ground"'))
         self.assertFalse(_band_matches("vgrd80m", eighty, '80[m] HTGL="Specified height level above ground"'))
@@ -250,19 +257,22 @@ class MirrorFallbackTests(unittest.TestCase):
                 raise DownloadError("request failed") from urllib.error.HTTPError(url, 404, "Not Found", None, None)  # type: ignore[arg-type]
             return HRRR_F01_IDX
 
-        with mock.patch("xuebuild.fetch.fetch_text", fetch_text), mock.patch(
-            "xuebuild.fetch.fetch_range", lambda url, byte_range: b"x" * byte_range.length
+        with (
+            mock.patch("xuebuild.fetch.fetch_text", fetch_text),
+            mock.patch("xuebuild.fetch.fetch_range", lambda url, byte_range: b"x" * byte_range.length),
         ):
             payload = _download_hrrr_payload(run, 1, HRRR, ("tmp2m", "prmsl"))
         self.assertEqual(len(payload), 1000000 + 626119)
         self.assertEqual(len(served), 2)
         self.assertTrue(served[1].startswith(HRRR_BASE_URLS[1]))
-        with mock.patch(
-            "xuebuild.fetch.fetch_text",
-            mock.Mock(side_effect=DownloadError("request failed") ),
-        ), self.assertRaises(DownloadError):
+        with (
+            mock.patch(
+                "xuebuild.fetch.fetch_text",
+                mock.Mock(side_effect=DownloadError("request failed")),
+            ),
+            self.assertRaises(DownloadError),
+        ):
             _download_hrrr_payload(run, 1, HRRR, ("tmp2m",))
-
 
     def test_a_truncated_copy_falls_through_to_the_next_mirror(self) -> None:
         import urllib.error
@@ -274,12 +284,17 @@ class MirrorFallbackTests(unittest.TestCase):
             ranged.append(url)
             if url.startswith(HRRR_BASE_URLS[0]):
                 raise DownloadError("request failed") from urllib.error.HTTPError(
-                    url, 416, "Requested range not satisfiable", None, None  # type: ignore[arg-type]
+                    url,
+                    416,
+                    "Requested range not satisfiable",
+                    None,
+                    None,  # type: ignore[arg-type]
                 )
             return b"x" * byte_range.length  # type: ignore[attr-defined]
 
-        with mock.patch("xuebuild.fetch.fetch_text", lambda url: HRRR_F01_IDX), mock.patch(
-            "xuebuild.fetch.fetch_range", fetch_range
+        with (
+            mock.patch("xuebuild.fetch.fetch_text", lambda url: HRRR_F01_IDX),
+            mock.patch("xuebuild.fetch.fetch_range", fetch_range),
         ):
             payload = _download_hrrr_payload(run, 1, HRRR, ("tmp2m",))
         self.assertEqual(len(payload), 1000000)
@@ -290,9 +305,7 @@ class RecordMatchingTests(unittest.TestCase):
     def test_the_index_falls_back_to_the_alternate_spelling(self) -> None:
         prmsl = variable_spec("prmsl")
         self.assertEqual(prmsl.alternate_index_fields, (":MSLMA:mean sea level:", ":MSLET:mean sea level:"))
-        byte_range = field_byte_range(
-            HRRR_F01_IDX, prmsl.index_field, alternate_fields=prmsl.alternate_index_fields
-        )
+        byte_range = field_byte_range(HRRR_F01_IDX, prmsl.index_field, alternate_fields=prmsl.alternate_index_fields)
         self.assertEqual((byte_range.start, byte_range.end), (16000000, 16626118))
         with self.assertRaises(DownloadError):
             field_byte_range(HRRR_F01_IDX, prmsl.index_field)
@@ -313,12 +326,22 @@ class RecordMatchingTests(unittest.TestCase):
         self.assertEqual(cref.grib2_aliases, ((0, 16, 196),))
         self.assertEqual(cref.parameter_metadata()["parameterNumber"], 5)
         self.assertEqual(cref.index_field, ":REFC:entire atmosphere:")
-        self.assertEqual(raster_expression(variable_spec("cref"), "dB"), raster_expression(variable_spec("cref"), "dBZ"))
+        self.assertEqual(
+            raster_expression(variable_spec("cref"), "dB"), raster_expression(variable_spec("cref"), "dBZ")
+        )
         with self.assertRaises(ConversionError):
             raster_expression(variable_spec("cref"), "mm")
-        mslma = {"GRIB_ELEMENT": "MSLMA", "GRIB_SHORT_NAME": "0-MSL", "GRIB_COMMENT": "MSLP (MAPS System Reduction) [Pa]"}
+        mslma = {
+            "GRIB_ELEMENT": "MSLMA",
+            "GRIB_SHORT_NAME": "0-MSL",
+            "GRIB_COMMENT": "MSLP (MAPS System Reduction) [Pa]",
+        }
         self.assertTrue(_band_matches("prmsl", mslma, '0[-] MSL="Mean sea level"'))
-        refc = {"GRIB_ELEMENT": "REFC", "GRIB_SHORT_NAME": "0-EATM", "GRIB_COMMENT": "Maximum / Composite radar reflectivity [dB]"}
+        refc = {
+            "GRIB_ELEMENT": "REFC",
+            "GRIB_SHORT_NAME": "0-EATM",
+            "GRIB_COMMENT": "Maximum / Composite radar reflectivity [dB]",
+        }
         self.assertTrue(_band_matches("cref", refc, '0[-] EATM="Entire Atmosphere"'))
         self.assertFalse(_band_matches("tcdc", refc, '0[-] EATM="Entire Atmosphere"'))
 
@@ -406,7 +429,9 @@ class GridBlockTests(unittest.TestCase):
 
     def test_only_a_projected_grid_is_version_4(self) -> None:
         run_time = datetime(2026, 9, 11, tzinfo=UTC)
-        self.assertEqual(build_metadata(run_time, [0], CONUS_GRID, "quality", ("tmp2m",), source=HRRR)["schemaVersion"], 4)
+        self.assertEqual(
+            build_metadata(run_time, [0], CONUS_GRID, "quality", ("tmp2m",), source=HRRR)["schemaVersion"], 4
+        )
         regular = GridInfo(4, 3, -180.0, 90.0, 90.0, -90.0)
         self.assertEqual(build_metadata(run_time, [0], regular, "quality", ("tmp2m",))["schemaVersion"], 3)
 
@@ -545,7 +570,9 @@ class FixtureGridTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             cls.grid = grid_info(FIXTURE, HRRR)
-        cls.info = json.loads(subprocess.run(["gdalinfo", "-json", str(FIXTURE)], capture_output=True, text=True, check=True).stdout)
+        cls.info = json.loads(
+            subprocess.run(["gdalinfo", "-json", str(FIXTURE)], capture_output=True, text=True, check=True).stdout
+        )
 
     def test_the_projection_is_read_from_the_file(self) -> None:
         projected = self.grid.projection
@@ -576,7 +603,10 @@ class FixtureGridTests(unittest.TestCase):
             self.skipTest("gdaltransform is not on PATH")
         projected = self.grid.projection
         samples = [(10, 20), (60, 60), (119, 100), (0, 119)]
-        places = [projected.projection.inverse(projected.x0 + column * projected.dx, projected.y0 + row * projected.dy) for row, column in samples]
+        places = [
+            projected.projection.inverse(projected.x0 + column * projected.dx, projected.y0 + row * projected.dy)
+            for row, column in samples
+        ]
         points = "\n".join(f"{longitude} {latitude}" for longitude, latitude in places)
         output = subprocess.run(
             ["gdaltransform", "-s_srs", "EPSG:4326", "-t_srs", self.info["coordinateSystem"]["wkt"], "-output_xy"],

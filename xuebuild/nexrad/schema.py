@@ -128,7 +128,9 @@ def validate_window(payload: object) -> None:
         previous = moment
         path = entry.get("path")
         window_store = path == WINDOW_STORE_PATH
-        if not window_store and (not isinstance(path, str) or not ROUND_PATH.match(path) or not path.rstrip("/").endswith(round_name(moment))):
+        if not window_store and (
+            not isinstance(path, str) or not ROUND_PATH.match(path) or not path.rstrip("/").endswith(round_name(moment))
+        ):
             raise NexradProductError(f"{label}.path must name the round's directory, or be {WINDOW_STORE_PATH!r}")
         if in_window_store is not None and window_store != in_window_store:
             raise NexradProductError("window.rounds are all in round stores or all in window stores")
@@ -156,7 +158,7 @@ def validate_window(payload: object) -> None:
             if not isinstance(chunks, list) or not chunks or not isinstance(scans, list) or len(scans) != len(chunks):
                 raise NexradProductError(f"{where} needs a chunk and a scan row per site")
             end = 0
-            for (chunk, scan) in zip(chunks, scans):
+            for chunk, scan in zip(chunks, scans):
                 if not isinstance(chunk, list) or len(chunk) != 4:
                     raise NexradProductError(f"{where}.chunks rows are [site, offset, length, sweeps]")
                 site = _integer(chunk[0], f"{where} site", 0)
@@ -174,7 +176,9 @@ def validate_window(payload: object) -> None:
                     raise NexradProductError(f"{where}.scans rows are [site, [times…]] in chunk order")
                 times = scan[1]
                 if not isinstance(times, list) or len(times) != sweeps:
-                    raise NexradProductError(f"{where} site {site} has {sweeps} sweeps but {len(times) if isinstance(times, list) else '?'} times")
+                    raise NexradProductError(
+                        f"{where} site {site} has {sweeps} sweeps but {len(times) if isinstance(times, list) else '?'} times"
+                    )
                 for time in times:
                     _integer(time, f"{where} scan time", 0)
                     if time > moment.timestamp():

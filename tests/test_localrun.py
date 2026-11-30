@@ -198,7 +198,10 @@ class RequestTests(unittest.TestCase):
             )
 
     def test_unknown_bundle_is_refused_before_fetching(self) -> None:
-        with mock.patch.object(localrun, "fetch_run") as fetch, self.assertRaisesRegex(LocalRunError, "not \\['nope'\\]"):
+        with (
+            mock.patch.object(localrun, "fetch_run") as fetch,
+            self.assertRaisesRegex(LocalRunError, "not \\['nope'\\]"),
+        ):
             build_local_run(
                 "gfs",
                 "2026081406",

@@ -82,8 +82,7 @@ class FetchTests(unittest.TestCase):
         run = GfsRun(datetime(2026, 8, 15, 6, tzinfo=UTC))
         self.assertEqual(
             ecmwf_object_url(run, 0),
-            "https://storage.googleapis.com/ecmwf-open-data/20260815/06z/ifs/0p25/oper/"
-            "20260815060000-0h-oper-fc.grib2",
+            "https://storage.googleapis.com/ecmwf-open-data/20260815/06z/ifs/0p25/oper/20260815060000-0h-oper-fc.grib2",
         )
         self.assertTrue(ecmwf_object_url(run, 120).endswith("20260815060000-120h-oper-fc.grib2"))
 
@@ -214,12 +213,7 @@ class FetchTests(unittest.TestCase):
         self.assertTrue(requested_indexes[1].endswith("/oper/20260815000000-3h-oper-fc.index"))
         self.assertTrue(requested_indexes[2].endswith("/wave/20260815000000-3h-wave-fc.index"))
         self.assertTrue(requested_indexes[3].endswith("/enfo/20260815000000-240h-enfo-ep.index"))
-        self.assertTrue(
-            all(
-                "ecmwf-forecasts.s3.eu-central-1.amazonaws.com" in url
-                for url in requested_ranges
-            )
-        )
+        self.assertTrue(all("ecmwf-forecasts.s3.eu-central-1.amazonaws.com" in url for url in requested_ranges))
         self.assertEqual(sum("-wave-fc.grib2" in url for url in requested_ranges), 3)
 
     def test_the_0p1_ifs_objects_are_split_by_level_type(self) -> None:
@@ -257,7 +251,10 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(ECMWF_OPEN_DATA_MODELS["ecmwf"].short_cycle_hours, 90)
         self.assertIsNone(ECMWF_OPEN_DATA_MODELS["aifs"].short_cycle_hours)
         self.assertEqual(
-            {model: (service.directory, service.resolution, service.split) for model, service in ECMWF_OPEN_DATA_MODELS.items()},
+            {
+                model: (service.directory, service.resolution, service.split)
+                for model, service in ECMWF_OPEN_DATA_MODELS.items()
+            },
             {"ecmwf": ("ifs", "0p25", False), "aifs": ("aifs-single", "0p25", False), "ifs": ("ifs", "0p1", True)},
         )
 
@@ -296,11 +293,19 @@ class FetchTests(unittest.TestCase):
 
     def test_ifs_resolution_skips_the_short_cycles_only_past_144_hours(self) -> None:
         now = datetime(2026, 10, 20, 23, 0, tzinfo=UTC)
-        self.assertEqual(resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ifs").id, "2026102018")
-        self.assertEqual(resolve_run("latest", hours=240, now=now, exists=lambda url: True, model="ifs").id, "2026102012")
+        self.assertEqual(
+            resolve_run("latest", hours=144, now=now, exists=lambda url: True, model="ifs").id, "2026102018"
+        )
+        self.assertEqual(
+            resolve_run("latest", hours=240, now=now, exists=lambda url: True, model="ifs").id, "2026102012"
+        )
         # The 0.25° short cycles stop at 90 h.
-        self.assertEqual(resolve_run("latest", hours=120, now=now, exists=lambda url: True, model="ecmwf").id, "2026102012")
-        self.assertEqual(resolve_run("latest", hours=90, now=now, exists=lambda url: True, model="ecmwf").id, "2026102018")
+        self.assertEqual(
+            resolve_run("latest", hours=120, now=now, exists=lambda url: True, model="ecmwf").id, "2026102012"
+        )
+        self.assertEqual(
+            resolve_run("latest", hours=90, now=now, exists=lambda url: True, model="ecmwf").id, "2026102018"
+        )
 
     def test_an_ifs_frame_reads_each_part_from_its_own_index_in_source_order(self) -> None:
         run = GfsRun(datetime(2026, 10, 20, 12, tzinfo=UTC))
@@ -328,17 +333,24 @@ class FetchTests(unittest.TestCase):
 
         wanted = [variable_id for variable_id in spec.input_variable_ids if not variable_spec(variable_id).static]
         expected_parts = [
-            "sfc" if spec.companion_of(variable_id) is not None else ecmwf_object_part(variable_id) for variable_id in wanted
+            "sfc" if spec.companion_of(variable_id) is not None else ecmwf_object_part(variable_id)
+            for variable_id in wanted
         ]
         # One index per object, the first time a record needs it; every
         # record located in the index of its own object; the bytes in the
         # source's input order whichever object each came from.
         self.assertEqual(
             [url.rsplit("/", 1)[1] for url in requested_indexes],
-            ["20261020120000-3h-oper-fc-sfc.index", "20261020120000-3h-oper-fc-pl.index", "20261020120000-3h-wave-fc-sfc.index"],
+            [
+                "20261020120000-3h-oper-fc-sfc.index",
+                "20261020120000-3h-oper-fc-pl.index",
+                "20261020120000-3h-wave-fc-sfc.index",
+            ],
         )
         self.assertEqual([text for text, _ in located], expected_parts)
-        self.assertEqual([param for _, param in located], [variable_spec(variable_id).ecmwf_param for variable_id in wanted])
+        self.assertEqual(
+            [param for _, param in located], [variable_spec(variable_id).ecmwf_param for variable_id in wanted]
+        )
         self.assertEqual(payload.decode().rstrip(",").split(","), expected_parts)
         self.assertEqual(expected_parts.count("pl"), 64)
 

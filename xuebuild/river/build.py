@@ -160,7 +160,12 @@ def read_series(path: Path) -> list[tuple[str, float | None]]:
     return rows
 
 
-def series_line(gauge_id: str, discharge: list[tuple[str, float | None]], stage: list[tuple[str, float | None]] | None = None, stage_unit: str | None = None) -> dict[str, Any]:
+def series_line(
+    gauge_id: str,
+    discharge: list[tuple[str, float | None]],
+    stage: list[tuple[str, float | None]] | None = None,
+    stage_unit: str | None = None,
+) -> dict[str, Any]:
     """One ``gauges.jsonl`` object: the union of the discharge and stage
     times, ``null`` where one of them has no reading."""
     flows = dict(discharge)
@@ -204,7 +209,9 @@ def _network_gauge(entry: dict[str, Any], work: Path) -> tuple[dict[str, Any], l
     peaks = []
     peak = (entry.get("obs_notes") or {}).get("discharge_peak")
     if peak:
-        peaks.append({"time": peak["time"], "value": round(float(peak["value"]), 1), "note": _note(peak.get("qualifiers", ""))})
+        peaks.append(
+            {"time": peak["time"], "value": round(float(peak["value"]), 1), "note": _note(peak.get("qualifiers", ""))}
+        )
     gauge = {
         "id": entry["id"],
         "name": entry["name"],
@@ -264,7 +271,9 @@ def _frames(case: dict[str, Any], track: Track) -> list[dict[str, Any]]:
         frames = [
             frame
             for frame in case["frames"]
-            if frame["track"] == "forecast" and frame.get("cycle") and _parse_time(frame["cycle"], "cycle") == track.cycle
+            if frame["track"] == "forecast"
+            and frame.get("cycle")
+            and _parse_time(frame["cycle"], "cycle") == track.cycle
         ]
     if not frames:
         raise RiverBuildError(f"track {track.id}: the work directory has no frames for it")
@@ -280,7 +289,9 @@ def build(definition: Definition) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise RiverBuildError(f"cannot read {case_path}: {exc}") from exc
     if case.get("kind") != definition.kind:
-        raise RiverBuildError(f"{definition.id}: the work directory is a {case.get('kind')} case, not {definition.kind}")
+        raise RiverBuildError(
+            f"{definition.id}: the work directory is a {case.get('kind')} case, not {definition.kind}"
+        )
     output = definition.output
     if output.exists():
         shutil.rmtree(output)
@@ -297,7 +308,11 @@ def build(definition: Definition) -> dict[str, Any]:
         parquet = geoparquet.write_reaches(output / GEOMETRY_FILENAME, sorted_reaches, row_group_rows=ROW_GROUP_ROWS)
         LOG.info(
             "%s: %d reaches, %d bytes, footer %d, row groups %s",
-            parquet.path.name, parquet.rows, parquet.byte_length, parquet.footer_bytes, parquet.row_group_bytes,
+            parquet.path.name,
+            parquet.rows,
+            parquet.byte_length,
+            parquet.footer_bytes,
+            parquet.row_group_bytes,
         )
         geometry = geometry_descriptor(parquet.path, ROW_GROUP_ROWS, len(sorted_reaches))
         index["geometry"] = geometry
@@ -325,7 +340,13 @@ def build(definition: Definition) -> dict[str, Any]:
                 baseflow=baseflow,
                 geometry=geometry,
             )
-            LOG.info("%s: %d frames, %d bytes (shard %d)", store.path.name, store.frame_count, store.byte_length, store.shard_bytes)
+            LOG.info(
+                "%s: %d frames, %d bytes (shard %d)",
+                store.path.name,
+                store.frame_count,
+                store.byte_length,
+                store.shard_bytes,
+            )
             index["tracks"].append(
                 {
                     "id": track.id,
@@ -346,7 +367,11 @@ def build(definition: Definition) -> dict[str, Any]:
             gauge, own = _network_gauge(entry, work)
             if int(entry["feature_id"]) not in row_of:
                 raise RiverBuildError(f"gauge {gauge_id}: reach {entry['feature_id']} is not in the network")
-            gauge = {**{key: gauge[key] for key in ("id", "name", "lon", "lat", "source", "unit")}, "feature": row_of[int(entry["feature_id"])], "peaks": gauge["peaks"]}
+            gauge = {
+                **{key: gauge[key] for key in ("id", "name", "lon", "lat", "source", "unit")},
+                "feature": row_of[int(entry["feature_id"])],
+                "peaks": gauge["peaks"],
+            }
         else:
             gauge, own = _grid_gauge(entry, work)
         gauges.append(gauge)
@@ -358,7 +383,11 @@ def build(definition: Definition) -> dict[str, Any]:
             if f"{gauge['id']}.outflow" in spans:
                 gauge["outflow"] = spans[f"{gauge['id']}.outflow"]
     index["gauges"] = [
-        {key: gauge[key] for key in ("id", "name", "lon", "lat", "source", "unit", "feature", "sample", "series", "outflow", "peaks") if key in gauge}
+        {
+            key: gauge[key]
+            for key in ("id", "name", "lon", "lat", "source", "unit", "feature", "sample", "series", "outflow", "peaks")
+            if key in gauge
+        }
         for gauge in gauges
     ]
 
@@ -373,7 +402,13 @@ def build(definition: Definition) -> dict[str, Any]:
         shutil.copyfile(work / name, target)
         data = target.read_bytes()
         index["extent"].append(
-            {"path": name, "byteLength": len(data), "crc32": crc32_hex(data), "at": entry["at"], "credit": entry["credit"]}
+            {
+                "path": name,
+                "byteLength": len(data),
+                "crc32": crc32_hex(data),
+                "at": entry["at"],
+                "credit": entry["credit"],
+            }
         )
 
     index["credits"] = list(definition.credits if definition.credits is not None else case.get("credits", []))

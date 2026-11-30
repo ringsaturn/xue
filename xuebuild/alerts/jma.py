@@ -89,7 +89,9 @@ def parse_map_time(text: str) -> datetime:
     return moment
 
 
-def fetch(raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime) -> list[SourceStatus]:
+def fetch(
+    raw_root: Path, moment: datetime, since: datetime | None, *, force: bool = False, now: datetime
+) -> list[SourceStatus]:
     """``map_time.json``, then ``map.json`` unless the time is the one the
     previous round published (``since``)."""
     directory = network_directory(raw_root, moment, NETWORK)
@@ -173,7 +175,12 @@ def convert(reports: list[Any]) -> tuple[list[dict[str, Any]], set[str], int]:
                         "network": NETWORK,
                         "category": kind["category"],
                         "level": kind["level"],
-                        "native": {"event": kind["ja"], "code": code, "level": str(kind["level"] * 10), "element": kind["element"]},
+                        "native": {
+                            "event": kind["ja"],
+                            "code": code,
+                            "level": str(kind["level"] * 10),
+                            "element": kind["element"],
+                        },
                         "sent": sent,
                         "onset": None,
                         "expires": None,

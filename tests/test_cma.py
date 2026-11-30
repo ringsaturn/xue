@@ -38,7 +38,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, cmaarchive, fetch, observation
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
@@ -96,7 +104,9 @@ def archive(*written: str) -> mock.Mock:
 
 ARCHIVE = "s3://a-bucket/an-archive"
 
-THREE_HOURS = slots(stamp("2026-09-15T22:12:00Z"), stamp("2026-09-16T01:06:00Z"), missing=(stamp("2026-09-16T00:30:00Z"),))
+THREE_HOURS = slots(
+    stamp("2026-09-15T22:12:00Z"), stamp("2026-09-16T01:06:00Z"), missing=(stamp("2026-09-16T00:30:00Z"),)
+)
 
 
 class SourceRegistryTests(unittest.TestCase):
@@ -110,7 +120,9 @@ class SourceRegistryTests(unittest.TestCase):
         # zoom-5 tile grid, 7 x 4 tiles of 256 cells over 67.5E-146.25E and
         # 11.25N-56.25N.
         self.assertEqual(CMA_GRID_STEP, 360 / (256 * 2**CMA_ZOOM))
-        self.assertEqual(CMA.production_grid, (round((146.25 - 67.5) / CMA_GRID_STEP), round((56.25 - 11.25) / CMA_GRID_STEP)))
+        self.assertEqual(
+            CMA.production_grid, (round((146.25 - 67.5) / CMA_GRID_STEP), round((56.25 - 11.25) / CMA_GRID_STEP))
+        )
         self.assertEqual(CMA.production_grid, (7 * 256, 4 * 256))
         self.assertEqual(CMA_PRODUCT, "RADAR_L3_MST_CREF_GISJPG_Tiles_CR")
 
@@ -119,13 +131,54 @@ class SourceRegistryTests(unittest.TestCase):
         # a forecast rather than an observation (tests/test_ifshres.py).
         self.assertEqual(
             [spec.id for spec in SOURCES.values() if spec.series_file],
-            ["ifshres", "cmadust", "silam", "woof", "efas", "efaswb", "era5", "cams", "cma", "jma", "hkonowcast", "cwa", "himawari", "himawarijp", "goeseast", "goeswest", "meteosat", "aurora"],
+            [
+                "ifshres",
+                "cmadust",
+                "silam",
+                "woof",
+                "efas",
+                "efaswb",
+                "era5",
+                "cams",
+                "cma",
+                "jma",
+                "hkonowcast",
+                "cwa",
+                "himawari",
+                "himawarijp",
+                "goeseast",
+                "goeswest",
+                "meteosat",
+                "aurora",
+            ],
         )
-        self.assertEqual([spec.id for spec in SOURCES.values() if spec.observation], ["cma", "mrms", "mrms3d", "jma", "hkonowcast", "cwa", "himawari", "himawarijp", "goeseast", "goeswest", "meteosat", "aurora"])
+        self.assertEqual(
+            [spec.id for spec in SOURCES.values() if spec.observation],
+            [
+                "cma",
+                "mrms",
+                "mrms3d",
+                "jma",
+                "hkonowcast",
+                "cwa",
+                "himawari",
+                "himawarijp",
+                "goeseast",
+                "goeswest",
+                "meteosat",
+                "aurora",
+            ],
+        )
         # Every source but the WOOF nest and the two EFAS runs, forecasts
         # with no feed built from a local dataset alone (tests/test_woof.py,
         # tests/test_efas.py).
-        self.assertTrue(all(spec.fetched and spec.live for spec in SOURCES.values() if spec.id not in ("woof", "efas", "efaswb", "era5", "cams")))
+        self.assertTrue(
+            all(
+                spec.fetched and spec.live
+                for spec in SOURCES.values()
+                if spec.id not in ("woof", "efas", "efaswb", "era5", "cams")
+            )
+        )
 
     def test_the_catalog_prose_names_the_agency_and_the_archive(self) -> None:
         prose = _source_prose(CMA)
@@ -148,7 +201,9 @@ class ArchiveTests(unittest.TestCase):
     def test_the_slots_of_a_window_are_what_the_archive_wrote_in_it(self) -> None:
         window = archive(*THREE_HOURS)
         held = cma_archive_slots(stamp("2026-09-15T23:00:00Z"), 2, written=window)
-        self.assertEqual((held[0], held[-1], len(held)), (stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T01:00:00Z"), 20))
+        self.assertEqual(
+            (held[0], held[-1], len(held)), (stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T01:00:00Z"), 20)
+        )
         self.assertNotIn(stamp("2026-09-16T00:30:00Z"), held)
         self.assertEqual(window.call_args.args, (ARCHIVE, stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T01:00:00Z")))
         # The same, keyed by a run.
@@ -172,7 +227,11 @@ class ArchiveTests(unittest.TestCase):
         self.assertFalse(_cma_run_is_complete(CMA, run, 3, written=window))
         # A window whose end slot was never published still completes once
         # the archive has moved past it: the hour after the end is asked.
-        gap = archive(*slots(stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T00:30:00Z"), missing=(stamp("2026-09-16T00:00:00Z"),)))
+        gap = archive(
+            *slots(
+                stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T00:30:00Z"), missing=(stamp("2026-09-16T00:00:00Z"),)
+            )
+        )
         self.assertTrue(_cma_run_is_complete(CMA, run, 1, written=gap))
         self.assertEqual(gap.call_args.args[2], stamp("2026-09-16T01:00:00Z"))
         self.assertFalse(_cma_run_is_complete(CMA, run, 1, written=archive()))
@@ -238,7 +297,9 @@ requires_zarr = unittest.skipUnless(
 )
 
 
-def make_day_store(base: Path, day: datetime, *, written: dict[int, float], unpublished: tuple[int, ...] = (), size: int = 16) -> str:
+def make_day_store(
+    base: Path, day: datetime, *, written: dict[int, float], unpublished: tuple[int, ...] = (), size: int = 16
+) -> str:
     """One day of the archive in its own layout, on a ``size`` x ``size``
     corner of the zoom-5 grid: ``written`` maps a slot index to the dBZ
     value its frame carries in its top-left cell (missing elsewhere)."""
@@ -253,7 +314,12 @@ def make_day_store(base: Path, day: datetime, *, written: dict[int, float], unpu
     root.create_array("lat", shape=(size,), chunks=(size,), dtype="float64", dimension_names=("lat",))[:] = latitudes
     root.create_array("lon", shape=(size,), chunks=(size,), dtype="float64", dimension_names=("lon",))[:] = longitudes
     cref = root.create_array(
-        "cref", shape=(240, size, size), chunks=(1, size, size), dtype="int16", fill_value=np.int16(32767), dimension_names=("time", "lat", "lon")
+        "cref",
+        shape=(240, size, size),
+        chunks=(1, size, size),
+        dtype="int16",
+        fill_value=np.int16(32767),
+        dimension_names=("time", "lat", "lon"),
     )
     status = np.zeros(240, dtype=np.int8)
     for index, value in written.items():
@@ -276,7 +342,9 @@ class StoreTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.base, ignore_errors=True)
         # 23:48 and 23:54 of the 15th; 00:00 and 00:12 of the 16th, 00:06 unpublished.
         self.first = make_day_store(self.base, stamp("2026-09-15T00:00:00Z"), written={238: 24.8, 239: 25.4})
-        self.second = make_day_store(self.base, stamp("2026-09-16T00:00:00Z"), written={0: 30.0, 2: 31.2}, unpublished=(1,))
+        self.second = make_day_store(
+            self.base, stamp("2026-09-16T00:00:00Z"), written={0: 30.0, 2: 31.2}, unpublished=(1,)
+        )
 
     def test_the_archive_is_named_by_the_environment_alone(self) -> None:
         """The location is private: no default, and an unset variable is
@@ -303,13 +371,22 @@ class StoreTests(unittest.TestCase):
     def test_the_stores_are_listed_across_midnight(self) -> None:
         start, end = stamp("2026-09-15T23:48:00Z"), stamp("2026-09-16T00:12:00Z")
         listed = cmaarchive.stored_slots(str(self.base), start, end)
-        self.assertEqual([slot.time.strftime("%H:%M") for slot in listed], ["23:48", "23:54", "00:00", "00:06", "00:12"])
+        self.assertEqual(
+            [slot.time.strftime("%H:%M") for slot in listed], ["23:48", "23:54", "00:00", "00:06", "00:12"]
+        )
         self.assertEqual([slot.status for slot in listed], [1, 1, 1, 2, 1])
-        self.assertEqual([slot.store for slot in listed], [self.first, self.first, self.second, self.second, self.second])
+        self.assertEqual(
+            [slot.store for slot in listed], [self.first, self.first, self.second, self.second, self.second]
+        )
         self.assertEqual([slot.index for slot in listed], [238, 239, 0, 1, 2])
         self.assertEqual(
             cmaarchive.written_slots(str(self.base), start, end),
-            [stamp("2026-09-15T23:48:00Z"), stamp("2026-09-15T23:54:00Z"), stamp("2026-09-16T00:00:00Z"), stamp("2026-09-16T00:12:00Z")],
+            [
+                stamp("2026-09-15T23:48:00Z"),
+                stamp("2026-09-15T23:54:00Z"),
+                stamp("2026-09-16T00:00:00Z"),
+                stamp("2026-09-16T00:12:00Z"),
+            ],
         )
         # A day without a store contributes nothing while another day of
         # the range has one (the hour past midnight a completeness check
@@ -317,10 +394,17 @@ class StoreTests(unittest.TestCase):
         # a base that is not the archive, and the error says what was
         # looked for without naming where.
         self.assertEqual(
-            [slot.time.strftime("%H:%M") for slot in cmaarchive.stored_slots(str(self.base), stamp("2026-09-16T23:48:00Z"), stamp("2026-09-17T00:12:00Z"))],
+            [
+                slot.time.strftime("%H:%M")
+                for slot in cmaarchive.stored_slots(
+                    str(self.base), stamp("2026-09-16T23:48:00Z"), stamp("2026-09-17T00:12:00Z")
+                )
+            ],
             ["23:48", "23:54"],
         )
-        with self.assertRaisesRegex(DownloadError, rf"no day store at {CMA_PRODUCT}/z5/2026/2026-09-17.zarr; {CMA_ARCHIVE_VARIABLE}") as caught:
+        with self.assertRaisesRegex(
+            DownloadError, rf"no day store at {CMA_PRODUCT}/z5/2026/2026-09-17.zarr; {CMA_ARCHIVE_VARIABLE}"
+        ) as caught:
             cmaarchive.stored_slots(str(self.base), stamp("2026-09-17T00:00:00Z"), stamp("2026-09-17T03:00:00Z"))
         self.assertNotIn(str(self.base), str(caught.exception))
         with mock.patch.dict(os.environ, {CMA_ARCHIVE_VARIABLE: str(self.base)}):
@@ -340,7 +424,9 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(np.isnan(window.frames[:, 1:, :]).all())
         self.assertEqual((window.grid["nlat"], window.grid["nlon"], window.grid["step"]), (16, 16, CMA_GRID_STEP))
         self.assertAlmostEqual(window.grid["north"], 56.25 - CMA_GRID_STEP / 2)
-        self.assertIsNone(cmaarchive.read_window(str(self.base), stamp("2026-09-16T01:00:00Z"), stamp("2026-09-16T02:00:00Z")))
+        self.assertIsNone(
+            cmaarchive.read_window(str(self.base), stamp("2026-09-16T01:00:00Z"), stamp("2026-09-16T02:00:00Z"))
+        )
 
     def test_the_series_is_what_the_ingest_reads(self) -> None:
         window = cmaarchive.read_window(str(self.base), stamp("2026-09-15T23:48:00Z"), stamp("2026-09-16T00:48:00Z"))
@@ -388,12 +474,18 @@ class FetchTests(TempRoot, unittest.TestCase):
         record = json.loads((output.parent / "fetch.json").read_text())
         self.assertEqual((record["model"], record["run"], record["cadenceSeconds"]), ("cma", "2026091609", 360))
         self.assertNotIn("archive", record)
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-16T09:00:00Z", "2026-09-16T09:06:00Z", "2026-09-16T09:18:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]],
+            ["2026-09-16T09:00:00Z", "2026-09-16T09:06:00Z", "2026-09-16T09:18:00Z"],
+        )
         self.assertEqual({frame["path"] for frame in record["frames"]}, {output.name})
         self.assertEqual(record["grid"]["nlon"], 16)
         # What the rolling publish reads, the same shape as an MRMS window's.
         window_record = window_summary(output.parent)
-        self.assertEqual((window_record["frameCount"], window_record["firstSlot"], window_record["latestSlot"]), (3, "2026-09-16T09:00:00Z", "2026-09-16T09:18:00Z"))
+        self.assertEqual(
+            (window_record["frameCount"], window_record["firstSlot"], window_record["latestSlot"]),
+            (3, "2026-09-16T09:00:00Z", "2026-09-16T09:18:00Z"),
+        )
 
     def test_every_round_reads_afresh(self) -> None:
         output = self.root / "cma.2026091609" / cma_frame_name(CMA, self.run)
@@ -488,7 +580,9 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         self.assertEqual((grid["firstLongitude"], grid["firstLatitude"]), (112.52197265625, 33.72802734375))
         variable = bundle.metadata["variables"][0]
         self.assertEqual(variable["unit"], "dBZ")
-        self.assertEqual((variable["parameter"]["parameterCategory"], variable["parameter"]["parameterNumber"]), (16, 5))
+        self.assertEqual(
+            (variable["parameter"]["parameterCategory"], variable["parameter"]["parameterNumber"]), (16, 5)
+        )
         self.assertEqual((bundle.frame_count, bundle.geometry.tile_count), (3, 4))
         for name in ("bundles.half.zarr/cref/zarr.json", "cref.poster.bin"):
             self.assertTrue((self.root / "out" / name).is_file(), name)
@@ -497,7 +591,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with self.assertRaisesRegex(ConversionError, "1792x1024 grid"):
                 binconvert.convert_bin(
-                    self.inputs, self.root / "complete", model="cma", require_complete=True, expected_hours=3,
+                    self.inputs,
+                    self.root / "complete",
+                    model="cma",
+                    require_complete=True,
+                    expected_hours=3,
                 )
 
     @requires_native_source("cma")

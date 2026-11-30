@@ -39,9 +39,7 @@ raises the one it is handed."""
 def encode_json(payload: dict[str, Any]) -> bytes:
     """The one serialisation — compact separators, keys as built, ASCII
     escaped — so a file's CRC32 is a function of its content alone."""
-    return json.dumps(
-        payload, separators=(",", ":"), ensure_ascii=True, allow_nan=False
-    ).encode("ascii")
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii")
 
 
 BUILD_REVISION_ENV = "XUE_BUILD_REVISION"
@@ -92,9 +90,7 @@ def published_source(status: Any) -> dict[str, Any]:
     return {key: value for key, value in status.to_json().items() if key != "file"}
 
 
-def pointer_payload(
-    product: str, issued: datetime, index_path: str, index_bytes: bytes
-) -> dict[str, Any]:
+def pointer_payload(product: str, issued: datetime, index_path: str, index_bytes: bytes) -> dict[str, Any]:
     """The pointer's fields; the product's own validator checks them."""
     return {
         "schemaVersion": POINTER_SCHEMA_VERSION,
@@ -124,11 +120,7 @@ def pointer_shape_error(payload: object, product: str) -> str | None:
     ):
         return f"{product} pointer path must be a relative <issue directory>/index.json path"
     byte_length = payload.get("byteLength")
-    if (
-        isinstance(byte_length, bool)
-        or not isinstance(byte_length, int)
-        or byte_length <= 0
-    ):
+    if isinstance(byte_length, bool) or not isinstance(byte_length, int) or byte_length <= 0:
         return f"{product} pointer byteLength must be a positive integer"
     if not isinstance(payload.get("crc32"), str) or not CRC32.match(payload["crc32"]):
         return f"{product} pointer crc32 must be 8 lowercase hex characters"
@@ -358,7 +350,7 @@ def load_previous_index(
         return None
     try:
         named = json.loads(pointer.read_text(encoding="utf-8")).get("path")
-    except (OSError, json.JSONDecodeError, AttributeError):
+    except OSError, json.JSONDecodeError, AttributeError:
         return None
     if not isinstance(named, str):
         return None

@@ -35,7 +35,15 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, FIXTURES, TempRoot, assert_native_matches, requires_gdal, requires_native_source, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    FIXTURES,
+    TempRoot,
+    assert_native_matches,
+    requires_gdal,
+    requires_native_source,
+    stored_bundle,
+)
 from xuebuild import binconvert, fetch, jmacli, observation
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
@@ -67,7 +75,9 @@ def stamp(text: str) -> datetime:
     return datetime.strptime(text, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
 
 
-def listing(*times: str, forecasts: tuple[tuple[str, str], ...] = (), elements: tuple[str, ...] = ("hrpns", "hrpns_nd")) -> str:
+def listing(
+    *times: str, forecasts: tuple[tuple[str, str], ...] = (), elements: tuple[str, ...] = ("hrpns", "hrpns_nd")
+) -> str:
     """A ``targetTimes_N1`` document: analyses newest first, plus any
     forecast entries (basetime, validtime) the way ``N2`` spells them."""
     entries = [{"basetime": t, "validtime": t, "elements": list(elements)} for t in sorted(times, reverse=True)]
@@ -91,12 +101,33 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertFalse(JMA.video)
         # The grid the fetch asks the tool for is the one a complete build wants.
         west, south, east, north = JMA_BBOX
-        self.assertEqual(JMA.production_grid, (round((east - west) / JMA_GRID_STEP), round((north - south) / JMA_GRID_STEP)))
+        self.assertEqual(
+            JMA.production_grid, (round((east - west) / JMA_GRID_STEP), round((north - south) / JMA_GRID_STEP))
+        )
 
     def test_the_series_file_sources_are_the_netcdf_ones(self) -> None:
         self.assertEqual(
             [spec.id for spec in SOURCES.values() if spec.series_file],
-            ["ifshres", "cmadust", "silam", "woof", "efas", "efaswb", "era5", "cams", "cma", "jma", "hkonowcast", "cwa", "himawari", "himawarijp", "goeseast", "goeswest", "meteosat", "aurora"],
+            [
+                "ifshres",
+                "cmadust",
+                "silam",
+                "woof",
+                "efas",
+                "efaswb",
+                "era5",
+                "cams",
+                "cma",
+                "jma",
+                "hkonowcast",
+                "cwa",
+                "himawari",
+                "himawarijp",
+                "goeseast",
+                "goeswest",
+                "meteosat",
+                "aurora",
+            ],
         )
         # All fetched but the WOOF nest and the EFAS runs (tests/test_woof.py,
         # tests/test_efas.py): the CMA window
@@ -129,7 +160,10 @@ class ListingTests(unittest.TestCase):
         self.assertEqual(parse_jma_listing(payload), [stamp("20260916010000"), stamp("20260916010500")])
         # Another element's analyses are not this product's.
         self.assertEqual(parse_jma_listing(listing("20260916010000", elements=("thns",))), [])
-        self.assertEqual(parse_jma_listing('[{"basetime": 1}, "x", {"basetime": "bad", "validtime": "bad", "elements": ["hrpns"]}]'), [])
+        self.assertEqual(
+            parse_jma_listing('[{"basetime": 1}, "x", {"basetime": "bad", "validtime": "bad", "elements": ["hrpns"]}]'),
+            [],
+        )
         with self.assertRaises(DownloadError):
             parse_jma_listing("not json")
         with self.assertRaises(DownloadError):
@@ -230,7 +264,14 @@ class ObservationCadenceTests(unittest.TestCase):
         info = {
             "metadata": {"": {"time#units": "seconds since 1970-01-01T00:00:00+00:00"}},
             "bands": [
-                {"band": i + 1, "unit": "dBZ", "scale": 0.1, "offset": 0.0, "noDataValue": 32767, "metadata": {"": {"NETCDF_DIM_time": str(s)}}}
+                {
+                    "band": i + 1,
+                    "unit": "dBZ",
+                    "scale": 0.1,
+                    "offset": 0.0,
+                    "noDataValue": 32767,
+                    "metadata": {"": {"NETCDF_DIM_time": str(s)}},
+                }
                 for i, s in enumerate(epoch_seconds)
             ],
         }
@@ -263,8 +304,9 @@ class ToolTests(unittest.TestCase):
         summary = {"frames": [{"basetime": "20260916010500", "validtime": "20260916010500", "path": None}], "grid": {}}
         completed = subprocess.CompletedProcess([], 0, stdout=json.dumps(summary), stderr="")
         with tempfile.TemporaryDirectory() as root:
-            with mock.patch.object(subprocess, "run", return_value=completed) as run, mock.patch.dict(
-                os.environ, {jmacli.COMMAND_VARIABLE: "jma-radar"}
+            with (
+                mock.patch.object(subprocess, "run", return_value=completed) as run,
+                mock.patch.dict(os.environ, {jmacli.COMMAND_VARIABLE: "jma-radar"}),
             ):
                 result = jmacli.fetch_window(
                     start="2026091601",
@@ -303,7 +345,10 @@ class ToolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             paths = dict(frames_dir=Path(root) / "frames", output=Path(root) / "out.nc")
             for completed, reason in (
-                (subprocess.CompletedProcess([], 1, stdout="", stderr="no analysis listed between ...\n"), "no analysis listed"),
+                (
+                    subprocess.CompletedProcess([], 1, stdout="", stderr="no analysis listed between ...\n"),
+                    "no analysis listed",
+                ),
                 (subprocess.CompletedProcess([], 0, stdout="not json", stderr=""), "no JSON summary"),
                 (subprocess.CompletedProcess([], 0, stdout="[]", stderr=""), "unexpected summary"),
             ):
@@ -330,14 +375,22 @@ class FetchTests(TempRoot, unittest.TestCase):
         if write_output is not None:
             write_output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(SERIES, write_output)
-        return {"start": "2026091601", "hours": 3, "variable": "prate", "grid": {"nlat": 300, "nlon": 400}, "frames": frames}
+        return {
+            "start": "2026091601",
+            "hours": 3,
+            "variable": "prate",
+            "grid": {"nlat": 300, "nlon": 400},
+            "frames": frames,
+        }
 
     def test_the_fetch_writes_the_series_and_a_fetch_record(self) -> None:
         output = self.root / "jma.2026091601" / jma_frame_name(JMA, self.run)
         summary = self._summary("20260916010500", "20260916011000", write_output=output)
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]),
+            mock.patch.object(
+                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+            ),
             mock.patch.object(jmacli, "fetch_window", return_value=summary) as window,
         ):
             paths = fetch.fetch_run(self.run, 3, self.root, model="jma")
@@ -346,7 +399,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertEqual(window.call_args.kwargs["variable"], "prate")
         record = json.loads((output.parent / "fetch.json").read_text())
         self.assertEqual((record["model"], record["run"], record["cadenceSeconds"]), ("jma", "2026091601", 300))
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z", "2026-09-16T01:10:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z", "2026-09-16T01:10:00Z"]
+        )
         # What the rolling publish reads, the same shape as an MRMS window's.
         window_record = window_summary(output.parent)
         self.assertEqual((window_record["frameCount"], window_record["latestSlot"]), (2, "2026-09-16T01:10:00Z"))
@@ -374,7 +429,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         stale.write_bytes(b"outside the window")
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]),
+            mock.patch.object(
+                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+            ),
             mock.patch.object(jmacli, "fetch_window", side_effect=lambda **kwargs: summary),
         ):
             # The tool would refetch what force removed; here it is mocked, so
@@ -396,7 +453,9 @@ class FetchTests(TempRoot, unittest.TestCase):
         full = self._summary("20260916010500", "20260916011000", write_output=output)
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]),
+            mock.patch.object(
+                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+            ),
             mock.patch.object(jmacli, "fetch_window", side_effect=[short, short, full]) as window,
             mock.patch.object(fetch.time, "sleep") as sleep,
         ):
@@ -404,14 +463,18 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertEqual(window.call_count, 3)
         self.assertEqual(sleep.call_args_list, [mock.call(fetch.JMA_LISTING_RETRY_SECONDS)] * 2)
         record = json.loads((output.parent / "fetch.json").read_text())
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z", "2026-09-16T01:10:00Z"])
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z", "2026-09-16T01:10:00Z"]
+        )
 
     def test_a_tool_that_never_catches_up_still_delivers_its_window(self) -> None:
         output = self.root / "jma.2026091601" / jma_frame_name(JMA, self.run)
         short = self._summary("20260916010500", write_output=output)
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]),
+            mock.patch.object(
+                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+            ),
             mock.patch.object(jmacli, "fetch_window", return_value=short) as window,
             mock.patch.object(fetch.time, "sleep") as sleep,
             self.assertLogs(fetch.LOG.name, level="WARNING") as logs,
@@ -495,7 +558,11 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             with self.assertRaisesRegex(ConversionError, "5600x5000 grid"):
                 binconvert.convert_bin(
-                    self.inputs, self.root / "complete", model="jma", require_complete=True, expected_hours=3,
+                    self.inputs,
+                    self.root / "complete",
+                    model="jma",
+                    require_complete=True,
+                    expected_hours=3,
                 )
 
     def test_a_run_directory_holds_exactly_one_series(self) -> None:

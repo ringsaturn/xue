@@ -105,7 +105,7 @@ def fetch_table(raw_root: Path, *, force: bool = False, now: datetime | None = N
     if record_path.exists():
         try:
             record = json.loads(record_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except OSError, json.JSONDecodeError:
             record = {}
     fetched = record.get("fetched")
     try:
@@ -114,7 +114,12 @@ def fetch_table(raw_root: Path, *, force: bool = False, now: datetime | None = N
         age = None
     if not force and destination.exists() and age is not None and age < TABLE_MAX_AGE:
         return SourceStatus(
-            TABLE_SOURCE, True, fetched=datetime.fromisoformat(str(fetched)), url=TABLE_URL, file=TABLE_FILENAME, detail={"cached": True}
+            TABLE_SOURCE,
+            True,
+            fetched=datetime.fromisoformat(str(fetched)),
+            url=TABLE_URL,
+            file=TABLE_FILENAME,
+            detail={"cached": True},
         )
     modified_since = record.get("modified") if destination.exists() else None
     try:
@@ -124,15 +129,27 @@ def fetch_table(raw_root: Path, *, force: bool = False, now: datetime | None = N
     except (XueError, urllib.error.URLError, OSError, ValueError) as exc:
         if destination.exists():
             LOG.warning("amedas: keeping the station table on disk: %s", exc)
-            return SourceStatus(TABLE_SOURCE, True, fetched=now, url=TABLE_URL, file=TABLE_FILENAME, error=str(exc), detail={"cached": True})
+            return SourceStatus(
+                TABLE_SOURCE,
+                True,
+                fetched=now,
+                url=TABLE_URL,
+                file=TABLE_FILENAME,
+                error=str(exc),
+                detail={"cached": True},
+            )
         return SourceStatus(TABLE_SOURCE, False, fetched=now, url=TABLE_URL, error=str(exc))
     if response.body is not None:
         write_bytes_atomic(destination, response.body)
     write_bytes_atomic(
         record_path,
-        json.dumps({"url": TABLE_URL, "fetched": iso_z(now), "modified": response.last_modified or modified_since}, indent=2).encode("utf-8"),
+        json.dumps(
+            {"url": TABLE_URL, "fetched": iso_z(now), "modified": response.last_modified or modified_since}, indent=2
+        ).encode("utf-8"),
     )
-    return SourceStatus(TABLE_SOURCE, True, fetched=now, url=TABLE_URL, file=TABLE_FILENAME, detail={"cached": response.body is None})
+    return SourceStatus(
+        TABLE_SOURCE, True, fetched=now, url=TABLE_URL, file=TABLE_FILENAME, detail={"cached": response.body is None}
+    )
 
 
 def snapshot_times(latest: datetime, since: datetime | None) -> list[datetime]:
@@ -237,7 +254,11 @@ def parse_table(text: str) -> dict[str, StationMeta]:
             rank = 2
         else:
             rank = 1
-        names = {key: entry[field] for key, field in (("ja", "kjName"), ("ja-Kana", "knName")) if isinstance(entry.get(field), str) and entry[field]}
+        names = {
+            key: entry[field]
+            for key, field in (("ja", "kjName"), ("ja-Kana", "knName"))
+            if isinstance(entry.get(field), str) and entry[field]
+        }
         altitude = entry.get("alt")
         stations[code] = StationMeta(
             id=f"{NETWORK}:{code}",
@@ -356,7 +377,9 @@ def read(raw_root: Path, statuses: dict[str, SourceStatus]) -> NetworkRead:
             by_code = parse_table(table_bytes.decode("utf-8"))
         except (OSError, UnicodeDecodeError, SynopProductError) as exc:
             LOG.warning("amedas: station table: %s", exc)
-            statuses[TABLE_SOURCE] = SourceStatus(TABLE_SOURCE, False, fetched=table_status.fetched, url=TABLE_URL, error=f"parse: {exc}")
+            statuses[TABLE_SOURCE] = SourceStatus(
+                TABLE_SOURCE, False, fetched=table_status.fetched, url=TABLE_URL, error=f"parse: {exc}"
+            )
         else:
             table_status.detail["reports"] = len(by_code)
     stations = {meta.id: meta for meta in by_code.values()}

@@ -176,8 +176,14 @@ class ResolutionLadderTests(unittest.TestCase):
     def test_a_rung_s_grid_is_the_full_grid_decimated_once_per_halving(self) -> None:
         production = GridInfo(1440, 721, -179.875, 89.875, 0.25, -0.25)
         disk = GridInfo(3000, 3000, 80.72, 59.98, 0.04, -0.04)
-        self.assertEqual([(variant_grid(production, f).width, variant_grid(production, f).height) for f in (2, 4, 8)], [(720, 361), (360, 181), (180, 91)])
-        self.assertEqual([(variant_grid(disk, f).width, variant_grid(disk, f).height) for f in (2, 4, 8)], [(1500, 1500), (750, 750), (375, 375)])
+        self.assertEqual(
+            [(variant_grid(production, f).width, variant_grid(production, f).height) for f in (2, 4, 8)],
+            [(720, 361), (360, 181), (180, 91)],
+        )
+        self.assertEqual(
+            [(variant_grid(disk, f).width, variant_grid(disk, f).height) for f in (2, 4, 8)],
+            [(1500, 1500), (750, 750), (375, 375)],
+        )
         self.assertEqual(variant_grid(production, 1), production)
         self.assertEqual(variant_grid(production, 2), production.decimated())
         self.assertEqual(variant_grid(production, 8), production.decimated().decimated().decimated())
@@ -191,13 +197,22 @@ class ResolutionLadderTests(unittest.TestCase):
         halved, so tile number n covers the same ground in every tier."""
         disk = GridInfo(3000, 3000, 80.72, 59.98, 0.04, -0.04)
         production = GridInfo(1440, 721, -179.875, 89.875, 0.25, -0.25)
-        self.assertEqual([bundle_tile((64, 64), variant_grid(disk, f), factor=f) for f in (1, 2, 4, 8)], [(64, 64), (32, 32), (16, 16), (8, 8)])
-        self.assertEqual([bundle_tile((48, 52), variant_grid(production, f), factor=f) for f in (1, 2, 4, 8)], [(48, 52), (24, 26), (12, 13), (6, 7)])
+        self.assertEqual(
+            [bundle_tile((64, 64), variant_grid(disk, f), factor=f) for f in (1, 2, 4, 8)],
+            [(64, 64), (32, 32), (16, 16), (8, 8)],
+        )
+        self.assertEqual(
+            [bundle_tile((48, 52), variant_grid(production, f), factor=f) for f in (1, 2, 4, 8)],
+            [(48, 52), (24, 26), (12, 13), (6, 7)],
+        )
         # ceil(ceil(n / 2) / 2) == ceil(n / 4): the quarter is the half halved.
         for width in range(1, 130):
             half = bundle_tile((width, width), disk, factor=2)
             self.assertEqual(bundle_tile((width, width), disk, factor=4), bundle_tile(half, disk, factor=2))
-            self.assertEqual(bundle_tile((width, width), disk, factor=8), bundle_tile(bundle_tile(half, disk, factor=2), disk, factor=2))
+            self.assertEqual(
+                bundle_tile((width, width), disk, factor=8),
+                bundle_tile(bundle_tile(half, disk, factor=2), disk, factor=2),
+            )
         # Every rung is clamped to its own grid: a crop smaller than the
         # tile is one tile at every resolution.
         crop = GridInfo(24, 24, 130.0, 40.0, 0.25, -0.25)
@@ -217,7 +232,13 @@ class ResolutionLadderTests(unittest.TestCase):
         np.testing.assert_array_equal(quarter, codes.reshape(23, 37)[::4, ::4].ravel())
         np.testing.assert_array_equal(eighth, codes.reshape(23, 37)[::8, ::8].ravel())
         self.assertEqual((quarter.size, eighth.size), (10 * 6, 5 * 3))
-        self.assertEqual((variant_grid(grid, 4).width * variant_grid(grid, 4).height, variant_grid(grid, 8).width * variant_grid(grid, 8).height), (quarter.size, eighth.size))
+        self.assertEqual(
+            (
+                variant_grid(grid, 4).width * variant_grid(grid, 4).height,
+                variant_grid(grid, 8).width * variant_grid(grid, 8).height,
+            ),
+            (quarter.size, eighth.size),
+        )
         for rung in (half, quarter, eighth):
             self.assertTrue(rung.flags["C_CONTIGUOUS"])
 
@@ -258,10 +279,22 @@ class ResolutionLadderTests(unittest.TestCase):
         full_grid, half_grid = GridInfo(10, 7, -180.0, 90.0, 36.0, -30.0), None
         half_grid = full_grid.decimated()
         tiers = (
-            (full_grid, (4, 3), {hour: {"tmp2m": np.full(70, hour, dtype=np.uint8),
-                                        "prate": np.full(70, hour, dtype=np.uint8)} for hour in hours}),
-            (half_grid, (2, 2), {hour: {"tmp2m": np.full(20, hour, dtype=np.uint8),
-                                        "prate": np.full(20, hour, dtype=np.uint8)} for hour in hours}),
+            (
+                full_grid,
+                (4, 3),
+                {
+                    hour: {"tmp2m": np.full(70, hour, dtype=np.uint8), "prate": np.full(70, hour, dtype=np.uint8)}
+                    for hour in hours
+                },
+            ),
+            (
+                half_grid,
+                (2, 2),
+                {
+                    hour: {"tmp2m": np.full(20, hour, dtype=np.uint8), "prate": np.full(20, hour, dtype=np.uint8)}
+                    for hour in hours
+                },
+            ),
         )
         for grid, tile, codes in tiers:
             tiles = binformat.TileGeometry(grid.width, grid.height, *tile)
@@ -447,10 +480,7 @@ class WindBundleTests(unittest.TestCase):
     def _planes(self) -> dict[int, dict[str, np.ndarray]]:
         rng = np.random.default_rng(7)
         return {
-            hour: {
-                component: rng.integers(0, 255, size=64, dtype=np.uint8)
-                for component in WIND_COMPONENT_IDS
-            }
+            hour: {component: rng.integers(0, 255, size=64, dtype=np.uint8) for component in WIND_COMPONENT_IDS}
             for hour in self.HOURS
         }
 
@@ -464,9 +494,7 @@ class WindBundleTests(unittest.TestCase):
         putting u and v of the *same tile* next to each other, so a single
         range still covers a wind frame and one range covers a wind series."""
         tiles = self._tiles()
-        variables, groups, chunks = _bundle_chunks(
-            WIND_COMPONENT_IDS, self.HOURS, self._planes(), tiles
-        )
+        variables, groups, chunks = _bundle_chunks(WIND_COMPONENT_IDS, self.HOURS, self._planes(), tiles)
         self.assertEqual([v.variable_id for v in variables], [1, 2])
         self.assertEqual([group.frame_count for group in groups], [6, 6, 1])
         self.assertEqual(len(chunks), len(groups) * tiles.count * 2)
@@ -498,9 +526,7 @@ class WindBundleTests(unittest.TestCase):
             for compressed in (zstdcli.compress(stored.tobytes(), level=3),)
         ]
         grid = GridInfo(8, 8, -180.0, 90.0, 45.0, -25.0)
-        metadata = build_metadata(
-            datetime(2026, 8, 16, 0, tzinfo=UTC), self.HOURS, grid, "quality", WIND_COMPONENT_IDS
-        )
+        metadata = build_metadata(datetime(2026, 8, 16, 0, tzinfo=UTC), self.HOURS, grid, "quality", WIND_COMPONENT_IDS)
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "wind10m.xue"
             binformat.write_bundle_v2(
@@ -513,9 +539,7 @@ class WindBundleTests(unittest.TestCase):
                 chunks=chunks,
             )
             bundle = xue.Bundle.open(path)
-            self.assertEqual(
-                [variable["id"] for variable in bundle.metadata["variables"]], ["ugrd10m", "vgrd10m"]
-            )
+            self.assertEqual([variable["id"] for variable in bundle.metadata["variables"]], ["ugrd10m", "vgrd10m"])
             for hour in self.HOURS:
                 np.testing.assert_array_equal(bundle.decode(1, hour), planes[hour]["ugrd10m"])
                 np.testing.assert_array_equal(bundle.decode(2, hour), planes[hour]["vgrd10m"])
@@ -532,9 +556,7 @@ class WindBundleTests(unittest.TestCase):
                 {"variable": "prate", "path": "prate.xue", "byteLength": 1000, "crc32": "4567abcd"},
             ]
             if wind:
-                entries.append(
-                    {"variable": "wind10m", "path": "wind10m.xue", "byteLength": 2000, "crc32": "89abcdef"}
-                )
+                entries.append({"variable": "wind10m", "path": "wind10m.xue", "byteLength": 2000, "crc32": "89abcdef"})
             return entries
 
         def manifest(entries: list[dict[str, object]]) -> dict[str, object]:
@@ -563,8 +585,7 @@ class WindBundleTests(unittest.TestCase):
         # unique within the manifest.
         for bad in ("Tmp2m", "tmp-2m", "tmp_2m", "2mtmp", "", "tmp 2m"):
             malformed = manifest(
-                bundles(wind=False)
-                + [{"variable": bad, "path": "other.xue", "byteLength": 900, "crc32": "0011aabb"}]
+                bundles(wind=False) + [{"variable": bad, "path": "other.xue", "byteLength": 900, "crc32": "0011aabb"}]
             )
             with self.assertRaisesRegex(ManifestError, "not a bundle name"):
                 validate_bin_manifest(malformed)

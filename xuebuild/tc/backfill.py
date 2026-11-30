@@ -96,6 +96,8 @@ def released(record: dict[str, Any], now: datetime) -> bool:
     if not points:
         return False
     return datetime.fromisoformat(points[-1]["time"]) <= now - embargo
+
+
 FALLBACK_TECHS = {"AVNX": "AVNO"}
 """Used for a base only when the preferred tech has no forecast there: the
 RAL decks of the western basins carry GFS as ``AVNX`` alone."""
@@ -118,7 +120,11 @@ def deck_records(text: str, storm: str, origin: str) -> list[dict[str, Any]]:
     """The archive records of one season a-deck, filed under ``storm`` (the
     deck's own id: the ATCF season of its lines is the file's, which a
     line's date does not always give)."""
-    lines = [line for line in text.splitlines() if len(line.split(",", 5)) > 5 and _wanted_tech(line.split(",")[4].strip().upper())]
+    lines = [
+        line
+        for line in text.splitlines()
+        if len(line.split(",", 5)) > 5 and _wanted_tech(line.split(",")[4].strip().upper())
+    ]
     records_in = [record for record in atcf.parse_atcf("\n".join(lines)) if record.number <= NUMBERED_MAX]
     by_tech: dict[str, list[Forecast]] = {}
     for record_tech in sorted({record.tech for record in records_in}):

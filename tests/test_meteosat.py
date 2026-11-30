@@ -35,7 +35,18 @@ from unittest import mock
 
 import numpy as np
 
-from tests._support import ClassTempRoot, TempRoot, assert_native_matches, counting, decimated_rung, requires_gdal_warp, requires_hdf5plugin, requires_native_source, requires_shachen, stored_bundle
+from tests._support import (
+    ClassTempRoot,
+    TempRoot,
+    assert_native_matches,
+    counting,
+    decimated_rung,
+    requires_gdal_warp,
+    requires_hdf5plugin,
+    requires_native_source,
+    requires_shachen,
+    stored_bundle,
+)
 from xuebuild import binconvert, observation
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
@@ -130,10 +141,27 @@ def product_feature(start: datetime, *, chunks: int = 40, published: datetime | 
     """One product of the collection in the store's OpenSearch shape."""
     end = start + timedelta(minutes=9, seconds=28)
     updated = published or end + timedelta(minutes=5)
-    entries = [{"type": "Link", "href": entry_href(start, chunk_name(start, chunk)), "mediaType": "application/x-netcdf", "title": chunk_name(start, chunk)} for chunk in range(1, chunks + 1)]
+    entries = [
+        {
+            "type": "Link",
+            "href": entry_href(start, chunk_name(start, chunk)),
+            "mediaType": "application/x-netcdf",
+            "title": chunk_name(start, chunk),
+        }
+        for chunk in range(1, chunks + 1)
+    ]
     trail = chunk_name(start, 40).replace("CHK-BODY", "CHK-TRAIL").replace("_0040.nc", "_0041.nc")
-    entries.append({"type": "Link", "href": entry_href(start, trail), "mediaType": "application/x-netcdf", "title": trail})
-    entries.append({"type": "Link", "href": entry_href(start, "EOPMetadata.xml"), "mediaType": "application/xml", "title": "EOPMetadata.xml"})
+    entries.append(
+        {"type": "Link", "href": entry_href(start, trail), "mediaType": "application/x-netcdf", "title": trail}
+    )
+    entries.append(
+        {
+            "type": "Link",
+            "href": entry_href(start, "EOPMetadata.xml"),
+            "mediaType": "application/xml",
+            "title": "EOPMetadata.xml",
+        }
+    )
     return {
         "type": "Feature",
         "id": product_id(start),
@@ -160,11 +188,21 @@ def store(features: list[dict[str, object]]) -> Callable[[str], str]:
         end = datetime.strptime(query["dtend"][0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
         hits = []
         for feature in features:
-            sensed = datetime.strptime(str(feature["properties"]["date"]).split("/")[0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)  # type: ignore[index]
+            sensed = datetime.strptime(str(feature["properties"]["date"]).split("/")[0], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=UTC
+            )  # type: ignore[index]
             if start <= sensed <= end:
                 hits.append(feature)
         hits.sort(key=lambda feature: str(feature["properties"]["date"]), reverse=True)  # type: ignore[index]
-        return json.dumps({"type": "FeatureCollection", "totalResults": len(hits), "itemsPerPage": 100, "startIndex": 0, "features": hits})
+        return json.dumps(
+            {
+                "type": "FeatureCollection",
+                "totalResults": len(hits),
+                "itemsPerPage": 100,
+                "startIndex": 0,
+                "features": hits,
+            }
+        )
 
     return fetch
 
@@ -197,50 +235,96 @@ class RegistryTests(unittest.TestCase):
         # The same scalars and core; the Dust RGB and the true colour of
         # the composites, since no emissivity is staged on this disk for
         # the DEBRA confidence.
-        self.assertEqual((SPEC.bundle_scalar_ids, SPEC.bundle_composite_ids, SPEC.core_bundle_ids), (himawari.bundle_scalar_ids, ("dustrgb", "truecolor"), himawari.core_bundle_ids))
+        self.assertEqual(
+            (SPEC.bundle_scalar_ids, SPEC.bundle_composite_ids, SPEC.core_bundle_ids),
+            (himawari.bundle_scalar_ids, ("dustrgb", "truecolor"), himawari.core_bundle_ids),
+        )
         self.assertEqual(himawari.bundle_composite_ids, ("dustrgb", "dustcf", "zhouye", "truecolor"))
         self.assertEqual(published_bundle_ids(SPEC), ("ir104", "ir039", "dustrgb", "truecolor"))
         self.assertEqual(bundle_input_ids(SPEC, "dustrgb"), ("ir086", "ir104", "ir123"))
-        self.assertEqual(bundle_input_ids(SPEC, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104"))
+        self.assertEqual(
+            bundle_input_ids(SPEC, "truecolor"), ("vis047", "vis051", "vis064", "nir086", "ir039", "ir104")
+        )
         self.assertEqual(bundle_input_ids(himawari, "dustrgb"), ("ir086", "ir104", "ir112", "ir123"))
         # The cycle on the hour alone, a day of them.
-        self.assertEqual((SPEC.grid_step, SPEC.cadence_seconds, SPEC.window_hours, SPEC.production_grid, SPEC.tile), (0.04, 3600, 24, (3000, 3000), (64, 64)))
+        self.assertEqual(
+            (SPEC.grid_step, SPEC.cadence_seconds, SPEC.window_hours, SPEC.production_grid, SPEC.tile),
+            (0.04, 3600, 24, (3000, 3000), (64, 64)),
+        )
         self.assertEqual(METEOSAT.cadence_seconds, 600)
         self.assertFalse(SPEC.video)
-        self.assertEqual([spec.id for spec in SOURCES.values() if spec.platform], ["himawari", "himawarijp", "goeseast", "goeswest", "meteosat"])
+        self.assertEqual(
+            [spec.id for spec in SOURCES.values() if spec.platform],
+            ["himawari", "himawarijp", "goeseast", "goeswest", "meteosat"],
+        )
 
     def test_the_bands_are_the_fci_s(self) -> None:
         self.assertEqual([band_id for band_id, _ in SPEC.bands], list(SPEC.input_variable_ids))
         bands = dict(SPEC.bands)
-        self.assertEqual(bands["ir104"], SatelliteBand(satellite_series=0, satellite_number=71, instrument_type=210, central_wavenumber=95238))
-        self.assertEqual([bands[band_id].central_wavenumber for band_id in ("ir039", "ir086", "ir104", "ir123")], [263158, 114943, 95238, 81301])
+        self.assertEqual(
+            bands["ir104"],
+            SatelliteBand(satellite_series=0, satellite_number=71, instrument_type=210, central_wavenumber=95238),
+        )
+        self.assertEqual(
+            [bands[band_id].central_wavenumber for band_id in ("ir039", "ir086", "ir104", "ir123")],
+            [263158, 114943, 95238, 81301],
+        )
         # The solar channels by the FCI's own wavelengths: vis_04 is
         # 0.444 µm under the family id vis047, and its band block says so.
-        self.assertEqual([bands[band_id].central_wavenumber for band_id in SATELLITE_REFLECTANCE_IDS], [2252252, 1960784, 1562500, 1156069])
-        self.assertEqual([FCI_GROUPS[METEOSAT.channel(band_id).band - 1] for band_id in SATELLITE_REFLECTANCE_IDS], ["vis_04", "vis_05", "vis_06", "vis_08"])
+        self.assertEqual(
+            [bands[band_id].central_wavenumber for band_id in SATELLITE_REFLECTANCE_IDS],
+            [2252252, 1960784, 1562500, 1156069],
+        )
+        self.assertEqual(
+            [FCI_GROUPS[METEOSAT.channel(band_id).band - 1] for band_id in SATELLITE_REFLECTANCE_IDS],
+            ["vis_04", "vis_05", "vis_06", "vis_08"],
+        )
         self.assertNotEqual(bands["vis047"], dict(source_spec("himawari").bands)["vis047"])
         self.assertNotEqual(bands["ir104"], dict(source_spec("himawari").bands)["ir104"])
 
     def test_the_platforms_are_registered_with_their_wmo_numbers(self) -> None:
         self.assertEqual(sorted(PLATFORMS), ["goeseast", "goeswest", "himawari", "meteosat", "meteosatiodc"])
-        self.assertEqual((METEOSAT.spacecraft, METEOSAT.satellite_number, METEOSAT.instrument, METEOSAT.instrument_type), ("Meteosat-12", 71, "FCI", 210))
-        self.assertEqual((METEOSAT.reader, METEOSAT.bucket, METEOSAT.prefix, METEOSAT.tile_count, METEOSAT.sweep_axis), ("fci", "api.eumetsat.int", "EO:EUM:DAT:0662", 40, "y"))
-        self.assertEqual((METEOSAT_IODC.spacecraft, METEOSAT_IODC.satellite_number, METEOSAT_IODC.instrument, METEOSAT_IODC.instrument_type, METEOSAT_IODC.sub_longitude), ("Meteosat-9", 56, "SEVIRI", 207, 45.5))
+        self.assertEqual(
+            (METEOSAT.spacecraft, METEOSAT.satellite_number, METEOSAT.instrument, METEOSAT.instrument_type),
+            ("Meteosat-12", 71, "FCI", 210),
+        )
+        self.assertEqual(
+            (METEOSAT.reader, METEOSAT.bucket, METEOSAT.prefix, METEOSAT.tile_count, METEOSAT.sweep_axis),
+            ("fci", "api.eumetsat.int", "EO:EUM:DAT:0662", 40, "y"),
+        )
+        self.assertEqual(
+            (
+                METEOSAT_IODC.spacecraft,
+                METEOSAT_IODC.satellite_number,
+                METEOSAT_IODC.instrument,
+                METEOSAT_IODC.instrument_type,
+                METEOSAT_IODC.sub_longitude,
+            ),
+            ("Meteosat-9", 56, "SEVIRI", 207, 45.5),
+        )
         self.assertIsInstance(reader_for(METEOSAT), FCIReader)
         with self.assertRaisesRegex(DownloadError, "no reader is implemented for 'seviri'"):
             reader_for(METEOSAT_IODC)
         # The FCI channel table maps the instrument's groups to the shared ids.
         self.assertEqual([channel.band for channel in CHANNELS], [9, 12, 14, 15, 1, 2, 3, 4])
-        self.assertEqual([FCI_GROUPS[channel.band - 1] for channel in CHANNELS], ["ir_38", "ir_87", "ir_105", "ir_123", "vis_04", "vis_05", "vis_06", "vis_08"])
+        self.assertEqual(
+            [FCI_GROUPS[channel.band - 1] for channel in CHANNELS],
+            ["ir_38", "ir_87", "ir_105", "ir_123", "vis_04", "vis_05", "vis_06", "vis_08"],
+        )
         self.assertEqual([channel.resolution_km for channel in CHANNELS], [2.0, 2.0, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0])
         self.assertEqual(len(METEOSAT.channels), 16)
-        self.assertEqual([channel.id for channel in METEOSAT.channels if channel.kind == "bt"], ["ir039", "wv062", "wv073", "ir086", "ir096", "ir104", "ir123", "ir133"])
+        self.assertEqual(
+            [channel.id for channel in METEOSAT.channels if channel.kind == "bt"],
+            ["ir039", "wv062", "wv073", "ir086", "ir096", "ir104", "ir123", "ir133"],
+        )
         self.assertNotIn("ir112", {channel.id for channel in METEOSAT.channels})
 
     def test_the_disk_is_centred_on_the_prime_meridian(self) -> None:
         self.assertEqual(METEOSAT.region, (-60.0, -60.0, 60.0, 60.0))
         grid = satellite_grid(SPEC)
-        self.assertEqual((grid.width, grid.height, grid.first_longitude, grid.first_latitude), (3000, 3000, -59.98, 59.98))
+        self.assertEqual(
+            (grid.width, grid.height, grid.first_longitude, grid.first_latitude), (3000, 3000, -59.98, 59.98)
+        )
 
     def test_the_producer_reads_three_windows_on_fci(self) -> None:
         self.assertEqual(DUST.inputs_for(METEOSAT), ("ir086", "ir104", "ir123"))
@@ -269,27 +353,53 @@ class ClientTests(unittest.TestCase):
     def test_a_search_is_one_anonymous_query_per_page(self) -> None:
         url = eumetsat.search_url("EO:EUM:DAT:0662", SLOT_1200, SLOT_1300)
         query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
-        self.assertEqual((query["pi"], query["dtstart"], query["dtend"], query["format"]), (["EO:EUM:DAT:0662"], ["2026-09-17T12:00:00Z"], ["2026-09-17T13:00:00Z"], ["json"]))
+        self.assertEqual(
+            (query["pi"], query["dtstart"], query["dtend"], query["format"]),
+            (["EO:EUM:DAT:0662"], ["2026-09-17T12:00:00Z"], ["2026-09-17T13:00:00Z"], ["json"]),
+        )
 
     def test_the_store_s_own_response_parses(self) -> None:
-        products, total = eumetsat.parse_products((FIXTURES / "search.json").read_text(encoding="utf-8"), "EO:EUM:DAT:0662")
+        products, total = eumetsat.parse_products(
+            (FIXTURES / "search.json").read_text(encoding="utf-8"), "EO:EUM:DAT:0662"
+        )
         self.assertEqual((total, len(products)), (2, 2))
         cycle = products[0]
         self.assertEqual(cycle.start, datetime(2026, 9, 17, 15, 20, 7, tzinfo=UTC))
         self.assertEqual(cycle.end, datetime(2026, 9, 17, 15, 29, 35, tzinfo=UTC))
         self.assertEqual(cycle.updated, datetime(2026, 9, 17, 15, 34, 41, 435000, tzinfo=UTC))
-        self.assertTrue(cycle.id.startswith("W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--x-x---x_C_EUMT_20260917152320"))
+        self.assertTrue(
+            cycle.id.startswith(
+                "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--x-x---x_C_EUMT_20260917152320"
+            )
+        )
         self.assertEqual(len(cycle.entries), 61)
         chunks = [parse_fci_chunk(entry.name) for entry in cycle.entries]
         self.assertEqual(sorted(parsed.chunk for parsed in chunks if parsed is not None), list(range(1, 41)))
-        self.assertTrue(all(entry.href.startswith("https://api.eumetsat.int/data/download/1.0.0/collections/EO%3AEUM%3ADAT%3A0662/products/") for entry in cycle.entries))
+        self.assertTrue(
+            all(
+                entry.href.startswith(
+                    "https://api.eumetsat.int/data/download/1.0.0/collections/EO%3AEUM%3ADAT%3A0662/products/"
+                )
+                for entry in cycle.entries
+            )
+        )
         # The other product came first in the store's page and sorts by
         # sensing start here.
         self.assertEqual(products[1].start, datetime(2026, 9, 17, 15, 10, 7, tzinfo=UTC))
-        self.assertEqual(eumetsat.search("EO:EUM:DAT:0662", SLOT_1200, SLOT_1300, fetch=lambda url: (FIXTURES / "search.json").read_text(encoding="utf-8"))[0].start, products[1].start)
+        self.assertEqual(
+            eumetsat.search(
+                "EO:EUM:DAT:0662",
+                SLOT_1200,
+                SLOT_1300,
+                fetch=lambda url: (FIXTURES / "search.json").read_text(encoding="utf-8"),
+            )[0].start,
+            products[1].start,
+        )
 
     def test_credentials_come_from_the_environment_or_the_error_names_them(self) -> None:
-        self.assertEqual(eumetsat.credentials({"EUMETSAT_CONSUMER_KEY": "k", "EUMETSAT_CONSUMER_SECRET": "s"}), ("k", "s"))
+        self.assertEqual(
+            eumetsat.credentials({"EUMETSAT_CONSUMER_KEY": "k", "EUMETSAT_CONSUMER_SECRET": "s"}), ("k", "s")
+        )
         self.assertFalse(eumetsat.has_credentials({}))
         with self.assertRaisesRegex(DownloadError, "EUMETSAT_CONSUMER_KEY and EUMETSAT_CONSUMER_SECRET"):
             eumetsat.credentials({"EUMETSAT_CONSUMER_KEY": "k"})
@@ -309,7 +419,14 @@ class ClientTests(unittest.TestCase):
             if request.full_url == eumetsat.TOKEN_URL:
                 self.assertEqual(request.get_header("Authorization"), "Basic azpz")
                 self.assertEqual(request.data, b"grant_type=client_credentials")
-                return Response(json.dumps({"access_token": f"tok{sum(1 for url, _ in calls if url == eumetsat.TOKEN_URL)}", "expires_in": 3600}).encode())
+                return Response(
+                    json.dumps(
+                        {
+                            "access_token": f"tok{sum(1 for url, _ in calls if url == eumetsat.TOKEN_URL)}",
+                            "expires_in": 3600,
+                        }
+                    ).encode()
+                )
             answer = answers.pop(0)
             if isinstance(answer, Exception):
                 raise answer
@@ -320,11 +437,15 @@ class ClientTests(unittest.TestCase):
         retry_at = int((datetime.now(UTC) + timedelta(seconds=7)).timestamp() * 1000)
         answers[:] = [
             urllib.error.HTTPError("u", 401, "unauthorized", {}, io.BytesIO(b"")),
-            urllib.error.HTTPError("u", 429, "slow down", {}, io.BytesIO(json.dumps({"message": {"retryAfter": retry_at}}).encode())),
+            urllib.error.HTTPError(
+                "u", 429, "slow down", {}, io.BytesIO(json.dumps({"message": {"retryAfter": retry_at}}).encode())
+            ),
             b"chunk bytes",
         ]
         with mock.patch.dict(os.environ, {"EUMETSAT_CONSUMER_KEY": "k", "EUMETSAT_CONSUMER_SECRET": "s"}):
-            body = eumetsat.download_bytes("https://api.eumetsat.int/data/download/x", opener=opener, tokens=tokens, sleep=waits.append)
+            body = eumetsat.download_bytes(
+                "https://api.eumetsat.int/data/download/x", opener=opener, tokens=tokens, sleep=waits.append
+            )
         self.assertEqual(body, b"chunk bytes")
         # Two tokens: the first refused, the second carried through the
         # rate limit and the success.
@@ -337,7 +458,9 @@ class ClientTests(unittest.TestCase):
         # The token is reused while it lives.
         answers[:] = [b"more"]
         with mock.patch.dict(os.environ, {"EUMETSAT_CONSUMER_KEY": "k", "EUMETSAT_CONSUMER_SECRET": "s"}):
-            eumetsat.download_bytes("https://api.eumetsat.int/data/download/y", opener=opener, tokens=tokens, sleep=waits.append)
+            eumetsat.download_bytes(
+                "https://api.eumetsat.int/data/download/y", opener=opener, tokens=tokens, sleep=waits.append
+            )
         self.assertEqual([url for url, _ in calls].count(eumetsat.TOKEN_URL), 2)
         self.assertIsNone(eumetsat.retry_after_seconds(b"not json"))
         self.assertEqual(eumetsat.retry_after_seconds(json.dumps({"message": {"retryAfter": 0}}).encode()), 0.0)
@@ -345,7 +468,9 @@ class ClientTests(unittest.TestCase):
 
 class KeyTests(unittest.TestCase):
     def test_a_chunk_name_parses_to_its_fields(self) -> None:
-        parsed = parse_fci_chunk("W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY---NC4E_C_EUMT_20260917152435_IDPFI_OPE_20260917152007_20260917152018_N__O_0093_0001.nc")
+        parsed = parse_fci_chunk(
+            "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY---NC4E_C_EUMT_20260917152435_IDPFI_OPE_20260917152007_20260917152018_N__O_0093_0001.nc"
+        )
         assert parsed is not None
         self.assertEqual((parsed.cycle, parsed.chunk), (93, 1))
         self.assertEqual(parsed.start, datetime(2026, 9, 17, 15, 20, 7, tzinfo=UTC))
@@ -356,17 +481,30 @@ class KeyTests(unittest.TestCase):
         self.assertEqual((fixture.cycle, fixture.chunk), (1, 20))
         self.assertEqual(fixture.start, datetime(2017, 9, 20, 0, 4, 26, tzinfo=UTC))
         # The trailer, the metadata and a product id are not chunks.
-        self.assertIsNone(parse_fci_chunk("W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-TRAIL---NC4E_C_EUMT_20260917153100_IDPFI_OPE_20260917152007_20260917152935_N__O_0093_0041.nc"))
+        self.assertIsNone(
+            parse_fci_chunk(
+                "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-TRAIL---NC4E_C_EUMT_20260917153100_IDPFI_OPE_20260917152007_20260917152935_N__O_0093_0041.nc"
+            )
+        )
         self.assertIsNone(parse_fci_chunk("EOPMetadata.xml"))
         self.assertIsNone(parse_fci_chunk(product_id(SLOT_1200)))
 
     def test_a_cycle_s_slot_is_its_start_floored_to_the_cadence(self) -> None:
         reader = FCIReader()
-        self.assertEqual(reader.slot_of(METEOSAT, datetime(2026, 9, 17, 15, 20, 7, tzinfo=UTC)), datetime(2026, 9, 17, 15, 20, tzinfo=UTC))
-        self.assertEqual(reader.slot_of(METEOSAT, datetime(2026, 9, 17, 15, 29, 59, tzinfo=UTC)), datetime(2026, 9, 17, 15, 20, tzinfo=UTC))
+        self.assertEqual(
+            reader.slot_of(METEOSAT, datetime(2026, 9, 17, 15, 20, 7, tzinfo=UTC)),
+            datetime(2026, 9, 17, 15, 20, tzinfo=UTC),
+        )
+        self.assertEqual(
+            reader.slot_of(METEOSAT, datetime(2026, 9, 17, 15, 29, 59, tzinfo=UTC)),
+            datetime(2026, 9, 17, 15, 20, tzinfo=UTC),
+        )
         self.assertTrue(satellite_fetch.on_cadence(SLOT_1200, 3600))
         self.assertFalse(satellite_fetch.on_cadence(CYCLES[1], 3600))
-        self.assertEqual(satellite_fetch.window_slots(METEOSAT, SLOT_1200, 2, cadence_seconds=3600), [SLOT_1200, SLOT_1300, SLOT_1300 + timedelta(hours=1)])
+        self.assertEqual(
+            satellite_fetch.window_slots(METEOSAT, SLOT_1200, 2, cadence_seconds=3600),
+            [SLOT_1200, SLOT_1300, SLOT_1300 + timedelta(hours=1)],
+        )
         self.assertEqual(len(satellite_fetch.window_slots(METEOSAT, SLOT_1200, 1)), 7)
         with self.assertRaisesRegex(ConversionError, "cannot publish it every 900 s"):
             satellite_fetch.window_slots(METEOSAT, SLOT_1200, 1, cadence_seconds=900)
@@ -397,7 +535,9 @@ class GeometryTests(unittest.TestCase):
         # past it are the outermost two chunks at either end.
         angle = elevation_angle(60.0, height=35786400.0, semi_major=6378137.0, semi_minor=6356752.314245)
         self.assertAlmostEqual(angle, 0.14023, places=4)
-        self.assertAlmostEqual(elevation_angle(0.0, height=35786400.0, semi_major=6378137.0, semi_minor=6356752.314245), 0.0)
+        self.assertAlmostEqual(
+            elevation_angle(0.0, height=35786400.0, semi_major=6378137.0, semi_minor=6356752.314245), 0.0
+        )
         self.assertEqual(FCIReader().needed_chunks(METEOSAT), set(range(2, 40)))
         # A chunk is a fortieth of the rows of either grid: planned on the
         # 1 km grid of a solar channel, the same chunks.
@@ -414,7 +554,9 @@ class GeometryTests(unittest.TestCase):
             # Rows 1 … size centred on the sub-satellite point.
             self.assertAlmostEqual(2 * grid.angle_offset, -(grid.size + 1) * grid.angle_step, places=9)
         # The disk's outer edge (row 1's outer half-step) is one angle.
-        self.assertAlmostEqual(fine.angle_offset + fine.angle_step / 2, coarse.angle_offset + coarse.angle_step / 2, places=9)
+        self.assertAlmostEqual(
+            fine.angle_offset + fine.angle_step / 2, coarse.angle_offset + coarse.angle_step / 2, places=9
+        )
         self.assertEqual({channel.resolution_km for channel in METEOSAT.channels}, set(FCI_GRIDS))
 
     def test_the_reflectance_conversion_is_pi_l_d2_over_e(self) -> None:
@@ -428,7 +570,13 @@ class GeometryTests(unittest.TestCase):
 
     def test_the_planck_conversion_is_the_product_s(self) -> None:
         # The ir_105 coefficients of the fixture, on a mid-range radiance.
-        planck = {"constant_c1": 1.19104279e-05, "constant_c2": 1.43877518, "coefficient_a": 0.999000013, "coefficient_b": 0.364399999, "coefficient_wavenumber": 949.973022}
+        planck = {
+            "constant_c1": 1.19104279e-05,
+            "constant_c2": 1.43877518,
+            "coefficient_a": 0.999000013,
+            "coefficient_b": 0.364399999,
+            "coefficient_wavenumber": 949.973022,
+        }
         temperature = brightness_temperature(np.array([95.0986]), planck)
         effective = 1.43877518 * 949.973022 / np.log1p(1.19104279e-05 * 949.973022**3 / 95.0986)
         self.assertAlmostEqual(float(temperature[0]), (effective - 0.364399999) / 0.999000013, places=9)
@@ -456,12 +604,33 @@ class ReflectanceStripTests(TempRoot, unittest.TestCase):
         # A unit georeference: the ENVI driver refuses the file's radian one.
         plain = ["-a_srs", "", "-a_ullr", "0", "279", "11136", "0"]
         subprocess.run(
-            ["gdal_translate", "-q", "-of", "ENVI", "-ot", "Float64", "-unscale", *plain, FCIReader().subdataset(CHUNK, VIS064), str(out)],
+            [
+                "gdal_translate",
+                "-q",
+                "-of",
+                "ENVI",
+                "-ot",
+                "Float64",
+                "-unscale",
+                *plain,
+                FCIReader().subdataset(CHUNK, VIS064),
+                str(out),
+            ],
             check=True,
             env={**os.environ, **environment},
         )
         codes = subprocess.run(
-            ["gdal_translate", "-q", "-of", "ENVI", "-ot", "UInt16", *plain, FCIReader().subdataset(CHUNK, VIS064), str(self.root / "codes.bin")],
+            [
+                "gdal_translate",
+                "-q",
+                "-of",
+                "ENVI",
+                "-ot",
+                "UInt16",
+                *plain,
+                FCIReader().subdataset(CHUNK, VIS064),
+                str(self.root / "codes.bin"),
+            ],
             check=True,
             env={**os.environ, **environment},
         )
@@ -514,17 +683,25 @@ class ReflectanceStripTests(TempRoot, unittest.TestCase):
             with self.subTest(channel=channel.id):
                 grid = FCI_GRIDS[channel.resolution_km]
                 vrt = reader.write_strip(
-                    CHUNK, channel, reader.calibration(CHUNK, channel, environment), self.root / channel.id / "0020.vrt", environment
+                    CHUNK,
+                    channel,
+                    reader.calibration(CHUNK, channel, environment),
+                    self.root / channel.id / "0020.vrt",
+                    environment,
                 )
                 text = vrt.read_text(encoding="utf-8")
-                origin_x, pixel, _, _, _, line = (float(part) for part in re.search(r"<GeoTransform>([^<]+)</GeoTransform>", text).group(1).split(","))
+                origin_x, pixel, _, _, _, line = (
+                    float(part) for part in re.search(r"<GeoTransform>([^<]+)</GeoTransform>", text).group(1).split(",")
+                )
                 height = float(re.search(r"\+h=([0-9.e+-]+)", text).group(1))
                 west = (grid.angle_offset + grid.angle_step) - grid.angle_step / 2.0
                 self.assertAlmostEqual(origin_x / height, west, places=9)
                 self.assertAlmostEqual(pixel / height, grid.angle_step, places=12)
                 self.assertAlmostEqual(-line / height, grid.angle_step, places=12)
                 # The disk is symmetric about nadir: the strip spans it.
-                self.assertAlmostEqual(origin_x / height + grid.size * grid.angle_step, -west, delta=2 * grid.angle_step)
+                self.assertAlmostEqual(
+                    origin_x / height + grid.size * grid.angle_step, -west, delta=2 * grid.angle_step
+                )
 
     def test_an_infrared_conversion_of_a_solar_channel_is_refused(self) -> None:
         reader = FCIReader()
@@ -536,7 +713,13 @@ class ReflectanceStripTests(TempRoot, unittest.TestCase):
         # A channel on a grid the reader does not know is an error, not a
         # silent misplacement.
         with self.assertRaisesRegex(ConversionError, "not on the FCI 2 km grid"):
-            reader.write_strip(CHUNK, dataclasses.replace(VIS064, resolution_km=2.0), reader.calibration(CHUNK, VIS064, environment), self.root / "wrong.vrt", environment)
+            reader.write_strip(
+                CHUNK,
+                dataclasses.replace(VIS064, resolution_km=2.0),
+                reader.calibration(CHUNK, VIS064, environment),
+                self.root / "wrong.vrt",
+                environment,
+            )
 
 
 class ListingTests(unittest.TestCase):
@@ -550,12 +733,26 @@ class ListingTests(unittest.TestCase):
         self.assertEqual(self.reader.list_slots(METEOSAT, DAY - timedelta(days=1), fetch=self.listing), [])
         objects = self.reader.list_slot(METEOSAT, IR104, SLOT_1200, fetch=self.listing)
         self.assertEqual([item.tile for item in objects], list(range(1, 41)))
-        self.assertTrue(all(item.url.startswith("https://api.eumetsat.int/data/download/") and item.key.endswith(".nc") for item in objects))
+        self.assertTrue(
+            all(
+                item.url.startswith("https://api.eumetsat.int/data/download/") and item.key.endswith(".nc")
+                for item in objects
+            )
+        )
         self.assertTrue(satellite_fetch.slot_is_complete(METEOSAT, objects))
         # Every channel is in every chunk: the listing is the same.
-        self.assertEqual(self.reader.list_slot(METEOSAT, METEOSAT.channel("ir086"), SLOT_1200, fetch=self.listing), objects)
-        self.assertEqual(self.reader.list_slot(METEOSAT, IR104, SLOT_1200 + timedelta(minutes=30), fetch=self.listing), [])
-        self.assertFalse(satellite_fetch.slot_is_complete(METEOSAT, self.reader.list_slot(METEOSAT, IR104, SLOT_1200, fetch=store([product_feature(SLOT_1200, chunks=39)]))))
+        self.assertEqual(
+            self.reader.list_slot(METEOSAT, METEOSAT.channel("ir086"), SLOT_1200, fetch=self.listing), objects
+        )
+        self.assertEqual(
+            self.reader.list_slot(METEOSAT, IR104, SLOT_1200 + timedelta(minutes=30), fetch=self.listing), []
+        )
+        self.assertFalse(
+            satellite_fetch.slot_is_complete(
+                METEOSAT,
+                self.reader.list_slot(METEOSAT, IR104, SLOT_1200, fetch=store([product_feature(SLOT_1200, chunks=39)])),
+            )
+        )
 
     def test_a_reissued_product_wins(self) -> None:
         later = product_feature(SLOT_1200, published=SLOT_1200 + timedelta(hours=2))
@@ -567,19 +764,28 @@ class ListingTests(unittest.TestCase):
     def test_the_newest_slots_are_one_search(self) -> None:
         now = SLOT_1300 + timedelta(minutes=25)
         fetch, asked = counting(self.listing)
-        self.assertEqual(self.reader.recent_slots(METEOSAT, now, limit=3, fetch=fetch), [CYCLES[4], CYCLES[3], CYCLES[2]])
+        self.assertEqual(
+            self.reader.recent_slots(METEOSAT, now, limit=3, fetch=fetch), [CYCLES[4], CYCLES[3], CYCLES[2]]
+        )
         self.assertEqual(len(asked), 1)
-        self.assertEqual(self.reader.recent_slots(METEOSAT, SLOT_1200 + timedelta(minutes=15), limit=3, fetch=self.listing), [CYCLES[1], CYCLES[0]])
+        self.assertEqual(
+            self.reader.recent_slots(METEOSAT, SLOT_1200 + timedelta(minutes=15), limit=3, fetch=self.listing),
+            [CYCLES[1], CYCLES[0]],
+        )
 
     def test_the_source_takes_the_hourly_cycle_alone(self) -> None:
         now = SLOT_1300 + timedelta(minutes=25)
         fetch, asked = counting(self.listing)
         # The store's newest cycle is 13:10; the source's newest is 13:00.
         self.assertEqual(satellite_fetch.latest_slot(METEOSAT, IR104, now=now, fetch=fetch), CYCLES[4])
-        self.assertEqual(satellite_fetch.latest_slot(METEOSAT, IR104, now=now, fetch=fetch, cadence_seconds=3600), SLOT_1300)
+        self.assertEqual(
+            satellite_fetch.latest_slot(METEOSAT, IR104, now=now, fetch=fetch, cadence_seconds=3600), SLOT_1300
+        )
         self.assertLessEqual(len(asked), 4)
         self.assertEqual(latest_satellite_slot(SPEC, now=now, fetch=self.listing), SLOT_1300)
-        self.assertEqual(latest_satellite_slot(SPEC, now=SLOT_1300 - timedelta(minutes=1), fetch=self.listing), SLOT_1200)
+        self.assertEqual(
+            latest_satellite_slot(SPEC, now=SLOT_1300 - timedelta(minutes=1), fetch=self.listing), SLOT_1200
+        )
         with mock.patch("xuebuild.satellite.eumetsat._fetch_text", self.listing):
             self.assertEqual(latest_observation_slot(SPEC, now=now), SLOT_1300)
             run = resolve_run("latest", hours=3, now=now, model="meteosat")
@@ -589,12 +795,19 @@ class ListingTests(unittest.TestCase):
             self.assertTrue(_satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 1, now=now))
             self.assertFalse(_satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 2, now=now))
         with self.assertRaisesRegex(DownloadError, "Meteosat-12 lists no complete ir104 slot"):
-            satellite_fetch.latest_slot(METEOSAT, IR104, now=DAY + timedelta(days=3), fetch=self.listing, cadence_seconds=3600)
+            satellite_fetch.latest_slot(
+                METEOSAT, IR104, now=DAY + timedelta(days=3), fetch=self.listing, cadence_seconds=3600
+            )
 
     def test_a_download_takes_the_needed_chunks_only_and_wants_them_all_listed(self) -> None:
         objects = self.reader.list_slot(METEOSAT, IR104, SLOT_1200, fetch=self.listing)
         with self.assertRaisesRegex(DownloadError, r"lists no chunk \[2, 3"):
-            self.reader.download(METEOSAT, objects[:1] + objects[39:], Path(tempfile.mkdtemp(prefix="xue-fci-")), download=lambda url: b"x")
+            self.reader.download(
+                METEOSAT,
+                objects[:1] + objects[39:],
+                Path(tempfile.mkdtemp(prefix="xue-fci-")),
+                download=lambda url: b"x",
+            )
         with self.assertRaisesRegex(DownloadError, "nothing to download"):
             self.reader.download(METEOSAT, [], Path(tempfile.mkdtemp(prefix="xue-fci-")), download=lambda url: b"x")
 
@@ -614,7 +827,15 @@ class FetchTests(TempRoot, unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def fetch_window(self, *, force: bool = False, channels: tuple = (IR104,), producers: tuple = (), grid: TargetGrid = TILE_GRID, hours: int = 1):
+    def fetch_window(
+        self,
+        *,
+        force: bool = False,
+        channels: tuple = (IR104,),
+        producers: tuple = (),
+        grid: TargetGrid = TILE_GRID,
+        hours: int = 1,
+    ):
         return satellite_fetch.fetch_window(
             METEOSAT,
             channels,
@@ -641,10 +862,16 @@ class FetchTests(TempRoot, unittest.TestCase):
         frames = sorted(path.name for path in (self.root / "meteosat-frames" / "ir104").iterdir())
         self.assertEqual(frames, ["ir104_20260917120000.tif", "ir104_20260917130000.tif"])
         packing = assemble.frame_record(self.root / "meteosat-frames" / "ir104" / "ir104_20260917120000.tif")
-        self.assertEqual((packing["scale"], packing["offset"], packing["unit"], packing["tiles"], len(packing["keys"])), (FCI_BT_SCALE, 100.0, "K", 40, 40))
+        self.assertEqual(
+            (packing["scale"], packing["offset"], packing["unit"], packing["tiles"], len(packing["keys"])),
+            (FCI_BT_SCALE, 100.0, "K", 40, 40),
+        )
         self.assertEqual((packing["kind"], packing["resampling"]), ("bt", "bilinear"))
         packing = assemble.frame_record(self.root / "meteosat-frames" / "vis064" / "vis064_20260917120000.tif")
-        self.assertEqual((packing["scale"], packing["offset"], packing["unit"], packing["kind"], packing["resampling"]), (FCI_REFL_SCALE, 0.0, "1", "reflectance", "average"))
+        self.assertEqual(
+            (packing["scale"], packing["offset"], packing["unit"], packing["kind"], packing["resampling"]),
+            (FCI_REFL_SCALE, 0.0, "1", "reflectance", "average"),
+        )
         self.assertFalse((self.root / "meteosat.2026091712" / "tiles").exists())
         again = self.fetch_window(channels=CHANNELS)
         self.assertEqual([item.tiles for item in again.slots], [0, 0])
@@ -653,7 +880,11 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_a_frame_is_the_strip_in_kelvin_on_the_target_grid(self) -> None:
         window = self.fetch_window()
         frame = window.slots[0].frames["ir104"]
-        info = json.loads(subprocess.run(["gdalinfo", "-json", "-stats", str(frame)], check=True, capture_output=True, text=True).stdout)
+        info = json.loads(
+            subprocess.run(
+                ["gdalinfo", "-json", "-stats", str(frame)], check=True, capture_output=True, text=True
+            ).stdout
+        )
         self.assertEqual(info["size"], [500, 125])
         self.assertEqual(info["geoTransform"][:2], [-10.0, 0.04])
         band = info["bands"][0]
@@ -672,7 +903,20 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertGreater(float(np.nanmin(plane)), 200.0)
         self.assertLess(float(np.nanmax(plane)), 340.0)
         # Read back through GDAL's own unscaling, the same numbers.
-        unscaled = subprocess.run(["gdal_translate", "-q", "-of", "ENVI", "-ot", "Float64", "-unscale", str(frame), str(self.root / "unscaled.bin")], check=True)
+        unscaled = subprocess.run(
+            [
+                "gdal_translate",
+                "-q",
+                "-of",
+                "ENVI",
+                "-ot",
+                "Float64",
+                "-unscale",
+                str(frame),
+                str(self.root / "unscaled.bin"),
+            ],
+            check=True,
+        )
         self.assertEqual(unscaled.returncode, 0)
         values = np.fromfile(self.root / "unscaled.bin", dtype="<f8").reshape(125, 500)
         np.testing.assert_allclose(values[covered], plane[covered], atol=1e-9)
@@ -709,7 +953,9 @@ class FetchTests(TempRoot, unittest.TestCase):
             gun = assemble.read_frame(window.slots[0].frames[gun_id], TILE_GRID)
             self.assertEqual(np.isfinite(gun).tolist(), covered.tolist())
             np.testing.assert_allclose(gun[covered], noon[gun_id][covered], atol=0.00005 + 1e-12)
-        self.assertEqual(assemble.frame_record(window.slots[0].frames["truer"])["producer"], {"id": "xue", "version": "5"})
+        self.assertEqual(
+            assemble.frame_record(window.slots[0].frames["truer"])["producer"], {"id": "xue", "version": "5"}
+        )
         # IR 3.8 is a window like IR 10.5: the same strip of the 2 km grid,
         # converted to kelvin with its own Planck coefficients and packed
         # the same way.
@@ -741,7 +987,17 @@ class FetchTests(TempRoot, unittest.TestCase):
         window = self.fetch_window(channels=WINDOWS, producers=(DUST,))
         self.assertEqual(list(window.series), ["ir039", "ir086", "ir104", "ir123", "dustr", "dustg", "dustb"])
         planes = {channel.id: assemble.read_frame(window.slots[0].frames[channel.id], TILE_GRID) for channel in WINDOWS}
-        scene = xr.Dataset({name: xr.DataArray(planes[channel_id], dims=("y", "x")) for name, channel_id in (("bt_tir_86", "ir086"), ("bt_tir_104", "ir104"), ("bt_tir_112", "ir104"), ("bt_tir_123", "ir123"))})
+        scene = xr.Dataset(
+            {
+                name: xr.DataArray(planes[channel_id], dims=("y", "x"))
+                for name, channel_id in (
+                    ("bt_tir_86", "ir086"),
+                    ("bt_tir_104", "ir104"),
+                    ("bt_tir_112", "ir104"),
+                    ("bt_tir_123", "ir123"),
+                )
+            }
+        )
         expected = np.asarray(dust_rgb(scene, DUST_RGB).values)
         covered = np.isfinite(planes["ir104"])
         self.assertGreater(int(covered.sum()), 30000)
@@ -756,14 +1012,37 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     @requires_shachen
     def test_the_source_fetch_writes_hourly_series_and_a_fetch_record(self) -> None:
-        written = _fetch_satellite_run(SPEC, GfsRun(SLOT_1200), 1, self.root, force=False, input_ids=None, fetch=self.listing, download=self.download)
+        written = _fetch_satellite_run(
+            SPEC,
+            GfsRun(SLOT_1200),
+            1,
+            self.root,
+            force=False,
+            input_ids=None,
+            fetch=self.listing,
+            download=self.download,
+        )
         run_dir = self.root / "meteosat.2026091712"
-        self.assertEqual(written, [run_dir / f"meteosat.2026091712.{variable_id}.nc" for variable_id in (*SPEC.input_variable_ids, *DUST_RGB_COMPONENT_IDS, *TRUE_COLOR_COMPONENT_IDS)])
+        self.assertEqual(
+            written,
+            [
+                run_dir / f"meteosat.2026091712.{variable_id}.nc"
+                for variable_id in (*SPEC.input_variable_ids, *DUST_RGB_COMPONENT_IDS, *TRUE_COLOR_COMPONENT_IDS)
+            ],
+        )
         record = json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))
-        self.assertEqual((record["model"], record["run"], record["hours"], record["cadenceSeconds"]), ("meteosat", "2026091712", 1, 3600))
+        self.assertEqual(
+            (record["model"], record["run"], record["hours"], record["cadenceSeconds"]),
+            ("meteosat", "2026091712", 1, 3600),
+        )
         self.assertEqual(record["platform"], "Meteosat-12")
-        self.assertEqual(record["grid"], {"step": 0.04, "width": 3000, "height": 3000, "firstLongitude": -59.98, "firstLatitude": 59.98})
-        self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-17T12:00:00Z", "2026-09-17T13:00:00Z"])
+        self.assertEqual(
+            record["grid"],
+            {"step": 0.04, "width": 3000, "height": 3000, "firstLongitude": -59.98, "firstLatitude": 59.98},
+        )
+        self.assertEqual(
+            [frame["slot"] for frame in record["frames"]], ["2026-09-17T12:00:00Z", "2026-09-17T13:00:00Z"]
+        )
         self.assertEqual(record["producers"][0]["inputs"], ["ir086", "ir104", "ir123"])
         self.assertEqual(record["producers"][1]["inputs"], [*SATELLITE_REFLECTANCE_IDS, "ir039", "ir104"])
         self.assertEqual(len(record["producers"]), 2)
@@ -778,7 +1057,13 @@ class FetchTests(TempRoot, unittest.TestCase):
         with mock.patch.dict(os.environ, {"EUMETSAT_CONSUMER_KEY": "", "EUMETSAT_CONSUMER_SECRET": ""}):
             with self.assertRaisesRegex(DownloadError, "EUMETSAT_CONSUMER_KEY"):
                 satellite_fetch.fetch_frame(
-                    METEOSAT, IR104, SLOT_1200, grid=TILE_GRID, frames_dir=self.root / "frames", tiles_dir=self.root / "tiles", fetch=listing
+                    METEOSAT,
+                    IR104,
+                    SLOT_1200,
+                    grid=TILE_GRID,
+                    frames_dir=self.root / "frames",
+                    tiles_dir=self.root / "tiles",
+                    fetch=listing,
                 )
 
 
@@ -796,7 +1081,16 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         patcher = mock.patch.object(FCIReader, "needed_chunks", lambda self, platform: {20})
         patcher.start()
         cls.addClassCleanup(patcher.stop)
-        _fetch_satellite_run(SPEC, GfsRun(SLOT_1200), 1, cls.root, force=False, input_ids=None, fetch=store([product_feature(start) for start in CYCLES]), download=chunk_download())
+        _fetch_satellite_run(
+            SPEC,
+            GfsRun(SLOT_1200),
+            1,
+            cls.root,
+            force=False,
+            input_ids=None,
+            fetch=store([product_feature(start) for start in CYCLES]),
+            download=chunk_download(),
+        )
         cls.inputs = cls.root / "meteosat.2026091712"
         with mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}):
             cls.report = binconvert.convert_bin(
@@ -810,24 +1104,36 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
             )
 
     def test_the_bundles_are_hourly_with_the_fci_band(self) -> None:
-        self.assertEqual([bundle["variable"] for bundle in self.report["bundles"]], ["ir104", "ir039", "dustrgb", "truecolor"])
+        self.assertEqual(
+            [bundle["variable"] for bundle in self.report["bundles"]], ["ir104", "ir039", "dustrgb", "truecolor"]
+        )
         manifest = json.loads((self.root / "out" / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual((manifest["model"], manifest["product"]), ("METEOSAT", "fci-fldk-0p04"))
         self.assertEqual(manifest["runTime"], "2026-09-17T12:00:00Z")
         validate_bin_manifest(manifest, expected_hours=1, require_core_variables=True)
         bundle = stored_bundle(self.root / "out", "ir104")
-        self.assertEqual(bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1})
+        self.assertEqual(
+            bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 1}
+        )
         grid = bundle.metadata["grid"]
-        self.assertEqual((grid["width"], grid["height"], grid["firstLongitude"], grid["firstLatitude"]), (3000, 3000, -59.98, 59.98))
+        self.assertEqual(
+            (grid["width"], grid["height"], grid["firstLongitude"], grid["firstLatitude"]), (3000, 3000, -59.98, 59.98)
+        )
         variable = bundle.metadata["variables"][0]
         self.assertEqual(variable["band"], METEOSAT.band("ir104").metadata())
         self.assertEqual((variable["band"]["satelliteNumber"], variable["band"]["instrumentType"]), (71, 210))
         composite = stored_bundle(self.root / "out", "dustrgb")
-        self.assertEqual([(v["numericId"], v["id"]) for v in composite.metadata["variables"]], [(1, "dustr"), (2, "dustg"), (3, "dustb")])
+        self.assertEqual(
+            [(v["numericId"], v["id"]) for v in composite.metadata["variables"]],
+            [(1, "dustr"), (2, "dustg"), (3, "dustb")],
+        )
         self.assertEqual(composite.metadata["variables"][0]["producer"], {"id": "shachen", "version": DUST.version})
         self.assertEqual(composite.metadata["time"], bundle.metadata["time"])
         truecolor = stored_bundle(self.root / "out", "truecolor")
-        self.assertEqual([(v["numericId"], v["id"]) for v in truecolor.metadata["variables"]], [(1, "truer"), (2, "trueg"), (3, "trueb")])
+        self.assertEqual(
+            [(v["numericId"], v["id"]) for v in truecolor.metadata["variables"]],
+            [(1, "truer"), (2, "trueg"), (3, "trueb")],
+        )
         self.assertEqual(truecolor.metadata["variables"][0]["producer"], {"id": "xue", "version": TRUECOLOR.version})
 
     def test_the_planes_are_the_strip_in_kelvin(self) -> None:
@@ -844,7 +1150,10 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         kelvin = PROFILES["quality"]["ir104"].decode(covered)
         self.assertGreater(float(kelvin.min()), 200.0)
         self.assertLess(float(kelvin.max()), 340.0)
-        guns = [np.asarray(stored_bundle(self.root / "out", "dustrgb").decode_plane(number, 0)).reshape(3000, 3000) for number in (1, 2, 3)]
+        guns = [
+            np.asarray(stored_bundle(self.root / "out", "dustrgb").decode_plane(number, 0)).reshape(3000, 3000)
+            for number in (1, 2, 3)
+        ]
         for gun in guns:
             self.assertEqual((gun == 0).tolist() == (codes == 0).tolist(), True)
             self.assertGreaterEqual(int(gun[codes > 0].min()), 1)
@@ -859,21 +1168,43 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         for entry in manifest["bundles"]:
             bundle_id = entry["variable"]
             with self.subTest(bundle=bundle_id):
-                self.assertEqual([variant["zarr"]["path"] for variant in entry["variants"]], [f"bundles.{tier}.zarr" for tier, _, _, _ in rungs])
+                self.assertEqual(
+                    [variant["zarr"]["path"] for variant in entry["variants"]],
+                    [f"bundles.{tier}.zarr" for tier, _, _, _ in rungs],
+                )
                 self.assertEqual([variant["width"] for variant in entry["variants"]], [side for _, _, side, _ in rungs])
                 full = stored_bundle(self.root / "out", bundle_id)
                 for tier, factor, side, tile in rungs:
                     rung = stored_bundle(self.root / "out", f"{bundle_id}.{tier}")
-                    self.assertEqual((rung.width, rung.height, rung.geometry.tile_width, rung.geometry.tile_height), (side, side, tile, tile))
+                    self.assertEqual(
+                        (rung.width, rung.height, rung.geometry.tile_width, rung.geometry.tile_height),
+                        (side, side, tile, tile),
+                    )
                     self.assertEqual(rung.metadata["time"], full.metadata["time"])
                     offset = full.frame_offsets[-1]
-                    expected = decimated_rung(np.asarray(full.decode_plane(1, offset)).reshape(3000, 3000), factor, bundle_id)
-                    np.testing.assert_array_equal(np.asarray(rung.decode_plane(1, offset)).reshape(side, side), expected)
-        self.assertEqual([(variant["zarr"]["bundle"], Path(variant["zarr"]["path"]).name) for variant in self.report["variants"]], [(b, f"bundles.{t}.zarr") for b in ("ir104", "ir039", "dustrgb", "truecolor") for t, _, _, _ in rungs])
+                    expected = decimated_rung(
+                        np.asarray(full.decode_plane(1, offset)).reshape(3000, 3000), factor, bundle_id
+                    )
+                    np.testing.assert_array_equal(
+                        np.asarray(rung.decode_plane(1, offset)).reshape(side, side), expected
+                    )
+        self.assertEqual(
+            [(variant["zarr"]["bundle"], Path(variant["zarr"]["path"]).name) for variant in self.report["variants"]],
+            [(b, f"bundles.{t}.zarr") for b in ("ir104", "ir039", "dustrgb", "truecolor") for t, _, _, _ in rungs],
+        )
 
     @requires_native_source("meteosat")
     def test_the_native_encoder_writes_the_same_bytes(self) -> None:
-        assert_native_matches(self, self.inputs, self.root / "out", self.report, self.root / "native", model="meteosat", require_complete=True, expected_hours=1)
+        assert_native_matches(
+            self,
+            self.inputs,
+            self.root / "out",
+            self.report,
+            self.root / "native",
+            model="meteosat",
+            require_complete=True,
+            expected_hours=1,
+        )
 
 
 if __name__ == "__main__":

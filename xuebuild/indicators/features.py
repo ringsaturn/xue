@@ -292,9 +292,7 @@ def daily_soil(series: Series, weights: np.ndarray, utc_offset_hours: int) -> di
     return out
 
 
-def _complete(
-    start: int, end: int, expected: list[int], temperature: set[int], precipitation: set[int]
-) -> bool:
+def _complete(start: int, end: int, expected: list[int], temperature: set[int], precipitation: set[int]) -> bool:
     """See the module docstring; ``start`` and ``end`` are seconds from the
     run time."""
     if start < 0:

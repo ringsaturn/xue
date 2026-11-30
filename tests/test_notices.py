@@ -40,9 +40,7 @@ def table_rows() -> dict[str, str]:
 def prose_licences() -> dict[str, str]:
     prose = json.loads(PROSE.read_text(encoding="utf-8"))
     return {
-        ident: entry["license"]
-        for section in ("sources", "pointProducts")
-        for ident, entry in prose[section].items()
+        ident: entry["license"] for section in ("sources", "pointProducts") for ident, entry in prose[section].items()
     }
 
 

@@ -48,9 +48,7 @@ def _licence_text(prose: dict[str, Any]) -> str:
         return f'<a href="{escape(href, quote=True)}">{label}</a>' if href else label
     if not links:
         return "the producer's own terms; see the Collection's providers"
-    return "; ".join(
-        f'<a href="{escape(link["href"], quote=True)}">{escape(link["title"])}</a>' for link in links
-    )
+    return "; ".join(f'<a href="{escape(link["href"], quote=True)}">{escape(link["title"])}</a>' for link in links)
 
 
 def _collections() -> list[tuple[str, str, dict[str, Any] | None]]:

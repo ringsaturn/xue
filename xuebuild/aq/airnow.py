@@ -200,7 +200,7 @@ def parse_file(data: bytes) -> tuple[list[tuple[StationMeta, int, dict[str, floa
             continue
         try:
             epoch = int((_start(row["ValidDate"], row["ValidTime"]) + timedelta(hours=1)).timestamp())
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             unplaced += 1
             continue
         elements: dict[str, float | None] = {}
@@ -256,4 +256,3 @@ def read(raw_root: Path, statuses: dict[str, SourceStatus]) -> NetworkRead:
     if read_bytes:
         status.detail["sha256"] = sha256_hex(*read_bytes)
     return NetworkRead(stations, observations, True)
-

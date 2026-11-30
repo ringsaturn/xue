@@ -72,7 +72,13 @@ FUJI = [(66.63, 21.716), (734.01, 18.832), (1457.14, 15.916), (3090.22, 9.014), 
 
 CASES: list[dict] = [
     {"name": "fuji gfs", "t2m": 16.891, "model": 647.74, "site": 3684.0, "levels": FUJI},
-    {"name": "summit, moist column", "t2m": 17.0, "model": 643.0, "site": 3748.0, "levels": standard_column(24.0, 0.0046)},
+    {
+        "name": "summit, moist column",
+        "t2m": 17.0,
+        "model": 643.0,
+        "site": 3748.0,
+        "levels": standard_column(24.0, 0.0046),
+    },
     {"name": "summit by day", "t2m": 26.0, "model": 643.0, "site": 3748.0, "levels": standard_column(24.0, 0.0065)},
     {"name": "summit at night", "t2m": 9.0, "model": 643.0, "site": 3748.0, "levels": INVERSION},
     {"name": "slope just above", "t2m": 12.0, "model": 900.0, "site": 1000.0, "levels": INVERSION},

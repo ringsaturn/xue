@@ -38,7 +38,7 @@ def _ring(coordinates: Any) -> list[list[float]] | None:
     """A ring rounded, or None when it is malformed or has no area."""
     try:
         points = np.asarray([[float(point[0]), float(point[1])] for point in coordinates], dtype=np.float64)
-    except (TypeError, ValueError, IndexError):
+    except TypeError, ValueError, IndexError:
         return None
     if points.ndim != 2 or len(points) < 3 or not np.isfinite(points).all():
         return None

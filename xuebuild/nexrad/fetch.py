@@ -164,7 +164,7 @@ def parse_stations(text: str) -> dict[str, Station]:
                 longitude=float(row["LON"]),
                 height_m=float(row["ELEV"]) * 0.3048,
             )
-        except (KeyError, ValueError):
+        except KeyError, ValueError:
             LOG.warning("nexrad: station row %r is unreadable; skipping it", icao)
     if not stations:
         raise NexradProductError("nexrad-stations.txt lists no NEXRAD station")

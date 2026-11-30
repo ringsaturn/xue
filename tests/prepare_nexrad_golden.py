@@ -47,7 +47,9 @@ def build(output: Path) -> dict[str, object]:
     with tempfile.TemporaryDirectory() as scratch:
         raw = Path(scratch) / "raw"
         shutil.copytree(FIXTURES / "nexrad", raw / "nexrad")
-        report = replay(start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=output, fetch=False, now=END)
+        report = replay(
+            start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=output, fetch=False, now=END
+        )
     write_pointer(output, parse_round("202303250145"), report["windowBytes"])
     write_point_product_documents(output, product="nexrad", index_path=output / ROUND / WINDOW_FILENAME)
     return report
@@ -59,7 +61,9 @@ def build_case_window(output: Path) -> dict[str, object]:
     with tempfile.TemporaryDirectory() as scratch:
         raw = Path(scratch) / "raw"
         shutil.copytree(FIXTURES / "nexrad", raw / "nexrad")
-        return build_case(start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=output, fetch=False, now=END)
+        return build_case(
+            start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=output, fetch=False, now=END
+        )
 
 
 def _copy(source: Path, destination: Path) -> None:
@@ -98,7 +102,13 @@ def build_expected(destination: Path) -> None:
         build(output)
         if destination.exists():
             shutil.rmtree(destination)
-        for relative in (f"{ROUND}/{WINDOW_FILENAME}", f"{ROUND}/item.json", "nexrad/collection.json", "nexrad/item.json", "latest-nexrad.json"):
+        for relative in (
+            f"{ROUND}/{WINDOW_FILENAME}",
+            f"{ROUND}/item.json",
+            "nexrad/collection.json",
+            "nexrad/item.json",
+            "latest-nexrad.json",
+        ):
             _copy(output / relative, destination / relative)
         build_case_window(output / CASE)
         _copy(output / CASE / WINDOW_FILENAME, destination / CASE / WINDOW_FILENAME)

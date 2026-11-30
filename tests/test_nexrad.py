@@ -95,7 +95,9 @@ class StoreTest(unittest.TestCase):
             SiteSweeps("DGX", dgx[0].site_latitude, dgx[0].site_longitude, 100.0, dgx),
             SiteSweeps("GWX", gwx[0].site_latitude, gwx[0].site_longitude, 180.0, gwx),
         ]
-        self.report = write_store(self.root, product="n0g", round_time=datetime(2023, 3, 25, 1, 40, tzinfo=UTC), sites=self.sites)
+        self.report = write_store(
+            self.root, product="n0g", round_time=datetime(2023, 3, 25, 1, 40, tzinfo=UTC), sites=self.sites
+        )
 
     def tearDown(self) -> None:
         self.scratch.cleanup()
@@ -112,7 +114,9 @@ class StoreTest(unittest.TestCase):
         shard = (self.root / "n0g" / "c" / "0" / "0" / "0" / "0").read_bytes()
         site, offset, length, sweeps = self.report.chunks[1]
         self.assertEqual((site, sweeps), ("GWX", 2))
-        codes = np.frombuffer(zstdcli.decompress(shard[offset : offset + length], expected_length=2 * BEAMS * 1200), np.uint8)
+        codes = np.frombuffer(
+            zstdcli.decompress(shard[offset : offset + length], expected_length=2 * BEAMS * 1200), np.uint8
+        )
         np.testing.assert_array_equal(codes.reshape(2, BEAMS, 1200)[1], self.sites[1].sweeps[1].codes)
 
     def test_the_group_names_its_branch(self) -> None:
@@ -149,8 +153,12 @@ class WindowStoreTest(unittest.TestCase):
         raw = scratch / "raw"
         shutil.copytree(FIXTURES, raw)
         self.case = scratch / "case"
-        self.report = build_case(start=START, end=END, sites=["GWX", "DGX"], raw_root=raw, output_root=self.case, fetch=False, now=END)
-        self.rounds = replay(start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=scratch / "live", fetch=False, now=END)
+        self.report = build_case(
+            start=START, end=END, sites=["GWX", "DGX"], raw_root=raw, output_root=self.case, fetch=False, now=END
+        )
+        self.rounds = replay(
+            start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=scratch / "live", fetch=False, now=END
+        )
         self.live = scratch / "live"
 
     def tearDown(self) -> None:
@@ -173,7 +181,9 @@ class WindowStoreTest(unittest.TestCase):
                 self.assertEqual(product in mine, product in theirs)
                 if product in mine:
                     self.assertEqual(mine[product]["scans"], theirs[product]["scans"])
-                    self.assertEqual([row[0::3] for row in mine[product]["chunks"]], [row[0::3] for row in theirs[product]["chunks"]])
+                    self.assertEqual(
+                        [row[0::3] for row in mine[product]["chunks"]], [row[0::3] for row in theirs[product]["chunks"]]
+                    )
 
     def test_every_span_decodes_to_the_replays_sweeps(self) -> None:
         window = self.report["window"]
@@ -186,15 +196,28 @@ class WindowStoreTest(unittest.TestCase):
                 gates = {"n0b": 1840, "n0g": 1200}[product]
                 shard = (self.case / f"{product}.zarr" / product / "c" / "0" / "0" / "0" / "0").read_bytes()
                 self.assertEqual(len(shard), block["shard"]["byteLength"])
-                live_root = self.live / f"nexrad.{entry['round'][:16].replace('-', '').replace('T', '').replace(':', '')}" / f"{product}.zarr"
+                live_root = (
+                    self.live
+                    / f"nexrad.{entry['round'][:16].replace('-', '').replace('T', '').replace(':', '')}"
+                    / f"{product}.zarr"
+                )
                 for site, offset, length, sweeps in block["chunks"]:
-                    raw = zstdcli.decompress(shard[offset : offset + length], expected_length=block["depth"] * BEAMS * gates)
+                    raw = zstdcli.decompress(
+                        shard[offset : offset + length], expected_length=block["depth"] * BEAMS * gates
+                    )
                     codes = np.frombuffer(raw, np.uint8).reshape(block["depth"], BEAMS, gates)[:sweeps]
                     live_group = json.loads((live_root / "zarr.json").read_text())
-                    want, _times = read_site(live_root, product, live_group["attributes"]["xue_polar"]["sites"].index(sites[site]))
+                    want, _times = read_site(
+                        live_root, product, live_group["attributes"]["xue_polar"]["sites"].index(sites[site])
+                    )
                     np.testing.assert_array_equal(codes, want)
                     store_group = json.loads((self.case / f"{product}.zarr" / "zarr.json").read_text())
-                    through_index, _ = read_site(self.case / f"{product}.zarr", product, store_group["attributes"]["xue_polar"]["sites"].index(sites[site]), position)
+                    through_index, _ = read_site(
+                        self.case / f"{product}.zarr",
+                        product,
+                        store_group["attributes"]["xue_polar"]["sites"].index(sites[site]),
+                        position,
+                    )
                     np.testing.assert_array_equal(through_index, want)
 
     def test_the_group_names_its_rounds(self) -> None:
@@ -216,7 +239,11 @@ class WindowStoreTest(unittest.TestCase):
             for column in range(2)
             if len(read_site(self.case / "n0b.zarr", "n0b", row, column)[0]) == 0
         ]
-        listed = {(row[0], position) for position, entry in enumerate(self.report["window"]["rounds"]) for row in entry.get("n0b", {}).get("chunks", [])}
+        listed = {
+            (row[0], position)
+            for position, entry in enumerate(self.report["window"]["rounds"])
+            for row in entry.get("n0b", {}).get("chunks", [])
+        }
         self.assertEqual(len(empty) + len(listed), len(sites) * 2)
 
     def test_a_sweep_past_the_last_round_is_refused(self) -> None:
@@ -252,13 +279,17 @@ class WindowTest(unittest.TestCase):
         self.scratch.cleanup()
 
     def build(self) -> dict:
-        return replay(start=START, end=END, sites=["DGX", "GWX"], raw_root=self.raw, output_root=self.output, fetch=False, now=END)
+        return replay(
+            start=START, end=END, sites=["DGX", "GWX"], raw_root=self.raw, output_root=self.output, fetch=False, now=END
+        )
 
     def test_two_rounds_make_a_valid_window(self) -> None:
         report = self.build()
         window = read_window(self.output / "nexrad.202303250145" / WINDOW_FILENAME)
         self.assertEqual([row[0] for row in window["sites"]], ["DGX", "GWX"])
-        self.assertEqual([entry["round"] for entry in window["rounds"]], ["2023-03-25T01:40:00Z", "2023-03-25T01:45:00Z"])
+        self.assertEqual(
+            [entry["round"] for entry in window["rounds"]], ["2023-03-25T01:40:00Z", "2023-03-25T01:45:00Z"]
+        )
         first, second = window["rounds"]
         # GWX's two MESO-SAILS sweeps before 01:40 share the first round.
         self.assertEqual(first["n0g"]["scans"], [[0, [1679708259]], [1, [1679708183, 1679708280]]])
@@ -273,7 +304,9 @@ class WindowTest(unittest.TestCase):
         for entry in window["rounds"]:
             for product in ("n0b", "n0g"):
                 if product in entry:
-                    shard = (manifest.parent / entry["path"] / f"{product}.zarr" / product / "c" / "0" / "0" / "0" / "0").resolve()
+                    shard = (
+                        manifest.parent / entry["path"] / f"{product}.zarr" / product / "c" / "0" / "0" / "0" / "0"
+                    ).resolve()
                     self.assertEqual(shard.stat().st_size, entry[product]["shard"]["byteLength"])
 
     def test_a_late_sweep_lands_in_the_next_round(self) -> None:
@@ -281,9 +314,31 @@ class WindowTest(unittest.TestCase):
         held = late.read_bytes()
         late.unlink()
         stations = load_stations(self.raw, fetch=False)
-        first = build_round(parse_round("202303250140"), raw_root=self.raw, output_root=self.output, stations=stations, sites=["DGX", "GWX"], previous=None, window_seconds=600, first_start=START, fetch=False, now=END)
+        first = build_round(
+            parse_round("202303250140"),
+            raw_root=self.raw,
+            output_root=self.output,
+            stations=stations,
+            sites=["DGX", "GWX"],
+            previous=None,
+            window_seconds=600,
+            first_start=START,
+            fetch=False,
+            now=END,
+        )
         late.write_bytes(held)
-        second = build_round(parse_round("202303250145"), raw_root=self.raw, output_root=self.output, stations=stations, sites=["DGX", "GWX"], previous=first["window"], window_seconds=600, first_start=START, fetch=False, now=END)
+        second = build_round(
+            parse_round("202303250145"),
+            raw_root=self.raw,
+            output_root=self.output,
+            stations=stations,
+            sites=["DGX", "GWX"],
+            previous=first["window"],
+            window_seconds=600,
+            first_start=START,
+            fetch=False,
+            now=END,
+        )
         rounds = second["window"]["rounds"]
         self.assertEqual(rounds[0]["n0g"]["scans"][1], [1, [1679708183]])
         # The 01:38:00 sweep arrived after round 01:40 was built, so the next round carries it.
@@ -291,8 +346,29 @@ class WindowTest(unittest.TestCase):
 
     def test_a_gap_is_filled_with_ordinary_rounds(self) -> None:
         stations = load_stations(self.raw, fetch=False)
-        first = build_round(parse_round("202303250135"), raw_root=self.raw, output_root=self.output, stations=stations, sites=["DGX", "GWX"], previous=None, window_seconds=3600, first_start=START, fetch=False, now=END)
-        built = catch_up(END, raw_root=self.raw, output_root=self.output, stations=stations, sites=["DGX", "GWX"], previous=first["window"], window_seconds=3600, fetch=False, now=END)
+        first = build_round(
+            parse_round("202303250135"),
+            raw_root=self.raw,
+            output_root=self.output,
+            stations=stations,
+            sites=["DGX", "GWX"],
+            previous=None,
+            window_seconds=3600,
+            first_start=START,
+            fetch=False,
+            now=END,
+        )
+        built = catch_up(
+            END,
+            raw_root=self.raw,
+            output_root=self.output,
+            stations=stations,
+            sites=["DGX", "GWX"],
+            previous=first["window"],
+            window_seconds=3600,
+            fetch=False,
+            now=END,
+        )
         # A run that missed 01:40 builds it before 01:45, rather than one
         # round holding both.
         self.assertEqual([report["round"] for report in built], ["202303250140", "202303250145"])
@@ -355,13 +431,24 @@ class GoldenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch)
             build(output)
-            for relative in (f"{ROUND}/{WINDOW_FILENAME}", f"{ROUND}/item.json", "nexrad/collection.json", "nexrad/item.json", "latest-nexrad.json"):
+            for relative in (
+                f"{ROUND}/{WINDOW_FILENAME}",
+                f"{ROUND}/item.json",
+                "nexrad/collection.json",
+                "nexrad/item.json",
+                "latest-nexrad.json",
+            ):
                 with self.subTest(relative):
-                    self.assertEqual(json.loads((output / relative).read_bytes()), json.loads((expected / relative).read_bytes()))
+                    self.assertEqual(
+                        json.loads((output / relative).read_bytes()), json.loads((expected / relative).read_bytes())
+                    )
             from tests.prepare_nexrad_golden import CASE, build_case_window
 
             build_case_window(output / CASE)
-            self.assertEqual(json.loads((output / CASE / WINDOW_FILENAME).read_bytes()), json.loads((expected / CASE / WINDOW_FILENAME).read_bytes()))
+            self.assertEqual(
+                json.loads((output / CASE / WINDOW_FILENAME).read_bytes()),
+                json.loads((expected / CASE / WINDOW_FILENAME).read_bytes()),
+            )
 
 
 class ValidatorTest(unittest.TestCase):
@@ -370,7 +457,15 @@ class ValidatorTest(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         raw = Path(scratch.name) / "raw"
         shutil.copytree(FIXTURES, raw)
-        cls.window = replay(start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=Path(scratch.name) / "out", fetch=False, now=END)["window"]
+        cls.window = replay(
+            start=START,
+            end=END,
+            sites=["DGX", "GWX"],
+            raw_root=raw,
+            output_root=Path(scratch.name) / "out",
+            fetch=False,
+            now=END,
+        )["window"]
         scratch.cleanup()
 
     def broken(self, change) -> dict:
@@ -402,12 +497,22 @@ class ValidatorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             raw = Path(scratch) / "raw"
             shutil.copytree(FIXTURES, raw)
-            case = build_case(start=START, end=END, sites=["DGX", "GWX"], raw_root=raw, output_root=Path(scratch) / "case", fetch=False, now=END)["window"]
+            case = build_case(
+                start=START,
+                end=END,
+                sites=["DGX", "GWX"],
+                raw_root=raw,
+                output_root=Path(scratch) / "case",
+                fetch=False,
+                now=END,
+            )["window"]
         validate_window(case)
         cases = {
             "depth missing": lambda w: w["rounds"][0]["n0g"].pop("depth"),
             "depth differs": lambda w: w["rounds"][1]["n0g"].__setitem__("depth", 9),
-            "sweeps past the depth": lambda w: w["rounds"][0]["n0g"].__setitem__("depth", 1) or w["rounds"][1]["n0g"].__setitem__("depth", 1),
+            "sweeps past the depth": lambda w: (
+                w["rounds"][0]["n0g"].__setitem__("depth", 1) or w["rounds"][1]["n0g"].__setitem__("depth", 1)
+            ),
             "another shard": lambda w: w["rounds"][1]["n0g"]["shard"].__setitem__("crc32", "00000000"),
             "mixed paths": lambda w: w["rounds"][1].__setitem__("path", "../nexrad.202303250145/"),
         }

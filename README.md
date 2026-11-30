@@ -117,6 +117,7 @@ you, and tell us what you are building or what broke in the
 
   ```python
   import pystac, xarray as xr
+
   run = next(pystac.Catalog.from_file("https://dataset.ringsaturn.me/xue/catalog.json").get_child("gfs").get_items())
   ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href())["tmp2m"]
   ```

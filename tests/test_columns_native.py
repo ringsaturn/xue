@@ -212,7 +212,9 @@ class NativeColumnWriterTests(TempRoot, unittest.TestCase):
                 )
 
     def test_a_gaussian_grid(self) -> None:
-        grid = replace(GRID, height=94, first_latitude=88.542, latitude_step=-0.9473684210526315, gaussian=GaussianRows(95))
+        grid = replace(
+            GRID, height=94, first_latitude=88.542, latitude_step=-0.9473684210526315, gaussian=GaussianRows(95)
+        )
         self.write(member("tmp2m", ("tmp2m",), IRREGULAR, grid=grid))
         self.assert_parity(plan(array("tmp2m", [("tmp2m", "tmp2m")])))
 

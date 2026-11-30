@@ -334,20 +334,44 @@ class HkoTest(unittest.TestCase):
         document = {
             "obsTime": "2026-10-05T08:15:00+08:00",
             "hourlyRainfall": [
-                {"automaticWeatherStation": "Sha Tin", "automaticWeatherStationID": "RF020", "value": "12", "unit": "mm"},
+                {
+                    "automaticWeatherStation": "Sha Tin",
+                    "automaticWeatherStationID": "RF020",
+                    "value": "12",
+                    "unit": "mm",
+                },
                 {"automaticWeatherStation": "Sai Kung", "automaticWeatherStationID": "N15", "value": "M", "unit": "mm"},
-                {"automaticWeatherStation": "Kai Tak", "automaticWeatherStationID": "RF025", "value": "0", "unit": "mm"},
+                {
+                    "automaticWeatherStation": "Kai Tak",
+                    "automaticWeatherStationID": "RF025",
+                    "value": "0",
+                    "unit": "mm",
+                },
             ],
         }
         rows = hko.parse_rainfall(json.dumps(document))
         epoch = int(datetime(2026, 10, 5, 0, 15, tzinfo=UTC).timestamp())
-        self.assertEqual(rows, [("Sha Tin", epoch, {"pr1h": 12.0}), ("Sai Kung", epoch, {"pr1h": None}), ("Kai Tak", epoch, {"pr1h": 0.0})])
+        self.assertEqual(
+            rows,
+            [
+                ("Sha Tin", epoch, {"pr1h": 12.0}),
+                ("Sai Kung", epoch, {"pr1h": None}),
+                ("Kai Tak", epoch, {"pr1h": 0.0}),
+            ],
+        )
 
     def test_tide(self) -> None:
         text = "\ufeffTide Station,Date,Time,Height(m)\nQuarry Bay,2026-10-05,08:05,2.47\nWaglan Island,2026-10-05,08:05,----\nTai O,2026-10-05,08:05,-0.04"
         rows = hko.parse_tide(text.lstrip("\ufeff"))
         epoch = int(datetime(2026, 10, 5, 0, 5, tzinfo=UTC).timestamp())
-        self.assertEqual(rows, [("Quarry Bay", epoch, {"tide": 2.47}), ("Waglan Island", epoch, {"tide": None}), ("Tai O", epoch, {"tide": -0.04})])
+        self.assertEqual(
+            rows,
+            [
+                ("Quarry Bay", epoch, {"tide": 2.47}),
+                ("Waglan Island", epoch, {"tide": None}),
+                ("Tai O", epoch, {"tide": -0.04}),
+            ],
+        )
         self.assertIsNone(hko.parse_tide("h\nQuarry Bay,2026-10-05,08:05,25.0")[0][2]["tide"])  # outside -2..20
 
 
@@ -369,17 +393,30 @@ class RoundsTest(unittest.TestCase):
     def test_golden(self) -> None:
         for directory, index in zip(self.directories, self.indexes):
             expected = EXPECTED / directory.relative_to(self.output)
-            self.assertEqual(pretty(json.loads((directory / "index.json").read_bytes())) + "\n", (expected / "index.json").read_text())
+            self.assertEqual(
+                pretty(json.loads((directory / "index.json").read_bytes())) + "\n",
+                (expected / "index.json").read_text(),
+            )
             self.assertEqual([network["id"] for network in index["networks"]], list(NETWORK_IDS))
             for network in index["networks"]:
                 for name in (network["file"]["path"], network["stations"]["path"]):
                     if name.endswith(".jsonl"):
                         self.assertEqual((directory / name).read_bytes(), (expected / name).read_bytes(), name)
                     else:
-                        self.assertEqual(pretty(json.loads((directory / name).read_bytes())) + "\n", (expected / name).read_text(), name)
-            self.assertEqual(pretty(json.loads((directory / "item.json").read_bytes())) + "\n", (expected / "item.json").read_text())
+                        self.assertEqual(
+                            pretty(json.loads((directory / name).read_bytes())) + "\n",
+                            (expected / name).read_text(),
+                            name,
+                        )
+            self.assertEqual(
+                pretty(json.loads((directory / "item.json").read_bytes())) + "\n", (expected / "item.json").read_text()
+            )
         for relative in ("synop/collection.json", "synop/item.json", "latest-synop.json"):
-            self.assertEqual(pretty(json.loads((self.output / relative).read_bytes())) + "\n", (EXPECTED / relative).read_text(), relative)
+            self.assertEqual(
+                pretty(json.loads((self.output / relative).read_bytes())) + "\n",
+                (EXPECTED / relative).read_text(),
+                relative,
+            )
 
     def test_every_span_slices_out_its_own_station(self) -> None:
         for directory, rows in zip(self.directories, self.rows):
@@ -535,14 +572,21 @@ class SwitchTest(unittest.TestCase):
         index = read_index(directory / "index.json")
         self.assertEqual(index["schemaVersion"], 2)
         rows = stations_of(directory, index)
+
         # The AMeDAS history came out of the v1 round's file: the network
         # file is what the golden's second round, built on a v2 first
         # round, holds — but for the quality codes, which a v1 round did
         # not keep, so its times carry the codes their values imply.
         def without_codes(path: Path) -> list[dict]:
-            return [{key: value for key, value in json.loads(line).items() if key != "qc"} for line in path.read_bytes().splitlines()]
+            return [
+                {key: value for key, value in json.loads(line).items() if key != "qc"}
+                for line in path.read_bytes().splitlines()
+            ]
 
-        self.assertEqual(without_codes(directory / "amedas.jsonl"), without_codes(EXPECTED / directory.relative_to(self.output) / "amedas.jsonl"))
+        self.assertEqual(
+            without_codes(directory / "amedas.jsonl"),
+            without_codes(EXPECTED / directory.relative_to(self.output) / "amedas.jsonl"),
+        )
         self.assertEqual(len(line_of(directory, rows["amedas:44132"])["time"]), 3)
         # The networks the v1 round did not carry start their window here:
         # the HKO lines hold this round's files alone — its 08:10 HKT
@@ -625,10 +669,14 @@ class MergeTest(unittest.TestCase):
     def test_a_revised_value_replaces_the_one_it_revises(self) -> None:
         second = parse_round(ROUNDS[1])
         snapshot = self.raw / raw_directory(second) / "amedas" / "map" / "20261005090000.json"
-        cells = json.loads((self.raw / raw_directory(self.first) / "amedas" / "map" / "20261005090000.json").read_text())
+        cells = json.loads(
+            (self.raw / raw_directory(self.first) / "amedas" / "map" / "20261005090000.json").read_text()
+        )
         cells["44132"]["temp"] = [21.5, 0]
         snapshot.write_text(json.dumps(cells))
-        build_product(second, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=GENERATED[1])
+        build_product(
+            second, self.raw, self.output, previous_index=load_previous_index(None, self.output), now=GENERATED[1]
+        )
         directory = self.output / round_directory(second)
         rows = stations_of(directory, read_index(directory / "index.json"))
         line = line_of(directory, rows["amedas:44132"])
@@ -766,7 +814,10 @@ class ValidatorTest(unittest.TestCase):
             validate_pointer(pointer | {"path": f"synop.{ROUNDS[0]}/index.json"})
         for path in (f"synop/2026/10/05/synop.{ROUNDS[1]}/index.json", f"synop.{ROUNDS[1]}/index.json"):
             validate_pointer(pointer | {"path": path})
-        for path in (f"synop/2026/10/04/synop.{ROUNDS[1]}/index.json", f"synop/2026/10/05/synop.{ROUNDS[0]}/index.json"):
+        for path in (
+            f"synop/2026/10/04/synop.{ROUNDS[1]}/index.json",
+            f"synop/2026/10/05/synop.{ROUNDS[0]}/index.json",
+        ):
             with self.subTest(path=path), self.assertRaises(SynopProductError):
                 validate_pointer(pointer | {"path": path})
 

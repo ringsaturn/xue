@@ -618,15 +618,20 @@ byte for byte as served. Cut with
 
 ```python
 import re
+
 text = open("202611271920compref_mosaic.xml", encoding="utf-8").read()
 row, col, height, width = 600, 608, 40, 40
 start, end = text.index("<content>") + len("<content>"), text.index("</content>")
 tokens = text[start:end].split(",")
-text = text[:start] + ",".join(
-    tokens[(row + r) * 921 + col + c] for r in range(height) for c in range(width)
-) + text[end:]
-for name, value in (("GridDimensionX", "40"), ("GridDimensionY", "40"),
-                    ("StartPointLongitude", "122.6"), ("StartPointLatitude", "25.5")):
+text = (
+    text[:start] + ",".join(tokens[(row + r) * 921 + col + c] for r in range(height) for c in range(width)) + text[end:]
+)
+for name, value in (
+    ("GridDimensionX", "40"),
+    ("GridDimensionY", "40"),
+    ("StartPointLongitude", "122.6"),
+    ("StartPointLatitude", "25.5"),
+):
     text = re.sub(rf"<{name}>[^<]*</{name}>", f"<{name}>{value}</{name}>", text)
 open("cwa.<mosaic, UTC>.crop.xml", "w", encoding="utf-8").write(text)
 ```
@@ -834,9 +839,16 @@ for variable_id in ("dustsfc", "aoddust"):
     header = cmadust.parse_header(data)
     series = cmadust.read_variable("series", header, variable_id, lambda _, span: data[span.start : span.end + 1])
     cmadust.write_series(
-        out / cmadust.series_name(run, variable_id), variable_id, run.time, [0, 1, 2],
-        latitudes[rows], longitudes[columns], series[:3][:, rows][:, :, columns],
-        cmadust.series_attributes(run, "cut from xue fetch --model cmadust --run 2026103000 (tests/fixtures/README.md)"),
+        out / cmadust.series_name(run, variable_id),
+        variable_id,
+        run.time,
+        [0, 1, 2],
+        latitudes[rows],
+        longitudes[columns],
+        series[:3][:, rows][:, :, columns],
+        cmadust.series_attributes(
+            run, "cut from xue fetch --model cmadust --run 2026103000 (tests/fixtures/README.md)"
+        ),
     )
 ```
 
@@ -872,9 +884,16 @@ for v in ("pm25", "pm10"):
         columns = np.flatnonzero((longitudes > 115.9) & (longitudes < 116.9))
         frames = np.asarray(series[v][0:3, rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1], dtype=np.float32)
     write_series(
-        out / silam.series_name(run, v), v, run.time, [1, 2, 3], latitudes[rows], longitudes[columns], frames,
+        out / silam.series_name(run, v),
+        v,
+        run.time,
+        [1, 2, 3],
+        latitudes[rows],
+        longitudes[columns],
+        frames,
         silam.series_attributes(run, "cut from the FMI S3 day files of run 2026110300 (tests/fixtures/README.md)"),
-        long_name=silam.LONG_NAMES[v], units=silam.SERIES_UNIT,
+        long_name=silam.LONG_NAMES[v],
+        units=silam.SERIES_UNIT,
     )
 ```
 

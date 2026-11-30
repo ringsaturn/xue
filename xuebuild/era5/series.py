@@ -133,7 +133,9 @@ def _times(dataset: Any, path: Path) -> tuple[str, list[datetime]]:
     if name is None:
         raise Era5Error(f"{path} carries no valid_time or time coordinate")
     variable = dataset[name]
-    stamps = netcdf4.num2date(variable[:], variable.units, getattr(variable, "calendar", "standard"), only_use_cftime_datetimes=False)
+    stamps = netcdf4.num2date(
+        variable[:], variable.units, getattr(variable, "calendar", "standard"), only_use_cftime_datetimes=False
+    )
     times = [datetime(s.year, s.month, s.day, s.hour, s.minute, s.second, tzinfo=UTC) for s in np.atleast_1d(stamps)]
     return name, times
 
@@ -208,14 +210,19 @@ class Window:
         """The window of ``field`` over ``bbox``, on a regular grid of
         ``step`` degrees centred on whole multiples of it (ERA5's own by
         default)."""
-        latitudes, longitudes = field.latitudes, np.where(field.longitudes >= 180.0, field.longitudes - 360.0, field.longitudes)
+        latitudes, longitudes = (
+            field.latitudes,
+            np.where(field.longitudes >= 180.0, field.longitudes - 360.0, field.longitudes),
+        )
         for name, axis in (("latitudes", latitudes), ("longitudes", longitudes)):
             if axis.size > 1 and not np.allclose(np.abs(np.diff(axis)), step, atol=1e-6):
                 raise Era5Error(f"the download's {name} are not on a {step}° grid")
             if axis.size and abs(axis[0] / step - round(axis[0] / step)) > 1e-6:
                 raise Era5Error(f"the download's {name} are not centred on whole multiples of {step}°")
         if longitudes.size > 1 and np.any(np.diff(longitudes) <= 0):
-            raise Era5Error("the download's longitudes do not run west to east (a box across the antimeridian is not read)")
+            raise Era5Error(
+                "the download's longitudes do not run west to east (a box across the antimeridian is not read)"
+            )
         rows = np.arange(latitudes.size)
         columns = np.arange(longitudes.size)
         if bbox is not None:
@@ -284,23 +291,52 @@ def write_series(
         dataset.createDimension("latitude", window.height)
         dataset.createDimension("longitude", window.width)
         time = dataset.createVariable("time", "f8", ("time",))
-        time.setncatts({"standard_name": "time", "long_name": "valid time", "units": f"hours since {epoch}", "calendar": "standard", "axis": "T"})
+        time.setncatts(
+            {
+                "standard_name": "time",
+                "long_name": "valid time",
+                "units": f"hours since {epoch}",
+                "calendar": "standard",
+                "axis": "T",
+            }
+        )
         time[:] = np.asarray(hours, dtype=np.float64)
         step = dataset.createVariable("step", "f8", ("time",))
-        step.setncatts({"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"})
+        step.setncatts(
+            {"standard_name": "forecast_period", "long_name": "time since forecast_reference_time", "units": "hours"}
+        )
         step[:] = np.asarray(hours, dtype=np.float64)
         reference = dataset.createVariable("forecast_reference_time", "f8", ())
-        reference.setncatts({"standard_name": "forecast_reference_time", "long_name": reference_name, "units": "seconds since 1970-01-01 00:00:00", "calendar": "standard"})
+        reference.setncatts(
+            {
+                "standard_name": "forecast_reference_time",
+                "long_name": reference_name,
+                "units": "seconds since 1970-01-01 00:00:00",
+                "calendar": "standard",
+            }
+        )
         reference[...] = run.timestamp()
         latitude = dataset.createVariable("latitude", "f8", ("latitude",))
-        latitude.setncatts({"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"})
+        latitude.setncatts(
+            {"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"}
+        )
         latitude[:] = window.latitudes
         longitude = dataset.createVariable("longitude", "f8", ("longitude",))
-        longitude.setncatts({"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"})
+        longitude.setncatts(
+            {"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"}
+        )
         longitude[:] = window.longitudes
-        data = dataset.createVariable(variable_id, "f4", ("time", "latitude", "longitude"), zlib=True, complevel=1, fill_value=np.float32(np.nan))
+        data = dataset.createVariable(
+            variable_id, "f4", ("time", "latitude", "longitude"), zlib=True, complevel=1, fill_value=np.float32(np.nan)
+        )
         unit = unit or SERIES_UNITS[variable_spec(variable_id).output_unit]
-        data.setncatts({"long_name": long_name or LONG_NAMES[variable_id], "units": unit, "coordinates": "forecast_reference_time step"})
+        data.setncatts(
+            {
+                "long_name": long_name or LONG_NAMES[variable_id],
+                "units": unit,
+                "coordinates": "forecast_reference_time step",
+            }
+        )
         data[:] = frames.astype(np.float32)
 
 
@@ -333,8 +369,14 @@ def convert(
     reference = fields[VARIABLE_IDS[0]]
     window = Window.of(reference, bbox)
     for variable_id, field in fields.items():
-        if field.latitudes.shape != reference.latitudes.shape or not np.array_equal(field.latitudes, reference.latitudes) or not np.array_equal(field.longitudes, reference.longitudes):
-            raise Era5Error(f"{download} {CDS_VARIABLES[variable_id][1]} is on another grid than {CDS_VARIABLES[VARIABLE_IDS[0]][1]}")
+        if (
+            field.latitudes.shape != reference.latitudes.shape
+            or not np.array_equal(field.latitudes, reference.latitudes)
+            or not np.array_equal(field.longitudes, reference.longitudes)
+        ):
+            raise Era5Error(
+                f"{download} {CDS_VARIABLES[variable_id][1]} is on another grid than {CDS_VARIABLES[VARIABLE_IDS[0]][1]}"
+            )
 
     stem = f"{MODEL}.{start:%Y%m%d%H}"
     out.mkdir(parents=True, exist_ok=True)
@@ -368,7 +410,15 @@ def convert(
             raise Era5Error(f"{download} {CDS_VARIABLES[variable_id][1]} has missing cells in the window")
         write_series(paths[variable_id], variable_id, start, list(wanted), window, frames, attributes)
         summaries.append(
-            SeriesSummary(variable_id, paths[variable_id], len(wanted), window.width, window.height, float(frames.min()), float(frames.max()))
+            SeriesSummary(
+                variable_id,
+                paths[variable_id],
+                len(wanted),
+                window.width,
+                window.height,
+                float(frames.min()),
+                float(frames.max()),
+            )
         )
     LOG.info("%s: %d frames, %dx%d cells", stem, len(wanted), window.width, window.height)
     return summaries

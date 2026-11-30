@@ -60,7 +60,11 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures" / "himawari"
 
 
 def cut(source: Path, out: Path) -> None:
-    info = json.loads(subprocess.run(["gdalinfo", "-json", f'NETCDF:"{source}":{VARIABLE}'], check=True, capture_output=True, text=True).stdout)
+    info = json.loads(
+        subprocess.run(
+            ["gdalinfo", "-json", f'NETCDF:"{source}":{VARIABLE}'], check=True, capture_output=True, text=True
+        ).stdout
+    )
     width, height = info["size"]
     subprocess.run(
         [
@@ -84,12 +88,21 @@ def cut(source: Path, out: Path) -> None:
         ],
         check=True,
     )
-    info = json.loads(subprocess.run(["gdalinfo", "-json", f'NETCDF:"{out}":{VARIABLE}'], check=True, capture_output=True, text=True).stdout)
+    info = json.loads(
+        subprocess.run(
+            ["gdalinfo", "-json", f'NETCDF:"{out}":{VARIABLE}'], check=True, capture_output=True, text=True
+        ).stdout
+    )
     wkt = info["coordinateSystem"]["wkt"]
     band = info["bands"][0]
     if "Geostationary" not in wkt:
         raise SystemExit(f"{out}: the cut lost the geostationary projection")
-    if band.get("noDataValue") != -32767 or band.get("scale") != 0.00048828125 or band.get("offset") != 0 or band.get("unit") != "1":
+    if (
+        band.get("noDataValue") != -32767
+        or band.get("scale") != 0.00048828125
+        or band.get("offset") != 0
+        or band.get("unit") != "1"
+    ):
         raise SystemExit(f"{out}: the cut lost the band's packing: {band}")
 
 

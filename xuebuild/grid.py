@@ -283,7 +283,8 @@ def gaussian_rows(grid: GridInfo, n: int, path: Path) -> GaussianRows:
         not 0 <= first_row
         or first_row + grid.height > 2 * n
         or abs(abs(grid.latitude_step) * 2 * n - 180.0) > 1.8
-        or abs(gaussian_latitude(n, first_row) - grid.first_latitude) > abs(grid.latitude_step) * _GAUSSIAN_ROW_TOLERANCE
+        or abs(gaussian_latitude(n, first_row) - grid.first_latitude)
+        > abs(grid.latitude_step) * _GAUSSIAN_ROW_TOLERANCE
     ):
         raise ConversionError(f"{path} is not on the Gaussian grid of {n} latitudes per hemisphere")
     return GaussianRows(n=n, first_row=first_row)
@@ -299,9 +300,7 @@ def downsample_grid(grid: GridInfo, downsample: Downsample, path: Path) -> GridI
     if k < 1:
         raise ConversionError(f"downsample factor must be positive, not {k}")
     if grid.width % k or grid.height % k:
-        raise ConversionError(
-            f"{path} is {grid.width}x{grid.height}, which does not divide into {k}x{k} blocks"
-        )
+        raise ConversionError(f"{path} is {grid.width}x{grid.height}, which does not divide into {k}x{k} blocks")
     if grid.wraps or grid.column_roll:
         raise ConversionError(f"{path} is a global grid, which this source does not thin")
     return GridInfo(

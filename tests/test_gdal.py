@@ -28,7 +28,9 @@ class SurfaceRuleTests(unittest.TestCase):
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="DPT", GRIB_SHORT_NAME="0-SFC"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="2-HTGL"), ""))
         # "Isobaric surface" is a surface in prose, not the ground.
-        self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="85000-ISBL"), 'ISBL="Isobaric surface"'))
+        self.assertFalse(
+            rule_matches(rule, spec, band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="85000-ISBL"), 'ISBL="Isobaric surface"')
+        )
 
 
 class HeightRuleTests(unittest.TestCase):
@@ -38,12 +40,16 @@ class HeightRuleTests(unittest.TestCase):
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD", GRIB_SHORT_NAME="80-HTGL"), ""))
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD", GRIB_SHORT_NAME="80-M-HTGL"), ""))
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD"), "80[m] HTGL=80 m above ground"))
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD", GRIB_COMMENT="80.0 meters above ground"), ""))
+        self.assertTrue(
+            rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD", GRIB_COMMENT="80.0 meters above ground"), "")
+        )
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD", GRIB_SHORT_NAME="100-HTGL"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="UGRD"), "180 m above ground"))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="VGRD", GRIB_SHORT_NAME="80-HTGL"), ""))
         two = rules.height("TMP", 2)
-        self.assertTrue(rule_matches(two, variable_spec("tmp2m"), band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="2-HTGL"), ""))
+        self.assertTrue(
+            rule_matches(two, variable_spec("tmp2m"), band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="2-HTGL"), "")
+        )
         self.assertFalse(rule_matches(two, variable_spec("tmp2m"), band(GRIB_ELEMENT="TMP"), "12 m above ground"))
 
 
@@ -52,7 +58,11 @@ class EntireAtmosphereRuleTests(unittest.TestCase):
         rule = rules.entire_atmosphere("PWAT")
         spec = variable_spec("pwat")
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="PWAT", GRIB_SHORT_NAME="0-EATM"), ""))
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="PWAT"), 'EATM="Entire atmosphere (considered as a single layer)"'))
+        self.assertTrue(
+            rule_matches(
+                rule, spec, band(GRIB_ELEMENT="PWAT"), 'EATM="Entire atmosphere (considered as a single layer)"'
+            )
+        )
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="TCDC", GRIB_SHORT_NAME="0-EATM"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="PWAT", GRIB_SHORT_NAME="0-SFC"), ""))
 
@@ -88,7 +98,14 @@ class CloudLayerRuleTests(unittest.TestCase):
         rule = rules.cloud_layer("MCDC", "0-MCY", "middle cloud", "medium cloud")
         spec = variable_spec("mcdc")
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="MCDC", GRIB_SHORT_NAME="0-MCY"), ""))
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="MCDC", GRIB_SHORT_NAME="80000-45000-ISBL", GRIB_COMMENT="Medium cloud cover [%]"), ""))
+        self.assertTrue(
+            rule_matches(
+                rule,
+                spec,
+                band(GRIB_ELEMENT="MCDC", GRIB_SHORT_NAME="80000-45000-ISBL", GRIB_COMMENT="Medium cloud cover [%]"),
+                "",
+            )
+        )
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="MCDC"), 'MCY="Middle cloud layer"'))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="MCDC", GRIB_SHORT_NAME="0-EATM"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="TCDC", GRIB_SHORT_NAME="0-MCY"), ""))
@@ -97,7 +114,12 @@ class CloudLayerRuleTests(unittest.TestCase):
 class TemplateRuleTests(unittest.TestCase):
     @staticmethod
     def soil(discipline: str, assembled: str, template: str = "0") -> dict[str, str]:
-        return band(GRIB_ELEMENT="TSOIL", GRIB_DISCIPLINE=discipline, GRIB_PDS_PDTN=template, GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES=assembled)
+        return band(
+            GRIB_ELEMENT="TSOIL",
+            GRIB_DISCIPLINE=discipline,
+            GRIB_PDS_PDTN=template,
+            GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES=assembled,
+        )
 
     def test_the_assembled_template_against_the_identity_or_an_alternate(self) -> None:
         rule = rules.template()
@@ -108,9 +130,25 @@ class TemplateRuleTests(unittest.TestCase):
         self.assertTrue(rule_matches(rule, variable_spec("tsoil1"), ecmwf_sot1, ""))
         self.assertFalse(rule_matches(rule, variable_spec("tsoil2"), ecmwf_sot1, ""))
         # Another discipline, another template, no template at all.
-        self.assertFalse(rule_matches(rule, variable_spec("tsoil2"), self.soil("0(Meteorological)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40"), ""))
-        self.assertFalse(rule_matches(rule, variable_spec("tsoil2"), self.soil("2(Land_Surface)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40", "8"), ""))
-        self.assertFalse(rule_matches(rule, variable_spec("tsoil2"), band(GRIB_ELEMENT="TSOIL", GRIB_SHORT_NAME="0.1-0.4-DBLL"), ""))
+        self.assertFalse(
+            rule_matches(
+                rule,
+                variable_spec("tsoil2"),
+                self.soil("0(Meteorological)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40"),
+                "",
+            )
+        )
+        self.assertFalse(
+            rule_matches(
+                rule,
+                variable_spec("tsoil2"),
+                self.soil("2(Land_Surface)", "0 2 2 0 81 0 0 1 0 106 2 10 106 2 40", "8"),
+                "",
+            )
+        )
+        self.assertFalse(
+            rule_matches(rule, variable_spec("tsoil2"), band(GRIB_ELEMENT="TSOIL", GRIB_SHORT_NAME="0.1-0.4-DBLL"), "")
+        )
 
 
 class TemplateAerosolRuleTests(unittest.TestCase):
@@ -126,7 +164,14 @@ class TemplateAerosolRuleTests(unittest.TestCase):
         self.assertFalse(rule_matches(rule, variable_spec("aod"), dust, ""))
         self.assertFalse(rule_matches(rule, variable_spec("pm10dust"), dust, ""))
         self.assertFalse(rule_matches(rule, variable_spec("aoddust"), {**dust, "GRIB_PDS_PDTN": "0"}, ""))
-        self.assertFalse(rule_matches(rule, variable_spec("aoddust"), {k: v for k, v in dust.items() if k != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"}, ""))
+        self.assertFalse(
+            rule_matches(
+                rule,
+                variable_spec("aoddust"),
+                {k: v for k, v in dust.items() if k != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"},
+                "",
+            )
+        )
         # A variable with no aerosol block matches no aerosol record.
         self.assertFalse(rule_matches(rule, variable_spec("tmp2m"), dust, ""))
 
@@ -140,18 +185,20 @@ class TemplateEnsembleRuleTests(unittest.TestCase):
     HGT_SPREAD = "3 5 4 128 128 0 0 1 24 100 0 50000 255 -127 -2147483647 4 31"
     PRMSL_MEAN = "3 1 4 128 128 0 0 1 24 101 -127 -2147483647 255 -127 -2147483647 0 31"
     TMP2M_Q25 = "0 0 4 128 128 0 0 1 24 103 0 2 255 -127 -2147483647 25"
-    APCP_Q50_6H = "1 8 4 128 128 0 0 1 18 1 -127 -2147483647 255 -127 -2147483647 50 2026 11 11 12 0 0 1 0 1 2 1 6 255 0"
-    APCP_Q50_24H = "1 8 4 128 128 0 0 1 0 1 -127 -2147483647 255 -127 -2147483647 50 2026 11 11 12 0 0 1 0 1 2 1 24 255 0"
+    APCP_Q50_6H = (
+        "1 8 4 128 128 0 0 1 18 1 -127 -2147483647 255 -127 -2147483647 50 2026 11 11 12 0 0 1 0 1 2 1 6 255 0"
+    )
+    APCP_Q50_24H = (
+        "1 8 4 128 128 0 0 1 0 1 -127 -2147483647 255 -127 -2147483647 50 2026 11 11 12 0 0 1 0 1 2 1 24 255 0"
+    )
     # CMA writes the threshold into both limits; type 3 reads the lower.
-    PROB_10MM_24H = (
-        "1 8 4 128 128 0 0 1 0 1 -127 -2147483647 255 -127 -2147483647 3 6 3 2 1000 2 1000 2026 11 11 12 0 0 1 0 1 2 1 24 255 0"
-    )
-    PROB_10MM_6H = (
-        "1 8 4 128 128 0 0 1 18 1 -127 -2147483647 255 -127 -2147483647 3 5 3 2 1000 2 1000 2026 11 11 12 0 0 1 0 1 2 1 6 255 0"
-    )
+    PROB_10MM_24H = "1 8 4 128 128 0 0 1 0 1 -127 -2147483647 255 -127 -2147483647 3 6 3 2 1000 2 1000 2026 11 11 12 0 0 1 0 1 2 1 24 255 0"
+    PROB_10MM_6H = "1 8 4 128 128 0 0 1 18 1 -127 -2147483647 255 -127 -2147483647 3 5 3 2 1000 2 1000 2026 11 11 12 0 0 1 0 1 2 1 6 255 0"
 
     @classmethod
-    def product(cls, template: int, assembled: str, element: str = "HGT", short_name: str = "50000-ISBL") -> dict[str, str]:
+    def product(
+        cls, template: int, assembled: str, element: str = "HGT", short_name: str = "50000-ISBL"
+    ) -> dict[str, str]:
         return band(
             GRIB_ELEMENT=element,
             GRIB_SHORT_NAME=short_name,
@@ -196,8 +243,14 @@ class TemplateEnsembleRuleTests(unittest.TestCase):
         self.assertFalse(_band_matches("apcp24gt10", self.product(9, self.PROB_10MM_6H, "ProbAPCP06", "0-SFC"), ""))
         self.assertFalse(_band_matches("apcp", day, ""))
         # Unassembled, or assembled short, is no record.
-        self.assertFalse(_band_matches("apcp24gt10", {k: v for k, v in day.items() if k != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"}, ""))
-        self.assertFalse(_band_matches("apcp24gt10", {**day, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": self.PROB_10MM_24H.rsplit(" ", 4)[0]}, ""))
+        self.assertFalse(
+            _band_matches("apcp24gt10", {k: v for k, v in day.items() if k != "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES"}, "")
+        )
+        self.assertFalse(
+            _band_matches(
+                "apcp24gt10", {**day, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": self.PROB_10MM_24H.rsplit(" ", 4)[0]}, ""
+            )
+        )
 
     def test_a_single_forecast_is_not_an_ensemble_product(self) -> None:
         plain = self.product(0, "0 0 2 0 96 0 0 1 24 103 0 2 255 0 0", "TMP", "2-HTGL")
@@ -231,7 +284,9 @@ class TemplateRankRuleTests(unittest.TestCase):
 class TemplateMrmsRuleTests(unittest.TestCase):
     def test_the_product_on_the_mrms_discipline_at_its_level(self) -> None:
         rule = rules.template_mrms()
-        composite = band(GRIB_ELEMENT="MergedReflectivityQCComposite", GRIB_SHORT_NAME="500-GPML", GRIB_DISCIPLINE="209")
+        composite = band(
+            GRIB_ELEMENT="MergedReflectivityQCComposite", GRIB_SHORT_NAME="500-GPML", GRIB_DISCIPLINE="209"
+        )
         rate = band(GRIB_ELEMENT="PrecipRate", GRIB_SHORT_NAME="0-GPML", GRIB_DISCIPLINE="209")
         level = band(
             GRIB_ELEMENT="MergedReflectivityQC",
@@ -247,7 +302,14 @@ class TemplateMrmsRuleTests(unittest.TestCase):
         self.assertFalse(rule_matches(rule, variable_spec("refl2500"), level, ""))
         self.assertFalse(rule_matches(rule, variable_spec("refl3000"), {**level, "GRIB_DISCIPLINE": "0"}, ""))
         # The short name decides where the driver did not assemble the template.
-        self.assertTrue(rule_matches(rule, variable_spec("refl3000"), band(GRIB_ELEMENT="MergedReflectivityQC", GRIB_SHORT_NAME="3000-GPML", GRIB_DISCIPLINE="209"), ""))
+        self.assertTrue(
+            rule_matches(
+                rule,
+                variable_spec("refl3000"),
+                band(GRIB_ELEMENT="MergedReflectivityQC", GRIB_SHORT_NAME="3000-GPML", GRIB_DISCIPLINE="209"),
+                "",
+            )
+        )
         # A variable with no MRMS product matches nothing.
         self.assertFalse(rule_matches(rule, variable_spec("tmp2m"), composite, ""))
 
@@ -256,12 +318,32 @@ class TotalPrecipitationRuleTests(unittest.TestCase):
     def test_the_local_parameter_or_the_tprate_record_on_the_surface(self) -> None:
         rule = rules.total_precipitation()
         spec = variable_spec("tp")
-        ecmwf = band(GRIB_ELEMENT="unknown", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="(prodType 0, cat 1, subcat 193) [-]")
-        aifs = band(GRIB_ELEMENT="TPRATE", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Total precipitation rate [kg/(m^2*s)]")
+        ecmwf = band(
+            GRIB_ELEMENT="unknown", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="(prodType 0, cat 1, subcat 193) [-]"
+        )
+        aifs = band(
+            GRIB_ELEMENT="TPRATE", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Total precipitation rate [kg/(m^2*s)]"
+        )
         self.assertTrue(rule_matches(rule, spec, ecmwf, ""))
         self.assertTrue(rule_matches(rule, spec, aifs, ""))
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="unknown", GRIB_COMMENT="(prodType 0, cat 1, subcat 193) [-]"), 'SFC="Ground or water surface"'))
-        self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="unknown", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="(prodType 0, cat 6, subcat 192) [-]"), ""))
+        self.assertTrue(
+            rule_matches(
+                rule,
+                spec,
+                band(GRIB_ELEMENT="unknown", GRIB_COMMENT="(prodType 0, cat 1, subcat 193) [-]"),
+                'SFC="Ground or water surface"',
+            )
+        )
+        self.assertFalse(
+            rule_matches(
+                rule,
+                spec,
+                band(
+                    GRIB_ELEMENT="unknown", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="(prodType 0, cat 6, subcat 192) [-]"
+                ),
+                "",
+            )
+        )
         self.assertFalse(rule_matches(rule, spec, {**aifs, "GRIB_SHORT_NAME": "0-EATM"}, ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="PRATE", GRIB_SHORT_NAME="0-SFC"), ""))
 
@@ -282,7 +364,11 @@ class PhraseRuleTests(unittest.TestCase):
     def test_the_element_described_by_one_of_the_phrases(self) -> None:
         rule = rules.phrase("CAPE", "most unstable", "mudl")
         spec = variable_spec("cape")
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="CAPE", GRIB_SHORT_NAME="0-"), '0[-] ="Level of the most unstable parcel"'))
+        self.assertTrue(
+            rule_matches(
+                rule, spec, band(GRIB_ELEMENT="CAPE", GRIB_SHORT_NAME="0-"), '0[-] ="Level of the most unstable parcel"'
+            )
+        )
         self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="CAPE", GRIB_COMMENT="MUDL CAPE"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="CAPE", GRIB_SHORT_NAME="0-"), ""))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="CIN"), "most unstable"))
@@ -294,10 +380,18 @@ class GeopotentialSurfaceRuleTests(unittest.TestCase):
         spec = variable_spec("orog")
         gp = band(GRIB_ELEMENT="GP", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Geopotential [(m^2)/(s^2)]")
         self.assertTrue(rule_matches(rule, spec, gp, ""))
-        self.assertTrue(rule_matches(rule, spec, band(GRIB_ELEMENT="Z", GRIB_COMMENT="Geopotential"), 'SFC="Ground or water surface"'))
+        self.assertTrue(
+            rule_matches(
+                rule, spec, band(GRIB_ELEMENT="Z", GRIB_COMMENT="Geopotential"), 'SFC="Ground or water surface"'
+            )
+        )
         self.assertFalse(rule_matches(rule, spec, {**gp, "GRIB_COMMENT": "Pressure [Pa]"}, ""))
         self.assertFalse(rule_matches(rule, spec, {**gp, "GRIB_SHORT_NAME": "50000-ISBL"}, ""))
-        self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="HGT", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Geopotential height"), ""))
+        self.assertFalse(
+            rule_matches(
+                rule, spec, band(GRIB_ELEMENT="HGT", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Geopotential height"), ""
+            )
+        )
 
 
 class BandMatchingTests(unittest.TestCase):
@@ -308,7 +402,9 @@ class BandMatchingTests(unittest.TestCase):
         self.assertFalse(_band_matches("gust", band(GRIB_ELEMENT="GUST", GRIB_SHORT_NAME="2-HTGL"), ""))
         # orog: NCEP's HGT on the surface or ECMWF's geopotential.
         self.assertTrue(_band_matches("orog", band(GRIB_ELEMENT="HGT", GRIB_SHORT_NAME="0-SFC"), ""))
-        self.assertTrue(_band_matches("orog", band(GRIB_ELEMENT="GP", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Geopotential"), ""))
+        self.assertTrue(
+            _band_matches("orog", band(GRIB_ELEMENT="GP", GRIB_SHORT_NAME="0-SFC", GRIB_COMMENT="Geopotential"), "")
+        )
         self.assertFalse(_band_matches("orog", band(GRIB_ELEMENT="HGT", GRIB_SHORT_NAME="50000-ISBL"), ""))
 
     def test_a_field_no_band_carries_matches_nothing(self) -> None:

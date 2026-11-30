@@ -33,7 +33,11 @@ START = datetime(2026, 10, 10, 6, tzinfo=UTC)
 NX, NY, NZ = 6, 5, 3
 DX = 12000.0
 PROJECTION = LambertConformal(
-    radius=6_370_000.0, standard_parallel_1=30.0, standard_parallel_2=60.0, latitude_of_origin=35.0, central_meridian=139.0
+    radius=6_370_000.0,
+    standard_parallel_1=30.0,
+    standard_parallel_2=60.0,
+    latitude_of_origin=35.0,
+    central_meridian=139.0,
 )
 CENTER = (139.0, 35.0)
 #: w-level heights, so the mass levels sit at 1, 4 and 8 km: one in each
@@ -110,7 +114,11 @@ def write_wrfout(directory: Path, hours: range, *, latitude_shift: float = 0.0) 
             put("RAINSH", np.zeros((NY, NX)), surface)
             put("PHB", np.broadcast_to((Z_W * 9.81)[:, None, None], (NZ + 1, NY, NX)), ("bottom_top_stag", *surface))
             put("PH", np.zeros((NZ + 1, NY, NX)), ("bottom_top_stag", *surface))
-            put("U", np.broadcast_to(U_COLUMN[:, None, None], (NZ, NY, NX + 1)), ("bottom_top", "south_north", "west_east_stag"))
+            put(
+                "U",
+                np.broadcast_to(U_COLUMN[:, None, None], (NZ, NY, NX + 1)),
+                ("bottom_top", "south_north", "west_east_stag"),
+            )
             put("V", np.zeros((NZ, NY + 1, NX)), ("bottom_top", "south_north_stag", "west_east"))
             cldfra = np.broadcast_to(CLDFRA_COLUMN[:, None, None], (NZ, NY, NX)).copy()
             cldfra[2, 0, 0] = 0.4
@@ -135,7 +143,9 @@ class DerivationTests(unittest.TestCase):
         from xuebuild.wrf.derive import rotate_to_earth
 
         alpha = math.radians(30.0)
-        u, v = rotate_to_earth(np.array([2.0]), np.array([0.0]), np.array([math.cos(alpha)]), np.array([math.sin(alpha)]))
+        u, v = rotate_to_earth(
+            np.array([2.0]), np.array([0.0]), np.array([math.cos(alpha)]), np.array([math.sin(alpha)])
+        )
         self.assertAlmostEqual(float(u[0]), 2.0 * math.cos(alpha))
         self.assertAlmostEqual(float(v[0]), 2.0 * math.sin(alpha))
 
@@ -347,9 +357,15 @@ class SyntheticRunTests(unittest.TestCase):
                     self.assertEqual(data.units, "Pa")
                     self.assertGreater(float(values.min()), 101200.0)
                     self.assertLess(float(values.max()), 101800.0)
-        with netCDF4.Dataset(out / "woof.2026101006.ugrd10m.nc") as u, netCDF4.Dataset(out / "woof.2026101006.vgrd10m.nc") as v:
+        with (
+            netCDF4.Dataset(out / "woof.2026101006.ugrd10m.nc") as u,
+            netCDF4.Dataset(out / "woof.2026101006.vgrd10m.nc") as v,
+        ):
             np.testing.assert_allclose(np.hypot(u["ugrd10m"][:], v["vgrd10m"][:]), 3.0, atol=1e-5)
-        with netCDF4.Dataset(out / "woof.2026101006.ugrd80m.nc") as u, netCDF4.Dataset(out / "woof.2026101006.vgrd80m.nc") as v:
+        with (
+            netCDF4.Dataset(out / "woof.2026101006.ugrd80m.nc") as u,
+            netCDF4.Dataset(out / "woof.2026101006.vgrd80m.nc") as v,
+        ):
             # 80 m is under the lowest mass level everywhere, so the speed is
             # that level's 10 m/s whatever the rotation.
             np.testing.assert_allclose(np.hypot(u["ugrd80m"][:], v["vgrd80m"][:]), U_COLUMN[0], atol=1e-5)

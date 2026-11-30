@@ -368,8 +368,7 @@ def fetch_gateway(
         # The index's sizes are rounded, and its names are overwritten: a
         # size no file has keeps ``take`` from mistaking one for another.
         listing = [
-            RemoteObject(key=item.key, last_modified=item.last_modified, size=-1)
-            for item in tgftp.list_files(get=get)
+            RemoteObject(key=item.key, last_modified=item.last_modified, size=-1) for item in tgftp.list_files(get=get)
         ]
         lookback = timedelta(hours=tgftp.LOOKBACK_HOURS)
         retention = None
@@ -377,9 +376,7 @@ def fetch_gateway(
         prefix = source_prefix(gateway)
         object_base = base_url
         branches = GATEWAY_BRANCHES if gateway in SOURCE_IDS else ("",)
-        listing = [
-            item for branch in branches for item in list_objects(prefix + branch, base_url=base_url, get=get)
-        ]
+        listing = [item for branch in branches for item in list_objects(prefix + branch, base_url=base_url, get=get)]
         lookback = timedelta(hours=NATIVE_LOOKBACK_HOURS) if unnamed else None
         retention = timedelta(hours=RETENTION_HOURS)
     newest = max((item.last_modified for item in listing), default=None)
@@ -541,9 +538,7 @@ def fetch_sources(
             result = FetchResult(SourceStatus(source, False, fetched=now, error=str(exc)), [])
         except (urllib.error.URLError, OSError, ValueError) as exc:
             LOG.warning("sounding %s: %s", source, exc)
-            result = FetchResult(
-                SourceStatus(source, False, fetched=now, error=f"{type(exc).__name__}: {exc}"), []
-            )
+            result = FetchResult(SourceStatus(source, False, fetched=now, error=f"{type(exc).__name__}: {exc}"), [])
         write_bytes_atomic(record, json.dumps(result.to_json(), indent=2).encode("utf-8"))
         return result
 
@@ -559,7 +554,9 @@ def fetch_sources(
         except (XueError, urllib.error.URLError, OSError, ValueError) as exc:
             LOG.warning("sounding %s: the node discovery failed: %s", NATIVE_SOURCE, exc)
             failed = FetchResult(
-                SourceStatus(NATIVE_SOURCE, False, fetched=now, url=base_url + CENTRES_PREFIX, error=f"discovery: {exc}"),
+                SourceStatus(
+                    NATIVE_SOURCE, False, fetched=now, url=base_url + CENTRES_PREFIX, error=f"discovery: {exc}"
+                ),
                 [],
             )
             write_bytes_atomic(selector_record, json.dumps(failed.to_json(), indent=2).encode("utf-8"))
@@ -599,7 +596,7 @@ def _result_from_record(record: dict[str, Any]) -> FetchResult:
 def _read_record(record: Path) -> FetchResult | None:
     try:
         return _result_from_record(json.loads(record.read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValueError, AttributeError):
+    except OSError, json.JSONDecodeError, ValueError, AttributeError:
         return None
 
 

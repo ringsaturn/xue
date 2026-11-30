@@ -38,7 +38,15 @@ from datetime import UTC, datetime
 
 import numpy as np
 
-from tests._support import FIXTURES, ParityCase, ReferenceBuild, assert_gdalinfo_agrees, requires_gdalinfo, store_path, stored_bundle
+from tests._support import (
+    FIXTURES,
+    ParityCase,
+    ReferenceBuild,
+    assert_gdalinfo_agrees,
+    requires_gdalinfo,
+    store_path,
+    stored_bundle,
+)
 from xuebuild import grib2
 from xuebuild.binconvert import _variable_offsets
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids, store_dimensions
@@ -65,7 +73,22 @@ SPREADS = ("prmslsd", "hgt500sd", "tmp850sd")
 PROBABILITIES = ("apcp24gt1", "apcp24gt5", "apcp24gt10", "apcp24gt25", "apcp24gt50", "apcp24gt100")
 ENSEMBLE = frozenset(ECMWF_ENSEMBLE_PRODUCT_IDS)
 # The bundles this widening added to the ECMWF set, in publication order.
-ADDED = ("gust", "tcdc", "cape", "dpt2m", "vvel850", "vvel700", "vvel500", "thetae850", "tmpsfc", "icetk", "htsgw", "perpw", "wave", "orog")
+ADDED = (
+    "gust",
+    "tcdc",
+    "cape",
+    "dpt2m",
+    "vvel850",
+    "vvel700",
+    "vvel500",
+    "thetae850",
+    "tmpsfc",
+    "icetk",
+    "htsgw",
+    "perpw",
+    "wave",
+    "orog",
+)
 
 #: The reference build every class here reads (tests/_support.py).
 REFERENCE = ReferenceBuild("ecmwf", "2026112612", FIXTURE_FRAMES)
@@ -105,8 +128,21 @@ class SourceRegistryTests(unittest.TestCase):
         for variable_id in ECMWF.input_variable_ids:
             self.assertNotEqual(variable_spec(variable_id).ecmwf_param, "", variable_id)
         self.assertEqual(
-            {variable_id: variable_spec(variable_id).ecmwf_param for variable_id in ("gust", "tcdc", "cape", "dpt2m", "tmpsfc", "icetk", "htsgw", "perpw", "dirpw")},
-            {"gust": "10fg", "tcdc": "tcc", "cape": "mucape", "dpt2m": "2d", "tmpsfc": "skt", "icetk": "sithick", "htsgw": "swh", "perpw": "pp1d", "dirpw": "mwd"},
+            {
+                variable_id: variable_spec(variable_id).ecmwf_param
+                for variable_id in ("gust", "tcdc", "cape", "dpt2m", "tmpsfc", "icetk", "htsgw", "perpw", "dirpw")
+            },
+            {
+                "gust": "10fg",
+                "tcdc": "tcc",
+                "cape": "mucape",
+                "dpt2m": "2d",
+                "tmpsfc": "skt",
+                "icetk": "sithick",
+                "htsgw": "swh",
+                "perpw": "pp1d",
+                "dirpw": "mwd",
+            },
         )
         for level in (850, 700, 500):
             self.assertEqual(variable_spec(f"vvel{level}").ecmwf_param, "w")
@@ -182,7 +218,9 @@ class MatcherTests(unittest.TestCase):
             self.assertEqual(len(frames), expected, path.name)
             present = [variable_id for variable_id in ECMWF.input_variable_ids if variable_id in frames]
             self.assertEqual([frames[variable_id].band for variable_id in present], list(range(1, expected + 1)))
-        analysis, step = (grib2.inspect_grib_fast(path, ECMWF.input_variable_ids, optional_ids=optional) for path in FIXTURE_FRAMES)
+        analysis, step = (
+            grib2.inspect_grib_fast(path, ECMWF.input_variable_ids, optional_ids=optional) for path in FIXTURE_FRAMES
+        )
         self.assertNotIn("gust", analysis)
         self.assertEqual(step["gust"].lead_seconds, 3 * 3600)
         # The orography is the analysis's alone on this source; ECMWF writes
@@ -203,16 +241,22 @@ class MatcherTests(unittest.TestCase):
 
     def test_the_records_are_what_the_alternates_say(self) -> None:
         by_band = {message.band: message for message in grib2.index_messages(FIXTURE_FRAMES[1])}
-        frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[1], ECMWF.input_variable_ids, optional_ids=("orog", *PROBABILITIES))
+        frames = grib2.inspect_grib_fast(
+            FIXTURE_FRAMES[1], ECMWF.input_variable_ids, optional_ids=("orog", *PROBABILITIES)
+        )
         gust = by_band[frames["gust"].band]
         self.assertEqual((gust.discipline, gust.parameter_category, gust.parameter_number), (0, 2, 22))
         self.assertEqual((gust.level_type, gust.level_value, gust.statistical_process), (103, 10.0, 2))
         tcc = by_band[frames["tcdc"].band]
-        self.assertEqual((tcc.parameter_category, tcc.parameter_number, tcc.level_type, tcc.level_value), (6, 192, 1, None))
+        self.assertEqual(
+            (tcc.parameter_category, tcc.parameter_number, tcc.level_type, tcc.level_value), (6, 192, 1, None)
+        )
         cape = by_band[frames["cape"].band]
         self.assertEqual((cape.parameter_category, cape.parameter_number, cape.level_type), (7, 6, 17))
         skt = by_band[frames["tmpsfc"].band]
-        self.assertEqual((skt.parameter_category, skt.parameter_number, skt.level_type, skt.level_value), (0, 17, 1, None))
+        self.assertEqual(
+            (skt.parameter_category, skt.parameter_number, skt.level_type, skt.level_value), (0, 17, 1, None)
+        )
         self.assertEqual(by_band[frames["perpw"].band].parameter_number, 34)
         self.assertEqual(by_band[frames["dirpw"].band].parameter_number, 14)
         self.assertEqual(by_band[frames["htsgw"].band].parameter_number, 3)
@@ -256,7 +300,9 @@ class ConversionTests(unittest.TestCase):
 
     def test_the_gust_series_starts_at_the_first_step(self) -> None:
         codes, metadata = self._plane("gust", 3)
-        self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 3, "frameCount": 1, "frameStep": 1})
+        self.assertEqual(
+            metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 3, "frameCount": 1, "frameStep": 1}
+        )
         self.assertGreater(int(codes.max()), 0)
         _, prate = self._plane("prate", 3)
         self.assertEqual(prate["time"]["firstFrameOffset"], 3)
@@ -301,11 +347,12 @@ class ConversionTests(unittest.TestCase):
         self.assertGreater(float(np.mean((u == 127) & (v == 127))), 0.25, "land is (0, 0) in the wave vector")
         self.assertGreater(int(u.max()), 127)
 
-
     def test_the_spreads_publish_the_registry_identity_on_the_run_axis(self) -> None:
         for spread, ceiling in (("prmslsd", 5.0), ("hgt500sd", 10.0), ("tmp850sd", 2.0)):
             codes, metadata = self._plane(spread, 3)
-            self.assertEqual(metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3})
+            self.assertEqual(
+                metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 0, "frameCount": 2, "frameStep": 3}
+            )
             variable = metadata["variables"][0]
             self.assertEqual(variable["ensemble"], {"derivedForecast": 4}, spread)
             quantization = variable["quantization"]
@@ -313,7 +360,9 @@ class ConversionTests(unittest.TestCase):
             self.assertGreater(float(values.max()), 0.0, spread)
             self.assertLess(float(values.max()), ceiling, spread)
         parameter = self._plane("prmslsd", 0)[1]["variables"][0]["parameter"]
-        self.assertEqual((parameter["parameterCategory"], parameter["parameterNumber"]), (3, 1), "0/3/1, never ECMWF's 0/3/0")
+        self.assertEqual(
+            (parameter["parameterCategory"], parameter["parameterNumber"]), (3, 1), "0/3/1, never ECMWF's 0/3/0"
+        )
         tmp850sd = self._plane("tmp850sd", 0)[1]["variables"][0]
         self.assertEqual(tmp850sd["unit"], variable_spec("tmp850").output_unit)
 
@@ -380,7 +429,14 @@ class EnsembleProductsTests(unittest.TestCase):
         for profile, codebooks in PROFILES.items():
             self.assertEqual(
                 codebooks["tmp850sd"].metadata(),
-                {"type": "linear", "offset": 0.0, "scale": 0.05, "minimumCode": 0, "maximumCode": 250, "nodataCode": 255},
+                {
+                    "type": "linear",
+                    "offset": 0.0,
+                    "scale": 0.05,
+                    "minimumCode": 0,
+                    "maximumCode": 250,
+                    "nodataCode": 255,
+                },
                 profile,
             )
         # A departure in either unit is the same number: no offset.
@@ -391,7 +447,11 @@ class EnsembleProductsTests(unittest.TestCase):
         self.assertEqual(document()["sources"]["gfs"]["variableStepHours"], [])
 
     def test_a_frame_asks_for_the_probabilities_on_their_cadence_alone(self) -> None:
-        hours = [hour for hour in (0, 3, 21, 24, 27, 36, 48, 144, 150, 156, 162, 234, 240) if "apcp24gt10" in _frame_variable_ids(ECMWF, hour)]
+        hours = [
+            hour
+            for hour in (0, 3, 21, 24, 27, 36, 48, 144, 150, 156, 162, 234, 240)
+            if "apcp24gt10" in _frame_variable_ids(ECMWF, hour)
+        ]
         self.assertEqual(hours, [24, 36, 48, 144, 156, 240])
         for hour in (0, 3, 150, 240):
             self.assertIn("tmp850sd", _frame_variable_ids(ECMWF, hour))
@@ -400,7 +460,9 @@ class EnsembleProductsTests(unittest.TestCase):
         self.assertEqual(store_dimensions(ECMWF, "apcp24gt10")[0], "time_apcp24gt10")
         self.assertEqual(store_dimensions(ECMWF, "prmslsd")[0], "time")
         axis = [*range(0, 145, 3), *range(150, 241, 6)]
-        offsets = _variable_offsets(ECMWF, axis, ("tmp2m", "prate", "apcp24gt10", "prmslsd"), ("tmp2m", "prate", "apcp24gt10", "prmslsd"), 3600)
+        offsets = _variable_offsets(
+            ECMWF, axis, ("tmp2m", "prate", "apcp24gt10", "prmslsd"), ("tmp2m", "prate", "apcp24gt10", "prmslsd"), 3600
+        )
         self.assertEqual(offsets["apcp24gt10"], list(range(24, 241, 12)))
         self.assertEqual(offsets["prmslsd"], axis)
         self.assertEqual(offsets["prate"], axis[1:])

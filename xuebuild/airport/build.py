@@ -133,7 +133,16 @@ def _read_previous_history(output_root: Path, previous_index: dict[str, Any] | N
 def _add_report(entries: dict[str, dict[str, Any]], report: MetarReport) -> None:
     entry = entries.get(report.icao)
     if entry is None:
-        entry = {"name": None, "lat": report.lat, "lon": report.lon, "elev": report.elev, "iata": None, "wmo": None, "reports": {}, "taf": None}
+        entry = {
+            "name": None,
+            "lat": report.lat,
+            "lon": report.lon,
+            "elev": report.elev,
+            "iata": None,
+            "wmo": None,
+            "reports": {},
+            "taf": None,
+        }
         entries[report.icao] = entry
     else:
         # The newest report's own position: a station that moved, or one

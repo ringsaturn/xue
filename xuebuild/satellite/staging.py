@@ -77,7 +77,9 @@ REGIONS: dict[str, Region] = {
         # The whole globe: the confidence is defined over every disk's land.
         # A box's margin past the granule's edge selects nothing extra, and
         # the reader wraps a global field across the antimeridian itself.
-        Region("global", (-180.0, -90.0, 180.0, 90.0), "Every land cell of every disk (Himawari, GOES-East, GOES-West)"),
+        Region(
+            "global", (-180.0, -90.0, 180.0, 90.0), "Every land cell of every disk (Himawari, GOES-East, GOES-West)"
+        ),
     )
 }
 
@@ -212,7 +214,9 @@ def parser() -> argparse.ArgumentParser:
         prog="python -m xuebuild.satellite.staging",
         description="Stage the CAMEL emissivity months the DEBRA confidence reads.",
     )
-    parser.add_argument("--root", type=Path, default=Path("data/raw/ancillary"), help="the ancillary root (default: data/raw/ancillary)")
+    parser.add_argument(
+        "--root", type=Path, default=Path("data/raw/ancillary"), help="the ancillary root (default: data/raw/ancillary)"
+    )
     parser.add_argument(
         "--region",
         action="append",
@@ -220,7 +224,12 @@ def parser() -> argparse.ArgumentParser:
         choices=sorted(REGIONS),
         help="a region to stage (repeatable; default: every region)",
     )
-    parser.add_argument("--month", action="append", metavar="YYYY-MM", help="a month to stage (repeatable; default: this month and the next)")
+    parser.add_argument(
+        "--month",
+        action="append",
+        metavar="YYYY-MM",
+        help="a month to stage (repeatable; default: this month and the next)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
