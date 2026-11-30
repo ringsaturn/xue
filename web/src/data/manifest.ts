@@ -1625,7 +1625,7 @@ export interface LoadedManifest {
  * crc32 so the shell can tell a manifest it will never accept from one a
  * newer build would: a run published in a widened schema reaches a tab
  * opened before the shell that reads it, and the tab's cure is a reload,
- * once (main.ts). */
+ * once (`primaryswitch.ts`). */
 export class ManifestRejectedError extends Error {
   constructor(
     message: string,
