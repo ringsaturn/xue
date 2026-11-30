@@ -64,9 +64,18 @@ impl ProjectedGrid {
         let mut block = Map::new();
         block.insert("kind".into(), json!(LAMBERT_CONFORMAL_KIND));
         block.insert("radius".into(), json!(projection.radius));
-        block.insert("standardParallel1".into(), json!(projection.standard_parallel_1));
-        block.insert("standardParallel2".into(), json!(projection.standard_parallel_2));
-        block.insert("latitudeOfOrigin".into(), json!(projection.latitude_of_origin));
+        block.insert(
+            "standardParallel1".into(),
+            json!(projection.standard_parallel_1),
+        );
+        block.insert(
+            "standardParallel2".into(),
+            json!(projection.standard_parallel_2),
+        );
+        block.insert(
+            "latitudeOfOrigin".into(),
+            json!(projection.latitude_of_origin),
+        );
         block.insert("centralMeridian".into(), json!(projection.central_meridian));
         block.insert("x0".into(), json!(self.x0));
         block.insert("y0".into(), json!(self.y0));
@@ -95,7 +104,9 @@ pub fn rotate_winds(grid: &ProjectedGrid, u: &mut [f64], v: &mut [f64]) -> Resul
     }
     let sign = 1.0_f64.copysign(grid.projection.cone_constant());
     let origin_radius = grid.projection.origin_radius();
-    let columns: Vec<f64> = (0..grid.width).map(|column| grid.x0 + column as f64 * grid.dx).collect();
+    let columns: Vec<f64> = (0..grid.width)
+        .map(|column| grid.x0 + column as f64 * grid.dx)
+        .collect();
     for row in 0..grid.height {
         let apex = origin_radius - (grid.y0 + row as f64 * grid.dy);
         let base = row * grid.width;
@@ -191,11 +202,15 @@ pub fn lambert_conformal_from_wkt(wkt: &str) -> Result<Option<LambertConformal>>
             &wkt[..wkt.len().min(80)]
         )));
     }
-    let sphere = WKT_SPHERE
-        .captures(wkt)
-        .ok_or_else(|| EncodeError::conversion("Lambert conformal grids are supported on a sphere only"))?;
-    let radius: f64 = sphere[1].parse().map_err(|_| EncodeError::conversion("invalid sphere radius"))?;
-    let flattening: f64 = sphere[2].parse().map_err(|_| EncodeError::conversion("invalid sphere flattening"))?;
+    let sphere = WKT_SPHERE.captures(wkt).ok_or_else(|| {
+        EncodeError::conversion("Lambert conformal grids are supported on a sphere only")
+    })?;
+    let radius: f64 = sphere[1]
+        .parse()
+        .map_err(|_| EncodeError::conversion("invalid sphere radius"))?;
+    let flattening: f64 = sphere[2]
+        .parse()
+        .map_err(|_| EncodeError::conversion("invalid sphere flattening"))?;
     if flattening != 0.0 {
         return Err(EncodeError::conversion(
             "Lambert conformal grids are supported on a sphere only",
@@ -287,7 +302,10 @@ mod tests {
         let grid = hrrr();
         let tier = grid.decimated();
         assert_eq!((tier.width, tier.height), (900, 530));
-        assert_eq!((tier.x0, tier.y0, tier.dx, tier.dy), (grid.x0, grid.y0, 6000.0, -6000.0));
+        assert_eq!(
+            (tier.x0, tier.y0, tier.dx, tier.dy),
+            (grid.x0, grid.y0, 6000.0, -6000.0)
+        );
         let window = grid.window(2, 3, 10, 20);
         assert_eq!((window.width, window.height), (20, 10));
         assert_eq!((window.x0, window.y0), (grid.x0 + 9000.0, grid.y0 - 6000.0));
@@ -299,8 +317,16 @@ mod tests {
         assert_eq!(
             block.keys().map(String::as_str).collect::<Vec<_>>(),
             [
-                "kind", "radius", "standardParallel1", "standardParallel2", "latitudeOfOrigin", "centralMeridian",
-                "x0", "y0", "dx", "dy",
+                "kind",
+                "radius",
+                "standardParallel1",
+                "standardParallel2",
+                "latitudeOfOrigin",
+                "centralMeridian",
+                "x0",
+                "y0",
+                "dx",
+                "dy",
             ]
         );
     }
@@ -310,7 +336,13 @@ mod tests {
     fn a_wind_turns_by_the_cone_s_angle() {
         let projection = hrrr().projection;
         let (x, y) = projection.forward(-90.0, 40.0);
-        let grid = ProjectedGrid { width: 1, height: 1, x0: x, y0: y, ..hrrr() };
+        let grid = ProjectedGrid {
+            width: 1,
+            height: 1,
+            x0: x,
+            y0: y,
+            ..hrrr()
+        };
         let (mut u, mut v) = (vec![1.0], vec![0.0]);
         rotate_winds(&grid, &mut u, &mut v).expect("rotated");
         let alpha = projection.meridian_angle(-90.0);
@@ -331,7 +363,14 @@ mod tests {
             ..hrrr().projection
         };
         let (x, y) = projection.forward(150.0, -40.0);
-        let grid = ProjectedGrid { projection, width: 1, height: 1, x0: x, y0: y, ..hrrr() };
+        let grid = ProjectedGrid {
+            projection,
+            width: 1,
+            height: 1,
+            x0: x,
+            y0: y,
+            ..hrrr()
+        };
         let (mut u, mut v) = (vec![1.0], vec![0.0]);
         rotate_winds(&grid, &mut u, &mut v).expect("rotated");
         let alpha = projection.meridian_angle(150.0);
@@ -372,13 +411,21 @@ mod tests {
             LENGTHUNIT["metre",1],
             ID["EPSG",8827]]],
     CS[Cartesian,2]]"#;
-        assert_eq!(lambert_conformal_from_wkt(wkt).expect("parsed"), Some(hrrr().projection));
+        assert_eq!(
+            lambert_conformal_from_wkt(wkt).expect("parsed"),
+            Some(hrrr().projection)
+        );
         assert_eq!(lambert_conformal_from_wkt("").expect("parsed"), None);
         assert_eq!(
-            lambert_conformal_from_wkt(r#"GEOGCRS["Coordinate System imported from GRIB file",DATUM["unnamed"]]"#)
-                .expect("parsed"),
+            lambert_conformal_from_wkt(
+                r#"GEOGCRS["Coordinate System imported from GRIB file",DATUM["unnamed"]]"#
+            )
+            .expect("parsed"),
             None
         );
-        assert!(lambert_conformal_from_wkt(r#"PROJCRS["x",CONVERSION["Polar Stereographic"]]"#).is_err());
+        assert!(
+            lambert_conformal_from_wkt(r#"PROJCRS["x",CONVERSION["Polar Stereographic"]]"#)
+                .is_err()
+        );
     }
 }

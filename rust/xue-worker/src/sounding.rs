@@ -28,7 +28,9 @@ const LEVELS: [(&str, &str, &str); 7] = [
 
 /// The fields of an index station entry the list answers with
 /// (`docs/schemas/sounding-index.schema.json`).
-const ENTRY_FIELDS: [&str; 9] = ["id", "wmo", "name", "lat", "lon", "elev", "latest", "times", "headline"];
+const ENTRY_FIELDS: [&str; 9] = [
+    "id", "wmo", "name", "lat", "lon", "elev", "latest", "times", "headline",
+];
 /// The fields of one ascent copied as they are, beside its decoded levels
 /// (`docs/schemas/sounding-line.schema.json`).
 const SOUNDING_FIELDS: [&str; 8] = [
@@ -190,10 +192,15 @@ pub async fn station(data: &Data, id: &str, url: &Url) -> Result<(Value, String)
     }
     let decoded: Vec<Value> = soundings.iter().map(|s| decode_sounding(s)).collect();
 
-    let (lat, lon) = position(&line).or_else(|| position(row)).unwrap_or((f64::NAN, f64::NAN));
+    let (lat, lon) = position(&line)
+        .or_else(|| position(row))
+        .unwrap_or((f64::NAN, f64::NAN));
     let mut station = Map::new();
     for key in LINE_FIELDS {
-        station.insert(key.to_owned(), line.get(key).cloned().unwrap_or(Value::Null));
+        station.insert(
+            key.to_owned(),
+            line.get(key).cloned().unwrap_or(Value::Null),
+        );
     }
     station.insert(
         "timezone".into(),
@@ -221,7 +228,10 @@ mod tests {
 
     fn named(properties: &Value, fields: &[&str]) {
         for field in fields {
-            assert!(properties.get(*field).is_some(), "the schema has no {field}");
+            assert!(
+                properties.get(*field).is_some(),
+                "the schema has no {field}"
+            );
         }
     }
 
@@ -230,10 +240,20 @@ mod tests {
     /// another.
     #[test]
     fn the_fields_are_the_schemas() {
-        let index = schema(include_str!("../../../docs/schemas/sounding-index.schema.json"));
-        named(&index["$defs"]["SoundingStationEntry"]["properties"], &ENTRY_FIELDS);
-        named(&index["$defs"]["SoundingStationEntry"]["properties"], &["offset", "length"]);
-        let line = schema(include_str!("../../../docs/schemas/sounding-line.schema.json"));
+        let index = schema(include_str!(
+            "../../../docs/schemas/sounding-index.schema.json"
+        ));
+        named(
+            &index["$defs"]["SoundingStationEntry"]["properties"],
+            &ENTRY_FIELDS,
+        );
+        named(
+            &index["$defs"]["SoundingStationEntry"]["properties"],
+            &["offset", "length"],
+        );
+        let line = schema(include_str!(
+            "../../../docs/schemas/sounding-line.schema.json"
+        ));
         named(&line["properties"], &LINE_FIELDS);
         named(&line["properties"], &["soundings"]);
         let sounding = &line["$defs"]["Sounding"]["properties"];

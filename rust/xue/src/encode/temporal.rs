@@ -69,7 +69,6 @@ pub fn group_forecast_hours(offsets: &[i64]) -> Result<Vec<Vec<i64>>> {
         .collect())
 }
 
-
 /// One tile's block of a group's planes, frame-major and clipped.
 ///
 /// `planes` are the group's frames in axis order, each a flat plane of the
@@ -138,7 +137,10 @@ pub fn build_chunks<'a>(
     let mut chunks = Vec::new();
     let mut first_frame = 0u16;
     for group in group_forecast_hours(offsets)? {
-        groups.push(GroupEntry { first_frame, frame_count: group.len() as u8 });
+        groups.push(GroupEntry {
+            first_frame,
+            frame_count: group.len() as u8,
+        });
         first_frame += group.len() as u16;
         // One lookup per (frame, variable) for the whole group, reused by
         // every tile.
@@ -158,7 +160,10 @@ pub fn build_chunks<'a>(
                 let mut block = tile_stack(planes, geometry, tile)?;
                 // The CRC covers the reconstruction, so take it before the
                 // residual chain overwrites the codes in place.
-                let entry = ChunkEntry { compressed_length: 0, crc32: crc32(&block) };
+                let entry = ChunkEntry {
+                    compressed_length: 0,
+                    crc32: crc32(&block),
+                };
                 encode_chunk(&mut block, variable.predictor, stride)?;
                 chunks.push((entry, block));
             }

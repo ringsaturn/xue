@@ -35,18 +35,24 @@ fn put_json(objects: &mut HashMap<String, Vec<u8>>, key: &str, value: &Value) {
 fn pointer_dir(objects: &HashMap<String, Vec<u8>>, pointer: &str) -> String {
     let pointer: Value = serde_json::from_slice(&objects[pointer]).expect("pointer");
     let path = pointer["path"].as_str().expect("path");
-    path.rsplit_once('/').map(|(dir, _)| dir.to_owned()).unwrap()
+    path.rsplit_once('/')
+        .map(|(dir, _)| dir.to_owned())
+        .unwrap()
 }
 
 /// Every `<product>.<digits>` directory under `dir`, at any depth, into the
 /// bucket under its path from `root`.
 fn put_rounds(objects: &mut HashMap<String, Vec<u8>>, product: &str, root: &Path, dir: &Path) {
-    for entry in std::fs::read_dir(dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display())) {
+    for entry in std::fs::read_dir(dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+    {
         let path = entry.expect("entry").path();
         if !path.is_dir() {
             continue;
         }
-        let name = path.file_name().and_then(|name| name.to_str()).expect("name");
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .expect("name");
         let is_round = name
             .strip_prefix(product)
             .and_then(|rest| rest.strip_prefix('.'))
@@ -55,9 +61,18 @@ fn put_rounds(objects: &mut HashMap<String, Vec<u8>>, product: &str, root: &Path
             put_rounds(objects, product, root, &path);
             continue;
         }
-        let prefix = path.strip_prefix(root).expect("under root").to_str().expect("utf-8").replace('\\', "/");
+        let prefix = path
+            .strip_prefix(root)
+            .expect("under root")
+            .to_str()
+            .expect("utf-8")
+            .replace('\\', "/");
         for file in std::fs::read_dir(&path).expect("round") {
-            let file = file.expect("entry").file_name().into_string().expect("name");
+            let file = file
+                .expect("entry")
+                .file_name()
+                .into_string()
+                .expect("name");
             if file.ends_with(".json") || file.ends_with(".jsonl") {
                 put(objects, &format!("{prefix}/{file}"), &path.join(&file));
             }
@@ -73,7 +88,11 @@ fn bucket() -> HashMap<String, Vec<u8>> {
     let mut objects = HashMap::new();
 
     let sounding = root.join("sounding/expected");
-    put(&mut objects, "latest-sounding.json", &sounding.join("latest-sounding.json"));
+    put(
+        &mut objects,
+        "latest-sounding.json",
+        &sounding.join("latest-sounding.json"),
+    );
     let dir = pointer_dir(&objects, "latest-sounding.json");
     assert_eq!(dir, "sounding/2026/09/14/sounding.2026091402");
     for file in ["index.json", "soundings.jsonl"] {
@@ -103,7 +122,10 @@ fn bucket() -> HashMap<String, Vec<u8>> {
         put(&mut objects, &pointer, &expected.join(&pointer));
         put_rounds(&mut objects, product, &expected, &expected);
         let live = pointer_dir(&objects, &pointer);
-        assert!(objects.contains_key(&format!("{live}/index.json")), "{live}");
+        assert!(
+            objects.contains_key(&format!("{live}/index.json")),
+            "{live}"
+        );
     }
 
     for product in ["sounding", "airport", "synop", "tc", "aq", "alerts"] {
@@ -215,7 +237,10 @@ fn a_list_near_a_point_sorts_by_distance_and_honours_radius_and_limit() {
     // Wakkanai (47401), ~250 and ~265 km away.
     let body = ok(&data, "soundings", "lat=43.06&lon=141.33");
     let near = ids(&body, "stations", "id");
-    assert_eq!(&near[..3], ["0-20000-0-47412", "0-20000-0-47418", "0-20000-0-47401"]);
+    assert_eq!(
+        &near[..3],
+        ["0-20000-0-47412", "0-20000-0-47418", "0-20000-0-47401"]
+    );
     assert_eq!(body["stations"][0]["distanceKm"], 0.1);
     let distances: Vec<f64> = body["stations"]
         .as_array()
@@ -293,18 +318,30 @@ fn time_keeps_the_nearest_ascent() {
     assert_eq!(body["soundings"].as_array().unwrap().len(), 1);
     assert_eq!(body["soundings"][0]["time"], "2026-09-14T00:00:00Z");
     let error = err(&data, "soundings/47401", "time=noon");
-    assert_eq!((error.status, error.code.as_str()), (400, "invalid_parameter"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (400, "invalid_parameter")
+    );
 }
 
 #[test]
 fn an_unknown_station_is_404() {
     let data = Data::in_memory(bucket());
     let error = err(&data, "soundings/0-20000-0-00000", "");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_station"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_station")
+    );
     let error = err(&data, "airports/XXXX", "");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_station"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_station")
+    );
     let error = err(&data, "synop/amedas:00000", "");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_station"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_station")
+    );
 }
 
 // ── airports ────────────────────────────────────────────────────────────
@@ -375,8 +412,14 @@ fn the_synop_list_keys_the_values_by_element() {
     let amedas = ok(&data, "synop", "network=amedas");
     assert_eq!(amedas["count"], 14);
     let error = err(&data, "synop", "network=metar");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_network"));
-    assert_eq!(error.detail.unwrap()["available"], json!(["amedas", "dwd", "hko"]));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_network")
+    );
+    assert_eq!(
+        error.detail.unwrap()["available"],
+        json!(["amedas", "dwd", "hko"])
+    );
 }
 
 #[test]
@@ -399,12 +442,21 @@ fn a_synop_station_answers_in_the_point_shape() {
     );
     assert_eq!(body["variables"]["t"]["values"], json!([15.0, 15.4, 15.7]));
     assert_eq!(body["variables"]["t"]["unit"], "°C");
-    assert_eq!(body["variables"]["vis"]["values"], json!([20000, 20000, 20000]));
+    assert_eq!(
+        body["variables"]["vis"]["values"],
+        json!([20000, 20000, 20000])
+    );
     // An element the station never reported is present, all null.
-    assert_eq!(body["variables"]["gust"]["values"], json!([null, null, null]));
+    assert_eq!(
+        body["variables"]["gust"]["values"],
+        json!([null, null, null])
+    );
     assert_eq!(
         body["variables"].as_object().unwrap().len(),
-        ok(&data, "synop", "")["elements"].as_object().unwrap().len()
+        ok(&data, "synop", "")["elements"]
+            .as_object()
+            .unwrap()
+            .len()
     );
     assert_eq!(range_reads(&data, "amedas.jsonl"), 1);
 
@@ -459,7 +511,10 @@ fn synop_versions(objects: &HashMap<String, Vec<u8>>) -> (Value, Value, Vec<(Str
     let mut rows = Vec::new();
     let networks = v1["networks"].as_array_mut().expect("networks");
     for (position, network) in networks.iter_mut().enumerate() {
-        let name = network["stations"]["path"].as_str().expect("path").to_owned();
+        let name = network["stations"]["path"]
+            .as_str()
+            .expect("path")
+            .to_owned();
         let table: Value =
             serde_json::from_slice(&objects[&format!("{dir}/{name}")]).expect("table");
         for row in table["stations"].as_array().expect("stations") {
@@ -540,7 +595,9 @@ fn a_v2_synop_round_answers_as_a_v1_one() {
     assert_eq!(err(&v2, "synop/amedas:00000", "").code, "unknown_station");
     assert_eq!(err(&v2, "synop/metar:RJTT", "").code, "unknown_station");
     let paths: Vec<String> = v2.reads().into_iter().map(|(path, _)| path).collect();
-    assert!(paths.iter().any(|path| path.ends_with("/amedas.stations.json")));
+    assert!(paths
+        .iter()
+        .any(|path| path.ends_with("/amedas.stations.json")));
 }
 
 #[test]
@@ -556,7 +613,10 @@ fn the_element_table_knows_the_dew_point() {
         .any(|key| key.as_str() == Some("td"));
     if !has_td {
         // A golden from before `td`: widen it the way v2 does, second.
-        index["elements"].as_array_mut().unwrap().insert(1, json!("td"));
+        index["elements"]
+            .as_array_mut()
+            .unwrap()
+            .insert(1, json!("td"));
         let elements = index["elements"].clone();
         for network in index["networks"].as_array().unwrap().clone() {
             let name = network["stations"]["path"].as_str().unwrap().to_owned();
@@ -602,7 +662,10 @@ fn a_v2_network_whose_table_fails_is_left_out() {
         .iter()
         .all(|station| !station["id"].as_str().unwrap().starts_with("amedas:")));
     let error = err(&data, "synop/amedas:11016", "");
-    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (502, "upstream_failed")
+    );
 }
 
 // ── element tables ──────────────────────────────────────────────────────
@@ -616,7 +679,12 @@ fn live_index(objects: &HashMap<String, Vec<u8>>, product: &str) -> (String, Val
 
 /// Replace the live index of a product, with a pointer crc no other test
 /// uses: the isolate holds an index by its pointer's crc.
-fn replace_index(objects: &mut HashMap<String, Vec<u8>>, product: &str, index: &Value, crc32: &str) {
+fn replace_index(
+    objects: &mut HashMap<String, Vec<u8>>,
+    product: &str,
+    index: &Value,
+    crc32: &str,
+) {
     let dir = pointer_dir(objects, &format!("latest-{product}.json"));
     put_json(objects, &format!("{dir}/index.json"), index);
     let pointer = format!("latest-{product}.json");
@@ -627,9 +695,10 @@ fn replace_index(objects: &mut HashMap<String, Vec<u8>>, product: &str, index: &
 
 #[test]
 fn an_element_table_in_the_index_gives_the_units() {
-    for (product, element, fallback, crc32) in
-        [("synop", "t", "°C", "e1e00001"), ("aq", "pm25", "µg/m³", "e1e00002")]
-    {
+    for (product, element, fallback, crc32) in [
+        ("synop", "t", "°C", "e1e00001"),
+        ("aq", "pm25", "µg/m³", "e1e00002"),
+    ] {
         // Without a table (or with this reader's own), the reader's unit.
         let data = Data::in_memory(bucket());
         let body = ok(&data, product, "");
@@ -653,7 +722,10 @@ fn an_element_table_in_the_index_gives_the_units() {
                 json!({ "unit": format!("u-{}", key.as_str().unwrap()), "cell": "mean", "period": "network" }),
             );
         }
-        table.insert(element.to_owned(), json!({ "unit": "X", "cell": "point", "period": null }));
+        table.insert(
+            element.to_owned(),
+            json!({ "unit": "X", "cell": "point", "period": null }),
+        );
         index["elementTable"] = Value::Object(table);
         replace_index(&mut objects, product, &index, crc32);
         let data = Data::in_memory(objects);
@@ -706,7 +778,10 @@ fn the_aq_list_keys_the_values_by_element_and_names_the_agency() {
         .flat_map(|table| table["stations"].as_array().unwrap())
         .collect();
     assert_eq!(body["count"], rows.len());
-    let mut expected: Vec<String> = rows.iter().map(|row| row[0].as_str().unwrap().to_owned()).collect();
+    let mut expected: Vec<String> = rows
+        .iter()
+        .map(|row| row[0].as_str().unwrap().to_owned())
+        .collect();
     expected.sort();
     assert_eq!(ids(&body, "stations", "id"), expected);
     let networks: Vec<&str> = index["networks"]
@@ -723,7 +798,13 @@ fn the_aq_list_keys_the_values_by_element_and_names_the_agency() {
     assert!(body["networks"][0].get("stations").is_none());
     assert!(body["networks"][0]["avgPeriod"].is_number());
     assert_eq!(
-        body["elements"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().len(),
+        body["elements"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+            .len(),
         index["elements"].as_array().unwrap().len()
     );
 
@@ -745,10 +826,15 @@ fn the_aq_list_keys_the_values_by_element_and_names_the_agency() {
 
     let network = networks[networks.len() - 1];
     let one = ok(&data, "aq", &format!("network={network}"));
-    assert!(ids(&one, "stations", "id").iter().all(|id| id.starts_with(&format!("{network}:"))));
+    assert!(ids(&one, "stations", "id")
+        .iter()
+        .all(|id| id.starts_with(&format!("{network}:"))));
     assert_eq!(one["networks"].as_array().unwrap().len(), 1);
     let error = err(&data, "aq", "network=amedas");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_network"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_network")
+    );
     assert_eq!(error.detail.unwrap()["available"], json!(networks));
 }
 
@@ -790,7 +876,10 @@ fn an_aq_station_answers_in_the_point_shape() {
                 None => assert!(values.iter().all(Value::is_null), "{key}"),
             }
         }
-        assert_eq!(range_reads(&data, network["file"]["path"].as_str().unwrap()), 1);
+        assert_eq!(
+            range_reads(&data, network["file"]["path"].as_str().unwrap()),
+            1
+        );
 
         // `time=` keeps the nearest hour.
         let last = times.last().unwrap().as_f64().unwrap();
@@ -803,7 +892,10 @@ fn an_aq_station_answers_in_the_point_shape() {
     }
     let data = Data::in_memory(bucket());
     let error = err(&data, "aq/airnow:000000000", "");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_station"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_station")
+    );
     assert_eq!(err(&data, "aq/amedas:11016", "").code, "unknown_station");
 }
 
@@ -813,7 +905,12 @@ fn an_aq_station_answers_in_the_point_shape() {
 fn with_tables(product: &str, tag: u32, change: impl Fn(&mut Value)) -> HashMap<String, Vec<u8>> {
     let mut objects = bucket();
     let (dir, mut index) = live_index(&objects, product);
-    for (position, network) in index["networks"].as_array_mut().unwrap().iter_mut().enumerate() {
+    for (position, network) in index["networks"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
         let key = format!("{dir}/{}", network["stations"]["path"].as_str().unwrap());
         let mut table: Value = serde_json::from_slice(&objects[&key]).expect("table");
         change(&mut table);
@@ -849,7 +946,10 @@ fn an_aq_table_is_read_by_its_column_names() {
         let body = ok(&data, "aq", "");
         assert_eq!(body["stations"], expected["stations"]);
         assert_eq!(body["networks"], expected["networks"]);
-        assert_eq!(ok(&data, &format!("aq/{station}"), "")["variables"], record["variables"]);
+        assert_eq!(
+            ok(&data, &format!("aq/{station}"), "")["variables"],
+            record["variables"]
+        );
     }
 
     // A table whose columns leave one out, or name one twice, is refused
@@ -890,13 +990,18 @@ fn a_synop_table_is_read_by_its_column_names() {
         let body = ok(&data, "synop", "");
         assert_eq!(body["stations"], expected["stations"]);
         assert_eq!(body["networks"], expected["networks"]);
-        assert_eq!(ok(&data, &format!("synop/{station}"), "")["variables"], record["variables"]);
+        assert_eq!(
+            ok(&data, &format!("synop/{station}"), "")["variables"],
+            record["variables"]
+        );
     }
 
     // Tables whose columns leave one out, or name one twice, are refused
     // and their networks left out of the list.
     for broken in [
-        with_tables("synop", 0xd03, |table| table["columns"][6] = json!("observed")),
+        with_tables("synop", 0xd03, |table| {
+            table["columns"][6] = json!("observed")
+        }),
         with_tables("synop", 0xd04, |table| table["columns"][1] = json!("id")),
     ] {
         let data = Data::in_memory(broken);
@@ -939,7 +1044,10 @@ fn the_airport_rows_are_read_by_their_column_names() {
     // Columns that leave one out are refused.
     let broken = variant("ad000003", &|index| index["columns"][4] = json!("observed"));
     let error = err(&broken, "airports", "");
-    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (502, "upstream_failed")
+    );
     assert!(error.message.contains("obsTime"), "{}", error.message);
 }
 
@@ -955,7 +1063,9 @@ fn earlier_round(objects: &HashMap<String, Vec<u8>>, product: &str) -> String {
         .filter(|round| round.starts_with(&format!("{product}.")) && *round != live)
         .collect();
     rounds.sort();
-    rounds.pop().unwrap_or_else(|| panic!("an earlier {product} round"))
+    rounds
+        .pop()
+        .unwrap_or_else(|| panic!("an earlier {product} round"))
 }
 
 #[test]
@@ -963,7 +1073,10 @@ fn an_aq_round_can_be_pinned() {
     let objects = bucket();
     let round = earlier_round(&objects, "aq");
     let data = Data::in_memory(objects);
-    assert_eq!(ok(&data, "aq", &format!("issue={round}"))["issue"], json!(round));
+    assert_eq!(
+        ok(&data, "aq", &format!("issue={round}"))["issue"],
+        json!(round)
+    );
 }
 
 // ── alerts ──────────────────────────────────────────────────────────────
@@ -980,7 +1093,10 @@ fn alert_line(objects: &HashMap<String, Vec<u8>>, index: &Value, row: &Value) ->
     let dir = pointer_dir(objects, "latest-alerts.json");
     let network = &index["networks"][row[1].as_u64().unwrap() as usize];
     let file = &objects[&format!("{dir}/{}", network["file"]["path"].as_str().unwrap())];
-    let (offset, length) = (row[12].as_u64().unwrap() as usize, row[13].as_u64().unwrap() as usize);
+    let (offset, length) = (
+        row[12].as_u64().unwrap() as usize,
+        row[13].as_u64().unwrap() as usize,
+    );
     serde_json::from_slice(&file[offset..offset + length]).expect("line")
 }
 
@@ -993,7 +1109,10 @@ fn the_alert_list_is_the_index_rows_named() {
     assert_eq!(body["product"], "alerts");
     assert_eq!(body["count"], rows.len());
     assert_eq!(body["categories"], index["categories"]);
-    let expected: Vec<String> = rows.iter().map(|row| row[0].as_str().unwrap().to_owned()).collect();
+    let expected: Vec<String> = rows
+        .iter()
+        .map(|row| row[0].as_str().unwrap().to_owned())
+        .collect();
     assert_eq!(ids(&body, "alerts", "id"), expected);
     for (alert, row) in body["alerts"].as_array().unwrap().iter().zip(&rows) {
         let network = &index["networks"][row[1].as_u64().unwrap() as usize];
@@ -1013,7 +1132,10 @@ fn the_alert_list_is_the_index_rows_named() {
         assert!(network.get("file").is_none());
         // A boundary set's path is under the data root, not the index.
         if let Some(path) = network["areas"]["path"].as_str() {
-            assert!(path.starts_with("alerts-areas/") && path.ends_with(".pmtiles"), "{path}");
+            assert!(
+                path.starts_with("alerts-areas/") && path.ends_with(".pmtiles"),
+                "{path}"
+            );
         }
     }
     let ended = body["ended"].as_array().unwrap();
@@ -1064,7 +1186,10 @@ fn the_alert_rows_are_read_by_their_column_names() {
     // Columns that leave one out are refused.
     let broken = variant("ac000003", &|index| index["columns"][5] = json!("issued"));
     let error = err(&broken, "alerts", "");
-    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (502, "upstream_failed")
+    );
     assert!(error.message.contains("sent"), "{}", error.message);
 }
 
@@ -1081,7 +1206,10 @@ fn the_alert_list_filters_by_network_category_and_level() {
         .collect();
     for (position, network) in networks.iter().enumerate() {
         let body = ok(&data, "alerts", &format!("network={network}"));
-        let expected = rows.iter().filter(|row| row[1].as_u64() == Some(position as u64)).count();
+        let expected = rows
+            .iter()
+            .filter(|row| row[1].as_u64() == Some(position as u64))
+            .count();
         assert_eq!(body["count"], expected, "{network}");
         assert!(body["ended"]
             .as_array()
@@ -1092,21 +1220,40 @@ fn the_alert_list_filters_by_network_category_and_level() {
     }
     let category = rows[0][2].as_str().unwrap();
     let body = ok(&data, "alerts", &format!("category={category}"));
-    assert_eq!(body["count"], rows.iter().filter(|row| row[2] == category).count());
+    assert_eq!(
+        body["count"],
+        rows.iter().filter(|row| row[2] == category).count()
+    );
     for level in 1..=5u64 {
         let body = ok(&data, "alerts", &format!("level={level}"));
-        let expected = rows.iter().filter(|row| row[3].as_u64().unwrap() >= level).count();
+        let expected = rows
+            .iter()
+            .filter(|row| row[3].as_u64().unwrap() >= level)
+            .count();
         assert_eq!(body["count"], expected, "level {level}");
         assert_eq!(body["request"]["level"], level);
     }
     assert_eq!(ok(&data, "alerts", "limit=1")["count"], 1.min(rows.len()));
 
-    for query in ["level=0", "level=6", "level=high", "category=weather", "lat=35&lon=140&radius=10"] {
+    for query in [
+        "level=0",
+        "level=6",
+        "level=high",
+        "category=weather",
+        "lat=35&lon=140&radius=10",
+    ] {
         let error = err(&data, "alerts", query);
-        assert_eq!((error.status, error.code.as_str()), (400, "invalid_parameter"), "{query}");
+        assert_eq!(
+            (error.status, error.code.as_str()),
+            (400, "invalid_parameter"),
+            "{query}"
+        );
     }
     let error = err(&data, "alerts", "network=metar");
-    assert_eq!((error.status, error.code.as_str()), (404, "unknown_network"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (404, "unknown_network")
+    );
     assert_eq!(error.detail.unwrap()["available"], json!(networks));
 }
 
@@ -1121,7 +1268,11 @@ fn a_bbox_keeps_the_alerts_whose_box_meets_it() {
     let body = ok(&data, "alerts", &query);
     assert!(ids(&body, "alerts", "id").contains(&row[0].as_str().unwrap().to_owned()));
     // An alert with no box is placed nowhere.
-    assert!(body["alerts"].as_array().unwrap().iter().all(|alert| !alert["bbox"].is_null()));
+    assert!(body["alerts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|alert| !alert["bbox"].is_null()));
     // The whole world holds every boxed alert.
     let world = ok(&data, "alerts", "bbox=-180,-90,180,90");
     assert_eq!(world["count"], boxed.len());
@@ -1140,8 +1291,7 @@ fn a_point_is_tested_against_the_polygon_or_else_the_box() {
         .find(|row| !row[8].is_null() && !alert_line(&objects, &index, row)["geometry"].is_null())
         .expect("an alert with a polygon");
     let geometry = alert_line(&objects, &index, drawn)["geometry"].clone();
-    let [west, south, east, north] =
-        [8, 9, 10, 11].map(|item| drawn[item].as_f64().unwrap());
+    let [west, south, east, north] = [8, 9, 10, 11].map(|item| drawn[item].as_f64().unwrap());
     let mut inside = None;
     let mut outside = None;
     for i in 1..40 {
@@ -1203,7 +1353,11 @@ fn an_alert_is_its_line_with_its_box() {
         assert_eq!(body["network"]["id"], network["id"]);
         assert!(body["network"].get("file").is_none());
     }
-    let reads = data.reads().iter().filter(|(_, kind)| *kind == "range").count();
+    let reads = data
+        .reads()
+        .iter()
+        .filter(|(_, kind)| *kind == "range")
+        .count();
     assert_eq!(reads, rows.len());
 
     let error = err(&data, "alerts/nws:urn:oid:0", "");
@@ -1211,7 +1365,12 @@ fn an_alert_is_its_line_with_its_box() {
     assert!(error.detail.is_none());
     // An alert that left with this round is still 404, and says how it left.
     if let Some(ended) = index["ended"].as_array().and_then(|items| items.first()) {
-        let id = ended.get(0).or_else(|| ended.get("id")).unwrap().as_str().unwrap();
+        let id = ended
+            .get(0)
+            .or_else(|| ended.get("id"))
+            .unwrap()
+            .as_str()
+            .unwrap();
         let error = err(&data, &format!("alerts/{id}"), "");
         assert_eq!(error.code, "unknown_alert");
         assert_eq!(error.detail.unwrap()["ended"]["id"], id);
@@ -1249,14 +1408,20 @@ fn an_alerts_round_can_be_pinned_and_a_newer_index_is_refused() {
     let objects = bucket();
     let round = earlier_round(&objects, "alerts");
     let data = Data::in_memory(objects);
-    assert_eq!(ok(&data, "alerts", &format!("issue={round}"))["issue"], json!(round));
+    assert_eq!(
+        ok(&data, "alerts", &format!("issue={round}"))["issue"],
+        json!(round)
+    );
 
     let mut objects = bucket();
     let (_, mut index) = live_index(&objects, "alerts");
     index["schemaVersion"] = json!(2);
     replace_index(&mut objects, "alerts", &index, "a1e00003");
     let error = err(&Data::in_memory(objects), "alerts", "");
-    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (502, "upstream_failed")
+    );
 }
 
 // ── storms ──────────────────────────────────────────────────────────────
@@ -1339,7 +1504,10 @@ fn include_narrows_the_storm_document() {
     assert!(body.get("models").is_none());
     assert!(body.get("agencies").is_none());
     let error = err(&data, "storms/EP142026", "include=tracks");
-    assert_eq!((error.status, error.code.as_str()), (400, "invalid_parameter"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (400, "invalid_parameter")
+    );
 }
 
 #[test]
@@ -1380,7 +1548,9 @@ fn issue_pins_a_round_and_the_dated_tree_is_derived_from_the_id() {
     assert_eq!(pinned["issue"], "airport.202609161430");
     assert_eq!(pinned["issued"], "2026-09-16T14:30:00Z");
     let paths: Vec<String> = data.reads().into_iter().map(|(path, _)| path).collect();
-    assert!(paths.iter().any(|path| path.ends_with("airport.202609161430/index.json")));
+    assert!(paths
+        .iter()
+        .any(|path| path.ends_with("airport.202609161430/index.json")));
     assert_eq!(
         ok(&data, "synop/amedas:11016", "issue=synop.202610050000")["issue"],
         "synop.202610050000"
@@ -1393,7 +1563,11 @@ fn issue_pins_a_round_and_the_dated_tree_is_derived_from_the_id() {
     assert!(paths.contains(&"sounding/2026/09/14/sounding.2026091402/index.json".to_owned()));
     assert!(!paths.contains(&"sounding.2026091402/index.json".to_owned()));
 
-    for query in ["issue=airport.1", "issue=gfs.2026091614", "issue=airport.2026091614xx"] {
+    for query in [
+        "issue=airport.1",
+        "issue=gfs.2026091614",
+        "issue=airport.2026091614xx",
+    ] {
         let error = err(&data, "airports", query);
         assert_eq!(
             (error.status, error.code.as_str()),
@@ -1457,7 +1631,11 @@ fn a_source_summary_says_which_route_reads_it() {
     let sounding = block_on(read_source(&data, "sounding")).expect("summary");
     assert_eq!(sounding["kind"], "point");
     assert_eq!(sounding["endpoint"], "/v1/soundings");
-    for (product, endpoint) in [("synop", "/v1/synop"), ("aq", "/v1/aq"), ("alerts", "/v1/alerts")] {
+    for (product, endpoint) in [
+        ("synop", "/v1/synop"),
+        ("aq", "/v1/aq"),
+        ("alerts", "/v1/alerts"),
+    ] {
         let summary = block_on(read_source(&data, product)).expect("summary");
         assert_eq!(summary["kind"], "point", "{product}");
         assert_eq!(summary["endpoint"], endpoint, "{product}");

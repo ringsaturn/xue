@@ -22,31 +22,83 @@ fn level3_bytes(name: &str) -> Vec<u8> {
 #[test]
 fn every_fixture_file_matches_the_reference_digest() {
     let digest: Value =
-        serde_json::from_slice(&std::fs::read(fixtures().join("expected/level3.json")).unwrap()).unwrap();
+        serde_json::from_slice(&std::fs::read(fixtures().join("expected/level3.json")).unwrap())
+            .unwrap();
     let entries = digest.as_array().unwrap();
     assert_eq!(entries.len(), 7);
     for entry in entries {
         let name = entry["name"].as_str().unwrap();
-        let sweep = read_level3(&level3_bytes(name)).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert_eq!(u64::from(sweep.product_code), entry["productCode"].as_u64().unwrap(), "{name}");
-        assert_eq!(u64::from(sweep.gates), entry["gates"].as_u64().unwrap(), "{name}");
-        assert_eq!(sweep.scan_time, entry["scanTime"].as_i64().unwrap(), "{name}");
-        assert_eq!(sweep.elevation, entry["elevation"].as_f64().unwrap() as f32, "{name}");
-        assert_eq!(sweep.latitude, entry["latitude"].as_f64().unwrap(), "{name}");
-        assert_eq!(sweep.longitude, entry["longitude"].as_f64().unwrap(), "{name}");
+        let sweep =
+            read_level3(&level3_bytes(name)).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(
+            u64::from(sweep.product_code),
+            entry["productCode"].as_u64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            u64::from(sweep.gates),
+            entry["gates"].as_u64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            sweep.scan_time,
+            entry["scanTime"].as_i64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            sweep.elevation,
+            entry["elevation"].as_f64().unwrap() as f32,
+            "{name}"
+        );
+        assert_eq!(
+            sweep.latitude,
+            entry["latitude"].as_f64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            sweep.longitude,
+            entry["longitude"].as_f64().unwrap(),
+            "{name}"
+        );
         assert_eq!(sweep.height_m, entry["heightM"].as_f64().unwrap(), "{name}");
-        assert_eq!(i64::from(sweep.vcp), entry["vcp"].as_i64().unwrap(), "{name}");
-        assert_eq!(i64::from(sweep.volume_number), entry["volumeNumber"].as_i64().unwrap(), "{name}");
-        assert_eq!(i64::from(sweep.elevation_number), entry["elevationNumber"].as_i64().unwrap(), "{name}");
-        assert_eq!(sweep.codes.len(), LEVEL3_BEAMS * sweep.gates as usize, "{name}");
-        assert_eq!(u64::from(crc32fast::hash(&sweep.codes)), entry["codesCrc32"].as_u64().unwrap(), "{name}");
+        assert_eq!(
+            i64::from(sweep.vcp),
+            entry["vcp"].as_i64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            i64::from(sweep.volume_number),
+            entry["volumeNumber"].as_i64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            i64::from(sweep.elevation_number),
+            entry["elevationNumber"].as_i64().unwrap(),
+            "{name}"
+        );
+        assert_eq!(
+            sweep.codes.len(),
+            LEVEL3_BEAMS * sweep.gates as usize,
+            "{name}"
+        );
+        assert_eq!(
+            u64::from(crc32fast::hash(&sweep.codes)),
+            entry["codesCrc32"].as_u64().unwrap(),
+            "{name}"
+        );
     }
 }
 
 /// Offset of description-block halfword `number` in a fixture file, past its
 /// WMO heading and message header.
 fn halfword_offset(data: &[u8], number: usize) -> usize {
-    let line = |from: usize| from + data[from..].windows(3).position(|w| w == b"\r\r\n").unwrap() + 3;
+    let line = |from: usize| {
+        from + data[from..]
+            .windows(3)
+            .position(|w| w == b"\r\r\n")
+            .unwrap()
+            + 3
+    };
     line(line(0)) + 18 + (number - 10) * 2
 }
 
@@ -73,7 +125,10 @@ fn an_unknown_compression_method_is_refused() {
     let mut data = level3_bytes("DGX_N0G_2023_03_25_01_37_39");
     let offset = halfword_offset(&data, 51);
     data[offset..offset + 2].copy_from_slice(&2i16.to_be_bytes());
-    assert!(read_level3(&data).unwrap_err().0.contains("compression method 2"));
+    assert!(read_level3(&data)
+        .unwrap_err()
+        .0
+        .contains("compression method 2"));
 }
 
 #[test]

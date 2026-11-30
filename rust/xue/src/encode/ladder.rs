@@ -94,7 +94,9 @@ fn decimate_peak_codes(codes: &[u8], grid: &GridInfo, factor: usize, nodata_code
             let columns = column.saturating_sub(half)..=(column + half).min(grid.width - 1);
             let mut peak: Option<u8> = None;
             for r in rows.clone() {
-                for &code in &codes[r * grid.width + columns.start()..=r * grid.width + columns.end()] {
+                for &code in
+                    &codes[r * grid.width + columns.start()..=r * grid.width + columns.end()]
+                {
                     if code != nodata_code {
                         peak = Some(peak.map_or(code, |p| p.max(code)));
                     }
@@ -128,7 +130,12 @@ fn decimate_variant_codes(
             "{variable_id} keeps its peaks only on a linear codebook"
         )));
     };
-    Ok(decimate_peak_codes(codes, grid, factor, linear.nodata_code as u8))
+    Ok(decimate_peak_codes(
+        codes,
+        grid,
+        factor,
+        linear.nodata_code as u8,
+    ))
 }
 
 /// HLS `STREAM-INF` style bandwidth hint: average bits per second needed to
@@ -236,9 +243,14 @@ mod ladder_tests {
     #[test]
     fn the_rung_grids_are_the_full_grid_decimated_once_per_doubling() {
         let world = GridInfo::new(1440, 721, -180.0, 90.0, 0.25, -0.25);
-        for (factor, width, height) in [(1, 1440, 721), (2, 720, 361), (4, 360, 181), (8, 180, 91)] {
+        for (factor, width, height) in [(1, 1440, 721), (2, 720, 361), (4, 360, 181), (8, 180, 91)]
+        {
             let rung = variant_grid(&world, factor);
-            assert_eq!((rung.width, rung.height), (width, height), "factor {factor}");
+            assert_eq!(
+                (rung.width, rung.height),
+                (width, height),
+                "factor {factor}"
+            );
             assert_eq!(rung.longitude_step, 0.25 * factor as f64, "factor {factor}");
             assert_eq!(rung.first_latitude, 90.0);
         }
@@ -255,7 +267,9 @@ mod ladder_tests {
     fn sampling_by_four_or_eight_is_repeated_halving() {
         // An odd-sized plane, so every rung keeps its ceiling row and column.
         let grid = GridInfo::new(13, 11, 0.0, 10.0, 1.0, -1.0);
-        let codes: Vec<u8> = (0..(13 * 11) as u32).map(|index| (index * 7 % 251) as u8).collect();
+        let codes: Vec<u8> = (0..(13 * 11) as u32)
+            .map(|index| (index * 7 % 251) as u8)
+            .collect();
         let half = decimate_codes(&codes, &grid, 2);
         assert_eq!(half.len(), 7 * 6);
         let half_grid = variant_grid(&grid, 2);

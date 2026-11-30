@@ -11,11 +11,11 @@ use xue::encode::convert::{
     average_window_start, convert_bin, deaccumulate_precipitation, deaverage_precipitation,
     dewindow_precipitation, ConvertOptions,
 };
-use xue::Bundle;
 use xue::encode::grid::{crop_grid, GridInfo};
 use xue::encode::poster::encode_poster;
 use xue::encode::registry::Registry;
 use xue::encode::temporal::{encode_residual, group_forecast_hours, split_segments};
+use xue::Bundle;
 
 fn repository_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -31,7 +31,12 @@ fn registry() -> std::sync::Arc<Registry> {
 
 #[test]
 fn linear_codebook_declares_its_maximum_code() {
-    for (variable, expected) in [("tmp2m", 220), ("ugrd10m", 254), ("dswrf", 254), ("cref", 160)] {
+    for (variable, expected) in [
+        ("tmp2m", 220),
+        ("ugrd10m", 254),
+        ("dswrf", 254),
+        ("cref", 160),
+    ] {
         let book = registry().codebook("quality", variable).expect("codebook");
         assert_eq!(
             book.as_linear().expect("linear").maximum_code(),
@@ -52,8 +57,14 @@ fn compact_and_balanced_profiles_differ_only_where_documented() {
     // Balanced keeps temperature at quality and drops precipitation to the
     // 128-level codebook.
     assert_eq!(
-        registry.codebook("balanced", "prate").expect("codebook").metadata(),
-        registry.codebook("compact", "prate").expect("codebook").metadata()
+        registry
+            .codebook("balanced", "prate")
+            .expect("codebook")
+            .metadata(),
+        registry
+            .codebook("compact", "prate")
+            .expect("codebook")
+            .metadata()
     );
 }
 
@@ -171,16 +182,10 @@ fn deaveraging_differences_within_the_window() {
     // f001 averages one hour from the window start, f002 two hours; a constant
     // average rate therefore yields the same per-step rate at both.
     let one_mm_per_hour = 1.0 / 3600.0;
-    let first =
-        deaverage_precipitation(&[one_mm_per_hour], 1, None, None, 6).expect("first frame");
-    let second = deaverage_precipitation(
-        &[one_mm_per_hour],
-        2,
-        Some(&[one_mm_per_hour]),
-        Some(1),
-        6,
-    )
-    .expect("second frame");
+    let first = deaverage_precipitation(&[one_mm_per_hour], 1, None, None, 6).expect("first frame");
+    let second =
+        deaverage_precipitation(&[one_mm_per_hour], 2, Some(&[one_mm_per_hour]), Some(1), 6)
+            .expect("second frame");
     assert!((first[0] - 1.0).abs() < 1e-9);
     assert!((second[0] - 1.0).abs() < 1e-9);
     // A frame from the previous window is not a valid predecessor.
@@ -202,11 +207,13 @@ fn dewindowing_differences_within_the_window() {
     assert_eq!(first, vec![2.5, 0.0]);
     // f005 after f002: the total grew by 4.5 mm over three hours; a total
     // that dips under packing noise clamps to zero.
-    let later = dewindow_precipitation(&[7.0, 1.0], 5, Some(&[2.5, 1.25]), Some(2), 12).expect("later frame");
+    let later = dewindow_precipitation(&[7.0, 1.0], 5, Some(&[2.5, 1.25]), Some(2), 12)
+        .expect("later frame");
     assert_eq!(later, vec![1.5, 0.0]);
     // f013 opens the next window: its total is the hour's alone, whatever
     // f012 held, and f012 is no predecessor of it.
-    let reopened = dewindow_precipitation(&[0.75], 13, None, None, 12).expect("the window's first frame");
+    let reopened =
+        dewindow_precipitation(&[0.75], 13, None, None, 12).expect("the window's first frame");
     assert_eq!(reopened, vec![0.75]);
     assert!(dewindow_precipitation(&[0.75], 13, Some(&[9.0]), Some(12), 12).is_err());
     // A window read from its third hour on spans the three hours behind it.
@@ -243,8 +250,7 @@ fn posters_round_trip() {
     let grid = GridInfo::new(8, 6, -180.0, 90.0, 45.0, -30.0);
     let codes: Vec<u8> = (0..48).map(|index| (index * 7 % 251) as u8).collect();
     let (payload, poster_grid) = encode_poster(&codes, &grid).expect("encodes");
-    let decoded =
-        decode_poster(&payload, poster_grid.width, poster_grid.height).expect("decodes");
+    let decoded = decode_poster(&payload, poster_grid.width, poster_grid.height).expect("decodes");
     let mut expected: Vec<u8> = Vec::new();
     for row in (0..grid.height).step_by(2) {
         for column in (0..grid.width).step_by(2) {
@@ -322,8 +328,11 @@ fn stage_cfs_run(root: &std::path::Path) -> Vec<PathBuf> {
         }
         let frame = run.join(format!("cfs.2026091900.{hour}.grib2"));
         std::fs::copy(&primary, &frame).expect("primary frame");
-        std::fs::copy(&family, run.join("pgb").join(frame.file_name().expect("name")))
-            .expect("family frame");
+        std::fs::copy(
+            &family,
+            run.join("pgb").join(frame.file_name().expect("name")),
+        )
+        .expect("family frame");
         frames.push(frame);
     }
     frames
@@ -374,7 +383,11 @@ fn a_group_of_both_cfs_families_builds_each_on_its_own_grid() {
     assert_eq!(bundle_grid(&output.join("tmp2m.xue")), (48, 40));
     assert_eq!(bundle_grid(&output.join("tmp2m.half.xue")), (24, 20));
     for bundle_id in ["hgt500", "qflux850"] {
-        assert_eq!(bundle_grid(&output.join(format!("{bundle_id}.xue"))), (45, 38), "{bundle_id}");
+        assert_eq!(
+            bundle_grid(&output.join(format!("{bundle_id}.xue"))),
+            (45, 38),
+            "{bundle_id}"
+        );
         assert_eq!(
             bundle_grid(&output.join(format!("{bundle_id}.half.xue"))),
             (23, 19),
@@ -385,9 +398,10 @@ fn a_group_of_both_cfs_families_builds_each_on_its_own_grid() {
     // on its own family's grid.
     assert!(output.join("tmp2m.poster.bin").is_file());
     assert!(!output.join("hgt500.poster.bin").exists());
-    let manifest: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(output.join("manifest.part.json")).expect("manifest"))
-            .expect("manifest json");
+    let manifest: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(output.join("manifest.part.json")).expect("manifest"),
+    )
+    .expect("manifest json");
     let variables: Vec<&str> = manifest["bundles"]
         .as_array()
         .expect("bundles")
@@ -421,9 +435,19 @@ fn a_group_of_the_cfs_family_alone_builds_from_the_family_directory() {
         zarr: false,
         ..ConvertOptions::default()
     };
-    convert_bin(&[root.join("cfs.2026091900")], &output, &options, &registry()).expect("conversion");
+    convert_bin(
+        &[root.join("cfs.2026091900")],
+        &output,
+        &options,
+        &registry(),
+    )
+    .expect("conversion");
     for bundle_id in ["hgt500", "qflux850"] {
-        assert_eq!(bundle_grid(&output.join(format!("{bundle_id}.xue"))), (45, 38), "{bundle_id}");
+        assert_eq!(
+            bundle_grid(&output.join(format!("{bundle_id}.xue"))),
+            (45, 38),
+            "{bundle_id}"
+        );
     }
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -450,7 +474,8 @@ fn a_frame_whose_family_file_is_missing_is_refused() {
         zarr: false,
         ..ConvertOptions::default()
     };
-    let error = convert_bin(&frames, &root.join("out"), &options, &registry()).expect_err("refused");
+    let error =
+        convert_bin(&frames, &root.join("out"), &options, &registry()).expect_err("refused");
     assert!(error.to_string().contains("pgb"), "{error}");
     let _ = std::fs::remove_dir_all(&root);
 }

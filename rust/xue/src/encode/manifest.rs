@@ -36,7 +36,11 @@ fn core_bundle_ids<'a>(registry: &'a Registry, model: &str) -> Result<&'a [Strin
     registry
         .source_by_manifest_model(model)
         .map(|source| source.core_bundle_ids.as_slice())
-        .ok_or_else(|| EncodeError::manifest(format!("manifest model is not a registered dataset: {model}")))
+        .ok_or_else(|| {
+            EncodeError::manifest(format!(
+                "manifest model is not a registered dataset: {model}"
+            ))
+        })
 }
 
 /// `^[a-z][a-z0-9]*$`, spelled out rather than pulling in a regex crate.
@@ -63,7 +67,12 @@ fn is_relative_artifact_path(path: &str, suffix: &str) -> bool {
 /// `byteLength` and `crc32`, one unit. Since the Zarr store the unit may be
 /// absent as a whole: an entry names the container, the store, or both,
 /// never neither. A `path` that is present is still held to `.xue`.
-fn validate_container_fields(entry: &Value, variable: &str, label: &str, paths: &mut Vec<String>) -> Result<()> {
+fn validate_container_fields(
+    entry: &Value,
+    variable: &str,
+    label: &str,
+    paths: &mut Vec<String>,
+) -> Result<()> {
     if entry["path"].is_null() {
         if !entry["byteLength"].is_null() || !entry["crc32"].is_null() {
             return Err(EncodeError::manifest(format!(
@@ -84,13 +93,20 @@ fn validate_container_fields(entry: &Value, variable: &str, label: &str, paths: 
         )));
     }
     claim_path(path, paths)?;
-    if !entry["byteLength"].as_i64().is_some_and(|length| length > 0) {
+    if !entry["byteLength"]
+        .as_i64()
+        .is_some_and(|length| length > 0)
+    {
         return Err(EncodeError::manifest(format!(
             "manifest bundle{label} byteLength must be a positive integer for {variable}"
         )));
     }
     let crc32 = entry["crc32"].as_str().unwrap_or_default();
-    if crc32.len() != 8 || !crc32.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
+    if crc32.len() != 8
+        || !crc32
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
         return Err(EncodeError::manifest(format!(
             "manifest bundle{label} crc32 must be 8 lowercase hex characters for {variable}"
         )));
@@ -127,7 +143,9 @@ fn is_shared_store_path(path: &str) -> bool {
 /// bundle of its tier names.
 fn claim_path(path: &str, paths: &mut Vec<String>) -> Result<()> {
     if paths.iter().any(|held| held == path) {
-        return Err(EncodeError::manifest("manifest contains duplicate bundle paths"));
+        return Err(EncodeError::manifest(
+            "manifest contains duplicate bundle paths",
+        ));
     }
     paths.push(path.to_owned());
     Ok(())
@@ -140,11 +158,18 @@ fn claim_path(path: &str, paths: &mut Vec<String>) -> Result<()> {
 fn is_segment_path(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     let climbs = parts.iter().take_while(|part| **part == "..").count();
-    climbs <= 2 && climbs < parts.len() && is_relative_artifact_path(&parts[climbs..].join("/"), ".zarr")
+    climbs <= 2
+        && climbs < parts.len()
+        && is_relative_artifact_path(&parts[climbs..].join("/"), ".zarr")
 }
 
 /// One store's `path`, `byteLength` and `crc32`, the path judged by `path_ok`.
-fn validate_store(store: &Value, variable: &str, path_ok: fn(&str) -> bool, paths: &mut Vec<String>) -> Result<u64> {
+fn validate_store(
+    store: &Value,
+    variable: &str,
+    path_ok: fn(&str) -> bool,
+    paths: &mut Vec<String>,
+) -> Result<u64> {
     let path = store["path"].as_str().unwrap_or_default();
     if !store.is_object() || !path_ok(path) {
         return Err(EncodeError::manifest(format!(
@@ -160,7 +185,11 @@ fn validate_store(store: &Value, variable: &str, path_ok: fn(&str) -> bool, path
         )));
     };
     let crc32 = store["crc32"].as_str().unwrap_or_default();
-    if crc32.len() != 8 || !crc32.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
+    if crc32.len() != 8
+        || !crc32
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
         return Err(EncodeError::manifest(format!(
             "manifest bundle zarr crc32 must be 8 lowercase hex characters for {variable}"
         )));
@@ -182,16 +211,27 @@ fn validate_zarr_descriptor(store: &Value, variable: &str, paths: &mut Vec<Strin
         return Ok(());
     }
     if store.get("segments").is_none() {
-        return validate_store(store, variable, |path| is_relative_artifact_path(path, ".zarr"), paths).map(|_| ());
+        return validate_store(
+            store,
+            variable,
+            |path| is_relative_artifact_path(path, ".zarr"),
+            paths,
+        )
+        .map(|_| ());
     }
     if !store["path"].is_null() || !store["crc32"].is_null() {
         return Err(EncodeError::manifest(format!(
             "manifest bundle segmented zarr store carries a path or a crc32 for {variable}"
         )));
     }
-    let segments = store["segments"].as_array().filter(|segments| !segments.is_empty()).ok_or_else(|| {
-        EncodeError::manifest(format!("manifest bundle zarr segments must be a non-empty list for {variable}"))
-    })?;
+    let segments = store["segments"]
+        .as_array()
+        .filter(|segments| !segments.is_empty())
+        .ok_or_else(|| {
+            EncodeError::manifest(format!(
+                "manifest bundle zarr segments must be a non-empty list for {variable}"
+            ))
+        })?;
     let mut total = 0u64;
     for segment in segments {
         total = total.saturating_add(validate_store(segment, variable, is_segment_path, paths)?);
@@ -217,18 +257,28 @@ fn validate_column_store(store: &Value, paths: &mut Vec<String>) -> Result<()> {
         return Err(EncodeError::manifest("manifest columns must be an object"));
     }
     let path = store["path"].as_str().unwrap_or_default();
-    if path.rsplit('/').next() != Some(COLUMN_STORE_NAME) || !is_relative_artifact_path(path, COLUMN_STORE_NAME) {
+    if path.rsplit('/').next() != Some(COLUMN_STORE_NAME)
+        || !is_relative_artifact_path(path, COLUMN_STORE_NAME)
+    {
         return Err(EncodeError::manifest(format!(
             "manifest columns path must be a relative {COLUMN_STORE_NAME} path"
         )));
     }
     claim_path(path, paths)?;
     if store["byteLength"].as_u64().unwrap_or(0) == 0 {
-        return Err(EncodeError::manifest("manifest columns byteLength must be a positive integer"));
+        return Err(EncodeError::manifest(
+            "manifest columns byteLength must be a positive integer",
+        ));
     }
     let crc32 = store["crc32"].as_str().unwrap_or_default();
-    if crc32.len() != 8 || !crc32.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
-        return Err(EncodeError::manifest("manifest columns crc32 must be 8 lowercase hex characters"));
+    if crc32.len() != 8
+        || !crc32
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err(EncodeError::manifest(
+            "manifest columns crc32 must be 8 lowercase hex characters",
+        ));
     }
     Ok(())
 }
@@ -265,7 +315,11 @@ pub fn build_bin_manifest(
 /// Python validator — the bundle paths and their uniqueness (a shared store
 /// excepted), the shape of a bundle name, the column store and the core set —
 /// since the Python side stays the contract's reference.
-fn validate_bin_manifest(payload: &Value, require_core_variables: bool, registry: &Registry) -> Result<()> {
+fn validate_bin_manifest(
+    payload: &Value,
+    require_core_variables: bool,
+    registry: &Registry,
+) -> Result<()> {
     let bundles = payload["bundles"]
         .as_array()
         .ok_or_else(|| EncodeError::manifest("manifest bundles must be a list"))?;
@@ -390,7 +444,15 @@ mod tests {
         let mut bundles = entries;
         bundles.push(json!({"variable": "prate", "path": "prate.xue", "byteLength": 10, "crc32": "0123abcd"}));
         let registry = crate::encode::registry::Registry::embedded();
-        build_bin_manifest(datetime!(2026-08-15 06:00 UTC), bundles, 120, "GFS", "pgrb2.0p25", true, &registry)
+        build_bin_manifest(
+            datetime!(2026-08-15 06:00 UTC),
+            bundles,
+            120,
+            "GFS",
+            "pgrb2.0p25",
+            true,
+            &registry,
+        )
     }
 
     #[test]
@@ -403,7 +465,10 @@ mod tests {
         let store = json!({"path": "tmp2m.zarr", "byteLength": 12, "crc32": "deadbeef"});
         let payload = manifest(vec![bundle(Some(store))]).expect("valid manifest");
         assert_eq!(payload["bundles"][0]["zarr"]["path"], "tmp2m.zarr");
-        assert_eq!(payload["bundles"][0]["variants"][0]["zarr"]["path"], "tmp2m.half.zarr");
+        assert_eq!(
+            payload["bundles"][0]["variants"][0]["zarr"]["path"],
+            "tmp2m.half.zarr"
+        );
     }
 
     #[test]
@@ -416,22 +481,40 @@ mod tests {
         }
         let payload = manifest(vec![entry.clone()]).expect("a store-only entry is valid");
         assert!(payload["bundles"][0]["path"].is_null());
-        assert_eq!(payload["bundles"][0]["variants"][0]["zarr"]["path"], "tmp2m.half.zarr");
+        assert_eq!(
+            payload["bundles"][0]["variants"][0]["zarr"]["path"],
+            "tmp2m.half.zarr"
+        );
 
         let mut neither = entry.clone();
         neither.as_object_mut().unwrap().remove("zarr");
-        assert!(manifest(vec![neither]).is_err(), "an entry with neither delivery was accepted");
+        assert!(
+            manifest(vec![neither]).is_err(),
+            "an entry with neither delivery was accepted"
+        );
         let mut neither_variant = entry.clone();
-        neither_variant["variants"][0].as_object_mut().unwrap().remove("zarr");
-        assert!(manifest(vec![neither_variant]).is_err(), "a variant with neither delivery was accepted");
+        neither_variant["variants"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("zarr");
+        assert!(
+            manifest(vec![neither_variant]).is_err(),
+            "a variant with neither delivery was accepted"
+        );
         let mut half_unit = entry.clone();
         half_unit["byteLength"] = json!(10);
-        assert!(manifest(vec![half_unit]).is_err(), "container fields without a path were accepted");
+        assert!(
+            manifest(vec![half_unit]).is_err(),
+            "container fields without a path were accepted"
+        );
         let mut wrong_suffix = entry;
         wrong_suffix["path"] = json!("tmp2m.zarr");
         wrong_suffix["byteLength"] = json!(10);
         wrong_suffix["crc32"] = json!("0123abcd");
-        assert!(manifest(vec![wrong_suffix]).is_err(), "a .zarr path was accepted as the container");
+        assert!(
+            manifest(vec![wrong_suffix]).is_err(),
+            "a .zarr path was accepted as the container"
+        );
     }
 
     #[test]
@@ -445,7 +528,10 @@ mod tests {
             json!({"path": "tmp2m.zarr", "byteLength": 12, "crc32": "dead"}),
             json!("tmp2m.zarr"),
         ] {
-            assert!(manifest(vec![bundle(Some(store.clone()))]).is_err(), "{store} was accepted");
+            assert!(
+                manifest(vec![bundle(Some(store.clone()))]).is_err(),
+                "{store} was accepted"
+            );
         }
     }
 
@@ -463,15 +549,29 @@ mod tests {
             ],
         });
         let payload = manifest(vec![bundle(Some(store))]).expect("valid manifest");
-        assert_eq!(payload["bundles"][0]["zarr"]["segments"][1]["byteLength"], 20);
-        assert_eq!(payload["bundles"][0]["variants"][0]["zarr"]["byteLength"], 30);
+        assert_eq!(
+            payload["bundles"][0]["zarr"]["segments"][1]["byteLength"],
+            20
+        );
+        assert_eq!(
+            payload["bundles"][0]["variants"][0]["zarr"]["byteLength"],
+            30
+        );
 
-        let mut store_only = bundle(Some(json!({"byteLength": 10, "segments": [segment("seg/tmp2m.zarr", 10)]})));
+        let mut store_only = bundle(Some(
+            json!({"byteLength": 10, "segments": [segment("seg/tmp2m.zarr", 10)]}),
+        ));
         for key in ["path", "byteLength", "crc32"] {
             store_only.as_object_mut().unwrap().remove(key);
-            store_only["variants"][0].as_object_mut().unwrap().remove(key);
+            store_only["variants"][0]
+                .as_object_mut()
+                .unwrap()
+                .remove(key);
         }
-        assert!(manifest(vec![store_only]).is_ok(), "a segmented store-only entry was rejected");
+        assert!(
+            manifest(vec![store_only]).is_ok(),
+            "a segmented store-only entry was rejected"
+        );
     }
 
     #[test]
@@ -487,7 +587,10 @@ mod tests {
             json!({"byteLength": 10, "segments": [{"path": "a/tmp2m.zarr", "byteLength": 10, "crc32": "DEADBEEF"}]}),
             json!({"path": "../tmp2m.zarr", "byteLength": 10, "crc32": "deadbeef"}),
         ] {
-            assert!(manifest(vec![bundle(Some(store.clone()))]).is_err(), "{store} was accepted");
+            assert!(
+                manifest(vec![bundle(Some(store.clone()))]).is_err(),
+                "{store} was accepted"
+            );
         }
     }
 
@@ -507,7 +610,15 @@ mod tests {
 
     fn manifest_of(bundles: Vec<Value>) -> Result<Value> {
         let registry = crate::encode::registry::Registry::embedded();
-        build_bin_manifest(datetime!(2026-08-15 06:00 UTC), bundles, 120, "GFS", "pgrb2.0p25", true, &registry)
+        build_bin_manifest(
+            datetime!(2026-08-15 06:00 UTC),
+            bundles,
+            120,
+            "GFS",
+            "pgrb2.0p25",
+            true,
+            &registry,
+        )
     }
 
     #[test]
@@ -521,8 +632,16 @@ mod tests {
         assert_eq!(payload["bundles"][2]["zarr"]["path"], "bundles.zarr");
         // The satellite disks' lower tiers share theirs the same way.
         assert!(manifest_of(vec![
-            shared_entry("tmp2m", store("bundles.quarter.zarr"), store("bundles.eighth.zarr")),
-            shared_entry("prate", store("bundles.quarter.zarr"), store("bundles.eighth.zarr")),
+            shared_entry(
+                "tmp2m",
+                store("bundles.quarter.zarr"),
+                store("bundles.eighth.zarr")
+            ),
+            shared_entry(
+                "prate",
+                store("bundles.quarter.zarr"),
+                store("bundles.eighth.zarr")
+            ),
         ])
         .is_ok());
     }
@@ -564,8 +683,16 @@ mod tests {
                 shared_entry("prate", store("mybundles.zarr"), store("bundles.half.zarr")),
             ],
             vec![
-                shared_entry("tmp2m", store("bundles.series.zarr"), store("bundles.half.zarr")),
-                shared_entry("prate", store("bundles.series.zarr"), store("bundles.half.zarr")),
+                shared_entry(
+                    "tmp2m",
+                    store("bundles.series.zarr"),
+                    store("bundles.half.zarr"),
+                ),
+                shared_entry(
+                    "prate",
+                    store("bundles.series.zarr"),
+                    store("bundles.half.zarr"),
+                ),
             ],
             // One segment named by two profile 1 bundles.
             vec![
@@ -588,7 +715,10 @@ mod tests {
         // Containers stay one per entry.
         let mut first = bundle(None);
         first["variants"][0]["path"] = json!("tmp2m.xue");
-        assert!(manifest(vec![first]).is_err(), "a container named twice was accepted");
+        assert!(
+            manifest(vec![first]).is_err(),
+            "a container named twice was accepted"
+        );
     }
 
     fn manifest_with_columns(columns: Value) -> Result<()> {
@@ -635,10 +765,14 @@ mod tests {
             with("crc32", json!("dead")),
             with("crc32", Value::Null),
         ] {
-            assert!(manifest_with_columns(columns.clone()).is_err(), "{columns} was accepted");
+            assert!(
+                manifest_with_columns(columns.clone()).is_err(),
+                "{columns} was accepted"
+            );
         }
         // Nor may a bundle's own store have taken its path.
-        let mut payload = manifest(vec![bundle(Some(store("columns.zarr")))]).expect("a valid manifest");
+        let mut payload =
+            manifest(vec![bundle(Some(store("columns.zarr")))]).expect("a valid manifest");
         payload["columns"] = store("columns.zarr");
         assert!(validate_bin_manifest(&payload, true, &Registry::embedded()).is_err());
     }
@@ -679,10 +813,41 @@ mod schema_tie_tests {
 
     #[test]
     fn the_fields_written_and_read_are_the_schemas() {
-        assert_named(SCHEMA, "", &["schemaVersion", "model", "product", "runTime", "forecastHours", "bundles", "columns"]);
-        assert_named(SCHEMA, "/$defs/ColumnStore", &["path", "byteLength", "crc32"]);
-        assert_named(SCHEMA, "/$defs/Bundle", &["variable", "path", "byteLength", "crc32", "variants", "zarr"]);
-        assert_named(SCHEMA, "/$defs/Variant", &["path", "byteLength", "crc32", "zarr"]);
+        assert_named(
+            SCHEMA,
+            "",
+            &[
+                "schemaVersion",
+                "model",
+                "product",
+                "runTime",
+                "forecastHours",
+                "bundles",
+                "columns",
+            ],
+        );
+        assert_named(
+            SCHEMA,
+            "/$defs/ColumnStore",
+            &["path", "byteLength", "crc32"],
+        );
+        assert_named(
+            SCHEMA,
+            "/$defs/Bundle",
+            &[
+                "variable",
+                "path",
+                "byteLength",
+                "crc32",
+                "variants",
+                "zarr",
+            ],
+        );
+        assert_named(
+            SCHEMA,
+            "/$defs/Variant",
+            &["path", "byteLength", "crc32", "zarr"],
+        );
         assert_named(SCHEMA, "/$defs/MapStore", &["path", "byteLength", "crc32"]);
         assert_named(SCHEMA, "/$defs/SegmentedStore", &["byteLength", "segments"]);
         assert_named(SCHEMA, "/$defs/Segment", &["path", "byteLength", "crc32"]);

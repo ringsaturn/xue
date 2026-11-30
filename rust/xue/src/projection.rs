@@ -173,7 +173,13 @@ mod tests {
 
     #[test]
     fn lambert_forward_and_inverse_round_trip() {
-        for (longitude, latitude) in [(-97.5, 38.5), (-122.72, 21.14), (-60.9, 47.84), (-134.1, 52.6), (-75.0, 30.0)] {
+        for (longitude, latitude) in [
+            (-97.5, 38.5),
+            (-122.72, 21.14),
+            (-60.9, 47.84),
+            (-134.1, 52.6),
+            (-75.0, 30.0),
+        ] {
             let (x, y) = HRRR.forward(longitude, latitude);
             let (back_longitude, back_latitude) = HRRR.inverse(x, y);
             assert!((back_longitude - longitude).abs() < 1e-9, "{longitude}");
@@ -223,7 +229,10 @@ mod tests {
 
     fn assert_golden(n: u32, row: u32, expected: f64) {
         let latitude = gaussian_latitude(n, row);
-        assert!((latitude - expected).abs() < GOLDEN_TOLERANCE, "n={n} row={row}: {latitude}");
+        assert!(
+            (latitude - expected).abs() < GOLDEN_TOLERANCE,
+            "n={n} row={row}: {latitude}"
+        );
     }
 
     #[test]
@@ -255,12 +264,20 @@ mod tests {
 
     #[test]
     fn gaussian_rows_follow_the_crop_and_the_stride() {
-        let rows = GaussianRows { n: 95, first_row: 4, row_stride: 2 };
+        let rows = GaussianRows {
+            n: 95,
+            first_row: 4,
+            row_stride: 2,
+        };
         assert_eq!(rows.latitude(3), Some(gaussian_latitude(95, 10)));
         assert_eq!(rows.latitude(92), Some(gaussian_latitude(95, 188)));
         assert_eq!(rows.latitude(93), None);
         assert!(!rows.reaches_pole(0, true));
-        let whole = GaussianRows { n: 95, first_row: 0, row_stride: 1 };
+        let whole = GaussianRows {
+            n: 95,
+            first_row: 0,
+            row_stride: 1,
+        };
         assert!(whole.reaches_pole(0, true));
         assert!(whole.reaches_pole(189, false));
     }

@@ -15,40 +15,42 @@ use serde_json::{json, Map, Value};
 use time::OffsetDateTime;
 
 use crate::encode::binformat::{self, ChunkPayload, ChunkTables, HOUR_SECONDS};
-use crate::format::{ChunkEntry, Predictor, TileGeometry, VariableEntry, NO_DEPENDENCY};
+use crate::encode::derive::{
+    derive_cat_plane, derive_ptype, derive_theta_e, derive_vapour_flux, derive_wave_vector,
+    interval_rate,
+};
+use crate::encode::discover::{
+    discover_records, discover_series, frame_of, Discovered, FileFrames,
+};
 use crate::encode::errors::{EncodeError, Result};
-use crate::encode::variables::VariableSpec;
 use crate::encode::gdalio::{needs_serial_access, netcdf_guard, Dataset};
 use crate::encode::gribpng::GribPngFile;
 use crate::encode::grid::{
     crop_grid, gaussian_rows, normalize_longitudes, snap_global_longitudes, snap_regional_steps,
     GridInfo,
 };
+use crate::encode::ladder::{build_ladder, bundle_tile, playback_bandwidth, Rung, Tier};
 use crate::encode::metadata::{axis_unit_seconds, build_metadata};
-use crate::encode::pyjson::dumps_default;
 use crate::encode::model::{PlaneSource, SourceFrame};
 use crate::encode::parallel::for_each_ordered;
 use crate::encode::poster::encode_poster;
+use crate::encode::pyjson::dumps_default;
 use crate::encode::quantize::Book;
 use crate::encode::registry::{Companion, DerivationKind, Registry};
+use crate::encode::report::{build_report, write_manifest};
 use crate::encode::reproject::{lambert_conformal_from_wkt, rotate_winds, ProjectedGrid};
 use crate::encode::sources::{family_frame_path, SourceSpec};
 use crate::encode::spool::SeriesSpool;
 use crate::encode::temporal::build_chunks;
+use crate::encode::variables::VariableSpec;
 use crate::encode::zarrstore;
-use crate::encode::derive::{
-    derive_cat_plane, derive_ptype, derive_theta_e, derive_vapour_flux, derive_wave_vector,
-    interval_rate,
-};
-use crate::encode::discover::{discover_records, discover_series, frame_of, Discovered, FileFrames};
-use crate::encode::ladder::{build_ladder, bundle_tile, playback_bandwidth, Rung, Tier};
-use crate::encode::report::{build_report, write_manifest};
+use crate::format::{ChunkEntry, Predictor, TileGeometry, VariableEntry, NO_DEPENDENCY};
 
 // The precipitation arithmetic stays reachable where `tests/encoder.rs`
 // has always imported it from.
 pub use crate::encode::derive::{
-    align_packing_steps, average_window_start, deaccumulate_precipitation,
-    deaverage_precipitation, dewindow_precipitation,
+    align_packing_steps, average_window_start, deaccumulate_precipitation, deaverage_precipitation,
+    dewindow_precipitation,
 };
 // The wheel's `decimate` is this sampling, so the two cannot drift.
 pub use crate::encode::ladder::decimate_codes;
@@ -115,7 +117,9 @@ impl Default for ConvertOptions {
 /// on the source's own grid (`SourceSpec::grid_family_of`). Mirrors
 /// `grid_family_of` in `xuebuild/discover.py`.
 pub fn grid_family_of<'a>(source: &'a SourceSpec, variable_id: &str) -> Option<&'a str> {
-    source.grid_family_of(variable_id).map(|companion| companion.id.as_str())
+    source
+        .grid_family_of(variable_id)
+        .map(|companion| companion.id.as_str())
 }
 
 /// The grid family one bundle is built on: the family every one of its inputs
@@ -172,10 +176,16 @@ pub fn bundle_grid_family<'a>(
 /// The decision is the rule, not a comparison of axes, so it is a pure
 /// function of the source and the bundle id: a fan-out job building a subset
 /// of the bundles and a whole build write the same objects.
-pub fn store_dimensions(registry: &Registry, source: &SourceSpec, bundle_id: &str) -> Result<[String; 3]> {
+pub fn store_dimensions(
+    registry: &Registry,
+    source: &SourceSpec,
+    bundle_id: &str,
+) -> Result<[String; 3]> {
     let variable_ids = registry.bundle_variable_ids(bundle_id);
     let own_axis = (source.bundle_scalar_ids.iter().any(|id| id == bundle_id)
-        && (!registry.analysis_optional_ids(source, &[bundle_id]).is_empty()
+        && (!registry
+            .analysis_optional_ids(source, &[bundle_id])
+            .is_empty()
             || registry.bundle_first_hour(source, bundle_id).is_some()
             || registry.bundle_has_step(source, bundle_id)))
         || registry.is_static(&variable_ids[0]);
@@ -188,9 +198,17 @@ pub fn store_dimensions(registry: &Registry, source: &SourceSpec, bundle_id: &st
             )));
         }
     }
-    let (row, column) = if source.grid_relative_winds { ("y", "x") } else { ("latitude", "longitude") };
+    let (row, column) = if source.grid_relative_winds {
+        ("y", "x")
+    } else {
+        ("latitude", "longitude")
+    };
     Ok([
-        if own_axis { format!("time_{bundle_id}") } else { "time".to_owned() },
+        if own_axis {
+            format!("time_{bundle_id}")
+        } else {
+            "time".to_owned()
+        },
         family.map_or_else(|| row.to_owned(), |family| format!("{row}_{family}")),
         family.map_or_else(|| column.to_owned(), |family| format!("{column}_{family}")),
     ])
@@ -272,14 +290,15 @@ fn grid_info(path: &Path, source: &SourceSpec, family: Option<&str>) -> Result<G
             path.display()
         )));
     }
-    let mut grid = normalize_longitudes(snap_regional_steps(snap_global_longitudes(GridInfo::new(
-        width,
-        height,
-        transform[0] + longitude_step / 2.0,
-        transform[3] + latitude_step / 2.0,
-        longitude_step,
-        latitude_step,
-    ))));
+    let mut grid =
+        normalize_longitudes(snap_regional_steps(snap_global_longitudes(GridInfo::new(
+            width,
+            height,
+            transform[0] + longitude_step / 2.0,
+            transform[3] + latitude_step / 2.0,
+            longitude_step,
+            latitude_step,
+        ))));
     if let Some(downsample) = source.downsample {
         grid = grid.downsampled(downsample.factor, path)?;
     }
@@ -302,7 +321,11 @@ fn grid_relative_vectors<'a>(
     if !source.grid_relative_winds {
         return Ok(Vec::new());
     }
-    let derived: Vec<&str> = vector_ids.iter().copied().filter(|id| registry.is_derived_vector(id)).collect();
+    let derived: Vec<&str> = vector_ids
+        .iter()
+        .copied()
+        .filter(|id| registry.is_derived_vector(id))
+        .collect();
     if !derived.is_empty() {
         return Err(EncodeError::conversion(format!(
             "{} has grid-relative winds, so it cannot derive {derived:?}",
@@ -452,16 +475,28 @@ fn extract_planes(
                 if serial {
                     unfinished.push((position, plane));
                 } else {
-                    let (finished, whole) =
-                        finish_plane(&frames[position], plane, grids, plane_sources, keep_whole(position), registry)?;
+                    let (finished, whole) = finish_plane(
+                        &frames[position],
+                        plane,
+                        grids,
+                        plane_sources,
+                        keep_whole(position),
+                        registry,
+                    )?;
                     planes[position] = Some(finished);
                     wholes[position] = whole;
                 }
             }
         }
         for (position, plane) in unfinished {
-            let (finished, whole) =
-                finish_plane(&frames[position], plane, grids, plane_sources, keep_whole(position), registry)?;
+            let (finished, whole) = finish_plane(
+                &frames[position],
+                plane,
+                grids,
+                plane_sources,
+                keep_whole(position),
+                registry,
+            )?;
             planes[position] = Some(finished);
             wholes[position] = whole;
         }
@@ -503,15 +538,16 @@ fn finish_plane(
         for row in 0..source_height {
             let base = row * source_width;
             for column in 0..source_width {
-                rolled[base + column] =
-                    plane[base + (column + source_width - roll) % source_width];
+                rolled[base + column] = plane[base + (column + source_width - roll) % source_width];
             }
         }
         plane = rolled;
     }
     // Missing data becomes a value before the plane is thinned, so a fill
     // never decides a block, and only then is a regional window cut.
-    plane_sources.for_variable(variable_id)?.apply_fill(&mut plane);
+    plane_sources
+        .for_variable(variable_id)?
+        .apply_fill(&mut plane);
     fill_missing(spec, &mut plane);
     if let Some(downsample) = &grid.downsample {
         plane = downsample.take(&plane)?;
@@ -585,10 +621,7 @@ impl PlaneSlot {
         while state.is_none() {
             state = self.ready.wait(state).expect("plane slot");
         }
-        state
-            .clone()
-            .expect("published")
-            .map_err(EncodeError)
+        state.clone().expect("published").map_err(EncodeError)
     }
 }
 
@@ -614,7 +647,12 @@ fn write_series_store(
     };
     let quantizations: Vec<(&str, Map<String, Value>)> = widened
         .iter()
-        .map(|variable_id| (*variable_id, spool.codebook(variable_id).expect("spooled").metadata()))
+        .map(|variable_id| {
+            (
+                *variable_id,
+                spool.codebook(variable_id).expect("spooled").metadata(),
+            )
+        })
         .collect();
     let metadata = zarrstore::series_metadata(codes.metadata, &quantizations);
     let planes = widened
@@ -646,7 +684,14 @@ fn write_series_store(
             .collect(),
         tile: codes.tile,
     };
-    zarrstore::write_store_widened(&series_codes, &wide, path, true, Some(zarrstore::SERIES_BLOCK), pool)
+    zarrstore::write_store_widened(
+        &series_codes,
+        &wide,
+        path,
+        true,
+        Some(zarrstore::SERIES_BLOCK),
+        pool,
+    )
 }
 
 /// One file's quantized planes: its lead time, the codes per variable, and the
@@ -687,7 +732,9 @@ fn quantize_file(
     // inputs whole, before any crop.
     let mut uncropped_ids: Vec<String> = Vec::new();
     for bundle_id in derived_scalar_ids {
-        let Some(derivation) = registry.scalar_derivation(bundle_id) else { continue };
+        let Some(derivation) = registry.scalar_derivation(bundle_id) else {
+            continue;
+        };
         if derivation.kind != DerivationKind::ClearAirTurbulence {
             continue;
         }
@@ -697,16 +744,17 @@ fn quantize_file(
             }
         }
     }
-    let (extracted, uncropped) = match extract_planes(frames, grids, plane_source, &uncropped_ids, registry) {
-        Ok(planes) => planes,
-        Err(error) => {
-            // Unblock the successor waiting on this worker's plane.
-            if let Some(slot) = own {
-                slot.publish(Err(error.to_string()));
+    let (extracted, uncropped) =
+        match extract_planes(frames, grids, plane_source, &uncropped_ids, registry) {
+            Ok(planes) => planes,
+            Err(error) => {
+                // Unblock the successor waiting on this worker's plane.
+                if let Some(slot) = own {
+                    slot.publish(Err(error.to_string()));
+                }
+                return Err(error);
             }
-            return Err(error);
-        }
-    };
+        };
     let mut values: Vec<(String, Vec<f64>)> = extracted;
 
     let raw_precipitation_id = precipitation
@@ -795,7 +843,13 @@ fn quantize_file(
             ))
         })?;
         let (_, total) = values.remove(position);
-        values.insert(position, (rate_id.clone(), interval_rate(&total, hour - interval_start)?));
+        values.insert(
+            position,
+            (
+                rate_id.clone(),
+                interval_rate(&total, hour - interval_start)?,
+            ),
+        );
     }
 
     // Grid-relative pairs turned to east and north once the extraction has cut
@@ -804,17 +858,18 @@ fn quantize_file(
     // quantization on, the ladder's decimation among it, sees a wind in earth
     // terms.
     for bundle_id in rotated_vector_ids {
-        let (u_id, v_id) = registry
-            .vector_components(bundle_id)
-            .ok_or_else(|| EncodeError::conversion(format!("{bundle_id} is not a vector bundle")))?;
+        let (u_id, v_id) = registry.vector_components(bundle_id).ok_or_else(|| {
+            EncodeError::conversion(format!("{bundle_id} is not a vector bundle"))
+        })?;
         let projection = grids.for_variable(u_id)?.projection.ok_or_else(|| {
-            EncodeError::conversion(format!("{bundle_id} has grid-relative winds on a regular grid"))
+            EncodeError::conversion(format!(
+                "{bundle_id} has grid-relative winds on a regular grid"
+            ))
         })?;
         let position = |name: &str| {
-            values
-                .iter()
-                .position(|(id, _)| id == name)
-                .ok_or_else(|| EncodeError::conversion(format!("missing {name} plane for {bundle_id}")))
+            values.iter().position(|(id, _)| id == name).ok_or_else(|| {
+                EncodeError::conversion(format!("missing {name} plane for {bundle_id}"))
+            })
         };
         let (u_at, v_at) = (position(u_id)?, position(v_id)?);
         let mut u = std::mem::take(&mut values[u_at].1);
@@ -829,16 +884,18 @@ fn quantize_file(
     // derivation (and are not published themselves) are released here
     // rather than quantized and carried through the whole run.
     for bundle_id in derived_vector_ids {
-        let derivation = registry
-            .derivation(bundle_id)
-            .ok_or_else(|| EncodeError::conversion(format!("{bundle_id} is not a derived bundle")))?;
+        let derivation = registry.derivation(bundle_id).ok_or_else(|| {
+            EncodeError::conversion(format!("{bundle_id} is not a derived bundle"))
+        })?;
         let inputs = &derivation.inputs;
         let plane = |name: &str| -> Result<&Vec<f64>> {
             values
                 .iter()
                 .find(|(id, _)| id == name)
                 .map(|(_, plane)| plane)
-                .ok_or_else(|| EncodeError::conversion(format!("missing {name} plane for {bundle_id}")))
+                .ok_or_else(|| {
+                    EncodeError::conversion(format!("missing {name} plane for {bundle_id}"))
+                })
         };
         let (component_u, component_v) = match derivation.kind {
             DerivationKind::WaveVector => derive_wave_vector(plane(&inputs[0])?, plane(&inputs[1])?),
@@ -862,9 +919,9 @@ fn quantize_file(
     // the specific humidity on their surface, the precipitation type the four
     // categorical flags.
     for bundle_id in derived_scalar_ids {
-        let derivation = registry
-            .scalar_derivation(bundle_id)
-            .ok_or_else(|| EncodeError::conversion(format!("{bundle_id} is not a derived scalar")))?;
+        let derivation = registry.scalar_derivation(bundle_id).ok_or_else(|| {
+            EncodeError::conversion(format!("{bundle_id} is not a derived scalar"))
+        })?;
         let inputs = &derivation.inputs;
         let derived = match derivation.kind {
             DerivationKind::PrecipitationType => derive_ptype(&values, inputs)?,
@@ -954,7 +1011,6 @@ fn quantize_file(
 }
 
 // -- payload assembly --------------------------------------------------------
-
 
 /// The v2 index tables and uncompressed chunks of one bundle.
 ///
@@ -1078,7 +1134,11 @@ fn compress_all(
 ) -> Result<ChunkTables> {
     use rayon::prelude::*;
 
-    let ChunkTables { variables, groups, chunks } = tables;
+    let ChunkTables {
+        variables,
+        groups,
+        chunks,
+    } = tables;
     let chunks = pool.install(|| {
         chunks
             .into_par_iter()
@@ -1094,7 +1154,11 @@ fn compress_all(
             })
             .collect::<Result<Vec<_>>>()
     })?;
-    Ok(ChunkTables { variables, groups, chunks })
+    Ok(ChunkTables {
+        variables,
+        groups,
+        chunks,
+    })
 }
 
 pub(crate) fn zstd_compress(payload: &[u8], level: i32) -> Result<Vec<u8>> {
@@ -1171,7 +1235,8 @@ fn cadence_offsets(
         .copied()
         .filter(|offset| {
             let seconds = offset * unit_seconds;
-            seconds % HOUR_SECONDS == 0 && registry.bundle_carried_at(source, bundle_id, seconds / HOUR_SECONDS)
+            seconds % HOUR_SECONDS == 0
+                && registry.bundle_carried_at(source, bundle_id, seconds / HOUR_SECONDS)
         })
         .collect()
 }
@@ -1249,7 +1314,6 @@ pub fn convert_bin(
     } else {
         discover_records(inputs, options, source, &published, registry)?
     };
-
 
     // -- the time axis ------------------------------------------------------
     let reference_id = variable_ids[0].as_str();
@@ -1376,7 +1440,12 @@ pub fn convert_bin(
     let read_grids = PlaneGrids(
         variable_ids
             .iter()
-            .map(|variable_id| (variable_id.clone(), grid_for(family_of(variable_id)).clone()))
+            .map(|variable_id| {
+                (
+                    variable_id.clone(),
+                    grid_for(family_of(variable_id)).clone(),
+                )
+            })
             .collect(),
     );
 
@@ -1392,7 +1461,11 @@ pub fn convert_bin(
     let precipitation: Option<DerivedPrecipitation> = registry
         .derived_precipitation(source)?
         .filter(|(_, raw_id)| variable_ids.contains(raw_id));
-    let plan = sharing_plan(&per_file, precipitation.as_ref().map(|(_, raw_id)| raw_id.as_str()), source)?;
+    let plan = sharing_plan(
+        &per_file,
+        precipitation.as_ref().map(|(_, raw_id)| raw_id.as_str()),
+        source,
+    )?;
     // The further rates an interval source derives, whose totals this build
     // reads, and each file's interval where it holds one of those totals.
     let interval_pairs: Vec<DerivedPrecipitation> = registry
@@ -1404,8 +1477,11 @@ pub fn convert_bin(
         .iter()
         .enumerate()
         .map(|(index, frames)| {
-            let held = interval_pairs.iter().find_map(|(_, total_id)| frame_of(frames, total_id));
-            held.map(|frame| interval_start(&per_file, index, frame, source)).transpose()
+            let held = interval_pairs
+                .iter()
+                .find_map(|(_, total_id)| frame_of(frames, total_id));
+            held.map(|frame| interval_start(&per_file, index, frame, source))
+                .transpose()
         })
         .collect::<Result<_>>()?;
     let derived_vector_ids: Vec<&str> = available_vector_ids
@@ -1431,7 +1507,10 @@ pub fn convert_bin(
             .iter()
             .map(|variable_id| {
                 let grid = grid_for(family_of(variable_id));
-                let codebook = registry.series_codebook(variable_id).expect("a widened variable has one").clone();
+                let codebook = registry
+                    .series_codebook(variable_id)
+                    .expect("a widened variable has one")
+                    .clone();
                 (variable_id.clone(), codebook, grid.width * grid.height)
             })
             .collect(),
@@ -1484,8 +1563,10 @@ pub fn convert_bin(
     if let Some(bundle_ids) = &options.bundle_ids {
         scalar_variable_ids.retain(|id| bundle_ids.iter().any(|wanted| wanted == id));
     }
-    let mut encoded_variable_ids: Vec<String> =
-        scalar_variable_ids.iter().map(|id| (*id).to_string()).collect();
+    let mut encoded_variable_ids: Vec<String> = scalar_variable_ids
+        .iter()
+        .map(|id| (*id).to_string())
+        .collect();
     for bundle_id in available_vector_ids
         .iter()
         .chain(&available_composite_ids)
@@ -1534,7 +1615,13 @@ pub fn convert_bin(
         if !registry.bundle_is_cadenced(source, bundle_id) {
             continue;
         }
-        let kept = cadence_offsets(registry, source, bundle_id, &variable_offsets[*bundle_id], unit_seconds);
+        let kept = cadence_offsets(
+            registry,
+            source,
+            bundle_id,
+            &variable_offsets[*bundle_id],
+            unit_seconds,
+        );
         if kept.is_empty() {
             late_ids.push((*bundle_id).to_string());
         } else {
@@ -1685,7 +1772,11 @@ pub fn convert_bin(
     let mut shared_stores: Vec<(usize, PathBuf)> = Vec::new();
     if options.zarr {
         let mut tiers_in_play: Vec<(usize, &str)> = vec![(1, "")];
-        tiers_in_play.extend(ladder.iter().map(|rung| (rung.factor, rung.suffix.as_str())));
+        tiers_in_play.extend(
+            ladder
+                .iter()
+                .map(|rung| (rung.factor, rung.suffix.as_str())),
+        );
         for (factor, suffix) in tiers_in_play {
             let store = output_dir.join(format!("{}{suffix}.zarr", zarrstore::SHARED_STORE_STEM));
             let group = store.join("zarr.json");
@@ -1730,7 +1821,8 @@ pub fn convert_bin(
                 tile.1 as u32,
             )
             .map_err(|error| EncodeError::conversion(error.0))?;
-            let tables = bundle_chunks(&variables, bundle_offsets, tier.codes, &geometry, registry)?;
+            let tables =
+                bundle_chunks(&variables, bundle_offsets, tier.codes, &geometry, registry)?;
             write_variable_bundle(
                 tier.bundle_id,
                 &output_dir.join(format!("{}{}.xue", tier.bundle_id, tier.suffix)),
@@ -1795,13 +1887,25 @@ pub fn convert_bin(
             );
             report["zarr"] = store.to_value();
             bundle_write = Some(store);
-            if tier.factor == 1 && options.series_bundle_ids.iter().any(|id| id == tier.bundle_id) {
+            if tier.factor == 1
+                && options
+                    .series_bundle_ids
+                    .iter()
+                    .any(|id| id == tier.bundle_id)
+            {
                 // The series companion is a full-resolution artifact: a
                 // pinned point reads the canonical bundle, never a tier. Its
                 // codec chain carries the bundle's own predictor, and its
                 // widened variables their sixteen-bit codes.
                 let series_path = output_dir.join(format!("{}.series.zarr", tier.bundle_id));
-                let series = write_series_store(&codes, &variables, bundle_offsets, series_spool.as_ref(), &series_path, &pool);
+                let series = write_series_store(
+                    &codes,
+                    &variables,
+                    bundle_offsets,
+                    series_spool.as_ref(),
+                    &series_path,
+                    &pool,
+                );
                 if let Some(spool) = &series_spool {
                     for variable_id in &variables {
                         spool.release(variable_id);
@@ -1836,7 +1940,9 @@ pub fn convert_bin(
         }
         Ok((report, bundle_write))
     };
-    let written = for_each_ordered(tiers.len(), BUNDLE_WRITERS, |index| write_tier(&tiers[index]))?;
+    let written = for_each_ordered(tiers.len(), BUNDLE_WRITERS, |index| {
+        write_tier(&tiers[index])
+    })?;
     // Every series store is written: the spool's directory goes now.
     drop(series_spool);
 
@@ -1850,7 +1956,10 @@ pub fn convert_bin(
         if tier.factor == 1 {
             full_reports.insert(tier.bundle_id, report);
         } else {
-            variant_reports.entry(tier.bundle_id).or_default().push(report);
+            variant_reports
+                .entry(tier.bundle_id)
+                .or_default()
+                .push(report);
         }
     }
 
@@ -1863,9 +1972,16 @@ pub fn convert_bin(
             .map(|bundle_id| {
                 store_writes
                     .iter()
-                    .find(|((held_factor, held_id), _)| held_factor == factor && held_id == bundle_id)
+                    .find(|((held_factor, held_id), _)| {
+                        held_factor == factor && held_id == bundle_id
+                    })
                     .map(|(_, bundle_write)| bundle_write)
-                    .ok_or_else(|| EncodeError::bundle(format!("{bundle_id} was not written into {}", store.display())))
+                    .ok_or_else(|| {
+                        EncodeError::bundle(format!(
+                            "{bundle_id} was not written into {}",
+                            store.display()
+                        ))
+                    })
             })
             .collect::<Result<Vec<_>>>()?;
         let (part, crc32) = zarrstore::write_part(store, &writes)?;
@@ -1874,7 +1990,9 @@ pub fn convert_bin(
         for bundle_id in &report_order {
             let report = match rung {
                 None => full_reports.get_mut(bundle_id),
-                Some(index) => variant_reports.get_mut(bundle_id).and_then(|reports| reports.get_mut(index)),
+                Some(index) => variant_reports
+                    .get_mut(bundle_id)
+                    .and_then(|reports| reports.get_mut(index)),
             }
             .expect("every bundle has a report on every tier");
             report["zarr"]["crc32"] = json!(crc32);
@@ -1939,7 +2057,12 @@ pub fn zstd_version() -> String {
 /// the first step of an axis that itself starts past the analysis
 /// (`first_hour`) accumulated from the run time, hour 0. Only a total at
 /// the analysis names no interval at all.
-fn interval_start(per_file: &[FileFrames], index: usize, frame: &SourceFrame, source: &SourceSpec) -> Result<i64> {
+fn interval_start(
+    per_file: &[FileFrames],
+    index: usize,
+    frame: &SourceFrame,
+    source: &SourceSpec,
+) -> Result<i64> {
     let hour = frame.lead_seconds / HOUR_SECONDS;
     if index > 0 {
         return Ok(per_file[index - 1][0].1.lead_seconds / HOUR_SECONDS);
@@ -1961,7 +2084,10 @@ fn interval_start(per_file: &[FileFrames], index: usize, frame: &SourceFrame, so
 /// (Open-Meteo apcp) needs no predecessor plane at all — only the hour beside
 /// the slot, which is then `None`. Mirrors `_sharing_plan` in
 /// `xuebuild/binconvert.py`.
-type SharingPlan = Vec<(Option<(i64, Option<Arc<PlaneSlot>>)>, Option<Arc<PlaneSlot>>)>;
+type SharingPlan = Vec<(
+    Option<(i64, Option<Arc<PlaneSlot>>)>,
+    Option<Arc<PlaneSlot>>,
+)>;
 
 fn sharing_plan(
     per_file: &[FileFrames],
@@ -1973,9 +2099,10 @@ fn sharing_plan(
     for (index, frames) in per_file.iter().enumerate() {
         let frame = raw_precipitation_id.and_then(|id| frame_of(frames, id));
         let previous = match (&previous_slot, frame) {
-            _ if frame.is_some() && source.interval_precipitation => {
-                Some((interval_start(per_file, index, frame.expect("a frame"), source)?, None))
-            }
+            _ if frame.is_some() && source.interval_precipitation => Some((
+                interval_start(per_file, index, frame.expect("a frame"), source)?,
+                None,
+            )),
             (Some(slot), Some(_)) => Some((
                 frame_of(&per_file[index - 1], raw_precipitation_id.expect("id"))
                     .expect("predecessor frame")
@@ -2024,8 +2151,14 @@ mod grid_family_tests {
     fn every_bundle_is_built_on_one_grid() {
         let registry = Registry::embedded();
         let cfs = registry.source("cfs").expect("cfs");
-        for bundle_id in ["tmp2m", "prate", "tcdc", "dswrf", "tmpsfc", "icec", "icetk", "wind10m"] {
-            assert_eq!(bundle_grid_family(&registry, cfs, bundle_id).expect("one grid"), None, "{bundle_id}");
+        for bundle_id in [
+            "tmp2m", "prate", "tcdc", "dswrf", "tmpsfc", "icec", "icetk", "wind10m",
+        ] {
+            assert_eq!(
+                bundle_grid_family(&registry, cfs, bundle_id).expect("one grid"),
+                None,
+                "{bundle_id}"
+            );
         }
         for bundle_id in [
             "prmsl", "hgt1000", "hgt850", "hgt700", "hgt500", "hgt200", "tmp1000", "tmp850",
@@ -2043,9 +2176,16 @@ mod grid_family_tests {
         // surface, all three from the family, which is what makes it one
         // bundle's worth of one grid.
         for variable_id in &cfs.companion_files[0].variable_ids {
-            assert_eq!(grid_family_of(cfs, variable_id), Some("pgb"), "{variable_id}");
+            assert_eq!(
+                grid_family_of(cfs, variable_id),
+                Some("pgb"),
+                "{variable_id}"
+            );
         }
-        for model in ["gfs", "ecmwf", "ifs", "aifs", "sflux", "hrrr", "rrfs", "gefsaero", "ifshres", "mrms", "mrms3d"] {
+        for model in [
+            "gfs", "ecmwf", "ifs", "aifs", "sflux", "hrrr", "rrfs", "gefsaero", "ifshres", "mrms",
+            "mrms3d",
+        ] {
             let source = registry.source(model).expect(model);
             for bundle_id in source
                 .bundle_scalar_ids
@@ -2075,16 +2215,31 @@ mod composite_tests {
         let registry = Registry::embedded();
         for model in ["himawari", "himawarijp", "goeseast", "goeswest"] {
             let source = registry.source(model).expect(model);
-            assert_eq!(registry.bundle_input_ids(source, "dustrgb"), ["ir086", "ir104", "ir112", "ir123"], "{model}");
+            assert_eq!(
+                registry.bundle_input_ids(source, "dustrgb"),
+                ["ir086", "ir104", "ir112", "ir123"],
+                "{model}"
+            );
         }
         let meteosat = registry.source("meteosat").expect("meteosat");
-        assert_eq!(registry.bundle_input_ids(meteosat, "dustrgb"), ["ir086", "ir104", "ir123"]);
+        assert_eq!(
+            registry.bundle_input_ids(meteosat, "dustrgb"),
+            ["ir086", "ir104", "ir123"]
+        );
         // The components are the same three guns everywhere, and every
         // satellite source publishes ir104 and ir039, then the composite.
         for model in ["himawari", "goeseast", "goeswest", "meteosat"] {
             let source = registry.source(model).expect(model);
-            assert_eq!(registry.bundle_variable_ids("dustrgb"), ["dustr", "dustg", "dustb"]);
-            assert!(registry.published_bundle_ids(source).starts_with(&["ir104", "ir039", "dustrgb"]), "{model}");
+            assert_eq!(
+                registry.bundle_variable_ids("dustrgb"),
+                ["dustr", "dustg", "dustb"]
+            );
+            assert!(
+                registry
+                    .published_bundle_ids(source)
+                    .starts_with(&["ir104", "ir039", "dustrgb"]),
+                "{model}"
+            );
         }
     }
 
@@ -2113,7 +2268,10 @@ mod composite_tests {
             );
         }
         let meteosat = registry.source("meteosat").expect("meteosat");
-        assert_eq!(registry.published_bundle_ids(meteosat), ["ir104", "ir039", "dustrgb", "truecolor"]);
+        assert_eq!(
+            registry.published_bundle_ids(meteosat),
+            ["ir104", "ir039", "dustrgb", "truecolor"]
+        );
     }
 
     #[test]
@@ -2122,7 +2280,10 @@ mod composite_tests {
         // band, the ABI does not and its green is synthesized from the
         // other three; the FCI has one, so Meteosat reads the four.
         let registry = Registry::embedded();
-        assert_eq!(registry.bundle_variable_ids("truecolor"), ["truer", "trueg", "trueb"]);
+        assert_eq!(
+            registry.bundle_variable_ids("truecolor"),
+            ["truer", "trueg", "trueb"]
+        );
         for model in ["himawari", "himawarijp", "meteosat"] {
             let source = registry.source(model).expect(model);
             assert_eq!(
@@ -2137,10 +2298,19 @@ mod composite_tests {
         );
         for model in ["goeseast", "goeswest"] {
             let source = registry.source(model).expect(model);
-            assert_eq!(registry.bundle_input_ids(source, "truecolor"), ["vis047", "vis064", "nir086", "ir039", "ir104"], "{model}");
+            assert_eq!(
+                registry.bundle_input_ids(source, "truecolor"),
+                ["vis047", "vis064", "nir086", "ir039", "ir104"],
+                "{model}"
+            );
         }
         // Every satellite source fetches what the true colour reads.
-        for source in registry.sources().filter(|source| source.bundle_composite_ids.iter().any(|id| id == "truecolor")) {
+        for source in registry.sources().filter(|source| {
+            source
+                .bundle_composite_ids
+                .iter()
+                .any(|id| id == "truecolor")
+        }) {
             for input in registry.bundle_input_ids(source, "truecolor") {
                 assert!(source.has_input(&input), "{} {input}", source.id);
             }
@@ -2162,7 +2332,10 @@ mod volume_tests {
         let source = registry.source("mrms3d").expect("mrms3d");
         let levels = registry.volume_components("refl3d").expect("a volume");
         assert_eq!(levels.len(), 33);
-        assert_eq!((levels[0].as_str(), levels[32].as_str()), ("refl500", "refl19000"));
+        assert_eq!(
+            (levels[0].as_str(), levels[32].as_str()),
+            ("refl500", "refl19000")
+        );
         assert_eq!(registry.bundle_variable_ids("refl3d"), levels);
         assert_eq!(registry.bundle_input_ids(source, "refl3d"), levels);
         assert_eq!(registry.published_bundle_ids(source), ["refl3d"]);
@@ -2179,7 +2352,9 @@ mod volume_tests {
         // No other source publishes one.
         for model in ["gfs", "ecmwf", "mrms", "himawari", "cma", "woof"] {
             assert!(
-                !registry.published_bundle_ids(registry.source(model).expect(model)).contains(&"refl3d"),
+                !registry
+                    .published_bundle_ids(registry.source(model).expect(model))
+                    .contains(&"refl3d"),
                 "{model}"
             );
         }
@@ -2194,7 +2369,10 @@ mod volume_tests {
         let source = registry.source("woof").expect("woof");
         let levels = registry.volume_components("cloud3d").expect("a volume");
         assert_eq!(levels.len(), 24);
-        assert_eq!((levels[0].as_str(), levels[23].as_str()), ("clw250", "clw12000"));
+        assert_eq!(
+            (levels[0].as_str(), levels[23].as_str()),
+            ("clw250", "clw12000")
+        );
         assert_eq!(registry.bundle_input_ids(source, "cloud3d"), levels);
         assert_eq!(
             registry.published_bundle_ids(source),
@@ -2203,9 +2381,13 @@ mod volume_tests {
                 "dswrf", "orog", "prmsl", "wind10m", "wind80m", "cloud3d",
             ]
         );
-        for model in ["gfs", "ecmwf", "hrrr", "rrfs", "ifshres", "mrms3d", "himawari"] {
+        for model in [
+            "gfs", "ecmwf", "hrrr", "rrfs", "ifshres", "mrms3d", "himawari",
+        ] {
             assert!(
-                !registry.published_bundle_ids(registry.source(model).expect(model)).contains(&"cloud3d"),
+                !registry
+                    .published_bundle_ids(registry.source(model).expect(model))
+                    .contains(&"cloud3d"),
                 "{model}"
             );
         }
@@ -2235,15 +2417,36 @@ mod store_dimension_tests {
         assert_eq!(names("gfs", "wind10m"), ["time", "latitude", "longitude"]);
         assert_eq!(names("gfs", "prate"), ["time", "latitude", "longitude"]);
         assert_eq!(names("gfs", "orog"), ["time_orog", "latitude", "longitude"]);
-        assert_eq!(names("ecmwf", "prate"), ["time_prate", "latitude", "longitude"]);
-        assert_eq!(names("ecmwf", "gust"), ["time_gust", "latitude", "longitude"]);
-        assert_eq!(names("ecmwf", "apcp24gt10"), ["time_apcp24gt10", "latitude", "longitude"]);
+        assert_eq!(
+            names("ecmwf", "prate"),
+            ["time_prate", "latitude", "longitude"]
+        );
+        assert_eq!(
+            names("ecmwf", "gust"),
+            ["time_gust", "latitude", "longitude"]
+        );
+        assert_eq!(
+            names("ecmwf", "apcp24gt10"),
+            ["time_apcp24gt10", "latitude", "longitude"]
+        );
         assert_eq!(names("ecmwf", "prmslsd"), ["time", "latitude", "longitude"]);
-        assert_eq!(names("ecmwf", "tmp850sd"), ["time", "latitude", "longitude"]);
-        assert_eq!(names("ifshres", "dswrf"), ["time_dswrf", "latitude", "longitude"]);
+        assert_eq!(
+            names("ecmwf", "tmp850sd"),
+            ["time", "latitude", "longitude"]
+        );
+        assert_eq!(
+            names("ifshres", "dswrf"),
+            ["time_dswrf", "latitude", "longitude"]
+        );
         assert_eq!(names("cfs", "tmp2m"), ["time", "latitude", "longitude"]);
-        assert_eq!(names("cfs", "hgt500"), ["time", "latitude_pgb", "longitude_pgb"]);
-        assert_eq!(names("cfs", "wind850"), ["time", "latitude_pgb", "longitude_pgb"]);
+        assert_eq!(
+            names("cfs", "hgt500"),
+            ["time", "latitude_pgb", "longitude_pgb"]
+        );
+        assert_eq!(
+            names("cfs", "wind850"),
+            ["time", "latitude_pgb", "longitude_pgb"]
+        );
         assert_eq!(names("hrrr", "tmp2m"), ["time", "y", "x"]);
         assert_eq!(names("hrrr", "wind10m"), ["time", "y", "x"]);
         assert_eq!(names("hrrr", "orog"), ["time_orog", "y", "x"]);
@@ -2258,9 +2461,16 @@ mod store_dimension_tests {
         let document = crate::encode::registry::ensemble_fixture::document().to_string();
         let registry = Registry::parse(&document).unwrap();
         let source = registry.source("cmageps").unwrap();
-        let names = |bundle_id: &str| store_dimensions(&registry, source, bundle_id).expect("dimensions");
-        assert_eq!(names("apcp24gt10"), ["time_apcp24gt10", "latitude", "longitude"]);
-        assert_eq!(names("prateq25"), ["time_prateq25", "latitude", "longitude"]);
+        let names =
+            |bundle_id: &str| store_dimensions(&registry, source, bundle_id).expect("dimensions");
+        assert_eq!(
+            names("apcp24gt10"),
+            ["time_apcp24gt10", "latitude", "longitude"]
+        );
+        assert_eq!(
+            names("prateq25"),
+            ["time_prateq25", "latitude", "longitude"]
+        );
         assert_eq!(names("prate"), ["time_prate", "latitude", "longitude"]);
         assert_eq!(names("tmp2mq25"), ["time", "latitude", "longitude"]);
         assert_eq!(names("prmslsd"), ["time", "latitude", "longitude"]);
@@ -2271,7 +2481,8 @@ mod store_dimension_tests {
     /// analysis — the shapes of ECMWF's `ep` products.
     fn stepped_registry() -> std::sync::Arc<Registry> {
         let mut document = crate::encode::registry::ensemble_fixture::document();
-        document["sources"]["cmageps"]["variableStepHours"] = serde_json::json!([["apcp24gt10", 12], ["prmslsd", 6]]);
+        document["sources"]["cmageps"]["variableStepHours"] =
+            serde_json::json!([["apcp24gt10", 12], ["prmslsd", 6]]);
         Registry::parse(&document.to_string()).unwrap()
     }
 
@@ -2279,8 +2490,12 @@ mod store_dimension_tests {
     fn a_step_gives_a_bundle_its_own_axis() {
         let registry = stepped_registry();
         let source = registry.source("cmageps").unwrap();
-        let names = |bundle_id: &str| store_dimensions(&registry, source, bundle_id).expect("dimensions");
-        assert_eq!(names("apcp24gt10"), ["time_apcp24gt10", "latitude", "longitude"]);
+        let names =
+            |bundle_id: &str| store_dimensions(&registry, source, bundle_id).expect("dimensions");
+        assert_eq!(
+            names("apcp24gt10"),
+            ["time_apcp24gt10", "latitude", "longitude"]
+        );
         // A step from the analysis is still an axis of its own.
         assert_eq!(names("prmslsd"), ["time_prmslsd", "latitude", "longitude"]);
         assert_eq!(names("tmp2mq25"), ["time", "latitude", "longitude"]);
@@ -2297,11 +2512,19 @@ mod store_dimension_tests {
         );
         assert_eq!(
             cadence_offsets(&registry, source, "prmslsd", &axis, HOUR_SECONDS),
-            axis.iter().copied().filter(|hour| hour % 6 == 0).collect::<Vec<i64>>()
+            axis.iter()
+                .copied()
+                .filter(|hour| hour % 6 == 0)
+                .collect::<Vec<i64>>()
         );
         // A build that ends before the first window has nothing to publish.
-        assert!(cadence_offsets(&registry, source, "apcp24gt10", &[0, 3, 6], HOUR_SECONDS).is_empty());
+        assert!(
+            cadence_offsets(&registry, source, "apcp24gt10", &[0, 3, 6], HOUR_SECONDS).is_empty()
+        );
         // Offsets in minutes keep only whole hours on the cadence.
-        assert_eq!(cadence_offsets(&registry, source, "apcp24gt10", &[1410, 1440, 2160], 60), [1440, 2160]);
+        assert_eq!(
+            cadence_offsets(&registry, source, "apcp24gt10", &[1410, 1440, 2160], 60),
+            [1440, 2160]
+        );
     }
 }

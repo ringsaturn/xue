@@ -3,19 +3,23 @@
 
 #![cfg(target_arch = "wasm32")]
 
-use xue::{Bundle, FrameRequest, Predictor};
 use wasm_bindgen_test::*;
+use xue::{Bundle, FrameRequest, Predictor};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
 const FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/generated/tmp2m.xue");
-const EXPECTED_TMP2M: &[u8] = include_bytes!("../../../tests/fixtures/generated/expected.tmp2m.f000.bin");
+const EXPECTED_TMP2M: &[u8] =
+    include_bytes!("../../../tests/fixtures/generated/expected.tmp2m.f000.bin");
 
 #[wasm_bindgen_test]
 fn decode_fixture_in_browser() {
     let mut bundle = Bundle::open(FIXTURE).expect("fixture must parse");
     let plane = bundle
-        .decode_frame(FrameRequest { variable_id: 1, frame_offset: 0 })
+        .decode_frame(FrameRequest {
+            variable_id: 1,
+            frame_offset: 0,
+        })
         .expect("decode");
     assert_eq!(plane, EXPECTED_TMP2M);
 }

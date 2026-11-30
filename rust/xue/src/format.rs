@@ -66,7 +66,12 @@ pub(crate) fn read_u16(data: &[u8], offset: usize) -> u16 {
 }
 
 pub(crate) fn read_u32(data: &[u8], offset: usize) -> u32 {
-    u32::from_le_bytes([data[offset], data[offset + 1], data[offset + 2], data[offset + 3]])
+    u32::from_le_bytes([
+        data[offset],
+        data[offset + 1],
+        data[offset + 2],
+        data[offset + 3],
+    ])
 }
 
 pub(crate) fn read_u64(data: &[u8], offset: usize) -> u64 {
@@ -341,7 +346,10 @@ impl VariableEntry {
         if !matches!(predictor, Predictor::Raw | Predictor::Previous) {
             return Err(err("v2 predictors must be RAW or PREVIOUS"));
         }
-        Ok(VariableEntry { variable_id: raw[0], predictor })
+        Ok(VariableEntry {
+            variable_id: raw[0],
+            predictor,
+        })
     }
 
     pub fn pack(&self) -> [u8; VARIABLE_ENTRY_SIZE] {
@@ -367,7 +375,10 @@ impl GroupEntry {
         if raw[3] != 0 {
             return Err(err("group entry reserved must be 0"));
         }
-        Ok(GroupEntry { first_frame: read_u16(raw, 0), frame_count: raw[2] })
+        Ok(GroupEntry {
+            first_frame: read_u16(raw, 0),
+            frame_count: raw[2],
+        })
     }
 
     pub fn pack(&self) -> [u8; GROUP_ENTRY_SIZE] {
@@ -392,7 +403,10 @@ impl ChunkEntry {
         if raw.len() < CHUNK_ENTRY_SIZE {
             return Err(err("chunk entry is truncated"));
         }
-        Ok(ChunkEntry { compressed_length: read_u32(raw, 0), crc32: read_u32(raw, 4) })
+        Ok(ChunkEntry {
+            compressed_length: read_u32(raw, 0),
+            crc32: read_u32(raw, 4),
+        })
     }
 
     pub fn pack(&self) -> [u8; CHUNK_ENTRY_SIZE] {
@@ -420,11 +434,21 @@ pub struct TileGeometry {
 }
 
 impl TileGeometry {
-    pub fn new(width: u32, height: u32, tile_width: u32, tile_height: u32) -> Result<Self, DecodeError> {
+    pub fn new(
+        width: u32,
+        height: u32,
+        tile_width: u32,
+        tile_height: u32,
+    ) -> Result<Self, DecodeError> {
         if tile_width == 0 || tile_height == 0 || tile_width > width || tile_height > height {
             return Err(err("tile size must be between 1 and the grid dimensions"));
         }
-        Ok(TileGeometry { width, height, tile_width, tile_height })
+        Ok(TileGeometry {
+            width,
+            height,
+            tile_width,
+            tile_height,
+        })
     }
 
     pub fn columns(&self) -> u32 {
@@ -441,7 +465,10 @@ impl TileGeometry {
 
     /// The (row, column) of a tile's north-west cell in the grid.
     pub fn origin(&self, tile: u32) -> (u32, u32) {
-        ((tile / self.columns()) * self.tile_height, (tile % self.columns()) * self.tile_width)
+        (
+            (tile / self.columns()) * self.tile_height,
+            (tile % self.columns()) * self.tile_width,
+        )
     }
 
     /// The clipped (height, width) of a tile in cells. Saturating, so a
@@ -475,7 +502,13 @@ pub struct TileRect {
 
 impl TileRect {
     /// The tiles a grid rectangle touches, clamped to the geometry.
-    pub fn covering(geometry: &TileGeometry, row: u32, column: u32, height: u32, width: u32) -> Self {
+    pub fn covering(
+        geometry: &TileGeometry,
+        row: u32,
+        column: u32,
+        height: u32,
+        width: u32,
+    ) -> Self {
         let last_row = (row + height.saturating_sub(1)).min(geometry.height - 1);
         let last_column = (column + width.saturating_sub(1)).min(geometry.width - 1);
         TileRect {
@@ -517,7 +550,10 @@ pub struct PlaneEntry {
 impl PlaneEntry {
     /// The key a plane is addressed by.
     pub fn request(&self) -> FrameRequest {
-        FrameRequest { variable_id: self.variable_id, frame_offset: self.frame_offset }
+        FrameRequest {
+            variable_id: self.variable_id,
+            frame_offset: self.frame_offset,
+        }
     }
 
     pub fn unpack(raw: &[u8]) -> Result<Self, DecodeError> {
@@ -591,9 +627,15 @@ mod tests {
             dictionary_offset: 0,
             dictionary_length: 0,
         };
-        assert_eq!(FixedHeader::unpack(&header.pack()).expect("valid header"), header);
+        assert_eq!(
+            FixedHeader::unpack(&header.pack()).expect("valid header"),
+            header
+        );
         let index = IndexHeader { entry_count: 12 };
-        assert_eq!(IndexHeader::unpack(&index.pack()).expect("valid index header"), index);
+        assert_eq!(
+            IndexHeader::unpack(&index.pack()).expect("valid index header"),
+            index
+        );
     }
 
     #[test]
@@ -619,7 +661,10 @@ mod tests {
                 minimum_code: 4,
                 maximum_code: 251,
             };
-            assert_eq!(PlaneEntry::unpack(&entry.pack()).expect("valid entry"), entry);
+            assert_eq!(
+                PlaneEntry::unpack(&entry.pack()).expect("valid entry"),
+                entry
+            );
         }
     }
 
@@ -667,7 +712,6 @@ mod tests {
         assert!(IndexHeader::unpack(&index).is_err(), "index reserved");
     }
 
-
     #[test]
     fn v2_index_structures_round_trip() {
         let header = IndexHeaderV2 {
@@ -678,15 +722,36 @@ mod tests {
             compression: Compression::Zstd,
             chunk_count: 23_520,
         };
-        assert_eq!(IndexHeaderV2::unpack(&header.pack()).expect("valid v2 index header"), header);
+        assert_eq!(
+            IndexHeaderV2::unpack(&header.pack()).expect("valid v2 index header"),
+            header
+        );
         for predictor in [Predictor::Raw, Predictor::Previous] {
-            let entry = VariableEntry { variable_id: 3, predictor };
-            assert_eq!(VariableEntry::unpack(&entry.pack()).expect("valid variable entry"), entry);
+            let entry = VariableEntry {
+                variable_id: 3,
+                predictor,
+            };
+            assert_eq!(
+                VariableEntry::unpack(&entry.pack()).expect("valid variable entry"),
+                entry
+            );
         }
-        let group = GroupEntry { first_frame: 120, frame_count: 6 };
-        assert_eq!(GroupEntry::unpack(&group.pack()).expect("valid group entry"), group);
-        let chunk = ChunkEntry { compressed_length: 5_120, crc32: 0xDEAD_BEEF };
-        assert_eq!(ChunkEntry::unpack(&chunk.pack()).expect("valid chunk entry"), chunk);
+        let group = GroupEntry {
+            first_frame: 120,
+            frame_count: 6,
+        };
+        assert_eq!(
+            GroupEntry::unpack(&group.pack()).expect("valid group entry"),
+            group
+        );
+        let chunk = ChunkEntry {
+            compressed_length: 5_120,
+            crc32: 0xDEAD_BEEF,
+        };
+        assert_eq!(
+            ChunkEntry::unpack(&chunk.pack()).expect("valid chunk entry"),
+            chunk
+        );
     }
 
     /// ANCHOR made sense when a reader decoded two planes to reach a frame.
@@ -698,10 +763,18 @@ mod tests {
             let raw = [7u8, code, 0, 0];
             assert!(VariableEntry::unpack(&raw).is_err(), "predictor {code}");
         }
-        let mut raw = VariableEntry { variable_id: 1, predictor: Predictor::Raw }.pack();
+        let mut raw = VariableEntry {
+            variable_id: 1,
+            predictor: Predictor::Raw,
+        }
+        .pack();
         raw[2] = 1;
         assert!(VariableEntry::unpack(&raw).is_err(), "variable reserved");
-        let mut raw = GroupEntry { first_frame: 0, frame_count: 1 }.pack();
+        let mut raw = GroupEntry {
+            first_frame: 0,
+            frame_count: 1,
+        }
+        .pack();
         raw[3] = 1;
         assert!(GroupEntry::unpack(&raw).is_err(), "group reserved");
         for byte in [20, 21, 22, 23, 24, 31] {
@@ -715,7 +788,10 @@ mod tests {
             }
             .pack();
             raw[byte] = 1;
-            assert!(IndexHeaderV2::unpack(&raw).is_err(), "index reserved byte {byte}");
+            assert!(
+                IndexHeaderV2::unpack(&raw).is_err(),
+                "index reserved byte {byte}"
+            );
         }
     }
 
@@ -750,7 +826,15 @@ mod tests {
     fn tile_rects_cover_the_cells_asked_for() {
         let geometry = TileGeometry::new(16, 8, 5, 4).expect("valid geometry");
         let rect = TileRect::covering(&geometry, 3, 4, 2, 7);
-        assert_eq!(rect, TileRect { first_column: 0, first_row: 0, last_column: 2, last_row: 1 });
+        assert_eq!(
+            rect,
+            TileRect {
+                first_column: 0,
+                first_row: 0,
+                last_column: 2,
+                last_row: 1
+            }
+        );
         for tile in 0..geometry.count() {
             let (row, column) = geometry.origin(tile);
             let (height, width) = geometry.shape(tile);

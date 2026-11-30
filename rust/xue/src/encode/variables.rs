@@ -133,7 +133,9 @@ pub use crate::decode::metadata::EnsembleIdentity;
 
 /// An `ensemble` block of the document, refused unless it is one the
 /// format admits.
-pub(crate) fn deserialize_ensemble<'de, D>(deserializer: D) -> std::result::Result<EnsembleIdentity, D::Error>
+pub(crate) fn deserialize_ensemble<'de, D>(
+    deserializer: D,
+) -> std::result::Result<EnsembleIdentity, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

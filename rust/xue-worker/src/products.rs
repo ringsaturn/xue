@@ -156,7 +156,10 @@ pub async fn resolve_issue(
             HttpError::new(
                 400,
                 "invalid_parameter",
-                format!("invalid issue {issue}: expected {}.<YYYYMMDDHH[MM]>", product.id),
+                format!(
+                    "invalid issue {issue}: expected {}.<YYYYMMDDHH[MM]>",
+                    product.id
+                ),
             )
         })?;
         let not_found = || {
@@ -238,7 +241,11 @@ pub async fn read_slice(
         match row {
             Value::Array(items) => items.get(index).and_then(Value::as_u64),
             Value::Object(map) => map
-                .get(if index == offset_key { "offset" } else { "length" })
+                .get(if index == offset_key {
+                    "offset"
+                } else {
+                    "length"
+                })
                 .and_then(Value::as_u64),
             _ => None,
         }

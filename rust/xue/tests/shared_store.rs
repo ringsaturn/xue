@@ -57,7 +57,9 @@ fn a_shared_group_selects_each_bundle_by_id() {
     assert_eq!(prate.metadata.offsets, vec![1, 2]);
     assert_eq!(prate.metadata.grid.width(), 4);
 
-    let mut ids = group_bundle_ids(&text).unwrap().expect("a shared group names its bundles");
+    let mut ids = group_bundle_ids(&text)
+        .unwrap()
+        .expect("a shared group names its bundles");
     ids.sort();
     assert_eq!(ids, ["prate", "tmp2m"]);
 }
@@ -111,7 +113,10 @@ fn a_group_off_the_two_profiles_is_refused() {
             parse_group_metadata_for(&text, "tmp2m").is_err(),
             "{attributes} was accepted"
         );
-        assert!(parse_group_metadata(&text).is_err(), "{attributes} was accepted");
+        assert!(
+            parse_group_metadata(&text).is_err(),
+            "{attributes} was accepted"
+        );
     }
 }
 

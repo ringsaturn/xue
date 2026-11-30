@@ -19,8 +19,8 @@ use std::ptr;
 use std::sync::{Mutex, MutexGuard, Once};
 
 use gdal_sys::{
-    CPLErr, CPLGetLastErrorMsg, GDALAccess, GDALAllRegister, GDALClose, GDALDataType,
-    GDALDatasetH, GDALGetDescription, GDALGetGeoTransform, GDALGetMetadata, GDALGetRasterBand,
+    CPLErr, CPLGetLastErrorMsg, GDALAccess, GDALAllRegister, GDALClose, GDALDataType, GDALDatasetH,
+    GDALGetDescription, GDALGetGeoTransform, GDALGetMetadata, GDALGetRasterBand,
     GDALGetRasterCount, GDALGetRasterNoDataValue, GDALGetRasterOffset, GDALGetRasterScale,
     GDALGetRasterUnitType, GDALGetRasterXSize, GDALGetRasterYSize, GDALGetSpatialRef, GDALOpen,
     GDALRWFlag, GDALRasterIO, OSRExportToWktEx, VSIFree,
@@ -49,7 +49,9 @@ pub fn needs_serial_access(name: &Path) -> bool {
 pub fn netcdf_guard() -> MutexGuard<'static, ()> {
     // A poisoned lock only means some other worker failed mid-read; the driver
     // itself is no worse off, and the error has already been reported.
-    NETCDF.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    NETCDF
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn register() {
@@ -157,7 +159,9 @@ impl Dataset {
         if status != gdal_sys::OGRErr::OGRERR_NONE || text.is_null() {
             return String::new();
         }
-        let wkt = unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned();
+        let wkt = unsafe { CStr::from_ptr(text) }
+            .to_string_lossy()
+            .into_owned();
         // The string is CPLMalloc'd; VSIFree is CPLFree by another name.
         unsafe { VSIFree(text.cast()) };
         wkt

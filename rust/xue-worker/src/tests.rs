@@ -121,7 +121,8 @@ fn get_cell(data: &Data, query: &str) -> Result<Value, HttpError> {
 }
 
 fn cell_ok(data: &Data, query: &str) -> Value {
-    get_cell(data, query).unwrap_or_else(|error| panic!("{query}: {} {}", error.code, error.message))
+    get_cell(data, query)
+        .unwrap_or_else(|error| panic!("{query}: {} {}", error.code, error.message))
 }
 
 fn cell_err(data: &Data, query: &str) -> HttpError {
@@ -243,7 +244,12 @@ fn a_linear_series_reads_one_chunk_of_the_companion_and_matches_the_container() 
     let got = values(&body, "tmp2m");
     assert_eq!(got.len(), FRAMES);
     // The companion holds tmp2m in sixteen-bit codes, the container in bytes.
-    assert_within(&got, &reference("tmp2m", "tmp2m", column, row), NARROW_HALF + WIDE_SCALE / 2.0, "tmp2m");
+    assert_within(
+        &got,
+        &reference("tmp2m", "tmp2m", column, row),
+        NARROW_HALF + WIDE_SCALE / 2.0,
+        "tmp2m",
+    );
     assert!(
         got.iter().all(Option::is_some),
         "the synthetic field has no gaps"
@@ -337,7 +343,10 @@ fn a_shared_store_answers_as_the_per_bundle_stores_do_and_reads_its_group_once()
         .iter()
         .filter(|(path, _)| *path == format!("{RUN}/{SHARED}/zarr.json"))
         .count();
-    assert_eq!(group_reads, 1, "the shared group is read once for every bundle");
+    assert_eq!(
+        group_reads, 1,
+        "the shared group is read once for every bundle"
+    );
     // Every bundle's frames come out of the one store.
     assert!(chunk_reads(&data, SHARED) >= 3 * FRAMES.div_ceil(6));
 }
@@ -697,23 +706,35 @@ fn a_cell_reads_what_the_point_inside_it_reads() {
 fn a_cell_needs_a_run_and_indices_on_the_grid() {
     let data = Data::in_memory(bucket());
     let missing = cell_err(&data, "source=gfs&row=1&column=1");
-    assert_eq!((missing.status, missing.code.as_str()), (400, "invalid_parameter"));
+    assert_eq!(
+        (missing.status, missing.code.as_str()),
+        (400, "invalid_parameter")
+    );
     assert!(missing.message.contains("run is required"));
     // A cell never follows the live pointer.
     assert!(data.reads().is_empty());
 
     let negative = cell_err(&data, &format!("source=gfs&run={RUN}&row=-1&column=1"));
-    assert_eq!((negative.status, negative.code.as_str()), (400, "invalid_parameter"));
+    assert_eq!(
+        (negative.status, negative.code.as_str()),
+        (400, "invalid_parameter")
+    );
 
     let outside = cell_err(
         &data,
         &format!("source=gfs&run={RUN}&row=73&column=0&variables=tmp2m"),
     );
-    assert_eq!((outside.status, outside.code.as_str()), (400, "invalid_parameter"));
+    assert_eq!(
+        (outside.status, outside.code.as_str()),
+        (400, "invalid_parameter")
+    );
     assert_eq!(outside.detail, Some(json!({ "rows": 73, "columns": 144 })));
 
     let unknown = cell_err(&data, "source=gfs&run=gfs.1999010100&row=1&column=1");
-    assert_eq!((unknown.status, unknown.code.as_str()), (404, "unknown_run"));
+    assert_eq!(
+        (unknown.status, unknown.code.as_str()),
+        (404, "unknown_run")
+    );
 }
 
 #[test]
@@ -757,8 +778,7 @@ impl crate::ObjectSource for FixtureSource {
         &'a self,
         path: &'a str,
         range: Option<crate::ReadRange>,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<u8>, HttpError>> + 'a>>
-    {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<u8>, HttpError>> + 'a>> {
         Box::pin(async move {
             let bytes = self
                 .0
@@ -779,7 +799,10 @@ fn an_object_source_answers_as_the_bucket_does() {
     let source = Data::from_source(Box::new(FixtureSource(bucket())), "https://mirror.example/");
     assert_eq!(ok(&source, &query), from_bucket);
     let missing = err(&source, "source=nowhere&lat=0&lon=0");
-    assert_eq!((missing.status, missing.code.as_str()), (404, "unknown_source"));
+    assert_eq!(
+        (missing.status, missing.code.as_str()),
+        (404, "unknown_source")
+    );
 }
 
 /// Each variable carries its codebook, and its values sit on it.
@@ -799,7 +822,10 @@ fn a_variable_carries_the_codebook_its_values_sit_on() {
     assert!(scale > 0.0);
     for value in values(&body, "tmp2m").into_iter().flatten() {
         let steps = (value - offset) / scale;
-        assert!((steps - steps.round()).abs() < 1e-6, "{value} is off the {scale} grid");
+        assert!(
+            (steps - steps.round()).abs() < 1e-6,
+            "{value} is off the {scale} grid"
+        );
     }
     assert!(tmp2m["nodataCode"].is_u64());
     // The companion's own codebook, linear, where the map store's is log1p.
@@ -842,7 +868,11 @@ fn bundles_on_different_axes_share_the_union_axis() {
         assert_eq!(times[0], baseline["time"]["times"][0], "{order}");
         let tmp2m = values(&body, "tmp2m");
         let prate = values(&body, "prate");
-        assert_eq!((tmp2m.len(), prate.len()), (FRAMES + 1, FRAMES + 1), "{order}");
+        assert_eq!(
+            (tmp2m.len(), prate.len()),
+            (FRAMES + 1, FRAMES + 1),
+            "{order}"
+        );
         assert_eq!(tmp2m[..FRAMES], values(&baseline, "tmp2m")[..], "{order}");
         assert_eq!(tmp2m[FRAMES], None, "{order}");
         assert_eq!(prate[0], None, "{order}");
@@ -866,7 +896,10 @@ fn assert_within(wide: &[Option<f64>], narrow: &[Option<f64>], tolerance: f64, l
     for (frame, (wide, narrow)) in wide.iter().zip(narrow).enumerate() {
         match (wide, narrow) {
             (Some(wide), Some(narrow)) => {
-                assert!((wide - narrow).abs() <= tolerance + 1e-9, "{label} frame {frame}: {wide} vs {narrow}");
+                assert!(
+                    (wide - narrow).abs() <= tolerance + 1e-9,
+                    "{label} frame {frame}: {wide} vs {narrow}"
+                );
             }
             (None, None) => {}
             other => panic!("{label} frame {frame}: {other:?}"),
@@ -893,8 +926,16 @@ fn a_uint16_series_store_answers_on_its_own_codebook() {
     assert_eq!(quantization["scale"], json!(WIDE_SCALE));
     let wide = values(&body, "tmp2m");
     assert_eq!(wide.len(), FRAMES);
-    assert_within(&wide, &values(&narrow, "tmp2m"), NARROW_HALF + WIDE_SCALE / 2.0, "tmp2m");
-    assert!(wide.iter().flatten().any(|value| (value - WIDE_OFFSET) / WIDE_SCALE > 255.0));
+    assert_within(
+        &wide,
+        &values(&narrow, "tmp2m"),
+        NARROW_HALF + WIDE_SCALE / 2.0,
+        "tmp2m",
+    );
+    assert!(wide
+        .iter()
+        .flatten()
+        .any(|value| (value - WIDE_OFFSET) / WIDE_SCALE > 255.0));
 }
 
 /// A byte codebook does not read a widened array.
@@ -924,7 +965,10 @@ fn a_uint16_array_under_an_8_bit_codebook_is_502() {
         &Data::in_memory(objects),
         &format!("source=gfs&run={RUN}&lat={LAT}&lon={LON}&variables=tmp2m"),
     );
-    assert_eq!((error.status, error.code.as_str()), (502, "upstream_failed"));
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (502, "upstream_failed")
+    );
 }
 
 #[test]

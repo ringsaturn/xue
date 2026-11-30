@@ -280,9 +280,16 @@ impl WasmZarrArray {
     /// An empty `payload` is a chunk the shard never held. Feeding another
     /// time chunk drops the tiles of the one held.
     #[wasm_bindgen(js_name = feedChunk)]
-    pub fn feed_chunk(&mut self, time_chunk: u32, tile: u32, payload: &[u8]) -> Result<(), JsError> {
+    pub fn feed_chunk(
+        &mut self,
+        time_chunk: u32,
+        tile: u32,
+        payload: &[u8],
+    ) -> Result<(), JsError> {
         let payload = (!payload.is_empty()).then_some(payload);
-        self.inner.feed_chunk(time_chunk, tile, payload).map_err(js_error)
+        self.inner
+            .feed_chunk(time_chunk, tile, payload)
+            .map_err(js_error)
     }
 
     /// One frame as a new plane. With rectangles, only their tiles are
@@ -290,9 +297,15 @@ impl WasmZarrArray {
     /// the data there. Throws unless every tile named was fed for the
     /// frame's time chunk.
     #[wasm_bindgen(js_name = assembleFrame)]
-    pub fn assemble_frame(&self, frame_index: u32, rects: Option<Vec<u32>>) -> Result<Vec<u8>, JsError> {
+    pub fn assemble_frame(
+        &self,
+        frame_index: u32,
+        rects: Option<Vec<u32>>,
+    ) -> Result<Vec<u8>, JsError> {
         let rects = optional_rects(rects)?;
-        self.inner.assemble_frame(frame_index, rects.as_deref()).map_err(js_error)
+        self.inner
+            .assemble_frame(frame_index, rects.as_deref())
+            .map_err(js_error)
     }
 
     /// Drop the decoded tiles; the shard indices stay.
@@ -315,14 +328,22 @@ impl WasmZarrArray {
     /// touched. Codes come back as a `Uint16Array` whatever the array's
     /// width.
     #[wasm_bindgen]
-    pub fn series(&self, row: u32, column: u32, payloads: &[u8], offsets: &[u32]) -> Result<Vec<u16>, JsError> {
+    pub fn series(
+        &self,
+        row: u32,
+        column: u32,
+        payloads: &[u8],
+        offsets: &[u32],
+    ) -> Result<Vec<u16>, JsError> {
         let layout = self.inner.layout();
         if offsets.len() != layout.time_chunks as usize + 1
             || offsets.first() != Some(&0)
             || offsets.last().map(|&end| end as usize) != Some(payloads.len())
             || offsets.windows(2).any(|span| span[0] > span[1])
         {
-            return Err(JsError::new("series offsets do not bound one chunk per time chunk"));
+            return Err(JsError::new(
+                "series offsets do not bound one chunk per time chunk",
+            ));
         }
         let chunks = offsets.windows(2).map(|span| {
             let payload = &payloads[span[0] as usize..span[1] as usize];

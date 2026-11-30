@@ -342,8 +342,12 @@ struct Entry<'a> {
 
 /// `^[a-z][a-z0-9]*$`: an array id, and a bundle id.
 pub(crate) fn is_id(text: &str) -> bool {
-    text.bytes().next().is_some_and(|first| first.is_ascii_lowercase())
-        && text.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+    text.bytes()
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
 }
 
 fn parse_entries(block: &Map<String, Value>) -> Result<Vec<Entry<'_>>, DecodeError> {
@@ -501,7 +505,13 @@ fn check_width(quantization: &Quantization, data_type: DataType) -> Result<(), D
             overflow_code,
             nodata_code,
             ..
-        } => &[*minimum_code, *maximum_code, *zero_code, *overflow_code, *nodata_code],
+        } => &[
+            *minimum_code,
+            *maximum_code,
+            *zero_code,
+            *overflow_code,
+            *nodata_code,
+        ],
     };
     let max = f64::from(data_type.max_code());
     if codes.iter().any(|&code| code > max) {
@@ -751,7 +761,10 @@ pub fn decode_cells(
     check_cells(layout, cells)?;
     let Some(payload) = payload else {
         // A uint8 array's fill fits a byte (`sharded_array_of`).
-        return Ok(vec![layout.fill_value as u8; layout.column_length() * cells.len()]);
+        return Ok(vec![
+            layout.fill_value as u8;
+            layout.column_length() * cells.len()
+        ]);
     };
     let chunk = crate::decode_chunk(
         payload,
@@ -777,7 +790,10 @@ pub fn decode_cells_u16(
     }
     check_cells(layout, cells)?;
     let Some(payload) = payload else {
-        return Ok(vec![layout.fill_value; layout.column_length() * cells.len()]);
+        return Ok(vec![
+            layout.fill_value;
+            layout.column_length() * cells.len()
+        ]);
     };
     let chunk = crate::decode_chunk_u16(
         payload,
@@ -1267,7 +1283,9 @@ mod tests {
         assert!(reader.cells("tmp", &many, chunk).is_ok());
         let more = vec![(0, 0); BLOCK * BLOCK + 1];
         let refused = reader.cells("tmp", &more, chunk).unwrap_err();
-        assert!(refused.to_string().contains("more cells than the block holds"));
+        assert!(refused
+            .to_string()
+            .contains("more cells than the block holds"));
     }
 
     const WIDE_FILL: u16 = 65_535;
@@ -1282,7 +1300,9 @@ mod tests {
             d["attributes"]["xue_columns"]["arrays"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!({"id": "tmp2m", "members": [{"bundle": "tmp2m", "variable": variable}]}));
+                .push(
+                    json!({"id": "tmp2m", "members": [{"bundle": "tmp2m", "variable": variable}]}),
+                );
             let mut document = array("tmp2m", FRAMES, None, "time", true);
             document["data_type"] = json!("uint16");
             document["fill_value"] = json!(WIDE_FILL);
@@ -1348,7 +1368,10 @@ mod tests {
         let group = ColumnGroup::parse(&wide_document(|_| {})).unwrap();
         let wide = group.array("tmp2m").unwrap();
         let layout = wide.layout;
-        assert_eq!((layout.data_type, layout.fill_value), (DataType::U16, WIDE_FILL));
+        assert_eq!(
+            (layout.data_type, layout.fill_value),
+            (DataType::U16, WIDE_FILL)
+        );
         assert!(layout.delta);
         assert_eq!(group.array("tmp").unwrap().layout.data_type, DataType::U8);
         let shards = [wide_shard(&layout, 0), wide_shard(&layout, 1)];
@@ -1363,20 +1386,34 @@ mod tests {
                 let (r, c) = (row as u32, column as u32);
                 let entry = reader.chunk_range("tmp2m", r, c).unwrap();
                 let bytes = payload(&shards[row / SHARD_HEIGHT], entry);
-                let want: Vec<u16> = (0..FRAMES).map(|frame| wide_code(frame, row, column)).collect();
-                assert_eq!(reader.column_u16("tmp2m", r, c, bytes).unwrap(), want, "{row} {column}");
-                assert!(reader.column("tmp2m", r, c, bytes).is_err(), "a byte read of sixteen-bit codes");
+                let want: Vec<u16> = (0..FRAMES)
+                    .map(|frame| wide_code(frame, row, column))
+                    .collect();
+                assert_eq!(
+                    reader.column_u16("tmp2m", r, c, bytes).unwrap(),
+                    want,
+                    "{row} {column}"
+                );
+                assert!(
+                    reader.column("tmp2m", r, c, bytes).is_err(),
+                    "a byte read of sixteen-bit codes"
+                );
             }
         }
         let cells = [(1, 1), (0, 0), (3, 2), (1, 1)];
         let bytes = payload(&shards[0], reader.chunk_range("tmp2m", 0, 0).unwrap());
         let want: Vec<u16> = cells
             .iter()
-            .flat_map(|&(row, column)| (0..FRAMES).map(move |frame| wide_code(frame, row as usize, column as usize)))
+            .flat_map(|&(row, column)| {
+                (0..FRAMES).map(move |frame| wide_code(frame, row as usize, column as usize))
+            })
             .collect();
         assert_eq!(reader.cells_u16("tmp2m", &cells, bytes).unwrap(), want);
         assert!(reader.cells("tmp2m", &cells, bytes).is_err());
-        assert_eq!(decode_cells_u16(&layout, &[(0, 4), (1, 5)], None).unwrap(), [WIDE_FILL; 6]);
+        assert_eq!(
+            decode_cells_u16(&layout, &[(0, 4), (1, 5)], None).unwrap(),
+            [WIDE_FILL; 6]
+        );
         // The member's codebook dequantizes the codes.
         let values = wide.values(&[0u16, 1500, WIDE_FILL]).unwrap();
         assert_eq!(values[0], -90.0);
@@ -1390,14 +1427,25 @@ mod tests {
         let layout = group.array("tmp").unwrap().layout;
         let bytes = shard(&layout, 0, None);
         let mut reader = ColumnReader::new(group);
-        reader.set_shard_index("tmp", 0, &bytes[..layout.index_length()]).unwrap();
+        reader
+            .set_shard_index("tmp", 0, &bytes[..layout.index_length()])
+            .unwrap();
         for (row, column) in [(0, 0), (5, 6), (7, 9)] {
             let chunk = payload(&bytes, reader.chunk_range("tmp", row, column).unwrap());
             let narrow = reader.column("tmp", row, column, chunk).unwrap();
             let wide = reader.column_u16("tmp", row, column, chunk).unwrap();
-            assert_eq!(wide, narrow.iter().map(|&code| u16::from(code)).collect::<Vec<u16>>());
+            assert_eq!(
+                wide,
+                narrow
+                    .iter()
+                    .map(|&code| u16::from(code))
+                    .collect::<Vec<u16>>()
+            );
         }
-        assert_eq!(decode_cells_u16(&layout, &[(0, 4)], None).unwrap(), [u16::from(FILL); 6]);
+        assert_eq!(
+            decode_cells_u16(&layout, &[(0, 4)], None).unwrap(),
+            [u16::from(FILL); 6]
+        );
     }
 
     #[test]
@@ -1409,12 +1457,16 @@ mod tests {
             &mut wide(d)["codecs"][0]["configuration"]["codecs"][1]
         }
         fn codebook(d: &mut Value, array: usize) -> &mut Value {
-            &mut d["attributes"]["xue_columns"]["arrays"][array]["members"][0]["variable"]["quantization"]
+            &mut d["attributes"]["xue_columns"]["arrays"][array]["members"][0]["variable"]
+                ["quantization"]
         }
         let edits: Vec<fn(&mut Value)> = vec![
             |d| bytes_codec(d)["configuration"]["endian"] = json!("big"),
             |d| {
-                bytes_codec(d).as_object_mut().unwrap().remove("configuration");
+                bytes_codec(d)
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("configuration");
             },
             |d| wide(d)["fill_value"] = json!(255),
             |d| wide(d)["fill_value"] = json!(70_000),
@@ -1566,7 +1618,8 @@ mod tests {
         for level in [1, 15] {
             let text = group_document(|d| {
                 let tmp = &mut d["consolidated_metadata"]["metadata"]["tmp"];
-                tmp["codecs"][0]["configuration"]["codecs"][2]["configuration"]["level"] = json!(level);
+                tmp["codecs"][0]["configuration"]["codecs"][2]["configuration"]["level"] =
+                    json!(level);
             });
             assert!(ColumnGroup::parse(&text).is_ok(), "level {level}");
         }

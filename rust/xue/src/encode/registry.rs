@@ -24,7 +24,9 @@ use serde_json::{Map, Value};
 use crate::encode::errors::{EncodeError, Result};
 use crate::encode::quantize::Codebook;
 use crate::encode::sources::SourceSpec;
-use crate::encode::variables::{deserialize_ensemble, AerosolIdentity, EnsembleIdentity, MatchSpec, VariableSpec};
+use crate::encode::variables::{
+    deserialize_ensemble, AerosolIdentity, EnsembleIdentity, MatchSpec, VariableSpec,
+};
 
 /// The document schema this reader implements.
 pub const REGISTRY_SCHEMA: u64 = 1;
@@ -272,16 +274,23 @@ fn block_u64(block: &Map<String, Value>, key: &str, context: &str) -> Result<u64
 
 /// A `(scaleFactor, scaledValue)` pair of a metadata block: `None` when
 /// both are null (GRIB2's missing pattern), the pair when both are set.
-fn block_limit(block: &Map<String, Value>, scale_key: &str, value_key: &str, context: &str) -> Result<Option<(i64, u64)>> {
+fn block_limit(
+    block: &Map<String, Value>,
+    scale_key: &str,
+    value_key: &str,
+    context: &str,
+) -> Result<Option<(i64, u64)>> {
     match (block.get(scale_key), block.get(value_key)) {
         (Some(Value::Null), Some(Value::Null)) | (None, None) => Ok(None),
         (Some(scale), Some(value)) => {
-            let scale = scale
-                .as_i64()
-                .ok_or_else(|| refused(format!("{context} {scale_key} must be an integer or null")))?;
-            let value = value
-                .as_u64()
-                .ok_or_else(|| refused(format!("{context} {value_key} must be a non-negative integer or null")))?;
+            let scale = scale.as_i64().ok_or_else(|| {
+                refused(format!("{context} {scale_key} must be an integer or null"))
+            })?;
+            let value = value.as_u64().ok_or_else(|| {
+                refused(format!(
+                    "{context} {value_key} must be a non-negative integer or null"
+                ))
+            })?;
             Ok(Some((scale, value)))
         }
         _ => Err(refused(format!(
@@ -293,7 +302,8 @@ fn block_limit(block: &Map<String, Value>, scale_key: &str, value_key: &str, con
 /// The aerosol identity a variable's `aerosol` block carries.
 fn parse_aerosol(block: &Map<String, Value>, context: &str) -> Result<AerosolIdentity> {
     let limit = |scale_key: &str, value_key: &str| -> Result<Option<(i8, u32)>> {
-        Ok(block_limit(block, scale_key, value_key, context)?.map(|(scale, value)| (scale as i8, value as u32)))
+        Ok(block_limit(block, scale_key, value_key, context)?
+            .map(|(scale, value)| (scale as i8, value as u32)))
     };
     Ok(AerosolIdentity {
         aerosol_type: block_u64(block, "aerosolType", context)? as u16,
@@ -301,8 +311,14 @@ fn parse_aerosol(block: &Map<String, Value>, context: &str) -> Result<AerosolIde
         size_first: limit("scaleFactorOfFirstSize", "scaledValueOfFirstSize")?,
         size_second: limit("scaleFactorOfSecondSize", "scaledValueOfSecondSize")?,
         wavelength_type: block_u64(block, "typeOfWavelengthInterval", context)? as u8,
-        wavelength_first: limit("scaleFactorOfFirstWavelength", "scaledValueOfFirstWavelength")?,
-        wavelength_second: limit("scaleFactorOfSecondWavelength", "scaledValueOfSecondWavelength")?,
+        wavelength_first: limit(
+            "scaleFactorOfFirstWavelength",
+            "scaledValueOfFirstWavelength",
+        )?,
+        wavelength_second: limit(
+            "scaleFactorOfSecondWavelength",
+            "scaledValueOfSecondWavelength",
+        )?,
     })
 }
 
@@ -336,7 +352,10 @@ fn variable_spec(id: &str, entry: VariableEntry) -> Result<VariableSpec> {
         })
         .transpose()?;
     for rule in &entry.matching.gdal {
-        if let GdalRule::TemplateEnsemble { hours, statistical, .. } = rule {
+        if let GdalRule::TemplateEnsemble {
+            hours, statistical, ..
+        } = rule
+        {
             // An interval template names both its length and its process;
             // an instantaneous one neither.
             if hours.is_some() != statistical.is_some() || *hours == Some(0) {
@@ -349,11 +368,14 @@ fn variable_spec(id: &str, entry: VariableEntry) -> Result<VariableSpec> {
     let mut codebooks: HashMap<String, Codebook> = HashMap::new();
     if let Some(quantization) = &entry.quantization {
         for (profile, block) in quantization {
-            let block = block
-                .as_object()
-                .ok_or_else(|| refused(format!("variables.{id}: quantization.{profile} must be an object")))?;
-            let book = Codebook::from_metadata(block, id)
-                .map_err(|error| refused(format!("variables.{id}: quantization.{profile}: {error}")))?;
+            let block = block.as_object().ok_or_else(|| {
+                refused(format!(
+                    "variables.{id}: quantization.{profile} must be an object"
+                ))
+            })?;
+            let book = Codebook::from_metadata(block, id).map_err(|error| {
+                refused(format!("variables.{id}: quantization.{profile}: {error}"))
+            })?;
             // A profile's codes are what every map store, container and
             // tier holds: bytes.
             if book.is_wide() {
@@ -432,8 +454,8 @@ impl Registry {
     /// Parse and validate one document, refusing the whole of it on the
     /// first problem, with the field and value named.
     pub fn parse(text: &str) -> Result<Arc<Registry>> {
-        let document: Document =
-            serde_json::from_str(text).map_err(|error| refused(format!("not a registry document: {error}")))?;
+        let document: Document = serde_json::from_str(text)
+            .map_err(|error| refused(format!("not a registry document: {error}")))?;
         if document.registry_schema != REGISTRY_SCHEMA {
             return Err(refused(format!(
                 "registrySchema {} is not one this encoder implements ({REGISTRY_SCHEMA})",
@@ -443,23 +465,23 @@ impl Registry {
         let mut variables = HashMap::with_capacity(document.variables.len());
         let mut variable_order = Vec::with_capacity(document.variables.len());
         for (id, value) in document.variables {
-            let entry: VariableEntry =
-                serde_json::from_value(value).map_err(|error| refused(format!("variables.{id}: {error}")))?;
+            let entry: VariableEntry = serde_json::from_value(value)
+                .map_err(|error| refused(format!("variables.{id}: {error}")))?;
             variables.insert(id.clone(), variable_spec(&id, entry)?);
             variable_order.push(id);
         }
         let mut bundles = HashMap::with_capacity(document.bundles.len());
         for (id, value) in document.bundles {
-            let mut entry: BundleSpec =
-                serde_json::from_value(value).map_err(|error| refused(format!("bundles.{id}: {error}")))?;
+            let mut entry: BundleSpec = serde_json::from_value(value)
+                .map_err(|error| refused(format!("bundles.{id}: {error}")))?;
             entry.id = id.clone();
             bundles.insert(id, entry);
         }
         let mut sources = HashMap::with_capacity(document.sources.len());
         let mut source_order = Vec::with_capacity(document.sources.len());
         for (id, value) in document.sources {
-            let entry: SourceSpec =
-                serde_json::from_value(value).map_err(|error| refused(format!("sources.{id}: {error}")))?;
+            let entry: SourceSpec = serde_json::from_value(value)
+                .map_err(|error| refused(format!("sources.{id}: {error}")))?;
             if entry.id != id {
                 return Err(refused(format!("sources.{id}: id is {:?}", entry.id)));
             }
@@ -496,10 +518,17 @@ impl Registry {
                 .iter()
                 .chain(&bundle.inputs)
                 .chain(&bundle.optional_inputs)
-                .chain(bundle.derivation.iter().flat_map(|derivation| &derivation.inputs))
+                .chain(
+                    bundle
+                        .derivation
+                        .iter()
+                        .flat_map(|derivation| &derivation.inputs),
+                )
             {
                 if !is_variable(member) {
-                    return Err(refused(format!("{context} names {member:?}, which is not a variable")));
+                    return Err(refused(format!(
+                        "{context} names {member:?}, which is not a variable"
+                    )));
                 }
             }
             match bundle.kind {
@@ -547,7 +576,12 @@ impl Registry {
                 )
                 .chain(source.variable_first_hours.iter().map(|(id, _)| id))
                 .chain(source.variable_step_hours.iter().map(|(id, _)| id))
-                .chain(source.companion_files.iter().flat_map(|companion| &companion.variable_ids))
+                .chain(
+                    source
+                        .companion_files
+                        .iter()
+                        .flat_map(|companion| &companion.variable_ids),
+                )
             {
                 if !is_variable(variable_id) {
                     return Err(refused(format!(
@@ -560,14 +594,28 @@ impl Registry {
                     "{context} lists intervalPrecipitationPairs without intervalPrecipitation"
                 )));
             }
-            if source.variable_first_hours.iter().any(|(_, hour)| *hour <= 0) {
-                return Err(refused(format!("{context} variableFirstHours must be above zero")));
+            if source
+                .variable_first_hours
+                .iter()
+                .any(|(_, hour)| *hour <= 0)
+            {
+                return Err(refused(format!(
+                    "{context} variableFirstHours must be above zero"
+                )));
             }
-            if source.variable_step_hours.iter().any(|(_, hours)| *hours <= 0) {
-                return Err(refused(format!("{context} variableStepHours must be above zero")));
+            if source
+                .variable_step_hours
+                .iter()
+                .any(|(_, hours)| *hours <= 0)
+            {
+                return Err(refused(format!(
+                    "{context} variableStepHours must be above zero"
+                )));
             }
             if source.windowed_precipitation && source.accumulation_window_hours <= 0 {
-                return Err(refused(format!("{context} accumulationWindowHours must be above zero")));
+                return Err(refused(format!(
+                    "{context} accumulationWindowHours must be above zero"
+                )));
             }
             let shapes = [
                 source.accumulated_precipitation,
@@ -576,7 +624,9 @@ impl Registry {
                 source.windowed_precipitation,
             ];
             if shapes.iter().filter(|shape| **shape).count() > 1 {
-                return Err(refused(format!("{context} declares more than one precipitation shape")));
+                return Err(refused(format!(
+                    "{context} declares more than one precipitation shape"
+                )));
             }
             for bundle_id in source
                 .bundle_scalar_ids
@@ -613,7 +663,8 @@ impl Registry {
 
     /// The source whose manifest `model` string is `manifest_model`.
     pub fn source_by_manifest_model(&self, manifest_model: &str) -> Option<&SourceSpec> {
-        self.sources().find(|source| source.manifest_model == manifest_model)
+        self.sources()
+            .find(|source| source.manifest_model == manifest_model)
     }
 
     pub fn bundle(&self, bundle_id: &str) -> Option<&BundleSpec> {
@@ -636,20 +687,28 @@ impl Registry {
             .codebooks
             .get(profile)
             .cloned()
-            .ok_or_else(|| EncodeError::conversion(format!("no {profile} codebook for {variable_id}")))
+            .ok_or_else(|| {
+                EncodeError::conversion(format!("no {profile} codebook for {variable_id}"))
+            })
     }
 
     /// The variable's series codebook (`seriesQuantization`), if it has one;
     /// an unregistered id has none.
     pub fn series_codebook(&self, variable_id: &str) -> Option<&Codebook> {
-        self.variables.get(variable_id).and_then(|spec| spec.series_codebook.as_ref())
+        self.variables
+            .get(variable_id)
+            .and_then(|spec| spec.series_codebook.as_ref())
     }
 
     /// The variables whose series-store codes are sixteen-bit: every
     /// variable of `series_bundle_ids` (those of `bundle_ids` alone on a
     /// restricted build) that has a series codebook, in that order. The
     /// reference's `series_widened_ids`, over the same document.
-    pub fn series_widened_ids(&self, series_bundle_ids: &[String], bundle_ids: Option<&[String]>) -> Vec<String> {
+    pub fn series_widened_ids(
+        &self,
+        series_bundle_ids: &[String],
+        bundle_ids: Option<&[String]>,
+    ) -> Vec<String> {
         let mut widened: Vec<String> = Vec::new();
         for bundle_id in series_bundle_ids {
             if bundle_ids.is_some_and(|wanted| !wanted.contains(bundle_id)) {
@@ -666,12 +725,15 @@ impl Registry {
 
     /// Whether any published variable has a codebook under `profile`.
     pub fn knows_profile(&self, profile: &str) -> bool {
-        self.variables().any(|spec| spec.codebooks.contains_key(profile))
+        self.variables()
+            .any(|spec| spec.codebooks.contains_key(profile))
     }
 
     /// Whether a variable is time-invariant; an unregistered id is not.
     pub fn is_static(&self, variable_id: &str) -> bool {
-        self.variables.get(variable_id).is_some_and(|spec| spec.static_)
+        self.variables
+            .get(variable_id)
+            .is_some_and(|spec| spec.static_)
     }
 
     /// Whether a variable's chunks stack RAW rather than chaining.
@@ -693,7 +755,8 @@ impl Registry {
     /// The two component variables of a vector bundle, or `None`.
     pub fn vector_components(&self, bundle_id: &str) -> Option<(&str, &str)> {
         let bundle = self.bundles.get(bundle_id)?;
-        (bundle.kind == BundleKind::Vector).then(|| (bundle.members[0].as_str(), bundle.members[1].as_str()))
+        (bundle.kind == BundleKind::Vector)
+            .then(|| (bundle.members[0].as_str(), bundle.members[1].as_str()))
     }
 
     /// A composite's components, or `None` for any other bundle.
@@ -735,10 +798,12 @@ impl Registry {
     /// its own two components, a derived pair its derivation's inputs.
     pub fn vector_input_ids(&self, bundle_id: &str) -> Vec<String> {
         match self.bundles.get(bundle_id) {
-            Some(bundle) if bundle.kind == BundleKind::Vector => bundle
-                .derivation
-                .as_ref()
-                .map_or_else(|| bundle.members.clone(), |derivation| derivation.inputs.clone()),
+            Some(bundle) if bundle.kind == BundleKind::Vector => {
+                bundle.derivation.as_ref().map_or_else(
+                    || bundle.members.clone(),
+                    |derivation| derivation.inputs.clone(),
+                )
+            }
             _ => vec![bundle_id.to_string()],
         }
     }
@@ -770,7 +835,9 @@ impl Registry {
             BundleKind::Composite => bundle
                 .inputs
                 .iter()
-                .filter(|id| !bundle.optional_inputs.contains(id) || source.input_variable_ids.contains(id))
+                .filter(|id| {
+                    !bundle.optional_inputs.contains(id) || source.input_variable_ids.contains(id)
+                })
                 .cloned()
                 .collect(),
             BundleKind::Vector | BundleKind::Volume => bundle.members.clone(),
@@ -867,7 +934,11 @@ impl Registry {
 
     /// The ensemble block a variable is written with on a source: the
     /// source's own for it (`SourceSpec::ensembles`), else the variable's.
-    pub fn ensemble(&self, source: &SourceSpec, variable_id: &str) -> Result<Option<EnsembleIdentity>> {
+    pub fn ensemble(
+        &self,
+        source: &SourceSpec,
+        variable_id: &str,
+    ) -> Result<Option<EnsembleIdentity>> {
         if let Some((_, identity)) = source.ensembles.iter().find(|(id, _)| id == variable_id) {
             return Ok(Some(*identity));
         }
@@ -900,7 +971,11 @@ impl Registry {
     /// frame: the rate a source derives by de-accumulating, de-averaging
     /// or differencing a window, and any scalar read from a record the
     /// source lists under `optional_at_analysis`.
-    pub fn analysis_optional_ids<'a>(&self, source: &SourceSpec, scalar_ids: &[&'a str]) -> Vec<&'a str> {
+    pub fn analysis_optional_ids<'a>(
+        &self,
+        source: &SourceSpec,
+        scalar_ids: &[&'a str],
+    ) -> Vec<&'a str> {
         scalar_ids
             .iter()
             .copied()
@@ -929,7 +1004,15 @@ impl Registry {
 pub(crate) mod ensemble_fixture {
     use serde_json::{json, Value};
 
-    pub(crate) fn rule(category: u8, number: u8, level_type: u8, level_value: Value, ensemble: Value, hours: Value, statistical: Value) -> Value {
+    pub(crate) fn rule(
+        category: u8,
+        number: u8,
+        level_type: u8,
+        level_value: Value,
+        ensemble: Value,
+        hours: Value,
+        statistical: Value,
+    ) -> Value {
         json!({
             "rule": "template-ensemble", "discipline": 0, "category": category, "number": number,
             "levelType": level_type, "levelValue": level_value, "ensemble": ensemble,
@@ -940,15 +1023,42 @@ pub(crate) mod ensemble_fixture {
     pub(crate) fn document() -> Value {
         let mut document: Value = serde_json::from_str(super::EMBEDDED_DOCUMENT).unwrap();
         let variables = &mut document["variables"];
-        let median = rule(0, 0, 103, json!(2.0), json!({"percentileValue": 50}), json!(null), json!(null));
-        variables["tmp2m"]["match"]["gdal"].as_array_mut().unwrap().push(median);
+        let median = rule(
+            0,
+            0,
+            103,
+            json!(2.0),
+            json!({"percentileValue": 50}),
+            json!(null),
+            json!(null),
+        );
+        variables["tmp2m"]["match"]["gdal"]
+            .as_array_mut()
+            .unwrap()
+            .push(median);
         let mut quartile = variables["tmp2m"].clone();
         quartile["label"] = json!("2 meter temperature, 25th percentile");
         quartile["ensemble"] = json!({"percentileValue": 25});
-        quartile["match"]["gdal"] = json!([rule(0, 0, 103, json!(2.0), json!({"percentileValue": 25}), json!(null), json!(null))]);
+        quartile["match"]["gdal"] = json!([rule(
+            0,
+            0,
+            103,
+            json!(2.0),
+            json!({"percentileValue": 25}),
+            json!(null),
+            json!(null)
+        )]);
         variables["tmp2mq25"] = quartile;
         let mut total = variables["apcp"].clone();
-        total["match"]["gdal"] = json!([rule(1, 8, 1, json!(null), json!({"percentileValue": 25}), json!(6), json!(1))]);
+        total["match"]["gdal"] = json!([rule(
+            1,
+            8,
+            1,
+            json!(null),
+            json!({"percentileValue": 25}),
+            json!(6),
+            json!(1)
+        )]);
         variables["apcpq25"] = total;
         let mut rate = variables["prate"].clone();
         rate["ensemble"] = json!({"percentileValue": 25});
@@ -956,7 +1066,15 @@ pub(crate) mod ensemble_fixture {
         variables["prateq25"] = rate;
         let mut spread = variables["prmsl"].clone();
         spread["ensemble"] = json!({"derivedForecast": 4});
-        spread["match"]["gdal"] = json!([rule(3, 1, 101, json!(null), json!({"derivedForecast": 4}), json!(null), json!(null))]);
+        spread["match"]["gdal"] = json!([rule(
+            3,
+            1,
+            101,
+            json!(null),
+            json!({"derivedForecast": 4}),
+            json!(null),
+            json!(null)
+        )]);
         variables["prmslsd"] = spread;
         let probability = json!({
             "probabilityType": 3, "scaleFactorOfLowerLimit": 2, "scaledValueOfLowerLimit": 1000,
@@ -966,26 +1084,40 @@ pub(crate) mod ensemble_fixture {
         above["unit"] = json!("%");
         above["ensemble"] = probability.clone();
         above["quantization"] = variables["tmp2m"]["quantization"].clone();
-        above["match"]["gdal"] = json!([rule(1, 8, 1, json!(null), probability, json!(24), json!(1))]);
+        above["match"]["gdal"] =
+            json!([rule(1, 8, 1, json!(null), probability, json!(24), json!(1))]);
         variables["apcp24gt10"] = above;
         let source = &mut document["sources"]["cmageps"];
-        source["ensembles"] = json!([["tmp2m", {"percentileValue": 50}], ["prmsl", {"derivedForecast": 0}]]);
+        source["ensembles"] =
+            json!([["tmp2m", {"percentileValue": 50}], ["prmsl", {"derivedForecast": 0}]]);
         source["intervalPrecipitationPairs"] = json!([["prateq25", "apcpq25"]]);
         source["variableFirstHours"] = json!([["apcp24gt10", 24]]);
         for id in ["tmp2mq25", "prateq25", "prmslsd", "apcp24gt10"] {
-            source["bundleScalarIds"].as_array_mut().unwrap().push(json!(id));
+            source["bundleScalarIds"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!(id));
         }
         for id in ["tmp2mq25", "apcpq25", "prmslsd", "apcp24gt10"] {
-            source["inputVariableIds"].as_array_mut().unwrap().push(json!(id));
+            source["inputVariableIds"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!(id));
         }
-        source["optionalAtAnalysis"].as_array_mut().unwrap().push(json!("apcpq25"));
+        source["optionalAtAnalysis"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("apcpq25"));
         document
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{BundleKind, Companion, Conversion, Decimation, DerivationKind, EnsembleIdentity, GdalRule, Predictor, Registry};
+    use super::{
+        BundleKind, Companion, Conversion, Decimation, DerivationKind, EnsembleIdentity, GdalRule,
+        Predictor, Registry,
+    };
     use serde_json::{json, Value};
 
     #[test]
@@ -998,7 +1130,12 @@ mod tests {
         assert_eq!(tmp2m.label, "2 meter temperature");
         assert_eq!(tmp2m.output_unit, "°C");
         assert_eq!(
-            (tmp2m.grib2_discipline, tmp2m.grib2_category, tmp2m.grib2_number, tmp2m.grib2_level_type),
+            (
+                tmp2m.grib2_discipline,
+                tmp2m.grib2_category,
+                tmp2m.grib2_number,
+                tmp2m.grib2_level_type
+            ),
             (0, 0, 0, 103)
         );
         assert_eq!(tmp2m.grib2_level_value, Some(2.0));
@@ -1007,9 +1144,20 @@ mod tests {
         assert_eq!(tmp2m.companions, [Companion::Poster, Companion::Video]);
         let quality = registry.codebook("quality", "tmp2m").unwrap();
         let linear = quality.as_linear().unwrap();
-        assert_eq!((linear.minimum, linear.step, linear.maximum_code()), (-60.0, 0.5, 220));
+        assert_eq!(
+            (linear.minimum, linear.step, linear.maximum_code()),
+            (-60.0, 0.5, 220)
+        );
         assert_eq!(quality.metadata()["type"], json!("linear"));
-        assert_eq!(registry.codebook("compact", "tmp2m").unwrap().as_linear().unwrap().step, 1.0);
+        assert_eq!(
+            registry
+                .codebook("compact", "tmp2m")
+                .unwrap()
+                .as_linear()
+                .unwrap()
+                .step,
+            1.0
+        );
         let prate = registry.codebook("balanced", "prate").unwrap();
         assert!(prate.as_linear().is_none());
         assert_eq!(prate.metadata()["maximumCode"], json!(125));
@@ -1019,39 +1167,88 @@ mod tests {
         assert!(registry.knows_profile("balanced") && !registry.knows_profile("lossless"));
 
         // The surface value of a layer is `scaledValue × 10^−scaleFactor`.
-        assert_eq!(registry.variable("tsoil2").unwrap().grib2_level_value, Some(0.1));
+        assert_eq!(
+            registry.variable("tsoil2").unwrap().grib2_level_value,
+            Some(0.1)
+        );
         assert_eq!(registry.variable("tcdc").unwrap().grib2_level_value, None);
         let aod = registry.variable("aoddust").unwrap();
         assert_eq!(aod.grib2_aerosol.unwrap().aerosol_type, 62001);
         assert_eq!(aod.grib2_aerosol.unwrap().wavelength_second, Some((9, 565)));
-        assert_eq!(registry.variable("pm25").unwrap().grib2_aerosol.unwrap().wavelength_first, None);
-        assert_eq!(registry.variable("dustr").unwrap().producer_id.as_deref(), Some("shachen"));
-        assert_eq!(registry.variable("ir039").unwrap().decimation, Decimation::Peak);
+        assert_eq!(
+            registry
+                .variable("pm25")
+                .unwrap()
+                .grib2_aerosol
+                .unwrap()
+                .wavelength_first,
+            None
+        );
+        assert_eq!(
+            registry.variable("dustr").unwrap().producer_id.as_deref(),
+            Some("shachen")
+        );
+        assert_eq!(
+            registry.variable("ir039").unwrap().decimation,
+            Decimation::Peak
+        );
         assert_eq!(registry.variable("prmsl").unwrap().companions, []);
         assert!(registry.variable("orog").unwrap().static_ && registry.is_static("orog"));
         assert!(registry.is_raw("prate").unwrap() && !registry.is_raw("tmp2m").unwrap());
-        assert!(registry.variable("thetae850").unwrap().matching.gdal.is_empty());
+        assert!(registry
+            .variable("thetae850")
+            .unwrap()
+            .matching
+            .gdal
+            .is_empty());
         assert_eq!(
             registry.variable("rh850").unwrap().matching.gdal,
-            [GdalRule::Isobaric { element: "RH".into(), hpa: 850 }]
+            [GdalRule::Isobaric {
+                element: "RH".into(),
+                hpa: 850
+            }]
         );
         assert!(registry.variable("nothing").is_err());
 
         // A vector bundle and a derived one; a scalar is any id not listed.
-        assert_eq!(registry.vector_components("wind10m"), Some(("ugrd10m", "vgrd10m")));
-        assert_eq!(registry.bundle_variable_ids("wind10m"), ["ugrd10m", "vgrd10m"]);
+        assert_eq!(
+            registry.vector_components("wind10m"),
+            Some(("ugrd10m", "vgrd10m"))
+        );
+        assert_eq!(
+            registry.bundle_variable_ids("wind10m"),
+            ["ugrd10m", "vgrd10m"]
+        );
         assert_eq!(registry.vector_input_ids("wind10m"), ["ugrd10m", "vgrd10m"]);
         assert!(!registry.is_derived_vector("wind10m"));
         assert!(registry.is_derived_vector("qflux850"));
-        assert_eq!(registry.vector_input_ids("qflux850"), ["spfh850", "ugrd850", "vgrd850"]);
-        assert_eq!(registry.bundle_variable_ids("qflux850"), ["uqflx850", "vqflx850"]);
+        assert_eq!(
+            registry.vector_input_ids("qflux850"),
+            ["spfh850", "ugrd850", "vgrd850"]
+        );
+        assert_eq!(
+            registry.bundle_variable_ids("qflux850"),
+            ["uqflx850", "vqflx850"]
+        );
         let thetae = registry.scalar_derivation("thetae850").unwrap();
-        assert_eq!((thetae.kind, thetae.level_hpa), (DerivationKind::ThetaE, Some(850)));
-        assert!(registry.scalar_derivation("prate").is_none(), "the rate is the per-file stage's");
-        assert_eq!(registry.derivation("prate").unwrap().kind, DerivationKind::PrecipitationRate);
+        assert_eq!(
+            (thetae.kind, thetae.level_hpa),
+            (DerivationKind::ThetaE, Some(850))
+        );
+        assert!(
+            registry.scalar_derivation("prate").is_none(),
+            "the rate is the per-file stage's"
+        );
+        assert_eq!(
+            registry.derivation("prate").unwrap().kind,
+            DerivationKind::PrecipitationRate
+        );
         assert_eq!(registry.bundle_variable_ids("tmp2m"), ["tmp2m"]);
         assert_eq!(registry.bundle("refl3d").unwrap().kind, BundleKind::Volume);
-        assert_eq!(registry.composite_components("dustrgb").unwrap(), ["dustr", "dustg", "dustb"]);
+        assert_eq!(
+            registry.composite_components("dustrgb").unwrap(),
+            ["dustr", "dustg", "dustb"]
+        );
         assert_eq!(registry.volume_components("cloud3d").unwrap().len(), 24);
 
         // A source with a companion family, and the inputs resolved through it.
@@ -1059,8 +1256,14 @@ mod tests {
         assert_eq!(gfs.manifest_model, "GFS");
         assert_eq!(gfs.companion_files.len(), 1);
         assert_eq!(gfs.companion_files[0].id, "wave");
-        assert!(gfs.companion_files[0].variable_ids.contains(&"htsgw".to_string()));
-        assert_eq!(gfs.companion_of("htsgw").map(|companion| companion.id.as_str()), Some("wave"));
+        assert!(gfs.companion_files[0]
+            .variable_ids
+            .contains(&"htsgw".to_string()));
+        assert_eq!(
+            gfs.companion_of("htsgw")
+                .map(|companion| companion.id.as_str()),
+            Some("wave")
+        );
         assert_eq!(gfs.steps, [(120, 1), (240, 3)]);
         assert_eq!(gfs.production_grid, (1440, 721));
         assert_eq!(gfs.cat_calibration[0].0, 300);
@@ -1071,10 +1274,19 @@ mod tests {
             registry.derived_precipitation(ecmwf).unwrap(),
             Some(("prate".to_string(), "tp".to_string()))
         );
-        assert_eq!(registry.analysis_optional_ids(ecmwf, &["tmp2m", "prate", "gust"]), ["prate", "gust"]);
+        assert_eq!(
+            registry.analysis_optional_ids(ecmwf, &["tmp2m", "prate", "gust"]),
+            ["prate", "gust"]
+        );
         // The window a source's precipitation input is taken over: the
         // averaging window's wherever no total is accumulated over one.
-        assert_eq!(registry.source("sflux").unwrap().precipitation_window_hours(), 6);
+        assert_eq!(
+            registry
+                .source("sflux")
+                .unwrap()
+                .precipitation_window_hours(),
+            6
+        );
         assert!(!gfs.windowed_precipitation && gfs.accumulation_window_hours == 12);
         // A total that starts over every twelve hours: the rate is derived
         // from it, and has no analysis frame, on that flag.
@@ -1085,20 +1297,36 @@ mod tests {
             registry.derived_precipitation(woofnam).unwrap(),
             Some(("prate".to_string(), "apcp".to_string()))
         );
-        assert_eq!(registry.analysis_optional_ids(woofnam, &["tmp2m", "prate"]), ["prate"]);
+        assert_eq!(
+            registry.analysis_optional_ids(woofnam, &["tmp2m", "prate"]),
+            ["prate"]
+        );
         let cfs = registry.source("cfs").unwrap();
         assert_eq!(cfs.companion_files[0].production_grid, Some((360, 181)));
         assert!(cfs.companion_files[0].own_grid());
-        assert_eq!(registry.source("mrms").unwrap().downsample.map(|downsample| downsample.factor), Some(2));
+        assert_eq!(
+            registry
+                .source("mrms")
+                .unwrap()
+                .downsample
+                .map(|downsample| downsample.factor),
+            Some(2)
+        );
         assert!(registry.source("hrrr").unwrap().grid_relative_winds);
-        assert_eq!(registry.source("hrrr").unwrap().production_grid, (1799, 1059));
+        assert_eq!(
+            registry.source("hrrr").unwrap().production_grid,
+            (1799, 1059)
+        );
         assert!(registry.source("rrfs").unwrap().grid_relative_winds);
         assert!(!gfs.grid_relative_winds);
         assert_eq!(cfs.gaussian_n, Some(95));
         assert_eq!(registry.source("sflux").unwrap().gaussian_n, Some(768));
         assert_eq!(gfs.gaussian_n, None);
         assert_eq!(registry.source("efas").unwrap().latest_filename, None);
-        assert_eq!(registry.source_by_manifest_model("HRRR").unwrap().id, "hrrr");
+        assert_eq!(
+            registry.source_by_manifest_model("HRRR").unwrap().id,
+            "hrrr"
+        );
         assert!(registry.source("nothing").is_err());
         assert_eq!(registry.sources().count(), 33);
         assert_eq!(registry.variables().count(), 391);
@@ -1111,16 +1339,32 @@ mod tests {
     fn the_ensemble_keys_parse_into_the_identities_they_name() {
         let registry = Registry::parse(&super::ensemble_fixture::document().to_string()).unwrap();
         let cmageps = registry.source("cmageps").unwrap();
-        assert_eq!(registry.ensemble(cmageps, "tmp2m").unwrap(), Some(EnsembleIdentity::Percentile(50)));
-        assert_eq!(registry.ensemble(cmageps, "prmsl").unwrap(), Some(EnsembleIdentity::Derived(0)));
-        assert_eq!(registry.ensemble(cmageps, "tmp2mq25").unwrap(), Some(EnsembleIdentity::Percentile(25)));
-        assert_eq!(registry.ensemble(cmageps, "prmslsd").unwrap(), Some(EnsembleIdentity::Derived(4)));
+        assert_eq!(
+            registry.ensemble(cmageps, "tmp2m").unwrap(),
+            Some(EnsembleIdentity::Percentile(50))
+        );
+        assert_eq!(
+            registry.ensemble(cmageps, "prmsl").unwrap(),
+            Some(EnsembleIdentity::Derived(0))
+        );
+        assert_eq!(
+            registry.ensemble(cmageps, "tmp2mq25").unwrap(),
+            Some(EnsembleIdentity::Percentile(25))
+        );
+        assert_eq!(
+            registry.ensemble(cmageps, "prmslsd").unwrap(),
+            Some(EnsembleIdentity::Derived(4))
+        );
         assert_eq!(
             registry.ensemble(cmageps, "apcp24gt10").unwrap(),
             Some(EnsembleIdentity::probability(3, Some((2, 1000)), None))
         );
         let gfs = registry.source("gfs").unwrap();
-        assert_eq!(registry.ensemble(gfs, "tmp2m").unwrap(), None, "the override is the source's");
+        assert_eq!(
+            registry.ensemble(gfs, "tmp2m").unwrap(),
+            None,
+            "the override is the source's"
+        );
         assert_eq!(
             registry.variable("apcp24gt10").unwrap().matching.gdal,
             [GdalRule::TemplateEnsemble {
@@ -1142,7 +1386,10 @@ mod tests {
             [("prateq25".to_string(), "apcpq25".to_string())]
         );
         assert!(registry.published_bundle_ids(cmageps).contains(&"prateq25"));
-        assert_eq!(registry.analysis_optional_ids(cmageps, &["tmp2m", "prateq25"]), ["prateq25"]);
+        assert_eq!(
+            registry.analysis_optional_ids(cmageps, &["tmp2m", "prateq25"]),
+            ["prateq25"]
+        );
         assert_eq!(
             registry.derived_precipitation(cmageps).unwrap(),
             Some(("prate".to_string(), "apcp".to_string()))
@@ -1154,7 +1401,8 @@ mod tests {
     #[test]
     fn a_step_counts_from_the_first_hour() {
         let mut document = super::ensemble_fixture::document();
-        document["sources"]["cmageps"]["variableStepHours"] = json!([["apcp24gt10", 12], ["prmslsd", 6]]);
+        document["sources"]["cmageps"]["variableStepHours"] =
+            json!([["apcp24gt10", 12], ["prmslsd", 6]]);
         let registry = Registry::parse(&document.to_string()).unwrap();
         let cmageps = registry.source("cmageps").unwrap();
         let carried = |id: &str| -> Vec<i64> {
@@ -1164,7 +1412,10 @@ mod tests {
                 .collect()
         };
         assert_eq!(carried("apcp24gt10"), [24, 36, 48, 156, 240]);
-        assert_eq!(carried("prmslsd"), [0, 6, 12, 24, 30, 36, 48, 150, 156, 162, 234, 240]);
+        assert_eq!(
+            carried("prmslsd"),
+            [0, 6, 12, 24, 30, 36, 48, 150, 156, 162, 234, 240]
+        );
         assert_eq!(carried("tmp2mq25").len(), 15);
         assert!(cmageps.is_cadenced("apcp24gt10") && cmageps.is_cadenced("prmslsd"));
         assert!(!cmageps.is_cadenced("tmp2mq25"));
@@ -1177,7 +1428,11 @@ mod tests {
         let ecmwf = snapshot.source("ecmwf").unwrap();
         assert_eq!(ecmwf.step_hours_of("apcp24gt10"), Some(12));
         assert_eq!(ecmwf.first_hour_of("apcp24gt10"), Some(24));
-        assert!(snapshot.source("gfs").unwrap().variable_step_hours.is_empty());
+        assert!(snapshot
+            .source("gfs")
+            .unwrap()
+            .variable_step_hours
+            .is_empty());
     }
 
     fn snapshot() -> Value {
@@ -1185,7 +1440,9 @@ mod tests {
     }
 
     fn refusal(document: &Value) -> String {
-        Registry::parse(&document.to_string()).expect_err("refused").to_string()
+        Registry::parse(&document.to_string())
+            .expect_err("refused")
+            .to_string()
     }
 
     #[test]
@@ -1197,7 +1454,10 @@ mod tests {
         let mut document = snapshot();
         document["variables"]["tmp2m"]["conversion"]["rule"] = json!("fahrenheit");
         let message = refusal(&document);
-        assert!(message.contains("variables.tmp2m") && message.contains("fahrenheit"), "{message}");
+        assert!(
+            message.contains("variables.tmp2m") && message.contains("fahrenheit"),
+            "{message}"
+        );
 
         let mut document = snapshot();
         document["variables"]["tmp2m"]["match"]["gdal"][0]["rule"] = json!("altitude");
@@ -1218,7 +1478,10 @@ mod tests {
         let mut document = snapshot();
         document["bundles"]["wind10m"]["members"][1] = json!("vgrd9m");
         let message = refusal(&document);
-        assert!(message.contains("bundles.wind10m") && message.contains("vgrd9m"), "{message}");
+        assert!(
+            message.contains("bundles.wind10m") && message.contains("vgrd9m"),
+            "{message}"
+        );
 
         let mut document = snapshot();
         document["bundles"]["thetae850"]["derivation"]["kind"] = json!("theta-w");
@@ -1227,7 +1490,10 @@ mod tests {
         let mut document = snapshot();
         document["sources"]["gfs"]["bundleScalarIds"][0] = json!("tmp3m");
         let message = refusal(&document);
-        assert!(message.contains("sources.gfs") && message.contains("tmp3m"), "{message}");
+        assert!(
+            message.contains("sources.gfs") && message.contains("tmp3m"),
+            "{message}"
+        );
 
         let mut document = snapshot();
         document["sources"]["gfs"]["inputVariableIds"][0] = json!("tmp3m");
@@ -1235,10 +1501,12 @@ mod tests {
 
         // An ensemble block the format does not admit, wherever it is.
         let mut document = super::ensemble_fixture::document();
-        document["variables"]["prmslsd"]["ensemble"] = json!({"derivedForecast": 4, "percentileValue": 50});
+        document["variables"]["prmslsd"]["ensemble"] =
+            json!({"derivedForecast": 4, "percentileValue": 50});
         assert!(refusal(&document).contains("variables.prmslsd"));
         let mut document = super::ensemble_fixture::document();
-        document["variables"]["tmp2mq25"]["match"]["gdal"][0]["ensemble"] = json!({"percentileValue": 101});
+        document["variables"]["tmp2mq25"]["match"]["gdal"][0]["ensemble"] =
+            json!({"percentileValue": 101});
         assert!(refusal(&document).contains("percentileValue"));
         let mut document = super::ensemble_fixture::document();
         document["sources"]["cmageps"]["ensembles"][0][1] = json!({"probabilityType": 3});
@@ -1248,17 +1516,27 @@ mod tests {
         document["variables"]["apcpq25"]["match"]["gdal"][0]["statistical"] = json!(null);
         assert!(refusal(&document).contains("variables.apcpq25"));
         // Every id the three source keys name is a variable.
-        for (key, path) in [("ensembles", 0), ("intervalPrecipitationPairs", 1), ("variableFirstHours", 0)] {
+        for (key, path) in [
+            ("ensembles", 0),
+            ("intervalPrecipitationPairs", 1),
+            ("variableFirstHours", 0),
+        ] {
             let mut document = super::ensemble_fixture::document();
             document["sources"]["cmageps"][key][0][path] = json!("tmp3m");
             let message = refusal(&document);
-            assert!(message.contains("sources.cmageps") && message.contains("tmp3m"), "{key}: {message}");
+            assert!(
+                message.contains("sources.cmageps") && message.contains("tmp3m"),
+                "{key}: {message}"
+            );
         }
         // A step names a variable and is above zero.
         let mut document = super::ensemble_fixture::document();
         document["sources"]["cmageps"]["variableStepHours"] = json!([["tmp3m", 12]]);
         let message = refusal(&document);
-        assert!(message.contains("sources.cmageps") && message.contains("tmp3m"), "{message}");
+        assert!(
+            message.contains("sources.cmageps") && message.contains("tmp3m"),
+            "{message}"
+        );
         let mut document = super::ensemble_fixture::document();
         document["sources"]["cmageps"]["variableStepHours"] = json!([["apcp24gt10", 0]]);
         assert!(refusal(&document).contains("variableStepHours must be above zero"));
@@ -1269,7 +1547,11 @@ mod tests {
         document["sources"]["gfs"]["averagedPrecipitation"] = json!(true);
         document["sources"]["gfs"]["windowedPrecipitation"] = json!(true);
         let message = refusal(&document);
-        assert!(message.contains("sources.gfs") && message.contains("more than one precipitation shape"), "{message}");
+        assert!(
+            message.contains("sources.gfs")
+                && message.contains("more than one precipitation shape"),
+            "{message}"
+        );
         let mut document = snapshot();
         document["sources"]["gfs"]["windowedPrecipitation"] = json!(true);
         document["sources"]["gfs"]["accumulationWindowHours"] = json!(0);
@@ -1293,8 +1575,15 @@ mod tests {
     fn a_series_codebook_is_sixteen_bit_and_linear() {
         // Starts from no series codebook, whatever the snapshot ships.
         let mut document = snapshot();
-        for variable in document["variables"].as_object_mut().expect("variables").values_mut() {
-            variable.as_object_mut().expect("variable").remove("seriesQuantization");
+        for variable in document["variables"]
+            .as_object_mut()
+            .expect("variables")
+            .values_mut()
+        {
+            variable
+                .as_object_mut()
+                .expect("variable")
+                .remove("seriesQuantization");
         }
         let tmp2m = series_block(-90.0, 0.1, 1500);
         document["variables"]["tmp2m"]["seriesQuantization"] = tmp2m.clone();
@@ -1309,10 +1598,18 @@ mod tests {
 
         // The rule of `series_widened_ids`: the series bundles' variables
         // with a codebook, those of a restricted build alone.
-        let series: Vec<String> = ["tmp2m", "prmsl", "wind10m", "prate"].map(String::from).to_vec();
-        assert_eq!(registry.series_widened_ids(&series, None), ["tmp2m", "ugrd10m", "vgrd10m", "prate"]);
+        let series: Vec<String> = ["tmp2m", "prmsl", "wind10m", "prate"]
+            .map(String::from)
+            .to_vec();
+        assert_eq!(
+            registry.series_widened_ids(&series, None),
+            ["tmp2m", "ugrd10m", "vgrd10m", "prate"]
+        );
         let restricted: Vec<String> = vec!["wind10m".into(), "tcdc".into()];
-        assert_eq!(registry.series_widened_ids(&series, Some(&restricted)), ["ugrd10m", "vgrd10m"]);
+        assert_eq!(
+            registry.series_widened_ids(&series, Some(&restricted)),
+            ["ugrd10m", "vgrd10m"]
+        );
         assert!(registry.series_widened_ids(&[], None).is_empty());
 
         // A profile codebook stays bytes; a series one is linear and wide,
@@ -1320,14 +1617,15 @@ mod tests {
         let mut wrong = snapshot();
         wrong["variables"]["tmp2m"]["quantization"]["quality"] = series_block(-90.0, 0.1, 1500);
         let message = refusal(&wrong);
-        assert!(message.contains("quantization.quality") && message.contains("bytes"), "{message}");
+        assert!(
+            message.contains("quantization.quality") && message.contains("bytes"),
+            "{message}"
+        );
         let mut wrong = snapshot();
-        wrong["variables"]["tmp2m"]["seriesQuantization"] =
-            json!({"type": "linear", "offset": -60.0, "scale": 0.5, "minimumCode": 0, "maximumCode": 220, "nodataCode": 255});
+        wrong["variables"]["tmp2m"]["seriesQuantization"] = json!({"type": "linear", "offset": -60.0, "scale": 0.5, "minimumCode": 0, "maximumCode": 220, "nodataCode": 255});
         assert!(refusal(&wrong).contains("sixteen-bit"));
         let mut wrong = snapshot();
-        wrong["variables"]["prate"]["seriesQuantization"] =
-            json!({"type": "log1p", "trace": 0.01, "scale": 0.05, "maximum": 128.0, "minimumCode": 1, "maximumCode": 65533, "zeroCode": 0, "overflowCode": 65534, "nodataCode": 65535});
+        wrong["variables"]["prate"]["seriesQuantization"] = json!({"type": "log1p", "trace": 0.01, "scale": 0.05, "maximum": 128.0, "minimumCode": 1, "maximumCode": 65533, "zeroCode": 0, "overflowCode": 65534, "nodataCode": 65535});
         assert!(refusal(&wrong).contains("linear"));
         let mut wrong = snapshot();
         wrong["variables"]["tmp2m"]["seriesQuantization"] = series_block(-90.0, 0.1, 1500);

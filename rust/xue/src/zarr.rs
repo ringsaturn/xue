@@ -170,7 +170,11 @@ pub fn probe_cell(grid: &Grid, longitude: f64, latitude: f64) -> Option<ProbeCel
 }
 
 fn probe_regular(grid: &RegularGrid, longitude: f64, latitude: f64) -> Option<ProbeCell> {
-    if grid.width == 0 || grid.height == 0 || grid.longitude_step == 0.0 || grid.latitude_step == 0.0 {
+    if grid.width == 0
+        || grid.height == 0
+        || grid.longitude_step == 0.0
+        || grid.latitude_step == 0.0
+    {
         return None;
     }
     let delta = wrap(longitude - grid.first_longitude, 360.0);
@@ -197,7 +201,12 @@ fn probe_regular(grid: &RegularGrid, longitude: f64, latitude: f64) -> Option<Pr
 /// neighbours settle it without building the latitude table. Past a grid edge
 /// a point belongs to the edge row for half a row's spacing, as on a regular
 /// grid, except that the whole Gaussian grid's outer rows own the polar caps.
-fn gaussian_row(grid: &RegularGrid, gaussian: GaussianRows, guess: f64, latitude: f64) -> Option<u32> {
+fn gaussian_row(
+    grid: &RegularGrid,
+    gaussian: GaussianRows,
+    guess: f64,
+    latitude: f64,
+) -> Option<u32> {
     if !(-90.0..=90.0).contains(&latitude) {
         return None;
     }
@@ -233,7 +242,11 @@ fn probe_lambert(grid: &LambertGrid, longitude: f64, latitude: f64) -> Option<Pr
     let column = ((x - grid.x0) / grid.dx + 0.5).floor();
     let row = ((y - grid.y0) / grid.dy + 0.5).floor();
     // Written to refuse a NaN too: the far pole of a cone projects to infinity.
-    if !(column >= 0.0 && column < f64::from(grid.width) && row >= 0.0 && row < f64::from(grid.height)) {
+    if !(column >= 0.0
+        && column < f64::from(grid.width)
+        && row >= 0.0
+        && row < f64::from(grid.height))
+    {
         return None;
     }
     lambert_cell(grid, column as u32, row as u32)
@@ -343,7 +356,13 @@ impl Quantization {
                 overflow_code,
                 nodata_code,
                 ..
-            } => vec![minimum_code, maximum_code, zero_code, overflow_code, nodata_code],
+            } => vec![
+                minimum_code,
+                maximum_code,
+                zero_code,
+                overflow_code,
+                nodata_code,
+            ],
         }
     }
 }
@@ -408,7 +427,9 @@ pub(crate) fn parse_quantization(value: &Value) -> Result<Quantization, DecodeEr
             if code.fract() == 0.0 && (0.0..=f64::from(u16::MAX)).contains(&code) {
                 Ok(code)
             } else {
-                Err(err(format!("quantization {key} is not a code in 0..=65535")))
+                Err(err(format!(
+                    "quantization {key} is not a code in 0..=65535"
+                )))
             }
         })
     };
@@ -652,12 +673,18 @@ fn group_block<'a>(
         .get(bundle)
         .ok_or_else(|| err(format!("shared group holds no bundle {bundle:?}")))?;
     if !metadata.is_object() {
-        return Err(err(format!("shared group's bundle {bundle:?} is not an object")));
+        return Err(err(format!(
+            "shared group's bundle {bundle:?} is not an object"
+        )));
     }
     Ok(metadata)
 }
 
-fn group_of(metadata: &Value, profile: u32, bundle: Option<&str>) -> Result<ZarrGroup, DecodeError> {
+fn group_of(
+    metadata: &Value,
+    profile: u32,
+    bundle: Option<&str>,
+) -> Result<ZarrGroup, DecodeError> {
     let metadata_json =
         serde_json::to_string(metadata).map_err(|_| err("xue metadata is not serializable"))?;
     let parsed = parse_bundle_metadata(&metadata_json)?;
@@ -685,7 +712,11 @@ pub fn parse_group_metadata(text: &str) -> Result<ZarrGroup, DecodeError> {
 pub fn parse_group_metadata_for(text: &str, bundle: &str) -> Result<ZarrGroup, DecodeError> {
     let (profile, attributes) = grid_group(text)?;
     let selected = (profile == PROFILE_SHARED).then_some(bundle);
-    group_of(group_block(&attributes, profile, Some(bundle))?, profile, selected)
+    group_of(
+        group_block(&attributes, profile, Some(bundle))?,
+        profile,
+        selected,
+    )
 }
 
 /// The group document read no further than its envelope: the profile, and
@@ -955,7 +986,10 @@ pub(crate) fn sharded_array_of(
     let bytes_codec = sharding
         .get("codecs")
         .and_then(|v| v.as_array())
-        .and_then(|list| list.iter().find(|codec| codec.get("name").and_then(|v| v.as_str()) == Some("bytes")));
+        .and_then(|list| {
+            list.iter()
+                .find(|codec| codec.get("name").and_then(|v| v.as_str()) == Some("bytes"))
+        });
     // Codes wider than a byte are little-endian and must say so; a uint8
     // array's `bytes` carries no configuration, and one that is there must
     // say little-endian too.
@@ -1003,7 +1037,9 @@ pub(crate) fn sharded_array_of(
         .and_then(|codec| codec.get("configuration"))
     {
         None => true,
-        Some(configuration) => configuration.get("endian").and_then(|v| v.as_str()) == Some("little"),
+        Some(configuration) => {
+            configuration.get("endian").and_then(|v| v.as_str()) == Some("little")
+        }
     };
     if !little {
         return Err(err("shard index must be little-endian"));
@@ -1147,7 +1183,10 @@ fn array_codebook(array: &Value) -> Result<Option<Quantization>, DecodeError> {
 /// is the codebook's `nodataCode`, and every code key fits the array's data
 /// type. A reader dequantizing an array with metadata held elsewhere (the
 /// group's) checks that block against the array with this.
-pub fn check_codebook(layout: &ArrayLayout, quantization: &Quantization) -> Result<(), DecodeError> {
+pub fn check_codebook(
+    layout: &ArrayLayout,
+    quantization: &Quantization,
+) -> Result<(), DecodeError> {
     if quantization.nodata_code() != f64::from(layout.fill_value) {
         return Err(err("array fill_value must be the codebook's nodataCode"));
     }
@@ -1321,13 +1360,19 @@ pub fn chunk_predictor(layout: &ArrayLayout) -> Predictor {
 /// come out as `u16` whatever the array's width, so a series reader reads
 /// both widths through one path.
 pub fn decode_inner_chunk(layout: &ArrayLayout, payload: &[u8]) -> Result<Vec<u16>, DecodeError> {
-    let (frames, height, width, predictor) =
-        (layout.time_chunk, layout.tile_height, layout.tile_width, chunk_predictor(layout));
+    let (frames, height, width, predictor) = (
+        layout.time_chunk,
+        layout.tile_height,
+        layout.tile_width,
+        chunk_predictor(layout),
+    );
     match layout.data_type {
-        DataType::U8 => Ok(crate::decode_chunk(payload, frames, height, width, predictor)?
-            .into_iter()
-            .map(u16::from)
-            .collect()),
+        DataType::U8 => Ok(
+            crate::decode_chunk(payload, frames, height, width, predictor)?
+                .into_iter()
+                .map(u16::from)
+                .collect(),
+        ),
         DataType::U16 => crate::decode_chunk_u16(payload, frames, height, width, predictor),
     }
 }
@@ -1791,11 +1836,16 @@ mod tests {
             |d: &mut Value| d["chunk_key_encoding"]["configuration"] = json!(null),
             |d: &mut Value| d["chunk_key_encoding"]["configuration"] = json!({"separator": "."}),
             |d: &mut Value| d["chunk_key_encoding"]["configuration"] = json!({"separator": 5}),
-            |d: &mut Value| d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] = json!({}),
             |d: &mut Value| {
-                d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] = json!({"endian": "big"});
+                d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] = json!({})
             },
-            |d: &mut Value| d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] = json!(7),
+            |d: &mut Value| {
+                d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] =
+                    json!({"endian": "big"});
+            },
+            |d: &mut Value| {
+                d["codecs"][0]["configuration"]["index_codecs"][0]["configuration"] = json!(7)
+            },
             |d: &mut Value| d["codecs"][0]["configuration"]["index_location"] = json!(5),
             |d: &mut Value| d["codecs"][0]["configuration"]["index_location"] = json!(true),
         ] {
@@ -1806,10 +1856,16 @@ mod tests {
         for edit in [
             |d: &mut Value| d["chunk_key_encoding"]["configuration"] = json!({}),
             |d: &mut Value| d["chunk_key_encoding"]["configuration"] = json!({"separator": "/"}),
-            |d: &mut Value| d["codecs"][0]["configuration"]["index_codecs"] = json!([{"name": "bytes"}, {"name": "crc32c"}]),
+            |d: &mut Value| {
+                d["codecs"][0]["configuration"]["index_codecs"] =
+                    json!([{"name": "bytes"}, {"name": "crc32c"}])
+            },
             |d: &mut Value| d["codecs"][0]["configuration"]["index_location"] = json!(null),
             |d: &mut Value| {
-                d["codecs"][0]["configuration"].as_object_mut().unwrap().remove("index_location");
+                d["codecs"][0]["configuration"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("index_location");
             },
         ] {
             let layout = parse_array_metadata(&array_document(edit)).unwrap();
@@ -1875,18 +1931,27 @@ mod tests {
         let narrow = parse_array_metadata(&array_document(|_| {})).unwrap();
         assert_eq!(narrow.data_type, DataType::U8);
         // A chunk the shard never held is the 16-bit fill on every frame.
-        let series = series_from_chunks(&layout, 0, 0, (0..layout.time_chunks).map(|_| None)).unwrap();
+        let series =
+            series_from_chunks(&layout, 0, 0, (0..layout.time_chunks).map(|_| None)).unwrap();
         assert_eq!(series, vec![65_535; layout.frame_count as usize]);
         // A uint16 chunk decodes as one, the delta replayed modulo 65536.
         // The first frame is no-data, so the second frame's residuals wrap
         // past 65535 to its codes.
-        let codes: Vec<u16> = (0..6 * 16 * 16).map(|i| if i < 256 { 65_535 } else { (i % 1501) as u16 }).collect();
+        let codes: Vec<u16> = (0..6 * 16 * 16)
+            .map(|i| if i < 256 { 65_535 } else { (i % 1501) as u16 })
+            .collect();
         let mut residuals = codes.clone();
         for i in 256..codes.len() {
             residuals[i] = codes[i].wrapping_sub(codes[i - 256]);
         }
-        let bytes: Vec<u8> = residuals.iter().flat_map(|code| code.to_le_bytes()).collect();
-        let payload = ruzstd::encoding::compress_to_vec(&bytes[..], ruzstd::encoding::CompressionLevel::Fastest);
+        let bytes: Vec<u8> = residuals
+            .iter()
+            .flat_map(|code| code.to_le_bytes())
+            .collect();
+        let payload = ruzstd::encoding::compress_to_vec(
+            &bytes[..],
+            ruzstd::encoding::CompressionLevel::Fastest,
+        );
         let chunk = decode_inner_chunk(&layout, &payload).unwrap();
         assert_eq!(chunk, codes);
         let cell = tile_cell(&layout, 0, 3).unwrap();
@@ -1902,9 +1967,16 @@ mod tests {
         for edit in [
             |d: &mut Value| d["fill_value"] = json!(255),
             |d: &mut Value| d["fill_value"] = json!(65_536),
-            |d: &mut Value| d["attributes"]["xue"]["variable"]["quantization"]["nodataCode"] = json!(65_536),
-            |d: &mut Value| d["attributes"]["xue"]["variable"]["quantization"]["minimumCode"] = json!(0.5),
-            |d: &mut Value| d["codecs"][0]["configuration"]["codecs"][1]["configuration"] = json!({"endian": "big"}),
+            |d: &mut Value| {
+                d["attributes"]["xue"]["variable"]["quantization"]["nodataCode"] = json!(65_536)
+            },
+            |d: &mut Value| {
+                d["attributes"]["xue"]["variable"]["quantization"]["minimumCode"] = json!(0.5)
+            },
+            |d: &mut Value| {
+                d["codecs"][0]["configuration"]["codecs"][1]["configuration"] =
+                    json!({"endian": "big"})
+            },
             |d: &mut Value| d["codecs"][0]["configuration"]["codecs"][1] = json!({"name": "bytes"}),
             |d: &mut Value| d["attributes"] = json!({}),
             |d: &mut Value| d["data_type"] = json!("int16"),
@@ -1922,16 +1994,27 @@ mod tests {
         });
         assert!(parse_array_metadata(&wide).is_err());
         let big = array_document(|d| {
-            d["codecs"][0]["configuration"]["codecs"][0] = json!({"name": "bytes", "configuration": {"endian": "big"}});
+            d["codecs"][0]["configuration"]["codecs"][0] =
+                json!({"name": "bytes", "configuration": {"endian": "big"}});
         });
         assert!(parse_array_metadata(&big).is_err());
     }
 
     #[test]
     fn an_array_names_its_bundle_or_none() {
-        assert_eq!(parse_array_document(&array_document(|_| {})).unwrap().bundle, None);
-        let named = array_document(|d| d["attributes"] = json!({"xue": {"bundle": "tmp2m", "predictor": "raw"}}));
-        assert_eq!(parse_array_document(&named).unwrap().bundle.as_deref(), Some("tmp2m"));
+        assert_eq!(
+            parse_array_document(&array_document(|_| {}))
+                .unwrap()
+                .bundle,
+            None
+        );
+        let named = array_document(|d| {
+            d["attributes"] = json!({"xue": {"bundle": "tmp2m", "predictor": "raw"}})
+        });
+        assert_eq!(
+            parse_array_document(&named).unwrap().bundle.as_deref(),
+            Some("tmp2m")
+        );
         let unnamed = array_document(|d| d["attributes"] = json!({"xue": {"predictor": "raw"}}));
         assert_eq!(parse_array_document(&unnamed).unwrap().bundle, None);
         let absent = array_document(|d| {
@@ -1999,15 +2082,29 @@ mod tests {
         let mut corrupt = index.clone();
         corrupt[3] ^= 1;
         assert!(reader.set_shard_index(1, &corrupt).is_err());
-        assert!(reader.set_shard_index(1, &index[..index.len() - 16]).is_err());
+        assert!(reader
+            .set_shard_index(1, &index[..index.len() - 16])
+            .is_err());
         assert!(!reader.has_shard_index(1));
 
         reader.set_shard_index(1, &index).unwrap();
         assert!(reader.has_shard_index(1));
         assert!(!reader.has_shard_index(0));
-        assert_eq!(reader.chunk_range(1, 0).unwrap(), Some(ShardIndexEntry { offset: 0, length: 40 }));
+        assert_eq!(
+            reader.chunk_range(1, 0).unwrap(),
+            Some(ShardIndexEntry {
+                offset: 0,
+                length: 40
+            })
+        );
         assert_eq!(reader.chunk_range(1, 1).unwrap(), None);
-        assert_eq!(reader.chunk_range(1, 44).unwrap(), Some(ShardIndexEntry { offset: 40, length: 7 }));
+        assert_eq!(
+            reader.chunk_range(1, 44).unwrap(),
+            Some(ShardIndexEntry {
+                offset: 40,
+                length: 7
+            })
+        );
         assert!(reader.chunk_range(1, 45).is_err());
         assert!(reader.chunk_range(0, 0).is_err());
     }
@@ -2089,7 +2186,14 @@ mod tests {
     #[test]
     fn probes_a_lambert_grid_through_the_projection() {
         let grid = hrrr();
-        for (column, row) in [(0, 0), (1798, 0), (0, 1058), (1798, 1058), (899, 529), (1200, 300)] {
+        for (column, row) in [
+            (0, 0),
+            (1798, 0),
+            (0, 1058),
+            (1798, 1058),
+            (899, 529),
+            (1200, 300),
+        ] {
             let cell = grid_cell(&grid, column, row).unwrap();
             assert_eq!((cell.column, cell.row), (column, row));
             assert_eq!(probe_cell(&grid, cell.longitude, cell.latitude), Some(cell));
@@ -2101,8 +2205,18 @@ mod tests {
         assert_eq!(probe_cell(&grid, 255.01, 39.74), Some(denver));
         // The corner of the old rectangle the cone never covered, the other
         // side of the world, both poles and a latitude that is none.
-        for (longitude, latitude) in [(-134.0, 21.2), (139.7, 35.7), (0.0, 90.0), (0.0, -90.0), (-97.5, 91.0)] {
-            assert_eq!(probe_cell(&grid, longitude, latitude), None, "{longitude} {latitude}");
+        for (longitude, latitude) in [
+            (-134.0, 21.2),
+            (139.7, 35.7),
+            (0.0, 90.0),
+            (0.0, -90.0),
+            (-97.5, 91.0),
+        ] {
+            assert_eq!(
+                probe_cell(&grid, longitude, latitude),
+                None,
+                "{longitude} {latitude}"
+            );
         }
         assert!(grid_cell(&grid, 1799, 0).is_none());
         assert!(grid_cell(&grid, 0, 1059).is_none());
@@ -2121,17 +2235,26 @@ mod tests {
             longitude_step: 0.9375,
             latitude_step: step * f64::from(row_stride),
             wraps: true,
-            gaussian: Some(GaussianRows { n: 95, first_row, row_stride }),
+            gaussian: Some(GaussianRows {
+                n: 95,
+                first_row,
+                row_stride,
+            }),
         })
     }
 
     #[test]
     fn a_gaussian_grid_reports_and_selects_true_latitudes() {
         let grid = gaussian_grid(0, 1, 190);
-        let Grid::Regular(regular) = grid else { unreachable!() };
+        let Grid::Regular(regular) = grid else {
+            unreachable!()
+        };
         let cell = grid_cell(&grid, 0, 47).unwrap();
         assert_eq!(cell.latitude, crate::projection::gaussian_latitude(95, 47));
-        assert_ne!(cell.latitude, regular.first_latitude + 47.0 * regular.latitude_step);
+        assert_ne!(
+            cell.latitude,
+            regular.first_latitude + 47.0 * regular.latitude_step
+        );
         for row in [0, 1, 94, 95, 188, 189] {
             let cell = grid_cell(&grid, 7, row).unwrap();
             assert_eq!(probe_cell(&grid, cell.longitude, cell.latitude), Some(cell));
@@ -2169,14 +2292,21 @@ mod tests {
         assert_eq!(Grid::from_metadata(&projected).unwrap(), hrrr());
 
         let mut incomplete = projected.clone();
-        incomplete["grid"]["projection"].as_object_mut().unwrap().remove("x0");
+        incomplete["grid"]["projection"]
+            .as_object_mut()
+            .unwrap()
+            .remove("x0");
         assert!(Grid::from_metadata(&incomplete).is_err());
 
-        let older: Value = serde_json::from_str(r#"{"grid": {"width": 1440, "height": 721}}"#).unwrap();
+        let older: Value =
+            serde_json::from_str(r#"{"grid": {"width": 1440, "height": 721}}"#).unwrap();
         let Grid::Regular(regular) = Grid::from_metadata(&older).unwrap() else {
             panic!("a grid without a projection is regular");
         };
-        assert_eq!((regular.first_longitude, regular.latitude_step), (-180.0, -0.25));
+        assert_eq!(
+            (regular.first_longitude, regular.latitude_step),
+            (-180.0, -0.25)
+        );
         assert!(regular.wraps);
         assert_eq!(regular.gaussian, None);
     }
@@ -2321,7 +2451,12 @@ mod schema_tie_tests {
             assert_named(schema, pointer, &[block]);
         }
         assert_named("store-group", "/$defs/Attributes", &["xue_profile"]);
-        for schema in ["store-group", "polar-group", "network-group", "column-group"] {
+        for schema in [
+            "store-group",
+            "polar-group",
+            "network-group",
+            "column-group",
+        ] {
             assert_named(schema, "", &["zarr_format", "node_type", "attributes"]);
         }
     }
@@ -2331,16 +2466,47 @@ mod schema_tie_tests {
         assert_named(
             "store-array",
             "",
-            &["zarr_format", "node_type", "data_type", "shape", "chunk_grid", "chunk_key_encoding", "fill_value", "codecs", "dimension_names", "attributes"],
+            &[
+                "zarr_format",
+                "node_type",
+                "data_type",
+                "shape",
+                "chunk_grid",
+                "chunk_key_encoding",
+                "fill_value",
+                "codecs",
+                "dimension_names",
+                "attributes",
+            ],
         );
-        assert_named("store-array", "/properties/chunk_grid", &["name", "configuration"]);
-        assert_named("store-array", "/properties/chunk_grid/properties/configuration", &["chunk_shape"]);
-        assert_named("store-array", "/properties/chunk_key_encoding", &["name", "configuration"]);
-        assert_named("store-array", "/properties/chunk_key_encoding/properties/configuration", &["separator"]);
+        assert_named(
+            "store-array",
+            "/properties/chunk_grid",
+            &["name", "configuration"],
+        );
+        assert_named(
+            "store-array",
+            "/properties/chunk_grid/properties/configuration",
+            &["chunk_shape"],
+        );
+        assert_named(
+            "store-array",
+            "/properties/chunk_key_encoding",
+            &["name", "configuration"],
+        );
+        assert_named(
+            "store-array",
+            "/properties/chunk_key_encoding/properties/configuration",
+            &["separator"],
+        );
         assert_named("store-array", "/$defs/Codec", &["name", "configuration"]);
         assert_named("store-array", "/$defs/Attributes", &["xue", "xue_network"]);
         assert_named("store-array", "/$defs/NetworkArrayBlock", &["variable"]);
-        assert_named("store-array", "/$defs/GridArrayBlock", &["bundle", "variable"]);
+        assert_named(
+            "store-array",
+            "/$defs/GridArrayBlock",
+            &["bundle", "variable"],
+        );
     }
 
     #[test]
@@ -2349,18 +2515,49 @@ mod schema_tie_tests {
         assert_named(
             "bundle-metadata",
             "/$defs/Grid",
-            &["width", "height", "firstLongitude", "firstLatitude", "longitudeStep", "latitudeStep", "wrapLongitude", "projection", "gaussian"],
+            &[
+                "width",
+                "height",
+                "firstLongitude",
+                "firstLatitude",
+                "longitudeStep",
+                "latitudeStep",
+                "wrapLongitude",
+                "projection",
+                "gaussian",
+            ],
         );
-        assert_named("bundle-metadata", "/$defs/Variable", &["numericId", "id", "label", "unit", "quantization"]);
+        assert_named(
+            "bundle-metadata",
+            "/$defs/Variable",
+            &["numericId", "id", "label", "unit", "quantization"],
+        );
         assert_named(
             "bundle-metadata",
             "/$defs/LinearQuantization",
-            &["type", "offset", "scale", "minimumCode", "maximumCode", "nodataCode"],
+            &[
+                "type",
+                "offset",
+                "scale",
+                "minimumCode",
+                "maximumCode",
+                "nodataCode",
+            ],
         );
         assert_named(
             "bundle-metadata",
             "/$defs/LogQuantization",
-            &["type", "trace", "scale", "maximum", "minimumCode", "maximumCode", "zeroCode", "overflowCode", "nodataCode"],
+            &[
+                "type",
+                "trace",
+                "scale",
+                "maximum",
+                "minimumCode",
+                "maximumCode",
+                "zeroCode",
+                "overflowCode",
+                "nodataCode",
+            ],
         );
     }
 
@@ -2371,18 +2568,42 @@ mod schema_tie_tests {
         assert_named(
             "network-group",
             "/$defs/Network",
-            &["version", "model", "product", "runTime", "time", "geometry", "variables"],
+            &[
+                "version",
+                "model",
+                "product",
+                "runTime",
+                "time",
+                "geometry",
+                "variables",
+            ],
         );
         assert_named(
             "network-group",
             "/$defs/Geometry",
-            &["path", "byteLength", "crc32", "featureCount", "rowGroupRows"],
+            &[
+                "path",
+                "byteLength",
+                "crc32",
+                "featureCount",
+                "rowGroupRows",
+            ],
         );
-        assert_named("store-array", "/$defs/NetworkVariable", &["numericId", "id", "label", "unit", "quantization"]);
+        assert_named(
+            "store-array",
+            "/$defs/NetworkVariable",
+            &["numericId", "id", "label", "unit", "quantization"],
+        );
         assert_named(
             "bundle-metadata",
             "/$defs/Time",
-            &["unitSeconds", "firstFrameOffset", "frameCount", "frameStep", "frameOffsets"],
+            &[
+                "unitSeconds",
+                "firstFrameOffset",
+                "frameCount",
+                "frameStep",
+                "frameOffsets",
+            ],
         );
     }
 }

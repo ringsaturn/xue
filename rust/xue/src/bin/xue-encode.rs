@@ -134,7 +134,10 @@ fn run() -> Result<String, Error> {
     let registry = match registry_path {
         Some(path) => {
             let text = std::fs::read_to_string(&path).map_err(|error| {
-                Error::Usage(format!("cannot read the registry document {}: {error}", path.display()))
+                Error::Usage(format!(
+                    "cannot read the registry document {}: {error}",
+                    path.display()
+                ))
             })?;
             Registry::parse(&text)?
         }

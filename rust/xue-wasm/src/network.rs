@@ -84,7 +84,10 @@ impl WasmNetworkLayout {
 /// of one row group, its one shard, its fill value and the variable it
 /// repeats.
 #[wasm_bindgen(js_name = parseNetworkArray)]
-pub fn parse_network_array(group_text: &str, array_text: Option<String>) -> Result<WasmNetworkLayout, JsError> {
+pub fn parse_network_array(
+    group_text: &str,
+    array_text: Option<String>,
+) -> Result<WasmNetworkLayout, JsError> {
     let group = network::parse_network_group(group_text).map_err(js_error)?;
     let array_text = match array_text {
         Some(text) => text,

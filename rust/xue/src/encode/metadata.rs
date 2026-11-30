@@ -30,9 +30,8 @@ pub const PROJECTED_METADATA_SCHEMA_VERSION: u32 = 4;
 /// contract takes.
 pub fn iso_z(value: OffsetDateTime) -> String {
     let value = value.to_offset(time::UtcOffset::UTC);
-    let format = time::macros::format_description!(
-        "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
-    );
+    let format =
+        time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
     value.format(&format).expect("UTC timestamp formats")
 }
 
@@ -65,7 +64,10 @@ fn time_metadata(offsets: &[i64], unit_seconds: i64) -> Map<String, Value> {
     block.insert("firstFrameOffset".into(), json!(offsets[0]));
     block.insert("frameCount".into(), json!(offsets.len()));
     if steps.len() <= 1 {
-        block.insert("frameStep".into(), json!(steps.first().copied().unwrap_or(1)));
+        block.insert(
+            "frameStep".into(),
+            json!(steps.first().copied().unwrap_or(1)),
+        );
     } else {
         block.insert("frameOffsets".into(), json!(offsets));
     }
@@ -108,7 +110,11 @@ fn variable_metadata(
     block.insert("label".into(), json!(spec.label));
     block.insert("unit".into(), json!(spec.output_unit));
     block.insert("parameter".into(), Value::Object(parameter));
-    if let Some((_, band)) = source.bands.iter().find(|(band_id, _)| *band_id == variable_id) {
+    if let Some((_, band)) = source
+        .bands
+        .iter()
+        .find(|(band_id, _)| *band_id == variable_id)
+    {
         // A satellite channel: the brightness temperature parameter is the
         // same for every infrared band, so the band block beside it says
         // which channel of which instrument this one is.
@@ -127,7 +133,10 @@ fn variable_metadata(
                     "{variable_id} must be stamped by producer '{registered}' to be written"
                 ))
             })?;
-        block.insert("producer".into(), json!({ "id": stamp.0, "version": stamp.1 }));
+        block.insert(
+            "producer".into(),
+            json!({ "id": stamp.0, "version": stamp.1 }),
+        );
     }
     if let Some(aerosol) = &spec.aerosol {
         // An aerosol product: the parameter names the quantity, the block
@@ -172,7 +181,10 @@ pub fn build_metadata(
     block.insert("product".into(), json!(source.product));
     block.insert("runTime".into(), json!(iso_z(run_time)));
     block.insert("profile".into(), json!(profile));
-    block.insert("time".into(), Value::Object(time_metadata(offsets, unit_seconds)));
+    block.insert(
+        "time".into(),
+        Value::Object(time_metadata(offsets, unit_seconds)),
+    );
     block.insert("grid".into(), Value::Object(grid.metadata()));
     // variableId is a file-local handle: 1..n by position in the bundle's
     // variable list, which is the same list that fixes chunk order in
@@ -185,7 +197,14 @@ pub fn build_metadata(
                 .iter()
                 .enumerate()
                 .map(|(index, variable_id)| {
-                    variable_metadata(variable_id, index as u8 + 1, source, profile, producers, registry)
+                    variable_metadata(
+                        variable_id,
+                        index as u8 + 1,
+                        source,
+                        profile,
+                        producers,
+                        registry,
+                    )
                 })
                 .collect::<Result<Vec<_>>>()?,
         ),
@@ -218,17 +237,39 @@ mod tests {
         let source = registry.source("gfs").expect("gfs");
         let grid = GridInfo::new(16, 8, -180.0, 90.0, 22.5, -22.5);
         let run_time = time::macros::datetime!(2026-08-14 06:00:00 UTC);
-        let uniform = build_metadata(run_time, &[0, 1, 2], &grid, "quality", &["tmp2m"], source, 3600, &[], &registry)
-            .expect("metadata");
+        let uniform = build_metadata(
+            run_time,
+            &[0, 1, 2],
+            &grid,
+            "quality",
+            &["tmp2m"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&uniform).expect("json");
         assert!(text.starts_with(r#"{"schemaVersion":3,"model":"GFS","product":"pgrb2.0p25""#));
-        assert!(text.contains(r#""time":{"unitSeconds":3600,"firstFrameOffset":0,"frameCount":3,"frameStep":1}"#));
+        assert!(text.contains(
+            r#""time":{"unitSeconds":3600,"firstFrameOffset":0,"frameCount":3,"frameStep":1}"#
+        ));
         assert!(text.contains(r#""parameter":{"discipline":0,"parameterCategory":0,"parameterNumber":0,"typeOfFirstFixedSurface":103,"scaleFactorOfFirstFixedSurface":0,"scaledValueOfFirstFixedSurface":2}"#));
         assert!(text.contains(r#""quantization":{"type":"linear","offset":-60.0,"scale":0.5,"minimumCode":0,"maximumCode":220,"nodataCode":255}"#));
 
         // A mixed-cadence axis lists its offsets rather than declaring a step.
-        let mixed = build_metadata(run_time, &[0, 1, 2, 5], &grid, "quality", &["tmp2m"], source, 3600, &[], &registry)
-            .expect("metadata");
+        let mixed = build_metadata(
+            run_time,
+            &[0, 1, 2, 5],
+            &grid,
+            "quality",
+            &["tmp2m"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&mixed).expect("json");
         assert!(text.contains(r#""frameOffsets":[0,1,2,5]"#));
         assert!(!text.contains("frameStep"));
@@ -243,17 +284,43 @@ mod tests {
         let mut source = registry.source("cma").expect("cma").clone();
         source.bands = vec![(
             "cref".to_string(),
-            SatelliteBand { satellite_series: 0, satellite_number: 174, instrument_type: 297, central_wavenumber: 96061 },
+            SatelliteBand {
+                satellite_series: 0,
+                satellite_number: 174,
+                instrument_type: 297,
+                central_wavenumber: 96061,
+            },
         )];
         let grid = GridInfo::new(16, 8, -180.0, 90.0, 22.5, -22.5);
         let run_time = time::macros::datetime!(2026-08-14 06:00:00 UTC);
-        let metadata = build_metadata(run_time, &[0, 1], &grid, "quality", &["cref"], &source, 360, &[], &registry)
-            .expect("metadata");
+        let metadata = build_metadata(
+            run_time,
+            &[0, 1],
+            &grid,
+            "quality",
+            &["cref"],
+            &source,
+            360,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&metadata).expect("json");
         assert!(text.contains(r#"},"band":{"satelliteSeries":0,"satelliteNumber":174,"instrumentType":297,"scaleFactorOfCentralWaveNumber":0,"scaledValueOfCentralWaveNumber":96061},"quantization":{"#));
-        crate::decode::metadata::parse_metadata(text.as_bytes()).expect("the decoder reads it back");
-        let plain = build_metadata(run_time, &[0, 1], &grid, "quality", &["cref"], registry.source("cma").unwrap(), 360, &[], &registry)
-            .expect("metadata");
+        crate::decode::metadata::parse_metadata(text.as_bytes())
+            .expect("the decoder reads it back");
+        let plain = build_metadata(
+            run_time,
+            &[0, 1],
+            &grid,
+            "quality",
+            &["cref"],
+            registry.source("cma").unwrap(),
+            360,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         assert!(!serde_json::to_string(&plain).unwrap().contains("band"));
     }
 
@@ -266,8 +333,18 @@ mod tests {
         let source = registry.source("gefsaero").expect("gefsaero");
         let grid = GridInfo::new(16, 8, -180.0, 90.0, 22.5, -22.5);
         let run_time = time::macros::datetime!(2026-09-19 00:00:00 UTC);
-        let metadata = build_metadata(run_time, &[0, 3], &grid, "balanced", &["aoddust", "pm25"], source, 3600, &[], &registry)
-            .expect("metadata");
+        let metadata = build_metadata(
+            run_time,
+            &[0, 3],
+            &grid,
+            "balanced",
+            &["aoddust", "pm25"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&metadata).expect("json");
         assert!(text.contains(
             r#"},"aerosol":{"aerosolType":62001,"typeOfSizeInterval":0,"scaleFactorOfFirstSize":6,"scaledValueOfFirstSize":20,"scaleFactorOfSecondSize":0,"scaledValueOfSecondSize":0,"typeOfWavelengthInterval":7,"scaleFactorOfFirstWavelength":9,"scaledValueOfFirstWavelength":545,"scaleFactorOfSecondWavelength":9,"scaledValueOfSecondWavelength":565},"quantization":{"type":"log1p","#
@@ -275,9 +352,20 @@ mod tests {
         assert!(text.contains(
             r#""aerosolType":62000,"typeOfSizeInterval":0,"scaleFactorOfFirstSize":7,"scaledValueOfFirstSize":25,"scaleFactorOfSecondSize":0,"scaledValueOfSecondSize":0,"typeOfWavelengthInterval":255,"scaleFactorOfFirstWavelength":null,"scaledValueOfFirstWavelength":null,"scaleFactorOfSecondWavelength":null,"scaledValueOfSecondWavelength":null}"#
         ));
-        crate::decode::metadata::parse_metadata(text.as_bytes()).expect("the decoder reads it back");
-        let plain = build_metadata(run_time, &[0, 3], &grid, "balanced", &["tmp2m"], registry.source("gfs").unwrap(), 3600, &[], &registry)
-            .expect("metadata");
+        crate::decode::metadata::parse_metadata(text.as_bytes())
+            .expect("the decoder reads it back");
+        let plain = build_metadata(
+            run_time,
+            &[0, 3],
+            &grid,
+            "balanced",
+            &["tmp2m"],
+            registry.source("gfs").unwrap(),
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         assert!(!serde_json::to_string(&plain).unwrap().contains("aerosol"));
     }
 
@@ -288,13 +376,25 @@ mod tests {
     /// does not override writes none.
     #[test]
     fn an_ensemble_statistic_writes_its_identity_beside_the_parameter() {
-        let registry = Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string()).unwrap();
+        let registry =
+            Registry::parse(&crate::encode::registry::ensemble_fixture::document().to_string())
+                .unwrap();
         let source = registry.source("cmageps").expect("cmageps");
         let grid = GridInfo::new(16, 8, -180.0, 90.0, 22.5, -22.5);
         let run_time = time::macros::datetime!(2026-11-11 12:00:00 UTC);
         let ids = ["tmp2m", "tmp2mq25", "prmslsd", "apcp24gt10"];
-        let metadata = build_metadata(run_time, &[24, 30], &grid, "quality", &ids, source, 3600, &[], &registry)
-            .expect("metadata");
+        let metadata = build_metadata(
+            run_time,
+            &[24, 30],
+            &grid,
+            "quality",
+            &ids,
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&metadata).expect("json");
         for block in [
             r#""ensemble":{"percentileValue":50},"quantization""#,
@@ -304,12 +404,33 @@ mod tests {
         ] {
             assert!(text.contains(block), "{block}");
         }
-        crate::decode::metadata::parse_metadata(text.as_bytes()).expect("the decoder reads it back");
-        let plain = build_metadata(run_time, &[0, 6], &grid, "quality", &["tmp850"], source, 3600, &[], &registry)
-            .expect("metadata");
+        crate::decode::metadata::parse_metadata(text.as_bytes())
+            .expect("the decoder reads it back");
+        let plain = build_metadata(
+            run_time,
+            &[0, 6],
+            &grid,
+            "quality",
+            &["tmp850"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         assert!(!serde_json::to_string(&plain).unwrap().contains("ensemble"));
-        let gfs = build_metadata(run_time, &[0, 1], &grid, "quality", &["tmp2m"], registry.source("gfs").unwrap(), 3600, &[], &registry)
-            .expect("metadata");
+        let gfs = build_metadata(
+            run_time,
+            &[0, 1],
+            &grid,
+            "quality",
+            &["tmp2m"],
+            registry.source("gfs").unwrap(),
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         assert!(!serde_json::to_string(&gfs).unwrap().contains("ensemble"));
     }
 
@@ -338,22 +459,51 @@ mod tests {
             },
             None,
         );
-        let metadata = build_metadata(run_time, &[0, 1], &grid, "quality", &["tmp2m"], source, 3600, &[], &registry)
-            .expect("metadata");
+        let metadata = build_metadata(
+            run_time,
+            &[0, 1],
+            &grid,
+            "quality",
+            &["tmp2m"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&metadata).expect("json");
         assert!(text.starts_with(r#"{"schemaVersion":4,"#));
-        assert!(text.contains(r#""wrapLongitude":false,"projection":{"kind":"lambert-conformal","radius":6371229.0,"#));
+        assert!(text.contains(
+            r#""wrapLongitude":false,"projection":{"kind":"lambert-conformal","radius":6371229.0,"#
+        ));
         assert!(!text.contains("firstLongitude"));
-        crate::decode::metadata::parse_metadata(text.as_bytes()).expect("the decoder reads it back");
+        crate::decode::metadata::parse_metadata(text.as_bytes())
+            .expect("the decoder reads it back");
 
         let mut gaussian = GridInfo::new(16, 8, -180.0, 89.0, 22.5, -1.0);
-        gaussian.gaussian = Some(GaussianRows { n: 95, first_row: 0, row_stride: 1 });
-        let metadata = build_metadata(run_time, &[0, 1], &gaussian, "quality", &["tmp2m"], source, 3600, &[], &registry)
-            .expect("metadata");
+        gaussian.gaussian = Some(GaussianRows {
+            n: 95,
+            first_row: 0,
+            row_stride: 1,
+        });
+        let metadata = build_metadata(
+            run_time,
+            &[0, 1],
+            &gaussian,
+            "quality",
+            &["tmp2m"],
+            source,
+            3600,
+            &[],
+            &registry,
+        )
+        .expect("metadata");
         let text = serde_json::to_string(&metadata).expect("json");
         assert!(text.starts_with(r#"{"schemaVersion":3,"#));
-        assert!(text.contains(r#""wrapLongitude":true,"gaussian":{"n":95,"firstRow":0,"rowStride":1}}"#));
-        crate::decode::metadata::parse_metadata(text.as_bytes()).expect("the decoder reads it back");
+        assert!(text
+            .contains(r#""wrapLongitude":true,"gaussian":{"n":95,"firstRow":0,"rowStride":1}}"#));
+        crate::decode::metadata::parse_metadata(text.as_bytes())
+            .expect("the decoder reads it back");
     }
 
     #[test]
@@ -361,11 +511,25 @@ mod tests {
         let grid = GridInfo::new(16, 8, -180.0, 90.0, 22.5, -22.5);
         let run_time = time::macros::datetime!(2026-08-14 06:00:00 UTC);
         let registry = Registry::embedded();
-        for (model, expected) in [("gfs", false), ("ecmwf", true), ("ifs", true), ("sflux", true)] {
+        for (model, expected) in [
+            ("gfs", false),
+            ("ecmwf", true),
+            ("ifs", true),
+            ("sflux", true),
+        ] {
             let source = registry.source(model).expect("source");
-            let metadata =
-                build_metadata(run_time, &[3], &grid, "quality", &["prate"], source, 3600, &[], &registry)
-                    .expect("metadata");
+            let metadata = build_metadata(
+                run_time,
+                &[3],
+                &grid,
+                "quality",
+                &["prate"],
+                source,
+                3600,
+                &[],
+                &registry,
+            )
+            .expect("metadata");
             let text = serde_json::to_string(&metadata).expect("json");
             assert_eq!(
                 text.contains(r#""typeOfStatisticalProcessing":0"#),
@@ -387,29 +551,81 @@ mod schema_tie_tests {
 
     #[test]
     fn the_fields_written_are_the_schemas() {
-        assert_named(SCHEMA, "", &["schemaVersion", "model", "product", "runTime", "profile", "time", "grid", "variables"]);
+        assert_named(
+            SCHEMA,
+            "",
+            &[
+                "schemaVersion",
+                "model",
+                "product",
+                "runTime",
+                "profile",
+                "time",
+                "grid",
+                "variables",
+            ],
+        );
         assert_named(
             SCHEMA,
             "/$defs/Grid",
             &[
-                "width", "height", "layout", "rowOrder", "columnOrder", "firstLongitude", "firstLatitude",
-                "longitudeStep", "latitudeStep", "wrapLongitude", "projection", "gaussian",
+                "width",
+                "height",
+                "layout",
+                "rowOrder",
+                "columnOrder",
+                "firstLongitude",
+                "firstLatitude",
+                "longitudeStep",
+                "latitudeStep",
+                "wrapLongitude",
+                "projection",
+                "gaussian",
             ],
         );
         assert_named(
             SCHEMA,
             "/$defs/Projection",
             &[
-                "kind", "radius", "standardParallel1", "standardParallel2", "latitudeOfOrigin", "centralMeridian",
-                "x0", "y0", "dx", "dy",
+                "kind",
+                "radius",
+                "standardParallel1",
+                "standardParallel2",
+                "latitudeOfOrigin",
+                "centralMeridian",
+                "x0",
+                "y0",
+                "dx",
+                "dy",
             ],
         );
         assert_named(SCHEMA, "/$defs/Gaussian", &["n", "firstRow", "rowStride"]);
-        assert_named(SCHEMA, "/$defs/Time", &["unitSeconds", "firstFrameOffset", "frameCount", "frameStep", "frameOffsets"]);
+        assert_named(
+            SCHEMA,
+            "/$defs/Time",
+            &[
+                "unitSeconds",
+                "firstFrameOffset",
+                "frameCount",
+                "frameStep",
+                "frameOffsets",
+            ],
+        );
         assert_named(
             SCHEMA,
             "/$defs/Variable",
-            &["numericId", "id", "label", "unit", "parameter", "band", "producer", "aerosol", "ensemble", "quantization"],
+            &[
+                "numericId",
+                "id",
+                "label",
+                "unit",
+                "parameter",
+                "band",
+                "producer",
+                "aerosol",
+                "ensemble",
+                "quantization",
+            ],
         );
         assert_named(SCHEMA, "/$defs/Parameter", &["typeOfStatisticalProcessing"]);
         assert_named(SCHEMA, "/$defs/Producer", &["id", "version"]);

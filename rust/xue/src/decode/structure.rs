@@ -31,7 +31,12 @@ fn aligned(value: u64) -> Result<u64, DecodeError> {
     align8(value).ok_or_else(|| err("offset arithmetic overflow"))
 }
 
-pub(crate) fn checked_end(offset: u64, length: u64, file_size: u64, label: &str) -> Result<u64, DecodeError> {
+pub(crate) fn checked_end(
+    offset: u64,
+    length: u64,
+    file_size: u64,
+    label: &str,
+) -> Result<u64, DecodeError> {
     let end = offset
         .checked_add(length)
         .ok_or_else(|| err(format!("{label} range overflows")))?;
@@ -124,18 +129,29 @@ pub(crate) fn parse_structure(data: &[u8], mode: ParseMode) -> Result<Structure,
     let index_end = checked_end(index_offset, index_length, file_size, "index")?;
     let expected_data = if dictionary_length == 0 {
         if dictionary_offset != 0 {
-            return Err(err("dictionaryOffset must be 0 when no dictionary is embedded"));
+            return Err(err(
+                "dictionaryOffset must be 0 when no dictionary is embedded",
+            ));
         }
         aligned(index_end)?
     } else {
         if dictionary_offset != aligned(index_end)? {
-            return Err(err("dictionaryOffset must immediately follow the aligned index"));
+            return Err(err(
+                "dictionaryOffset must immediately follow the aligned index",
+            ));
         }
-        let dictionary_end = checked_end(dictionary_offset, dictionary_length, file_size, "dictionary")?;
+        let dictionary_end = checked_end(
+            dictionary_offset,
+            dictionary_length,
+            file_size,
+            "dictionary",
+        )?;
         aligned(dictionary_end)?
     };
     if data_offset != expected_data {
-        return Err(err("dataOffset must immediately follow the previous aligned section"));
+        return Err(err(
+            "dataOffset must immediately follow the previous aligned section",
+        ));
     }
     if data_offset > file_size {
         return Err(err("dataOffset exceeds file size"));
@@ -151,7 +167,12 @@ pub(crate) fn parse_structure(data: &[u8], mode: ParseMode) -> Result<Structure,
         require_zero(data, index_end, data_offset, "index")?;
     } else {
         require_zero(data, index_end, dictionary_offset, "index")?;
-        require_zero(data, dictionary_offset + dictionary_length, data_offset, "dictionary")?;
+        require_zero(
+            data,
+            dictionary_offset + dictionary_length,
+            data_offset,
+            "dictionary",
+        )?;
     }
 
     let metadata = parse_metadata(&data[metadata_offset as usize..metadata_end as usize])?;
@@ -179,7 +200,12 @@ pub(crate) fn parse_structure(data: &[u8], mode: ParseMode) -> Result<Structure,
             mode,
         )?)
     };
-    Ok(Structure { metadata, layout, data_offset, file_size })
+    Ok(Structure {
+        metadata,
+        layout,
+        data_offset,
+        file_size,
+    })
 }
 
 /// The plane-major v1 index: entries sorted by (variableId, frameOffset),
@@ -227,7 +253,9 @@ fn parse_plane_index(
         let key = (entry.variable_id, entry.frame_offset);
         if let Some(previous) = previous_key {
             if key <= previous {
-                return Err(err("index entries must be sorted and unique by (variableId, frameOffset)"));
+                return Err(err(
+                    "index entries must be sorted and unique by (variableId, frameOffset)",
+                ));
             }
         }
         previous_key = Some(key);
@@ -257,7 +285,12 @@ fn parse_plane_index(
             if entry.data_offset < data_offset {
                 return Err(err("payload overlaps a structural section"));
             }
-            checked_end(entry.data_offset, entry.compressed_length as u64, file_size, "payload")?;
+            checked_end(
+                entry.data_offset,
+                entry.compressed_length as u64,
+                file_size,
+                "payload",
+            )?;
             occupied.push((entry.data_offset, entry.compressed_length as u64));
         }
         entry_map.insert(entry.request(), position);
@@ -266,7 +299,10 @@ fn parse_plane_index(
     // Frame coverage per variable, against the materialized axis.
     for &variable_id in &metadata.variable_ids {
         for &offset in &metadata.offsets {
-            let request = FrameRequest { variable_id, frame_offset: offset };
+            let request = FrameRequest {
+                variable_id,
+                frame_offset: offset,
+            };
             if !entry_map.contains_key(&request) {
                 return Err(err("a variable does not cover every frame of the axis"));
             }
@@ -279,12 +315,16 @@ fn parse_plane_index(
     let mut cursor = data_offset;
     for (start, length) in &occupied {
         if *start != cursor {
-            return Err(err("payloads must be strictly adjacent with no unindexed gaps"));
+            return Err(err(
+                "payloads must be strictly adjacent with no unindexed gaps",
+            ));
         }
         cursor += length;
     }
     if aligned(cursor)? != file_size {
-        return Err(err("fileSize must equal the aligned end of the last payload"));
+        return Err(err(
+            "fileSize must equal the aligned end of the last payload",
+        ));
     }
     if mode == ParseMode::FullFile {
         require_zero(data, cursor, file_size, "trailing")?;
@@ -310,7 +350,9 @@ fn parse_plane_index(
                         .binary_search(&entry.frame_offset)
                         .map_err(|_| err("PREVIOUS entry is not on the time axis"))?;
                     if position == 0 {
-                        return Err(err("PREVIOUS entry has no preceding frame on the time axis"));
+                        return Err(err(
+                            "PREVIOUS entry has no preceding frame on the time axis",
+                        ));
                     }
                     let preceding = metadata.offsets[position - 1];
                     if entry.dependency_offset != preceding {
@@ -373,10 +415,14 @@ fn parse_tiled_index(
         return Err(err("ZSTD_DICT requires an embedded dictionary"));
     }
     if header.group_count == 0 || header.variable_count == 0 {
-        return Err(err("a v2 file must declare at least one group and one variable"));
+        return Err(err(
+            "a v2 file must declare at least one group and one variable",
+        ));
     }
     if header.variable_count as usize != metadata.variable_ids.len() {
-        return Err(err("index variableCount does not match the metadata variables"));
+        return Err(err(
+            "index variableCount does not match the metadata variables",
+        ));
     }
     let geometry = TileGeometry::new(
         metadata.width,
@@ -389,7 +435,9 @@ fn parse_tiled_index(
         .and_then(|chunks| chunks.checked_mul(u64::from(header.variable_count)))
         .ok_or_else(|| err("chunk count overflow"))?;
     if u64::from(header.chunk_count) != expected_chunks {
-        return Err(err("chunkCount does not match groupCount x tileCount x variableCount"));
+        return Err(err(
+            "chunkCount does not match groupCount x tileCount x variableCount",
+        ));
     }
     let tables_bytes = (INDEX_HEADER_SIZE_V2 as u64)
         + u64::from(header.variable_count) * VARIABLE_ENTRY_SIZE as u64
@@ -402,14 +450,18 @@ fn parse_tiled_index(
     let mut cursor = index_start + INDEX_HEADER_SIZE_V2;
     let mut variables = Vec::with_capacity(header.variable_count as usize);
     for _ in 0..header.variable_count {
-        variables.push(VariableEntry::unpack(&data[cursor..cursor + VARIABLE_ENTRY_SIZE])?);
+        variables.push(VariableEntry::unpack(
+            &data[cursor..cursor + VARIABLE_ENTRY_SIZE],
+        )?);
         cursor += VARIABLE_ENTRY_SIZE;
     }
     if variables
         .windows(2)
         .any(|pair| pair[0].variable_id >= pair[1].variable_id)
     {
-        return Err(err("variable entries must be sorted and unique by variableId"));
+        return Err(err(
+            "variable entries must be sorted and unique by variableId",
+        ));
     }
     if variables
         .iter()
@@ -440,7 +492,9 @@ fn parse_tiled_index(
         groups.push(group);
     }
     if frame_cursor != metadata.frame_count {
-        return Err(err("temporal groups must end exactly at the axis frameCount"));
+        return Err(err(
+            "temporal groups must end exactly at the axis frameCount",
+        ));
     }
 
     let mut chunks = Vec::with_capacity(header.chunk_count as usize);
@@ -453,7 +507,12 @@ fn parse_tiled_index(
             return Err(err("a chunk must have a payload"));
         }
         chunk_offsets.push(position);
-        position = checked_end(position, u64::from(chunk.compressed_length), file_size, "chunk")?;
+        position = checked_end(
+            position,
+            u64::from(chunk.compressed_length),
+            file_size,
+            "chunk",
+        )?;
         chunks.push(chunk);
     }
     if aligned(position)? != file_size {
@@ -494,7 +553,10 @@ impl Structure {
                 if entry.compressed_length == 0 {
                     (0, 0)
                 } else {
-                    (entry.data_offset, entry.data_offset + u64::from(entry.compressed_length))
+                    (
+                        entry.data_offset,
+                        entry.data_offset + u64::from(entry.compressed_length),
+                    )
                 }
             }
             Layout::Tiles(tiles) => tiles.chunk_span(position),
@@ -540,7 +602,10 @@ impl PlaneLayout {
             match Self::dependency_of(entry) {
                 None => return Ok(chain),
                 Some(hour) => {
-                    let next = FrameRequest { variable_id: current.variable_id, frame_offset: hour };
+                    let next = FrameRequest {
+                        variable_id: current.variable_id,
+                        frame_offset: hour,
+                    };
                     if chain.contains(&next) || chain.len() > frame_count as usize {
                         return Err(err("cyclic or too-deep dependency chain"));
                     }
@@ -570,7 +635,10 @@ impl TiledLayout {
     /// The byte range `[start, end)` of a chunk's compressed payload.
     pub(crate) fn chunk_span(&self, position: usize) -> (u64, u64) {
         let start = self.chunk_offsets[position];
-        (start, start + u64::from(self.chunks[position].compressed_length))
+        (
+            start,
+            start + u64::from(self.chunks[position].compressed_length),
+        )
     }
 
     /// How many bytes a chunk reconstructs to: the group's frames of the

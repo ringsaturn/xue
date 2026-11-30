@@ -20,8 +20,8 @@ pub use column::WasmColumnStore;
 pub use network::WasmNetworkLayout;
 pub use zarr::{WasmZarrArray, WasmZarrGroup};
 
-use xue::{Bundle, FrameRequest, Level3Sweep, Predictor, StreamingBundle, TileGeometry, TileRect};
 use wasm_bindgen::prelude::*;
+use xue::{Bundle, FrameRequest, Level3Sweep, Predictor, StreamingBundle, TileGeometry, TileRect};
 
 /// Decode one chunk payload that came from outside a container: an inner
 /// chunk of the Zarr store (`docs/zarr-profile.md`).
@@ -41,7 +41,8 @@ pub fn decode_chunk(
     predictor: u8,
 ) -> Result<Vec<u8>, JsError> {
     let predictor = Predictor::parse(predictor).map_err(|error| JsError::new(&error.0))?;
-    xue::decode_chunk(bytes, frames, height, width, predictor).map_err(|error| JsError::new(&error.0))
+    xue::decode_chunk(bytes, frames, height, width, predictor)
+        .map_err(|error| JsError::new(&error.0))
 }
 
 /// One NEXRAD Level 3 N0B / N0G sweep read straight from the public bucket,
@@ -135,8 +136,13 @@ pub(crate) fn parse_rects(flat: &[u32]) -> Result<Vec<TileRect>, JsError> {
 /// `[tileWidth, tileHeight, columns, rows]`, or `None` on a v1 file.
 fn geometry_array(geometry: Option<TileGeometry>) -> Option<Box<[u32]>> {
     geometry.map(|geometry| {
-        vec![geometry.tile_width, geometry.tile_height, geometry.columns(), geometry.rows()]
-            .into_boxed_slice()
+        vec![
+            geometry.tile_width,
+            geometry.tile_height,
+            geometry.columns(),
+            geometry.rows(),
+        ]
+        .into_boxed_slice()
     })
 }
 
@@ -160,9 +166,13 @@ fn span_array(spans: Vec<(u64, u64)>) -> Box<[f64]> {
 macro_rules! decode_rects {
     ($inner:expr, $request:expr, $rects:expr) => {{
         let rects: Vec<TileRect> = $rects;
-        let (last, leading) = rects.split_last().expect("parse_rects rejects an empty list");
+        let (last, leading) = rects
+            .split_last()
+            .expect("parse_rects rejects an empty list");
         for rect in leading {
-            $inner.decode_frame_tiles($request, *rect).map_err(|error| JsError::new(&error.0))?;
+            $inner
+                .decode_frame_tiles($request, *rect)
+                .map_err(|error| JsError::new(&error.0))?;
         }
         $inner
             .decode_frame_tiles($request, *last)
@@ -204,7 +214,10 @@ impl WasmBundle {
     #[wasm_bindgen(js_name = decodeFrame)]
     pub fn decode_frame(&mut self, variable_id: u8, frame_offset: u16) -> Result<Vec<u8>, JsError> {
         self.inner
-            .decode_frame(FrameRequest { variable_id, frame_offset })
+            .decode_frame(FrameRequest {
+                variable_id,
+                frame_offset,
+            })
             .map(|plane| plane.to_vec())
             .map_err(|error| JsError::new(&error.0))
     }
@@ -219,13 +232,21 @@ impl WasmBundle {
         frame_offset: u16,
         rects: &[u32],
     ) -> Result<Vec<u8>, JsError> {
-        let request = FrameRequest { variable_id, frame_offset };
+        let request = FrameRequest {
+            variable_id,
+            frame_offset,
+        };
         decode_rects!(self.inner, request, parse_rects(rects)?)
     }
 
     /// One cell's code on every frame of the axis, in axis order.
     #[wasm_bindgen(js_name = decodeSeries)]
-    pub fn decode_series(&mut self, variable_id: u8, column: u32, row: u32) -> Result<Vec<u8>, JsError> {
+    pub fn decode_series(
+        &mut self,
+        variable_id: u8,
+        column: u32,
+        row: u32,
+    ) -> Result<Vec<u8>, JsError> {
         self.inner
             .decode_series(variable_id, column, row)
             .map_err(|error| JsError::new(&error.0))
@@ -299,7 +320,10 @@ impl WasmStreamingBundle {
         frame_offset: u16,
     ) -> Result<Option<Box<[f64]>>, JsError> {
         self.inner
-            .missing_group_span(FrameRequest { variable_id, frame_offset })
+            .missing_group_span(FrameRequest {
+                variable_id,
+                frame_offset,
+            })
             .map(|span| span.map(|(start, end)| vec![start as f64, end as f64].into_boxed_slice()))
             .map_err(|error| JsError::new(&error.0))
     }
@@ -315,7 +339,10 @@ impl WasmStreamingBundle {
         frame_offset: u16,
         rects: &[u32],
     ) -> Result<Box<[f64]>, JsError> {
-        let request = FrameRequest { variable_id, frame_offset };
+        let request = FrameRequest {
+            variable_id,
+            frame_offset,
+        };
         let mut spans = Vec::new();
         for rect in parse_rects(rects)? {
             spans.extend(
@@ -352,7 +379,10 @@ impl WasmStreamingBundle {
     #[wasm_bindgen(js_name = decodeFrame)]
     pub fn decode_frame(&mut self, variable_id: u8, frame_offset: u16) -> Result<Vec<u8>, JsError> {
         self.inner
-            .decode_frame(FrameRequest { variable_id, frame_offset })
+            .decode_frame(FrameRequest {
+                variable_id,
+                frame_offset,
+            })
             .map(|plane| plane.to_vec())
             .map_err(|error| JsError::new(&error.0))
     }
@@ -365,13 +395,21 @@ impl WasmStreamingBundle {
         frame_offset: u16,
         rects: &[u32],
     ) -> Result<Vec<u8>, JsError> {
-        let request = FrameRequest { variable_id, frame_offset };
+        let request = FrameRequest {
+            variable_id,
+            frame_offset,
+        };
         decode_rects!(self.inner, request, parse_rects(rects)?)
     }
 
     /// One cell's code on every frame of the axis, in axis order.
     #[wasm_bindgen(js_name = decodeSeries)]
-    pub fn decode_series(&mut self, variable_id: u8, column: u32, row: u32) -> Result<Vec<u8>, JsError> {
+    pub fn decode_series(
+        &mut self,
+        variable_id: u8,
+        column: u32,
+        row: u32,
+    ) -> Result<Vec<u8>, JsError> {
         self.inner
             .decode_series(variable_id, column, row)
             .map_err(|error| JsError::new(&error.0))

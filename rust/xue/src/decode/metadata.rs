@@ -13,9 +13,12 @@ use crate::projection::{GaussianRows, LambertConformal};
 
 /// The schemaVersion 3 time block. Versions 1 and 2 use firstForecastHour
 /// with stepHours or hours instead; mixing the two shapes is invalid.
-const V3_TIME_FIELDS: [&str; 4] =
-    ["unitSeconds", "firstFrameOffset", "frameStep", "frameOffsets"];
-
+const V3_TIME_FIELDS: [&str; 4] = [
+    "unitSeconds",
+    "firstFrameOffset",
+    "frameStep",
+    "frameOffsets",
+];
 
 pub(crate) struct Metadata {
     pub(crate) json: String,
@@ -62,17 +65,25 @@ fn parse_time_axis(
     let step_hours = time.get("stepHours");
     let listed_hours = time.get("hours");
     match (step_hours, listed_hours) {
-        (Some(_), Some(_)) | (None, None) => {
-            Err(err("metadata time must declare exactly one of stepHours and hours"))
-        }
+        (Some(_), Some(_)) | (None, None) => Err(err(
+            "metadata time must declare exactly one of stepHours and hours",
+        )),
         (Some(step), None) => {
             let step = step
                 .as_u64()
                 .filter(|&step| step > 0 && step <= u16::MAX as u64)
                 .ok_or_else(|| err("metadata stepHours is invalid"))?;
-            Ok((HOUR_SECONDS, uniform_offsets(first_hour, step, frame_count)?, 1))
+            Ok((
+                HOUR_SECONDS,
+                uniform_offsets(first_hour, step, frame_count)?,
+                1,
+            ))
         }
-        (None, Some(listed)) => Ok((HOUR_SECONDS, listed_offsets(listed, frame_count, first_hour)?, 2)),
+        (None, Some(listed)) => Ok((
+            HOUR_SECONDS,
+            listed_offsets(listed, frame_count, first_hour)?,
+            2,
+        )),
     }
 }
 
@@ -101,7 +112,9 @@ fn parse_offset_axis(
     let listed = time.get("frameOffsets");
     let offsets = match (frame_step, listed) {
         (Some(_), Some(_)) | (None, None) => {
-            return Err(err("metadata time must declare exactly one of frameStep and frameOffsets"))
+            return Err(err(
+                "metadata time must declare exactly one of frameStep and frameOffsets",
+            ))
         }
         (Some(step), None) => {
             let step = step
@@ -126,12 +139,18 @@ fn parse_offset_axis(
 
 fn uniform_offsets(first: u64, step: u64, frame_count: u64) -> Result<Vec<u16>, DecodeError> {
     let last = first
-        .checked_add((frame_count - 1).checked_mul(step).ok_or_else(|| err("offset overflow"))?)
+        .checked_add(
+            (frame_count - 1)
+                .checked_mul(step)
+                .ok_or_else(|| err("offset overflow"))?,
+        )
         .ok_or_else(|| err("offset overflow"))?;
     if last > u16::MAX as u64 - 1 {
         return Err(err("frame offsets exceed the u16 range"));
     }
-    Ok((0..frame_count).map(|frame| (first + frame * step) as u16).collect())
+    Ok((0..frame_count)
+        .map(|frame| (first + frame * step) as u16)
+        .collect())
 }
 
 fn listed_offsets(
@@ -139,7 +158,9 @@ fn listed_offsets(
     frame_count: u64,
     first: u64,
 ) -> Result<Vec<u16>, DecodeError> {
-    let listed = listed.as_array().ok_or_else(|| err("metadata listed time axis is invalid"))?;
+    let listed = listed
+        .as_array()
+        .ok_or_else(|| err("metadata listed time axis is invalid"))?;
     if listed.len() as u64 != frame_count {
         return Err(err("metadata listed time axis is invalid"));
     }
@@ -157,7 +178,9 @@ fn listed_offsets(
         offsets.push(offset as u16);
     }
     if offsets[0] as u64 != first {
-        return Err(err("metadata listed time axis must begin with the declared first offset"));
+        return Err(err(
+            "metadata listed time axis must begin with the declared first offset",
+        ));
     }
     let mut steps = offsets.windows(2).map(|pair| pair[1] - pair[0]);
     let first_step = steps.next();
@@ -222,7 +245,9 @@ fn parse_parameter(
     // GRIB2 encodes a surface with no value by writing both as missing; one
     // of the two alone describes nothing.
     if scale_factor.is_null() != scaled_value.is_null() {
-        return Err(err("metadata parameter fixed surface must be wholly present or wholly null"));
+        return Err(err(
+            "metadata parameter fixed surface must be wholly present or wholly null",
+        ));
     }
     if !scale_factor.is_null() {
         scale_factor
@@ -266,9 +291,13 @@ fn parse_band(variable: &serde_json::Value, schema_version: u64) -> Result<(), D
     if schema_version < 3 {
         return Err(err("a band block requires schemaVersion 3"));
     }
-    let band = band.as_object().ok_or_else(|| err("metadata band must be an object"))?;
+    let band = band
+        .as_object()
+        .ok_or_else(|| err("metadata band must be an object"))?;
     if band.len() != BAND_FIELDS.len() {
-        return Err(err("metadata band block must carry exactly its five fields"));
+        return Err(err(
+            "metadata band block must carry exactly its five fields",
+        ));
     }
     for (field, low, high) in BAND_FIELDS {
         band.get(field)
@@ -293,7 +322,9 @@ fn parse_producer(variable: &serde_json::Value, schema_version: u64) -> Result<(
         .as_object()
         .ok_or_else(|| err("metadata producer must be an object"))?;
     if producer.len() != PRODUCER_FIELDS.len() {
-        return Err(err("metadata producer block must carry exactly id and version"));
+        return Err(err(
+            "metadata producer block must carry exactly id and version",
+        ));
     }
     let [id_field, version_field] = PRODUCER_FIELDS;
     let id = producer
@@ -336,8 +367,14 @@ const AEROSOL_INTERVALS: [(&str, [(&str, &str); 2]); 2] = [
     (
         "typeOfWavelengthInterval",
         [
-            ("scaleFactorOfFirstWavelength", "scaledValueOfFirstWavelength"),
-            ("scaleFactorOfSecondWavelength", "scaledValueOfSecondWavelength"),
+            (
+                "scaleFactorOfFirstWavelength",
+                "scaledValueOfFirstWavelength",
+            ),
+            (
+                "scaleFactorOfSecondWavelength",
+                "scaledValueOfSecondWavelength",
+            ),
         ],
     ),
 ];
@@ -354,7 +391,9 @@ fn parse_aerosol(variable: &serde_json::Value, schema_version: u64) -> Result<()
         .ok_or_else(|| err("metadata aerosol must be an object"))?;
     // Exactly the eleven fields: the three types and the four limits.
     if aerosol.len() != AEROSOL_TYPE_FIELDS.len() + 4 * 2 {
-        return Err(err("metadata aerosol block must carry exactly its eleven fields"));
+        return Err(err(
+            "metadata aerosol block must carry exactly its eleven fields",
+        ));
     }
     for (field, high) in AEROSOL_TYPE_FIELDS {
         aerosol
@@ -373,10 +412,14 @@ fn parse_aerosol(variable: &serde_json::Value, schema_version: u64) -> Result<()
                 .get(value_field)
                 .ok_or_else(|| err("metadata aerosol limit is incomplete"))?;
             if scale_factor.is_null() != scaled_value.is_null() {
-                return Err(err("metadata aerosol limit must be wholly present or wholly null"));
+                return Err(err(
+                    "metadata aerosol limit must be wholly present or wholly null",
+                ));
             }
             if scale_factor.is_null() != missing {
-                return Err(err("metadata aerosol limit must be null exactly when its interval is missing"));
+                return Err(err(
+                    "metadata aerosol limit must be null exactly when its interval is missing",
+                ));
             }
             if missing {
                 continue;
@@ -435,7 +478,6 @@ impl EnsembleIdentity {
             _ => (true, false),
         }
     }
-
 }
 
 /// What only the encoder needs: building an identity off a record and
@@ -479,8 +521,13 @@ impl EnsembleIdentity {
                 lower,
                 upper,
             } => {
-                block.insert(ENSEMBLE_PROBABILITY_TYPE_FIELD.into(), probability_type.into());
-                for ((scale_field, value_field), limit) in ENSEMBLE_LIMITS.into_iter().zip([lower, upper]) {
+                block.insert(
+                    ENSEMBLE_PROBABILITY_TYPE_FIELD.into(),
+                    probability_type.into(),
+                );
+                for ((scale_field, value_field), limit) in
+                    ENSEMBLE_LIMITS.into_iter().zip([lower, upper])
+                {
                     let (scale, value) = match limit {
                         Some((scale, value)) => (Value::from(scale), Value::from(value)),
                         None => (Value::Null, Value::Null),
@@ -498,7 +545,9 @@ impl EnsembleIdentity {
     /// A block as docs/bundle.md's Error Handling admits it: exactly one of
     /// the three shapes, every value in range, each limit whole or null,
     /// and null exactly where the probability type does not use it.
-    pub fn from_block(block: &serde_json::Map<String, serde_json::Value>) -> Result<Self, DecodeError> {
+    pub fn from_block(
+        block: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<Self, DecodeError> {
         let code = |field: &str, high: u64| {
             block
                 .get(field)
@@ -511,19 +560,25 @@ impl EnsembleIdentity {
             if block.len() != 1 {
                 return Err(err("metadata ensemble derivedForecast must stand alone"));
             }
-            return Ok(EnsembleIdentity::Derived(code(ENSEMBLE_DERIVED_FIELD, 255)? as u8));
+            return Ok(EnsembleIdentity::Derived(
+                code(ENSEMBLE_DERIVED_FIELD, 255)? as u8,
+            ));
         }
         if has(ENSEMBLE_PERCENTILE_FIELD) {
             if block.len() != 1 {
                 return Err(err("metadata ensemble percentileValue must stand alone"));
             }
-            return Ok(EnsembleIdentity::Percentile(code(ENSEMBLE_PERCENTILE_FIELD, 100)? as u8));
+            return Ok(EnsembleIdentity::Percentile(
+                code(ENSEMBLE_PERCENTILE_FIELD, 100)? as u8,
+            ));
         }
         if !has(ENSEMBLE_PROBABILITY_TYPE_FIELD) {
             return Err(err("metadata ensemble block is none of its three shapes"));
         }
         if block.len() != 1 + 2 * ENSEMBLE_LIMITS.len() {
-            return Err(err("metadata ensemble probability must carry exactly its five fields"));
+            return Err(err(
+                "metadata ensemble probability must carry exactly its five fields",
+            ));
         }
         let probability_type = code(ENSEMBLE_PROBABILITY_TYPE_FIELD, 5)? as u8;
         let used = Self::limits_used(probability_type);
@@ -536,11 +591,15 @@ impl EnsembleIdentity {
                 .get(value_field)
                 .ok_or_else(|| err("metadata ensemble limit is incomplete"))?;
             if scale_factor.is_null() != scaled_value.is_null() {
-                return Err(err("metadata ensemble limit must be wholly present or wholly null"));
+                return Err(err(
+                    "metadata ensemble limit must be wholly present or wholly null",
+                ));
             }
             let uses = if index == 0 { used.0 } else { used.1 };
             if scale_factor.is_null() == uses {
-                return Err(err("metadata ensemble limit must be null exactly where its type does not use it"));
+                return Err(err(
+                    "metadata ensemble limit must be null exactly where its type does not use it",
+                ));
             }
             if !uses {
                 continue;
@@ -578,8 +637,12 @@ fn parse_ensemble(variable: &serde_json::Value, schema_version: u64) -> Result<(
 }
 
 /// The fields a regular grid names and a projected one must not.
-const REGULAR_GRID_FIELDS: [&str; 4] =
-    ["firstLongitude", "firstLatitude", "longitudeStep", "latitudeStep"];
+const REGULAR_GRID_FIELDS: [&str; 4] = [
+    "firstLongitude",
+    "firstLatitude",
+    "longitudeStep",
+    "latitudeStep",
+];
 /// The closed set of `projection.kind`; a grid of any other kind is one this
 /// reader cannot place on the map.
 const PROJECTION_KINDS: [&str; 1] = ["lambert-conformal"];
@@ -622,7 +685,9 @@ pub(crate) fn parse_projection(block: &serde_json::Value) -> Result<ProjectionBl
         .and_then(|value| value.as_str())
         .ok_or_else(|| err("metadata grid projection kind is invalid"))?;
     if !PROJECTION_KINDS.contains(&kind) {
-        return Err(err("metadata grid projection kind is not one this reader implements"));
+        return Err(err(
+            "metadata grid projection kind is not one this reader implements",
+        ));
     }
     for key in block.keys() {
         if key != "kind" && !PROJECTION_NUMBER_FIELDS.contains(&key.as_str()) {
@@ -648,17 +713,23 @@ pub(crate) fn parse_projection(block: &serde_json::Value) -> Result<ProjectionBl
     }
     for latitude in [standard_parallel_1, standard_parallel_2, latitude_of_origin] {
         if latitude.abs() >= 90.0 {
-            return Err(err("metadata grid projection latitudes must lie between the poles"));
+            return Err(err(
+                "metadata grid projection latitudes must lie between the poles",
+            ));
         }
     }
     if standard_parallel_1 + standard_parallel_2 == 0.0 {
         return Err(err("metadata grid projection parallels leave no cone"));
     }
     if central_meridian.abs() > 180.0 {
-        return Err(err("metadata grid projection centralMeridian is out of range"));
+        return Err(err(
+            "metadata grid projection centralMeridian is out of range",
+        ));
     }
     if dx <= 0.0 || dy >= 0.0 {
-        return Err(err("metadata grid projection steps must run east and south"));
+        return Err(err(
+            "metadata grid projection steps must run east and south",
+        ));
     }
     Ok(ProjectionBlock {
         projection: LambertConformal {
@@ -685,7 +756,9 @@ pub(crate) fn parse_gaussian(
         .as_object()
         .ok_or_else(|| err("metadata grid gaussian must be an object"))?;
     if block.len() != GAUSSIAN_FIELDS.len() {
-        return Err(err("metadata grid gaussian block must carry exactly n, firstRow and rowStride"));
+        return Err(err(
+            "metadata grid gaussian block must carry exactly n, firstRow and rowStride",
+        ));
     }
     let integer = |field: &str| -> Result<u64, DecodeError> {
         block
@@ -708,7 +781,9 @@ pub(crate) fn parse_gaussian(
         .and_then(|rows| rows.checked_add(first_row))
         .ok_or_else(|| err("metadata grid gaussian rows overflow"))?;
     if last_row >= 2 * n {
-        return Err(err("metadata grid gaussian rows run past the Gaussian grid"));
+        return Err(err(
+            "metadata grid gaussian rows run past the Gaussian grid",
+        ));
     }
     Ok(GaussianRows {
         n: n as u32,
@@ -737,8 +812,13 @@ fn parse_grid_block(
         return Ok(1);
     };
     parse_projection(projection)?;
-    if REGULAR_GRID_FIELDS.iter().any(|field| grid.contains_key(*field)) {
-        return Err(err("a projected grid must not carry the regular grid fields"));
+    if REGULAR_GRID_FIELDS
+        .iter()
+        .any(|field| grid.contains_key(*field))
+    {
+        return Err(err(
+            "a projected grid must not carry the regular grid fields",
+        ));
     }
     if grid.contains_key("gaussian") {
         return Err(err("a projected grid must not carry a gaussian block"));
@@ -753,7 +833,9 @@ pub(crate) fn parse_metadata(raw: &[u8]) -> Result<Metadata, DecodeError> {
     let text = std::str::from_utf8(raw).map_err(|_| err("metadata is not UTF-8"))?;
     let value: serde_json::Value =
         serde_json::from_str(text).map_err(|_| err("metadata is not valid JSON"))?;
-    let object = value.as_object().ok_or_else(|| err("metadata must be a JSON object"))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| err("metadata must be a JSON object"))?;
     let schema_version = match object.get("schemaVersion").and_then(|v| v.as_u64()) {
         Some(version @ (1 | 2 | 3 | 4)) => version,
         _ => return Err(err("unsupported metadata schemaVersion")),
@@ -762,8 +844,14 @@ pub(crate) fn parse_metadata(raw: &[u8]) -> Result<Metadata, DecodeError> {
         .get("grid")
         .and_then(|v| v.as_object())
         .ok_or_else(|| err("metadata grid missing"))?;
-    let width = grid.get("width").and_then(|v| v.as_u64()).ok_or_else(|| err("grid width missing"))?;
-    let height = grid.get("height").and_then(|v| v.as_u64()).ok_or_else(|| err("grid height missing"))?;
+    let width = grid
+        .get("width")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| err("grid width missing"))?;
+    let height = grid
+        .get("height")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| err("grid height missing"))?;
     if width == 0 || height == 0 {
         return Err(err("grid dimensions must be positive"));
     }
@@ -814,9 +902,13 @@ pub(crate) fn parse_metadata(raw: &[u8]) -> Result<Metadata, DecodeError> {
     }
     // Every axis, variable set and grid has exactly one valid encoding: the
     // declared version must be the lowest able to express all three.
-    let required_version = axis_version.max(if parameters > 0 { 3 } else { 1 }).max(grid_version);
+    let required_version = axis_version
+        .max(if parameters > 0 { 3 } else { 1 })
+        .max(grid_version);
     if schema_version != required_version {
-        return Err(err("metadata declares a schemaVersion other than the lowest it needs"));
+        return Err(err(
+            "metadata declares a schemaVersion other than the lowest it needs",
+        ));
     }
     Ok(Metadata {
         json: text.to_owned(),
@@ -848,7 +940,8 @@ mod time_axis_tests {
         // Schema versions 1 and 2 describe a whole-hour axis; their offsets
         // are the forecast hours themselves.
         let (unit, offsets, version) =
-            parse_time_axis(&time(r#"{"firstForecastHour": 6, "stepHours": 3}"#), 4, 1).expect("uniform");
+            parse_time_axis(&time(r#"{"firstForecastHour": 6, "stepHours": 3}"#), 4, 1)
+                .expect("uniform");
         assert_eq!((unit, offsets, version), (3600, vec![6, 9, 12, 15], 1));
         let (unit, offsets, version) = parse_time_axis(
             &time(r#"{"firstForecastHour": 0, "hours": [0, 1, 2, 3, 6, 9]}"#),
@@ -880,8 +973,15 @@ mod time_axis_tests {
     #[test]
     fn the_two_time_block_shapes_never_mix() {
         // A version 3 block in a version 2 file, and the reverse.
-        assert!(parse_time_axis(&time(r#"{"unitSeconds": 3600, "firstFrameOffset": 0, "frameStep": 1}"#), 3, 2).is_err());
-        assert!(parse_time_axis(&time(r#"{"firstForecastHour": 0, "stepHours": 1}"#), 3, 3).is_err());
+        assert!(parse_time_axis(
+            &time(r#"{"unitSeconds": 3600, "firstFrameOffset": 0, "frameStep": 1}"#),
+            3,
+            2
+        )
+        .is_err());
+        assert!(
+            parse_time_axis(&time(r#"{"firstForecastHour": 0, "stepHours": 1}"#), 3, 3).is_err()
+        );
     }
 
     #[test]
@@ -893,7 +993,12 @@ mod time_axis_tests {
             3
         )
         .is_err());
-        assert!(parse_time_axis(&time(r#"{"unitSeconds": 3600, "firstFrameOffset": 0}"#), 3, 3).is_err());
+        assert!(parse_time_axis(
+            &time(r#"{"unitSeconds": 3600, "firstFrameOffset": 0}"#),
+            3,
+            3
+        )
+        .is_err());
         // A uniform offset list must be encoded as a step.
         assert!(parse_time_axis(
             &time(r#"{"unitSeconds": 3600, "firstFrameOffset": 0, "frameOffsets": [0, 3, 6]}"#),
@@ -942,8 +1047,18 @@ mod time_axis_tests {
 
     #[test]
     fn uniform_axis_u16_bound_enforced() {
-        assert!(parse_time_axis(&time(r#"{"unitSeconds": 3600, "firstFrameOffset": 65534, "frameStep": 1}"#), 2, 3).is_err());
-        assert!(parse_time_axis(&time(r#"{"unitSeconds": 3600, "firstFrameOffset": 65534, "frameStep": 1}"#), 1, 3).is_ok());
+        assert!(parse_time_axis(
+            &time(r#"{"unitSeconds": 3600, "firstFrameOffset": 65534, "frameStep": 1}"#),
+            2,
+            3
+        )
+        .is_err());
+        assert!(parse_time_axis(
+            &time(r#"{"unitSeconds": 3600, "firstFrameOffset": 65534, "frameStep": 1}"#),
+            1,
+            3
+        )
+        .is_ok());
     }
 }
 
@@ -1008,7 +1123,10 @@ mod parameter_tests {
                 "typeOfFirstFixedSurface": 1, "scaleFactorOfFirstFixedSurface": null,
                 "scaledValueOfFirstFixedSurface": null, "levelValue": 2}"#,
         ] {
-            assert!(parse_parameter(Some(&parameter(json)), 3).is_err(), "{json}");
+            assert!(
+                parse_parameter(Some(&parameter(json)), 3).is_err(),
+                "{json}"
+            );
         }
     }
 }
@@ -1097,7 +1215,8 @@ mod band_tests {
     #[test]
     fn malformed_aerosol_blocks_rejected() {
         let with = |edit: &str| DUST_AOD.replacen(r#""scaleFactorOfFirstWavelength": 9"#, edit, 1);
-        let pm_with = |edit: &str| PM25.replacen(r#""scaleFactorOfFirstWavelength": null"#, edit, 1);
+        let pm_with =
+            |edit: &str| PM25.replacen(r#""scaleFactorOfFirstWavelength": null"#, edit, 1);
         for json in [
             // Null, a missing field, a key the block does not define, a
             // type out of range or of the wrong type, one half of a limit
@@ -1106,17 +1225,41 @@ mod band_tests {
             // a present one.
             r#"{"aerosol": null}"#.to_string(),
             DUST_AOD.replacen(r#""scaleFactorOfSecondSize": 0, "#, "", 1),
-            DUST_AOD.replacen(r#""aerosolType": 62001,"#, r#""aerosolType": 62001, "species": "dust","#, 1),
+            DUST_AOD.replacen(
+                r#""aerosolType": 62001,"#,
+                r#""aerosolType": 62001, "species": "dust","#,
+                1,
+            ),
             DUST_AOD.replacen(r#""aerosolType": 62001"#, r#""aerosolType": 65536"#, 1),
-            DUST_AOD.replacen(r#""typeOfSizeInterval": 0"#, r#""typeOfSizeInterval": 256"#, 1),
+            DUST_AOD.replacen(
+                r#""typeOfSizeInterval": 0"#,
+                r#""typeOfSizeInterval": 256"#,
+                1,
+            ),
             DUST_AOD.replacen(r#""aerosolType": 62001"#, r#""aerosolType": "62001""#, 1),
             with(r#""scaleFactorOfFirstWavelength": null"#),
             with(r#""scaleFactorOfFirstWavelength": 128"#),
             with(r#""scaleFactorOfFirstWavelength": -128"#),
-            DUST_AOD.replacen(r#""scaledValueOfFirstWavelength": 545"#, r#""scaledValueOfFirstWavelength": 4294967295"#, 1),
-            DUST_AOD.replacen(r#""scaledValueOfFirstWavelength": 545"#, r#""scaledValueOfFirstWavelength": -1"#, 1),
-            DUST_AOD.replacen(r#""typeOfWavelengthInterval": 7"#, r#""typeOfWavelengthInterval": 255"#, 1),
-            PM25.replacen(r#""typeOfWavelengthInterval": 255"#, r#""typeOfWavelengthInterval": 7"#, 1),
+            DUST_AOD.replacen(
+                r#""scaledValueOfFirstWavelength": 545"#,
+                r#""scaledValueOfFirstWavelength": 4294967295"#,
+                1,
+            ),
+            DUST_AOD.replacen(
+                r#""scaledValueOfFirstWavelength": 545"#,
+                r#""scaledValueOfFirstWavelength": -1"#,
+                1,
+            ),
+            DUST_AOD.replacen(
+                r#""typeOfWavelengthInterval": 7"#,
+                r#""typeOfWavelengthInterval": 255"#,
+                1,
+            ),
+            PM25.replacen(
+                r#""typeOfWavelengthInterval": 255"#,
+                r#""typeOfWavelengthInterval": 7"#,
+                1,
+            ),
             pm_with(r#""scaleFactorOfFirstWavelength": 9"#),
         ] {
             assert!(parse_aerosol(&variable(&json), 3).is_err(), "{json}");
@@ -1168,24 +1311,56 @@ mod band_tests {
             r#"{"ensemble": {"percentileValue": 101}}"#.to_string(),
             r#"{"ensemble": {"percentileValue": "50"}}"#.to_string(),
             r#"{"ensemble": {"percentileValue": 50.5}}"#.to_string(),
-            r#"{"ensemble": {"scaleFactorOfLowerLimit": 2, "scaledValueOfLowerLimit": 1000}}"#.to_string(),
+            r#"{"ensemble": {"scaleFactorOfLowerLimit": 2, "scaledValueOfLowerLimit": 1000}}"#
+                .to_string(),
             above(r#""probabilityType": 3"#, r#""probabilityType": 6"#),
-            above(r#""probabilityType": 3,"#, r#""probabilityType": 3, "derivedForecast": 0,"#),
-            above(r#""probabilityType": 3,"#, r#""probabilityType": 3, "members": 31,"#),
+            above(
+                r#""probabilityType": 3,"#,
+                r#""probabilityType": 3, "derivedForecast": 0,"#,
+            ),
+            above(
+                r#""probabilityType": 3,"#,
+                r#""probabilityType": 3, "members": 31,"#,
+            ),
             above(r#", "scaledValueOfUpperLimit": null"#, ""),
-            above(r#""scaledValueOfLowerLimit": 1000"#, r#""scaledValueOfLowerLimit": null"#),
-            above(r#""scaleFactorOfLowerLimit": 2, "scaledValueOfLowerLimit": 1000"#,
-                  r#""scaleFactorOfLowerLimit": null, "scaledValueOfLowerLimit": null"#),
-            above(r#""scaleFactorOfUpperLimit": null, "scaledValueOfUpperLimit": null"#,
-                  r#""scaleFactorOfUpperLimit": 2, "scaledValueOfUpperLimit": 1000"#),
-            above(r#""scaleFactorOfLowerLimit": 2"#, r#""scaleFactorOfLowerLimit": 128"#),
-            above(r#""scaleFactorOfLowerLimit": 2"#, r#""scaleFactorOfLowerLimit": -128"#),
-            above(r#""scaledValueOfLowerLimit": 1000"#, r#""scaledValueOfLowerLimit": 4294967295"#),
-            above(r#""scaledValueOfLowerLimit": 1000"#, r#""scaledValueOfLowerLimit": -1"#),
-            BETWEEN.replacen(r#""scaleFactorOfUpperLimit": 0, "scaledValueOfUpperLimit": 5"#,
-                             r#""scaleFactorOfUpperLimit": null, "scaledValueOfUpperLimit": null"#, 1),
-            BELOW_UPPER.replacen(r#""scaleFactorOfLowerLimit": null, "scaledValueOfLowerLimit": null"#,
-                                 r#""scaleFactorOfLowerLimit": 0, "scaledValueOfLowerLimit": 1"#, 1),
+            above(
+                r#""scaledValueOfLowerLimit": 1000"#,
+                r#""scaledValueOfLowerLimit": null"#,
+            ),
+            above(
+                r#""scaleFactorOfLowerLimit": 2, "scaledValueOfLowerLimit": 1000"#,
+                r#""scaleFactorOfLowerLimit": null, "scaledValueOfLowerLimit": null"#,
+            ),
+            above(
+                r#""scaleFactorOfUpperLimit": null, "scaledValueOfUpperLimit": null"#,
+                r#""scaleFactorOfUpperLimit": 2, "scaledValueOfUpperLimit": 1000"#,
+            ),
+            above(
+                r#""scaleFactorOfLowerLimit": 2"#,
+                r#""scaleFactorOfLowerLimit": 128"#,
+            ),
+            above(
+                r#""scaleFactorOfLowerLimit": 2"#,
+                r#""scaleFactorOfLowerLimit": -128"#,
+            ),
+            above(
+                r#""scaledValueOfLowerLimit": 1000"#,
+                r#""scaledValueOfLowerLimit": 4294967295"#,
+            ),
+            above(
+                r#""scaledValueOfLowerLimit": 1000"#,
+                r#""scaledValueOfLowerLimit": -1"#,
+            ),
+            BETWEEN.replacen(
+                r#""scaleFactorOfUpperLimit": 0, "scaledValueOfUpperLimit": 5"#,
+                r#""scaleFactorOfUpperLimit": null, "scaledValueOfUpperLimit": null"#,
+                1,
+            ),
+            BELOW_UPPER.replacen(
+                r#""scaleFactorOfLowerLimit": null, "scaledValueOfLowerLimit": null"#,
+                r#""scaleFactorOfLowerLimit": 0, "scaledValueOfLowerLimit": 1"#,
+                1,
+            ),
         ] {
             assert!(parse_ensemble(&variable(&json), 3).is_err(), "{json}");
         }
@@ -1195,19 +1370,31 @@ mod band_tests {
     /// probability drops the limit its type does not use.
     #[test]
     fn an_ensemble_identity_writes_its_block_in_the_spec_s_order() {
-        let block = variable(ABOVE_10_MM)["ensemble"].as_object().unwrap().clone();
+        let block = variable(ABOVE_10_MM)["ensemble"]
+            .as_object()
+            .unwrap()
+            .clone();
         let identity = EnsembleIdentity::from_block(&block).unwrap();
-        assert_eq!(identity, EnsembleIdentity::probability(3, Some((2, 1000)), Some((2, 1000))));
+        assert_eq!(
+            identity,
+            EnsembleIdentity::probability(3, Some((2, 1000)), Some((2, 1000)))
+        );
         let expected = r#"{"probabilityType":3,"scaleFactorOfLowerLimit":2,"scaledValueOfLowerLimit":1000,"scaleFactorOfUpperLimit":null,"scaledValueOfUpperLimit":null}"#;
         // Key order is only kept where the writer runs: the encoder feature
         // turns on serde_json's preserve_order, the decoder build sorts keys.
         #[cfg(feature = "encoder")]
-        assert_eq!(serde_json::to_string(&identity.metadata()).unwrap(), expected);
+        assert_eq!(
+            serde_json::to_string(&identity.metadata()).unwrap(),
+            expected
+        );
         assert_eq!(
             serde_json::Value::Object(identity.metadata()),
             serde_json::from_str::<serde_json::Value>(expected).unwrap()
         );
-        assert_eq!(serde_json::to_string(&EnsembleIdentity::Derived(4).metadata()).unwrap(), r#"{"derivedForecast":4}"#);
+        assert_eq!(
+            serde_json::to_string(&EnsembleIdentity::Derived(4).metadata()).unwrap(),
+            r#"{"derivedForecast":4}"#
+        );
         assert_eq!(EnsembleIdentity::Percentile(50).templates(), (6, 10));
     }
 }
@@ -1263,14 +1450,24 @@ mod grid_tests {
 
     #[test]
     fn a_projected_grid_is_version_4_and_only_version_4() {
-        assert_eq!(parse_metadata(&document(4, projected_grid())).unwrap().schema_version, 4);
+        assert_eq!(
+            parse_metadata(&document(4, projected_grid()))
+                .unwrap()
+                .schema_version,
+            4
+        );
         assert!(parse_metadata(&document(3, projected_grid())).is_err());
         assert!(parse_metadata(&document(5, projected_grid())).is_err());
     }
 
     #[test]
     fn a_regular_grid_stays_on_version_3() {
-        assert_eq!(parse_metadata(&document(3, regular_grid())).unwrap().schema_version, 3);
+        assert_eq!(
+            parse_metadata(&document(3, regular_grid()))
+                .unwrap()
+                .schema_version,
+            3
+        );
         assert!(parse_metadata(&document(4, regular_grid())).is_err());
     }
 
@@ -1283,7 +1480,12 @@ mod grid_tests {
 
     #[test]
     fn a_projected_grid_carries_no_regular_field() {
-        for field in ["firstLongitude", "firstLatitude", "longitudeStep", "latitudeStep"] {
+        for field in [
+            "firstLongitude",
+            "firstLatitude",
+            "longitudeStep",
+            "latitudeStep",
+        ] {
             let mut grid = projected_grid();
             grid[field] = json!(1.0);
             assert!(parse_metadata(&document(4, grid)).is_err(), "{field}");
@@ -1323,12 +1525,29 @@ mod grid_tests {
             ("zone", json!(12)),
         ] {
             let grid = projection_with(field, value.clone());
-            assert!(parse_metadata(&document(4, grid)).is_err(), "{field} = {value}");
+            assert!(
+                parse_metadata(&document(4, grid)).is_err(),
+                "{field} = {value}"
+            );
         }
-        for field in ["kind", "radius", "standardParallel1", "standardParallel2", "latitudeOfOrigin", "centralMeridian", "x0", "y0", "dx", "dy"] {
+        for field in [
+            "kind",
+            "radius",
+            "standardParallel1",
+            "standardParallel2",
+            "latitudeOfOrigin",
+            "centralMeridian",
+            "x0",
+            "y0",
+            "dx",
+            "dy",
+        ] {
             let mut grid = projected_grid();
             grid["projection"].as_object_mut().unwrap().remove(field);
-            assert!(parse_metadata(&document(4, grid)).is_err(), "without {field}");
+            assert!(
+                parse_metadata(&document(4, grid)).is_err(),
+                "without {field}"
+            );
         }
         let mut null = projected_grid();
         null["projection"] = json!(null);
@@ -1339,7 +1558,12 @@ mod grid_tests {
     fn a_gaussian_block_stays_on_version_3_and_is_validated() {
         let mut grid = regular_grid();
         grid["gaussian"] = json!({"n": 95, "firstRow": 2, "rowStride": 2});
-        assert_eq!(parse_metadata(&document(3, grid.clone())).unwrap().schema_version, 3);
+        assert_eq!(
+            parse_metadata(&document(3, grid.clone()))
+                .unwrap()
+                .schema_version,
+            3
+        );
         assert!(parse_metadata(&document(4, grid.clone())).is_err());
         for block in [
             json!(null),
@@ -1393,10 +1617,18 @@ mod grid_tests {
         .unwrap();
         assert_eq!(parse_metadata(&text).unwrap().schema_version, 1);
         let mut bare = regular_grid();
-        for field in ["firstLongitude", "firstLatitude", "longitudeStep", "latitudeStep"] {
+        for field in [
+            "firstLongitude",
+            "firstLatitude",
+            "longitudeStep",
+            "latitudeStep",
+        ] {
             bare.as_object_mut().unwrap().remove(field);
         }
-        assert_eq!(parse_metadata(&document(3, bare)).unwrap().schema_version, 3);
+        assert_eq!(
+            parse_metadata(&document(3, bare)).unwrap().schema_version,
+            3
+        );
     }
 }
 
@@ -1407,9 +1639,9 @@ mod schema_tie_tests {
     //! format closes name exactly the fields this reader knows. Versions 1
     //! and 2 have no schema; their hour-named time fields are this reader's.
     use super::{
-        AEROSOL_INTERVALS, AEROSOL_TYPE_FIELDS, BAND_FIELDS, GAUSSIAN_FIELDS, PARAMETER_CODE_FIELDS,
-        PARAMETER_NULLABLE_FIELDS, PRODUCER_FIELDS, PROJECTION_NUMBER_FIELDS, REGULAR_GRID_FIELDS,
-        V3_TIME_FIELDS,
+        AEROSOL_INTERVALS, AEROSOL_TYPE_FIELDS, BAND_FIELDS, GAUSSIAN_FIELDS,
+        PARAMETER_CODE_FIELDS, PARAMETER_NULLABLE_FIELDS, PRODUCER_FIELDS,
+        PROJECTION_NUMBER_FIELDS, REGULAR_GRID_FIELDS, V3_TIME_FIELDS,
     };
     use crate::schematie::{assert_exactly, assert_named};
 
@@ -1418,30 +1650,64 @@ mod schema_tie_tests {
     #[test]
     fn the_fields_read_are_the_schemas() {
         assert_named(SCHEMA, "", &["schemaVersion", "grid", "time", "variables"]);
-        assert_named(SCHEMA, "/$defs/Grid", &["width", "height", "projection", "gaussian", "wrapLongitude"]);
+        assert_named(
+            SCHEMA,
+            "/$defs/Grid",
+            &["width", "height", "projection", "gaussian", "wrapLongitude"],
+        );
         assert_named(SCHEMA, "/$defs/Grid", &REGULAR_GRID_FIELDS);
-        assert_named("manifest", "/$defs/Grid", &["width", "height", "projection", "gaussian", "wrapLongitude"]);
+        assert_named(
+            "manifest",
+            "/$defs/Grid",
+            &["width", "height", "projection", "gaussian", "wrapLongitude"],
+        );
         assert_named("manifest", "/$defs/Grid", &REGULAR_GRID_FIELDS);
         assert_named(
             SCHEMA,
             "/$defs/Variable",
-            &["numericId", "id", "parameter", "band", "producer", "aerosol", "ensemble"],
+            &[
+                "numericId",
+                "id",
+                "parameter",
+                "band",
+                "producer",
+                "aerosol",
+                "ensemble",
+            ],
         );
     }
 
     #[test]
     fn the_closed_blocks_are_the_schemas() {
-        let time: Vec<&str> = V3_TIME_FIELDS.iter().copied().chain(["frameCount"]).collect();
+        let time: Vec<&str> = V3_TIME_FIELDS
+            .iter()
+            .copied()
+            .chain(["frameCount"])
+            .collect();
         assert_exactly(SCHEMA, "/$defs/Time", &time);
-        let parameter: Vec<&str> =
-            PARAMETER_CODE_FIELDS.iter().chain(PARAMETER_NULLABLE_FIELDS.iter()).copied().collect();
+        let parameter: Vec<&str> = PARAMETER_CODE_FIELDS
+            .iter()
+            .chain(PARAMETER_NULLABLE_FIELDS.iter())
+            .copied()
+            .collect();
         assert_exactly(SCHEMA, "/$defs/Parameter", &parameter);
-        assert_exactly(SCHEMA, "/$defs/Band", &BAND_FIELDS.map(|(field, _, _)| field));
-        let projection: Vec<&str> = PROJECTION_NUMBER_FIELDS.iter().copied().chain(["kind"]).collect();
+        assert_exactly(
+            SCHEMA,
+            "/$defs/Band",
+            &BAND_FIELDS.map(|(field, _, _)| field),
+        );
+        let projection: Vec<&str> = PROJECTION_NUMBER_FIELDS
+            .iter()
+            .copied()
+            .chain(["kind"])
+            .collect();
         assert_exactly(SCHEMA, "/$defs/Projection", &projection);
         assert_exactly(SCHEMA, "/$defs/Gaussian", &GAUSSIAN_FIELDS);
         assert_exactly(SCHEMA, "/$defs/Producer", &PRODUCER_FIELDS);
-        let mut aerosol: Vec<&str> = AEROSOL_TYPE_FIELDS.iter().map(|(field, _)| *field).collect();
+        let mut aerosol: Vec<&str> = AEROSOL_TYPE_FIELDS
+            .iter()
+            .map(|(field, _)| *field)
+            .collect();
         for (_, pairs) in AEROSOL_INTERVALS {
             for (scale, value) in pairs {
                 aerosol.extend([scale, value]);

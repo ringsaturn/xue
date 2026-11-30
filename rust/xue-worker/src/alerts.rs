@@ -587,4 +587,3 @@ mod tests {
         assert_eq!(resolve_path("", "x.pmtiles"), "x.pmtiles");
     }
 }
-

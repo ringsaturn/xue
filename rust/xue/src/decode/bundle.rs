@@ -10,7 +10,6 @@
 //! — are the ones v2 adds; on a v1 file they report that the file has no
 //! tiles rather than pretending otherwise.
 
-
 use crate::decode::core::{Core, PayloadStore};
 use crate::decode::structure::{checked_end, parse_structure, Layout, ParseMode};
 use crate::format::{err, DecodeError, FrameRequest, TileGeometry, TileRect};
@@ -23,7 +22,9 @@ impl Bundle {
     /// Parse and fully validate a bundle, copying the bytes into owned memory.
     pub fn open(bytes: &[u8]) -> Result<Self, DecodeError> {
         let structure = parse_structure(bytes, ParseMode::FullFile)?;
-        Ok(Bundle { core: Core::new(structure, PayloadStore::Full(bytes.to_vec())) })
+        Ok(Bundle {
+            core: Core::new(structure, PayloadStore::Full(bytes.to_vec())),
+        })
     }
 
     pub fn metadata_json(&self) -> &str {
@@ -79,7 +80,12 @@ impl Bundle {
     }
 
     /// One cell's code on every frame of the axis, in axis order.
-    pub fn decode_series(&mut self, variable_id: u8, column: u32, row: u32) -> Result<Vec<u8>, DecodeError> {
+    pub fn decode_series(
+        &mut self,
+        variable_id: u8,
+        column: u32,
+        row: u32,
+    ) -> Result<Vec<u8>, DecodeError> {
         self.core.decode_series(variable_id, column, row)
     }
 }
@@ -104,7 +110,13 @@ impl StreamingBundle {
         let structure = parse_structure(prefix, ParseMode::Prefix)?;
         let payloads = vec![None; structure.payload_count()];
         Ok(StreamingBundle {
-            core: Core::new(structure, PayloadStore::Sparse { payloads, resident_bytes: 0 }),
+            core: Core::new(
+                structure,
+                PayloadStore::Sparse {
+                    payloads,
+                    resident_bytes: 0,
+                },
+            ),
         })
     }
 
@@ -179,10 +191,15 @@ impl StreamingBundle {
     /// This is the global-view request in both versions, and it stays one
     /// range in both: v1 keeps a variable's group adjacent, v2 keeps a whole
     /// group — every tile, every variable — adjacent.
-    pub fn missing_group_span(&self, request: FrameRequest) -> Result<Option<(u64, u64)>, DecodeError> {
-        Ok(coalesce(self.missing_positions(request, None)?.into_iter().map(
-            |position| self.core.structure.payload_span(position),
-        )))
+    pub fn missing_group_span(
+        &self,
+        request: FrameRequest,
+    ) -> Result<Option<(u64, u64)>, DecodeError> {
+        Ok(coalesce(
+            self.missing_positions(request, None)?
+                .into_iter()
+                .map(|position| self.core.structure.payload_span(position)),
+        ))
     }
 
     /// The byte spans a frame still needs, restricted to a tile rectangle and
@@ -240,14 +257,16 @@ impl StreamingBundle {
                     .iter()
                     .enumerate()
                     .filter(|(_, member)| {
-                        member.variable_id == target.variable_id && member.group_id == target.group_id
+                        member.variable_id == target.variable_id
+                            && member.group_id == target.group_id
                     })
                     .map(|(position, _)| position)
                     .collect::<Vec<_>>()
             }
             Layout::Tiles(layout) => {
                 let variable_position = layout.variable_position(request.variable_id)?;
-                let (group, _) = layout.frame_group[self.core.structure.frame_index(request.frame_offset)?];
+                let (group, _) =
+                    layout.frame_group[self.core.structure.frame_index(request.frame_offset)?];
                 (0..layout.geometry.count())
                     .filter(|&tile| tiles.is_none_or(|rect| rect.contains(&layout.geometry, tile)))
                     .map(|tile| layout.chunk_position(group, tile, variable_position))
@@ -269,8 +288,17 @@ impl StreamingBundle {
     /// file. Every index entry whose payload lies fully inside the range
     /// becomes resident; partial overlaps are ignored.
     pub fn insert_range(&mut self, offset: u64, bytes: &[u8]) -> Result<(), DecodeError> {
-        let end = checked_end(offset, bytes.len() as u64, self.core.structure.file_size, "inserted")?;
-        let PayloadStore::Sparse { payloads, resident_bytes } = &mut self.core.store else {
+        let end = checked_end(
+            offset,
+            bytes.len() as u64,
+            self.core.structure.file_size,
+            "inserted",
+        )?;
+        let PayloadStore::Sparse {
+            payloads,
+            resident_bytes,
+        } = &mut self.core.store
+        else {
             unreachable!("streaming bundles use a sparse store");
         };
         for position in 0..self.core.structure.payload_count() {
@@ -302,7 +330,12 @@ impl StreamingBundle {
     }
 
     /// One cell's code on every frame of the axis, in axis order.
-    pub fn decode_series(&mut self, variable_id: u8, column: u32, row: u32) -> Result<Vec<u8>, DecodeError> {
+    pub fn decode_series(
+        &mut self,
+        variable_id: u8,
+        column: u32,
+        row: u32,
+    ) -> Result<Vec<u8>, DecodeError> {
         self.core.decode_series(variable_id, column, row)
     }
 }

@@ -2,8 +2,8 @@
 //!
 //! Usage: cargo run --release --example verify -- path/to/bundle.xue
 
-use xue::{Bundle, FrameRequest};
 use std::time::Instant;
+use xue::{Bundle, FrameRequest};
 
 fn main() {
     let path = std::env::args().nth(1).expect("usage: verify <bundle.xue>");
@@ -19,7 +19,10 @@ fn main() {
         for &frame_offset in &offsets {
             let start = Instant::now();
             let plane = bundle
-                .decode_frame(FrameRequest { variable_id, frame_offset })
+                .decode_frame(FrameRequest {
+                    variable_id,
+                    frame_offset,
+                })
                 .expect("decode");
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             timings_ms.push(elapsed);
