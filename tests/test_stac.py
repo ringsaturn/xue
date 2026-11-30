@@ -22,17 +22,16 @@ from pathlib import Path
 from tests._support import FIXTURES, TempRoot
 from xuebuild import stac, stacindex
 from xuebuild.airport import schema as airport_schema
+from xuebuild.alerts import schema as alerts_schema
+from xuebuild.aq import schema as aq_schema
+from xuebuild.fire import schema as fire_schema
 from xuebuild.manifest import build_bin_manifest
+from xuebuild.nexrad import schema as nexrad_schema
 from xuebuild.pointproduct import crc32_hex, encode_json
 from xuebuild.sounding import schema as sounding_schema
 from xuebuild.sources import SOURCES, source_spec
-from xuebuild.nexrad import schema as nexrad_schema
 from xuebuild.synop import schema as synop_schema
-from xuebuild.fire import schema as fire_schema
-from xuebuild.aq import schema as aq_schema
-from xuebuild.alerts import schema as alerts_schema
 from xuebuild.tc import schema as tc_schema
-
 
 try:
     import pystac

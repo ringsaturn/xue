@@ -33,8 +33,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdal,
     requires_native_source,
@@ -47,11 +47,11 @@ from xuebuild.efas.series import Message, Window, return_period_class
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import resolve_run
 from xuebuild.manifest import validate_bin_manifest
+from xuebuild.model import PlaneSource
 from xuebuild.quantize import PROFILES, PrecipitationCodebook, TemperatureCodebook
 from xuebuild.showcase import parse_case
 from xuebuild.sources import SOURCES, source_spec
 from xuebuild.stac import _source_prose
-from xuebuild.model import PlaneSource
 from xuebuild.variables import EFAS_SERIES_FILL, RIVER_VARIABLE_IDS, variable_spec
 
 BUNDLES = ("dis06", "disrp", "upstream")

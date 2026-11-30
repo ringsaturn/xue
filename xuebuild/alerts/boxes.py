@@ -15,7 +15,6 @@ import json
 import logging
 import urllib.error
 from pathlib import Path
-from typing import Any
 
 from ..errors import XueError
 from ..http import get

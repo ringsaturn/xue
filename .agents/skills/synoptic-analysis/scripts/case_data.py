@@ -434,7 +434,7 @@ def cmd_soundings(a):
             + f" | PW {dv.get('pw')} FL {dv.get('freezingLevel')} lapse {dv.get('lapse850_500')} n={asc['n']} launched {asc.get('launched', '')[11:16]}Z"
         )
     if a.tendency:
-        print(f"\n# tendency (z500 T500 wind500 | wind250 | 850 T Td wind | PW FL)")
+        print("\n# tendency (z500 T500 wind500 | wind250 | 850 T Td wind | PW FL)")
         for w, s in sorted(snd.items(), key=lambda kv: -kv[1]["lat"]):
             rows = []
             for asc in sorted(s["soundings"], key=lambda x: x["time"]):

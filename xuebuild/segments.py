@@ -33,10 +33,10 @@ from typing import Any
 import numpy as np
 
 from . import binformat, zarrstore
-from .metadata import axis_unit_seconds, time_metadata
 from .common import crc32_hex, iso_z
 from .errors import ConversionError
 from .manifest import _parse_time, validate_latest_pointer, write_bin_manifest, write_latest_pointer
+from .metadata import axis_unit_seconds, time_metadata
 
 SEGMENTS_SUFFIX = ".segments"
 #: Hex digits of the content digest in a segment's path: enough that two

@@ -76,8 +76,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .common import crc32_hex
 from .bundles import VOLUME_BUNDLES
+from .common import crc32_hex
 from .discover import bundle_input_ids, published_bundle_ids
 from .encoder import convert_bin
 from .errors import DownloadError, ManifestError, XueError

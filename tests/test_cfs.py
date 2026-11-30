@@ -64,8 +64,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     ParityCase,
     ReferenceBuild,
     TempRoot,
@@ -74,15 +74,17 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import binconvert, fetch as fetchmod, grib2, quantize, zarrstore
+from xuebuild import binconvert, grib2, quantize, zarrstore
+from xuebuild import fetch as fetchmod
 from xuebuild.bundles import bundle_variable_ids
+from xuebuild.cli import MAX_FORECAST_HOURS
+from xuebuild.cli import forecast_hours as cli_forecast_hours
 from xuebuild.discover import (
     analysis_optional_ids,
     bundle_grid_family,
     bundle_input_ids,
     published_bundle_ids,
 )
-from xuebuild.cli import MAX_FORECAST_HOURS, forecast_hours as cli_forecast_hours
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
     CFS_BASE_URL,

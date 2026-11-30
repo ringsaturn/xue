@@ -48,7 +48,7 @@ WIDE_CODEBOOKS = {variable_id: SERIES_CODEBOOK_TABLE[variable_id].metadata() for
 """The fixture's surface arrays a widened gfs series store holds in sixteen bits."""
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def native_cuts_wide_columns() -> bool:
     """Whether the installed wheel's ``write_columns`` cuts a surface array
     from a series store's sixteen-bit codes into a ``uint16`` array. A wheel

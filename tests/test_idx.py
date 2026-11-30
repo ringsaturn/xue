@@ -10,7 +10,6 @@ from xuebuild.idx import (
 )
 from xuebuild.variables import variable_spec
 
-
 INDEX = """1:0:d=2026081406:PRMSL:mean sea level:anl:
 2:120:d=2026081406:TMP:2 m above ground:anl:
 3:1120:d=2026081406:SPFH:2 m above ground:anl:

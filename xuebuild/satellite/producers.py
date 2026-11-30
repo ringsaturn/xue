@@ -39,11 +39,14 @@ them and caches every output frame.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC as _UTC, datetime
-from importlib.metadata import PackageNotFoundError, version as distribution_version
+from datetime import UTC as _UTC
+from datetime import datetime
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as distribution_version
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
 
 import numpy as np
 

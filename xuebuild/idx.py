@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from .errors import DownloadError
 from .variables import ECMWF_SOIL_LEVEL_TYPE, VariableSpec
 
-
 TARGET_FIELD = ":TMP:2 m above ground:"
 
 

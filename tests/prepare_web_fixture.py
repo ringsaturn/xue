@@ -21,18 +21,18 @@ from xuebuild.binconvert import _bundle_chunks, _store_source, series_widened_id
 from xuebuild.bundles import WIND_COMPONENT_IDS
 from xuebuild.columnarrays import ColumnArraySpec
 from xuebuild.discover import store_dimensions
-from xuebuild.ladder import bundle_tile, decimate_codes, playback_bandwidth
-from xuebuild.poster import encode_poster
-from xuebuild.metadata import build_metadata
 from xuebuild.grid import GaussianRows, GridInfo
+from xuebuild.ladder import bundle_tile, decimate_codes, playback_bandwidth
 from xuebuild.manifest import build_bin_manifest, build_latest_pointer, iso_z
+from xuebuild.metadata import build_metadata
+from xuebuild.poster import encode_poster
 from xuebuild.quantize import (
+    PROFILES,
     QUALITY_FLUX,
     QUALITY_PRECIPITATION,
     QUALITY_PRESSURE,
     QUALITY_TEMPERATURE,
     QUALITY_WIND,
-    PROFILES,
     SERIES_CODEBOOKS,
 )
 from xuebuild.reproject import LambertConformal, ProjectedGrid

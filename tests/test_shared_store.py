@@ -21,11 +21,11 @@ import numpy as np
 
 from tests._support import TempRoot
 from xuebuild import zarrstore
-from xuebuild.metadata import build_metadata
 from xuebuild.discover import store_dimensions
-from xuebuild.grid import GridInfo
 from xuebuild.errors import BundleError, ManifestError
+from xuebuild.grid import GridInfo
 from xuebuild.manifest import is_shared_store_path, validate_bin_manifest
+from xuebuild.metadata import build_metadata
 from xuebuild.sources import source_spec
 
 GRID = GridInfo(

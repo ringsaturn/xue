@@ -32,9 +32,9 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, encoder, native, registry, zarrstore
-from xuebuild.ladder import playback_bandwidth
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
+from xuebuild.ladder import playback_bandwidth
 from xuebuild.sources import SOURCES, source_spec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]

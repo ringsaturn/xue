@@ -28,17 +28,17 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdal,
     requires_native_source,
     stored_bundle,
 )
 from xuebuild import binconvert, observation
-from xuebuild.discover import published_bundle_ids
 from xuebuild.cams import series as cams_series
 from xuebuild.cams.series import CamsError
+from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import DownloadError
 from xuebuild.fetch import resolve_run
 from xuebuild.manifest import validate_bin_manifest

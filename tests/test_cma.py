@@ -39,8 +39,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     requires_gdal,
@@ -54,14 +54,14 @@ from xuebuild.fetch import (
     CMA_GRID_STEP,
     CMA_PRODUCT,
     CMA_ZOOM,
+    _cma_run_is_complete,
     _fetch_cma_run,
     cma_archive,
-    _cma_run_is_complete,
-    latest_observation_slot,
-    latest_cma_slot,
     cma_archive_slots,
     cma_frame_name,
     cma_window_slots,
+    latest_cma_slot,
+    latest_observation_slot,
     resolve_run,
     window_summary,
 )

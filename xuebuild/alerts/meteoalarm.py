@@ -49,9 +49,9 @@ from typing import Any
 
 from ..airport.fetch import SourceStatus
 from ..errors import XueError
+from ..http import get
 from .alert import NetworkRead, network_directory, parse_utc, texts, utc
 from .geometry import normalize
-from ..http import get
 from .schema import LANGUAGE, raw_directory, sha256_hex, write_bytes_atomic
 from .tables import meteoalarm_category, meteoalarm_level
 

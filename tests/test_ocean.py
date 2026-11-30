@@ -53,9 +53,8 @@ from xuebuild.bundles import (
     WIND_WAVE_BUNDLE_ID,
     vector_input_ids,
 )
-from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.derive import derive_vector, derive_wave_vector
-from xuebuild.grid import GridInfo, grid_info, snap_global_longitudes
+from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.eccodescli import repack_grid_simple
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
@@ -66,6 +65,7 @@ from xuebuild.fetch import (
 )
 from xuebuild.gdal import _band_matches, inspect_grib_multi, raster_expression
 from xuebuild.grib2 import MessageInfo, _matches
+from xuebuild.grid import GridInfo, grid_info, snap_global_longitudes
 from xuebuild.model import GfsRun, SourceFrame
 from xuebuild.quantize import PROFILES
 from xuebuild.sources import source_spec

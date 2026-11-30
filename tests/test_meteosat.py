@@ -980,9 +980,9 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     @requires_shachen
     def test_the_dust_rgb_reads_the_ten_micron_window_for_green(self) -> None:
+        import xarray as xr  # noqa: PLC0415
         from shachen.constants import DUST_RGB  # noqa: PLC0415
         from shachen.dustrgb import dust_rgb  # noqa: PLC0415
-        import xarray as xr  # noqa: PLC0415
 
         window = self.fetch_window(channels=WINDOWS, producers=(DUST,))
         self.assertEqual(list(window.series), ["ir039", "ir086", "ir104", "ir123", "dustr", "dustg", "dustb"])

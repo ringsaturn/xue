@@ -8,6 +8,23 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from .airport import images as airport_images
+from .airport.build import build_product as build_airport_product
+from .airport.build import load_previous_index as load_previous_airport_index
+from .airport.fetch import fetch_round as fetch_airport_round
+from .airport.schema import floor_round as floor_airport_round
+from .airport.schema import parse_round as parse_airport_round
+from .alerts.archive import archive_round as archive_alerts_round
+from .alerts.areas import SETS as ALERTS_AREA_SETS
+from .alerts.areas import build_area_set as build_alerts_area_set
+from .alerts.boxes import DATA_ORIGIN as ALERTS_DATA_ORIGIN
+from .alerts.build import build_product as build_alerts_product
+from .alerts.build import load_previous_index as load_previous_alerts_index
+from .alerts.fetch import fetch_round as fetch_alerts_round
+from .alerts.networks import NETWORKS as ALERTS_NETWORKS
+from .alerts.schema import floor_round as floor_alerts_round
+from .alerts.schema import parse_round as parse_alerts_round
+from .aq import cli as aq_cli
 from .assemble import (
     DEFAULT_MAX_GROUPS,
     assemble_run,
@@ -22,78 +39,60 @@ from .discover import bundle_input_ids, published_bundle_ids
 from .encoder import convert_bin
 from .errors import ConversionError, XueError
 from .fetch import WINDOW_FILENAME, fetch_run, parse_run, resolve_run, window_summary
+from .fire.build import build_product as build_fire_product
+from .fire.build import load_previous_index as load_previous_fire_index
+from .fire.fetch import fetch_round as fetch_fire_round
+from .fire.schema import WINDOW_HOURS as FIRE_WINDOW_HOURS
+from .fire.schema import floor_round as floor_fire_round
+from .fire.schema import parse_round as parse_fire_round
+from .fire.sensors import SOURCES as FIRE_SOURCES
 from .localrun import LOCAL_DIRECTORY, build_local_run, parse_bbox
-from .showcase import CASE_SIDECAR, build_case, load_cases, refresh_sidecar, write_catalog
-from .sources import SOURCES, source_spec
-from .stac import POINT_PRODUCTS, write_point_product_documents, write_run_documents
-from .aq import cli as aq_cli
-from .airport import images as airport_images
-from .airport.build import build_product as build_airport_product
-from .airport.build import load_previous_index as load_previous_airport_index
-from .airport.fetch import fetch_round as fetch_airport_round
-from .airport.schema import floor_round as floor_airport_round
-from .airport.schema import parse_round as parse_airport_round
 from .nexrad.build import build_case as build_nexrad_case
 from .nexrad.build import catch_up as catch_up_nexrad
 from .nexrad.build import load_previous_window as load_previous_nexrad_window
 from .nexrad.build import load_stations as load_nexrad_stations
 from .nexrad.build import shell_sites as nexrad_shell_sites
-from .nexrad.fetch import published_sites as nexrad_published_sites
 from .nexrad.build import write_pointer as write_nexrad_pointer
+from .nexrad.fetch import published_sites as nexrad_published_sites
 from .nexrad.schema import WINDOW_FILENAME as NEXRAD_WINDOW_FILENAME
 from .nexrad.schema import floor_round as floor_nexrad_round
 from .nexrad.schema import parse_round as parse_nexrad_round
 from .nexrad.schema import round_directory as nexrad_round_directory
 from .segments import cut_round as cut_round_segments
-from .fire.build import build_product as build_fire_product
-from .fire.build import load_previous_index as load_previous_fire_index
-from .fire.fetch import fetch_round as fetch_fire_round
-from .fire.schema import floor_round as floor_fire_round
-from .fire.schema import parse_round as parse_fire_round
-from .fire.schema import WINDOW_HOURS as FIRE_WINDOW_HOURS
-from .fire.sensors import SOURCES as FIRE_SOURCES
-from .alerts.archive import archive_round as archive_alerts_round
-from .alerts.areas import SETS as ALERTS_AREA_SETS
-from .alerts.areas import build_area_set as build_alerts_area_set
-from .alerts.build import build_product as build_alerts_product
-from .alerts.boxes import DATA_ORIGIN as ALERTS_DATA_ORIGIN
-from .alerts.build import load_previous_index as load_previous_alerts_index
-from .alerts.fetch import fetch_round as fetch_alerts_round
-from .alerts.networks import NETWORKS as ALERTS_NETWORKS
-from .alerts.schema import floor_round as floor_alerts_round
-from .alerts.schema import parse_round as parse_alerts_round
+from .showcase import CASE_SIDECAR, build_case, load_cases, refresh_sidecar, write_catalog
+from .sounding.build import build_product as build_sounding_product
+from .sounding.build import load_previous_index as load_previous_sounding_index
+from .sounding.build import previous_watermarks as sounding_watermarks
+from .sounding.fetch import DEFAULT_SOURCES as SOUNDING_SOURCE_IDS
+from .sounding.fetch import fetch_sources as fetch_sounding_sources
+from .sounding.fetch import is_source as is_sounding_source
+from .sounding.schema import parse_issue as parse_sounding_issue
+from .sources import SOURCES, source_spec
+from .stac import POINT_PRODUCTS, write_point_product_documents, write_run_documents
 from .synop.build import build_product as build_synop_product
 from .synop.build import load_previous_index as load_previous_synop_index
 from .synop.fetch import fetch_round as fetch_synop_round
 from .synop.networks import NETWORKS as SYNOP_NETWORKS
 from .synop.schema import floor_round as floor_synop_round
 from .synop.schema import parse_round as parse_synop_round
-from .sounding.build import build_product as build_sounding_product
-from .sounding.build import load_previous_index as load_previous_sounding_index
-from .sounding.build import previous_watermarks as sounding_watermarks
-from .sounding.fetch import DEFAULT_SOURCES as SOUNDING_SOURCE_IDS
-from .sounding.fetch import is_source as is_sounding_source
-from .sounding.fetch import fetch_sources as fetch_sounding_sources
-from .sounding.schema import parse_issue as parse_sounding_issue
-from .tc.build import build_product as build_tc_product
-from .tc.build import load_previous_index as load_previous_tc_index
-from .tc.fetch import SOURCE_IDS as TC_SOURCE_IDS
-from .tc.fetch import fetch_sources as fetch_tc_sources
-from .tc.schema import parse_issue as parse_tc_issue
+from .tc import images as tc_images
 from .tc.archive import MONTH as TC_MONTH
 from .tc.archive import Archive as TcArchive
 from .tc.archive import BestMatcher as TcBestMatcher
 from .tc.archive import rekey as tc_rekey
-from .tc import images as tc_images
-from .tc.build import ECMWF_OWN_NUMBERING as TC_ECMWF_OWN_NUMBERING
 from .tc.backfill import SOURCES as TC_BACKFILL_SOURCES
 from .tc.backfill import backfill as tc_backfill
+from .tc.build import ECMWF_OWN_NUMBERING as TC_ECMWF_OWN_NUMBERING
+from .tc.build import build_product as build_tc_product
+from .tc.build import load_previous_index as load_previous_tc_index
+from .tc.fetch import SOURCE_IDS as TC_SOURCE_IDS
+from .tc.fetch import fetch_sources as fetch_tc_sources
 from .tc.harvest import GENESIS_HOURS as TC_GENESIS_HOURS
 from .tc.harvest import LOOKBACK_HOURS as TC_LOOKBACK_HOURS
 from .tc.harvest import harvest_ibtracs as tc_harvest_ibtracs
 from .tc.harvest import harvest_issues as tc_harvest_issues
+from .tc.schema import parse_issue as parse_tc_issue
 from .tc.score import score_stale as tc_score_stale
-
 
 # The longest axis any source publishes — CFSv2's thirty-nine weeks, against
 # the 240 to 384 hours every other forecast reaches. Derived rather than
@@ -1093,7 +1092,8 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 print(summary.line())
         elif arguments.command == "era5-series":
-            from .era5 import convert as convert_era5, request as request_era5  # noqa: PLC0415 - the era5 group
+            from .era5 import convert as convert_era5  # noqa: PLC0415 - the era5 group
+            from .era5 import request as request_era5
 
             try:
                 start = datetime.fromisoformat(arguments.start.replace("Z", "+00:00"))
@@ -1118,7 +1118,8 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 print(summary.line())
         elif arguments.command == "cams-series":
-            from .cams import convert as convert_cams, request as request_cams  # noqa: PLC0415 - the era5 group
+            from .cams import convert as convert_cams  # noqa: PLC0415 - the era5 group
+            from .cams import request as request_cams
 
             try:
                 start = datetime.fromisoformat(arguments.start.replace("Z", "+00:00"))
@@ -1143,7 +1144,8 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 print(summary.line())
         elif arguments.command == "river-case":
-            from .river.build import build as build_river, load_definition as load_river_definition  # noqa: PLC0415
+            from .river.build import build as build_river  # noqa: PLC0415
+            from .river.build import load_definition as load_river_definition
 
             index = build_river(
                 load_river_definition(arguments.definition, work=arguments.work, output=arguments.output)

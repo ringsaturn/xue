@@ -21,8 +21,8 @@ import unittest
 import numpy as np
 
 from xuebuild.bundles import VECTOR_BUNDLES, vapour_flux_level, vector_input_ids
-from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.derive import derive_vapour_flux
+from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError
 from xuebuild.gdal import _band_matches, raster_expression
 from xuebuild.quantize import ISOBARIC_VARIABLE_IDS, PROFILES

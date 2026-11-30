@@ -26,9 +26,9 @@ from typing import Any
 import numpy as np
 
 from .. import zarrstore, zstdcli
-from ..metadata import axis_unit_seconds, time_metadata
 from ..common import crc32_hex, iso_z
 from ..errors import XueError
+from ..metadata import axis_unit_seconds, time_metadata
 from ..quantize import PrecipitationCodebook
 
 NETWORK_VERSION = 1

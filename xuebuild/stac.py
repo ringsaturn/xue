@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from .bundles import VECTOR_BUNDLES, bundle_variable_ids
-from .ladder import VARIANT_TIERS
 from .errors import ManifestError, XueError
+from .ladder import VARIANT_TIERS
 from .manifest import is_shared_store_path, iso_z
 from .reproject import ProjectedGrid
 from .sources import SOURCES, SourceSpec, source_spec

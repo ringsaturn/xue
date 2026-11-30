@@ -31,14 +31,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 
 from .errors import DownloadError
 
-UTC = timezone.utc
+UTC = UTC
 
 #: The OVATION live grid: one grid, nowcast valid at its ``Forecast Time``,
 #: refreshed every five minutes.

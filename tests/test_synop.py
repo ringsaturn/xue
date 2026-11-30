@@ -19,7 +19,6 @@ from tests.prepare_synop_golden import FIXTURES, GENERATED, ROUNDS, build_rounds
 from xuebuild.errors import SynopProductError
 from xuebuild.synop import amedas, dwd, hko
 from xuebuild.synop.build import build_product, load_previous_index
-from xuebuild.synop.station import QC_KEY
 from xuebuild.synop.schema import (
     ELEMENTS,
     ROW_HEAD,
@@ -37,6 +36,7 @@ from xuebuild.synop.schema import (
     validate_station_line,
     validate_stations_file,
 )
+from xuebuild.synop.station import QC_KEY
 
 EXPECTED = FIXTURES / "expected"
 V1 = FIXTURES / "v1"

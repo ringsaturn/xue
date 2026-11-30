@@ -110,7 +110,7 @@ def requires_native_source(model: str, what: str | None = None):
     )
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def native_writes_wide_series() -> bool:
     """Whether the installed wheel's ``write_store`` writes a series store's
     widened variable: sixteen-bit planes under a series codebook, into a

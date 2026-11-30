@@ -21,11 +21,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import rules
 from .errors import ConversionError
 from .gdal import dataset_info
 from .model import PlaneSource, SourceFrame
 from .sources import SourceSpec
-from . import rules
 from .variables import VariableSpec, variable_spec
 
 LOG = logging.getLogger(__name__)

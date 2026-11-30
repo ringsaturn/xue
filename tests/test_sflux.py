@@ -14,17 +14,16 @@ from unittest.mock import patch
 import numpy as np
 
 from xuebuild.derive import average_window_start, deaverage_precipitation
-from xuebuild.grid import GaussianRows, GridInfo, gaussian_rows, normalize_longitudes
 from xuebuild.errors import ConversionError, DownloadError, ManifestError
 from xuebuild.fetch import fetch_frame, resolve_run, sflux_object_url
 from xuebuild.gdal import raster_expression
+from xuebuild.grid import GaussianRows, GridInfo, gaussian_rows, normalize_longitudes
 from xuebuild.idx import field_byte_range
 from xuebuild.manifest import build_bin_manifest, validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES, TemperatureCodebook
 from xuebuild.sources import source_spec
 from xuebuild.variables import variable_spec
-
 
 SFLUX_F003_IDX = "\n".join(
     [

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import threading
 import tempfile
+import threading
 import unittest
 import urllib.error
-from email.message import Message
 from datetime import UTC, datetime
+from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -22,13 +22,13 @@ from xuebuild.fetch import (
     ecmwf_companion_object_url,
     ecmwf_object_part,
     ecmwf_object_url,
-    model_object_url,
     fetch_frame,
     fetch_range,
     fetch_run,
     floor_to_cycle,
     get_ok,
     latest_observation_slot,
+    model_object_url,
     object_url,
     parse_run,
     remote_exists,

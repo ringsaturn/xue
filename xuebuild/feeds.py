@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Protocol
 
 from . import aurora, cmadust, cmageps, cwaradar, fetch, hkonowcast, silam
-from .idx import ByteRange
 from .errors import DownloadError
+from .idx import ByteRange
 from .model import GfsRun
 from .sources import SourceSpec
 

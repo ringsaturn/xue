@@ -25,8 +25,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import aurora, cmaarchive, jmacli, om2nccli
-from . import satellite
+from . import aurora, cmaarchive, jmacli, om2nccli, satellite
 from .bundles import BUNDLES, PRECIPITATION_RATE_BUNDLE_ID
 from .common import (
     S3_NAMESPACE,
@@ -36,8 +35,6 @@ from .common import (
     s3_parse_page,
     write_bytes_atomic,
 )
-from .satellite import fetch as satellite_fetch
-from .satellite import producers as satellite_producers
 from .derive import average_window_start
 from .errors import ConversionError, DownloadError
 from .idx import (
@@ -50,6 +47,8 @@ from .idx import (
     series_byte_ranges,
 )
 from .model import GfsRun
+from .satellite import fetch as satellite_fetch
+from .satellite import producers as satellite_producers
 from .sources import SourceSpec, family_frame_path, source_spec
 from .variables import VARIABLES
 

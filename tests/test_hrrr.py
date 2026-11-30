@@ -33,21 +33,17 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     assert_native_matches,
     requires_gdalinfo,
     requires_native,
     stored_bundle,
 )
 from xuebuild import binconvert, grib2
-from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.binconvert import _extract_planes, _grid_relative_vectors
+from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.discover import published_bundle_ids
-from xuebuild.grid import GridInfo, crop_grid, grid_info
-from xuebuild.ladder import decimate_codes
-from xuebuild.metadata import build_metadata
-from xuebuild.quantize import PROFILES
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
     HRRR_BASE_URLS,
@@ -60,8 +56,12 @@ from xuebuild.fetch import (
     resolve_run,
 )
 from xuebuild.gdal import _band_matches, inspect_grib_multi, raster_expression
+from xuebuild.grid import GridInfo, crop_grid, grid_info
 from xuebuild.idx import field_byte_range
+from xuebuild.ladder import decimate_codes
+from xuebuild.metadata import build_metadata
 from xuebuild.model import GfsRun
+from xuebuild.quantize import PROFILES
 from xuebuild.reproject import (
     LambertConformal,
     ProjectedGrid,

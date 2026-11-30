@@ -18,7 +18,6 @@ from .quantize import PROFILES
 from .sources import SourceSpec, source_spec
 from .variables import variable_spec
 
-
 METADATA_SCHEMA_VERSION = 3
 """Bundle metadata schema this encoder writes: every variable descriptor
 carries its GRIB2 parameter identity (docs/bundle.md). Earlier versions

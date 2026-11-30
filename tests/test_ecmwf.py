@@ -58,11 +58,11 @@ from xuebuild.fetch import (
     ecmwf_companion_object_url,
     ecmwf_object_url,
 )
+from xuebuild.gdal import raster_expression
 from xuebuild.idx import ecmwf_ensemble_selector, ecmwf_field_byte_range
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
 from xuebuild.registry import document
-from xuebuild.gdal import raster_expression
 from xuebuild.sources import ECMWF_ENSEMBLE_PRODUCT_IDS, source_spec
 from xuebuild.variables import variable_spec
 

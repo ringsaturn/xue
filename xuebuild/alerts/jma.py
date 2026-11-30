@@ -43,8 +43,8 @@ from typing import Any
 
 from ..airport.fetch import SourceStatus
 from ..errors import XueError
-from .alert import NetworkRead, network_directory, parse_utc, texts, utc
 from ..http import get
+from .alert import NetworkRead, network_directory, parse_utc, texts, utc
 from .schema import iso_z, raw_directory, sha256_hex, write_bytes_atomic
 from .tables import jma_kind, jma_kind_of
 

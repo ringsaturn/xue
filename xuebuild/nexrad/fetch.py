@@ -21,8 +21,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 from ..errors import DownloadError, NexradProductError, XueError
-from ..pointproduct import write_bytes_atomic
 from ..http import get
+from ..pointproduct import write_bytes_atomic
 
 LOG = logging.getLogger(__name__)
 

@@ -18,8 +18,8 @@ from pathlib import Path
 from unittest import mock
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     requires_gdal,

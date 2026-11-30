@@ -10,10 +10,9 @@ from __future__ import annotations
 import copy
 import json
 import unittest
-from typing import Any
-
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 import numpy as np
 from jsonschema import Draft202012Validator

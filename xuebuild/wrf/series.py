@@ -11,7 +11,7 @@ import numpy as np
 
 from ..variables import CLOUD_WATER_LEVELS_M, CLOUD_WATER_VARIABLE_IDS, variable_spec
 from .derive import derive, rain_total
-from .reader import WrfError, WrfRun, _netcdf4, open_run, read_frame
+from .reader import WrfError, _netcdf4, open_run, read_frame
 from .regrid import Sampler, build_sampler, place_grid
 
 LOG = logging.getLogger(__name__)

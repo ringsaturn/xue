@@ -40,8 +40,8 @@ from unittest import mock
 import numpy as np
 
 from tests._support import (
-    ClassTempRoot,
     FIXTURES,
+    ClassTempRoot,
     TempRoot,
     assert_native_matches,
     requires_gdal,
@@ -49,8 +49,8 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, fetch, observation, om2nccli
-from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids
 from xuebuild.derive import interval_rate
+from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
     OPEN_METEO_BASE_URL,
