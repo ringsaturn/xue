@@ -51,7 +51,7 @@ interface Load {
 
 /** A switch over spies: every `sessionRegistry.load` waits on a deferred the
  * test settles, and `log` records the calls whose order matters. */
-function harness({ linkedTime = null as number | null, frames = 10 } = {}) {
+function harness({ linkedTime = null as number | null, frames = 10, imagery = false, storageThrows = false } = {}) {
   const page: Page = {
     initializeSequence: 0,
     resume: null,
@@ -139,7 +139,7 @@ function harness({ linkedTime = null as number | null, frames = 10 } = {}) {
     initialFrameCount: 161,
     teardown: spies.teardown,
     runOpening: spies.runOpening,
-    imageryMode: () => false,
+    imageryMode: () => imagery,
     openImagery: spies.openImagery,
     openRun: spies.openRun,
     showPoster: spies.showPoster,
@@ -159,10 +159,13 @@ function harness({ linkedTime = null as number | null, frames = 10 } = {}) {
     startPlayback: spies.startPlayback,
     reducedMotion: () => reducedMotion,
     markChosen: spies.markChosen,
-    storage: () => ({
+    storage: () => {
+      if (storageThrows) throw new DOMException("denied", "SecurityError");
+      return {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => void storage.set(key, value),
-    }),
+      };
+    },
     reload: spies.reload,
   };
 
@@ -259,7 +262,7 @@ describe("initialize", () => {
     expect(h.spies.showError).not.toHaveBeenCalled();
   });
 
-  it("drops a run found after a newer open began", async () => {
+  it("loads nothing when the run resolves to none", async () => {
     const h = harness();
     h.setOpenRun(async () => null);
     await h.primary.initialize();
@@ -286,7 +289,7 @@ describe("initialize", () => {
     ]);
   });
 
-  it("shows a failed open's error and gives back the controls", async () => {
+  it("shows a failed open's error and leaves no switch running", async () => {
     const h = harness();
     const done = h.primary.initialize();
     await flush();
@@ -295,6 +298,36 @@ describe("initialize", () => {
     expect(h.log.slice(-2)).toEqual(["runFailed", "error boom"]);
     expect(h.page.switching).toBe(false);
     expect(h.page.ready).toBe(false);
+  });
+});
+
+describe("initialize, more", () => {
+  it("drops a run whose answer arrives after a newer open began", async () => {
+    const h = harness();
+    const answers: Deferred<ForecastManifest | null>[] = [];
+    h.setOpenRun(() => {
+      const answer = deferred<ForecastManifest | null>();
+      answers.push(answer);
+      return answer.promise;
+    });
+    void h.primary.initialize();
+    void h.primary.initialize();
+    h.page.manifest = MANIFEST;
+    answers[0]!.resolve(MANIFEST);
+    await flush();
+    expect(h.spies.showPoster).not.toHaveBeenCalled();
+    expect(h.loads).toHaveLength(0);
+    answers[1]!.resolve(MANIFEST);
+    await flush();
+    expect(h.loads.map((load) => load.sequence)).toEqual([2]);
+  });
+
+  it("opens imagery without reading a run or a bundle", async () => {
+    const h = harness({ imagery: true });
+    await h.primary.initialize();
+    expect(h.spies.openImagery).toHaveBeenCalledTimes(1);
+    expect(h.spies.openRun).not.toHaveBeenCalled();
+    expect(h.loads).toHaveLength(0);
   });
 });
 
@@ -332,6 +365,18 @@ describe("a shell older than the data", () => {
     await done;
     expect(h.spies.reload).toHaveBeenCalledTimes(1);
     expect(h.spies.showError).not.toHaveBeenCalled();
+  });
+});
+
+describe("a shell older than the data, without storage", () => {
+  it("shows the error when the tab cannot remember a reload", async () => {
+    const h = harness({ storageThrows: true });
+    const done = h.primary.initialize();
+    await flush();
+    h.loads[0]!.answer.reject(new ManifestRejectedError("newer schema", "abcd1234"));
+    await done;
+    expect(h.spies.reload).not.toHaveBeenCalled();
+    expect(h.spies.showError).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -420,7 +465,7 @@ describe("activateVariable", () => {
     await done;
   });
 
-  it("opens a field whose resident session is a series store's through load", async () => {
+  it("opens through load when no drawable session stands under the id", async () => {
     const h = await opened();
     h.resident.set("wind", session("wind", 1440, { seriesStore: true }));
     const done = h.primary.activateVariable("wind");
@@ -589,6 +634,31 @@ describe("retier", () => {
     h.loads[0]!.answer.resolve(session("t2m", 720));
     await retier;
     expect(h.spies.startPlayback).toHaveBeenCalledTimes(plays ? 1 : 0);
+  });
+
+  it.each([
+    ["fails", (answer: Deferred<VariableSession>) => answer.reject(new Error("boom"))],
+    ["is aborted", (answer: Deferred<VariableSession>) => answer.reject(abort())],
+  ])("weighs again after a retier that %s", async (_name, settle) => {
+    const h = await opened();
+    const retier = h.primary.retierPrimary();
+    settle(h.loads[0]!.answer);
+    await retier;
+    await h.primary.retierPrimary();
+    expect(h.loads).toHaveLength(2);
+  });
+
+  it("weighs again after a retier overtaken by a newer open", async () => {
+    const h = await opened();
+    const retier = h.primary.retierPrimary();
+    const reopen = h.primary.initialize();
+    h.loads[0]!.answer.resolve(session("t2m", 720));
+    await retier;
+    await flush();
+    h.loads[1]!.answer.resolve(session("t2m"));
+    await reopen;
+    await h.primary.retierPrimary();
+    expect(h.loads).toHaveLength(3);
   });
 
   it("does nothing when the view wants the rung it has", async () => {

@@ -224,6 +224,8 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
 
     try {
       if ((await deps.openRun(sequence, frame)) === null) return;
+      // A newer open may have begun while the run's answer was on its way.
+      if (sequence !== page.initializeSequence) return;
 
       // Paint the poster while the bundle opens (never blocks the load).
       void deps.showPoster(page.selectedVariableId, sequence);
