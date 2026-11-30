@@ -143,7 +143,9 @@ export interface ProbePanelDeps {
   readonly riverCase: RiverCase | null;
 
   // Sessions and the frame cache.
-  readonly sessions: Map<string, VariableSession>;
+  /** The run's own session for a bundle, a series store's included: a pin
+   * reads one cell of either. */
+  readonly residentSession: (id: ForecastBundleId) => VariableSession | undefined;
   readonly columns: ColumnSource;
   readonly planeCache: ReadonlyMap<string, { plane: Uint8Array; session: VariableSession }>;
   readonly slotSessions: () => VariableSession[];
@@ -213,7 +215,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     sessionOffsetForLead,
     memberOffsetForFrame,
     slotSessions,
-    sessions,
+    residentSession,
     columns,
     planeCache,
     view,
@@ -837,7 +839,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
   function pointSession(id: ForecastBundleId): PointSession | undefined {
     return readingFrom(
       columns.session(id),
-      sessions.get(id),
+      residentSession(id),
       (session) => slotSessions().includes(session) && holdsFrames(session, frameOffsets(session.metadata.time)),
       // A column arrives whole, so its first frame stands for the rest; a
       // layer's frames are also sampled one by one as they are decoded.
@@ -856,7 +858,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
   /** Ask for one bundle's series at the pin, of whatever reads it
    * (`askingOf`); false when nothing is open to ask. */
   function requestBundleSeries(id: ForecastBundleId): boolean {
-    const asked = askingOf(columns.session(id), sessions.get(id), (session) => slotSessions().includes(session));
+    const asked = askingOf(columns.session(id), residentSession(id), (session) => slotSessions().includes(session));
     if (asked === null) return false;
     if ("column" in asked) requestPointSeries(asked.column);
     else requestProbeSeries(asked.session);
@@ -1896,7 +1898,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     if (gauge.feature !== undefined) {
       modelled = deps.riverCase?.modelSeries(gauge) ?? null;
     } else {
-      const discharge = sessions.get("dis06");
+      const discharge = residentSession("dis06");
       if (discharge) {
         const read = probeSessionSeries(series, discharge, leads);
         modelled = {

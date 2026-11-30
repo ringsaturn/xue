@@ -53,7 +53,9 @@ export interface OverlaysDeps {
   readonly riverCredit: HTMLElement;
   readonly contextCredit: HTMLElement;
   readonly slots: { readonly fill: { readonly layer: Pick<ForecastLayer, "setSuppressed" | "scalarColorTextures"> } };
-  readonly sessions: Map<string, VariableSession>;
+  /** The run's own session for a bundle a layer can draw: the reaches take
+   * its codebook, which a series store's need not share. */
+  readonly drawableSession: (id: ForecastBundleId) => VariableSession | undefined;
   readonly view: ViewState;
   readonly sayText: (element: HTMLElement, text: string) => void;
   readonly applyDatasetWording: () => void;
@@ -94,7 +96,7 @@ export function createOverlays(deps: OverlaysDeps) {
     riverCredit,
     contextCredit,
     slots,
-    sessions,
+    drawableSession,
     view,
     sayText,
     applyDatasetWording,
@@ -208,7 +210,7 @@ export function createOverlays(deps: OverlaysDeps) {
   function syncRiverRamp(): void {
     const color = deps.page.activeCase?.river?.color;
     if (!riverCase || color === undefined) return;
-    const session = sessions.get(color as ForecastBundleId);
+    const session = drawableSession(color as ForecastBundleId);
     if (!session) return;
     riverCase.setRamp({ palette: buildPalette(session.variable, session.identity), quantization: session.variable.quantization });
   }

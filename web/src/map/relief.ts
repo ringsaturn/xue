@@ -26,7 +26,9 @@ export interface ReliefDeps {
   readonly sceneApplied: boolean;
   readonly sessionOffsetForLead: (session: VariableSession, seconds: number) => number | null;
   readonly slotFor: (id: ForecastBundleId) => { layer: Pick<ForecastLayer, "setLapseCorrection"> };
-  readonly sessions: Map<string, VariableSession>;
+  /** The run's own session for a bundle, whatever store it was opened on:
+   * the correction opens its own as probe sessions and finds them so. */
+  readonly residentSession: (id: ForecastBundleId) => VariableSession | undefined;
   readonly frameLeadSeconds: (index: number) => number;
   readonly terrainColumnLevels: () => { level: number; temperature: string; height: string; }[];
   readonly requestDecode: (session: VariableSession, variable: BundleVariable, hour: number, tiles?: TileRect[] | null) => void;
@@ -40,7 +42,7 @@ export function createRelief(deps: ReliefDeps) {
     map,
     sessionOffsetForLead,
     slotFor,
-    sessions,
+    residentSession,
     frameLeadSeconds,
     terrainColumnLevels,
     requestDecode,
@@ -86,7 +88,7 @@ export function createRelief(deps: ReliefDeps) {
       return;
     }
     syncReliefColumn();
-    const orography = sessions.get("orog");
+    const orography = residentSession("orog");
     if (relief && relief.session === orography && relief.plane) {
       layer.setLapseCorrection(lapseCorrection(session, relief.session, relief.plane, reliefColumn?.shown ?? null));
       return;
@@ -186,8 +188,8 @@ export function createRelief(deps: ReliefDeps) {
       return;
     }
     const opened = levels.map((level) => ({
-      temperature: sessions.get(level.temperature) ?? null,
-      height: sessions.get(level.height) ?? null,
+      temperature: residentSession(level.temperature) ?? null,
+      height: residentSession(level.height) ?? null,
     }));
     const same =
       reliefColumn !== null &&
@@ -196,7 +198,7 @@ export function createRelief(deps: ReliefDeps) {
     if (!same) {
       reliefColumn = { levels: opened, asked: null, inflightSince: null, landed: null, shown: null };
     }
-    const missing = levels.flatMap((level) => [level.temperature, level.height]).filter((id) => !sessions.has(id));
+    const missing = levels.flatMap((level) => [level.temperature, level.height]).filter((id) => residentSession(id) === undefined);
     if (missing.length > 0) {
       const sequence = deps.page.initializeSequence;
       for (const id of missing) {
