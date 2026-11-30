@@ -1,7 +1,8 @@
 // The radar volume: its layer (as the field or drawn over a 2D field),
 // the overlay's session following the playhead by lead time, the box and
 // section tools, the close-up a box focuses the decode on, and the volume
-// tile. The frame selection in `main.ts` reads the same `VolumeState`.
+// tile. The frame selection (`frameselection.ts`) reads the same
+// `VolumeState`.
 import type { createCrossSectionShell } from "../crosssection/shell";
 import type { createDecodeQueue } from "../../app/decodequeue";
 import type { createPlaneCache } from "../../app/planecache";
@@ -50,7 +51,7 @@ export interface VolumeViewDeps {
 }
 
 /** The radar volume's mutable state, owned by `main.ts` and read by the
- * frame selection there as well as by this controller. */
+ * frame selection (`frameselection.ts`) as well as by this controller. */
 export interface VolumeState {
   /** The volume's layer, made on first use (`withVolumeLayer`). */
   layer: VolumeLayer | null;

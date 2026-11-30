@@ -3,8 +3,9 @@
 // a byte budget sized to the primary session's frame, and the windowed
 // prefetch that tells each session's worker which frames to keep resident
 // ahead of the playhead. Eviction hands a plane's buffer back to the worker
-// that decoded it. What is on screen, and so what eviction must spare, stays
-// with `main.ts`, which reports it through `displayedKeys`.
+// that decoded it. What is on screen, and so what eviction must spare, is
+// the frame selection's (`frameselection.ts`), reported through
+// `displayedKeys`.
 import type { BundleVariable } from "../data/manifest";
 import type { DecodedFrame, VariableSession } from "./session";
 import { frameCacheKey } from "../data/sessionkeys";
