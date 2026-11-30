@@ -3,6 +3,8 @@
 // step by a property diff (never `setStyle`), and the relief's cast
 // shadows, contour lines and the coordinate grids built once it loads.
 import type { Map as MaplibreMap } from "maplibre-gl";
+import type { PageState } from "../app/pagestate";
+import type { SceneState } from "../app/urlstate";
 import {
   applyBasemapStyleDiff,
   buildBasemapStyle,
@@ -22,9 +24,7 @@ import { CoordinateGrid } from "./grid/gridlayer";
 import { grid, onMapPrefsChange } from "./mapprefs";
 import { TerrainShadows } from "./shadow/shadowlayer";
 import { TerrainContours } from "./terrain/terraincontours";
-import type { PageState } from "../app/pagestate";
-import type { SceneState } from "../app/urlstate";
-import { ViewControl } from "./viewcontrol";
+import type { ViewControl } from "./viewcontrol";
 
 /** What this reads off the page, at call time. */
 export interface MapDecorDeps {

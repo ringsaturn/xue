@@ -9,17 +9,18 @@
 // ranges, a group that does not open and a read that fails past the store's
 // own retries all end the same way: the bundle is not served, and the panel
 // opens its session as it does on any other run.
+
+import type { DecodeChannel, PointSession } from "../app/session";
+import type { DataBackend } from "../app/urlstate";
 import { identifyBundle, identityForBundleId, sameChart, type VariableIdentity } from "../data/identity";
 import {
-  parseBundleMetadata,
   type BundleMetadata,
   type BundleVariable,
   type ForecastBundleId,
   type ForecastManifest,
+  parseBundleMetadata,
   type ZarrStoreDescriptor,
 } from "../data/manifest";
-import type { DecodeChannel, PointSession } from "../app/session";
-import type { DataBackend } from "../app/urlstate";
 import { zarrProbeUrl, zarrRootUrl } from "./zarr/channel";
 import type { ColumnReadMessage, ZarrSeriesMessage } from "./zarr/protocol";
 

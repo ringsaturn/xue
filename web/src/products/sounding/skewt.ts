@@ -34,13 +34,13 @@
 
 import type { ParcelPath, Profile } from "./profile";
 import {
-  MOIST_STEP_HPA,
-  SIG,
   dryAdiabat,
   hasSig,
   interpolateAtPressure,
+  MOIST_STEP_HPA,
   mixingRatioLine,
   moistAdiabatFrom,
+  SIG,
 } from "./profile";
 
 /** A rectangle in canvas pixels. */

@@ -12,8 +12,8 @@
  * description come from the source's STAC prose, which the build passes in
  * (`DatasetProvenance`). Nothing else is written. */
 
-import { localeHtmlLang, localeMessages, type Locale, type MessageKey } from "../ui/i18n/i18n";
-import { FORECAST_MODELS, modelRailCore, mosaicMembers, type ForecastModelId } from "../data/manifest";
+import { FORECAST_MODELS, type ForecastModelId, modelRailCore, mosaicMembers } from "../data/manifest";
+import { type Locale, localeHtmlLang, localeMessages, type MessageKey } from "../ui/i18n/i18n";
 import { DATA_ORIGIN, SITE_NAME, SITE_ORIGIN } from "./site";
 
 /** The site's author node in the static JSON-LD graph (`index.html`), which

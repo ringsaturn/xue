@@ -13,7 +13,7 @@
 
 import { checkFireIndex, type FireSensor as FireSensorRecord } from "../../schema/generated/fire-index";
 import { checkFireLine } from "../../schema/generated/fire-line";
-import { pointer, schemaVersion, type ProductPointer } from "../../schema/validate";
+import { type ProductPointer, pointer, schemaVersion } from "../../schema/validate";
 
 const FIRE_SCHEMA_VERSION = 1;
 export const FIRE_POINTER_FILENAME = "latest-fire.json";

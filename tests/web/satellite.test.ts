@@ -11,38 +11,38 @@ import {
 } from "../../web/src/data/identity";
 import {
   BRIGHTNESS_TEMPERATURE_CHART_RANGE,
-  ISOBARIC_FAMILIES,
   familyOf,
+  ISOBARIC_FAMILIES,
   isobaricLegend,
   scalarLegendRange,
 } from "../../web/src/data/levels";
-import { displayUnit, displayValue } from "../../web/src/ui/units";
 import {
-  COMPOSITE_BUNDLES,
-  FORECAST_MODELS,
-  KNOWN_BUNDLE_IDS,
-  SATELLITE_IDS,
-  compositeComponents,
-  isCompositeBundle,
-  isVectorBundle,
-  parseBundleMetadata,
   type BundleBand,
   type BundleParameter,
   type BundleProducer,
   type BundleVariable,
+  COMPOSITE_BUNDLES,
+  compositeComponents,
+  FORECAST_MODELS,
+  isCompositeBundle,
+  isVectorBundle,
+  KNOWN_BUNDLE_IDS,
   type LinearQuantization,
+  parseBundleMetadata,
+  SATELLITE_IDS,
 } from "../../web/src/data/manifest";
+import { variableSpec } from "../../web/src/data/variables";
 import { meteogramRowCode, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue } from "../../web/src/render/palettes";
-import { variableSpec } from "../../web/src/data/variables";
+import { displayUnit, displayValue } from "../../web/src/ui/units";
 import {
   HIMAWARI_ENVELOPE,
-  REGISTRY_DOCUMENT,
   metadataJson,
+  REGISTRY_DOCUMENT,
+  type RegistryEntry,
   registryEntries,
   registryVariable,
   rgba,
-  type RegistryEntry,
 } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): one

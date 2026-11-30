@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-
+import { parseModelFromSearch, parseVariableFromSearch } from "../../web/src/app/urlstate";
 import {
   identifyBundle,
   identityForBundleId,
@@ -9,27 +9,26 @@ import {
 import {
   DISCHARGE_CHART,
   DISRP_CLASSES,
-  UPSTREAM_CHART,
   disrpClassLabelKey,
   isobaricLegend,
   logLegend,
   scalarLegendRange,
+  UPSTREAM_CHART,
 } from "../../web/src/data/levels";
 import {
-  HYDROLOGY_IDS,
-  KNOWN_BUNDLE_IDS,
-  isVectorBundle,
-  parseBundleMetadata,
   type BundleParameter,
   type BundleVariable,
+  HYDROLOGY_IDS,
+  isVectorBundle,
+  KNOWN_BUNDLE_IDS,
   type LinearQuantization,
   type LogQuantization,
+  parseBundleMetadata,
 } from "../../web/src/data/manifest";
+import { variableIds, variableSpec } from "../../web/src/data/variables";
 import { METEOGRAM_BUNDLE_IDS, meteogramRowCode, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue, encodeLog, readingValue } from "../../web/src/render/palettes";
 import { displayUnit, formatValueReadout } from "../../web/src/ui/units";
-import { parseModelFromSearch, parseVariableFromSearch } from "../../web/src/app/urlstate";
-import { variableIds, variableSpec } from "../../web/src/data/variables";
 import { metadataJson, registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the

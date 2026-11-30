@@ -3,14 +3,21 @@
 // held to its region, the relief and volume its view asks for, and the
 // legend moved aside when the card reaches it. A regional model's framing
 // shares the camera arithmetic.
-import { cardPopup } from "../../ui/cardpopup";
-import { captionText } from "./casecaptions";
-import { buildMarkerCard, CaseMarkerLayers, MARKER_GLYPHS } from "./casemarkers";
+
+import type { Map as MaplibreMap, Popup } from "maplibre-gl";
+import type { PageState } from "../../app/pagestate";
+import type { ViewState } from "../../app/viewstate";
 import { regionShareOfView } from "../../data/domain";
+import { FORECAST_MODELS, type ForecastBundleId } from "../../data/manifest";
+import { TERRAIN_MESH_SOURCE } from "../../map/terrain/terrain";
+import type { RadarFeed } from "../../products/radar/feed";
+import type { RiverCase } from "../../products/river/case";
+import { PLANE_MIN_ZOOM } from "../../render/projection";
+import { cardPopup } from "../../ui/cardpopup";
 import { formatRegion } from "../../ui/format";
 import { caseHref, locale } from "../../ui/i18n/i18n";
-import { FORECAST_MODELS, type ForecastBundleId } from "../../data/manifest";
-import { PLANE_MIN_ZOOM } from "../../render/projection";
+import { captionText } from "./casecaptions";
+import { buildMarkerCard, CaseMarkerLayers, MARKER_GLYPHS } from "./casemarkers";
 import {
   caseCameraLimits,
   localizedText,
@@ -18,12 +25,6 @@ import {
   type ShowcaseCase,
   type ShowcaseMarker,
 } from "./showcase-catalog";
-import { TERRAIN_MESH_SOURCE } from "../../map/terrain/terrain";
-import type { Map as MaplibreMap, Popup } from "maplibre-gl";
-import { RiverCase } from "../../products/river/case";
-import type { RadarFeed } from "../../products/radar/feed";
-import type { PageState } from "../../app/pagestate";
-import type { ViewState } from "../../app/viewstate";
 
 /** What this reads off the page, at call time. */
 export interface CaseViewDeps {

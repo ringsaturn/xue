@@ -17,19 +17,19 @@ import {
   scalarLegendRange,
 } from "../../web/src/data/levels";
 import {
-  ENSEMBLE_IDS,
-  FORECAST_MODELS,
-  KNOWN_BUNDLE_IDS,
-  frameOffsets,
-  parseBundleMetadata,
   type BundleEnsemble,
   type BundleVariable,
+  ENSEMBLE_IDS,
+  FORECAST_MODELS,
+  frameOffsets,
+  KNOWN_BUNDLE_IDS,
   type LinearQuantization,
+  parseBundleMetadata,
 } from "../../web/src/data/manifest";
-import { meteogramRowBundles, meteogramRows } from "../../web/src/features/probe/meteogram";
-import { buildPalette } from "../../web/src/render/palettes";
 import { statisticKey, statisticNote } from "../../web/src/data/statistics";
 import { statisticBase, statisticMembers, variableSpec } from "../../web/src/data/variables";
+import { meteogramRowBundles, meteogramRows } from "../../web/src/features/probe/meteogram";
+import { buildPalette } from "../../web/src/render/palettes";
 import { metadataJson, publishedBundleIds, registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): every

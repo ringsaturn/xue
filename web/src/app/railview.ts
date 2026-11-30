@@ -3,17 +3,18 @@
 // the run ships and which is on screen, the pressed states of the overlay
 // and mark tiles, the density the tiles take to fit, and the fade at a
 // clipped end. A projection of the view; presses go back to `main.ts`.
-import { type DerivedId } from "../derive/derived";
-import { type MessageKey, t } from "../ui/i18n/i18n";
+
 import { FAMILIES, familyMembers, familyOf, type IsobaricFamily, levelLabel, UNTILED_BUNDLE_IDS } from "../data/levels";
 import { type ForecastBundleId, type ForecastManifest, hasBundle, modelRailCore } from "../data/manifest";
 import { PRESSURE_BUNDLE_IDS } from "../data/pressure";
-import { genericRailGlyph, genericRailTileIds } from "./railtiles";
 import { statisticBase } from "../data/variables";
-import { type ViewComposition, type ViewState } from "./viewstate";
-import type { DerivedFireId } from "./urlstate";
-import type { PageState } from "./pagestate";
+import type { DerivedId } from "../derive/derived";
+import { type MessageKey, t } from "../ui/i18n/i18n";
 import type { FieldSheetRow } from "./fieldsheet";
+import type { PageState } from "./pagestate";
+import { genericRailGlyph, genericRailTileIds } from "./railtiles";
+import type { DerivedFireId } from "./urlstate";
+import type { ViewComposition, ViewState } from "./viewstate";
 
 /** What this reads off the page, at call time. */
 export interface RailDeps {

@@ -1,12 +1,12 @@
 /** The horizontal axes under the lanes: distance along the line, and the days
  * of the hours shown. */
 
-import type { PadAxis } from "./pad";
-import { axisDistance } from "../../features/crosssection/displayunits";
 import { pointX, xPoint } from "../../features/crosssection/chart";
+import { axisDistance } from "../../features/crosssection/displayunits";
 import { element } from "../../ui/dom";
 import { intlLocale } from "../../ui/i18n/i18n";
 import { displayZone, formatDayMark, zoneOffsetMinutes } from "../../ui/timezone";
+import type { PadAxis } from "./pad";
 
 export const HOUR = 3600;
 const DAY_MS = 86_400_000;

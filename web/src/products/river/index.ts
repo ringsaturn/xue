@@ -11,8 +11,8 @@
  */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { fetchSpanBytes } from "../stations/fetch";
 import type { ShowcaseRiver } from "../../features/case/showcase-catalog";
+import { fetchSpanBytes } from "../stations/fetch";
 
 export const RIVER_INDEX_VERSION = 1;
 export const GAUGES_FILENAME = "gauges.jsonl";

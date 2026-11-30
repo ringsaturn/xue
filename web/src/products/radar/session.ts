@@ -12,8 +12,8 @@
  * until someone switches to it. */
 
 import type { RadarSiteFeed, RadarUnit } from "./feed";
-import type { RadarChunkReply, RadarChunkRequest, RadarDecodeRequest } from "./worker";
 import { BEAMS, type RadarProduct, type RadarSite } from "./schema";
+import type { RadarChunkReply, RadarChunkRequest, RadarDecodeRequest } from "./worker";
 
 /** Units being fetched or decoded at once: a browser's six connections to
  * one HTTP/1.1 host, which the live bucket is. */

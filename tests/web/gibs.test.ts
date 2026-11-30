@@ -3,7 +3,8 @@
  * day a playhead asks for, and `?gibs=`. */
 
 import { describe, expect, it } from "vitest";
-
+import { parseGibsFromSearch, parseModelFromSearch, searchWithGibs } from "../../web/src/app/urlstate";
+import { parseView, searchForView } from "../../web/src/app/viewstate";
 import {
   GIBS_LAYERS,
   GIBS_MAX_LEVEL,
@@ -15,8 +16,6 @@ import {
   gibsLayerOnDay,
   gibsTileUrl,
 } from "../../web/src/products/gibs/gibs";
-import { parseGibsFromSearch, parseModelFromSearch, searchWithGibs } from "../../web/src/app/urlstate";
-import { parseView, searchForView } from "../../web/src/app/viewstate";
 
 describe("the GIBS layers", () => {
   it("have unique ids, and a true and a false colour picture per platform", () => {

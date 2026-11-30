@@ -21,7 +21,7 @@
  * channel that speaks its own few messages (`columnendpoint.ts`).
  */
 
-import { createColumnEndpoint, type ColumnEndpoint } from "./columnendpoint";
+import { type ColumnEndpoint, createColumnEndpoint } from "./columnendpoint";
 import { createZarrEndpoint, type ZarrEndpoint } from "./endpoint";
 import type { ColumnWorkerRequest, ZarrHubReply, ZarrHubRequest, ZarrWorkerRequest } from "./protocol";
 

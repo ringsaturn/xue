@@ -3,7 +3,7 @@
  * then the engine's own messages.
  */
 
-import { WorkbenchEngine, type EngineReply, type EngineRequest, type Plane } from "./engine";
+import { type EngineReply, type EngineRequest, type Plane, WorkbenchEngine } from "./engine";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let engine: WorkbenchEngine | null = null;

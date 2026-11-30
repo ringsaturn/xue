@@ -1,23 +1,23 @@
-import { type Accumulation, accumulationParam, parseAccumulation } from "../features/totals/accumulation";
-import { gibsLayer } from "../products/gibs/gibs";
 import {
-  isBundleVariableId,
   FORECAST_MODEL_IDS,
+  type ForecastBundleId,
+  type ForecastModelId,
+  isBundleVariableId,
   isCaseOnlyModel,
   isServedModel,
   liveModelIds,
   pageModelIds,
-  type ForecastBundleId,
-  type ForecastModelId,
   type ResolutionPreference,
   VOLUME_BUNDLE_LEVELS,
 } from "../data/manifest";
 import { hasModelPage, legacyModelLocation, modelForAlias, modelFromPathname, modelPathname } from "../data/modelpaths";
-import { caseFromPath, splitLocalePath } from "../site/sitepaths";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
-import { GLOBE_MIN_ZOOM } from "../render/projection";
-import type { SectionLine } from "../features/crosssection/types";
 import { variableIds, variableSpec } from "../data/variables";
+import type { SectionLine } from "../features/crosssection/types";
+import { type Accumulation, accumulationParam, parseAccumulation } from "../features/totals/accumulation";
+import { gibsLayer } from "../products/gibs/gibs";
+import { GLOBE_MIN_ZOOM } from "../render/projection";
+import { caseFromPath, splitLocalePath } from "../site/sitepaths";
 
 /** Default model when the URL names none (or names one this app does not
  * serve — a bad link falls back rather than erroring): GFS, else the first

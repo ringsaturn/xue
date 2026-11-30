@@ -9,8 +9,8 @@
  * and decoded in the browser. The session above them only orders, budgets
  * and evicts units. */
 
-import type { RadarDecodeRequest } from "./worker";
 import { BEAMS, GATES, type RadarProduct, type RadarSite, type RadarWindow } from "./schema";
+import type { RadarDecodeRequest } from "./worker";
 
 export interface RadarUnit {
   /** Stable for the unit's life: what the session keys residents by. */

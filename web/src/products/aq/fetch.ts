@@ -3,19 +3,19 @@
  * request that reads a station's window. Nothing here touches the map. */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../../data/pointerindex";
+import { type LoadedIndex, loadPointerIndex } from "../../data/pointerindex";
 import { fetchSpanBytes, stationFileUrl } from "../stations/fetch";
 import {
   AQ_POINTER_FILENAME,
+  type AqIndex,
+  type AqPointer,
+  type AqStation,
+  type AqStationSeries,
   assembleAqIndex,
   parseAqIndex,
   parseAqPointer,
   parseAqStation,
   parseAqStationTable,
-  type AqIndex,
-  type AqPointer,
-  type AqStation,
-  type AqStationSeries,
 } from "./schema";
 
 export type LoadedAqIndex = LoadedIndex<AqPointer, AqIndex>;

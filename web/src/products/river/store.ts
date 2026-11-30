@@ -14,8 +14,8 @@
  * `xue_network` block as the shell uses it and the two-dimensional read.
  */
 
-import { checkNetworkGroup } from "../../schema/generated/network-group";
 import type { ZarrStore } from "../../decode/zarr/store";
+import { checkNetworkGroup } from "../../schema/generated/network-group";
 import type * as Wasm from "../../wasm/xue";
 import type { RiverGeometry } from "./index";
 

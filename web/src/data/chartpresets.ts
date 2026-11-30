@@ -1,5 +1,5 @@
-import type { ForecastBundleId, PressureBundleId } from "./manifest";
 import { THICKNESS_INPUTS } from "../derive/thickness";
+import type { ForecastBundleId, PressureBundleId } from "./manifest";
 
 /**
  * The classic charts: a fill and the contour lines read over it, picked in

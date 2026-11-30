@@ -8,8 +8,8 @@
  * that is what its length is limited by.
  */
 
-import { AUTHALIC_RADIUS } from "../../map/geodesy";
 import { wrap } from "../../data/gridmap";
+import { AUTHALIC_RADIUS } from "../../map/geodesy";
 import { distance, EARTH_RADIUS, greatCircle } from "../../map/measure";
 import type { LonLat, SectionLine, SectionPlan, SectionPoint, SectionStore } from "./types";
 

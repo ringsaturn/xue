@@ -2,11 +2,10 @@ import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import { Map as MaplibreMap, NavigationControl, Popup, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { Map as MaplibreMap, NavigationControl, Popup, type StyleSpecification, setWorkerUrl } from "maplibre-gl";
 // See main.ts: the worker has to be its own chunk once Vite has bundled.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-
-import { element } from "../../ui/dom";
+import { mountSettingsSheet } from "../../app/settingssheet";
 import type { GifHost } from "../../features/export/gifexport";
 import {
   deliverMp4,
@@ -15,53 +14,53 @@ import {
   MP4_MAX_FRAMES,
   mp4FileName,
 } from "../../features/export/mp4export";
-import { formatUtcHour } from "../../ui/format";
-import { guardContextLoss } from "../../render/glguard";
-import { applyStaticMessages, basemapLang, locale, localeReady, onLocaleChange, t } from "../../ui/i18n/i18n";
-import { cardPopup } from "../../ui/cardpopup";
-import { applyPageMeta } from "../../site/pagemeta";
-import { mountSettingsSheet } from "../../app/settingssheet";
-import { dataBaseUrl } from "../../site/site";
-import { applyTheme, isDark, onThemeChange } from "../../ui/theme";
 import { CoordinateGrid, quietGridInk } from "../../map/grid/gridlayer";
 import { grid, onMapPrefsChange } from "../../map/mapprefs";
+import { guardContextLoss } from "../../render/glguard";
+import { applyPageMeta } from "../../site/pagemeta";
+import { dataBaseUrl } from "../../site/site";
+import { cardPopup } from "../../ui/cardpopup";
+import { element } from "../../ui/dom";
+import { formatUtcHour } from "../../ui/format";
+import { applyStaticMessages, basemapLang, locale, localeReady, onLocaleChange, t } from "../../ui/i18n/i18n";
+import { applyTheme, isDark, onThemeChange } from "../../ui/theme";
 import { convertDistance, formatPressure, formatWind, onUnitsChange, units } from "../../ui/units";
 import { agencyCode, TC_AGENCIES, TC_MODELS } from "./agencies";
 import {
-  archiveBounds,
-  isArchiveStormId,
-  seasonHasForecasts,
-  seasonQuality,
-  forecastsAt,
-  storyTimes,
-  seasonOfStorm,
-  sourcesOf,
-  stormAt,
-  stormCode,
-  TcArchive,
-  trackErrors,
-  truthsOf,
   type ArchiveRecord,
+  archiveBounds,
   type BestRecord,
+  forecastsAt,
+  isArchiveStormId,
   type ProvenanceSource,
   type SeasonIndex,
   type SeasonStorm,
   type StormErrors,
+  seasonHasForecasts,
+  seasonOfStorm,
+  seasonQuality,
+  sourcesOf,
+  stormAt,
+  stormCode,
+  storyTimes,
+  TcArchive,
+  trackErrors,
+  truthsOf,
 } from "./archive";
 import { buildTcCard } from "./card";
-import { pointDataOf, StormLayers, TC_CLICKABLE_LAYERS } from "./layers";
 import { RADII_COLORS, SSHS_CLASSES } from "./intensity";
+import { pointDataOf, StormLayers, TC_CLICKABLE_LAYERS } from "./layers";
+import { localStormName } from "./names";
+import { seasonPagePath, stormPagePath } from "./pages";
 import {
   BASIN_VIEWS,
   SEASON_TRACK_LAYER,
   SEASON_VIEW,
   SeasonLayers,
+  type SeasonTrack,
   seasonTracks,
   trackInBasin,
-  type SeasonTrack,
 } from "./seasonlayers";
-import { localStormName } from "./names";
-import { seasonPagePath, stormPagePath } from "./pages";
 
 /**
  * Past tropical cyclones, from the archive (`docs/tc.md` §8–9), on one map.

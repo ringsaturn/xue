@@ -1,5 +1,5 @@
-import { linearCodebookRange } from "./codebooks";
 import { t } from "../ui/i18n/i18n";
+import { linearCodebookRange } from "./codebooks";
 import type { VariableIdentity } from "./identity";
 import type { DataVariableId, ForecastBundleId, PressureBundleId } from "./manifest";
 import { REGISTRY } from "./registry";

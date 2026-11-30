@@ -23,7 +23,7 @@
  * Arithmetic only: no DOM, no sessions, no fetching.
  */
 
-import { profileFromModel, type ModelLevel, type Profile } from "./profile";
+import { type ModelLevel, type Profile, profileFromModel } from "./profile";
 
 /** What the run says about the ground at a cell, each `null` until its
  * series has been read. */

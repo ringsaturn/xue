@@ -16,14 +16,14 @@ import type { FeatureCollection, Point } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 
 import { fetchImmutable } from "../../data/fetchimmutable";
+import { ZarrStore } from "../../decode/zarr/store";
+import type { ScalarColorTextures } from "../../render/layer";
 import { formatUtcHour } from "../../ui/format";
 import { t } from "../../ui/i18n/i18n";
-import type { ScalarColorTextures } from "../../render/layer";
-import { ZarrStore } from "../../decode/zarr/store";
 import { loadNetworkCodec } from "./decode";
 import type { TimedSeries } from "./hydrograph";
-import { riverFileUrl, riverPathUrl, type LoadedRiverIndex, type RiverGauge, type RiverTrack } from "./index";
-import { RiverLayer, RIVER_LAYER_ID, type RiverRamp } from "./layer";
+import { type LoadedRiverIndex, type RiverGauge, type RiverTrack, riverFileUrl, riverPathUrl } from "./index";
+import { RIVER_LAYER_ID, RiverLayer, type RiverRamp } from "./layer";
 import { riverClassColors } from "./palette";
 import type { LonLatBox, ReachFile } from "./parquet";
 import { blendValues, framePair, NetworkStore } from "./store";

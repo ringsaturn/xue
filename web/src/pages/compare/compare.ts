@@ -1,44 +1,20 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
-import {
-  COLUMN_PX,
-  DEFAULT_SPAN,
-  SPANS,
-  buildAxis,
-  dayBands,
-  hourColumns,
-  hourLabel,
-  layoutFrames,
-  layoutReports,
-  xOf,
-  type Axis,
-  type FrameCell,
-  type SpanHours,
-} from "./axis";
-import {
-  comparableModels,
-  fetchModelRun,
-  modelCoversPoint,
-  publishedOf,
-  readPointSeries,
-  seriesDirections,
-  seriesValues,
-  type PointSeries,
-} from "./series";
-import { applyStaticMessages, intlLocale, localeReady, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
+import { geoGrid, gridMapFor } from "../../data/gridmap";
 import { vectorMaxMagnitude } from "../../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastModelId, type LoadedManifest } from "../../data/manifest";
-import { applyPageMeta } from "../../site/pagemeta";
-import { buildPalette, precipitationColor } from "../../render/palettes";
-import { geoGrid, gridMapFor } from "../../data/gridmap";
-import { mountLanguagePicker } from "../../ui/sheet";
-import { dataBaseUrl } from "../../site/site";
-import { formatPointDegrees, formatUtcHour } from "../../ui/format";
+import { variableSpec } from "../../data/variables";
 import { fetchAirportIndex, fetchAirportStation } from "../../products/stations/fetch";
 import { nearestAirport } from "../../products/stations/nearest";
 import { cloudCoverPercent } from "../../products/stations/observations";
 import type { AirportStationHistory, Metar } from "../../products/stations/schema";
+import { buildPalette, precipitationColor } from "../../render/palettes";
+import { applyPageMeta } from "../../site/pagemeta";
+import { dataBaseUrl } from "../../site/site";
+import { formatPointDegrees, formatUtcHour } from "../../ui/format";
+import { applyStaticMessages, intlLocale, localeReady, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
+import { mountLanguagePicker } from "../../ui/sheet";
 import { applyTheme, onThemeChange, printOnPaper, toggleTheme } from "../../ui/theme";
 import { browserZone } from "../../ui/timezone";
 import {
@@ -51,7 +27,31 @@ import {
   variableDisplayUnit,
   variableDisplayValue,
 } from "../../ui/units";
-import { variableSpec } from "../../data/variables";
+import {
+  type Axis,
+  buildAxis,
+  COLUMN_PX,
+  DEFAULT_SPAN,
+  dayBands,
+  type FrameCell,
+  hourColumns,
+  hourLabel,
+  layoutFrames,
+  layoutReports,
+  SPANS,
+  type SpanHours,
+  xOf,
+} from "./axis";
+import {
+  comparableModels,
+  fetchModelRun,
+  modelCoversPoint,
+  type PointSeries,
+  publishedOf,
+  readPointSeries,
+  seriesDirections,
+  seriesValues,
+} from "./series";
 
 /**
  * The comparison page.
@@ -191,7 +191,7 @@ function writePreferences(preferences: ModelPreferences): void {
 }
 
 let state = parseState(window.location.search);
-let preferences = readPreferences();
+const preferences = readPreferences();
 const results = new Map<ForecastModelId, ModelResult>();
 let airport: { station: AirportStationHistory; distanceKm: number } | null | undefined;
 let axis: Axis | null = null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LONG_AXIS_DAYS, timelinePlan, type TimelineMonthSegment } from "../../web/src/ui/timeline";
+import { LONG_AXIS_DAYS, type TimelineMonthSegment, timelinePlan } from "../../web/src/ui/timeline";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;

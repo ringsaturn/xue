@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 import {
   computeLabels,
+  type Field,
   fieldToGeo,
   findCenters,
   reduceField,
   smoothField,
   strideFor,
   traceContours,
-  type Field,
 } from "../../web/src/render/isolines";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
 import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
 
 /** A small global grid: 36 columns of ten degrees, 19 rows pole to pole. */

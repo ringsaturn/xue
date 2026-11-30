@@ -9,17 +9,17 @@ import {
 } from "../../web/src/products/sounding/model";
 import {
   CLOUD_OKTAS,
-  OBSERVATION_MATCH_MS,
   cloudCoverPercent,
   cloudOktas,
   formatWind,
   leadSecondsOf,
   nearestObservation,
+  OBSERVATION_MATCH_MS,
+  type ObservationAxis,
   rowObservations,
   rowObservedValue,
   rowTakesObservations,
   tafBands,
-  type ObservationAxis,
 } from "../../web/src/products/stations/observations";
 import type { CloudLayer, Metar, Taf, TafPeriod } from "../../web/src/products/stations/schema";
 

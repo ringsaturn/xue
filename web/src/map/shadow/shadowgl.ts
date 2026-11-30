@@ -18,15 +18,15 @@ import {
   DEG,
   EFFECTIVE_RADIUS,
   EQUATOR_METRES,
+  hourAngle,
   MAX_SHADOW_METRES,
   MIN_ELEVATION,
+  type MosaicGeometry,
   NIGHT,
   STEP_GROWTH,
   SUN_RADIUS,
-  hourAngle,
   solarEphemeris,
   worldPixels,
-  type MosaicGeometry,
 } from "./shadow";
 
 /** The march loop's fixed bound (GLSL ES 3.00 loops need a constant one):

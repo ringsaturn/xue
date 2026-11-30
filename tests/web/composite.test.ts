@@ -1,24 +1,23 @@
 import { describe, expect, it } from "vitest";
-
+import type { BundleVariable, LogQuantization } from "../../web/src/data/manifest";
 import {
   DERIVED_MAX_CODE,
   FRONT_ZONE_GRADIENT,
-  WARM_MOIST_INFLOW,
   gaussianSmooth,
-  PRECIPITATION_STEPS,
-  PRECIPITATION_STEP_BOUNDS,
   nearestCell,
+  PRECIPITATION_STEP_BOUNDS,
+  PRECIPITATION_STEPS,
   precipitationStep,
   ramp,
   sameGrid,
   steppedPrecipitationLegend,
   steppedPrecipitationPalette,
   thermalFrontZone,
+  WARM_MOIST_INFLOW,
   warmMoistInflow,
 } from "../../web/src/derive/composite";
-import type { BundleVariable, LogQuantization } from "../../web/src/data/manifest";
-import { decodeValue, precipitationColor } from "../../web/src/render/palettes";
 import type { GeoGrid } from "../../web/src/features/probe/probe";
+import { decodeValue, precipitationColor } from "../../web/src/render/palettes";
 
 function linear(id: string, offset: number, scale: number, unit = ""): BundleVariable {
   return {

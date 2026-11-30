@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkTime } from "../../web/src/schema/generated/bundle-metadata";
 import { checkStoreGroup } from "../../web/src/schema/generated/store-group";
-import { GENERATED_DIRECTORY, SCHEMA_DIRECTORY, generate } from "../../web/tooling/schemagen";
+import { GENERATED_DIRECTORY, generate, SCHEMA_DIRECTORY } from "../../web/tooling/schemagen";
 
 const REPO_ROOT = resolve(__dirname, "../..");
 

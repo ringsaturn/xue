@@ -11,10 +11,10 @@
  * "Registered linear codebooks"). Code 0 is no data.
  */
 
-import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
-import type { ScalarInput } from "./firewx";
 import { forEachCell } from "../data/gridmap";
 import type { ForecastBundleId } from "../data/manifest";
+import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
+import type { ScalarInput } from "./firewx";
 
 /** The surfaces the thickness is the difference of, lower first. */
 export const THICKNESS_INPUTS: readonly [ForecastBundleId, ForecastBundleId] = ["hgt1000", "hgt500"];

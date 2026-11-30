@@ -9,21 +9,21 @@ import {
   gaussianLatitudes,
   geoGrid,
   gridForm,
-  gridTable,
   gridMapFor,
-  parseGrid,
-  sameGrid,
+  gridTable,
   type LambertGrid,
+  parseGrid,
   type RegularGrid,
+  sameGrid,
 } from "../../web/src/data/gridmap";
-import { parseBundleMetadata, visibleGridShare, type BundleMetadata } from "../../web/src/data/manifest";
+import { type BundleMetadata, parseBundleMetadata, visibleGridShare } from "../../web/src/data/manifest";
+import { groupOf } from "../../web/src/decode/zarr/documents";
 import { DERIVED_MAX_CODE, nearestCell, ramp, thermalFrontZone } from "../../web/src/derive/composite";
 import { dayMask } from "../../web/src/derive/hotspot";
 import { buildPhaseField } from "../../web/src/features/precipphase/precipphase";
 import { bilinearCells, probeCell } from "../../web/src/features/probe/probe";
-import { viewportTileRects } from "../../web/src/render/tiles";
 import { cellOf, parseGrid as parseCellGrid } from "../../web/src/pages/apiconsole/locate";
-import { groupOf } from "../../web/src/decode/zarr/documents";
+import { viewportTileRects } from "../../web/src/render/tiles";
 import { globalGrid } from "./helpers";
 
 const PROJECTION = {

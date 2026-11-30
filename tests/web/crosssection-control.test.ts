@@ -1,20 +1,19 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { createCrossSection, type CrossSectionDeps } from "../../web/src/features/crosssection/control";
-import { SectionError, type SectionSource } from "../../web/src/features/crosssection/source";
-import type {
-  SectionArray,
-  SectionDrawState,
-  SectionDrawn,
-  SectionStore,
-} from "../../web/src/features/crosssection/types";
-import { escapes } from "../../web/src/ui/escapestack";
+import { parseView } from "../../web/src/app/viewstate";
 import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
 import type { ColumnQuantity } from "../../web/src/data/identity";
 import type { ForecastManifest } from "../../web/src/data/manifest";
+import { type CrossSectionDeps, createCrossSection } from "../../web/src/features/crosssection/control";
+import { SectionError, type SectionSource } from "../../web/src/features/crosssection/source";
+import type {
+  SectionArray,
+  SectionDrawn,
+  SectionDrawState,
+  SectionStore,
+} from "../../web/src/features/crosssection/types";
+import { escapes } from "../../web/src/ui/escapestack";
 import { setUnitOverride } from "../../web/src/ui/units";
-import { parseView } from "../../web/src/app/viewstate";
 
 /** What the page's renderer was asked, in place of the one that draws. */
 const renderer = vi.hoisted(() => ({

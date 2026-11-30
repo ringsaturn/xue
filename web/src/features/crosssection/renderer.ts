@@ -6,11 +6,11 @@
 
 import { decodeValue } from "../../render/palettes";
 import type { SectionEngine, SectionReply, SectionRequest } from "./engine";
-import { sectionArrays, type FieldSpec, type SectionArrayId } from "./field";
+import { type FieldSpec, type SectionArrayId, sectionArrays } from "./field";
 import { sectionBands } from "./ramps";
-import type { SectionArray, SectionDrawState, SectionDrawn, SectionPlan, SectionReading, SectionStore } from "./types";
+import type { SectionArray, SectionDrawn, SectionDrawState, SectionPlan, SectionReading, SectionStore } from "./types";
 
-export { SECTION_ARRAYS, fillAvailable, sectionArrays } from "./field";
+export { fillAvailable, SECTION_ARRAYS, sectionArrays } from "./field";
 
 export interface SectionHandlers {
   /** After every drawing of the section on screen, those made because more of

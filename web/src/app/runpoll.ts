@@ -5,9 +5,9 @@
 // place. A mosaic polls its members (`mosaicview.ts`).
 import {
   adoptColumns,
+  type ForecastModelId,
   fetchLatestPointer,
   fetchPointedManifest,
-  type ForecastModelId,
   isObservationModel,
   type LatestPointer,
   type LoadedManifest,

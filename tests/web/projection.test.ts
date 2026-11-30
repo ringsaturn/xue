@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-
+import { DEFAULT_TERRAIN_EXAGGERATION, parseSceneFromSearch, searchWithScene } from "../../web/src/app/urlstate";
 import {
   gridMesh,
   mercatorYUnclamped,
@@ -8,7 +8,6 @@ import {
   withDefines,
   worldRowAt,
 } from "../../web/src/render/projection";
-import { parseSceneFromSearch, searchWithScene, DEFAULT_TERRAIN_EXAGGERATION } from "../../web/src/app/urlstate";
 
 describe("gridMesh", () => {
   it("covers the unit square with two triangles per cell", () => {

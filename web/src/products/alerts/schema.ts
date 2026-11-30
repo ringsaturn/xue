@@ -16,7 +16,7 @@
 
 import { checkAlertsIndex } from "../../schema/generated/alerts-index";
 import { checkAlertLine } from "../../schema/generated/alerts-line";
-import { pointer, schemaVersion, type ProductPointer } from "../../schema/validate";
+import { type ProductPointer, pointer, schemaVersion } from "../../schema/validate";
 
 const ALERTS_SCHEMA_VERSION = 1;
 export const ALERTS_POINTER_FILENAME = "latest-alerts.json";

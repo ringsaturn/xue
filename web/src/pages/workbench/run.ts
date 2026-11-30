@@ -6,11 +6,11 @@
  */
 
 import {
+  type ForecastModelId,
   fetchLatestPointer,
   fetchPointedManifest,
-  sameColumns,
-  type ForecastModelId,
   type LoadedManifest,
+  sameColumns,
 } from "../../data/manifest";
 
 /** How often the pointer is asked for, as the viewer asks. */

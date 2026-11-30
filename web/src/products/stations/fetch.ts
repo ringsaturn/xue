@@ -4,11 +4,13 @@
  * beside the index. Nothing here touches the map. */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../../data/pointerindex";
+import { type LoadedIndex, loadPointerIndex } from "../../data/pointerindex";
 import {
   AIRPORT_POINTER_FILENAME,
-  SOUNDING_POINTER_FILENAME,
-  SYNOP_POINTER_FILENAME,
+  type AirportIndex,
+  type AirportPointer,
+  type AirportStation,
+  type AirportStationHistory,
   assembleSynopIndex,
   parseAirportIndex,
   parseAirportPointer,
@@ -20,15 +22,13 @@ import {
   parseSynopPointer,
   parseSynopStation,
   parseSynopStationTable,
-  type AirportIndex,
-  type AirportPointer,
-  type AirportStation,
-  type AirportStationHistory,
+  SOUNDING_POINTER_FILENAME,
   type SoundingIndex,
   type SoundingPointer,
   type SoundingStation,
   type SoundingStationEntry,
   type StationFile,
+  SYNOP_POINTER_FILENAME,
   type SynopIndex,
   type SynopPointer,
   type SynopStation,

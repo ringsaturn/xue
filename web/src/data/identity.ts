@@ -8,7 +8,7 @@ import type {
   KnownBundleId,
 } from "./manifest";
 import { REGISTRY } from "./registry";
-import { SPREAD_FAMILIES, SPREAD_KEY, chartsAsQuantity, statisticKey, statisticProbability } from "./statistics";
+import { chartsAsQuantity, SPREAD_FAMILIES, SPREAD_KEY, statisticKey, statisticProbability } from "./statistics";
 import { isobaricChartFamily, specForIdentity, variableSpec } from "./variables";
 
 /**

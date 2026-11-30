@@ -1,23 +1,8 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
-import {
-  applyStaticMessages,
-  caseHref,
-  locale,
-  localeReady,
-  onLocaleChange,
-  shellPath,
-  t,
-  type MessageKey,
-} from "../../ui/i18n/i18n";
-import { mountLanguagePicker } from "../../ui/sheet";
-import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
-import { isObservationModel, parseBundleMetadata, type PosterDescriptor } from "../../data/manifest";
-import { buildPalette } from "../../render/palettes";
+import { isObservationModel, type PosterDescriptor, parseBundleMetadata } from "../../data/manifest";
 import { fetchPoster, isPosterSupported } from "../../decode/poster";
-import { applyPageMeta, pageUrl } from "../../site/pagemeta";
-import { casePathname } from "../../site/sitepaths";
 import {
   fetchCaseManifest,
   fetchCatalog,
@@ -25,11 +10,26 @@ import {
   localizedText,
   type ShowcaseCase,
 } from "../../features/case/showcase-catalog";
-import { dataBaseUrl, SITE_NAME } from "../../site/site";
-import { formatBytes, formatRegion, formatUtcHour } from "../../ui/format";
-import { TcArchive, type ArchiveCatalog } from "../../products/tc/archive";
+import { type ArchiveCatalog, TcArchive } from "../../products/tc/archive";
 import { archivePagePath } from "../../products/tc/pages";
 import { paintSeason } from "../../products/tc/poster";
+import { buildPalette } from "../../render/palettes";
+import { applyPageMeta, pageUrl } from "../../site/pagemeta";
+import { dataBaseUrl, SITE_NAME } from "../../site/site";
+import { casePathname } from "../../site/sitepaths";
+import { formatBytes, formatRegion, formatUtcHour } from "../../ui/format";
+import {
+  applyStaticMessages,
+  caseHref,
+  locale,
+  localeReady,
+  type MessageKey,
+  onLocaleChange,
+  shellPath,
+  t,
+} from "../../ui/i18n/i18n";
+import { mountLanguagePicker } from "../../ui/sheet";
+import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 
 /**
  * The historical showcase list.

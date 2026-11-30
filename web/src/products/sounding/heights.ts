@@ -17,8 +17,8 @@
  */
 
 import { freezingHeight, lapseRate } from "./column";
-import { RD, SIG, hasSig, saturationMixingRatio } from "./profile";
 import type { Profile } from "./profile";
+import { hasSig, RD, SIG, saturationMixingRatio } from "./profile";
 
 /** Standard gravity, m/s². */
 const G = 9.80665;

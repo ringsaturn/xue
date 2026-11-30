@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-
+import { REPO_URL, SITE_ORIGIN } from "../../web/src/site/site";
 import {
   absolutizeLinks,
   LLMS_FULL_SOURCES,
@@ -12,7 +12,6 @@ import {
   renderSitemap,
   sitemapUrls,
 } from "../../web/tooling/discovery";
-import { REPO_URL, SITE_ORIGIN } from "../../web/src/site/site";
 
 const REPO_ROOT = resolve(__dirname, "../..");
 

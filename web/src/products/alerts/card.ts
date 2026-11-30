@@ -17,9 +17,9 @@
  * from (§9.3: DWD's warn cells in German, IGN's départements in French). */
 
 import { element } from "../../ui/dom";
-import { locale, t, type MessageKey } from "../../ui/i18n/i18n";
+import { locale, type MessageKey, t } from "../../ui/i18n/i18n";
 import { pickLanguageTag } from "../../ui/i18n/langtag";
-import { alertLevelColor, type AlertHit } from "./layer";
+import { type AlertHit, alertLevelColor } from "./layer";
 import type { AlertLine, AlertsNetwork } from "./schema";
 
 const CATEGORY_KEYS: Record<string, MessageKey> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-
+import { loadPointerIndex, parsePointProducts } from "../../web/src/data/pointerindex";
 import {
   COASTLINE_LAYER,
   parseBasemapHidden,
@@ -7,7 +7,6 @@ import {
   withoutHiddenLayers,
   withRivers,
 } from "../../web/src/map/basemap";
-import { loadPointerIndex, parsePointProducts } from "../../web/src/data/pointerindex";
 
 describe("parsePointProducts", () => {
   it("reads every product when unset or empty", () => {

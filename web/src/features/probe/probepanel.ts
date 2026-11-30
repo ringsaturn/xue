@@ -2,28 +2,12 @@
 // axis, the meteogram rows, the terrain column and the station chips. The
 // arithmetic lives in probe.ts and meteogram.ts; this is the controller.
 import { type Map as MaplibreMap, Marker } from "maplibre-gl";
-import {
-  accumulationPlan,
-  accumulationVariable,
-  planTotal,
-  rangePlan,
-  type RateKind,
-  rateKind,
-  runningTotals,
-  seriesTotals,
-  windowCode,
-} from "../totals/accumulation";
-import { type AlertHit, type AlertLayers, alertLevelColor } from "../../products/alerts/layer";
-import type { LoadedAqIndex } from "../../products/aq/fetch";
-import type { AqStation } from "../../products/aq/schema";
-import { askingOf, type ColumnSource, readingFrom } from "../../decode/columnsource";
-import { domainContains, lambertCone, type LambertDomain } from "../../data/domain";
-import { formatPointDegrees } from "../../ui/format";
-import { coordinateFormat, onMapPrefsChange } from "../../map/mapprefs";
-import { formatCoordinate } from "../../map/grid/coordinates";
-import { shellPath, t } from "../../ui/i18n/i18n";
+import type { PageState } from "../../app/pagestate";
+import type { PointSession, VariableSession } from "../../app/session";
+import { linkPoint } from "../../app/urlstate";
+import type { ViewState } from "../../app/viewstate";
+import { domainContains, type LambertDomain, lambertCone } from "../../data/domain";
 import { identifyBundle } from "../../data/identity";
-import { COLUMN_LEVELS_HPA, type ColumnLevel, siteTemperature, sortedColumn } from "../../derive/lapse";
 import { disrpClassLabelKey } from "../../data/levels";
 import {
   axisUnitSeconds,
@@ -33,41 +17,22 @@ import {
   frameOffsets,
   hasBundle,
 } from "../../data/manifest";
-import {
-  alignSeries,
-  type DayMark,
-  drawMeteogram,
-  frameIndexAtX,
-  meteogramRowCode,
-  type MeteogramRowData,
-  meteogramRows,
-  type MeteogramRowSpec,
-  seriesState,
-  TAF_ROW_SPEC,
-  TERRAIN_ROW_SPEC,
-  meteogramRowBundles,
-} from "./meteogram";
-import { decodeValue } from "../../render/palettes";
-import {
-  bilinearCells,
-  geoGrid,
-  blendValues,
-  normalizeLongitude,
-  probeCell,
-  ProbeSeries,
-  probeSeriesValues,
-  type ProbeValue,
-  type ProbeVariable,
-  probeWindDirection,
-} from "./probe";
+import { parseFrameCacheKey } from "../../data/sessionkeys";
+import { statisticNote } from "../../data/statistics";
+import { askingOf, type ColumnSource, readingFrom } from "../../decode/columnsource";
+import { COLUMN_LEVELS_HPA, type ColumnLevel, siteTemperature, sortedColumn } from "../../derive/lapse";
+import { formatCoordinate } from "../../map/grid/coordinates";
+import { coordinateFormat, onMapPrefsChange } from "../../map/mapprefs";
+import { demElevationAt } from "../../map/terrain/terrain";
+import { followLink, type WorkbenchPlace } from "../../pages/workbench/workbenchlink";
+import { type AlertHit, type AlertLayers, alertLevelColor } from "../../products/alerts/layer";
+import type { LoadedAqIndex } from "../../products/aq/fetch";
+import type { AqStation } from "../../products/aq/schema";
 import type { RiverCase } from "../../products/river/case";
 import { createGaugeSection } from "../../products/river/gauge";
 import type { TimedSeries } from "../../products/river/hydrograph";
 import type { RiverGauge } from "../../products/river/index";
-import type { PointSession, VariableSession } from "../../app/session";
-import { parseFrameCacheKey } from "../../data/sessionkeys";
-import { createSheet } from "../../ui/sheet";
-import { modelColumn, type ModelColumn } from "../../products/sounding/column";
+import { type ModelColumn, modelColumn } from "../../products/sounding/column";
 import {
   modelColumnBundles,
   modelColumnPossible,
@@ -86,10 +51,10 @@ import {
 } from "../../products/stations/fetch";
 import { categoryColor, pm25Color } from "../../products/stations/layers";
 import {
+  type NearestStation,
   nearestAirport,
   nearestAq,
   nearestSounding,
-  type NearestStation,
   nearestSynopStations,
   synopForElevation,
 } from "../../products/stations/nearest";
@@ -100,16 +65,19 @@ import {
   rowObservedValue,
   tafBands,
 } from "../../products/stations/observations";
+import { createObservationSection } from "../../products/stations/obssection";
 import type {
   AirportStation,
   AirportStationHistory,
   SynopStation,
   SynopStationSeries,
 } from "../../products/stations/schema";
-import { createObservationSection } from "../../products/stations/obssection";
-import { createProbeLayout, type ProbeLayout } from "./probelayout";
 import { synopObservedValue, synopRowObservations, synopTakesRow } from "../../products/stations/synopobs";
-import { demElevationAt } from "../../map/terrain/terrain";
+import { decodeValue } from "../../render/palettes";
+import { escapes } from "../../ui/escapestack";
+import { formatPointDegrees } from "../../ui/format";
+import { shellPath, t } from "../../ui/i18n/i18n";
+import { createSheet } from "../../ui/sheet";
 import type { TimelineSegment } from "../../ui/timeline";
 import { setPinnedZone, zoneAt, zoneDisplayName } from "../../ui/timezone";
 import {
@@ -119,12 +87,44 @@ import {
   variableDisplayUnit,
   variableDisplayValue,
 } from "../../ui/units";
-import { escapes } from "../../ui/escapestack";
-import { statisticNote } from "../../data/statistics";
-import type { ViewState } from "../../app/viewstate";
-import { linkPoint } from "../../app/urlstate";
-import { followLink, type WorkbenchPlace } from "../../pages/workbench/workbenchlink";
-import type { PageState } from "../../app/pagestate";
+import {
+  accumulationPlan,
+  accumulationVariable,
+  planTotal,
+  type RateKind,
+  rangePlan,
+  rateKind,
+  runningTotals,
+  seriesTotals,
+  windowCode,
+} from "../totals/accumulation";
+import {
+  alignSeries,
+  type DayMark,
+  drawMeteogram,
+  frameIndexAtX,
+  type MeteogramRowData,
+  type MeteogramRowSpec,
+  meteogramRowBundles,
+  meteogramRowCode,
+  meteogramRows,
+  seriesState,
+  TAF_ROW_SPEC,
+  TERRAIN_ROW_SPEC,
+} from "./meteogram";
+import {
+  bilinearCells,
+  blendValues,
+  geoGrid,
+  normalizeLongitude,
+  ProbeSeries,
+  type ProbeValue,
+  type ProbeVariable,
+  probeCell,
+  probeSeriesValues,
+  probeWindDirection,
+} from "./probe";
+import { createProbeLayout, type ProbeLayout } from "./probelayout";
 
 /** What the probe panel reads off the page. Its own state (the pin, the
  * series, the station chips, the skew-T sheet) lives in the factory; the

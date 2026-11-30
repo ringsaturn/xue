@@ -1,15 +1,15 @@
+import { type MessageKey, t } from "../ui/i18n/i18n";
 import { linearCodebookOffset, linearCodebookRange, logCodebook } from "./codebooks";
-import { t, type MessageKey } from "../ui/i18n/i18n";
 import type { ChartFamily, VariableIdentity } from "./identity";
 import {
   CAT_LEVELS,
   ENSEMBLE_IDS,
-  ISOBARIC_LEVELS,
-  registeredEnsemble,
   type ForecastBundleId,
+  ISOBARIC_LEVELS,
   type IsobaricLevel,
+  registeredEnsemble,
 } from "./manifest";
-import { PRESSURE_BUNDLE_IDS, pressureLabel } from "./pressure";
+import { type PRESSURE_BUNDLE_IDS, pressureLabel } from "./pressure";
 
 /**
  * The variable *families*: what the layer rail shows one tile for, and what

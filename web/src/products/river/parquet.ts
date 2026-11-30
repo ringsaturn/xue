@@ -12,7 +12,7 @@
  * reach where a typed array of vertices is what the line layer uploads).
  */
 
-import { parquetMetadataAsync, parquetRead, type AsyncBuffer, type FileMetaData } from "hyparquet";
+import { type AsyncBuffer, type FileMetaData, parquetMetadataAsync, parquetRead } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 
 import { fetchImmutable } from "../../data/fetchimmutable";

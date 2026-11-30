@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTimeline,
   commonestCycle,
+  type DeadlineDay,
   formatCycleHour,
   formatHours,
   formatMinutes,
@@ -10,11 +11,10 @@ import {
   formatUtcMinute,
   groupDeadlines,
   metricsWindow,
-  orderSources,
   orderedOutcomes,
+  orderSources,
   parseLatencyMetrics,
   runTime,
-  type DeadlineDay,
 } from "../../web/src/pages/metrics/latency";
 
 const deadline = (days: DeadlineDay[]) => ({

@@ -6,18 +6,19 @@
 // Nothing of it is decoded and kept here: the codes go to the renderer as they
 // arrive, and a line drawn anew is read anew, out of the channel's chunks where
 // it was told to hold any.
+
+import type { DecodeChannel } from "../../app/session";
+import type { DataBackend } from "../../app/urlstate";
 import { gridMapFor, parseGrid } from "../../data/gridmap";
 import { columnQuantity } from "../../data/identity";
 import {
   axisUnitSeconds,
-  frameOffsets,
-  parseBundleMetadata,
   type BundleMetadata,
   type ForecastManifest,
+  frameOffsets,
+  parseBundleMetadata,
   type ZarrStoreDescriptor,
 } from "../../data/manifest";
-import type { DecodeChannel } from "../../app/session";
-import type { DataBackend } from "../../app/urlstate";
 import { zarrProbeUrl, zarrRootUrl } from "../../decode/zarr/channel";
 import type { ColumnCellsMessage, ColumnCellsReply, ColumnInitMessage } from "../../decode/zarr/protocol";
 import type { SectionArray, SectionPlan, SectionStore, SectionUnavailable } from "./types";

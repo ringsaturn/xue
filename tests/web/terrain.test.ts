@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   demSampleFor,
   elevationFromRgba,
-  terrariumElevation,
-  terrainTileUrl,
   TERRAIN_TILE_SIZE,
+  terrainTileUrl,
+  terrariumElevation,
 } from "../../web/src/map/terrain/terrain";
 
 /** Pack one elevation the way a Terrarium tile carries it. */

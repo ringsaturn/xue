@@ -9,6 +9,7 @@
 
 import { element } from "../../ui/dom";
 import { t } from "../../ui/i18n/i18n";
+import { displayZone } from "../../ui/timezone";
 import {
   convertPrecipitation,
   convertPressure,
@@ -19,7 +20,6 @@ import {
   formatTemperature,
   formatWind,
 } from "../../ui/units";
-import { displayZone } from "../../ui/timezone";
 import type { SynopStationSeries } from "./schema";
 
 const SVG = "http://www.w3.org/2000/svg";

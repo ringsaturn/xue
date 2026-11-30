@@ -7,16 +7,17 @@
 // ahead of the playhead follow it too. The blend between two frames reads
 // the same planes. `main.ts` keeps the readout, the marks and the sweep of
 // the reaches and the fires, and passes them in.
-import type { BundleMetadata } from "../data/manifest";
+
 import type { LambertDomain } from "../data/domain";
-import type { FramePlanes } from "../render/layer";
-import { coversTiles, sameTileRects } from "../render/tiles";
+import type { BundleMetadata } from "../data/manifest";
+import type { WindState } from "../features/particles/particlesview";
 import type { createTotals, TotalsState } from "../features/totals/totalsview";
 import type { createVolumeView, VolumeState } from "../features/volume/volumeview";
-import type { WindState } from "../features/particles/particlesview";
-import { cacheKey, type PlaneCache } from "./planecache";
+import type { FramePlanes } from "../render/layer";
+import { coversTiles, sameTileRects } from "../render/tiles";
 import type { DecodeQueue } from "./decodequeue";
 import type { PageState } from "./pagestate";
+import { cacheKey, type PlaneCache } from "./planecache";
 import type { RasterSlot } from "./rasterslot";
 import type { DecodedFrame, VariableSession } from "./session";
 import { sessionCoverage } from "./sessions";

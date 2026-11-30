@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { captionAt, captionText } from "../../web/src/features/case/casecaptions";
-import { wrapLines } from "../../web/src/features/export/gifexport";
 import type { ShowcaseCaption } from "../../web/src/features/case/showcase-catalog";
+import { wrapLines } from "../../web/src/features/export/gifexport";
 
 const at = (iso: string) => Date.parse(iso);
 

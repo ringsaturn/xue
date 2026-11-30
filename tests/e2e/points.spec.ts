@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 
 import { withoutStores } from "./artifacts";
 import { fixtureBytes, fixtureJson, stubBasemap } from "./fixtures";

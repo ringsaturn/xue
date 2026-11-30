@@ -14,17 +14,17 @@
  * No DOM, no canvas: this module is arithmetic.
  */
 
+import type { ParcelPath, Profile } from "./profile";
 import {
-  KAPPA,
-  RD,
   dryAdiabat,
   interpolateAtPressure,
+  KAPPA,
   lcl,
   mixingRatioLine,
   moistAdiabatFrom,
+  RD,
   saturationMixingRatio,
 } from "./profile";
-import type { ParcelPath, Profile } from "./profile";
 
 /** Depth of the mixed layer the default parcel averages over, hPa. */
 const MIXED_DEPTH_HPA = 100;

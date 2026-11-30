@@ -7,10 +7,10 @@
 // Which planes to ask for, and whether one already cached still covers the
 // view, is the caller's decision.
 import type { BundleVariable } from "../data/manifest";
-import { cacheKey, type PlaneCache } from "./planecache";
-import type { VariableSession } from "./session";
 import type { TileRect } from "../render/tiles";
 import type { PageState } from "./pagestate";
+import { cacheKey, type PlaneCache } from "./planecache";
+import type { VariableSession } from "./session";
 
 /** The window the stats panel's activity graph spans, and its bar width. */
 export const DECODE_GRAPH_WINDOW_MS = 30_000;

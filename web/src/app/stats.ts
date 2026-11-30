@@ -1,12 +1,12 @@
 // The "stats for nerds" card, the debug copy and the map's context menu.
 import type { Map as MaplibreMap } from "maplibre-gl";
+import type { ProbePanel } from "../features/probe/probepanel";
+import { tileCount } from "../render/tiles";
 import { formatBytes } from "../ui/format";
 import { t } from "../ui/i18n/i18n";
-import type { ProbePanel } from "../features/probe/probepanel";
-import type { VariableSession } from "./session";
-import { tileCount } from "../render/tiles";
 import { displayZone, zonePref } from "../ui/timezone";
 import type { PageState } from "./pagestate";
+import type { VariableSession } from "./session";
 
 /** What the stats card and the debug copy read off the page: the card's
  * own elements, the run and the session on screen (live, through

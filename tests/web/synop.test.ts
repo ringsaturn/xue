@@ -6,9 +6,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-
-import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
-
 import {
   SYNOP_AUTOMATIC_ZOOM,
   stationDataOf,
@@ -31,6 +28,7 @@ import {
   synopRowObservations,
   synopTakesRow,
 } from "../../web/src/products/stations/synopobs";
+import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
 
 function repositoryRoot(): string {
   let directory = process.cwd();

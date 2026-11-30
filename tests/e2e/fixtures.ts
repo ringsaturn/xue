@@ -4,9 +4,9 @@
  * the basemap hosts no test may depend on.
  */
 
-import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
 
 /** `tests/fixtures/generated/web/`, where the global setup writes the runs. */
 const GENERATED = new URL("../fixtures/generated/web/", import.meta.url);

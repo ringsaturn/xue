@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   AIRPORT_RADIUS_KM,
-  SOUNDING_RADIUS_KM,
   haversineKm,
   nearestAirport,
   nearestSounding,
+  SOUNDING_RADIUS_KM,
 } from "../../web/src/products/stations/nearest";
 import type { AirportIndex, SoundingIndex } from "../../web/src/products/stations/schema";
 

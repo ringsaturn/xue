@@ -4,17 +4,17 @@
  * span needs. Nothing here touches the map. */
 
 import { fetchImmutable } from "../../data/fetchimmutable";
-import { loadPointerIndex, type LoadedIndex } from "../../data/pointerindex";
+import { type LoadedIndex, loadPointerIndex } from "../../data/pointerindex";
 import { fetchSpanBytes, stationFileUrl } from "../stations/fetch";
 import {
   FIRE_POINTER_FILENAME,
-  parseFireIndex,
-  parseFireLine,
-  parseFirePointer,
   type FireHour,
   type FireIndex,
   type FireLine,
   type FirePointer,
+  parseFireIndex,
+  parseFireLine,
+  parseFirePointer,
 } from "./schema";
 
 export type LoadedFireIndex = LoadedIndex<FirePointer, FireIndex>;

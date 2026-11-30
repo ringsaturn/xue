@@ -1,7 +1,6 @@
 import type { IControl, Map as MaplibreMap } from "maplibre-gl";
-
-import { onLocaleChange, t, type MessageKey } from "../ui/i18n/i18n";
 import { globeProjection, isGlobeProjection } from "../render/projection";
+import { type MessageKey, onLocaleChange, t } from "../ui/i18n/i18n";
 
 /**
  * The view tile under the zoom tile: the globe, the 3D relief and the

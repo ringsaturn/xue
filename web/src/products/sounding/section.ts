@@ -40,30 +40,30 @@ import { analyseProfile, liftParcel } from "./analysis";
 import type { ModelColumn } from "./column";
 import { fillHeights } from "./heights";
 import { skewTInkFrom } from "./ink";
-import { SIG, clipBelowSurface, convectiveCondensation, hasSig, profileFromSounding, type Profile } from "./profile";
+import { clipBelowSurface, convectiveCondensation, hasSig, type Profile, profileFromSounding, SIG } from "./profile";
 import {
   drawSkewT,
   drawSkewTCursor,
   fittedSkew,
   pressureAtHeight,
   readoutAt,
-  skewTLayout,
-  toXY,
   type SkewTCursor,
   type SkewTLayout,
+  skewTLayout,
+  toXY,
 } from "./skewt";
 import {
-  MOIST_SPREAD,
   altitude,
   barbParams,
   guideItems,
   heightScale,
   indexItems,
   levelMarks,
+  MOIST_SPREAD,
+  type ProfileReading,
   summaryLines,
   temperatureDelta,
   windText,
-  type ProfileReading,
 } from "./summary";
 
 /** The chart's height in the panel, CSS pixels: tall enough for the

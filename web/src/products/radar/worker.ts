@@ -10,9 +10,9 @@
  * reader, into the same codes on the same beam grid. The fetch is here too,
  * so the bytes never visit the main thread compressed. */
 
+import { fetchImmutable } from "../../data/fetchimmutable";
 import wasmInit, { decodeChunk, decodeLevel3 } from "../../wasm/xue";
 import wasmUrl from "../../wasm/xue_bg.wasm?url";
-import { fetchImmutable } from "../../data/fetchimmutable";
 import type { RadarProduct } from "./schema";
 
 const PREDICTOR_RAW = 0;

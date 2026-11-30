@@ -14,106 +14,104 @@ import {
 // emits a self-contained worker chunk (the dist worker imports a sibling
 // module, so a plain `?url` copy would fail on its first import).
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-
+import type { LambertDomain } from "../data/domain";
+import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "../data/gridmap";
+import { identityForBundleId, registeredBundleId } from "../data/identity";
+import { bundleLevel, familyMembers, familyVariants, type IsobaricFamily } from "../data/levels";
+import {
+  axisUnitSeconds,
+  type BundleMetadata,
+  type BundleVariable,
+  borrowBundles,
+  DAY_SECONDS,
+  FORECAST_MODEL_IDS,
+  FORECAST_MODELS,
+  type ForecastBundleId,
+  type ForecastManifest,
+  type ForecastModelId,
+  fetchManifest,
+  fetchRunManifest,
+  frameOffsets,
+  HOUR_SECONDS,
+  hasBundle,
+  isBundleVariableId,
+  isServedModel,
+  type KnownBundleId,
+  modelDefaultVariable,
+  overlayResolutionPreference,
+  parseBundleMetadata,
+  pickBundleVariant,
+  type ResolutionPreference,
+  sameTimeAxis,
+  settleBundleVariant,
+} from "../data/manifest";
+import { isPressureBundle, PRESSURE_BUNDLE_IDS, type PressureBundleId } from "../data/pressure";
+import { variableKey } from "../data/sessionkeys";
+import { type Sampling, variableSpec } from "../data/variables";
+import { fetchPoster, isPosterSupported } from "../decode/poster";
+import { steppedPrecipitationPalette } from "../derive/composite";
+import { createDerived, type DerivedId, storedSetupLayers } from "../derive/derived";
+import { createCaseView } from "../features/case/caseview";
+import {
+  boundsCentre,
+  caseParts,
+  fetchCaseManifest,
+  fetchCatalog,
+  type ShowcaseCase,
+} from "../features/case/showcase-catalog";
+import { createCrossSectionShell } from "../features/crosssection/shell";
+import { createExportSheet, sourceCredit } from "../features/export/exportsheet";
+import { type PrintSheetDeps, printMapSheet } from "../features/export/printmap";
+import { axisCadenceMs, offsetNotLater } from "../features/mosaic/mosaic";
+import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../features/mosaic/mosaicview";
+import { createParticles, PARTICLES_KEY, type WindState } from "../features/particles/particlesview";
+import { createPrecipPhase } from "../features/precipphase/precipphaseview";
+import type { ProbeVariable } from "../features/probe/probe";
+import { createProbePanel } from "../features/probe/probepanel";
+import { createTotals, type TotalsState } from "../features/totals/totalsview";
+import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
+import {
+  basemapLabelsShown,
+  buildBasemapStyle,
+  FIELD_ANCHOR_LAYER,
+  FORECAST_ANCHOR_LAYER,
+  syncReliefLayers,
+} from "../map/basemap";
+import { createMapDecor } from "../map/mapdecor";
+import { grid, onMapPrefsChange } from "../map/mapprefs";
+import type { MeasureKind, MeasureTool } from "../map/measure";
+import { PeakLabels } from "../map/peaks";
+import { createRelief } from "../map/relief";
+import { TERRAIN_CAMERA_MAX_ZOOM, TERRAIN_MESH_SOURCE } from "../map/terrain/terrain";
+import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
+import { ViewControl } from "../map/viewcontrol";
+import { type WorkbenchPlace, workbenchUrl } from "../pages/workbench/workbenchlink";
+import { gibsDays, gibsLayer } from "../products/gibs/gibs";
+import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "../products/gibs/gibsview";
+import { createContourLabels } from "../render/contourlabels";
+import { contourStyleFor } from "../render/contourstyle";
 import { guardContextLoss } from "../render/glguard";
+import { buildPalette, hostPaletteSampling } from "../render/palettes";
+import { GLOBE_MIN_ZOOM, globeProjection, isGlobeProjection, PLANE_MIN_ZOOM } from "../render/projection";
+import { createThicknessLabels } from "../render/thicknesslabels";
+import { sameTileRects, type TileGeometry, type TileRect, viewportTileRects } from "../render/tiles";
+import { modelPageHead } from "../site/modelpage";
+import { applyPageMeta } from "../site/pagemeta";
+import { dataBaseUrl } from "../site/site";
+import { casePathname, localizedPath } from "../site/sitepaths";
+import { escapes } from "../ui/escapestack";
 import {
   applyStaticMessages,
   basemapLang,
-  LANGUAGE_PATHS,
   intlLocale,
+  LANGUAGE_PATHS,
   locale,
   localeReady,
   onLocaleChange,
   t,
 } from "../ui/i18n/i18n";
-import { createSheet } from "../ui/sheet";
-import { mountSettingsSheet } from "./settingssheet";
-import { dataBaseUrl } from "../site/site";
-import { ViewControl } from "../map/viewcontrol";
-import { steppedPrecipitationPalette } from "../derive/composite";
-import { gibsDays, gibsLayer } from "../products/gibs/gibs";
-import {
-  FORECAST_MODEL_IDS,
-  FORECAST_MODELS,
-  borrowBundles,
-  fetchManifest,
-  fetchRunManifest,
-  hasBundle,
-  isBundleVariableId,
-  modelDefaultVariable,
-  overlayResolutionPreference,
-  parseBundleMetadata,
-  pickBundleVariant,
-  settleBundleVariant,
-  axisUnitSeconds,
-  frameOffsets,
-  DAY_SECONDS,
-  HOUR_SECONDS,
-  isServedModel,
-  sameTimeAxis,
-  type BundleMetadata,
-  type BundleVariable,
-  type ForecastBundleId,
-  type ForecastManifest,
-  type ForecastModelId,
-  type KnownBundleId,
-  type ResolutionPreference,
-} from "../data/manifest";
-import { identityForBundleId, registeredBundleId } from "../data/identity";
-import { bundleLevel, familyMembers, familyVariants, type IsobaricFamily } from "../data/levels";
-import { buildPalette, hostPaletteSampling } from "../render/palettes";
-import { PRESSURE_BUNDLE_IDS, isPressureBundle, type PressureBundleId } from "../data/pressure";
-import { createThicknessLabels } from "../render/thicknesslabels";
 import { DEFAULT_FPS, defaultFpsForLoop, nextFps, parseStoredFps } from "../ui/playback";
-import {
-  anyGrid,
-  DEFAULT_VARIABLE,
-  parseBackendFromSearch,
-  parseCameraFromHash,
-  parseCaseFromLocation,
-  SETUP_ANCHOR,
-  SETUP_DEFAULT_FLOW,
-  SETUP_DEFAULT_LINES,
-  FIRE_FIELD_ANCHOR,
-  type DerivedFireId,
-  legacyModelUrl,
-  livePathname,
-  searchForLiveModel,
-  parseModelFromLocation,
-  parseResolutionFromSearch,
-  parseSceneFromSearch,
-  searchNamesTerrain,
-  searchWithScene,
-  DEFAULT_TERRAIN_EXAGGERATION,
-  type SceneState,
-  parseTimeFromSearch,
-} from "./urlstate";
-import {
-  compositionForPrimary,
-  compositionPrimary,
-  parseView,
-  searchForView,
-  volumeOverField,
-  type ViewComposition,
-  type ViewState,
-} from "./viewstate";
-import { variableSpec, type Sampling } from "../data/variables";
-import { type LambertDomain } from "../data/domain";
-import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
-import { axisCadenceMs, offsetNotLater } from "../features/mosaic/mosaic";
-import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "../data/gridmap";
-import type { ProbeVariable } from "../features/probe/probe";
-import { onUnitsChange } from "../ui/units";
-import { fetchPoster, isPosterSupported } from "../decode/poster";
-import { GLOBE_MIN_ZOOM, globeProjection, isGlobeProjection, PLANE_MIN_ZOOM } from "../render/projection";
-import { cacheKey, createPlaneCache } from "./planecache";
-import {
-  createDecodeQueue,
-  DECODE_GRAPH_BUCKET_MS,
-  DECODE_GRAPH_WINDOW_MS,
-  type DecodedFrameMessage,
-} from "./decodequeue";
-import { variableKey } from "../data/sessionkeys";
+import { createSheet } from "../ui/sheet";
 import { applyTheme, onThemeChange } from "../ui/theme";
 import {
   displayZone,
@@ -125,77 +123,7 @@ import {
   setCaseZone,
   zoneAt,
 } from "../ui/timezone";
-import { sameTileRects, viewportTileRects, type TileGeometry, type TileRect } from "../render/tiles";
-import { TERRAIN_CAMERA_MAX_ZOOM, TERRAIN_MESH_SOURCE } from "../map/terrain/terrain";
-import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
-import { PeakLabels } from "../map/peaks";
-import { grid, onMapPrefsChange } from "../map/mapprefs";
-import { modelPageHead } from "../site/modelpage";
-import { applyPageMeta } from "../site/pagemeta";
-import { casePathname, localizedPath } from "../site/sitepaths";
-import {
-  boundsCentre,
-  caseParts,
-  fetchCaseManifest,
-  fetchCatalog,
-  type ShowcaseCase,
-} from "../features/case/showcase-catalog";
-import { workbenchUrl, type WorkbenchPlace } from "../pages/workbench/workbenchlink";
-import type { MeasureKind, MeasureTool } from "../map/measure";
-import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
-import {
-  artifactUrl,
-  channelHandshake,
-  compositeField,
-  createSessionRegistry,
-  sessionCoverage,
-  sessionOffsetForLead,
-  vectorPalette,
-  windVectorField,
-  type StreamMessage,
-} from "./sessions";
-import { createProbePanel } from "../features/probe/probepanel";
-import { createCrossSectionShell } from "../features/crosssection/shell";
-import { escapes } from "../ui/escapestack";
-import { createMarks } from "./marks";
-import { createRelief } from "../map/relief";
-import { createDerived, type DerivedId, storedSetupLayers } from "../derive/derived";
-import { createExportSheet, sourceCredit } from "../features/export/exportsheet";
-import { printMapSheet, type PrintSheetDeps } from "../features/export/printmap";
-import {
-  basemapLabelsShown,
-  syncReliefLayers,
-  FORECAST_ANCHOR_LAYER,
-  FIELD_ANCHOR_LAYER,
-  buildBasemapStyle,
-} from "../map/basemap";
-import { createStats } from "./stats";
-import { createOverlays } from "./overlays";
-import { createContourLabels } from "../render/contourlabels";
-import type { PageState } from "./pagestate";
-import { createPrecipPhase } from "../features/precipphase/precipphaseview";
-import { createFieldSheet } from "./fieldsheet";
-import { createLevelRow } from "./levelrow";
-import { createTimelineView } from "./timelineview";
-import { createRail } from "./railview";
-import { createCaseView } from "../features/case/caseview";
-import { contourStyleFor } from "../render/contourstyle";
-import { resayAll, say, sayText } from "./livecopy";
-import { createPreloadCard } from "./preloadcard";
-import { createLoadStatus } from "./loadstatus";
-import { createMapDecor } from "../map/mapdecor";
-import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
-import { createTotals, type TotalsState } from "../features/totals/totalsview";
-import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
-import { createParticles, PARTICLES_KEY, type WindState } from "../features/particles/particlesview";
-import { createLegendView, variableUi } from "./legendview";
-import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
-import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
-import { createFrameSelection } from "./frameselection";
-import { createPrimarySwitch, sameTier } from "./primaryswitch";
-import { createGibsView, GIBS_DAY_COUNT, GIBS_DEFAULT_LAYER } from "../products/gibs/gibsview";
-import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../features/mosaic/mosaicview";
-import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
+import { onUnitsChange } from "../ui/units";
 import {
   bundleLongitudeSpan,
   bundleVariantBudget,
@@ -207,6 +135,77 @@ import {
   volumeBudget,
   zarrPayloadBudgetBytes,
 } from "./budget";
+import {
+  createDecodeQueue,
+  DECODE_GRAPH_BUCKET_MS,
+  DECODE_GRAPH_WINDOW_MS,
+  type DecodedFrameMessage,
+} from "./decodequeue";
+import { type EmbedHub, type EmbedOpenCase, type EmbedSource, installEmbedApi } from "./embed";
+import { createFieldSheet } from "./fieldsheet";
+import { createFrameAxis, dayOfYear, formatUtcDay } from "./frameaxis";
+import { createFrameSelection } from "./frameselection";
+import { createLegendView, variableUi } from "./legendview";
+import { createLevelRow } from "./levelrow";
+import { resayAll, say, sayText } from "./livecopy";
+import { createLoadStatus } from "./loadstatus";
+import { createMarks } from "./marks";
+import { createOverlays } from "./overlays";
+import type { PageState } from "./pagestate";
+import { cacheKey, createPlaneCache } from "./planecache";
+import { createPlaybackLoop, PLAYBACK_FPS_KEY } from "./playbackloop";
+import { createPreloadCard } from "./preloadcard";
+import { createPrimarySwitch, sameTier } from "./primaryswitch";
+import { createRail } from "./railview";
+import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
+import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
+import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
+import {
+  artifactUrl,
+  channelHandshake,
+  compositeField,
+  createSessionRegistry,
+  type StreamMessage,
+  sessionCoverage,
+  sessionOffsetForLead,
+  vectorPalette,
+  windVectorField,
+} from "./sessions";
+import { mountSettingsSheet } from "./settingssheet";
+import { createStats } from "./stats";
+import { createTimelineView } from "./timelineview";
+import {
+  anyGrid,
+  DEFAULT_TERRAIN_EXAGGERATION,
+  DEFAULT_VARIABLE,
+  type DerivedFireId,
+  FIRE_FIELD_ANCHOR,
+  legacyModelUrl,
+  livePathname,
+  parseBackendFromSearch,
+  parseCameraFromHash,
+  parseCaseFromLocation,
+  parseModelFromLocation,
+  parseResolutionFromSearch,
+  parseSceneFromSearch,
+  parseTimeFromSearch,
+  type SceneState,
+  SETUP_ANCHOR,
+  SETUP_DEFAULT_FLOW,
+  SETUP_DEFAULT_LINES,
+  searchForLiveModel,
+  searchNamesTerrain,
+  searchWithScene,
+} from "./urlstate";
+import {
+  compositionForPrimary,
+  compositionPrimary,
+  parseView,
+  searchForView,
+  type ViewComposition,
+  type ViewState,
+  volumeOverField,
+} from "./viewstate";
 
 // Rewrite the static shell into the detected locale and appearance before
 // anything renders, once the locale's dictionary is in (`i18n.ts`).

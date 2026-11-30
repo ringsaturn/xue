@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-
+import type { LiftedParcel } from "../../web/src/products/sounding/analysis";
 import {
   analyseProfile,
   inversions,
@@ -9,14 +9,13 @@ import {
   precipitationReading,
   surfaceLevel,
 } from "../../web/src/products/sounding/analysis";
-import type { LiftedParcel } from "../../web/src/products/sounding/analysis";
+import type { Profile } from "../../web/src/products/sounding/profile";
 import {
   dryAdiabat,
   mixingRatioLine,
   moistAdiabatFrom,
   profileFromSounding,
 } from "../../web/src/products/sounding/profile";
-import type { Profile } from "../../web/src/products/sounding/profile";
 import { SAMPLE_URUMQI, SAMPLE_WAKKANAI } from "../../web/src/products/sounding/sample";
 
 const RD = 287.04;

@@ -1,17 +1,17 @@
 import { fetchImmutable } from "../../data/fetchimmutable";
 import {
   FORECAST_MODELS,
-  isBundleVariableId,
-  registerCaseDataset,
-  validateManifest,
-  VOLUME_BUNDLE_LEVELS,
   type ForecastBundleId,
   type ForecastManifest,
   type ForecastModelId,
+  isBundleVariableId,
+  registerCaseDataset,
+  VOLUME_BUNDLE_LEVELS,
+  validateManifest,
 } from "../../data/manifest";
 import { gibsLayer } from "../../products/gibs/gibs";
-import { isKnownZone } from "../../ui/timezone";
 import { latitudeOf, longitudeOf, mercatorX, mercatorY, worldPixels, zoomForSpan } from "../../render/mercator";
+import { isKnownZone } from "../../ui/timezone";
 
 /**
  * The historical showcase catalog: a list of past weather events, each one a

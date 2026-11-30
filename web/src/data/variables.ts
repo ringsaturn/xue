@@ -25,29 +25,37 @@
  * are written out, in the order the field sheet lists them.
  */
 
-import { t, type MessageKey } from "../ui/i18n/i18n";
+import { type MessageKey, t } from "../ui/i18n/i18n";
 import type { ChartFamily, VariableIdentity } from "./identity";
 import {
   CAT_CLASSES,
   DISRP_CLASSES,
-  PTYPE_CLASSES,
-  PTYPE_ECMWF_CLASSES,
   familyLabel,
+  type IsobaricFamily,
   isobaricCode,
   isobaricLegend,
+  PTYPE_CLASSES,
+  PTYPE_ECMWF_CLASSES,
   probabilityLabel,
   probabilityWindowHours,
-  type IsobaricFamily,
 } from "./levels";
 import {
+  type BundleParameter,
   CAT_LEVELS,
   ENSEMBLE_IDS,
   ISOBARIC_LEVELS,
-  registeredEnsemble,
-  type BundleParameter,
   type IsobaricLevel,
   type KnownBundleId,
+  registeredEnsemble,
 } from "./manifest";
+import {
+  PRESSURE_BUNDLE_IDS,
+  PRESSURE_LEVELS,
+  type PressureBundleId,
+  pressureCode,
+  pressureLabel,
+  pressureLegend,
+} from "./pressure";
 import { REGISTRY } from "./registry";
 import {
   FORECAST_KEY,
@@ -59,14 +67,6 @@ import {
   statisticPercentile,
   statisticProbability,
 } from "./statistics";
-import {
-  PRESSURE_BUNDLE_IDS,
-  PRESSURE_LEVELS,
-  pressureCode,
-  pressureLabel,
-  pressureLegend,
-  type PressureBundleId,
-} from "./pressure";
 
 /** The field sheet's groups, in the order it lists them. A quantity's
  * group is chart knowledge — what a forecaster would file it under — and

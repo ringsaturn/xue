@@ -15,11 +15,11 @@ import {
   CRC32,
   integer,
   object,
+  type ProductPointer,
   pointer,
   schemaVersion,
   string,
   timestamp,
-  type ProductPointer,
 } from "../../schema/validate";
 
 const SCHEMA_VERSION = 1;

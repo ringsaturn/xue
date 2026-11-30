@@ -16,10 +16,10 @@ import {
   VECTOR_BUNDLES,
   VOLUME_BUNDLE_LEVELS,
 } from "../../web/src/data/manifest";
-import { decodeValue } from "../../web/src/render/palettes";
 import { REGISTRY } from "../../web/src/data/registry";
 import { variableSpec } from "../../web/src/data/variables";
-import { REGISTRY_DOCUMENT, publishedBundleIds, registryEntries, registryVariable } from "./helpers";
+import { decodeValue } from "../../web/src/render/palettes";
+import { publishedBundleIds, REGISTRY_DOCUMENT, registryEntries, registryVariable } from "./helpers";
 
 /** Bundles a source publishes that have no row in the variable table on
  * purpose: the radar quality index draws generically, and the 3D

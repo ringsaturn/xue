@@ -11,7 +11,7 @@
 // map, so a card that ran under them could not be read. A longer card
 // scrolls inside itself.
 
-import { Popup, type Map as MaplibreMap, type PopupOptions } from "maplibre-gl";
+import { type Map as MaplibreMap, Popup, type PopupOptions } from "maplibre-gl";
 import { escapes } from "./escapestack";
 import { t } from "./i18n/i18n";
 

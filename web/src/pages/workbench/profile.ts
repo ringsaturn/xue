@@ -5,21 +5,21 @@
  */
 
 import { P_BOTTOM } from "../../features/crosssection/chart";
-import { element } from "../../ui/dom";
-import { t } from "../../ui/i18n/i18n";
 import { analyseProfile } from "../../products/sounding/analysis";
 import { modelColumn } from "../../products/sounding/column";
 import { skewTInkFrom } from "../../products/sounding/ink";
 import { convectiveCondensation } from "../../products/sounding/profile";
-import { drawSkewT, pressureAtHeight, skewTLayout, toXY, type SkewTLayout } from "../../products/sounding/skewt";
+import { drawSkewT, pressureAtHeight, type SkewTLayout, skewTLayout, toXY } from "../../products/sounding/skewt";
 import {
   guideItems,
   heightScale,
   indexItems,
   levelMarks,
-  summaryLines,
   type ProfileReading,
+  summaryLines,
 } from "../../products/sounding/summary";
+import { element } from "../../ui/dom";
+import { t } from "../../ui/i18n/i18n";
 import type { PlaceReading } from "./engine";
 import { ROWS } from "./layout";
 import { Pad, type PadHandlers } from "./pad";

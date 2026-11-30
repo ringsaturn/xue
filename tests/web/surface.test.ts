@@ -4,27 +4,27 @@ import { identityForBundleId } from "../../web/src/data/identity";
 import {
   CAPE_CHART_MAX,
   CIN_CHART_RANGE,
+  familyOf,
   GUST_SPEED_MAX,
   PBL_CHART_MAX,
   PWAT_CHART_MAX,
-  familyOf,
   scalarLegendRange,
 } from "../../web/src/data/levels";
 import {
+  type BundleVariable,
+  isVectorBundle,
   KNOWN_BUNDLE_IDS,
   SURFACE_DIAGNOSTIC_IDS,
-  isVectorBundle,
-  type BundleVariable,
 } from "../../web/src/data/manifest";
+import { variableSpec } from "../../web/src/data/variables";
 import {
-  CAPE_STOPS,
   buildPalette,
   buildWindFieldPalette,
+  CAPE_STOPS,
   decodeValue,
   legendGradient,
   windFieldStops,
 } from "../../web/src/render/palettes";
-import { variableSpec } from "../../web/src/data/variables";
 import { registryEntries, registryVariable } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`). */

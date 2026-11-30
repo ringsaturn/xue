@@ -7,8 +7,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { FORECAST_MODELS, isCaseOnlyModel, liveModelIds, type ForecastModelId } from "../../web/src/data/manifest";
-import { modelPageHead, PERSON_ID } from "../../web/src/site/modelpage";
+import { FORECAST_MODELS, type ForecastModelId, isCaseOnlyModel, liveModelIds } from "../../web/src/data/manifest";
 import {
   FORECAST_MODEL_IDS,
   legacyModelLocation,
@@ -17,6 +16,7 @@ import {
   modelFromPathname,
   NO_PAGE_MODEL_IDS,
 } from "../../web/src/data/modelpaths";
+import { modelPageHead, PERSON_ID } from "../../web/src/site/modelpage";
 import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
   checkModelPageNames,

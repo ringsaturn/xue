@@ -3,11 +3,11 @@
 // diff that moves the map onto a fresh build without `map.setStyle`.
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
 import type { Map as MaplibreMap, MapOptions } from "maplibre-gl";
+import { type GroundId, variableSpec } from "../data/variables";
 import { basemapLang } from "../ui/i18n/i18n";
+import { isDark, onPaper } from "../ui/theme";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
 import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES } from "./terrain/terrainprotocol";
-import { isDark, onPaper } from "../ui/theme";
-import { type GroundId, variableSpec } from "../data/variables";
 
 interface BasemapTones {
   ocean: string;

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-
+import type { BundleVariable } from "../../web/src/data/manifest";
 import {
   ACCUMULATION_BOUNDS,
   ACCUMULATION_QUANTIZATION,
-  RangeSum,
-  WindowTotals,
   accumulationLegend,
-  accumulationParam,
   accumulationPalette,
+  accumulationParam,
   accumulationPlan,
   accumulationVariable,
   accumulationWindows,
@@ -15,16 +13,17 @@ import {
   parseAccumulation,
   parseWindow,
   planTotal,
+  RangeSum,
   rangeIndices,
   rangePlan,
   rateKind,
   runningTotals,
   seriesTotals,
+  WindowTotals,
   windowCode,
   windowFits,
   windowParam,
 } from "../../web/src/features/totals/accumulation";
-import type { BundleVariable } from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
 
 const HOUR = 3600;

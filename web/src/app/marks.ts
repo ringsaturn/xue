@@ -2,21 +2,7 @@
 // (stations/, aq/), fire detections (fire/) and warning areas (alerts/).
 // Those directories hold the layers, cards and fetches; this is the
 // controller that loads, draws and follows the playhead.
-import { type Map as MaplibreMap, Popup } from "maplibre-gl";
-import { buildAlertsCard } from "../products/alerts/card";
-import { fetchAlertLines, fetchAlertsIndex, type LoadedAlertsIndex } from "../products/alerts/fetch";
-import { type AlertHit, AlertLayers } from "../products/alerts/layer";
-import type { AlertLine } from "../products/alerts/schema";
-import { buildAqCard } from "../products/aq/card";
-import { fetchAqIndex, fetchAqStation, type LoadedAqIndex } from "../products/aq/fetch";
-import { cardPopup } from "../ui/cardpopup";
-import type { CaseMarkerLayers } from "../features/case/casemarkers";
-import { nearestCell } from "../derive/composite";
-import { buildFireCard } from "../products/fire/card";
-import { fetchFireIndex, type LoadedFireIndex } from "../products/fire/fetch";
-import { FIRE_CLICKABLE_LAYERS, type FireDetection, FireLayers } from "../products/fire/layer";
-import { FireWindArrow, meanWind } from "../products/fire/windarrow";
-import { t } from "../ui/i18n/i18n";
+import type { Map as MaplibreMap, Popup } from "maplibre-gl";
 import {
   axisUnitSeconds,
   type BundleVariable,
@@ -25,16 +11,25 @@ import {
   frameOffsets,
   hasBundle,
 } from "../data/manifest";
+import { nearestCell } from "../derive/composite";
+import type { CaseMarkerLayers } from "../features/case/casemarkers";
+import { fetchCaseManifest, fetchCatalog } from "../features/case/showcase-catalog";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
-import { decodeValue } from "../render/palettes";
 import type { WindParticleLayer } from "../features/particles/particles";
 import { geoGrid } from "../features/probe/probe";
 import type { ProbePanel } from "../features/probe/probepanel";
+import { onMapPrefsChange } from "../map/mapprefs";
+import { buildAlertsCard } from "../products/alerts/card";
+import { fetchAlertLines, fetchAlertsIndex, type LoadedAlertsIndex } from "../products/alerts/fetch";
+import { type AlertHit, AlertLayers } from "../products/alerts/layer";
+import type { AlertLine } from "../products/alerts/schema";
+import { buildAqCard } from "../products/aq/card";
+import { fetchAqIndex, fetchAqStation, type LoadedAqIndex } from "../products/aq/fetch";
+import { buildFireCard } from "../products/fire/card";
+import { fetchFireIndex, type LoadedFireIndex } from "../products/fire/fetch";
+import { FIRE_CLICKABLE_LAYERS, type FireDetection, FireLayers } from "../products/fire/layer";
+import { FireWindArrow, meanWind } from "../products/fire/windarrow";
 import type { RiverGauge } from "../products/river/index";
-import type { VariableSession } from "./session";
-import type { createSheet } from "../ui/sheet";
-import { fetchCaseManifest, fetchCatalog } from "../features/case/showcase-catalog";
-import { dataBaseUrl } from "../site/site";
 import type { SoundingSection } from "../products/sounding/section";
 import { buildAirportCard, buildSoundingCard, buildSynopCard } from "../products/stations/card";
 import {
@@ -49,24 +44,29 @@ import {
 } from "../products/stations/fetch";
 import {
   STATION_CLICKABLE_LAYERS,
-  stationDataOf,
   StationLayers,
   type StationPointData,
+  stationDataOf,
 } from "../products/stations/layers";
+import type { AirportStationHistory, SynopStationSeries } from "../products/stations/schema";
 import { TC_MODELS } from "../products/tc/agencies";
 import { buildTcCard } from "../products/tc/card";
-import { onMapPrefsChange } from "../map/mapprefs";
 import { pointDataOf, StormLayers, type StormView, TC_CLICKABLE_LAYERS, type TcPointData } from "../products/tc/layers";
 import { renderTcPanel } from "../products/tc/panel";
 import type { TcIndexEntry, TcStorm } from "../products/tc/schema";
 import { fetchTcIndex, fetchTcStorm, type LoadedTcIndex, resolveTcStormId, stormBounds } from "../products/tc/tracks";
-import type { AirportStationHistory, SynopStationSeries } from "../products/stations/schema";
+import { decodeValue } from "../render/palettes";
 import type { TileRect } from "../render/tiles";
+import { dataBaseUrl } from "../site/site";
+import { cardPopup } from "../ui/cardpopup";
+import { t } from "../ui/i18n/i18n";
+import type { createSheet } from "../ui/sheet";
 import { displayZone, formatCompactStamp } from "../ui/timezone";
 import { onUnitsChange } from "../ui/units";
+import type { PageState } from "./pagestate";
+import type { VariableSession } from "./session";
 import type { StationsUrlState } from "./urlstate";
 import type { ViewState } from "./viewstate";
-import type { PageState } from "./pagestate";
 
 /** Mark layers go under the basemap's first symbol layer, so the place
  * labels stay readable over them. */

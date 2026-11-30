@@ -7,28 +7,27 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
 import { FORECAST_MODEL_IDS } from "../../web/src/data/modelpaths";
 import type { ShowcaseCase } from "../../web/src/features/case/showcase-catalog";
+import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/products/tc/pages";
 import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
   caseFromPath,
   isShellPath,
   LANGUAGE_CHOOSER,
   LOCALE_CODES,
+  type Locale,
   legacyLocaleLocation,
   localizedPath,
   relocalizePath,
   splitLocalePath,
-  type Locale,
 } from "../../web/src/site/sitepaths";
-import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/products/tc/pages";
+import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
 import {
   absolutizeUrls,
   buildSitePages,
-  pageFileName,
   PAGES_REVISED,
+  pageFileName,
   renderCasePage,
   renderShowcaseList,
   sitePathTarget,

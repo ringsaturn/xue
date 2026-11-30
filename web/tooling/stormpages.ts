@@ -20,9 +20,6 @@ import { createHash } from "node:crypto";
 
 import { airportIndexPath } from "../src/products/airports/pages";
 import "../src/ui/i18n/alllocales";
-import { localeMessages } from "../src/ui/i18n/i18n";
-import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
-import { localizedPath, SHOWCASE_PATH } from "../src/site/sitepaths";
 import {
   type ArchiveCatalog,
   type BestRecord,
@@ -40,6 +37,9 @@ import { SSHS_CLASSES, sshsClass } from "../src/products/tc/intensity";
 import { stormNameIn } from "../src/products/tc/namestable";
 import { archivePagePath, PAGE_PREFIXES, pagePrefix, seasonPagePath, stormSlug } from "../src/products/tc/pages";
 import type { TcPoint, TcTrack } from "../src/products/tc/schema";
+import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
+import { localizedPath, SHOWCASE_PATH } from "../src/site/sitepaths";
+import { localeMessages } from "../src/ui/i18n/i18n";
 
 // --- languages ---------------------------------------------------------------
 

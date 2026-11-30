@@ -1,26 +1,25 @@
-import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
-
-import { BNG_ENVELOPE, BNG_MAX_EASTING, BNG_MAX_NORTHING, bngMajorSquare, bngSquareId, fromBng, toBng } from "./bng";
-import { toGars, type GarsPrecision } from "./gars";
+import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { firstSymbolLayerId } from "../../app/marks";
+import { anyGrid, type GridKind, type GridState, NO_GRID } from "../../app/urlstate";
+import { BNG_ENVELOPE, BNG_MAX_EASTING, BNG_MAX_NORTHING, bngMajorSquare, bngSquareId, fromBng, toBng } from "./bng";
+import { type GarsPrecision, toGars } from "./gars";
 import {
   centralMeridian,
   fromUps,
   fromUtm,
-  gzdCells,
   type GzdCell,
+  gzdCells,
   type LatLon,
   toUps,
   toUtm,
+  UTM_NORTH_LIMIT,
+  UTM_SOUTH_LIMIT,
   upsSquareId,
   utmSquareId,
   utmZone,
-  UTM_NORTH_LIMIT,
-  UTM_SOUTH_LIMIT,
   wrapLongitude,
 } from "./mgrs";
-import { anyGrid, NO_GRID, type GridKind, type GridState } from "../../app/urlstate";
 
 /**
  * The coordinate grids over the map: the MGRS grid as the GSI's UTM grid

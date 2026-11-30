@@ -17,7 +17,7 @@ import { locale, t } from "../../ui/i18n/i18n";
 import { pickLanguageTag } from "../../ui/i18n/langtag";
 import { pm25Color } from "../stations/layers";
 import { Sparks } from "../stations/sparkline";
-import { aqUnit, type AqIndex, type AqNetwork, type AqStation, type AqStationSeries } from "./schema";
+import { type AqIndex, type AqNetwork, type AqStation, type AqStationSeries, aqUnit } from "./schema";
 
 const ELEMENT_LABELS: Record<string, string> = {
   pm25: "PM2.5",

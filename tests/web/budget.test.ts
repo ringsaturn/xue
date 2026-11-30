@@ -8,12 +8,12 @@ import {
   mosaicBudget,
   planeCellBudget,
   slowConnection,
-  volumeBudget,
   VOLUME_SHARE_FLOOR,
+  volumeBudget,
   zarrPayloadBudgetBytes,
 } from "../../web/src/app/budget";
-import { VOLUME_BUNDLE_LEVELS, type ForecastManifest } from "../../web/src/data/manifest";
 import { MEBIBYTE } from "../../web/src/app/planecache";
+import { type ForecastManifest, VOLUME_BUNDLE_LEVELS } from "../../web/src/data/manifest";
 
 type Descriptor = ForecastManifest["bundles"][number];
 

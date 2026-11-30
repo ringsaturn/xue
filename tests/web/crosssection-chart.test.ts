@@ -1,27 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
-
+import type { GridMap } from "../../web/src/data/gridmap";
+import type { ColumnQuantity } from "../../web/src/data/identity";
+import type { BundleVariable } from "../../web/src/data/manifest";
 import {
-  P_BOTTOM,
   axisPressures,
+  P_BOTTOM,
   pointX,
   pressureY,
   xPoint,
   yPressure,
 } from "../../web/src/features/crosssection/chart";
-import { DrawBuffers, barbLevels, paintFill } from "../../web/src/features/crosssection/draw";
+import { barbLevels, DrawBuffers, paintFill } from "../../web/src/features/crosssection/draw";
 import { SectionEngine, type SectionReply } from "../../web/src/features/crosssection/engine";
 import { sectionBands, sectionLegend } from "../../web/src/features/crosssection/ramps";
-import { drawBarb } from "../../web/src/products/sounding/skewt";
-import { SectionRenderer, fieldSpec } from "../../web/src/features/crosssection/renderer";
+import { fieldSpec, SectionRenderer } from "../../web/src/features/crosssection/renderer";
 import type {
   SectionDrawState,
   SectionFill,
   SectionPlan,
   SectionStore,
 } from "../../web/src/features/crosssection/types";
-import type { ColumnQuantity } from "../../web/src/data/identity";
-import type { GridMap } from "../../web/src/data/gridmap";
-import type { BundleVariable } from "../../web/src/data/manifest";
+import { drawBarb } from "../../web/src/products/sounding/skewt";
 
 const LEVELS = [1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100];
 const FILLS: SectionFill[] = ["thetae", "tmp", "rh", "wind", "cross"];

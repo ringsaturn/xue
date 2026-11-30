@@ -9,16 +9,16 @@
 import { element } from "../../ui/dom";
 import { t } from "../../ui/i18n/i18n";
 import {
-  UNIT_LABELS,
   convertHeight,
   convertTemperatureDelta,
   formatPrecipitation,
   formatTemperature,
   formatWind,
+  UNIT_LABELS,
   units,
 } from "../../ui/units";
 import type { ProfileAnalysis } from "./analysis";
-import { interpolateAtPressure, type ConvectiveCondensation, type Profile } from "./profile";
+import { type ConvectiveCondensation, interpolateAtPressure, type Profile } from "./profile";
 import { pressureAtHeight, type SkewTMark } from "./skewt";
 
 /** The spread the moist layers are found at, °C (`analysis.ts`'s default). */

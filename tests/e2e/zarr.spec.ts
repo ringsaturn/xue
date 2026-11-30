@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
 
 import { fulfillWithRanges, routeStores, storeOnly, withoutStores } from "./artifacts";
 import { fixtureJson, fixturePath, stubBasemap } from "./fixtures";

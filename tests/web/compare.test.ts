@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COLUMN_PX,
-  HOUR_MS,
-  LOOKBACK_HOURS,
   buildAxis,
+  COLUMN_PX,
   dayBands,
+  HOUR_MS,
   hourColumns,
+  LOOKBACK_HOURS,
   layoutFrames,
   layoutReports,
   xOf,

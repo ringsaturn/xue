@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { FORECAST_MODELS, mosaicMembers } from "../../web/src/data/manifest";
 import {
-  VALID_TIME_TOLERANCE_MS,
   axisCadenceMs,
   bandContains,
   mosaicBands,
   offsetNotLater,
   primaryMember,
+  VALID_TIME_TOLERANCE_MS,
   wrapLongitude,
 } from "../../web/src/features/mosaic/mosaic";
 

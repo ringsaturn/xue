@@ -3,10 +3,8 @@
  * less the lower. */
 
 import { describe, expect, it } from "vitest";
-
-import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
+import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import {
   THICKNESS_EMPHASIS,
   THICKNESS_INTERVAL,
@@ -15,6 +13,7 @@ import {
   thicknessCode,
   thicknessPlane,
 } from "../../web/src/derive/thickness";
+import type { GeoGrid } from "../../web/src/features/probe/probe";
 
 function linear(id: string, offset: number, scale: number): BundleVariable {
   const quantization: LinearQuantization = {

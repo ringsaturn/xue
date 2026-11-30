@@ -9,18 +9,18 @@
  * line. At most one is drawn in a frame of the screen.
  */
 
-import { SectionDeriver, roundHeights, type SectionSlice, type TimeColumns } from "../../features/crosssection/derive";
+import { roundHeights, SectionDeriver, type SectionSlice, type TimeColumns } from "../../features/crosssection/derive";
 import { DrawBuffers, drawSection } from "../../features/crosssection/draw";
 import {
-  SectionField,
+  type FieldSpec,
   fillGroup,
   groupAvailable,
-  type FieldSpec,
   type SectionArrayId,
+  SectionField,
   type SectionGroup,
 } from "../../features/crosssection/field";
 import type { SectionBands } from "../../features/crosssection/ramps";
-import type { SectionDrawState, SectionDrawn, SectionReading } from "../../features/crosssection/types";
+import type { SectionDrawn, SectionDrawState, SectionReading } from "../../features/crosssection/types";
 import type { ColumnSurface } from "../../products/sounding/column";
 import type { ModelLevel } from "../../products/sounding/profile";
 

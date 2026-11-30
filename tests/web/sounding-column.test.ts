@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-
-import { freezingHeight, lapseRate, modelColumn, surfacePressure } from "../../web/src/products/sounding/column";
 import type { ColumnSurface } from "../../web/src/products/sounding/column";
+import { freezingHeight, lapseRate, modelColumn, surfacePressure } from "../../web/src/products/sounding/column";
 import {
   modelColumnBundles,
   modelColumnPossible,

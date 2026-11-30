@@ -2,6 +2,16 @@
 // the orography and the isobaric column and feeds the layer. The formula
 // is lapse.ts; the shader side is layer.ts.
 import type { Map as MaplibreMap } from "maplibre-gl";
+import type { PageState } from "../app/pagestate";
+import type { VariableSession } from "../app/session";
+import { cropGrid, geoGrid, gridMapFor } from "../data/gridmap";
+import {
+  type BundleVariable,
+  type ForecastBundleId,
+  frameOffsets,
+  hasBundle,
+  type KnownBundleId,
+} from "../data/manifest";
 import { COLUMN_CAPACITY } from "../derive/lapse";
 import {
   type ColumnWindow,
@@ -10,17 +20,7 @@ import {
   type LapseCorrection,
   lapseWeight,
 } from "../render/layer";
-import {
-  type BundleVariable,
-  type ForecastBundleId,
-  frameOffsets,
-  hasBundle,
-  type KnownBundleId,
-} from "../data/manifest";
-import type { VariableSession } from "../app/session";
 import { type TileRect, viewportTileRects } from "../render/tiles";
-import { cropGrid, geoGrid, gridMapFor } from "../data/gridmap";
-import type { PageState } from "../app/pagestate";
 
 /** What the relief correction reads off the page: the map, the run and the
  * primary session (live, through getters), and the session functions it

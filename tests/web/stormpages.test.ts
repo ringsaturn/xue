@@ -8,13 +8,13 @@ import {
   pagePath,
   renderSeasonPage,
   renderStormPage,
-  stormSlug,
+  type StormData,
   seasonImages,
-  stylesheetHref,
   stormImages,
+  stormSlug,
+  stylesheetHref,
   summaryFacts,
   trackBox,
-  type StormData,
 } from "../../web/tooling/stormpages";
 
 const KT = 0.514444;

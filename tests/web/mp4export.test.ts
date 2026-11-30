@@ -4,9 +4,11 @@ import {
   isMp4ExportSupported,
   MP4_ACCELERATION,
   MP4_CODECS,
+  MP4_CODECS_LARGE,
   MP4_FPS,
   mp4Bitrate,
   mp4CodecCandidates,
+  mp4Codecs,
   mp4EncoderConfig,
   mp4FileName,
   mp4Schedule,
@@ -15,8 +17,6 @@ import {
   mp4SizeRung,
   nextMp4Size,
   parseStoredMp4Size,
-  mp4Codecs,
-  MP4_CODECS_LARGE,
 } from "../../web/src/features/export/mp4export";
 
 describe("mp4Bitrate", () => {

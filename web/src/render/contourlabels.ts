@@ -1,21 +1,20 @@
 import type { Feature, FeatureCollection } from "geojson";
-import { GeoJSONSource, type Map as MaplibreMap } from "maplibre-gl";
-import { currentBasemapTheme } from "../map/basemap";
+import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
+import { firstSymbolLayerId } from "../app/marks";
+import type { PageState } from "../app/pagestate";
+import type { DecodedFrame, VariableSession } from "../app/session";
 import type { LambertDomain } from "../data/domain";
-import { t } from "../ui/i18n/i18n";
+import { gridMapFor } from "../data/gridmap";
 import type { VariableIdentity } from "../data/identity";
+import type { BundleMetadata, BundleVariable } from "../data/manifest";
+import { pressureLevelForIdentity } from "../data/pressure";
+import { geoGrid, wrap } from "../features/probe/probe";
+import { currentBasemapTheme } from "../map/basemap";
+import { t } from "../ui/i18n/i18n";
 import { type CellWindow, type LabelRequest, strideFor } from "./isolines";
 import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker";
 import type { ContourStyle } from "./layer";
-import type { BundleVariable } from "../data/manifest";
-import { firstSymbolLayerId } from "../app/marks";
-import { pressureLevelForIdentity } from "../data/pressure";
-import { gridMapFor } from "../data/gridmap";
-import type { BundleMetadata } from "../data/manifest";
-import { geoGrid, wrap } from "../features/probe/probe";
-import type { DecodedFrame, VariableSession } from "../app/session";
 import type { CoverageBox, TileRect } from "./tiles";
-import type { PageState } from "../app/pagestate";
 
 /** How far beyond the viewport a trace extends, as a fraction of it, so a
  * small pan shows labels before the next trace lands. */

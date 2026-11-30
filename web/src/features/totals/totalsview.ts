@@ -5,31 +5,31 @@
 // in. The frame selection (`frameselection.ts`) hands it the primary while
 // a total is on.
 import type { createDecodeQueue } from "../../app/decodequeue";
+import type { PageState } from "../../app/pagestate";
 import type { createPlaneCache } from "../../app/planecache";
+import { cacheKey } from "../../app/planecache";
+import type { RasterSlot } from "../../app/rasterslot";
+import type { DecodedFrame, VariableSession } from "../../app/session";
+import { sessionCoverage } from "../../app/sessions";
+import type { DerivedFireId } from "../../app/urlstate";
+import type { ViewState } from "../../app/viewstate";
+import { type BundleMetadata, DAY_SECONDS, HOUR_SECONDS } from "../../data/manifest";
 import {
   type Accumulation,
   accumulationPalette,
   accumulationParam,
   accumulationPlan,
   accumulationWindows,
+  RangeSum,
+  type RateKind,
   rangeIndices,
   rangePlan,
-  RangeSum,
   rateKind,
-  type RateKind,
   type TermPlane,
   type TotalOn,
-  windowFits,
   WindowTotals,
+  windowFits,
 } from "./accumulation";
-import { type BundleMetadata, DAY_SECONDS, HOUR_SECONDS } from "../../data/manifest";
-import { cacheKey } from "../../app/planecache";
-import { type RasterSlot } from "../../app/rasterslot";
-import { type DecodedFrame, type VariableSession } from "../../app/session";
-import { sessionCoverage } from "../../app/sessions";
-import type { DerivedFireId } from "../../app/urlstate";
-import type { PageState } from "../../app/pagestate";
-import type { ViewState } from "../../app/viewstate";
 
 /** What this reads off the page, at call time. */
 export interface TotalsDeps {

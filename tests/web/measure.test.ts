@@ -13,13 +13,13 @@ import {
   formatArea,
   formatDistance,
   greatCircle,
+  type LonLat,
   measureFeatures,
   pathLength,
   profileFromHeights,
   profilePlan,
   ringArea,
   unwrapLongitude,
-  type LonLat,
 } from "../../web/src/map/measure";
 import { heightRange, nearestSample } from "../../web/src/map/measureprofile";
 
