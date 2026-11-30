@@ -123,7 +123,9 @@ pub(crate) fn parse_rects(flat: &[u32]) -> Result<Vec<TileRect>, JsError> {
         return Err(JsError::new("tile rectangles come in groups of four"));
     }
     Ok(flat
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|rect| TileRect {
             first_column: rect[0],
             first_row: rect[1],

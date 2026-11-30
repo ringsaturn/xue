@@ -158,7 +158,12 @@ impl WasmColumnStore {
         if !cells.len().is_multiple_of(2) {
             return Err(JsError::new("cells must be row and column pairs"));
         }
-        let cells: Vec<(u32, u32)> = cells.chunks_exact(2).map(|at| (at[0], at[1])).collect();
+        let cells: Vec<(u32, u32)> = cells
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|at| (at[0], at[1]))
+            .collect();
         self.inner.cells_u16(id, &cells, payload).map_err(js_error)
     }
 }

@@ -118,7 +118,7 @@ fn relabelled_schema_version_rejected() {
         std::str::from_utf8(&bytes[metadata_offset..metadata_offset + metadata_length]).unwrap();
     let needle = "\"schemaVersion\":3";
     let position = metadata_offset + json.find(needle).expect("schemaVersion in metadata");
-    for version in [b'1', b'2', b'4'] {
+    for version in *b"124" {
         let mut mutated = bytes.clone();
         mutated[position + needle.len() - 1] = version;
         assert!(

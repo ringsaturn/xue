@@ -350,8 +350,10 @@ fn decode_png(png: &[u8], field: &PngField) -> Result<Vec<u16>> {
     Ok(match bytes_per_sample {
         1 => image.into_iter().map(u16::from).collect(),
         _ => image
-            .chunks_exact(2)
-            .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&pair| u16::from_be_bytes(pair))
             .collect(),
     })
 }
