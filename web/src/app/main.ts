@@ -208,6 +208,7 @@ import { createCaseView } from "../features/case/caseview";
 import { contourStyleFor } from "../render/contourstyle";
 import { resayAll, say, sayText } from "./livecopy";
 import { createPreloadCard } from "./preloadcard";
+import { createLoadStatus } from "./loadstatus";
 import { createMapDecor } from "../map/mapdecor";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import { createTotals, type TotalsState } from "../features/totals/totalsview";
@@ -650,9 +651,7 @@ const errorMessage = required<HTMLElement>("error-message");
 // instead of leaving the shell on "Loading manifest" while it spins.
 guardContextLoss(map.getContainer(), () => {
   stopPlayback();
-  document.body.classList.remove("is-data-loading");
-  say(loadStatus, "webglLost");
-  loadStatus.className = "load-status is-error";
+  markContextLost();
 });
 const retryButton = required<HTMLButtonElement>("retry-button");
 const playButton = required<HTMLButtonElement>("play-button");
@@ -780,6 +779,28 @@ for (const heading of document.querySelectorAll<HTMLElement>(".model-switch .fie
   if (!next || next.matches(".field-group-heading")) heading.remove();
 }
 const modelRows = [...document.querySelectorAll<HTMLAnchorElement>("a[data-model]")];
+
+/** The status line, the busy flags, the error card and the locks
+ * (`loadstatus.ts`). Built before the controllers that are handed
+ * `showError`. */
+const loadStatusControl = createLoadStatus({
+  loadStatus,
+  dataCard,
+  preloadState,
+  errorPanel,
+  errorMessage,
+  slider,
+  playButton,
+  speedButton,
+  levelRow,
+  fieldList,
+  modelRows,
+  variableButtons,
+  resetPreloadCard: (frames) => resetPreloadCard(frames),
+  endCaseOpening: () => endCaseOpening(),
+  stopPlayback: () => stopPlayback(),
+});
+const { showError, hideError, markLoading, markReady, markDataSettled, markContextLost, setVariableButtonsDisabled, setTransportEnabled } = loadStatusControl;
 const modelEyebrow = required<HTMLElement>("model-eyebrow");
 const caseBanner = required<HTMLElement>("case-banner");
 const caseToggle = required<HTMLButtonElement>("case-toggle");
@@ -1398,29 +1419,6 @@ function endCaseOpening(): void {
 }
 window.setTimeout(endCaseOpening, 15_000);
 
-/** On a local server an error usually means the data was never built, and
- * the card says how to (`errorHint`); a reader of the site can do nothing
- * with that. */
-const ON_LOCAL_SERVER = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
-
-function showError(message: string): void {
-  endCaseOpening();
-  stopPlayback();
-  document.body.classList.remove("is-data-loading");
-  dataCard.setAttribute("aria-busy", "false");
-  dataCard.classList.add("is-error");
-  say(preloadState, "dataInterrupted");
-  if (ON_LOCAL_SERVER) say(errorMessage, "errorHint", { message });
-  else sayText(errorMessage, message);
-  errorPanel.hidden = false;
-  say(loadStatus, "loadFailed");
-  loadStatus.className = "load-status is-error";
-  setVariableButtonsDisabled(false);
-}
-
-function hideError(): void {
-  errorPanel.hidden = true;
-}
 
 
 
@@ -1681,8 +1679,7 @@ function formatReadout(session: Pick<VariableSession, "format" | "tier">): strin
  * the label counts real bytes. */
 function refreshDataCard(session: VariableSession): void {
   updateDownloadProgress(session.bytes, session.totalBytes);
-  document.body.classList.remove("is-data-loading");
-  dataCard.setAttribute("aria-busy", "false");
+  markDataSettled();
   const whole = session.resident && session.residentScope === "bundle";
   dataCard.classList.toggle("is-complete", whole);
   say(preloadState, session.resident ? (whole ? "bundleResident" : "viewportResident") : "streamingOnDemand");
@@ -2470,20 +2467,6 @@ const {
 
 
 
-/** Whether the layer switches are locked, so a tile built while a run is
- * still loading opens in the same state as the ones already on the rail. */
-let variableButtonsDisabled = false;
-
-function setVariableButtonsDisabled(disabled: boolean): void {
-  variableButtonsDisabled = disabled;
-  for (const button of variableButtons()) button.disabled = disabled;
-  for (const row of modelRows) {
-    if (disabled) row.setAttribute("aria-disabled", "true");
-    else row.removeAttribute("aria-disabled");
-  }
-  for (const button of levelRow.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input")) button.disabled = disabled;
-  for (const button of fieldList.querySelectorAll("button")) button.disabled = disabled;
-}
 
 
 
@@ -2553,7 +2536,7 @@ const fieldSheetView = createFieldSheet({
   setupTile,
   closeSheet: () => fieldSheetControl.close(),
   get variableButtonsDisabled() {
-    return variableButtonsDisabled;
+    return loadStatusControl.variableButtonsDisabled;
   },
   get FIRE_RAIL_CORE() {
     return FIRE_RAIL_CORE;
@@ -2592,7 +2575,7 @@ const railView = createRail({
   alertsTile,
   closeFieldSheet: () => fieldSheetControl.close(),
   get variableButtonsDisabled() {
-    return variableButtonsDisabled;
+    return loadStatusControl.variableButtonsDisabled;
   },
   fireField: () => fireField(),
   fireTileShown: (run, id) => fireTileShown(run, id),
@@ -2677,13 +2660,9 @@ function openImagery(): void {
   page.ready = true;
   // Yesterday's picture is whole; today's fills in as the orbiters pass.
   trySelectFrame(Math.max(0, days.count - 2));
-  document.body.classList.remove("is-data-loading");
-  dataCard.setAttribute("aria-busy", "false");
-  say(loadStatus, "framesReady", { count: days.count });
-  loadStatus.className = "load-status";
-  slider.disabled = false;
-  playButton.disabled = false;
-  speedButton.disabled = false;
+  markDataSettled();
+  markReady(days.count);
+  setTransportEnabled(true);
   setVariableButtonsDisabled(false);
   syncRailDensity();
   syncUrl();
@@ -3320,9 +3299,7 @@ function syncTimeline(session: VariableSession): void {
   dataCardIndex.textContent = `${time.frameCount}F`;
   buildPreloadSegments(time.frameCount);
   // A static field's one frame has no transport; a time series restores it.
-  slider.disabled = isStaticAxis();
-  playButton.disabled = isStaticAxis();
-  speedButton.disabled = isStaticAxis();
+  setTransportEnabled(!isStaticAxis());
   setLoopExportEnabled(!isStaticAxis());
 }
 
@@ -3626,27 +3603,20 @@ async function activateVariable(variableId: ForecastBundleId): Promise<void> {
     applyVariable(resident);
     // Frame counts can differ per variable (ECMWF prate has no analysis
     // frame), so the readiness line follows the session it now describes.
-    say(loadStatus, "framesReady", { count: frameCount() });
-    loadStatus.className = "load-status";
+    markReady(frameCount());
     return;
   }
   page.switching = true;
   const wasPlaying = page.playing;
   stopPlayback();
-  setVariableButtonsDisabled(true);
-  document.body.classList.add("is-data-loading");
-  dataCard.setAttribute("aria-busy", "true");
-  resetPreloadCard(frameCount());
-  say(loadStatus, "readingData");
-  loadStatus.className = "load-status is-loading";
+  markLoading(frameCount());
   page.selectedVariableId = variableId;
   void showPoster(variableId, sequence);
   try {
     const session = await sessionRegistry.load(variableId, sequence);
     if (sequence !== page.initializeSequence) return;
     applyVariable(session);
-    say(loadStatus, "framesReady", { count: frameCount() });
-    loadStatus.className = "load-status";
+    markReady(frameCount());
     if (wasPlaying && !reducedMotion.matches) startPlayback();
   } catch (error) {
     if (sequence !== page.initializeSequence) return;
@@ -3710,19 +3680,12 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
   page.activeFrameIndex = null;
   page.requestedFrameIndex = null;
   slider.value = "0";
-  slider.disabled = true;
-  playButton.disabled = true;
-  speedButton.disabled = true;
+  setTransportEnabled(false);
   setLoopExportEnabled(false);
   exportSheetControl.loopExport?.abort();
-  setVariableButtonsDisabled(true);
-  document.body.classList.add("is-data-loading");
-  dataCard.setAttribute("aria-busy", "true");
   hideError();
-  resetPreloadCard(FRAME_COUNT);
+  markLoading(FRAME_COUNT);
   updateModelPresentation();
-  say(loadStatus, "readingData");
-  loadStatus.className = "load-status is-loading";
   say(runTime, "awaitingData");
 
   // The imagery dataset's picture and tiles go with it; any other dataset
@@ -3897,11 +3860,9 @@ async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<
       trySelectFrame(index);
     }
 
-    say(loadStatus, "framesReady", { count: frameCount() });
-    loadStatus.className = "load-status";
-    slider.disabled = isStaticAxis();
-    playButton.disabled = isStaticAxis();
-    speedButton.disabled = isStaticAxis();
+    markReady(frameCount());
+    // The transport first: playback will not start on a disabled slider.
+    setTransportEnabled(!isStaticAxis());
     setLoopExportEnabled(!isStaticAxis());
     setVariableButtonsDisabled(false);
     if (!isStaticAxis() && !reducedMotion.matches && !held && (resume === null || resume.playing)) startPlayback();
@@ -4041,7 +4002,7 @@ for (const row of modelRows) {
     // A new tab or window is the browser's, on the dataset's own page.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (variableButtonsDisabled) return;
+    if (loadStatusControl.variableButtonsDisabled) return;
     const modelId = row.dataset.model;
     modelSheetControl.close();
     if (!modelId || !FORECAST_MODEL_IDS.includes(modelId as ForecastModelId)) return;
