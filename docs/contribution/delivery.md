@@ -125,9 +125,12 @@ products'.
 
 ## Data API (`rust/xue-worker`)
 
-The endpoint contract is [api.md](../api.md); how the same routes run
-self-hosted, and why, is [api-origin.md](api-origin.md). What follows is how
-the Worker is built.
+The endpoint contract is [api.md](../api.md). Production runs the crate as
+the native `xue-api-server` on a self-hosted origin behind a Cloudflare
+Tunnel ([api-origin.md](api-origin.md)); no Worker is deployed, and the
+Workers build runs only under `wrangler dev`. What follows is how the crate
+is built; the Worker-specific parts (R2 binding, `wrangler dev`, upload
+size) apply to that build only.
 
 - Resolves Collection → pointer → manifest, reads stores by R2 range
   (`DATA` binding) and decodes with the crate's `decode_chunk`.

@@ -136,7 +136,7 @@ The response:
   latitude on a Gaussian one.
 - `timezone` is the IANA zone of the requested point (not of the cell: on
   a coarse grid the cell centre can sit across a border from it), looked up
-  in the `tzf-rs` polygon index compiled into the Worker. Open sea answers
+  in the `tzf-rs` polygon index compiled into the server. Open sea answers
   the nautical zone (`Etc/GMT+10`, whose sign is POSIX-inverted); `null`
   only where no polygon covers the point, which the bundled data does not
   have. `times` stay UTC; the zone is for the client to convert them with.

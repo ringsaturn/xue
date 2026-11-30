@@ -12,7 +12,6 @@ Nothing here is legal advice; each licence's own text governs.
 | The viewer (`xue.ringsaturn.me`, built by `make deploy-build`) | about 40 JS packages (BSD-3-Clause, BSD-2-Clause, ISC, MIT), the wasm decoder's crates, IBM Plex Mono (OFL-1.1), `tzf-wasm` with its own crates and its time-zone data (ODbL-1.0) | [`/third-party-licenses`](https://xue.ringsaturn.me/third-party-licenses) (and `.txt`) beside the site, written by `scripts/third-party-licenses.mjs`, linked from the credits sheet |
 | `xue-api-server` (the `api-server` prerelease) | about 95 crates (MIT, Apache-2.0, ISC, BSD-3-Clause, Unicode-3.0, CDLA-Permissive-2.0 for `webpki-roots`, bzip2-1.0.6) and the time-zone data (ODbL-1.0) | `xue-api-server-x86_64-linux-gnu.third-party-licenses.txt`, an asset of the same release |
 | The `xuepy` wheel | GDAL, PROJ (with `proj.db`), HDF5, netCDF-C, OpenJPEG, libaec, on Linux SQLite; the crates linked into `_native` | `xue/licenses/` inside the wheel: each C library's own file, `rust-crates.txt`, `proj.EPSG-terms.txt` |
-| The data API Worker | the same crates and time-zone data, run on Cloudflare, not handed out | — (the time-zone notice is in [`docs/api.md`](docs/api.md#limits-and-attribution)) |
 | Source, crates.io | source only | each file's own header and `LICENSE-*` |
 
 The crate lists come from [cargo-about](https://github.com/EmbarkStudios/cargo-about)

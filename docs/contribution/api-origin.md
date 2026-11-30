@@ -1,10 +1,12 @@
 # The data API on a self-hosted origin
 
-The data API (`rust/xue-worker`, contract in [api.md](../api.md)) runs on
-the Workers runtime and, with the same routes, as a native binary
-`xue-api-server`. The binary is for a self-hosted origin: a fixed-price
-machine behind Cloudflare's proxy, so the worst case under load is a slow
-or unavailable API, never a metered bill.
+The data API (`rust/xue-worker`, contract in [api.md](../api.md)) builds
+for the Workers runtime and, with the same routes, as a native binary
+`xue-api-server`. `xue-api.ringsaturn.me` is served by the binary on a
+self-hosted origin: a fixed-price machine behind Cloudflare's proxy, so the
+worst case under load is a slow or unavailable API, never a metered bill.
+No Worker is deployed; the Workers build runs only under `wrangler dev`
+(`make api-dev`).
 
 ## What differs from the Worker
 
@@ -180,15 +182,3 @@ Zone settings the API depends on, all in the dashboard:
 - Tiered Cache (Smart Tiered Cache on the free plan), so an edge miss
   asks an upper tier before the origin.
 - The per-IP rate-limit rule [api.md](../api.md) mentions.
-
-## Cutting over from the Worker
-
-The Worker holds `xue-api.ringsaturn.me` as a Workers custom domain, and
-`deploy-api.yml` redeploys it with that route on every push that touches
-the crate. In order:
-
-1. Bring the origin up on a second hostname of the same tunnel and compare
-   it with the Worker.
-2. Remove the custom domain from the Worker (`routes` in
-   `wrangler.jsonc`), deploy, and point the hostname at the tunnel.
-3. Add the Cache Rule for the hostname.

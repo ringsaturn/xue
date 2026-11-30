@@ -142,5 +142,6 @@ rejects a live manifest or store reloads itself once per manifest, which
 covers viewers holding the old shell. A new bundle of a known shape needs
 no shell change: the shell renders an unknown field generically.
 
-The data API Worker (`rust/xue-worker`) deploys separately with
-`make deploy-api` / `deploy-api.yml`.
+The data API (`rust/xue-worker`) is released by neither: the origin follows
+the `api-server` prerelease that `build-api-server.yml` rebuilds on every
+`main` change ([api-origin.md](api-origin.md#builds)).

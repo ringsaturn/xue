@@ -1,7 +1,8 @@
 {
-  // The Xue data API as its own Worker, decoupled from the Pages shell.
-  // Deploy from this directory (`npx wrangler deploy`); the build runs
-  // worker-build over the crate and pulls `xue` from the workspace.
+  // The Xue data API as a Worker, for `wrangler dev` only: production is
+  // `xue-api-server` behind a Cloudflare Tunnel
+  // (docs/contribution/api-origin.md) and no Worker is deployed. The build
+  // runs worker-build over the crate and pulls `xue` from the workspace.
   "name": "xue-api",
   "main": "build/worker/shim.mjs",
   "compatibility_date": "2026-07-08",
@@ -34,11 +35,8 @@
     "DATA_PREFIX": "xue",
     "DATA_ORIGIN": "https://dataset.ringsaturn.me/xue/"
   },
-  // `xue-api.ringsaturn.me` is served by `xue-api-server` behind a Cloudflare
-  // Tunnel (docs/contribution/api-origin.md). The Worker stays deployed with
-  // no route and no workers.dev URL, so nothing reaches its R2 binding;
-  // restoring the custom-domain route below is the rollback.
-  //   { "pattern": "xue-api.ringsaturn.me", "custom_domain": true }
+  // No route and no workers.dev URL: should this ever be deployed by hand,
+  // nothing reaches it or its R2 binding.
   "routes": [],
   "workers_dev": false,
   // The dataset bucket is `location: APAC` (see the Cloudflare R2 API), so the
