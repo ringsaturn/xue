@@ -11,7 +11,7 @@ import type { GifHost } from "../../features/export/gifexport";
 import { deliverMp4, exportMp4, isMp4ExportSupported, MP4_MAX_FRAMES, mp4FileName } from "../../features/export/mp4export";
 import { formatUtcHour } from "../../ui/format";
 import { guardContextLoss } from "../../render/glguard";
-import { applyStaticMessages, basemapLang, locale, onLocaleChange, t } from "../../ui/i18n/i18n";
+import { applyStaticMessages, basemapLang, locale, localeReady, onLocaleChange, t } from "../../ui/i18n/i18n";
 import { cardPopup } from "../../ui/cardpopup";
 import { applyPageMeta } from "../../site/pagemeta";
 import { mountSettingsSheet } from "../../app/settingssheet";
@@ -77,6 +77,8 @@ import { seasonPagePath, stormPagePath } from "./pages";
  */
 
 setWorkerUrl(maplibreWorkerUrl);
+// The page's dictionary before its first render (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 

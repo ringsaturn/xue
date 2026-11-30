@@ -119,7 +119,7 @@ export function mountLanguagePicker(trigger: HTMLElement, sheet: HTMLElement, li
       htmlLang: localeHtmlLang,
       onPick: (next: Locale) => {
         control.close();
-        setLocale(next);
+        void setLocale(next);
       },
     });
   render();
@@ -134,7 +134,7 @@ export function mountLanguageList(list: HTMLElement): () => void {
     fillLanguageList(list, LOCALES, {
       current: locale,
       htmlLang: localeHtmlLang,
-      onPick: (next: Locale) => setLocale(next),
+      onPick: (next: Locale) => void setLocale(next),
     });
   render();
   return render;

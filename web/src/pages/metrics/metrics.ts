@@ -1,7 +1,7 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
-import { applyStaticMessages, onLocaleChange, t, type MessageKey } from "../../ui/i18n/i18n";
+import { applyStaticMessages, localeReady, onLocaleChange, t, type MessageKey } from "../../ui/i18n/i18n";
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
 import {
   TYPICAL_UPSTREAM_MINUTES,
@@ -40,6 +40,8 @@ import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
  * redraw; a locale switch redraws, since every label is copy.
  */
 
+// The page's dictionary before its first render (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 printOnPaper();

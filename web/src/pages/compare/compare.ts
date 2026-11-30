@@ -29,6 +29,7 @@ import {
 import {
   applyStaticMessages,
   intlLocale,
+  localeReady,
   onLocaleChange,
   shellPath,
   t,
@@ -68,6 +69,8 @@ import { variableSpec } from "../../data/variables";
  * pinned is this device's preference and stays in localStorage.
  */
 
+// The page's dictionary before its first render (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 printOnPaper();
