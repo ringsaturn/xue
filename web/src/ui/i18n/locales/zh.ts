@@ -422,6 +422,7 @@ export const zh: Record<MessageKey, string> = {
   readingData: "正在读取数据",
   bundleLoadFailed: "预报数据包加载失败",
   workerStartFailed: "解码 Worker 启动失败",
+  workerUnresponsive: "解码 Worker 无响应",
   decodeFailed: "解码失败",
   frameDecodeFailed: "帧解码失败:{message}",
   legendAria: "{label}色标",

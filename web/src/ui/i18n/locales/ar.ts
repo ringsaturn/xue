@@ -476,6 +476,7 @@ export const ar: Record<MessageKey, string> = {
   readingData: "جارٍ تحميل البيانات",
   bundleLoadFailed: "تعذّر تحميل حزمة التوقعات",
   workerStartFailed: "تعذّر بدء عامل فك الترميز",
+  workerUnresponsive: "توقّف عامل فك الترميز عن الاستجابة",
   decodeFailed: "تعذّر فك الترميز",
   frameDecodeFailed: "تعذّر فك ترميز الإطار: {message}",
   legendAria: "مقياس ألوان {label}",

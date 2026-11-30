@@ -102,6 +102,7 @@ export interface SessionRegistryDeps {
     initMessage: unknown,
     transfer: Transferable[],
     sequence: number,
+    signal: AbortSignal,
   ) => Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }>;
   readonly bindChannel: (session: VariableSession, sequence: number) => void;
 }
@@ -134,14 +135,27 @@ export interface HandshakeHooks {
   readonly stream: (message: StreamMessage) => void;
   /** An `error` reply to a decode request rather than to the handshake. */
   readonly settle: (requestId: number) => void;
+  /** Ends the wait at once (an AbortError) instead of at the channel's next
+   * message. */
+  readonly signal?: AbortSignal;
 }
+
+/** How long a channel may say nothing before its handshake fails. Before
+ * `ready` a worker loads its script and the WASM decoder (about half a
+ * megabyte) and reads the store's group and array documents, or a
+ * container's header, over the network: a few round trips per segment of a
+ * window, and a pin's dozens of sessions share the connection. A minute of
+ * silence covers that at a few kilobytes a second, and every message the
+ * channel sends restarts the clock, so only a channel that has gone quiet
+ * is failed, never a slow one still talking. */
+export const HANDSHAKE_SILENCE_MS = 60_000;
 
 /** Boot a decode channel: post the init message once it is up and settle on
  * `ready`. Every way the channel can end before that rejects, so the opener
  * always gets to end a channel that never opened: an `error` reply, the
- * channel's own `onerror`, and a message arriving after the page moved on
- * (an AbortError). The session's binding takes over both handlers after
- * `ready`. */
+ * channel's own `onerror`, `HANDSHAKE_SILENCE_MS` without a message, and,
+ * as an AbortError, the hooks' signal or a message arriving after the page
+ * moved on. The session's binding takes over both handlers after `ready`. */
 export function channelHandshake(
   channel: DecodeChannel,
   initMessage: unknown,
@@ -149,15 +163,47 @@ export function channelHandshake(
   hooks: HandshakeHooks,
 ): Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }> {
   return new Promise((resolve, reject) => {
+    const { signal } = hooks;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const aborted = () => new DOMException("aborted", "AbortError");
+    /** Mark the handshake settled and drop its timer and listener; false
+     * when it already was. */
+    const finish = (): boolean => {
+      if (settled) return false;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      return true;
+    };
+    const fail = (error: Error): void => {
+      if (finish()) reject(error);
+    };
+    const onAbort = (): void => fail(aborted());
+    const arm = (): void => {
+      if (settled) return;
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => fail(hooks.current() ? new ChannelFailedError(t("workerUnresponsive")) : aborted()),
+        HANDSHAKE_SILENCE_MS,
+      );
+    };
+    if (signal?.aborted) {
+      fail(aborted());
+      return;
+    }
+    signal?.addEventListener("abort", onAbort);
+    arm();
     channel.onerror = (event) => {
-      reject(hooks.current() ? new ChannelFailedError(event.message || t("workerStartFailed")) : new DOMException("aborted", "AbortError"));
+      fail(hooks.current() ? new ChannelFailedError(event.message || t("workerStartFailed")) : aborted());
     };
     channel.onmessage = (event: MessageEvent) => {
       const message = event.data as Record<string, unknown>;
       if (!hooks.current()) {
-        reject(new DOMException("aborted", "AbortError"));
+        fail(aborted());
         return;
       }
+      arm();
       switch (message.type) {
         case "booted":
           channel.postMessage(initMessage, transfer);
@@ -167,20 +213,22 @@ export function channelHandshake(
           hooks.stream(message as StreamMessage);
           break;
         case "ready": {
+          if (settled) break;
           try {
-            resolve({
+            const opened = {
               worker: channel,
               metadata: parseBundleMetadata(message.metadataJson as string),
               tiles: parseTileGeometry(message.tileGeometry as Uint32Array | null | undefined),
-            });
+            };
+            if (finish()) resolve(opened);
           } catch (error) {
-            reject(error instanceof Error ? error : new Error(String(error)));
+            fail(error instanceof Error ? error : new Error(String(error)));
           }
           break;
         }
         case "error": {
           if (typeof message.requestId === "number") hooks.settle(message.requestId);
-          else reject(new Error(String(message.message ?? t("decodeFailed"))));
+          else fail(new Error(String(message.message ?? t("decodeFailed"))));
           break;
         }
       }
@@ -262,6 +310,8 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
     string,
     { bytes: number; resident: boolean; scope: VariableSession["residentScope"] }
   >();
+  /** The handshakes still waiting for `ready`, which `endRun` cuts short. */
+  const handshakes = new Set<AbortController>();
   /** Hands out `VariableSession.key`. Monotonic for the life of the page, so a
    * reloaded session never inherits a stale session's cache entries. */
   let nextSessionKey = 1;
@@ -468,8 +518,10 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
 
       if (!quiet) deps.status("load", streaming ? "readingIndex" : "initializingDecoder");
       let opened: Awaited<ReturnType<SessionRegistryDeps["initializeChannel"]>>;
+      const handshake = new AbortController();
+      handshakes.add(handshake);
       try {
-        opened = await deps.initializeChannel(channel, initMessage, transfer, sequence);
+        opened = await deps.initializeChannel(channel, initMessage, transfer, sequence, handshake.signal);
       } catch (error) {
         // A channel that never opened is nobody's: nothing would end it, and
         // a pin that asks again opens another. On a hub this closes the
@@ -491,6 +543,8 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
           throw new StoreRejectedError(error instanceof Error ? error.message : String(error));
         }
         throw error;
+      } finally {
+        handshakes.delete(handshake);
       }
       const { worker: sessionWorker, metadata: bundleMetadata, tiles } = opened;
       if (sequence !== deps.page.initializeSequence) {
@@ -628,6 +682,10 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
   /** End the run's own sessions and forget every stream key, before a run
    * is opened again. */
   function endRun(): void {
+    // Every open still in its handshake is for the sequence being left, its
+    // members' too: each rejects now, and its `load` ends the channel.
+    for (const handshake of handshakes) handshake.abort();
+    handshakes.clear();
     pendingStream.clear();
     columns.end();
     for (const session of sessions.values()) session.worker.terminate();

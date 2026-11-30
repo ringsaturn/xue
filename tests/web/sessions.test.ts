@@ -7,6 +7,7 @@ import {
   ChannelFailedError,
   channelHandshake,
   createSessionRegistry,
+  HANDSHAKE_SILENCE_MS,
   memberSessionKey,
   sessionCoverage,
   sessionOffsetForLead,
@@ -278,6 +279,85 @@ describe("session registry", () => {
       const channel = await started;
       send(channel, { type: "booted" });
       expect((channel as FakeWorker).posted).toHaveLength(1);
+      send(channel, ready());
+      const session = await loading;
+      expect(session.worker).toBe(channel);
+      expect(registry.drawable("tmp2m")).toBe(session);
+    });
+
+    describe("on a clock", () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("fails a channel that stays silent, and ends it", async () => {
+        const { registry, started, shown } = handshaking();
+        const loading = registry.load("tmp2m", 1);
+        const channel = (await started) as FakeWorker;
+        vi.advanceTimersByTime(HANDSHAKE_SILENCE_MS - 1);
+        expect(channel.terminated).toBe(0);
+        vi.advanceTimersByTime(1);
+        await expect(loading).rejects.toBeInstanceOf(ChannelFailedError);
+        expect(channel.terminated).toBe(1);
+        expect(registry.resident("tmp2m")).toBeUndefined();
+        expect(registry.loading("tmp2m")).toBe(false);
+        // The primary's opener reports it.
+        expect(shown).toEqual([]);
+      });
+
+      it("restarts the clock on every message, so a slow open that keeps talking opens", async () => {
+        const { registry, started } = handshaking();
+        let failed = false;
+        const loading = registry.load("tmp2m", 1);
+        loading.catch(() => (failed = true));
+        const channel = (await started) as FakeWorker;
+        vi.advanceTimersByTime(HANDSHAKE_SILENCE_MS - 1);
+        send(channel, { type: "booted" });
+        vi.advanceTimersByTime(HANDSHAKE_SILENCE_MS - 1);
+        send(channel, { type: "progress", variableKey: "tmp2m#1", bytes: 10 });
+        vi.advanceTimersByTime(HANDSHAKE_SILENCE_MS - 1);
+        send(channel, ready());
+        const session = await loading;
+        expect(failed).toBe(false);
+        expect(session.worker).toBe(channel);
+        // Settled, the handshake leaves no timer behind.
+        expect(vi.getTimerCount()).toBe(0);
+        send(channel, { type: "progress", variableKey: "tmp2m#1", bytes: 20 });
+        expect(vi.getTimerCount()).toBe(0);
+        expect(channel.terminated).toBe(0);
+      });
+
+      it("rejects a pending handshake the moment the run ends, and ends its channel", async () => {
+        const { registry, started } = handshaking();
+        const loading = registry.load("tmp2m", 1);
+        const channel = (await started) as FakeWorker;
+        registry.endRun();
+        await expect(loading).rejects.toMatchObject({ name: "AbortError" });
+        expect(channel.terminated).toBe(1);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(registry.loading("tmp2m")).toBe(false);
+      });
+    });
+
+    it("is never armed when its signal was aborted before it started", async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const channel = new FakeWorker();
+      await expect(
+        channelHandshake(channel, { type: "init" }, [], {
+          current: () => true,
+          stream: () => {},
+          settle: () => {},
+          signal: controller.signal,
+        }),
+      ).rejects.toMatchObject({ name: "AbortError" });
+    });
+
+    /** A `ready` whose embedded metadata is a valid one-variable bundle. */
+    function ready() {
       const embedded = {
         schemaVersion: 1,
         model: "GFS",
@@ -306,11 +386,8 @@ describe("session registry", () => {
           },
         ],
       };
-      send(channel, { type: "ready", metadataJson: JSON.stringify(embedded), tileGeometry: null });
-      const session = await loading;
-      expect(session.worker).toBe(channel);
-      expect(registry.drawable("tmp2m")).toBe(session);
-    });
+      return { type: "ready", metadataJson: JSON.stringify(embedded), tileGeometry: null };
+    }
 
     it("rejects with an AbortError once the page moved past it, and ends the channel", async () => {
       const { registry, started, moveOn, shown } = handshaking();

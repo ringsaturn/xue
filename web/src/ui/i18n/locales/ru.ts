@@ -427,6 +427,7 @@ export const ru: Record<MessageKey, string> = {
   readingData: "Загрузка данных",
   bundleLoadFailed: "Не удалось загрузить прогностический пакет",
   workerStartFailed: "Не удалось запустить воркер декодирования",
+  workerUnresponsive: "Воркер декодирования не отвечает",
   decodeFailed: "Ошибка декодирования",
   frameDecodeFailed: "Ошибка декодирования кадра: {message}",
   legendAria: "Цветовая шкала: {label}",

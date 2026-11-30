@@ -2880,11 +2880,13 @@ function initializeChannel(
   initMessage: unknown,
   transfer: Transferable[],
   sequence: number,
+  signal: AbortSignal,
 ): Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }> {
   return channelHandshake(channel, initMessage, transfer, {
     current: () => sequence === page.initializeSequence,
     stream: handleStreamMessage,
     settle: (requestId) => decodeQueue.settle(requestId),
+    signal,
   });
 }
 

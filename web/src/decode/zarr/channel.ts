@@ -143,6 +143,14 @@ class HubChannel implements DecodeChannel {
     this.hub.channels.delete(this.id);
     this.hub.worker.postMessage({ kind: "close", channel: this.id } satisfies ZarrHubRequest);
   }
+
+  /** The hub went down under this channel: it is closed without a word to
+   * the dead worker, and its session hears why. */
+  fail(event: ErrorEvent): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.onerror?.(event);
+  }
 }
 
 function spawnHub(): Hub {
@@ -153,9 +161,16 @@ function spawnHub(): Hub {
     // A reply for a channel closed while it was on its way is dropped.
     hub.channels.get(channel)?.onmessage?.({ data: message } as MessageEvent);
   };
-  // A hub that fails to start fails every session on it.
+  // A hub that errors fails every session on it and leaves the list, so the
+  // next open starts a fresh worker instead of queueing on one that will
+  // never answer.
   worker.onerror = (event) => {
-    for (const channel of hub.channels.values()) channel.onerror?.(event);
+    const index = hubs.indexOf(hub);
+    if (index >= 0) hubs.splice(index, 1);
+    const failed = [...hub.channels.values()];
+    hub.channels.clear();
+    worker.terminate();
+    for (const channel of failed) channel.fail(event);
   };
   return hub;
 }

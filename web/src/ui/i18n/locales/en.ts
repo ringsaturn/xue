@@ -742,6 +742,7 @@ export const en = {
   readingData: "Loading data",
   bundleLoadFailed: "Forecast bundle failed to load",
   workerStartFailed: "Decode worker failed to start",
+  workerUnresponsive: "Decode worker stopped responding",
   decodeFailed: "Decode failed",
   frameDecodeFailed: "Frame decode failed: {message}",
   legendAria: "{label} color scale",

@@ -425,6 +425,7 @@ export const de: Record<MessageKey, string> = {
   readingData: "Daten werden geladen",
   bundleLoadFailed: "Vorhersagebündel konnte nicht geladen werden",
   workerStartFailed: "Dekodier-Worker konnte nicht starten",
+  workerUnresponsive: "Dekodier-Worker antwortet nicht mehr",
   decodeFailed: "Dekodieren fehlgeschlagen",
   frameDecodeFailed: "Bild konnte nicht dekodiert werden: {message}",
   legendAria: "Farbskala {label}",

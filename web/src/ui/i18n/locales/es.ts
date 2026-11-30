@@ -425,6 +425,7 @@ export const es: Record<MessageKey, string> = {
   readingData: "Cargando datos",
   bundleLoadFailed: "No se pudo cargar el paquete de predicción",
   workerStartFailed: "El worker de decodificación no arrancó",
+  workerUnresponsive: "El worker de decodificación dejó de responder",
   decodeFailed: "Error de decodificación",
   frameDecodeFailed: "Error al decodificar el fotograma: {message}",
   legendAria: "Escala de color de {label}",

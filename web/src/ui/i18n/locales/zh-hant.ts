@@ -422,6 +422,7 @@ export const zhHant: Record<MessageKey, string> = {
   readingData: "正在讀取資料",
   bundleLoadFailed: "預報資料包載入失敗",
   workerStartFailed: "解碼 Worker 啟動失敗",
+  workerUnresponsive: "解碼 Worker 無回應",
   decodeFailed: "解碼失敗",
   frameDecodeFailed: "影格解碼失敗:{message}",
   legendAria: "{label}色階",
