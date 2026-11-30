@@ -437,7 +437,7 @@ export function createOverlays(deps: OverlaysDeps) {
   }
 
   function ensureRadarLevelGroup(): NonNullable<typeof radarLevelGroup> {
-    if (radarLevelGroup && radarLevelGroup.root.isConnected) return radarLevelGroup;
+    if (radarLevelGroup?.root.isConnected) return radarLevelGroup;
     const root = document.createElement("div");
     root.className = "level-group";
     root.dataset.slot = "radar";

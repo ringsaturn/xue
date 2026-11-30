@@ -59,7 +59,7 @@ function placement(
   popup: Popup,
   offset: PopupOptions["offset"],
 ): { anchor: "top" | "bottom"; maxHeight: number } | null {
-  let lngLat;
+  let lngLat: ReturnType<Popup["getLngLat"]>;
   try {
     lngLat = popup.getLngLat();
   } catch {

@@ -101,8 +101,7 @@ export function shortDescription(summary: string, limit = 200): string {
 export function replaceOnce(html: string, pattern: RegExp, replace: (match: string) => string, what: string): string {
   const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
   const matches = html.match(new RegExp(pattern.source, flags));
-  if (!matches || matches.length !== 1)
-    throw new Error(`site pages: expected one ${what}, found ${matches?.length ?? 0}`);
+  if (matches?.length !== 1) throw new Error(`site pages: expected one ${what}, found ${matches?.length ?? 0}`);
   return html.replace(new RegExp(pattern.source, pattern.flags.replace("g", "")), replace);
 }
 

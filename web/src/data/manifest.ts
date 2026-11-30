@@ -2301,8 +2301,14 @@ function validateEnsemble(variable: Record<string, unknown>, schemaVersion: numb
       throw new Error(`invalid bundle ensemble ${field}`);
     }
   };
-  if (keys.length === 1 && keys[0] === "derivedForecast") return integer("derivedForecast", 0, 0xff);
-  if (keys.length === 1 && keys[0] === "percentileValue") return integer("percentileValue", 0, 100);
+  if (keys.length === 1 && keys[0] === "derivedForecast") {
+    integer("derivedForecast", 0, 0xff);
+    return;
+  }
+  if (keys.length === 1 && keys[0] === "percentileValue") {
+    integer("percentileValue", 0, 100);
+    return;
+  }
   if (keys.length !== PROBABILITY_FIELDS.length || !PROBABILITY_FIELDS.every((field) => field in ensemble)) {
     throw new Error("bundle ensemble block must be exactly one of its three shapes");
   }

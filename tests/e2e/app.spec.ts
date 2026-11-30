@@ -83,7 +83,7 @@ async function routeBundle(page: Page, counters?: BundleCounters, prateBody?: Bu
     const name = new URL(route.request().url()).pathname.split("/").pop() ?? "";
     // Replying 200 to the app's range-support probe selects the full-download
     // path; probes are not full downloads, so keep them out of the counters.
-    const isProbe = route.request().headers()["range"] !== undefined;
+    const isProbe = route.request().headers().range !== undefined;
     if (counters && !isProbe && (name === "tmp2m.xue" || name === "prate.xue")) {
       counters[name === "tmp2m.xue" ? "tmp2m" : "prate"] += 1;
     }
@@ -147,7 +147,7 @@ async function routeBundleWithRanges(page: Page, counters?: RangeCounters, laten
           : PRATE_FIXTURE;
     return fulfillWithRanges(
       body,
-      route.request().headers()["range"],
+      route.request().headers().range,
       (length) => {
         if (counters) {
           counters.ranged += 1;

@@ -352,7 +352,7 @@ export function pm25Color(value: number | null): string | null {
 
 /** An air-quality station's fill: its PM2.5 step, or hollow without one. */
 export function aqColorExpression(): ExpressionSpecification {
-  const stops = PM25_STEPS.slice(1).flatMap(([value, color]) => [value, color]);
+  const stops = PM25_STEPS.slice(1).flat();
   return [
     "case",
     ["has", "pm25"],
@@ -364,7 +364,7 @@ export function aqColorExpression(): ExpressionSpecification {
 /** A surface station's fill: its current temperature on the ramp, or the
  * neutral grey where it has none. */
 export function synopColorExpression(): ExpressionSpecification {
-  const stops = SURFACE_T_RAMP.flatMap(([value, color]) => [value, color]);
+  const stops = SURFACE_T_RAMP.flat();
   return [
     "case",
     ["has", "t"],

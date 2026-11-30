@@ -64,7 +64,7 @@ describe("the isobaric family registry", () => {
     const surfaceComponents = ["ugrd10m", "ugrd80m", "ugrd100m", "uwave", "uwindwave", "uswell"];
     const componentIds = Object.values(VECTOR_BUNDLES)
       .filter(([u]) => !surfaceComponents.includes(u))
-      .flatMap(([u, v]) => [u, v]);
+      .flat();
     const scalarIds = ISOBARIC_FILL_IDS.filter((id) => !isVectorBundle(id));
     expect([...scalarIds, ...componentIds].sort()).toEqual(Object.keys(registry).sort());
     for (const id of ISOBARIC_FILL_IDS) expect(KNOWN_BUNDLE_IDS).toContain(id);

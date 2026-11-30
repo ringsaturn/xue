@@ -133,7 +133,7 @@ async function routeArtifacts(page: Page, counters: StoreCounters, ranges = true
     const path = `${FIXTURE_ROOT}${name}`;
     if (!existsSync(path)) return route.fulfill({ status: 404, body: "missing" });
     // The range-support probe (bytes=0-0) is not a read.
-    const range = route.request().headers()["range"];
+    const range = route.request().headers().range;
     return fulfillWithRanges(
       readFileSync(path),
       range,
