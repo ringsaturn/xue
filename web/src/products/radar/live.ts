@@ -145,7 +145,11 @@ class LiveSite implements RadarSiteFeed {
         track.listed = true;
       }
     } catch (error) {
-      if (!this.closed) console.warn(`radar: ${this.site.id} ${product} listing failed:`, error instanceof Error ? error.message : error);
+      if (!this.closed)
+        console.warn(
+          `radar: ${this.site.id} ${product} listing failed:`,
+          error instanceof Error ? error.message : error,
+        );
     } finally {
       track.busy = false;
       if (!this.closed) track.timer = setTimeout(() => void this.poll(product), POLL_MS);
@@ -162,13 +166,19 @@ class LiveSite implements RadarSiteFeed {
     const newest = track.keys.at(-1) ?? null;
     const HOUR = 3600_000;
     const hours: number[] = [];
-    for (let hour = Math.floor(now / HOUR) * HOUR; hour >= Math.floor(Math.max(start, newest?.time ?? start) / HOUR) * HOUR; hour -= HOUR)
+    for (
+      let hour = Math.floor(now / HOUR) * HOUR;
+      hour >= Math.floor(Math.max(start, newest?.time ?? start) / HOUR) * HOUR;
+      hour -= HOUR
+    )
       hours.push(hour);
     const list = async (hour: number) =>
-      (await listPrefix(hourPrefix(this.site.id, product, hour), newest?.key ?? null, this.abort.signal)).flatMap((key) => {
-        const time = keyTime(key);
-        return time !== null && time > start && (newest === null || time > newest.time) ? [{ key, time }] : [];
-      });
+      (await listPrefix(hourPrefix(this.site.id, product, hour), newest?.key ?? null, this.abort.signal)).flatMap(
+        (key) => {
+          const time = keyTime(key);
+          return time !== null && time > start && (newest === null || time > newest.time) ? [{ key, time }] : [];
+        },
+      );
     this.merge(track, start, await list(hours[0]!));
     if (hours.length > 1) this.merge(track, start, (await Promise.all(hours.slice(1).map(list))).flat());
   }
@@ -180,7 +190,6 @@ class LiveSite implements RadarSiteFeed {
     track.units = null;
     this.onChange();
   }
-
 }
 
 /** The live source as a feed over the static site table. */

@@ -112,6 +112,8 @@ describe("bundle budgets", () => {
     const member = (variable: string) => ({ manifest: { bundles: [{ variable }] } as unknown as ForecastManifest });
     // Members without posters each count as wholly in view; one without
     // the bundle does not count.
-    expect(mosaicBudget("dust", budget, [member("dust"), member("dust"), member("other")], WORLD)?.visibleShare).toBe(2);
+    expect(mosaicBudget("dust", budget, [member("dust"), member("dust"), member("other")], WORLD)?.visibleShare).toBe(
+      2,
+    );
   });
 });

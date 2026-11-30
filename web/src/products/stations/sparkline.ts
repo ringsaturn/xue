@@ -83,11 +83,23 @@ export function linePath(
 /** Every six hours of the display zone's clock inside the span: where the
  * charts draw their grid and the axis its labels. Stepped by the half
  * hour so a half-hour zone still lands on its own whole hours. */
-export function axisTicks(span: readonly [number, number], zone: string): { seconds: number; hour: number; day: string }[] {
-  const format = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23" });
+export function axisTicks(
+  span: readonly [number, number],
+  zone: string,
+): { seconds: number; hour: number; day: string }[] {
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    hourCycle: "h23",
+  });
   const ticks: { seconds: number; hour: number; day: string }[] = [];
   for (let seconds = Math.ceil(span[0] / 1800) * 1800; seconds <= span[1]; seconds += 1800) {
-    const parts = Object.fromEntries(format.formatToParts(new Date(seconds * 1000)).map((part) => [part.type, part.value]));
+    const parts = Object.fromEntries(
+      format.formatToParts(new Date(seconds * 1000)).map((part) => [part.type, part.value]),
+    );
     const hour = Number(parts.hour);
     if (parts.minute !== "00" || hour % 6 !== 0) continue;
     ticks.push({ seconds, hour, day: `${parts.month}/${parts.day}` });
@@ -146,7 +158,12 @@ function lineChart(
   return root;
 }
 
-function barChart(time: readonly number[], values: readonly (number | null)[], span: readonly [number, number], ticks: readonly number[]): SVGSVGElement {
+function barChart(
+  time: readonly number[],
+  values: readonly (number | null)[],
+  span: readonly [number, number],
+  ticks: readonly number[],
+): SVGSVGElement {
   const root = svg(span, ticks);
   const high = Math.max(1, ...values.filter((value): value is number => value !== null));
   const x = (seconds: number) => ((seconds - span[0]) / Math.max(1, span[1] - span[0])) * WIDTH;
@@ -183,7 +200,12 @@ interface Row {
   cursor: SVGLineElement;
 }
 
-function row(label: string, summary: string, plot: SVGSVGElement, at: (index: number) => string): { root: HTMLElement; row: Row } {
+function row(
+  label: string,
+  summary: string,
+  plot: SVGSVGElement,
+  at: (index: number) => string,
+): { root: HTMLElement; row: Row } {
   const block = element("div", "station-spark");
   const head = element("div", "station-spark-head");
   head.append(element("span", "", label));
@@ -253,7 +275,8 @@ export class Sparks {
     const to = options.to ?? ((value: number) => value);
     const traces: Trace[] = [{ values: convert(values, to), className: "station-spark-line" }];
     const second = present(options.second);
-    if (second.length >= 2) traces.push({ values: convert(options.second, to), className: "station-spark-line station-spark-second" });
+    if (second.length >= 2)
+      traces.push({ values: convert(options.second, to), className: "station-spark-line station-spark-second" });
     const all = second.length >= 2 ? [...first, ...second] : first;
     const read = (column: Column, index: number) => {
       const value = column?.[index];
@@ -261,7 +284,14 @@ export class Sparks {
     };
     const at = (index: number) =>
       second.length >= 2 ? `${read(values, index)} · ${read(options.second, index)}` : read(values, index);
-    this.add(row(label, spread(all, options.format), lineChart(this.time, traces, this.span, to(options.minSpan) - to(0), this.gridTimes()), at));
+    this.add(
+      row(
+        label,
+        spread(all, options.format),
+        lineChart(this.time, traces, this.span, to(options.minSpan) - to(0), this.gridTimes()),
+        at,
+      ),
+    );
     return this;
   }
 
@@ -336,7 +366,11 @@ export class Sparks {
     const axis = element("div", "station-spark-axis");
     for (const tick of this.ticks) {
       const at = fraction(tick.seconds, this.span);
-      const label = element("span", "station-spark-tick", tick.hour === 0 ? tick.day : `${String(tick.hour).padStart(2, "0")}:00`);
+      const label = element(
+        "span",
+        "station-spark-tick",
+        tick.hour === 0 ? tick.day : `${String(tick.hour).padStart(2, "0")}:00`,
+      );
       label.style.left = `${(at * 100).toFixed(2)}%`;
       // A mark at either end stays inside the card.
       if (at < 0.08) label.style.transform = "none";
@@ -360,8 +394,18 @@ export function buildSynopSparklines(
 ): HTMLElement | null {
   const obs = series.obs;
   const sparks = new Sparks(series.time, formatTime)
-    .line(t("stationTemperature"), obs.t, { second: obs.td, to: (value) => convertTemperature(value), format: (value) => formatTemperature(value), minSpan: 2 })
-    .line(t("stationWind"), obs.ws, { second: obs.gust, to: (value) => convertWind(value), format: (value) => formatWind(value), minSpan: 2 });
+    .line(t("stationTemperature"), obs.t, {
+      second: obs.td,
+      to: (value) => convertTemperature(value),
+      format: (value) => formatTemperature(value),
+      minSpan: 2,
+    })
+    .line(t("stationWind"), obs.ws, {
+      second: obs.gust,
+      to: (value) => convertWind(value),
+      format: (value) => formatWind(value),
+      minSpan: 2,
+    });
   const pressureKey = present(obs.slp).length >= 2 ? "slp" : "p";
   sparks.line(t(pressureKey === "slp" ? "stationSeaLevelPressure" : "stationPressure"), obs[pressureKey], {
     to: (value) => convertPressure(value),
@@ -378,7 +422,9 @@ export function buildSynopSparklines(
     obs[prKey],
     (value) => convertPrecipitation(value),
     (values) =>
-      overlapping ? `↑ ${formatPrecipitation(Math.max(...values))}` : `Σ ${formatPrecipitation(values.reduce((sum, value) => sum + value, 0))}`,
+      overlapping
+        ? `↑ ${formatPrecipitation(Math.max(...values))}`
+        : `Σ ${formatPrecipitation(values.reduce((sum, value) => sum + value, 0))}`,
     (value) => formatPrecipitation(value),
   );
   return sparks.finish();

@@ -10,8 +10,7 @@ function encodePoster(plane: Uint8Array, width: number, height: number): Uint8Ar
   const filtered = new Uint8Array(plane);
   for (let row = height - 1; row >= 1; row -= 1) {
     for (let column = 0; column < width; column += 1) {
-      filtered[row * width + column] =
-        (plane[row * width + column]! - plane[(row - 1) * width + column]! + 256) & 0xff;
+      filtered[row * width + column] = (plane[row * width + column]! - plane[(row - 1) * width + column]! + 256) & 0xff;
     }
   }
   return new Uint8Array(deflateSync(filtered));

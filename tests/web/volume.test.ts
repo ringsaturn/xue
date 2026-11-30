@@ -21,8 +21,8 @@ import {
 import { boxBounds, dragSelects } from "../../web/src/features/volume/volumetool";
 
 const LEVELS_M = [
-  500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000,
-  7500, 8000, 8500, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000, 18000, 19000,
+  500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500,
+  8000, 8500, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000, 18000, 19000,
 ];
 
 function level(metres: number, index: number, overrides: Partial<BundleVariable["parameter"]> = {}): BundleVariable {
@@ -105,11 +105,45 @@ describe("camera from the projection matrix", () => {
     const z = norm(sub(eye, target));
     const x = norm(cross(up, z));
     const y = cross(z, x);
-    return [x[0]!, y[0]!, z[0]!, 0, x[1]!, y[1]!, z[1]!, 0, x[2]!, y[2]!, z[2]!, 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+    return [
+      x[0]!,
+      y[0]!,
+      z[0]!,
+      0,
+      x[1]!,
+      y[1]!,
+      z[1]!,
+      0,
+      x[2]!,
+      y[2]!,
+      z[2]!,
+      0,
+      -dot(x, eye),
+      -dot(y, eye),
+      -dot(z, eye),
+      1,
+    ];
   }
   function perspective(fov: number, aspect: number, near: number, far: number): number[] {
     const f = 1 / Math.tan(fov / 2);
-    return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+    return [
+      f / aspect,
+      0,
+      0,
+      0,
+      0,
+      f,
+      0,
+      0,
+      0,
+      0,
+      (far + near) / (near - far),
+      -1,
+      0,
+      0,
+      (2 * far * near) / (near - far),
+      0,
+    ];
   }
   function multiply(a: number[], b: number[]): number[] {
     const out = new Array<number>(16).fill(0);
@@ -189,7 +223,14 @@ describe("close-up region", () => {
   });
 
   it("moves the grid's origin to the region's first cell", () => {
-    const grid = { width: 1400, height: 700, firstLongitude: -129.975, firstLatitude: 54.975, longitudeStep: 0.05, latitudeStep: -0.05 };
+    const grid = {
+      width: 1400,
+      height: 700,
+      firstLongitude: -129.975,
+      firstLatitude: 54.975,
+      longitudeStep: 0.05,
+      latitudeStep: -0.05,
+    };
     const sub = regionGrid(grid, { x: 150, y: 100, width: 150, height: 150 });
     expect(sub.firstLongitude).toBeCloseTo(-122.475, 9);
     expect(sub.firstLatitude).toBeCloseTo(49.975, 9);
@@ -240,7 +281,9 @@ describe("globe shell", () => {
       const r = Math.hypot(x!, y!, z!);
       const lat = (Math.asin(y! / r) * 180) / Math.PI;
       const lon = (Math.atan2(x!, z!) * 180) / Math.PI;
-      return r > 1 && r < 1 + lift / GLOBE_RADIUS && lat > box.south && lat < box.north && lon > box.west && lon < box.east;
+      return (
+        r > 1 && r < 1 + lift / GLOBE_RADIUS && lat > box.south && lat < box.north && lon > box.west && lon < box.east
+      );
     };
     for (let t = 0; t < mesh.indices.length; t += 3) {
       const corners = [0, 1, 2].map((k) => mesh.indices[t + k]!);
@@ -300,7 +343,9 @@ describe("the cloud water volume", () => {
     expect(levels?.altitudes).toEqual(CLW_LEVELS_M);
     expect(levels?.variables.map((variable) => variable.id)).toEqual(cloud.map((variable) => variable.id));
     expect(VOLUME_BUNDLE_LEVELS.get("cloud3d")).toBe(CLW_LEVELS_M.length);
-    expect(volumeLevels(CLW_LEVELS_M.map((metres, index) => cloudLevel(metres, index, true)))?.altitudes).toEqual(CLW_LEVELS_M);
+    expect(volumeLevels(CLW_LEVELS_M.map((metres, index) => cloudLevel(metres, index, true)))?.altitudes).toEqual(
+      CLW_LEVELS_M,
+    );
     expect(volumeTop(CLW_LEVELS_M)).toBe(12500);
   });
 

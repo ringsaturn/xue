@@ -13,7 +13,11 @@ const DAY_MS = 86_400_000;
 
 /** The points of a line, evenly spaced from edge to edge. */
 export function lineAxis(points: number): PadAxis {
-  return { count: points, x: (index, width) => pointX(index, points, width), index: (x, width) => xPoint(x, points, width) };
+  return {
+    count: points,
+    x: (index, width) => pointX(index, points, width),
+    index: (x, width) => xPoint(x, points, width),
+  };
 }
 
 /** The frames of a run over so many hours from its first; a frame past them is
@@ -27,7 +31,8 @@ export function timeAxis(leads: readonly number[], hours: number): PadAxis {
     index: (at, width) => {
       let best = 0;
       for (let index = 1; index < leads.length; index += 1) {
-        if (x(index, width) <= width + 0.5 && Math.abs(x(index, width) - at) < Math.abs(x(best, width) - at)) best = index;
+        if (x(index, width) <= width + 0.5 && Math.abs(x(index, width) - at) < Math.abs(x(best, width) - at))
+          best = index;
       }
       return best;
     },
@@ -57,7 +62,11 @@ function label(text: string, left: string, side: "start" | "middle" | "end"): HT
 export function distanceLabels(length: number, width: number): HTMLElement[] {
   const steps = Math.max(1, Math.min(6, Math.floor(width / 110)));
   return Array.from({ length: steps + 1 }, (_, at) =>
-    label(axisDistance((length * at) / steps), `${(100 * at) / steps}%`, at === 0 ? "start" : at === steps ? "end" : "middle"),
+    label(
+      axisDistance((length * at) / steps),
+      `${(100 * at) / steps}%`,
+      at === 0 ? "start" : at === steps ? "end" : "middle",
+    ),
   );
 }
 
@@ -67,7 +76,13 @@ export function dayLabels(from: number, hours: number, width: number): HTMLEleme
   const every = Math.max(1, Math.ceil((days.length * 62) / Math.max(1, width)));
   return days
     .filter((_, at) => at % every === 0)
-    .map((at) => label(formatDayMark(at, displayZone, intlLocale), `${(100 * (at - from)) / (to - from)}%`, (to - at) / (to - from) < 0.06 ? "end" : "start"));
+    .map((at) =>
+      label(
+        formatDayMark(at, displayZone, intlLocale),
+        `${(100 * (at - from)) / (to - from)}%`,
+        (to - at) / (to - from) < 0.06 ? "end" : "start",
+      ),
+    );
 }
 
 /** The lines across a chart through time: the midnights and the present. */

@@ -116,7 +116,13 @@ export function wrap(value: number, modulus: number): number {
 // -- parsing -----------------------------------------------------------------
 
 const REGULAR_FIELDS = ["firstLongitude", "firstLatitude", "longitudeStep", "latitudeStep"] as const;
-const CONE_FIELDS = ["radius", "standardParallel1", "standardParallel2", "latitudeOfOrigin", "centralMeridian"] as const;
+const CONE_FIELDS = [
+  "radius",
+  "standardParallel1",
+  "standardParallel2",
+  "latitudeOfOrigin",
+  "centralMeridian",
+] as const;
 const PROJECTION_FIELDS = [...CONE_FIELDS, "x0", "y0", "dx", "dy"] as const;
 
 function finite(block: Record<string, unknown>, key: string, at: string): number {
@@ -132,7 +138,8 @@ function positiveInteger(block: Record<string, unknown>, key: string, at: string
 }
 
 function closedBlock(block: Record<string, unknown>, known: readonly string[], at: string): void {
-  for (const key of Object.keys(block)) if (!known.includes(key)) throw new Error(`${at}.${key} is not a field of this block`);
+  for (const key of Object.keys(block))
+    if (!known.includes(key)) throw new Error(`${at}.${key} is not a field of this block`);
 }
 
 function checkOrder(block: Record<string, unknown>, key: string, only: string): void {
@@ -140,33 +147,42 @@ function checkOrder(block: Record<string, unknown>, key: string, only: string): 
 }
 
 function parseProjection(input: unknown): LambertProjection {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error("bundle grid projection must be an object");
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    throw new Error("bundle grid projection must be an object");
   const block = input as Record<string, unknown>;
   closedBlock(block, ["kind", ...PROJECTION_FIELDS], "bundle grid projection");
   // A closed set: a kind this shell does not know lays its cells some way it
   // would misread, so the bundle is refused rather than drawn wrong.
   if (block.kind !== "lambert-conformal") throw new Error(`unknown bundle grid projection kind ${String(block.kind)}`);
-  const values = Object.fromEntries(PROJECTION_FIELDS.map((key) => [key, finite(block, key, "bundle grid projection")]));
+  const values = Object.fromEntries(
+    PROJECTION_FIELDS.map((key) => [key, finite(block, key, "bundle grid projection")]),
+  );
   const projection = { kind: "lambert-conformal", ...values } as unknown as LambertProjection;
   if (projection.radius <= 0) throw new Error("bundle grid projection radius must be positive");
-  if (projection.dx <= 0 || projection.dy >= 0) throw new Error("bundle grid projection must run west to east and north to south");
+  if (projection.dx <= 0 || projection.dy >= 0)
+    throw new Error("bundle grid projection must run west to east and north to south");
   for (const key of ["standardParallel1", "standardParallel2", "latitudeOfOrigin"] as const) {
-    if (Math.abs(projection[key]) >= 90) throw new Error(`bundle grid projection ${key} must lie strictly inside the poles`);
+    if (Math.abs(projection[key]) >= 90)
+      throw new Error(`bundle grid projection ${key} must lie strictly inside the poles`);
   }
   // Parallels summing to zero have a cone constant of zero, a cylinder.
-  if (projection.standardParallel1 + projection.standardParallel2 === 0) throw new Error("bundle grid projection parallels must not sum to zero");
-  if (Math.abs(projection.centralMeridian) > 180) throw new Error("bundle grid projection centralMeridian must lie within 180 degrees");
+  if (projection.standardParallel1 + projection.standardParallel2 === 0)
+    throw new Error("bundle grid projection parallels must not sum to zero");
+  if (Math.abs(projection.centralMeridian) > 180)
+    throw new Error("bundle grid projection centralMeridian must lie within 180 degrees");
   return projection;
 }
 
 function parseGaussian(input: unknown, height: number, latitudeStep: number): GaussianRows {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error("bundle grid gaussian must be an object");
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    throw new Error("bundle grid gaussian must be an object");
   const block = input as Record<string, unknown>;
   closedBlock(block, ["n", "firstRow", "rowStride"], "bundle grid gaussian");
   const n = positiveInteger(block, "n", "bundle grid gaussian");
   if (n > 32768) throw new Error("bundle grid gaussian.n must be at most 32768");
   const firstRow = finite(block, "firstRow", "bundle grid gaussian");
-  if (!Number.isInteger(firstRow) || firstRow < 0) throw new Error("bundle grid gaussian.firstRow must be a whole number");
+  if (!Number.isInteger(firstRow) || firstRow < 0)
+    throw new Error("bundle grid gaussian.firstRow must be a whole number");
   const rowStride = positiveInteger(block, "rowStride", "bundle grid gaussian");
   if (firstRow + (height - 1) * rowStride >= 2 * n) throw new Error("bundle grid gaussian runs past its last row");
   if (latitudeStep >= 0) throw new Error("a gaussian grid runs north to south");
@@ -178,7 +194,8 @@ function parseGaussian(input: unknown, height: number, latitudeStep: number): Ga
  * those fields default to in every reader. A projected grid has no defaults,
  * and a field that is present and wrong is refused on any grid. */
 export function parseGrid(input: unknown): GeoGrid {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error("bundle grid must be an object");
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    throw new Error("bundle grid must be an object");
   const block = input as Record<string, unknown>;
   const width = positiveInteger(block, "width", "bundle grid");
   const height = positiveInteger(block, "height", "bundle grid");
@@ -192,7 +209,8 @@ export function parseGrid(input: unknown): GeoGrid {
     if (block.wrapLongitude !== false) throw new Error("a projected bundle grid must declare wrapLongitude false");
     return { width, height, wraps: false, projection: parseProjection(block.projection) };
   }
-  const optional = (key: (typeof REGULAR_FIELDS)[number], fallback: number) => (block[key] === undefined ? fallback : finite(block, key, "bundle grid"));
+  const optional = (key: (typeof REGULAR_FIELDS)[number], fallback: number) =>
+    block[key] === undefined ? fallback : finite(block, key, "bundle grid");
   const longitudeStep = optional("longitudeStep", 0.25);
   const latitudeStep = optional("latitudeStep", -0.25);
   if (longitudeStep <= 0) throw new Error("bundle grid longitudeStep must be positive");
@@ -315,12 +333,20 @@ class RegularMap implements GridMap {
     const west = grid.firstLongitude - grid.longitudeStep / 2;
     const edgeA = grid.firstLatitude - grid.latitudeStep / 2;
     const edgeB = edgeA + grid.height * grid.latitudeStep;
-    return { west, east: west + grid.width * grid.longitudeStep, south: Math.min(edgeA, edgeB), north: Math.max(edgeA, edgeB) };
+    return {
+      west,
+      east: west + grid.width * grid.longitudeStep,
+      south: Math.min(edgeA, edgeB),
+      north: Math.max(edgeA, edgeB),
+    };
   }
 
   coverOfBounds(box: GeoBox): CellRange | null {
     const { grid } = this;
-    const edges = [(box.north - grid.firstLatitude) / grid.latitudeStep, (box.south - grid.firstLatitude) / grid.latitudeStep];
+    const edges = [
+      (box.north - grid.firstLatitude) / grid.latitudeStep,
+      (box.south - grid.firstLatitude) / grid.latitudeStep,
+    ];
     const top = Math.floor(Math.min(...edges));
     const bottom = Math.ceil(Math.max(...edges));
     if (bottom < 0 || top > grid.height - 1) return null;
@@ -603,7 +629,11 @@ export function gridForm(grid: GeoGrid): GridForm {
   }
   const { x0, y0, dx, dy, centralMeridian } = grid.projection;
   const cone = lambertCone(grid.projection);
-  return { first: [x0, y0], step: [dx, dy], cone: [cone.n, cone.scale, cone.originRadius, (centralMeridian * Math.PI) / 180] };
+  return {
+    first: [x0, y0],
+    step: [dx, dy],
+    cone: [cone.n, cone.scale, cone.originRadius, (centralMeridian * Math.PI) / 180],
+  };
 }
 
 /** The projected metres of a Lambert grid over a Mercator rectangle, for

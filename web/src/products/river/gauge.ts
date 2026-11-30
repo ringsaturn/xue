@@ -32,7 +32,9 @@ export function unitLabel(unit: string): string {
 export function formatFlow(value: number): string {
   if (!Number.isFinite(value)) return "--";
   const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2;
-  return new Intl.NumberFormat(intlLocale, { maximumFractionDigits: digits, maximumSignificantDigits: 3 }).format(value);
+  return new Intl.NumberFormat(intlLocale, { maximumFractionDigits: digits, maximumSignificantDigits: 3 }).format(
+    value,
+  );
 }
 
 export interface GaugeRenderInput {
@@ -137,7 +139,11 @@ export function createGaugeSection(onLoaded: () => void): GaugeSection {
       const observedNow = valueNear(line, input.time, READOUT_TOLERANCE_MS);
       observedValue.value = observedNow === null ? "--" : formatFlow(observedNow);
       observedNote.textContent =
-        observed === "pending" ? t("riverGaugeLoading") : observed === "failed" ? t("riverGaugeUnavailable") : `— ${t("riverObserved")}`;
+        observed === "pending"
+          ? t("riverGaugeLoading")
+          : observed === "failed"
+            ? t("riverGaugeUnavailable")
+            : `— ${t("riverObserved")}`;
       const modelledNow = valueNear(input.modelled, input.time, READOUT_TOLERANCE_MS);
       modelValue.value = modelledNow === null ? "--" : formatFlow(modelledNow);
       modelNote.textContent = `╌ ${t("riverModelled")}`;
@@ -151,7 +157,11 @@ export function createGaugeSection(onLoaded: () => void): GaugeSection {
             marks.push({ timeMs: peak.timeMs, value: peak.value, label });
           }
           const item = element("li", "gauge-peak");
-          const head = element("span", "gauge-peak-value", `${label} · ${formatFlow(peak.value)} ${unitLabel(peak.unit ?? gauge.unit)}`);
+          const head = element(
+            "span",
+            "gauge-peak-value",
+            `${label} · ${formatFlow(peak.value)} ${unitLabel(peak.unit ?? gauge.unit)}`,
+          );
           const parts = [peak.timeMs !== undefined ? input.formatTime(peak.timeMs) : null, peak.note ?? null].filter(
             (part): part is string => part !== null,
           );

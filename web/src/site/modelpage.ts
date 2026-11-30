@@ -149,10 +149,18 @@ function describe(id: ForecastModelId, kind: Kind, locale: Locale): string {
     where: coverageText(info.region, locale),
     // Every observation window has a cadence (`SourceSpec.cadence_seconds`).
     minutes: String(Math.round((info.cadenceSeconds ?? 0) / 60)),
-    members: mosaicMembers(id).map((member) => member.label).join(", "),
-    layers: modelRailCore(id).map((field) => fieldLabel(field, locale)).filter((label) => label !== null).join(" · "),
+    members: mosaicMembers(id)
+      .map((member) => member.label)
+      .join(", "),
+    layers: modelRailCore(id)
+      .map((field) => fieldLabel(field, locale))
+      .filter((label) => label !== null)
+      .join(" · "),
   };
-  return localeMessages(locale)[DESCRIPTION_KEY[kind]].replace(/\{(\w+)\}/g, (match, key: string) => params[key] ?? match);
+  return localeMessages(locale)[DESCRIPTION_KEY[kind]].replace(
+    /\{(\w+)\}/g,
+    (match, key: string) => params[key] ?? match,
+  );
 }
 
 /** Who produced a dataset and under what licence, as its STAC prose says
@@ -187,7 +195,11 @@ export function provenanceNodes(provenance: DatasetProvenance | undefined): Reco
 }
 
 /** The head of a dataset's page in `locale`. */
-export function modelPageHead(id: ForecastModelId, provenance?: DatasetProvenance, locale: Locale = "en"): ModelPageHead {
+export function modelPageHead(
+  id: ForecastModelId,
+  provenance?: DatasetProvenance,
+  locale: Locale = "en",
+): ModelPageHead {
   const info = FORECAST_MODELS[id];
   const kind = kindOf(id);
   const path = `/${id}`;

@@ -53,10 +53,22 @@ const FINE_OPACITY: ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["zoom"],
-  9, 0.2, 10.9, 0.5,
-  11, 0.2, 12.9, 0.55,
-  13, 0.2, 14.9, 0.55,
-  15, 0.2, 16.5, 0.6,
+  9,
+  0.2,
+  10.9,
+  0.5,
+  11,
+  0.2,
+  12.9,
+  0.55,
+  13,
+  0.2,
+  14.9,
+  0.55,
+  15,
+  0.2,
+  16.5,
+  0.6,
 ];
 const isFine: ExpressionSpecification = ["==", ["get", "level"], 0];
 const isIndex: ExpressionSpecification = ["==", ["get", "level"], INDEX_LEVEL];
@@ -83,7 +95,12 @@ export interface ContourInk {
 export function contourInk(darkGround: boolean): ContourInk {
   return darkGround
     ? { line: "rgba(255, 230, 190, 0.85)", casing: "rgba(0, 0, 0, 0.45)", text: "#f3e6cc", halo: "rgba(0, 0, 0, 0.75)" }
-    : { line: "rgba(70, 45, 20, 0.85)", casing: "rgba(243, 239, 230, 0.6)", text: "#4a3014", halo: "rgba(243, 239, 230, 0.92)" };
+    : {
+        line: "rgba(70, 45, 20, 0.85)",
+        casing: "rgba(243, 239, 230, 0.6)",
+        text: "#4a3014",
+        halo: "rgba(243, 239, 230, 0.92)",
+      };
 }
 
 export interface TerrainContoursOptions {
@@ -183,7 +200,9 @@ export class TerrainContours {
             "interpolate",
             ["linear"],
             ["zoom"],
-            ...FINE_OPACITY.slice(3).flatMap((stop, at, stops) => (at % 2 === 0 ? [stop, ["case", isFine, stops[at + 1], 0.9]] : [])),
+            ...FINE_OPACITY.slice(3).flatMap((stop, at, stops) =>
+              at % 2 === 0 ? [stop, ["case", isFine, stops[at + 1], 0.9]] : [],
+            ),
           ] as ExpressionSpecification,
         },
       },
@@ -217,7 +236,8 @@ export class TerrainContours {
 
   private remove(): void {
     const map = this.map;
-    for (const id of [CONTOUR_LABEL_LAYER, CONTOUR_LINE_LAYER, CONTOUR_CASING_LAYER]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of [CONTOUR_LABEL_LAYER, CONTOUR_LINE_LAYER, CONTOUR_CASING_LAYER])
+      if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(CONTOUR_SOURCE)) map.removeSource(CONTOUR_SOURCE);
   }
 

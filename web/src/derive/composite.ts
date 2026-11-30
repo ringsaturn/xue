@@ -410,7 +410,9 @@ export function steppedPhaseGradient(row: number): string {
   const stops: string[] = [];
   for (let step = 0; step < bands; step += 1) {
     const [r, g, b] = phaseColor(row, stepMiddle(step));
-    stops.push(`rgb(${r}, ${g}, ${b}) ${((step / bands) * 100).toFixed(2)}% ${(((step + 1) / bands) * 100).toFixed(2)}%`);
+    stops.push(
+      `rgb(${r}, ${g}, ${b}) ${((step / bands) * 100).toFixed(2)}% ${(((step + 1) / bands) * 100).toFixed(2)}%`,
+    );
   }
   return `linear-gradient(to right, ${stops.join(", ")})`;
 }

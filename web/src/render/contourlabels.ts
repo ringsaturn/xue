@@ -84,20 +84,18 @@ export interface ContourLabelsDeps {
   readonly modelDomain: (metadata: BundleMetadata) => LambertDomain | null;
   readonly sessionCoverage: (session: VariableSession, tiles: TileRect[] | null) => CoverageBox;
   readonly cachedFrame: (key: string, session: VariableSession) => DecodedFrame | undefined;
-  readonly contourStyleFor: (variable: BundleVariable, identity?: VariableIdentity | null, overlay?: boolean, longitudeStep?: number) => ContourStyle | null;
+  readonly contourStyleFor: (
+    variable: BundleVariable,
+    identity?: VariableIdentity | null,
+    overlay?: boolean,
+    longitudeStep?: number,
+  ) => ContourStyle | null;
 }
 
 /** The contour labels' controller: the worker that traces them, the two
  * symbol layers they are placed on, and when a frame is traced again. */
 export function createContourLabels(deps: ContourLabelsDeps) {
-  const {
-    map,
-    slots,
-    modelDomain,
-    sessionCoverage,
-    cachedFrame,
-    contourStyleFor,
-  } = deps;
+  const { map, slots, modelDomain, sessionCoverage, cachedFrame, contourStyleFor } = deps;
   // -- contour labels ----------------------------------------------------------
   //
   // Values written on the isobars, and an H or an L on every closed high and

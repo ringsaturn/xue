@@ -124,7 +124,8 @@ function turned(lon: number): number {
 /** The crosshair's reading, line by line. Pressure is in hPa whatever the
  * pressure unit: the axis is. */
 export function readingLines(reading: SectionReading, place: string): string[] {
-  const known = (value: number, text: (value: number) => string): string => (Number.isFinite(value) ? text(value) : "--");
+  const known = (value: number, text: (value: number) => string): string =>
+    Number.isFinite(value) ? text(value) : "--";
   const level = `${Math.round(reading.pressure)} hPa`;
   if (reading.belowGround) {
     return [level, place, t("sectionBelowGround", { pressure: `${Math.round(reading.surfacePressure)} hPa` })];
@@ -348,7 +349,10 @@ export class SectionPanel {
     if (state.workbench !== null) this.workbench.href = state.workbench;
     this.text(this.workbench, t("wbTitle"));
     this.plot.setAttribute("aria-label", t("sectionPlotAria"));
-    this.text(this.terrain, state.step === null ? "" : t("sectionTerrainNote", { step: `${Number(state.step.toFixed(2))}°` }));
+    this.text(
+      this.terrain,
+      state.step === null ? "" : t("sectionTerrainNote", { step: `${Number(state.step.toFixed(2))}°` }),
+    );
     this.renderLegend(state.options.fill);
     this.renderAxes();
     this.showCursor();
@@ -409,7 +413,10 @@ export class SectionPanel {
   /** How wide a label of the distance axis is. */
   private labelWidth(place: string, distance: string): number {
     if (!this.ruler.isConnected) this.distances.append(this.ruler);
-    this.ruler.replaceChildren(element("span", "section-distance-place", place), element("span", "section-distance-length", distance));
+    this.ruler.replaceChildren(
+      element("span", "section-distance-place", place),
+      element("span", "section-distance-length", distance),
+    );
     return this.ruler.offsetWidth;
   }
 
@@ -469,39 +476,46 @@ export class SectionPanel {
       this.write("distances", "", () => this.distances.replaceChildren());
       return;
     }
-    this.write("distances", `${width} ${units.distance} ${coordinateFormat} ${state.line.a} ${state.line.b} ${length}`, () => {
-      const pointAt = (share: number): SectionPoint => points[Math.round(share * (points.length - 1))]!;
-      const full = (share: number): string => sectionPosition([pointAt(share).lon, pointAt(share).lat], 1);
-      const along = (share: number): string => axisDistance(share * length);
-      const varying = varyingCoordinate(points);
-      // Where there is no room for a mark between the ends, the coordinate
-      // that changes is enough: the ends are written out in the header.
-      const short = (share: number): string =>
-        varying === "lat" ? formatPointDegrees(pointAt(share).lat, "NS", 1) : formatPointDegrees(turned(pointAt(share).lon), "EW", 1);
-      const steps = (place: (share: number) => string): number => axisSteps(width, (share) => this.labelWidth(place(share), along(share)));
-      let place = full;
-      let count = steps(full);
-      if (count < 2) {
-        const fewer = steps(short);
-        if (fewer > count) {
-          place = short;
-          count = fewer;
+    this.write(
+      "distances",
+      `${width} ${units.distance} ${coordinateFormat} ${state.line.a} ${state.line.b} ${length}`,
+      () => {
+        const pointAt = (share: number): SectionPoint => points[Math.round(share * (points.length - 1))]!;
+        const full = (share: number): string => sectionPosition([pointAt(share).lon, pointAt(share).lat], 1);
+        const along = (share: number): string => axisDistance(share * length);
+        const varying = varyingCoordinate(points);
+        // Where there is no room for a mark between the ends, the coordinate
+        // that changes is enough: the ends are written out in the header.
+        const short = (share: number): string =>
+          varying === "lat"
+            ? formatPointDegrees(pointAt(share).lat, "NS", 1)
+            : formatPointDegrees(turned(pointAt(share).lon), "EW", 1);
+        const steps = (place: (share: number) => string): number =>
+          axisSteps(width, (share) => this.labelWidth(place(share), along(share)));
+        let place = full;
+        let count = steps(full);
+        if (count < 2) {
+          const fewer = steps(short);
+          if (fewer > count) {
+            place = short;
+            count = fewer;
+          }
         }
-      }
-      const shares = Array.from({ length: Math.max(1, count) + 1 }, (_, index) => index / Math.max(1, count));
-      this.distances.replaceChildren(
-        ...shares.map((share) => {
-          const label = element("span", "section-distance");
-          label.style.left = `${share * 100}%`;
-          label.dataset.side = share === 0 ? "start" : share === 1 ? "end" : "middle";
-          label.append(
-            element("span", "section-distance-place", place(share)),
-            element("span", "section-distance-length", along(share)),
-          );
-          return label;
-        }),
-      );
-    });
+        const shares = Array.from({ length: Math.max(1, count) + 1 }, (_, index) => index / Math.max(1, count));
+        this.distances.replaceChildren(
+          ...shares.map((share) => {
+            const label = element("span", "section-distance");
+            label.style.left = `${share * 100}%`;
+            label.dataset.side = share === 0 ? "start" : share === 1 ? "end" : "middle";
+            label.append(
+              element("span", "section-distance-place", place(share)),
+              element("span", "section-distance-length", along(share)),
+            );
+            return label;
+          }),
+        );
+      },
+    );
   }
 
   private renderLegend(fill: SectionFill): void {
@@ -550,7 +564,10 @@ export class SectionPanel {
     event.preventDefault();
     const count = state.points.length;
     const at = this.cursor
-      ? { x: pointX(this.cursor.point, count, this.width), y: pressureY(this.cursor.pressure, state.options.top, this.height) }
+      ? {
+          x: pointX(this.cursor.point, count, this.width),
+          y: pressureY(this.cursor.pressure, state.options.top, this.height),
+        }
       : { x: this.width / 2, y: this.height / 2 };
     // Never less than one point: a step that rounds back would not move.
     const across = Math.max(KEY_STEP, this.width / Math.max(1, count - 1));

@@ -73,7 +73,11 @@ export function parseFirePointer(input: unknown): FirePointer {
  * hour, each sensor's spans consecutive (one newline apart) and inside its
  * file. */
 export function parseFireIndex(input: unknown): FireIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "fire index", FIRE_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "fire index",
+    FIRE_SCHEMA_VERSION,
+  );
   checkFireIndex(input, "index");
   const sensors = input.sensors;
   sensors.forEach((sensor, index) => {
@@ -90,8 +94,7 @@ export function parseFireIndex(input: unknown): FireIndex {
     if (sensor >= sensors.length) throw new Error(`${label} names no sensor`);
     const hour = Date.parse(hourText);
     const file = sensors[sensor]!.file;
-    if (offset + length > file.byteLength)
-      throw new Error(`${label} spans past the end of ${file.path}`);
+    if (offset + length > file.byteLength) throw new Error(`${label} spans past the end of ${file.path}`);
     if (previous !== null && previous.sensor === sensor) {
       if (hour <= previous.hour) throw new Error(`${label} is not after the previous hour`);
       if (offset !== previous.offset + previous.length + 1)

@@ -76,7 +76,13 @@ function sizeIcon(size: MapSize): string {
 }
 
 export function fillLabel(fill: SectionFill): string {
-  const keys: Record<SectionFill, MessageKey> = { thetae: "tipThetaE", tmp: "tipTemp", rh: "tipHumidity", wind: "sectionFillWind", cross: "sectionFillCross" };
+  const keys: Record<SectionFill, MessageKey> = {
+    thetae: "tipThetaE",
+    tmp: "tipTemp",
+    rh: "tipHumidity",
+    wind: "sectionFillWind",
+    cross: "sectionFillCross",
+  };
   return t(keys[fill]);
 }
 
@@ -104,12 +110,14 @@ export class Bar {
     return { id, name, back, on, root, label, value, note, less, more };
   });
   private readonly shape = element("div", "wb-group wb-choices");
-  private readonly choices: { id: Shown; node: HTMLButtonElement }[] = (["along", "profile", "through"] as const).map((id) => {
-    const node = button("section-chip");
-    node.addEventListener("click", () => this.handlers.show(id));
-    this.shape.append(node);
-    return { id, node };
-  });
+  private readonly choices: { id: Shown; node: HTMLButtonElement }[] = (["along", "profile", "through"] as const).map(
+    (id) => {
+      const node = button("section-chip");
+      node.addEventListener("click", () => this.handlers.show(id));
+      this.shape.append(node);
+      return { id, node };
+    },
+  );
   private readonly fill = element("select", "section-fill");
   private readonly scale = element("div", "wb-scale");
   private readonly switches = SWITCHES.map((name) => {
@@ -149,7 +157,8 @@ export class Bar {
       this.fill.append(option);
     }
     this.fill.addEventListener("change", () => handlers.fill(this.fill.value as SectionFill));
-    for (const group of [this.shape, this.topGroup, this.spanGroup, this.sizeGroup]) group.setAttribute("role", "group");
+    for (const group of [this.shape, this.topGroup, this.spanGroup, this.sizeGroup])
+      group.setAttribute("role", "group");
     this.topGroup.append(...this.tops.map(({ node }) => node));
     this.spanGroup.append(...this.spans.map(({ node }) => node));
     this.sizeGroup.append(...this.sizes.map(({ node }) => node));
@@ -197,7 +206,13 @@ export class Bar {
     if (this.fill.value !== state.fill) this.fill.value = state.fill;
     for (const { name, node } of this.switches) {
       node.textContent =
-        name === "wind" ? t("sectionIsotachs") : name === "zero" ? t("sectionZeroLine") : name === "theta" ? "θ" : t("sectionBarbs");
+        name === "wind"
+          ? t("sectionIsotachs")
+          : name === "zero"
+            ? t("sectionZeroLine")
+            : name === "theta"
+              ? "θ"
+              : t("sectionBarbs");
       if (name === "theta") node.setAttribute("aria-label", t("sectionThetaAria"));
       node.setAttribute("aria-pressed", String(state.switches[name]));
     }
@@ -225,7 +240,8 @@ export class Bar {
     const key = `${fill} ${unit} ${ticks.map(({ label }) => label).join()}`;
     if (key === this.legendKey) return;
     this.legendKey = key;
-    const share = (value: number): string => `${(((value - legend.min) / (legend.max - legend.min)) * 100).toFixed(2)}%`;
+    const share = (value: number): string =>
+      `${(((value - legend.min) / (legend.max - legend.min)) * 100).toFixed(2)}%`;
     const band = element("div", "wb-scale-band");
     band.style.background = `linear-gradient(to right, ${legend.stops.map(({ from, to, color }) => `${color} ${share(from)} ${share(to)}`).join(", ")})`;
     const low = element("span", "wb-scale-end", ticks[0]?.label ?? "");

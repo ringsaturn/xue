@@ -99,7 +99,12 @@ function blit(mosaic: Float32Array, width: number, height: number, tile: MosaicT
 
 /** The mask as the basemap draws it: the ink in full shadow, transparent
  * in sun. Built here so the main thread receives a finished picture. */
-function inked(lit: Uint8Array, width: number, height: number, ink: NonNullable<ShadowRequest["ink"]>): Promise<ImageBitmap> {
+function inked(
+  lit: Uint8Array,
+  width: number,
+  height: number,
+  ink: NonNullable<ShadowRequest["ink"]>,
+): Promise<ImageBitmap> {
   const rgba = new Uint8ClampedArray(width * height * 4);
   const [r, g, b] = ink.rgb;
   for (let i = 0, j = 0; i < lit.length; i++, j += 4) {

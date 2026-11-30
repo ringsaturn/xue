@@ -3,7 +3,21 @@
 // step by a property diff (never `setStyle`), and the relief's cast
 // shadows, contour lines and the coordinate grids built once it loads.
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { applyBasemapStyleDiff, buildBasemapStyle, COASTLINE_LAYER, currentBasemapTheme, FORECAST_ANCHOR_LAYER, hillshadeOverFieldsPaint, hillshadePaint, luminance, type PaintName, type PaintValue, RELIEF_OVER_FIELDS_LAYER, RIVER_LAYER, TERRAIN_LAYER } from "./basemap";
+import {
+  applyBasemapStyleDiff,
+  buildBasemapStyle,
+  COASTLINE_LAYER,
+  currentBasemapTheme,
+  FORECAST_ANCHOR_LAYER,
+  hillshadeOverFieldsPaint,
+  hillshadePaint,
+  luminance,
+  type PaintName,
+  type PaintValue,
+  RELIEF_OVER_FIELDS_LAYER,
+  RIVER_LAYER,
+  TERRAIN_LAYER,
+} from "./basemap";
 import { CoordinateGrid } from "./grid/gridlayer";
 import { grid, onMapPrefsChange } from "./mapprefs";
 import { TerrainShadows } from "./shadow/shadowlayer";
@@ -18,7 +32,10 @@ export interface MapDecorDeps {
   readonly inkLabels: () => void;
   readonly inkOverlays: (darkGround: boolean) => void;
   readonly map: MaplibreMap;
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "mapStyleReady" | "metadata" | "playing" | "requestedFrameIndex">> & Pick<PageState, "appliedBasemapStyle">;
+  readonly page: Readonly<
+    Pick<PageState, "activeFrameIndex" | "mapStyleReady" | "metadata" | "playing" | "requestedFrameIndex">
+  > &
+    Pick<PageState, "appliedBasemapStyle">;
   readonly syncUrl: () => void;
   readonly urlScene: SceneState;
   readonly viewControl: ViewControl;
@@ -161,7 +178,10 @@ export function createMapDecor(deps: MapDecorDeps) {
    * before a run has loaded. */
   function syncShadowTime(index: number | null = deps.page.activeFrameIndex ?? deps.page.requestedFrameIndex): void {
     if (!terrainShadows) return;
-    terrainShadows.setTime(deps.page.metadata && index !== null ? deps.frameValidTime(index) : Date.now(), deps.page.playing);
+    terrainShadows.setTime(
+      deps.page.metadata && index !== null ? deps.frameValidTime(index) : Date.now(),
+      deps.page.playing,
+    );
   }
 
   /** Bring the basemap onto the current theme and locale without rebuilding

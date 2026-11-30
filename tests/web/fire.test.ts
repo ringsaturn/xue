@@ -43,7 +43,10 @@ function line(sensor: string, hour: number, n: number) {
  * publisher lays them out: one line per hour, consecutive spans. */
 function product() {
   const sensors = [
-    { id: "viirs-noaa20", lines: [line("viirs-noaa20", H0, 2), line("viirs-noaa20", H0 + HOUR, 3), line("viirs-noaa20", H0 + 3 * HOUR, 1)] },
+    {
+      id: "viirs-noaa20",
+      lines: [line("viirs-noaa20", H0, 2), line("viirs-noaa20", H0 + HOUR, 3), line("viirs-noaa20", H0 + 3 * HOUR, 1)],
+    },
     { id: "modis-aqua", lines: [line("modis-aqua", H0 + HOUR, 1)] },
   ];
   const encoder = new TextEncoder();
@@ -55,7 +58,14 @@ function product() {
     for (const item of sensor.lines) {
       const text = JSON.stringify(item);
       const length = encoder.encode(text).length;
-      hours.push([index, new Date(item.hour * 1000).toISOString().replace(".000Z", "Z"), item.n, Math.max(...item.frp) / 10, offset, length]);
+      hours.push([
+        index,
+        new Date(item.hour * 1000).toISOString().replace(".000Z", "Z"),
+        item.n,
+        Math.max(...item.frp) / 10,
+        offset,
+        length,
+      ]);
       offset += length + 1;
       chunks.push(`${text}\n`);
     }
@@ -96,9 +106,7 @@ describe("the fire pointer and index", () => {
       crc32: "1c0ffee5",
     });
     expect(pointer.path).toBe("fire.202610120500/index.json");
-    expect(() =>
-      parseFirePointer({ ...pointer, path: "fire.202610120510/index.json" }),
-    ).toThrow(/path/);
+    expect(() => parseFirePointer({ ...pointer, path: "fire.202610120510/index.json" })).toThrow(/path/);
     expect(() => parseFirePointer({ ...pointer, product: "synop" })).toThrow(/product/);
   });
 
@@ -321,7 +329,14 @@ describe("the ?stations=fire switch", () => {
       alerts: false,
     });
     expect(
-      searchWithStations("?type=temp", { soundings: false, airports: false, synop: true, fire: true, aq: false, alerts: false }),
+      searchWithStations("?type=temp", {
+        soundings: false,
+        airports: false,
+        synop: true,
+        fire: true,
+        aq: false,
+        alerts: false,
+      }),
     ).toBe("?type=temp&stations=syn%2Cfire");
   });
 });

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_POINT, defaultState, nearestFrame, nearestLevel, parseState, probeOnLine, searchForState, stepLevel } from "../../../web/src/pages/workbench/state";
+import {
+  DEFAULT_POINT,
+  defaultState,
+  nearestFrame,
+  nearestLevel,
+  parseState,
+  probeOnLine,
+  searchForState,
+  stepLevel,
+} from "../../../web/src/pages/workbench/state";
 import type { SectionPoint } from "../../../web/src/features/crosssection/types";
 
 const LINE = "?section=39.90,116.40,35.70,139.70";
@@ -26,7 +35,9 @@ describe("the workbench's address", () => {
   });
 
   it("keeps the parameters that are not its own", () => {
-    expect(searchForState(parseState("?theme=dark&p=700"), "?theme=dark&p=700")).toBe("?theme=dark&point=35.68,139.69&p=700");
+    expect(searchForState(parseState("?theme=dark&p=700"), "?theme=dark&p=700")).toBe(
+      "?theme=dark&point=35.68,139.69&p=700",
+    );
   });
 
   it("counts what does not parse as not there", () => {
@@ -53,7 +64,10 @@ describe("the workbench's address", () => {
 });
 
 describe("the coordinates on their axes", () => {
-  const points = Array.from({ length: 11 }, (_, at): SectionPoint => ({ lon: 100 + at, lat: 0, along: at * 111_000, bearing: 0 }));
+  const points = Array.from(
+    { length: 11 },
+    (_, at): SectionPoint => ({ lon: 100 + at, lat: 0, along: at * 111_000, bearing: 0 }),
+  );
 
   it("has the probe at the nearest point of the line, or its middle", () => {
     expect(probeOnLine(points, [103.2, 0.1])).toBe(3);

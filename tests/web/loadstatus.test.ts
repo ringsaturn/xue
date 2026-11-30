@@ -38,7 +38,11 @@ function page() {
 }
 
 function locked(): boolean[] {
-  return [...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>("#rail button, #level-row button, #level-row input, #field-list button")].map((b) => b.disabled);
+  return [
+    ...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      "#rail button, #level-row button, #level-row input, #field-list button",
+    ),
+  ].map((b) => b.disabled);
 }
 
 function modelRowsDisabled(): (string | null)[] {
@@ -83,9 +87,17 @@ describe("load status", () => {
   it("switches the transport as one", () => {
     const { status, get } = page();
     status.setTransportEnabled(false);
-    expect([get<HTMLInputElement>("slider").disabled, get<HTMLButtonElement>("play").disabled, get<HTMLButtonElement>("speed").disabled]).toEqual([true, true, true]);
+    expect([
+      get<HTMLInputElement>("slider").disabled,
+      get<HTMLButtonElement>("play").disabled,
+      get<HTMLButtonElement>("speed").disabled,
+    ]).toEqual([true, true, true]);
     status.setTransportEnabled(true);
-    expect([get<HTMLInputElement>("slider").disabled, get<HTMLButtonElement>("play").disabled, get<HTMLButtonElement>("speed").disabled]).toEqual([false, false, false]);
+    expect([
+      get<HTMLInputElement>("slider").disabled,
+      get<HTMLButtonElement>("play").disabled,
+      get<HTMLButtonElement>("speed").disabled,
+    ]).toEqual([false, false, false]);
   });
 
   it("shows an error: stops playback, unlocks, and marks the card", () => {

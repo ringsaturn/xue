@@ -5,7 +5,12 @@
 // its first await and drops its result when the sequence has moved on.
 // What an open resets, how a run is found, what committing a session
 // means and what follows it are the page's (`main.ts`), passed in.
-import { ManifestRejectedError, type ForecastBundleId, type ForecastManifest, type VariantDescriptor } from "../data/manifest";
+import {
+  ManifestRejectedError,
+  type ForecastBundleId,
+  type ForecastManifest,
+  type VariantDescriptor,
+} from "../data/manifest";
 import { t } from "../ui/i18n/i18n";
 import type { createLoadStatus } from "./loadstatus";
 import type { PageState } from "./pagestate";
@@ -137,7 +142,10 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     retiering = true;
     const sequence = page.initializeSequence;
     try {
-      const replacement = await sessionRegistry.load(session.id, sequence, "primary", null, { replace: true, tier: wanted });
+      const replacement = await sessionRegistry.load(session.id, sequence, "primary", null, {
+        replace: true,
+        tier: wanted,
+      });
       if (sequence !== page.initializeSequence) return;
       // Whatever the view did meanwhile, the replacement now stands under
       // the bundle id, and the session it replaced is nowhere else.
@@ -266,12 +274,18 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       loadStatus.setTransportEnabled(!deps.isStaticAxis());
       deps.setLoopExportEnabled(!deps.isStaticAxis());
       loadStatus.setVariableButtonsDisabled(false);
-      if (!deps.isStaticAxis() && !deps.reducedMotion() && !held && (resume === null || resume.playing)) deps.startPlayback();
+      if (!deps.isStaticAxis() && !deps.reducedMotion() && !held && (resume === null || resume.playing))
+        deps.startPlayback();
     } catch (error) {
       if (sequence !== page.initializeSequence) return;
       if (isAbort(error)) return;
       if (error instanceof ManifestRejectedError && reloadForNewerShell(error.manifestCrc32)) return;
-      if (error instanceof StoreRejectedError && page.currentManifestCrc !== null && reloadForNewerShell(page.currentManifestCrc)) return;
+      if (
+        error instanceof StoreRejectedError &&
+        page.currentManifestCrc !== null &&
+        reloadForNewerShell(page.currentManifestCrc)
+      )
+        return;
       deps.runFailed();
       loadStatus.showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
     }

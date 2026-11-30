@@ -65,14 +65,17 @@ export function arrowFeatures(mean: FireWindMean): FeatureCollection {
     const tip = offset(mean.center, east, north);
     const head = Math.max(HEAD_MIN_KM, length * HEAD_SHARE);
     const angle = Math.atan2(north, east);
-    const arm = (turn: number) =>
-      offset(tip, Math.cos(angle + turn) * head, Math.sin(angle + turn) * head);
+    const arm = (turn: number) => offset(tip, Math.cos(angle + turn) * head, Math.sin(angle + turn) * head);
     const lines: [number, number][][] = [
       [mean.center, tip],
       [arm(HEAD_ANGLE), tip, arm(-HEAD_ANGLE)],
     ];
     for (const coordinates of lines) {
-      features.push({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} } satisfies Feature<LineString>);
+      features.push({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates },
+        properties: {},
+      } satisfies Feature<LineString>);
     }
     labelAt = tip;
   }
@@ -155,9 +158,7 @@ export class FireWindArrow {
   /** Draw the mean, or nothing for null. */
   show(mean: FireWindMean | null): void {
     if (!this.added) return;
-    const key = mean
-      ? `${mean.center.join(",")}|${mean.u.toFixed(2)}|${mean.v.toFixed(2)}|${mean.from}`
-      : null;
+    const key = mean ? `${mean.center.join(",")}|${mean.u.toFixed(2)}|${mean.v.toFixed(2)}|${mean.from}` : null;
     this.shownMean = mean;
     if (key === this.shownKey) return;
     this.shownKey = key;

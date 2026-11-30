@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { FORECAST_MODELS, isCaseOnlyModel, liveModelIds, pageModelIds, type ForecastModelId } from "../../web/src/data/manifest";
+import {
+  FORECAST_MODELS,
+  isCaseOnlyModel,
+  liveModelIds,
+  pageModelIds,
+  type ForecastModelId,
+} from "../../web/src/data/manifest";
 
 import {
   legacyModelUrl,
@@ -406,7 +412,9 @@ describe("the precipitation setup in the link", () => {
   });
 
   it("writes the setup, its flow and lines other than the sea level pressure", () => {
-    expect(searchWithSetup("?model=gfs&type=precip&lines=prmsl", true, null, "prmsl")).toBe("?model=gfs&type=precipsetup");
+    expect(searchWithSetup("?model=gfs&type=precip&lines=prmsl", true, null, "prmsl")).toBe(
+      "?model=gfs&type=precipsetup",
+    );
     expect(searchWithSetup("?model=gfs&type=precip", true, null, null)).toBe("?model=gfs&type=precipsetup&lines=none");
     expect(searchWithSetup("?model=gfs&type=precip&lines=hgt500", true, "wind500", "hgt500")).toBe(
       "?model=gfs&type=precipsetup&lines=hgt500&flow=wind500",
@@ -580,7 +588,9 @@ describe("terrain contour lines in the scene", () => {
   it("are written as on and dropped when off", () => {
     const on = searchWithScene("?model=gfs", { globe: false, terrain: null, shadow: false, contours: true });
     expect(new URLSearchParams(on).get("contours")).toBe("on");
-    expect(searchWithScene("?model=gfs&contours=on", { globe: false, terrain: null, shadow: false, contours: false })).toBe("?model=gfs");
+    expect(
+      searchWithScene("?model=gfs&contours=on", { globe: false, terrain: null, shadow: false, contours: false }),
+    ).toBe("?model=gfs");
   });
 });
 
@@ -595,14 +605,21 @@ describe("terrain shadows in the scene", () => {
   });
 
   it("are read beside the globe and the relief", () => {
-    expect(parseSceneFromSearch("?projection=globe&terrain=2&shadow=on")).toEqual({ globe: true, terrain: 2, shadow: true, contours: false });
+    expect(parseSceneFromSearch("?projection=globe&terrain=2&shadow=on")).toEqual({
+      globe: true,
+      terrain: 2,
+      shadow: true,
+      contours: false,
+    });
   });
 
   it("write shadow=on when on, nothing when off, and round-trip", () => {
     const on = searchWithScene("?model=gfs", { globe: false, terrain: null, shadow: true, contours: false });
     expect(on).toBe("?model=gfs&shadow=on");
     expect(parseSceneFromSearch(on).shadow).toBe(true);
-    expect(searchWithScene("?model=gfs&shadow=on", { globe: false, terrain: null, shadow: false, contours: false })).toBe("?model=gfs");
+    expect(
+      searchWithScene("?model=gfs&shadow=on", { globe: false, terrain: null, shadow: false, contours: false }),
+    ).toBe("?model=gfs");
   });
 });
 
@@ -625,4 +642,3 @@ describe("the volume parameters", () => {
     expect(parseVerticalExaggerationFromSearch("?vexag=tall")).toBeNull();
   });
 });
-

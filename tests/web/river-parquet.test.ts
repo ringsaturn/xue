@@ -3,7 +3,13 @@
 // fail; the reader runs in a browser realm or Node's, never jsdom's.
 import { describe, expect, it } from "vitest";
 
-import { openReaches, rangeAsyncBuffer, readRowGroupLines, rowGroupsMeeting, type RangeLog } from "../../web/src/products/river/parquet";
+import {
+  openReaches,
+  rangeAsyncBuffer,
+  readRowGroupLines,
+  rowGroupsMeeting,
+  type RangeLog,
+} from "../../web/src/products/river/parquet";
 import { buildReachesParquet, sampleReaches } from "./fixtures/river";
 
 const FEATURES = 168;
@@ -22,10 +28,13 @@ function rangeFetch(bytes: Uint8Array, wholeOnly = false) {
 }
 
 function open(log: RangeLog, wholeOnly = false) {
-  return openReaches(rangeAsyncBuffer("https://data.test/reaches.parquet?v=0", file.byteLength, rangeFetch(file, wholeOnly), log), {
-    featureCount: FEATURES,
-    rowGroupRows: ROWS,
-  });
+  return openReaches(
+    rangeAsyncBuffer("https://data.test/reaches.parquet?v=0", file.byteLength, rangeFetch(file, wholeOnly), log),
+    {
+      featureCount: FEATURES,
+      rowGroupRows: ROWS,
+    },
+  );
 }
 
 describe("reaches GeoParquet", () => {

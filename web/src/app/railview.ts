@@ -17,7 +17,10 @@ import type { FieldSheetRow } from "./fieldsheet";
 
 /** What this reads off the page, at call time. */
 export interface RailDeps {
-  readonly activateComposition: (next: ViewComposition, options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean; }) => Promise<void>;
+  readonly activateComposition: (
+    next: ViewComposition,
+    options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean },
+  ) => Promise<void>;
   readonly airportTile: HTMLButtonElement;
   readonly alertsTile: HTMLButtonElement;
   readonly aqTile: HTMLButtonElement;
@@ -68,13 +71,15 @@ export function createRail(deps: RailDeps) {
     const base = statisticBase(id);
     if (base !== null) return railTileStandsFor(base);
     const family = familyOf(id as ForecastBundleId);
-    return deps.variableButtons().some(
-      (button) =>
-        !("unknown" in button.dataset) &&
-        (button.dataset.variable === id ||
-          (family !== null && button.dataset.family === family) ||
-          (button.dataset.group === "pressure" && (PRESSURE_BUNDLE_IDS as readonly string[]).includes(id))),
-    );
+    return deps
+      .variableButtons()
+      .some(
+        (button) =>
+          !("unknown" in button.dataset) &&
+          (button.dataset.variable === id ||
+            (family !== null && button.dataset.family === family) ||
+            (button.dataset.group === "pressure" && (PRESSURE_BUNDLE_IDS as readonly string[]).includes(id))),
+      );
   }
 
   /** A generic tile's icon — stacked layers, since the shell knows nothing
@@ -180,7 +185,12 @@ export function createRail(deps: RailDeps) {
       button.hidden = !fieldTileShipped(button, run) || !(isCore || current);
       syncFamilyGloss(button, current);
     }
-    const generic = genericRailTileIds(core, (id) => hasBundle(run, id as ForecastBundleId), deps.view.field, railTileStandsFor);
+    const generic = genericRailTileIds(
+      core,
+      (id) => hasBundle(run, id as ForecastBundleId),
+      deps.view.field,
+      railTileStandsFor,
+    );
     for (const stale of deps.fieldSection.querySelectorAll<HTMLButtonElement>("button[data-unknown]")) {
       if (!generic.includes(stale.dataset.variable!)) stale.remove();
     }
@@ -219,9 +229,12 @@ export function createRail(deps: RailDeps) {
   function syncRailDensity(): void {
     if (!deps.variableRail) return;
     syncRailSections();
-    const sections = [...deps.variableRail.querySelectorAll<HTMLElement>(".rail-section")].filter((section) => !section.hidden);
+    const sections = [...deps.variableRail.querySelectorAll<HTMLElement>(".rail-section")].filter(
+      (section) => !section.hidden,
+    );
     const visible = sections.reduce(
-      (count, section) => count + [...section.querySelectorAll<HTMLButtonElement>("button")].filter((button) => !button.hidden).length,
+      (count, section) =>
+        count + [...section.querySelectorAll<HTMLButtonElement>("button")].filter((button) => !button.hidden).length,
       0,
     );
     const needed = visible * RAIL_TILE_PITCH + Math.max(0, sections.length - 1) * RAIL_RULE_PITCH;
@@ -246,11 +259,12 @@ export function createRail(deps: RailDeps) {
     const fillFamily = fill === null ? null : familyOf(fill);
     for (const button of deps.variableButtons()) {
       const family = button.dataset.family as IsobaricFamily | undefined;
-      const pressed = button.dataset.group === "pressure"
-        ? deps.view.lines !== null
-        : family !== undefined
-          ? fillFamily === family
-          : button.dataset.variable === fill;
+      const pressed =
+        button.dataset.group === "pressure"
+          ? deps.view.lines !== null
+          : family !== undefined
+            ? fillFamily === family
+            : button.dataset.variable === fill;
       button.setAttribute("aria-pressed", String(pressed));
       // A rail taller than its box scrolls, and the tile on screen belongs in
       // view — clear of the fade, which is what the rail's scroll padding is.
@@ -262,8 +276,14 @@ export function createRail(deps: RailDeps) {
     for (const button of deps.derivedButtons()) {
       button.setAttribute("aria-pressed", String(deps.view.derived[button.dataset.derived as DerivedId]));
     }
-    deps.soundingTile.setAttribute("aria-pressed", String(!deps.soundingTile.hidden && deps.view.marks.stations.soundings));
-    deps.airportTile.setAttribute("aria-pressed", String(!deps.airportTile.hidden && deps.view.marks.stations.airports));
+    deps.soundingTile.setAttribute(
+      "aria-pressed",
+      String(!deps.soundingTile.hidden && deps.view.marks.stations.soundings),
+    );
+    deps.airportTile.setAttribute(
+      "aria-pressed",
+      String(!deps.airportTile.hidden && deps.view.marks.stations.airports),
+    );
     deps.synopTile.setAttribute("aria-pressed", String(!deps.synopTile.hidden && deps.view.marks.stations.synop));
     deps.fireTile.setAttribute("aria-pressed", String(!deps.fireTile.hidden && deps.view.marks.stations.fire));
     deps.aqTile.setAttribute("aria-pressed", String(!deps.aqTile.hidden && deps.view.marks.stations.aq));

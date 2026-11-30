@@ -33,20 +33,20 @@ import {
   type BundleVariable,
 } from "../../web/src/data/manifest";
 import { buildPalette, buildWaveFieldPalette, decodeValue } from "../../web/src/render/palettes";
-import {
-  identityForParameterPair,
-} from "../../web/src/data/identity";
+import { identityForParameterPair } from "../../web/src/data/identity";
 import { vectorMaxMagnitude } from "../../web/src/data/levels";
 import { registryEntries, registryVariable, rgba } from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): the
  * ocean set and the components of the three wave vectors. */
-const registry = registryEntries([...OCEAN_IDS, ...WAVE_COMPONENT_IDS, ...WINDWAVE_COMPONENT_IDS, ...SWELL_COMPONENT_IDS]);
+const registry = registryEntries([
+  ...OCEAN_IDS,
+  ...WAVE_COMPONENT_IDS,
+  ...WINDWAVE_COMPONENT_IDS,
+  ...SWELL_COMPONENT_IDS,
+]);
 
-function bundleVariable(
-  id: string,
-  profile: "quality" | "compact" = "quality",
-): BundleVariable {
+function bundleVariable(id: string, profile: "quality" | "compact" = "quality"): BundleVariable {
   return registryVariable(id, registry[id]!, registry[id]![profile]);
 }
 
@@ -165,17 +165,7 @@ describe("the ocean registry", () => {
     expect(offeredIn(scalarsOnly)).toEqual(["htsgw", "perpw"]);
     // A GFS run with the wind sea and the swell: each vector heads its
     // part of the sea and its scalar height leaves the chips.
-    const partitioned = new Set([
-      "wave",
-      "htsgw",
-      "perpw",
-      "windwave",
-      "wvhgt",
-      "wvper",
-      "swell",
-      "swhgt",
-      "swper",
-    ]);
+    const partitioned = new Set(["wave", "htsgw", "perpw", "windwave", "wvhgt", "wvper", "swell", "swhgt", "swper"]);
     expect(offeredIn(partitioned)).toEqual(["wave", "perpw", "windwave", "wvper", "swell", "swper"]);
     // Stand-ins are a listed-family affair; the isobaric families are as
     // they were.
@@ -200,7 +190,9 @@ describe("the ocean registry", () => {
       ),
     ).toEqual(identity);
     // Not on an isobaric surface, and not the wind's numbers.
-    expect(identityForParameterPair({ ...u, typeOfFirstFixedSurface: 100 }, { ...v, typeOfFirstFixedSurface: 100 })).toBeNull();
+    expect(
+      identityForParameterPair({ ...u, typeOfFirstFixedSurface: 100 }, { ...v, typeOfFirstFixedSurface: 100 }),
+    ).toBeNull();
     expect(identityForParameterPair({ ...u, discipline: 0 }, { ...v, discipline: 0 })).toBeNull();
     expect(identityForBundleId("wave")).toEqual(identity);
     expect(registeredBundleId(identity as never)).toBe("wave");
@@ -230,7 +222,12 @@ describe("the ocean registry", () => {
     for (const metres of [1, 3, 6, WAVE_HEIGHT_CHART_MAX]) {
       const [r, g, b, a] = atHeight(metres);
       const [fr, fg, fb, fa] = atMagnitude(metres);
-      for (const [x, y] of [[r, fr], [g, fg], [b, fb], [a, fa]] as const)
+      for (const [x, y] of [
+        [r, fr],
+        [g, fg],
+        [b, fb],
+        [a, fa],
+      ] as const)
         expect(Math.abs(x - y)).toBeLessThanOrEqual(6);
     }
     expect(isobaricLegend(identity as never)).toEqual(["10", "8", "6", "4", "2", "0"]);
@@ -246,9 +243,7 @@ describe("the ocean registry", () => {
       { scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 1 },
       { scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 0 },
     ]) {
-      expect(identityForParameter({ ...base, ...surface })?.family).toBe(
-        "htsgw",
-      );
+      expect(identityForParameter({ ...base, ...surface })?.family).toBe("htsgw");
     }
     // The skin temperature is the 0/0/0 parameter on the ground surface —
     // the 2 m temperature is the same parameter on another surface, and
@@ -267,9 +262,7 @@ describe("the ocean registry", () => {
     ).toEqual({ family: "tmp", level: null, vector: false });
     // The sea ice fields are the oceanographic discipline: the same
     // category and number in discipline 0 is the wind direction, not ice.
-    expect(
-      identityForParameter({ ...registry.icec!.parameter, discipline: 0 }),
-    ).toBeNull();
+    expect(identityForParameter({ ...registry.icec!.parameter, discipline: 0 })).toBeNull();
   });
 
   it("identifies the wind sea and the first swell, and no other partition", () => {
@@ -299,8 +292,16 @@ describe("the ocean registry", () => {
     for (const place of [2, 3]) {
       const other = { ...swell, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: place };
       expect(identityForParameter(other)).toBeNull();
-      const u = { ...registry.uswell!.parameter, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: place };
-      const v = { ...registry.vswell!.parameter, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: place };
+      const u = {
+        ...registry.uswell!.parameter,
+        scaleFactorOfFirstFixedSurface: 0,
+        scaledValueOfFirstFixedSurface: place,
+      };
+      const v = {
+        ...registry.vswell!.parameter,
+        scaleFactorOfFirstFixedSurface: 0,
+        scaledValueOfFirstFixedSurface: place,
+      };
       expect(identityForParameterPair(u, v)).toBeNull();
     }
     // The swell's numbers on the water surface are not the swell.
@@ -308,7 +309,11 @@ describe("the ocean registry", () => {
     // The wind sea's surface value is no part of its identity, as the
     // combined sea's is not.
     for (const value of [0, 1]) {
-      const sea = { ...registry.wvhgt!.parameter, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: value };
+      const sea = {
+        ...registry.wvhgt!.parameter,
+        scaleFactorOfFirstFixedSurface: 0,
+        scaledValueOfFirstFixedSurface: value,
+      };
       expect(identityForParameter(sea)?.family).toBe("wvhgt");
     }
     // Every height, period and direction reads on its kind's ramp.
@@ -316,40 +321,27 @@ describe("the ocean registry", () => {
       const palette = buildPalette(bundleVariable(id));
       return rgba(palette, Math.round(metres / registry[id]!.quality.scale));
     };
-    for (const [id, like] of [["wvhgt", "htsgw"], ["swhgt", "htsgw"], ["wvper", "perpw"], ["swper", "perpw"]] as const)
+    for (const [id, like] of [
+      ["wvhgt", "htsgw"],
+      ["swhgt", "htsgw"],
+      ["wvper", "perpw"],
+      ["swper", "perpw"],
+    ] as const)
       for (const value of [1, 4, 9]) expect(ramp(id, value)).toEqual(ramp(like, value));
   });
 
   it("reads each legend over its chart span", () => {
-    expect(scalarLegendRange(identityForBundleId("tmpsfc")!)).toEqual(
-      temperaturePaletteDomain(null),
-    );
+    expect(scalarLegendRange(identityForBundleId("tmpsfc")!)).toEqual(temperaturePaletteDomain(null));
     expect(scalarLegendRange(identityForBundleId("icec")!)).toEqual([0, 100]);
-    expect(scalarLegendRange(identityForBundleId("icetk")!)).toEqual([
-      0,
-      ICE_THICKNESS_CHART_MAX,
-    ]);
-    expect(scalarLegendRange(identityForBundleId("htsgw")!)).toEqual([
-      0,
-      WAVE_HEIGHT_CHART_MAX,
-    ]);
-    expect(scalarLegendRange(identityForBundleId("perpw")!)).toEqual([
-      0,
-      WAVE_PERIOD_CHART_MAX,
-    ]);
+    expect(scalarLegendRange(identityForBundleId("icetk")!)).toEqual([0, ICE_THICKNESS_CHART_MAX]);
+    expect(scalarLegendRange(identityForBundleId("htsgw")!)).toEqual([0, WAVE_HEIGHT_CHART_MAX]);
+    expect(scalarLegendRange(identityForBundleId("perpw")!)).toEqual([0, WAVE_PERIOD_CHART_MAX]);
     // Wave height and period saturate short of their codebooks, so a probe
     // still tells a 15 m sea from a 10 m one; ice thickness reads the whole
     // codebook.
-    expect(WAVE_HEIGHT_CHART_MAX).toBeLessThan(
-      registry.htsgw!.quality.scale * registry.htsgw!.quality.maximumCode,
-    );
-    expect(WAVE_PERIOD_CHART_MAX).toBeLessThan(
-      registry.perpw!.quality.scale * registry.perpw!.quality.maximumCode,
-    );
-    expect(ICE_THICKNESS_CHART_MAX).toBeCloseTo(
-      registry.icetk!.quality.scale * registry.icetk!.quality.maximumCode,
-      0,
-    );
+    expect(WAVE_HEIGHT_CHART_MAX).toBeLessThan(registry.htsgw!.quality.scale * registry.htsgw!.quality.maximumCode);
+    expect(WAVE_PERIOD_CHART_MAX).toBeLessThan(registry.perpw!.quality.scale * registry.perpw!.quality.maximumCode);
+    expect(ICE_THICKNESS_CHART_MAX).toBeCloseTo(registry.icetk!.quality.scale * registry.icetk!.quality.maximumCode, 0);
   });
 
   it("paints the sea surface with the temperature's own ramp", () => {
@@ -369,8 +361,7 @@ describe("the ocean registry", () => {
     });
     // Both codebooks start at -60 °C in half degrees, so the same code is
     // the same value — and the same colour, 25 °C being code 170 in each.
-    for (const code of [0, 60, 120, 170, 220])
-      expect(rgba(skin, code)).toEqual(rgba(air, code));
+    for (const code of [0, 60, 120, 170, 220]) expect(rgba(skin, code)).toEqual(rgba(air, code));
     // The skin's codebook runs on to 67 °C: opaque, the ramp's last colour.
     expect(rgba(skin, 254)).toEqual(rgba(skin, 220));
     expect(rgba(skin, 254)[3]).toBe(255);
@@ -378,8 +369,7 @@ describe("the ocean registry", () => {
 
   it("paints open water as nothing and the pack as a deepening blue", () => {
     const cover = buildPalette(bundleVariable("icec"));
-    const at = (percent: number) =>
-      rgba(cover, Math.round(percent / registry.icec!.quality.scale));
+    const at = (percent: number) => rgba(cover, Math.round(percent / registry.icec!.quality.scale));
     expect(at(0)[3]).toBe(0);
     expect(at(10)[3]).toBe(0);
     // The ice edge is drawn at 15 %, the way an ice chart draws it.
@@ -392,9 +382,7 @@ describe("the ocean registry", () => {
       expect(b).toBeGreaterThan(r);
     }
     for (let code = 1; code <= 200; code += 1)
-      expect(cover[code * 4 + 3]).toBeGreaterThanOrEqual(
-        cover[(code - 1) * 4 + 3]!,
-      );
+      expect(cover[code * 4 + 3]).toBeGreaterThanOrEqual(cover[(code - 1) * 4 + 3]!);
     expect(at(100)[0]).toBeLessThan(at(15)[0]);
     // The compact profile paints the same value the same colour.
     const compact = buildPalette(bundleVariable("icec", "compact"));
@@ -402,18 +390,14 @@ describe("the ocean registry", () => {
     // Thickness likewise: nothing at zero, violet at the 5 m ceiling.
     const thickness = buildPalette(bundleVariable("icetk"));
     expect(rgba(thickness, 0)[3]).toBe(0);
-    const top = rgba(
-      thickness,
-      Math.round(ICE_THICKNESS_CHART_MAX / registry.icetk!.quality.scale),
-    );
+    const top = rgba(thickness, Math.round(ICE_THICKNESS_CHART_MAX / registry.icetk!.quality.scale));
     expect(top[3]).toBe(255);
     expect(top[2]).toBeGreaterThan(top[1]);
   });
 
   it("paints a calm sea and land as the map and climbs to a storm sea", () => {
     const height = buildPalette(bundleVariable("htsgw"));
-    const at = (metres: number) =>
-      rgba(height, Math.round(metres / registry.htsgw!.quality.scale));
+    const at = (metres: number) => rgba(height, Math.round(metres / registry.htsgw!.quality.scale));
     // Code 0 — land in the file, or a flat calm — is exactly the map.
     expect(at(0)[3]).toBe(0);
     expect(at(0.5)[3]).toBeGreaterThan(100);
@@ -433,14 +417,11 @@ describe("the ocean registry", () => {
     // Past the ceiling the ramp holds its last colour; alpha never falls.
     expect(at(25.4)).toEqual(at(WAVE_HEIGHT_CHART_MAX));
     for (let code = 1; code <= 254; code += 1)
-      expect(height[code * 4 + 3]).toBeGreaterThanOrEqual(
-        height[(code - 1) * 4 + 3]!,
-      );
+      expect(height[code * 4 + 3]).toBeGreaterThanOrEqual(height[(code - 1) * 4 + 3]!);
     // The period: transparent under a second (land), cool for a wind sea,
     // warm for a long swell.
     const period = buildPalette(bundleVariable("perpw"));
-    const atSeconds = (seconds: number) =>
-      rgba(period, Math.round(seconds / registry.perpw!.quality.scale));
+    const atSeconds = (seconds: number) => rgba(period, Math.round(seconds / registry.perpw!.quality.scale));
     expect(atSeconds(0)[3]).toBe(0);
     expect(atSeconds(4)[2]).toBeGreaterThan(atSeconds(4)[0]);
     expect(atSeconds(18)[0]).toBeGreaterThan(atSeconds(18)[2]);
@@ -449,8 +430,7 @@ describe("the ocean registry", () => {
 
   it("closes the direction's hue wheel and leaves the file's zero to the map", () => {
     const direction = buildPalette(bundleVariable("dirpw"));
-    const at = (degrees: number) =>
-      rgba(direction, Math.round(degrees / registry.dirpw!.quality.scale));
+    const at = (degrees: number) => rgba(direction, Math.round(degrees / registry.dirpw!.quality.scale));
     expect(at(0)[3]).toBe(0);
     // North and the last code before north are the same red, so the wheel
     // closes; east is yellow, south cyan, west blue.
@@ -466,11 +446,6 @@ describe("the ocean registry", () => {
 
   it("decodes no direction as 360", () => {
     // The direction's compact codebook stops at 357°: no code reads as 360.
-    expect(
-      decodeValue(
-        bundleVariable("dirpw", "compact"),
-        registry.dirpw!.compact.maximumCode,
-      ),
-    ).toBeLessThan(360);
+    expect(decodeValue(bundleVariable("dirpw", "compact"), registry.dirpw!.compact.maximumCode)).toBeLessThan(360);
   });
 });

@@ -97,9 +97,12 @@ function decodeTable(variable: BundleVariable): Float32Array {
 
 /** The cells a plane's tiles hold as inclusive ranges; the whole plane when
  * they are not narrowed. */
-function cellRects(source: PhasePlane): { firstColumn: number; lastColumn: number; firstRow: number; lastRow: number }[] {
+function cellRects(
+  source: PhasePlane,
+): { firstColumn: number; lastColumn: number; firstRow: number; lastRow: number }[] {
   const { width, height } = source.grid;
-  if (!source.tiles || !source.geometry) return [{ firstColumn: 0, lastColumn: width - 1, firstRow: 0, lastRow: height - 1 }];
+  if (!source.tiles || !source.geometry)
+    return [{ firstColumn: 0, lastColumn: width - 1, firstRow: 0, lastRow: height - 1 }];
   const { tileWidth, tileHeight } = source.geometry;
   return source.tiles.map((rect) => ({
     firstColumn: rect.firstColumn * tileWidth,
@@ -170,7 +173,8 @@ function crossGridMap(grid: GeoGrid, target: GeoGrid): Int32Array {
   for (let row = 0; row < grid.height; row += 1) {
     for (let column = 0; column < grid.width; column += 1) {
       const at = to.lonLatToCell(...from.cellToLonLat(column, row));
-      const targetColumn = at === null ? -1 : target.wraps ? wrapIndex(Math.round(at[0]), target.width) : Math.round(at[0]);
+      const targetColumn =
+        at === null ? -1 : target.wraps ? wrapIndex(Math.round(at[0]), target.width) : Math.round(at[0]);
       cells[row * grid.width + column] = at === null ? -1 : Math.round(at[1]) * target.width + targetColumn;
     }
   }
@@ -192,7 +196,11 @@ function heldCells(source: PhasePlane, grid: GeoGrid): Int32Array {
     }
     const row = Math.floor(cell / width);
     const column = cell - row * width;
-    held[index] = boxes.some((box) => row >= box.firstRow && row <= box.lastRow && column >= box.firstColumn && column <= box.lastColumn) ? cell : -1;
+    held[index] = boxes.some(
+      (box) => row >= box.firstRow && row <= box.lastRow && column >= box.firstColumn && column <= box.lastColumn,
+    )
+      ? cell
+      : -1;
   }
   return held;
 }
@@ -213,10 +221,30 @@ function overlayOn(source: PhasePlane, grid: GeoGrid): PlaneOverlay {
   }
   const base = gridForm(grid);
   const over = gridForm(source.grid);
-  const rows = axisMap(grid.height, base.first[1], base.step[1], source.grid.height, over.first[1], over.step[1], false);
-  const columns = axisMap(grid.width, base.first[0], base.step[0], source.grid.width, over.first[0], over.step[0], source.grid.wraps);
+  const rows = axisMap(
+    grid.height,
+    base.first[1],
+    base.step[1],
+    source.grid.height,
+    over.first[1],
+    over.step[1],
+    false,
+  );
+  const columns = axisMap(
+    grid.width,
+    base.first[0],
+    base.step[0],
+    source.grid.width,
+    over.first[0],
+    over.step[0],
+    source.grid.wraps,
+  );
   const boxes = cellRects(source);
-  const bits = (cells: Int32Array, first: (box: (typeof boxes)[number]) => number, last: (box: (typeof boxes)[number]) => number) => {
+  const bits = (
+    cells: Int32Array,
+    first: (box: (typeof boxes)[number]) => number,
+    last: (box: (typeof boxes)[number]) => number,
+  ) => {
     const out = new Int32Array(cells.length);
     for (const [at, box] of boxes.entries()) {
       for (let index = 0; index < cells.length; index += 1) {
@@ -231,8 +259,16 @@ function overlayOn(source: PhasePlane, grid: GeoGrid): PlaneOverlay {
     width: source.grid.width,
     rows,
     columns,
-    rowBits: bits(rows, (box) => box.firstRow, (box) => box.lastRow),
-    columnBits: bits(columns, (box) => box.firstColumn, (box) => box.lastColumn),
+    rowBits: bits(
+      rows,
+      (box) => box.firstRow,
+      (box) => box.lastRow,
+    ),
+    columnBits: bits(
+      columns,
+      (box) => box.firstColumn,
+      (box) => box.lastColumn,
+    ),
     cells: null,
   };
 }
@@ -318,8 +354,14 @@ export function buildPhaseField(type: PhasePlane | null, frozen: PhasePlane | nu
       const frozenBits = frozenOn ? frozenOn.rowBits[row]! : 0;
       const frozenStart = frozenOn ? frozenOn.rows[row]! * frozenOn.width : 0;
       for (let column = rect.firstColumn; column <= rect.lastColumn; column += 1) {
-        const typeCode = typeOn && (typeBits & typeOn.columnBits[column]!) !== 0 ? typeOn.plane[typeStart + typeOn.columns[column]!]! : NOT_HELD;
-        const frozenCode = frozenOn && (frozenBits & frozenOn.columnBits[column]!) !== 0 ? frozenOn.plane[frozenStart + frozenOn.columns[column]!]! : NOT_HELD;
+        const typeCode =
+          typeOn && (typeBits & typeOn.columnBits[column]!) !== 0
+            ? typeOn.plane[typeStart + typeOn.columns[column]!]!
+            : NOT_HELD;
+        const frozenCode =
+          frozenOn && (frozenBits & frozenOn.columnBits[column]!) !== 0
+            ? frozenOn.plane[frozenStart + frozenOn.columns[column]!]!
+            : NOT_HELD;
         words[start + column] = table[typeCode * TABLE_SIDE + frozenCode]!;
       }
     }
@@ -354,7 +396,11 @@ export function buildFrostPlane(height: PhasePlane, ground: PhasePlane): Uint8Ar
   const heights = decodeTable(height.variable);
   const grounds = decodeTable(ground.variable);
   const over = overlayOn(ground, grid);
-  const { offset, scale, maximumCode } = FROST_PLANE_VARIABLE.quantization as { offset: number; scale: number; maximumCode: number };
+  const { offset, scale, maximumCode } = FROST_PLANE_VARIABLE.quantization as {
+    offset: number;
+    scale: number;
+    maximumCode: number;
+  };
   const encode = (metres: number) => Math.max(0, Math.min(maximumCode, Math.round((metres - offset) / scale)));
   const frozenCode = encode(COLUMN_FROZEN_METRES);
   for (const rect of cellRects(height)) {
@@ -487,6 +533,10 @@ function frostAnchors(temperature: PhasePlane): PhaseAnchor[] {
 /** Everything the chart writes for this frame: the zones, where the rate on
  * screen says something is falling in them, and the freezing line, from its own
  * plane. A frame without one has none of the other to name. */
-export function phaseAnchors(field: PhaseField | null, rate: PhasePlane | null, frost: PhasePlane | null): PhaseAnchor[] {
+export function phaseAnchors(
+  field: PhaseField | null,
+  rate: PhasePlane | null,
+  frost: PhasePlane | null,
+): PhaseAnchor[] {
   return [...(field ? zoneAnchors(field, rate) : []), ...(frost ? frostAnchors(frost) : [])];
 }

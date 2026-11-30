@@ -5,7 +5,14 @@ import { decadeLabel, logRange, valueNear } from "../../web/src/products/river/h
 import { boundsMeetTile, instanceBounds, packValues, segmentInstances } from "../../web/src/products/river/layer";
 import type { LinearQuantization, LogQuantization } from "../../web/src/data/manifest";
 import { encodeLog } from "../../web/src/render/palettes";
-import { reachClass, reachCode, reachRatio, reachWidthPx, riverClassColors, RIVER_NODATA_COLOR } from "../../web/src/products/river/palette";
+import {
+  reachClass,
+  reachCode,
+  reachRatio,
+  reachWidthPx,
+  riverClassColors,
+  RIVER_NODATA_COLOR,
+} from "../../web/src/products/river/palette";
 
 describe("river classes", () => {
   it("take the ratio against the usual flow, floored at 1 m³/s", () => {
@@ -47,7 +54,14 @@ describe("reaches coloured through a bundle's palette", () => {
     overflowCode: 254,
     nodataCode: 255,
   };
-  const linear: LinearQuantization = { type: "linear", offset: 0, scale: 10, minimumCode: 0, maximumCode: 254, nodataCode: 255 };
+  const linear: LinearQuantization = {
+    type: "linear",
+    offset: 0,
+    scale: 10,
+    minimumCode: 0,
+    maximumCode: 254,
+    nodataCode: 255,
+  };
 
   it("take the code the codebook holds the flow at", () => {
     expect(reachCode(log, 2.012e5)).toBe(encodeLog(log, 2.012e5));
@@ -59,7 +73,12 @@ describe("reaches coloured through a bundle's palette", () => {
   });
 
   it("pack the code in place of the usual flow", () => {
-    const out = packValues(Float32Array.from([5000, Number.NaN]), Float32Array.from([10, 10]), new Float32Array(4), log);
+    const out = packValues(
+      Float32Array.from([5000, Number.NaN]),
+      Float32Array.from([10, 10]),
+      new Float32Array(4),
+      log,
+    );
     expect(Array.from(out)).toEqual([5000, encodeLog(log, 5000), -1, 255]);
   });
 });
@@ -78,7 +97,10 @@ describe("river widths", () => {
 
 describe("the line layer's buffers", () => {
   it("cut each reach into segments carrying its feature", () => {
-    const instances = segmentInstances(100, [Float64Array.from([-180, 0, 0, 0, 180, 0]), Float64Array.from([0, 0, 90, 0])]);
+    const instances = segmentInstances(100, [
+      Float64Array.from([-180, 0, 0, 0, 180, 0]),
+      Float64Array.from([0, 0, 90, 0]),
+    ]);
     expect(instances.length).toBe(3 * 5);
     expect(Array.from(instances.subarray(0, 5))).toEqual([0, 0.5, 0.5, 0.5, 100]);
     expect(instances[9]).toBe(100);

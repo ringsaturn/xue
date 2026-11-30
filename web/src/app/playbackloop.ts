@@ -16,7 +16,8 @@ export interface PlaybackLoopDeps {
   readonly frameHoldMs: (index: number) => number;
   readonly hideError: () => void;
   readonly imageryMode: () => boolean;
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeVariable" | "ready">> & Pick<PageState, "playbackFps" | "playing">;
+  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeVariable" | "ready">> &
+    Pick<PageState, "playbackFps" | "playing">;
   readonly playButton: HTMLButtonElement;
   readonly playLabel: HTMLElement;
   readonly refreshLabels: () => void;
@@ -110,9 +111,10 @@ export function createPlaybackLoop(deps: PlaybackLoopDeps) {
       // once the plane cache was eviction-bound (13 resident frames of a
       // 120-frame loop on sflux) the sweep could never land on a still-cached
       // plane — playback never showed a single frame while decodes churned.
-      const next = deps.page.activeFrameIndex === null
-        ? Number(deps.slider.value)
-        : (deps.page.activeFrameIndex + 1) % deps.frameCount();
+      const next =
+        deps.page.activeFrameIndex === null
+          ? Number(deps.slider.value)
+          : (deps.page.activeFrameIndex + 1) % deps.frameCount();
       const shown = deps.trySelectFrame(next);
       if (shown) {
         // Under one hold late is normal rAF quantization: keep the fixed
@@ -121,9 +123,7 @@ export function createPlaybackLoop(deps: PlaybackLoopDeps) {
         // waits its whole hold instead of a leftover fraction of one.
         const elapsedHold = currentHoldMs;
         currentHoldMs = deps.frameHoldMs(next);
-        nextFrameAt = timestamp - nextFrameAt < elapsedHold
-          ? nextFrameAt + currentHoldMs
-          : timestamp + currentHoldMs;
+        nextFrameAt = timestamp - nextFrameAt < elapsedHold ? nextFrameAt + currentHoldMs : timestamp + currentHoldMs;
       }
       // When the frame is still decoding, hold the current image; the decode
       // completion will pull playback forward without touching opacity.
@@ -153,7 +153,14 @@ export function createPlaybackLoop(deps: PlaybackLoopDeps) {
   }
 
   function startPlayback(): void {
-    if ((!deps.page.activeVariable && !deps.imageryMode()) || deps.slider.disabled || deps.page.playing || !deps.page.ready || deps.loopExporting()) return;
+    if (
+      (!deps.page.activeVariable && !deps.imageryMode()) ||
+      deps.slider.disabled ||
+      deps.page.playing ||
+      !deps.page.ready ||
+      deps.loopExporting()
+    )
+      return;
     deps.hideError();
     deps.page.playing = true;
     restartCadence(deps.page.activeFrameIndex ?? Number(deps.slider.value));

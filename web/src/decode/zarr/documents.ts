@@ -130,7 +130,9 @@ export function codeWidth(quantization: { nodataCode: number }): ZarrDataType {
 export function groupOf(profile: number, metadataJson: string, bundle?: string): ZarrGroup {
   const block: unknown = JSON.parse(metadataJson);
   const attributes =
-    profile === PROFILE_SINGLE ? { xue_profile: profile, xue: block } : { xue_profile: profile, xue_bundles: { [bundle ?? ""]: block } };
+    profile === PROFILE_SINGLE
+      ? { xue_profile: profile, xue: block }
+      : { xue_profile: profile, xue_bundles: { [bundle ?? ""]: block } };
   checkStoreGroup({ zarr_format: 3, node_type: "group", attributes }, "group metadata");
   return { metadata: parseBundleMetadata(metadataJson), metadataJson, profile };
 }

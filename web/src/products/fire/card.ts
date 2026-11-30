@@ -14,10 +14,7 @@ const CONFIDENCE: Record<string, "fireConfidenceLow" | "fireConfidenceNominal" |
   h: "fireConfidenceHigh",
 };
 
-export function buildFireCard(
-  detection: FireDetection,
-  options: { formatTime(time: number): string },
-): HTMLElement {
+export function buildFireCard(detection: FireDetection, options: { formatTime(time: number): string }): HTMLElement {
   const root = element("div", "station-card");
 
   const head = element("div", "station-card-head");

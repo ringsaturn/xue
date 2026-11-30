@@ -112,18 +112,12 @@ describe("viewportTileRects", () => {
   it("keeps a cropped grid's columns unwrapped: a view to its west still hits it", () => {
     // The crop starts at 110 E; a view from 100 E to 130 E covers all of it,
     // which a 360-degree wrap would have placed most of the world away.
-    expect(
-      viewportTileRects(croppedGrid(), CROP_TILES, { west: 100, east: 130, south: 15, north: 35 }),
-    ).toBeNull();
+    expect(viewportTileRects(croppedGrid(), CROP_TILES, { west: 100, east: 130, south: 15, north: 35 })).toBeNull();
   });
 
   it("is null when the view misses a cropped grid altogether", () => {
-    expect(
-      viewportTileRects(croppedGrid(), CROP_TILES, { west: -60, east: -40, south: 20, north: 30 }),
-    ).toBeNull();
-    expect(
-      viewportTileRects(croppedGrid(), CROP_TILES, { west: 112, east: 118, south: 60, north: 70 }),
-    ).toBeNull();
+    expect(viewportTileRects(croppedGrid(), CROP_TILES, { west: -60, east: -40, south: 20, north: 30 })).toBeNull();
+    expect(viewportTileRects(croppedGrid(), CROP_TILES, { west: 112, east: 118, south: 60, north: 70 })).toBeNull();
   });
 
   it("takes a view past the antimeridian onto a regional grid that runs past it", () => {
@@ -143,7 +137,7 @@ describe("viewportTileRects", () => {
     const spelledWest = viewportTileRects(disk, tiles, { west: -185, east: -165, south: 0, north: 10 }, 0);
     const spelledEast = viewportTileRects(disk, tiles, { west: 175, east: 195, south: 0, north: 10 }, 0);
     expect(spelledWest).toEqual(spelledEast);
-    expect(spelledWest?.[0]?.firstColumn).toBe(Math.floor(((175 - 80.7) / 0.04) / 64));
+    expect(spelledWest?.[0]?.firstColumn).toBe(Math.floor((175 - 80.7) / 0.04 / 64));
     expect(spelledWest?.[0]?.lastColumn).toBe(Math.floor(Math.ceil((195 - 80.7) / 0.04) / 64));
     // East of the disk there is nothing; just west of it the view clamps.
     expect(viewportTileRects(disk, tiles, { west: -150, east: -130, south: 0, north: 10 })).toBeNull();
@@ -176,9 +170,7 @@ describe("viewportTileRects", () => {
   it("refuses a degenerate grid and is null for an unusable span", () => {
     const noGrid = globalGrid({ width: 0 });
     expect(() => viewportTileRects(noGrid, GFS_TILES, { west: 0, east: 1, south: 0, north: 1 })).toThrow(/width/);
-    expect(
-      viewportTileRects(globalGrid(), GFS_TILES, { west: 0, east: Number.NaN, south: 0, north: 1 }),
-    ).toBeNull();
+    expect(viewportTileRects(globalGrid(), GFS_TILES, { west: 0, east: Number.NaN, south: 0, north: 1 })).toBeNull();
   });
 });
 
@@ -208,9 +200,7 @@ describe("coversTiles", () => {
   it("accepts a wanted rectangle inside a held one and rejects one that spills out", () => {
     expect(coversTiles([outer], [inner])).toBe(true);
     expect(coversTiles([inner], [outer])).toBe(false);
-    expect(
-      coversTiles([outer], [{ firstColumn: 6, firstRow: 3, lastColumn: 7, lastRow: 4 }]),
-    ).toBe(false);
+    expect(coversTiles([outer], [{ firstColumn: 6, firstRow: 3, lastColumn: 7, lastRow: 4 }])).toBe(false);
   });
 });
 
@@ -221,9 +211,7 @@ describe("coverageBox", () => {
   });
 
   it("spans cell edges, not centers, and clamps at the far edge", () => {
-    const box = coverageBox(GFS_TILES, 1440, 721, [
-      { firstColumn: 2, firstRow: 0, lastColumn: 3, lastRow: 13 },
-    ]);
+    const box = coverageBox(GFS_TILES, 1440, 721, [{ firstColumn: 2, firstRow: 0, lastColumn: 3, lastRow: 13 }]);
     expect(box.uStart).toBeCloseTo((2 * 48) / 1440);
     expect(box.uEnd).toBeCloseTo((4 * 48) / 1440);
     // The last tile row is clipped by the grid, so v stops at 1 rather than

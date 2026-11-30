@@ -8,7 +8,13 @@ import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 
 import { element } from "../../ui/dom";
 import type { GifHost } from "../../features/export/gifexport";
-import { deliverMp4, exportMp4, isMp4ExportSupported, MP4_MAX_FRAMES, mp4FileName } from "../../features/export/mp4export";
+import {
+  deliverMp4,
+  exportMp4,
+  isMp4ExportSupported,
+  MP4_MAX_FRAMES,
+  mp4FileName,
+} from "../../features/export/mp4export";
 import { formatUtcHour } from "../../ui/format";
 import { guardContextLoss } from "../../render/glguard";
 import { applyStaticMessages, basemapLang, locale, localeReady, onLocaleChange, t } from "../../ui/i18n/i18n";
@@ -328,7 +334,10 @@ function ensureMap(): MaplibreMap {
     const entry = seasonIndex?.storms.find((storm) => storm.id === id);
     if (!entry) return;
     trackTip ??= new Popup({ closeButton: false, closeOnClick: false, className: "tc-track-tip", offset: 10 });
-    trackTip.setLngLat(event.lngLat).setText(`${stormName(entry)} · ${stormCode(entry.id)}`).addTo(created);
+    trackTip
+      .setLngLat(event.lngLat)
+      .setText(`${stormName(entry)} · ${stormCode(entry.id)}`)
+      .addTo(created);
   });
   created.getCanvas().addEventListener("mouseleave", () => {
     trackTip?.remove();
@@ -389,7 +398,9 @@ function draw(): void {
   const signature = [
     loaded.entry.id,
     ...[...hidden].sort(),
-    ...Object.entries({ ...storm.agencies, ...storm.models }).map(([key, forecast]) => `${key}@${forecast.base}`).sort(),
+    ...Object.entries({ ...storm.agencies, ...storm.models })
+      .map(([key, forecast]) => `${key}@${forecast.base}`)
+      .sort(),
   ].join("|");
   if (signature === drawnSignature && storms === drawnLayers) {
     storms.setTime(Date.parse(issue));
@@ -446,7 +457,8 @@ function renderSources(): void {
   if (tracks.some((track) => track.points.some((point) => point.radii)))
     chips.unshift(chip(t("tcPageRadii"), !hidden.has("radii"), toggle("radii")));
   if (tracks.length > 0) chips.unshift(chip(t("tcBest"), !hidden.has("best"), toggle("best")));
-  if (loaded.sources.models.some((key) => TC_MODELS[key]?.ensemble)) chips.push(chip(t("tcMembers"), !hidden.has("members"), toggle("members")));
+  if (loaded.sources.models.some((key) => TC_MODELS[key]?.ensemble))
+    chips.push(chip(t("tcMembers"), !hidden.has("members"), toggle("members")));
   sourcesGroup.replaceChildren(...chips);
 }
 
@@ -469,11 +481,18 @@ function renderLegend(): void {
     rows.push(line);
   };
   if (!hidden.has("best") && tracks.some((track) => track.points.some((point) => point.vmax !== null)))
-    row(t("tcLegendIntensity"), SSHS_CLASSES.map((item) => ({ code: item.code, color: item.color })));
+    row(
+      t("tcLegendIntensity"),
+      SSHS_CLASSES.map((item) => ({ code: item.code, color: item.color })),
+    );
   if (!hidden.has("best") && !hidden.has("radii") && tracks.some((track) => track.points.some((point) => point.radii)))
     row(
       t("tcPageRadii"),
-      (["34", "50", "64"] as const).map((threshold) => ({ code: `${threshold}KT`, color: RADII_COLORS[threshold], ring: true })),
+      (["34", "50", "64"] as const).map((threshold) => ({
+        code: `${threshold}KT`,
+        color: RADII_COLORS[threshold],
+        ring: true,
+      })),
     );
   legend.replaceChildren(...rows);
   legend.hidden = rows.length === 0;
@@ -620,7 +639,10 @@ async function exportStormMp4(): Promise<void> {
       controller.signal,
     );
     exportStatus.textContent = "";
-    await deliverMp4(blob, mp4FileName(`${story.entry.id}-${story.entry.name ?? ""}`, Date.parse(story.issues[0] ?? "")));
+    await deliverMp4(
+      blob,
+      mp4FileName(`${story.entry.id}-${story.entry.name ?? ""}`, Date.parse(story.issues[0] ?? "")),
+    );
   } catch (error) {
     exportStatus.textContent = error instanceof DOMException && error.name === "AbortError" ? "" : t("exportFailed");
     if (exportStatus.textContent) console.warn("tc mp4 export failed", error);
@@ -671,7 +693,9 @@ function renderErrors(): void {
   const issue = loaded.issues[issueIndex];
   const mean = trackErrors(loaded.errors, truth, LEADS);
   const one = issue === undefined ? new Map() : trackErrors(loaded.errors, truth, LEADS, issue);
-  const sources = SOURCE_ORDER.filter((key) => mean.has(key)).concat([...mean.keys()].filter((key) => !SOURCE_ORDER.includes(key)));
+  const sources = SOURCE_ORDER.filter((key) => mean.has(key)).concat(
+    [...mean.keys()].filter((key) => !SOURCE_ORDER.includes(key)),
+  );
   if (sources.length === 0) {
     const row = element("tr", "");
     const cell = element("td", "typhoon-empty", t("tcPageErrorsNone"));
@@ -720,7 +744,9 @@ function renderErrors(): void {
 function lowestPressure(best: BestRecord | null): number | null {
   if (!best) return null;
   const lowest = (key: string): number | null => {
-    const values = (best.best[key]?.points ?? []).map((point) => point.pmin).filter((value): value is number => value !== null);
+    const values = (best.best[key]?.points ?? [])
+      .map((point) => point.pmin)
+      .filter((value): value is number => value !== null);
     return values.length > 0 ? Math.min(...values) : null;
   };
   const keys = Object.keys(best.best).filter((key) => key !== "curated");
@@ -762,7 +788,8 @@ function renderFacts(): void {
         ? definition("IBTrACS SID", entry.sid)
         : definition(t("tcPageArchiveId"), entry.id),
   ];
-  if (entry.first && entry.last) items.push(definition(t("tcPageLife"), `${formatUtcHour(entry.first)} → ${formatUtcHour(entry.last)}`));
+  if (entry.first && entry.last)
+    items.push(definition(t("tcPageLife"), `${formatUtcHour(entry.first)} → ${formatUtcHour(entry.last)}`));
   // The peak is the centres' knots, with the viewer's unit beside it.
   if (entry.vmax !== null) {
     const knots = `${Math.round(entry.vmax / KNOT)} kt`;
@@ -770,7 +797,8 @@ function renderFacts(): void {
   }
   const pressure = lowestPressure(loaded.best);
   // An agency's whole hectopascals read whole; a measured 922.8 keeps its tenth.
-  if (pressure !== null) items.push(definition(t("tcPageMinPressure"), formatPressure(pressure, Number.isInteger(pressure) ? 0 : 1)));
+  if (pressure !== null)
+    items.push(definition(t("tcPageMinPressure"), formatPressure(pressure, Number.isInteger(pressure) ? 0 : 1)));
   items.push(definition(t("tcPageForecasts"), String(loaded.records.length)));
   facts.replaceChildren(...items);
   renderProvenance(loaded.best?.provenance ?? []);
@@ -815,7 +843,12 @@ function applyStormMeta(entry: SeasonStorm | null): void {
 function renderProvenance(sources: readonly ProvenanceSource[]): void {
   provenance.hidden = sources.length === 0;
   if (sources.length === 0) return;
-  const uses = { position: t("tcPageUsePosition"), pressure: t("tcPageUsePressure"), wind: t("tcPageUseWind"), check: t("tcPageUseCheck") };
+  const uses = {
+    position: t("tcPageUsePosition"),
+    pressure: t("tcPageUsePressure"),
+    wind: t("tcPageUseWind"),
+    check: t("tcPageUseCheck"),
+  };
   const list = element("ul", "");
   for (const source of sources) {
     const item = element("li", "");
@@ -826,7 +859,11 @@ function renderProvenance(sources: readonly ProvenanceSource[]): void {
     item.append(element("span", "typhoon-label", uses[source.use]), " ", `${source.publisher}: `, link);
     list.append(item);
   }
-  provenance.replaceChildren(element("h3", "", t("tcPageSourcesHeading")), element("p", "", t("tcPageCuratedNote")), list);
+  provenance.replaceChildren(
+    element("h3", "", t("tcPageSourcesHeading")),
+    element("p", "", t("tcPageCuratedNote")),
+    list,
+  );
 }
 
 function renderAll(): void {
@@ -843,7 +880,8 @@ function renderAll(): void {
  * tropical cyclone and have nothing in the table. */
 function firstVerifiedIssue(issues: readonly string[], errors: StormErrors | null, against: string): number {
   const verified = new Set<number>();
-  for (const columns of Object.values(errors?.truths[against] ?? {})) for (const base of columns.base) verified.add(Date.parse(base));
+  for (const columns of Object.values(errors?.truths[against] ?? {}))
+    for (const base of columns.base) verified.add(Date.parse(base));
   const found = issues.findIndex((issue) => verified.has(Date.parse(issue)));
   return found >= 0 ? found : 0;
 }
@@ -935,7 +973,8 @@ function renderPicker(): void {
     const early = t("tcHistoryEarlyNote", { missing: quality.missing, count: quality.count });
     qualityNote.textContent = quality.duplicates ? `${early} ${t("tcHistoryDuplicateNote")}` : early;
   }
-  seasonLink.hidden = season === null || storms.length === 0 || seasonIndex === null || !seasonHasForecasts(seasonIndex);
+  seasonLink.hidden =
+    season === null || storms.length === 0 || seasonIndex === null || !seasonHasForecasts(seasonIndex);
   if (season !== null) {
     seasonLink.href = seasonPagePath(locale, season);
     seasonLink.textContent = `${t("tcPageSeasonList")} →`;
@@ -952,7 +991,11 @@ function renderPicker(): void {
         const name = stormName(storm);
         button.setAttribute("aria-label", t("tcHistoryStormAria", { name: `${name} (${storm.id})` }));
         button.append(
-          element("span", "typhoon-row-code", storm.basin === "SH" ? `${stormCode(storm.id)} ${southernSeason(storm.id)}` : stormCode(storm.id)),
+          element(
+            "span",
+            "typhoon-row-code",
+            storm.basin === "SH" ? `${stormCode(storm.id)} ${southernSeason(storm.id)}` : stormCode(storm.id),
+          ),
           element("span", "typhoon-row-name", name),
           element("span", "typhoon-row-span", stormSpan(storm)),
           element("span", "typhoon-row-peak", storm.vmax === null ? "" : peakLabel(storm.vmax)),
@@ -1014,7 +1057,15 @@ async function selectStorm(entry: SeasonStorm, issue: string | null): Promise<vo
   if (pending !== entry.id) return;
   pending = null;
   const issues = storyTimes(records, best);
-  loaded = { entry, best, records, errors, issues, sources: sourcesOf(records, SOURCE_ORDER), hasPage: seasonHasForecasts(index) };
+  loaded = {
+    entry,
+    best,
+    records,
+    errors,
+    issues,
+    sources: sourcesOf(records, SOURCE_ORDER),
+    hasPage: seasonHasForecasts(index),
+  };
   card?.remove();
   if (truthsOf(errors).length > 0 && !truthsOf(errors).includes(truth)) truth = truthsOf(errors)[0]!;
   const wanted = issue === null ? -1 : issues.findIndex((item) => issueKey(item) === issue);
@@ -1144,4 +1195,6 @@ onUnitsChange(() => {
   if (card && rebuildCard) card.setDOMContent(rebuildCard());
 });
 
-load().catch((error: unknown) => fail(t("tcPageFailed", { message: error instanceof Error ? error.message : String(error) })));
+load().catch((error: unknown) =>
+  fail(t("tcPageFailed", { message: error instanceof Error ? error.message : String(error) })),
+);

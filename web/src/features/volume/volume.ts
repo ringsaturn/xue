@@ -49,7 +49,10 @@ export type VolumeTransfer = "reflectivity" | "cloud";
  * water mixing ratio (0/1/22) is a cloud, anything else (the MRMS
  * reflectivity, 209/9/0) draws through its palette. */
 export function volumeTransfer(parameter: BundleParameter | null | undefined): VolumeTransfer {
-  return parameter && parameter.discipline === 0 && parameter.parameterCategory === 1 && parameter.parameterNumber === 22
+  return parameter &&
+    parameter.discipline === 0 &&
+    parameter.parameterCategory === 1 &&
+    parameter.parameterNumber === 22
     ? "cloud"
     : "reflectivity";
 }
@@ -172,9 +175,15 @@ export function cameraFromMatrix(matrix: ArrayLike<number>): [number, number, nu
   const [a, b, c] = [row(0), row(1), row(3)];
   // Solve [a b c](0..2) · p = -(a b c)(3) by Cramer's rule.
   const det3 = (
-    m00: number, m01: number, m02: number,
-    m10: number, m11: number, m12: number,
-    m20: number, m21: number, m22: number,
+    m00: number,
+    m01: number,
+    m02: number,
+    m10: number,
+    m11: number,
+    m12: number,
+    m20: number,
+    m21: number,
+    m22: number,
   ): number => m00 * (m11 * m22 - m12 * m21) - m01 * (m10 * m22 - m12 * m20) + m02 * (m10 * m21 - m11 * m20);
   const d = det3(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
   if (!Number.isFinite(d) || Math.abs(d) < 1e-30) return null;
@@ -368,7 +377,11 @@ export function globeShellMesh(
       return push(spherePoint(lonAt(i), lat, k * top), normal);
     });
   }
-  return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint16Array.from(indices) };
+  return {
+    positions: Float32Array.from(positions),
+    normals: Float32Array.from(normals),
+    indices: Uint16Array.from(indices),
+  };
 }
 
 /** A section's wall on the globe: a strip along the great circle from `a`
@@ -802,7 +815,8 @@ export class VolumeLayer implements CustomLayerInterface {
   /** The exaggeration the box is drawn at: the URL's or the grid's own
    * default, times the terrain's while the map has terrain on. */
   private get exaggeration(): number {
-    const own = this.exaggerationOverride ?? (this.grid ? defaultVerticalExaggeration(this.grid) : DEFAULT_VERTICAL_EXAGGERATION);
+    const own =
+      this.exaggerationOverride ?? (this.grid ? defaultVerticalExaggeration(this.grid) : DEFAULT_VERTICAL_EXAGGERATION);
     return own * this.terrainExaggeration;
   }
 
@@ -927,9 +941,30 @@ export class VolumeLayer implements CustomLayerInterface {
       return;
     }
     for (const name of [
-      "u_matrix", "u_camera", "u_box_min", "u_box_max", "u_grid", "u_z_scale", "u_top",
-      "u_volume_a", "u_volume_b", "u_mix", "u_palette", "u_levels", "u_codebook", "u_dbz", "u_voxel", "u_veil",
-      "u_cloud", "u_cloud_shape", "u_sun", "u_cloud_lit", "u_cloud_shade", "u_silver", "u_occlude", "u_depth",
+      "u_matrix",
+      "u_camera",
+      "u_box_min",
+      "u_box_max",
+      "u_grid",
+      "u_z_scale",
+      "u_top",
+      "u_volume_a",
+      "u_volume_b",
+      "u_mix",
+      "u_palette",
+      "u_levels",
+      "u_codebook",
+      "u_dbz",
+      "u_voxel",
+      "u_veil",
+      "u_cloud",
+      "u_cloud_shape",
+      "u_sun",
+      "u_cloud_lit",
+      "u_cloud_shade",
+      "u_silver",
+      "u_occlude",
+      "u_depth",
     ]) {
       this.uniforms.set(name, gl.getUniformLocation(this.program, name));
     }
@@ -947,8 +982,17 @@ export class VolumeLayer implements CustomLayerInterface {
     this.sectionProgram = linkProgram(gl, VOLUME_VERTEX_SHADER, SECTION_FRAGMENT_SHADER);
     if (this.sectionProgram) {
       for (const name of [
-        "u_matrix", "u_grid", "u_z_scale", "u_top", "u_volume_a", "u_volume_b", "u_mix",
-        "u_palette", "u_levels", "u_codebook", "u_dbz",
+        "u_matrix",
+        "u_grid",
+        "u_z_scale",
+        "u_top",
+        "u_volume_a",
+        "u_volume_b",
+        "u_mix",
+        "u_palette",
+        "u_levels",
+        "u_codebook",
+        "u_dbz",
       ]) {
         this.sectionUniforms.set(name, gl.getUniformLocation(this.sectionProgram, name));
       }
@@ -964,8 +1008,21 @@ export class VolumeLayer implements CustomLayerInterface {
     this.globeProgram = linkProgram(gl, VOLUME_GLOBE_VERTEX_SHADER, VOLUME_GLOBE_FRAGMENT_SHADER);
     if (this.globeProgram) {
       for (const name of [
-        "u_matrix", "u_camera", "u_r_top", "u_altitude_scale", "u_grid", "u_top", "u_volume_a", "u_volume_b",
-        "u_mix", "u_palette", "u_levels", "u_codebook", "u_dbz", "u_voxel", "u_veil",
+        "u_matrix",
+        "u_camera",
+        "u_r_top",
+        "u_altitude_scale",
+        "u_grid",
+        "u_top",
+        "u_volume_a",
+        "u_volume_b",
+        "u_mix",
+        "u_palette",
+        "u_levels",
+        "u_codebook",
+        "u_dbz",
+        "u_voxel",
+        "u_veil",
       ]) {
         this.globeUniforms.set(name, gl.getUniformLocation(this.globeProgram, name));
       }
@@ -984,8 +1041,17 @@ export class VolumeLayer implements CustomLayerInterface {
     this.sectionGlobeProgram = linkProgram(gl, SECTION_GLOBE_VERTEX_SHADER, SECTION_GLOBE_FRAGMENT_SHADER);
     if (this.sectionGlobeProgram) {
       for (const name of [
-        "u_matrix", "u_grid", "u_altitude_scale", "u_top", "u_volume_a", "u_volume_b", "u_mix",
-        "u_palette", "u_levels", "u_codebook", "u_dbz",
+        "u_matrix",
+        "u_grid",
+        "u_altitude_scale",
+        "u_top",
+        "u_volume_a",
+        "u_volume_b",
+        "u_mix",
+        "u_palette",
+        "u_levels",
+        "u_codebook",
+        "u_dbz",
       ]) {
         this.sectionGlobeUniforms.set(name, gl.getUniformLocation(this.sectionGlobeProgram, name));
       }
@@ -1069,7 +1135,13 @@ export class VolumeLayer implements CustomLayerInterface {
     gl.uniform1f(this.uniforms.get("u_voxel")!, (box.max[0] - box.min[0]) / this.textureSize[0]);
     gl.uniform1f(this.uniforms.get("u_veil")!, this.section ? SECTION_VEIL : 1);
     gl.uniform1f(this.uniforms.get("u_cloud")!, cloud ? 1 : 0);
-    gl.uniform4f(this.uniforms.get("u_cloud_shape")!, CLOUD_SIGMA, CLOUD_CLEAR_GPKG, SHADOW_OFFSET_VOXELS, SHADOW_PATH_VOXELS);
+    gl.uniform4f(
+      this.uniforms.get("u_cloud_shape")!,
+      CLOUD_SIGMA,
+      CLOUD_CLEAR_GPKG,
+      SHADOW_OFFSET_VOXELS,
+      SHADOW_PATH_VOXELS,
+    );
     gl.uniform3fv(this.uniforms.get("u_sun")!, SUN_DIRECTION);
     // Read at draw time: the theme switches in place.
     const colours = isDark ? CLOUD_COLOURS.dark : CLOUD_COLOURS.light;
@@ -1239,8 +1311,30 @@ export class VolumeLayer implements CustomLayerInterface {
     const [x0, y0, z0] = this.box.min;
     const [x1, y1, z1] = this.box.max;
     const corners = new Float32Array([
-      x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0,
-      x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1,
+      x0,
+      y0,
+      z0,
+      x1,
+      y0,
+      z0,
+      x1,
+      y1,
+      z0,
+      x0,
+      y1,
+      z0,
+      x0,
+      y0,
+      z1,
+      x1,
+      y0,
+      z1,
+      x1,
+      y1,
+      z1,
+      x0,
+      y1,
+      z1,
     ]);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
@@ -1260,7 +1354,9 @@ export class VolumeLayer implements CustomLayerInterface {
   private uploadPalette(gl: WebGL2RenderingContext): void {
     gl.bindTexture(gl.TEXTURE_2D, this.paletteTexture);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    withPlainUnpack(gl, () => gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.palette));
+    withPlainUnpack(gl, () =>
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.palette),
+    );
   }
 
   /** (Re)allocate both 3D textures for the grid, halving a dimension the
@@ -1357,9 +1453,7 @@ function samePlanes(a: readonly Uint8Array[], b: readonly Uint8Array[]): boolean
 
 // The box's twelve triangles, corners 0–3 the bottom and 4–7 the top.
 const BOX_INDICES = new Uint16Array([
-  0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
-  0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2,
-  2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0,
+  0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0,
 ]);
 
 function setLinearClamp(gl: WebGL2RenderingContext, target: number): void {

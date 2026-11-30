@@ -141,8 +141,7 @@ const KEY = /^[a-z][a-z0-9]*$/;
 const ALIAS = /^[A-Za-z0-9:._-]+$/;
 /** `tc/YYYY/MM/DD/tc.<hour>/index.json`, or the flat `tc.<hour>/index.json`
  * issues were published under before. */
-const TC_PATH =
-  /^(?:tc\/(\d{4})\/(\d{2})\/(\d{2})\/tc\.\1\2\3\d{2}|tc\.\d{10})\/index\.json$/;
+const TC_PATH = /^(?:tc\/(\d{4})\/(\d{2})\/(\d{2})\/tc\.\1\2\3\d{2}|tc\.\d{10})\/index\.json$/;
 
 type Window = { from: string; to: string };
 type SourceRecord = { id: string; ok: boolean; error?: string; fetched?: string; url?: string; cycle?: string };
@@ -166,8 +165,7 @@ function aliases(value: Record<string, Window>, label: string): Record<string, W
   const result: Record<string, Window> = {};
   for (const [alias, window] of Object.entries(value)) {
     if (!ALIAS.test(alias)) throw new Error(`${label} has a malformed alias ${alias}`);
-    if (Date.parse(window.from) > Date.parse(window.to))
-      throw new Error(`${label}.${alias} ends before it starts`);
+    if (Date.parse(window.from) > Date.parse(window.to)) throw new Error(`${label}.${alias} ends before it starts`);
     result[alias] = { from: window.from, to: window.to };
   }
   return result;
@@ -193,8 +191,7 @@ function point(value: TcPointRecord, label: string, forecast: boolean): TcPoint 
   if (value.radii !== null && value.radii !== undefined) {
     const parsed: TcRadii = {};
     for (const [threshold, quadrants] of Object.entries(value.radii)) {
-      if (!THRESHOLDS.includes(threshold))
-        throw new Error(`${label}.radii has threshold ${threshold}`);
+      if (!THRESHOLDS.includes(threshold)) throw new Error(`${label}.radii has threshold ${threshold}`);
       parsed[threshold as "34" | "50" | "64"] = quadrants;
     }
     result.radii = parsed;
@@ -212,8 +209,7 @@ function forecast(value: ForecastRecord, label: string): TcForecast {
   const points = value.points.map((item, index) => {
     const parsed = point(item, `${label}.points[${index}]`, true);
     const lead = parsed.lead!;
-    if (lead <= previous)
-      throw new Error(`${label}.points must have increasing leads`);
+    if (lead <= previous) throw new Error(`${label}.points must have increasing leads`);
     if (Date.parse(parsed.time) !== base + lead * 1000)
       throw new Error(`${label}.points[${index}] time is not base + lead`);
     previous = lead;
@@ -234,8 +230,7 @@ function track(
   const points = value.points.map((item, index) => {
     const parsed = point(item, `${label}.points[${index}]`, false);
     const time = Date.parse(parsed.time);
-    if (time <= previous)
-      throw new Error(`${label}.points must be in increasing time`);
+    if (time <= previous) throw new Error(`${label}.points must be in increasing time`);
     previous = time;
     return parsed;
   });
@@ -261,12 +256,10 @@ function ensemble(value: EnsembleRecord, label: string): TcEnsemble {
   const { leads, members } = value;
   if (leads.some((lead, i) => i > 0 && lead <= leads[i - 1]!))
     throw new Error(`${label}.leads must be increasing non-negative integers`);
-  if (new Set(members).size !== members.length)
-    throw new Error(`${label}.members must be unique integers`);
+  if (new Set(members).size !== members.length) throw new Error(`${label}.members must be unique integers`);
   const expected = leads.length * members.length;
   for (const key of ["lat", "lon", "vmax", "pmin"] as const)
-    if (value[key].length !== expected)
-      throw new Error(`${label}.${key} must hold ${expected} integers`);
+    if (value[key].length !== expected) throw new Error(`${label}.${key} must hold ${expected} integers`);
   const result: TcEnsemble = {
     issued: value.issued,
     base: value.base,
@@ -282,16 +275,13 @@ function ensemble(value: EnsembleRecord, label: string): TcEnsemble {
   return result;
 }
 
-export function isTcEnsemble(
-  value: TcForecast | TcEnsemble,
-): value is TcEnsemble {
+export function isTcEnsemble(value: TcForecast | TcEnsemble): value is TcEnsemble {
   return "leads" in value;
 }
 
 function sources(input: SourceRecord[], label: string): TcSourceStatus[] {
   return input.map((value, index) => {
-    if (!value.ok && value.error === undefined)
-      throw new Error(`${label}[${index}] failed without an error`);
+    if (!value.ok && value.error === undefined) throw new Error(`${label}[${index}] failed without an error`);
     const status: TcSourceStatus = { id: value.id, ok: value.ok };
     if (value.fetched !== undefined) status.fetched = value.fetched;
     if (value.url !== undefined) status.url = value.url;
@@ -308,14 +298,19 @@ export function validateTcStorm(input: unknown): TcStorm {
   schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "tc storm", TC_SCHEMA_VERSION);
   checkTcStorm(input, "storm");
   const value = input;
-  if (value.level === "A" && !ATCF_ID.test(value.id))
-    throw new Error("an A-level storm carries an ATCF id");
+  if (value.level === "A" && !ATCF_ID.test(value.id)) throw new Error("an A-level storm carries an ATCF id");
   let alert: TcAlert | null = null;
   if (value.alert !== null && value.alert !== undefined) {
     const { line, center } = value.alert;
     alert = {
       time: value.alert.time,
-      line: line === null || line === undefined ? null : [[line[0]![0], line[0]![1]], [line[1]![0], line[1]![1]]],
+      line:
+        line === null || line === undefined
+          ? null
+          : [
+              [line[0]![0], line[0]![1]],
+              [line[1]![0], line[1]![1]],
+            ],
       halfWidth: value.alert.halfWidth ?? null,
       center: center === null || center === undefined ? null : [center[0], center[1]],
     };
@@ -375,8 +370,7 @@ export function validateTcIndex(input: unknown): TcIndex {
     };
   });
   for (const [from, to] of Object.entries(input.crosswalk)) {
-    if (from === to || !STORM_ID.test(from))
-      throw new Error(`index.crosswalk ${from} is malformed`);
+    if (from === to || !STORM_ID.test(from)) throw new Error(`index.crosswalk ${from} is malformed`);
   }
   return {
     schemaVersion: 1,

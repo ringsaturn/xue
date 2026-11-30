@@ -11,7 +11,13 @@ import { formatRegion } from "../../ui/format";
 import { caseHref, locale } from "../../ui/i18n/i18n";
 import { FORECAST_MODELS, type ForecastBundleId } from "../../data/manifest";
 import { PLANE_MIN_ZOOM } from "../../render/projection";
-import { caseCameraLimits, localizedText, radarReachBox, type ShowcaseCase, type ShowcaseMarker } from "./showcase-catalog";
+import {
+  caseCameraLimits,
+  localizedText,
+  radarReachBox,
+  type ShowcaseCase,
+  type ShowcaseMarker,
+} from "./showcase-catalog";
 import { TERRAIN_MESH_SOURCE } from "../../map/terrain/terrain";
 import type { Map as MaplibreMap, Popup } from "maplibre-gl";
 import { RiverCase } from "../../products/river/case";
@@ -84,7 +90,8 @@ export function createCaseView(deps: CaseViewDeps) {
     if (deps.caseBanner.hidden || deps.caseBanner.hasAttribute("data-collapsed") || deps.legend.hidden) return;
     const card = deps.caseBanner.getBoundingClientRect();
     const home = deps.legend.getBoundingClientRect();
-    if (card.bottom + 12 > home.top && card.right > home.left) root.setProperty("--legend-left", `${Math.round(card.right + 16)}px`);
+    if (card.bottom + 12 > home.top && card.right > home.left)
+      root.setProperty("--legend-left", `${Math.round(card.right + 16)}px`);
   }
 
   /** Hold the camera to a case's own region. A case is the whole dataset, so
@@ -210,7 +217,9 @@ export function createCaseView(deps: CaseViewDeps) {
   /** The case's caption at the playhead, in the UI locale; hidden between
    * captions and on a case that has none. */
   function syncCaseCaption(): void {
-    const text = deps.page.activeCase?.captions ? captionText(deps.page.activeCase.captions, deps.stationTime(), locale) : "";
+    const text = deps.page.activeCase?.captions
+      ? captionText(deps.page.activeCase.captions, deps.stationTime(), locale)
+      : "";
     if (deps.caseCaption.textContent !== text) deps.caseCaption.textContent = text;
     deps.caseCaption.hidden = text === "";
   }

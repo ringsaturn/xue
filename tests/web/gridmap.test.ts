@@ -40,7 +40,15 @@ const PROJECTION = {
 };
 const LAMBERT_BLOCK = { width: 1799, height: 1059, wrapLongitude: false, projection: PROJECTION };
 const LAMBERT = parseGrid(LAMBERT_BLOCK) as LambertGrid;
-const GFS: RegularGrid = { width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25, wraps: true };
+const GFS: RegularGrid = {
+  width: 1440,
+  height: 721,
+  firstLongitude: -180,
+  firstLatitude: 90,
+  longitudeStep: 0.25,
+  latitudeStep: -0.25,
+  wraps: true,
+};
 const SFLUX_BLOCK = {
   width: 3072,
   height: 1536,
@@ -64,8 +72,13 @@ function legendre(degree: number, x: number): number {
 describe("parseGrid", () => {
   it("reads every published shape of regular grid, defaults included", () => {
     expect(parseGrid({ width: 1440, height: 721 })).toEqual({ ...GFS, wraps: true });
-    expect(parseGrid({ width: 720, height: 361, longitudeStep: 0.5, latitudeStep: -0.5 })).toMatchObject({ wraps: true, firstLatitude: 90 });
-    expect(parseGrid({ width: 10, height: 10, firstLongitude: 5, firstLatitude: 5, longitudeStep: 1, latitudeStep: -1 })).toMatchObject({ wraps: false });
+    expect(parseGrid({ width: 720, height: 361, longitudeStep: 0.5, latitudeStep: -0.5 })).toMatchObject({
+      wraps: true,
+      firstLatitude: 90,
+    });
+    expect(
+      parseGrid({ width: 10, height: 10, firstLongitude: 5, firstLatitude: 5, longitudeStep: 1, latitudeStep: -1 }),
+    ).toMatchObject({ wraps: false });
   });
 
   it("reads a Lambert grid with no regular field", () => {
@@ -96,7 +109,10 @@ describe("parseGrid", () => {
     ["a radius of zero", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, radius: 0 } }],
     ["a parallel at the pole", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, standardParallel1: 90 } }],
     ["an origin at the pole", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, latitudeOfOrigin: -90 } }],
-    ["parallels summing to zero", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, standardParallel1: 30, standardParallel2: -30 } }],
+    [
+      "parallels summing to zero",
+      { ...LAMBERT_BLOCK, projection: { ...PROJECTION, standardParallel1: 30, standardParallel2: -30 } },
+    ],
     ["a central meridian past 180", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, centralMeridian: 200 } }],
     ["a dx that is not positive", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, dx: -3000 } }],
     ["a dy that is not negative", { ...LAMBERT_BLOCK, projection: { ...PROJECTION, dy: 3000 } }],
@@ -106,7 +122,10 @@ describe("parseGrid", () => {
     ["a negative first row", { width: 10, height: 10, gaussian: { n: 5, firstRow: -1, rowStride: 1 } }],
     ["a stride of zero", { width: 10, height: 10, gaussian: { n: 5, firstRow: 0, rowStride: 0 } }],
     ["rows past the last root", { width: 10, height: 11, gaussian: { n: 5, firstRow: 0, rowStride: 1 } }],
-    ["an unknown gaussian field", { width: 10, height: 10, gaussian: { n: 5, firstRow: 0, rowStride: 1, weights: [] } }],
+    [
+      "an unknown gaussian field",
+      { width: 10, height: 10, gaussian: { n: 5, firstRow: 0, rowStride: 1, weights: [] } },
+    ],
   ];
 
   it.each(malformed)("refuses %s", (_name, block) => {
@@ -120,7 +139,13 @@ describe("parseGrid", () => {
     const bad = globalGrid({ longitudeStep: 0 });
     expect(() => probeCell(bad, 0, 0)).toThrow();
     expect(() => bilinearCells(bad, 0, 0)).toThrow();
-    expect(() => viewportTileRects(bad, { tileWidth: 16, tileHeight: 16, columns: 90, rows: 46 }, { west: 0, east: 1, south: 0, north: 1 })).toThrow();
+    expect(() =>
+      viewportTileRects(
+        bad,
+        { tileWidth: 16, tileHeight: 16, columns: 90, rows: 46 },
+        { west: 0, east: 1, south: 0, north: 1 },
+      ),
+    ).toThrow();
   });
 });
 
@@ -129,7 +154,18 @@ describe("gridTable", () => {
     width: 1799,
     height: 1059,
     wrapLongitude: false,
-    projection: { kind: "lambert-conformal", radius: 6371229, standardParallel1: 38.5, standardParallel2: 38.5, latitudeOfOrigin: 38.5, centralMeridian: -97.5, x0: -2697520.143, y0: 1586693.847, dx: 3000, dy: -3000 },
+    projection: {
+      kind: "lambert-conformal",
+      radius: 6371229,
+      standardParallel1: 38.5,
+      standardParallel2: 38.5,
+      latitudeOfOrigin: 38.5,
+      centralMeridian: -97.5,
+      x0: -2697520.143,
+      y0: 1586693.847,
+      dx: 3000,
+      dy: -3000,
+    },
   });
   if (!conus.projection) throw new Error("a projected grid");
 
@@ -140,7 +176,7 @@ describe("gridTable", () => {
     for (let index = 0; index < 4000; index += 1) {
       // A low-discrepancy walk, so the check covers the rectangle without chance.
       const fx = (index * 0.7548776662) % 1;
-      const fy = (index * 0.5698402910) % 1;
+      const fy = (index * 0.569840291) % 1;
       const atX = fx * (table.width - 1);
       const atY = fy * (table.height - 1);
       const lowX = Math.min(Math.floor(atX), table.width - 2);
@@ -169,32 +205,65 @@ describe("gridTable", () => {
 
 describe("a Gaussian grid's regular fields", () => {
   it("are fitted to its true rows, whatever the file declares", () => {
-    const declared = { width: 384, height: 190, firstLongitude: -180, firstLatitude: 89.277, longitudeStep: 0.9375, latitudeStep: -180 / 190, wrapLongitude: true };
+    const declared = {
+      width: 384,
+      height: 190,
+      firstLongitude: -180,
+      firstLatitude: 89.277,
+      longitudeStep: 0.9375,
+      latitudeStep: -180 / 190,
+      wrapLongitude: true,
+    };
     const grid = parseGrid({ ...declared, gaussian: { n: 95, firstRow: 0, rowStride: 1 } });
     if (grid.projection) throw new Error("a regular grid");
     const rows = gaussianLatitudes(95);
     expect(grid.firstLatitude).toBeCloseTo(rows[0]!, 9);
     expect(grid.firstLatitude + 189 * grid.latitudeStep).toBeCloseTo(rows[189]!, 9);
     for (let row = 0; row < 190; row += 1) {
-      expect(Math.abs(grid.firstLatitude + row * grid.latitudeStep - rows[row]!)).toBeLessThan(0.015 * Math.abs(grid.latitudeStep));
+      expect(Math.abs(grid.firstLatitude + row * grid.latitudeStep - rows[row]!)).toBeLessThan(
+        0.015 * Math.abs(grid.latitudeStep),
+      );
     }
   });
 
   it("are left alone without the block", () => {
-    const grid = parseGrid({ width: 384, height: 190, firstLongitude: -180, firstLatitude: 89.277, longitudeStep: 0.9375, latitudeStep: -180 / 190, wrapLongitude: true });
+    const grid = parseGrid({
+      width: 384,
+      height: 190,
+      firstLongitude: -180,
+      firstLatitude: 89.277,
+      longitudeStep: 0.9375,
+      latitudeStep: -180 / 190,
+      wrapLongitude: true,
+    });
     if (grid.projection) throw new Error("a regular grid");
     expect(grid.latitudeStep).toBe(-180 / 190);
   });
 });
 
 describe("the metadata versions", () => {
-  const parameter = { discipline: 0, parameterCategory: 0, parameterNumber: 0, typeOfFirstFixedSurface: 103, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 2 };
+  const parameter = {
+    discipline: 0,
+    parameterCategory: 0,
+    parameterNumber: 0,
+    typeOfFirstFixedSurface: 103,
+    scaleFactorOfFirstFixedSurface: 0,
+    scaledValueOfFirstFixedSurface: 2,
+  };
   const v3 = {
     schemaVersion: 3,
     model: "HRRR",
     runTime: "2026-08-15T06:00:00Z",
     time: { unitSeconds: 3600, firstFrameOffset: 0, frameCount: 3, frameStep: 1 },
-    grid: { width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25, wrapLongitude: true },
+    grid: {
+      width: 1440,
+      height: 721,
+      firstLongitude: -180,
+      firstLatitude: 90,
+      longitudeStep: 0.25,
+      latitudeStep: -0.25,
+      wrapLongitude: true,
+    },
     variables: [
       {
         numericId: 1,
@@ -215,8 +284,12 @@ describe("the metadata versions", () => {
   });
 
   it("holds the version to the lowest that fits", () => {
-    expect(() => parseBundleMetadata(JSON.stringify({ ...v3, grid: LAMBERT_BLOCK }))).toThrow(/grid\.projection|schema version 4/);
-    expect(() => parseBundleMetadata(JSON.stringify({ ...v3, schemaVersion: 4 }))).toThrow(/schemaVersion|schema version 3/);
+    expect(() => parseBundleMetadata(JSON.stringify({ ...v3, grid: LAMBERT_BLOCK }))).toThrow(
+      /grid\.projection|schema version 4/,
+    );
+    expect(() => parseBundleMetadata(JSON.stringify({ ...v3, schemaVersion: 4 }))).toThrow(
+      /schemaVersion|schema version 3/,
+    );
     const gaussian = { ...v3.grid, gaussian: { n: 361, firstRow: 0, rowStride: 1 } };
     expect(() => parseBundleMetadata(JSON.stringify({ ...v3, schemaVersion: 4, grid: gaussian }))).toThrow();
   });
@@ -236,13 +309,26 @@ describe("a regular grid", () => {
     expect(map.lonLatToCell(139.75, 35.75)).toEqual([(139.75 + 180) / 0.25, (90 - 35.75) / 0.25]);
     expect(map.cellToLonLat(1279, 217)).toEqual([139.75, 35.75]);
     const metadata = globalGrid();
-    expect(probeCell(metadata, 139.7, 35.7)).toMatchObject({ column: 1279, row: 217, longitude: 139.75, latitude: 35.75 });
+    expect(probeCell(metadata, 139.7, 35.7)).toMatchObject({
+      column: 1279,
+      row: 217,
+      longitude: 139.75,
+      latitude: 35.75,
+    });
     expect(probeCell(metadata, 179.9, 0)!.column).toBe(0);
     expect(nearestCell(GFS, 139.7, 35.7)).toBe(217 * 1440 + 1279);
   });
 
   it("clips a cropped grid at the half-cell the shader's nearest texel does", () => {
-    const crop: RegularGrid = { width: 40, height: 30, firstLongitude: 110, firstLatitude: 35, longitudeStep: 0.5, latitudeStep: -0.5, wraps: false };
+    const crop: RegularGrid = {
+      width: 40,
+      height: 30,
+      firstLongitude: 110,
+      firstLatitude: 35,
+      longitudeStep: 0.5,
+      latitudeStep: -0.5,
+      wraps: false,
+    };
     const cropMap = gridMapFor(crop);
     expect(cropMap.lonLatToCell(129.74, 25)).not.toBeNull();
     expect(cropMap.lonLatToCell(129.75, 25)).toBeNull();
@@ -320,7 +406,14 @@ describe("a Gaussian grid", () => {
   });
 
   it("reads a thinned or cropped tier's own rows", () => {
-    const half = parseGrid({ ...SFLUX_BLOCK, width: 1536, height: 768, longitudeStep: 0.234375, latitudeStep: -0.234375, gaussian: { n: 768, firstRow: 0, rowStride: 2 } });
+    const half = parseGrid({
+      ...SFLUX_BLOCK,
+      width: 1536,
+      height: 768,
+      longitudeStep: 0.234375,
+      latitudeStep: -0.234375,
+      gaussian: { n: 768, firstRow: 0, rowStride: 2 },
+    });
     expect(gridMapFor(half).cellToLonLat(0, 3)[1]).toBe(table[6]);
     const crop = cropGrid(SFLUX, 100, 200, 10, 10);
     expect(crop.gaussian).toEqual({ n: 768, firstRow: 200, rowStride: 1 });
@@ -359,7 +452,14 @@ describe("a Lambert grid", () => {
   });
 
   it("round trips every part of the grid", () => {
-    for (const [column, row] of [[0, 0], [1798, 0], [0, 1058], [1798, 1058], [899, 529], [17.25, 901.5]] as const) {
+    for (const [column, row] of [
+      [0, 0],
+      [1798, 0],
+      [0, 1058],
+      [1798, 1058],
+      [899, 529],
+      [17.25, 901.5],
+    ] as const) {
       const [longitude, latitude] = map.cellToLonLat(column, row);
       const back = map.lonLatToCell(longitude, latitude)!;
       expect(back[0]).toBeCloseTo(column, 7);
@@ -368,7 +468,13 @@ describe("a Lambert grid", () => {
   });
 
   it("round trips the projection on a southern cone", () => {
-    const south = { ...PROJECTION, standardParallel1: -30, standardParallel2: -60, latitudeOfOrigin: -45, centralMeridian: 135 };
+    const south = {
+      ...PROJECTION,
+      standardParallel1: -30,
+      standardParallel2: -60,
+      latitudeOfOrigin: -45,
+      centralMeridian: 135,
+    };
     const southern = lambertCone(south);
     expect(southern.n).toBeLessThan(0);
     const [x, y] = lambertForward(south, southern, 150, -40);
@@ -418,7 +524,12 @@ describe("a Lambert grid", () => {
   });
 
   it("is not clipped to any domain and maps cells of two tiers one axis at a time", () => {
-    const half = parseGrid({ width: 900, height: 530, wrapLongitude: false, projection: { ...PROJECTION, dx: 6000, dy: -6000 } });
+    const half = parseGrid({
+      width: 900,
+      height: 530,
+      wrapLongitude: false,
+      projection: { ...PROJECTION, dx: 6000, dy: -6000 },
+    });
     expect(sameGrid(LAMBERT, half)).toBe(false);
     expect(axesAlign(LAMBERT, half)).toBe(true);
     expect(axesAlign(LAMBERT, GFS)).toBe(false);
@@ -539,7 +650,12 @@ describe("Lambert coverOfBounds", () => {
 
 describe("what a row and a column are not separable on", () => {
   /** A small Lambert grid the whole of whose cells are walked. */
-  const small = parseGrid({ width: 30, height: 20, wrapLongitude: false, projection: { ...PROJECTION, x0: -870000, y0: 570000, dx: 60000, dy: -60000 } }) as LambertGrid;
+  const small = parseGrid({
+    width: 30,
+    height: 20,
+    wrapLongitude: false,
+    projection: { ...PROJECTION, x0: -870000, y0: 570000, dx: 60000, dy: -60000 },
+  }) as LambertGrid;
   const smallMap = gridMapFor(small);
 
   it("walks each cell at its own coordinates", () => {
@@ -559,7 +675,15 @@ describe("what a row and a column are not separable on", () => {
     const midnight = Date.UTC(2026, 2, 20, 6, 30);
     expect(dayMask(small, midnight, 0).every((value) => value === 0)).toBe(true);
     // The same sun on a regular grid over the same place agrees at a shared point.
-    const regular: RegularGrid = { width: 2, height: 1, firstLongitude: -97.5, firstLatitude: 38.5, longitudeStep: 1, latitudeStep: -1, wraps: false };
+    const regular: RegularGrid = {
+      width: 2,
+      height: 1,
+      firstLongitude: -97.5,
+      firstLatitude: 38.5,
+      longitudeStep: 1,
+      latitudeStep: -1,
+      wraps: false,
+    };
     expect(dayMask(regular, noon, 0)[0]).toBe(1);
   });
 
@@ -575,9 +699,15 @@ describe("what a row and a column are not separable on", () => {
     };
     // One code per column: 1 K per 60 km of projected metres, well south of the
     // standard parallel, where a projected metre is less than a metre of ground.
-    const south = parseGrid({ width: 30, height: 20, wrapLongitude: false, projection: { ...small.projection, y0: -1000000 } }) as LambertGrid;
+    const south = parseGrid({
+      width: 30,
+      height: 20,
+      wrapLongitude: false,
+      projection: { ...small.projection, y0: -1000000 },
+    }) as LambertGrid;
     const plane = new Uint8Array(600);
-    for (let row = 0; row < 20; row += 1) for (let column = 0; column < 30; column += 1) plane[row * 30 + column] = column + 100;
+    for (let row = 0; row < 20; row += 1)
+      for (let column = 0; column < 30; column += 1) plane[row * 30 + column] = column + 100;
     const out = thermalFrontZone({ grid: south, variable, plane }, [0, 3.34], 0);
     const factor = lambertMapFactor(PROJECTION, lambertCone(PROJECTION), gridMapFor(south).cellToLonLat(15, 10)[1]);
     expect(factor).toBeGreaterThan(1.01);
@@ -602,9 +732,26 @@ describe("what a row and a column are not separable on", () => {
   });
 
   it("reads a second field across tiers of a projection, and across kinds of grid", () => {
-    const half = parseGrid({ width: 16, height: 11, wrapLongitude: false, projection: { ...small.projection, dx: 120000, dy: -120000 } });
-    const type = { grid: small, variable: phaseVariable("ptype"), plane: new Uint8Array(600), geometry: null, tiles: null };
-    const halfFrozen = { grid: half, variable: phaseVariable("cpofp"), plane: new Uint8Array(176).fill(50), geometry: null, tiles: null };
+    const half = parseGrid({
+      width: 16,
+      height: 11,
+      wrapLongitude: false,
+      projection: { ...small.projection, dx: 120000, dy: -120000 },
+    });
+    const type = {
+      grid: small,
+      variable: phaseVariable("ptype"),
+      plane: new Uint8Array(600),
+      geometry: null,
+      tiles: null,
+    };
+    const halfFrozen = {
+      grid: half,
+      variable: phaseVariable("cpofp"),
+      plane: new Uint8Array(176).fill(50),
+      geometry: null,
+      tiles: null,
+    };
     const tiers = buildPhaseField(type, halfFrozen).weights;
     const box = smallMap.bounds();
     const regular: RegularGrid = {
@@ -616,7 +763,13 @@ describe("what a row and a column are not separable on", () => {
       latitudeStep: -(box.north - box.south) / 39,
       wraps: false,
     };
-    const regularFrozen = { grid: regular, variable: phaseVariable("cpofp"), plane: new Uint8Array(2400).fill(50), geometry: null, tiles: null };
+    const regularFrozen = {
+      grid: regular,
+      variable: phaseVariable("cpofp"),
+      plane: new Uint8Array(2400).fill(50),
+      geometry: null,
+      tiles: null,
+    };
     const kinds = buildPhaseField(type, regularFrozen).weights;
     // A flat percent frozen over the whole grid classifies every cell alike,
     // whichever way the second grid was reached.

@@ -2,7 +2,14 @@
 // memoized on the time block, the hold each frame plays for, which kind of
 // dataset reads it (a forecast, observations, a nowcast, a daily record, a
 // case replaying a forecast) and the readouts written from it.
-import { axisUnitSeconds, type BundleMetadata, frameOffsets, HOUR_SECONDS, isNowcastModel, isObservationModel } from "../data/manifest";
+import {
+  axisUnitSeconds,
+  type BundleMetadata,
+  frameOffsets,
+  HOUR_SECONDS,
+  isNowcastModel,
+  isObservationModel,
+} from "../data/manifest";
 import { frameDwellScales, loopDwellUnits } from "../ui/playback";
 import { displayZone, formatClockStamp } from "../ui/timezone";
 import type { PageState } from "./pagestate";
@@ -175,9 +182,7 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     const hours = Math.floor(seconds / HOUR_SECONDS);
     const label = `F${String(hours).padStart(3, "0")}`;
     const minutes = Math.floor((seconds % HOUR_SECONDS) / 60);
-    return minutes === 0 && frameUnitSeconds >= HOUR_SECONDS
-      ? label
-      : `${label}:${String(minutes).padStart(2, "0")}`;
+    return minutes === 0 && frameUnitSeconds >= HOUR_SECONDS ? label : `${label}:${String(minutes).padStart(2, "0")}`;
   }
 
   /** The readout with the frame's date beside it, for the tooltip and the

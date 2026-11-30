@@ -14,16 +14,13 @@ export function object(input: unknown, label: string): Record<string, unknown> {
 
 /** A UTC ISO 8601 timestamp (`…Z`) that parses. */
 export function timestamp(value: unknown, label: string): string {
-  if (typeof value !== "string" || !value.endsWith("Z"))
-    throw new Error(`${label} must be a UTC timestamp`);
-  if (!Number.isFinite(Date.parse(value)))
-    throw new Error(`${label} is not a valid timestamp`);
+  if (typeof value !== "string" || !value.endsWith("Z")) throw new Error(`${label} must be a UTC timestamp`);
+  if (!Number.isFinite(Date.parse(value))) throw new Error(`${label} is not a valid timestamp`);
   return value;
 }
 
 export function integer(value: unknown, label: string, minimum = 0): number {
-  if (typeof value !== "number" || !Number.isInteger(value))
-    throw new Error(`${label} must be an integer`);
+  if (typeof value !== "number" || !Number.isInteger(value)) throw new Error(`${label} must be an integer`);
   if (value < minimum) throw new Error(`${label} must be at least ${minimum}`);
   return value;
 }
@@ -40,8 +37,7 @@ export function string(value: unknown, label: string, pattern?: RegExp): string 
  * reject its own contract's next revision for nothing. */
 export function schemaVersion(value: unknown, label: string, supported: number): number {
   const version = integer(value, `${label}.schemaVersion`, 1);
-  if (version > supported)
-    throw new Error(`unsupported ${label} schema version ${version}`);
+  if (version > supported) throw new Error(`unsupported ${label} schema version ${version}`);
   return version;
 }
 
@@ -67,9 +63,15 @@ export function pointer<P extends string>(
   const label = `${product} pointer`;
   const value = object(input, label);
   schemaVersion(value.schemaVersion, label, supported);
-  if (value.product !== product)
-    throw new Error(`${label} product must be ${product}`);
+  if (value.product !== product) throw new Error(`${label} product must be ${product}`);
   checkProductPointer(value, label);
   if (!path.test(value.path)) throw new Error(`${label}.path is malformed`);
-  return { schemaVersion: 1, product, issued: value.issued, path: value.path, byteLength: value.byteLength, crc32: value.crc32 };
+  return {
+    schemaVersion: 1,
+    product,
+    issued: value.issued,
+    path: value.path,
+    byteLength: value.byteLength,
+    crc32: value.crc32,
+  };
 }

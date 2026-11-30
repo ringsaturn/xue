@@ -93,7 +93,9 @@ test("the air-quality tile toggles the stations and a station opens its card", a
   await expect.poll(() => new URL(page.url()).searchParams.has("stations")).toBe(false);
 });
 
-test("the warnings tile draws what is in force, a click inside one opens its card and a second pins the point", async ({ page }, testInfo) => {
+test("the warnings tile draws what is in force, a click inside one opens its card and a second pins the point", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await routeRun(page);
   await routeProduct(page, "alerts", ALERTS_ROOT);

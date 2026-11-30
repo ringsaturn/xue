@@ -4,7 +4,17 @@
 
 import { describe, expect, it } from "vitest";
 
-import { GIBS_LAYERS, GIBS_MAX_LEVEL, GIBS_PLATFORMS, gibsDate, gibsDays, gibsLayer, gibsLayerFor, gibsLayerOnDay, gibsTileUrl } from "../../web/src/products/gibs/gibs";
+import {
+  GIBS_LAYERS,
+  GIBS_MAX_LEVEL,
+  GIBS_PLATFORMS,
+  gibsDate,
+  gibsDays,
+  gibsLayer,
+  gibsLayerFor,
+  gibsLayerOnDay,
+  gibsTileUrl,
+} from "../../web/src/products/gibs/gibs";
 import { parseGibsFromSearch, parseModelFromSearch, searchWithGibs } from "../../web/src/app/urlstate";
 import { parseView, searchForView } from "../../web/src/app/viewstate";
 
@@ -63,7 +73,12 @@ describe("?gibs=", () => {
   });
 
   it("round-trips through the view", () => {
-    const defaults = { field: "tmp2m", lines: null, particles: true, setupLayers: { inflow: true, front: true } } as const;
+    const defaults = {
+      field: "tmp2m",
+      lines: null,
+      particles: true,
+      setupLayers: { inflow: true, front: true },
+    } as const;
     const search = "?type=temp&gibs=noaa21-fc";
     const { view } = parseView(search, defaults);
     expect(view.imagery).toBe("noaa21-fc");

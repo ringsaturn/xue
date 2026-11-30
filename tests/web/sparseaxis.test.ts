@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { frameOffsets, parseBundleMetadata, type BundleTimeAxis, type LinearQuantization } from "../../web/src/data/manifest";
+import {
+  frameOffsets,
+  parseBundleMetadata,
+  type BundleTimeAxis,
+  type LinearQuantization,
+} from "../../web/src/data/manifest";
 import { alignSeries, seriesState } from "../../web/src/features/probe/meteogram";
 import type { VariableSession } from "../../web/src/app/session";
 import { sessionOffsetForLead } from "../../web/src/app/sessions";
@@ -37,7 +42,15 @@ describe("a probability on a twelve-hourly axis of its own", () => {
         model: "ECMWF",
         runTime: "2026-11-26T00:00:00Z",
         time: { frameCount: 19, unitSeconds: HOUR, firstFrameOffset: 24, frameStep: 12 },
-        grid: { width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25, wrapLongitude: true },
+        grid: {
+          width: 1440,
+          height: 721,
+          firstLongitude: -180,
+          firstLatitude: 90,
+          longitudeStep: 0.25,
+          latitudeStep: -0.25,
+          wrapLongitude: true,
+        },
       },
       [variable],
     );

@@ -1,7 +1,14 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 
-import { EMBED_READY_EVENT, EmbedHub, installEmbedApi, type EmbedHost, type EmbedOpenCase, type EmbedSource } from "../../web/src/app/embed";
+import {
+  EMBED_READY_EVENT,
+  EmbedHub,
+  installEmbedApi,
+  type EmbedHost,
+  type EmbedOpenCase,
+  type EmbedSource,
+} from "../../web/src/app/embed";
 
 const GFS: EmbedSource = {
   model: "gfs",

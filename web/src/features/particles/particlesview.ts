@@ -22,7 +22,9 @@ export interface ParticlesDeps {
   readonly fireWind: { readonly borrowed: boolean };
   readonly map: MaplibreMap;
   readonly modelDomain: (metadata: BundleMetadata) => LambertDomain | null;
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "requestedFrameIndex" | "selectedModelId">>;
+  readonly page: Readonly<
+    Pick<PageState, "activeFrameIndex" | "activeSession" | "requestedFrameIndex" | "selectedModelId">
+  >;
   particlesChosen: boolean;
   readonly reducedMotion: MediaQueryList;
   readonly refreshViewportTiles: () => void;
@@ -61,7 +63,8 @@ export function createParticles(deps: ParticlesDeps) {
     // theme's grey strokes vanish into the texture and the cloud; a cyan
     // reads over green, scar, cloud and the grey IR ramp alike, and is
     // neither of the fire marks' colours.
-    if (deps.caseImageryOn() || FORECAST_MODELS[deps.page.selectedModelId].subLongitude !== undefined) return [0.36, 0.86, 1, 0.7];
+    if (deps.caseImageryOn() || FORECAST_MODELS[deps.page.selectedModelId].subLongitude !== undefined)
+      return [0.36, 0.86, 1, 0.7];
     return isDark ? [1, 1, 1, 0.45] : [0.11, 0.1, 0.09, 0.4];
   }
 

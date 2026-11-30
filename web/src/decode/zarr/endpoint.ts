@@ -75,7 +75,9 @@ export function createZarrEndpoint(post: ZarrPost): ZarrEndpoint {
   /** The chunks a frame still needs within the window's tiles, neither local
    * nor being fetched. */
   function missingChunks(active: ZarrReader, variableId: number, frameOffset: number): ChunkKey[] {
-    return active.chunksFor(variableId, frameOffset, windowTiles).filter((key) => !active.isResident(key) && !active.isFetching(key));
+    return active
+      .chunksFor(variableId, frameOffset, windowTiles)
+      .filter((key) => !active.isResident(key) && !active.isFetching(key));
   }
 
   /** Fill the prefetch window (see the module notes); decode fetches always

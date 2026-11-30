@@ -1,7 +1,13 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { aimOffset, cardCrowdsCapsule, createProbeLayout, probeLayoutFor, probePageFor } from "../../web/src/features/probe/probelayout";
+import {
+  aimOffset,
+  cardCrowdsCapsule,
+  createProbeLayout,
+  probeLayoutFor,
+  probePageFor,
+} from "../../web/src/features/probe/probelayout";
 import type { SoundingSection } from "../../web/src/products/sounding/section";
 import type { ObservationSection } from "../../web/src/products/stations/obssection";
 
@@ -135,7 +141,8 @@ function build(width: number) {
     sounding: sounding.section as unknown as SoundingSection,
     pin: () => ({ longitude: 135, latitude: 34 }),
   });
-  const tab = (page: string): HTMLButtonElement => parent.querySelector<HTMLButtonElement>(`.probe-tab[data-page="${page}"]`)!;
+  const tab = (page: string): HTMLButtonElement =>
+    parent.querySelector<HTMLButtonElement>(`.probe-tab[data-page="${page}"]`)!;
   const card = parent.querySelector<HTMLElement>(".sounding-card")!;
   return { parent, panel, sounding, observation, layout, tab, card };
 }

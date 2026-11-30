@@ -10,7 +10,12 @@ import {
   roundHeights,
   smoothAlong,
 } from "../../web/src/features/crosssection/derive";
-import { SECTION_ARRAYS, SectionField, type FieldSpec, type SectionArrayId } from "../../web/src/features/crosssection/field";
+import {
+  SECTION_ARRAYS,
+  SectionField,
+  type FieldSpec,
+  type SectionArrayId,
+} from "../../web/src/features/crosssection/field";
 import { modelColumn, surfacePressure } from "../../web/src/products/sounding/column";
 import { dewPointFromRelativeHumidity } from "../../web/src/products/sounding/profile";
 
@@ -55,12 +60,20 @@ function field(points: number, column: Partial<Record<SectionArrayId, number[]>>
   return new SectionField(spec);
 }
 
-function fill(target: SectionField, ids: readonly SectionArrayId[] = SECTION_ARRAYS, points = target.spec.points): void {
+function fill(
+  target: SectionField,
+  ids: readonly SectionArrayId[] = SECTION_ARRAYS,
+  points = target.spec.points,
+): void {
   for (const id of ids) {
     const array = target.array(id);
     if (!array) continue;
     const size = array.offsets.length * (array.levels?.length ?? 1);
-    target.add(id, Uint32Array.from({ length: points }, (_, cell) => cell), new Uint8Array(points * size));
+    target.add(
+      id,
+      Uint32Array.from({ length: points }, (_, cell) => cell),
+      new Uint8Array(points * size),
+    );
   }
 }
 
@@ -244,13 +257,21 @@ function changing(points: number): SectionField {
   return new SectionField(spec);
 }
 
-function fillChanging(target: SectionField, ids: readonly SectionArrayId[] = SECTION_ARRAYS, points = target.spec.points): void {
+function fillChanging(
+  target: SectionField,
+  ids: readonly SectionArrayId[] = SECTION_ARRAYS,
+  points = target.spec.points,
+): void {
   for (const id of ids) {
     const array = target.array(id)!;
     const frames = array.offsets.length;
     const members = array.levels?.length ?? 1;
     const codes = Uint8Array.from({ length: points * frames * members }, (_, at) => Math.floor(at / members) % frames);
-    target.add(id, Uint32Array.from({ length: points }, (_, cell) => cell), codes);
+    target.add(
+      id,
+      Uint32Array.from({ length: points }, (_, cell) => cell),
+      codes,
+    );
   }
 }
 
@@ -296,7 +317,8 @@ describe("a point through time", () => {
     const deriver = new SectionDeriver(target);
     const t = Float32Array.from(deriver.timeSlice(0, columns, 100, ["t"]).quantity("t"));
     const sparse = deriver.timeSlice(0, { first: 7200, step: 7200, count: 4 }, 100, ["t"]);
-    for (let column = 0; column < 4; column += 1) expect(sparse.quantity("t")[90 * 4 + column]).toBe(t[90 * 10 + 2 + 2 * column]);
+    for (let column = 0; column < 4; column += 1)
+      expect(sparse.quantity("t")[90 * 4 + column]).toBe(t[90 * 10 + 2 + 2 * column]);
   });
 
   it("has nothing past the axis, nor before everything of the point is here", () => {

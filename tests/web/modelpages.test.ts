@@ -142,7 +142,8 @@ describe("a dataset's page", () => {
     expect(ja).toContain(`<meta name="description" content="${description}" />`);
     // The no-script note links the other datasets and the site's pages.
     const note = /<noscript>[\s\S]*?<\/noscript>/.exec(ja)![0];
-    for (const href of ["/ja/gfs", "/ja/showcase", "/ja/airports/", "/ja/tc/"]) expect(note).toContain(`href="${href}"`);
+    for (const href of ["/ja/gfs", "/ja/showcase", "/ja/airports/", "/ja/tc/"])
+      expect(note).toContain(`href="${href}"`);
     expect(note).not.toContain('href="/ja/hrrr"');
     expect(renderModelPage(INDEX_HTML, "gfs", undefined, "en", modelPageIds(undefined))).not.toContain('href="/cma"');
   });
@@ -216,7 +217,9 @@ describe("a dataset's page", () => {
       producers: [{ name: "China Meteorological Administration", url: "https://www.nmc.cn" }],
     });
     // A view has no prose but its own producer; a mosaic names its members'.
-    expect(datasetProvenance(prose, "gibs")!.producers.map((producer) => producer.name)).toEqual(["NASA ESDIS, Global Imagery Browse Services (GIBS)"]);
+    expect(datasetProvenance(prose, "gibs")!.producers.map((producer) => producer.name)).toEqual([
+      "NASA ESDIS, Global Imagery Browse Services (GIBS)",
+    ]);
     const mosaic = datasetProvenance(prose, "geo")!;
     expect([...mosaic.licenses].sort()).toEqual([
       "https://registry.opendata.aws/noaa-goes/",
@@ -224,12 +227,18 @@ describe("a dataset's page", () => {
       "https://www.eumetsat.int/legal-framework/data-policy",
     ]);
     expect(modelPageHead("geo", mosaic).dataset.license).toEqual(mosaic.licenses);
-    expect(mosaic.producers.map((producer) => producer.name).sort()).toEqual(["EUMETSAT", "Japan Meteorological Agency", "NOAA NESDIS"]);
+    expect(mosaic.producers.map((producer) => producer.name).sort()).toEqual([
+      "EUMETSAT",
+      "Japan Meteorological Agency",
+      "NOAA NESDIS",
+    ]);
 
     const dataset = modelPageHead("ecmwf", datasetProvenance(prose, "ecmwf")).dataset;
     expect(dataset).toMatchObject({
       license: "https://creativecommons.org/licenses/by/4.0/",
-      creator: [{ "@type": "Organization", name: "ECMWF", url: "https://www.ecmwf.int/en/forecasts/datasets/open-data" }],
+      creator: [
+        { "@type": "Organization", name: "ECMWF", url: "https://www.ecmwf.int/en/forecasts/datasets/open-data" },
+      ],
       publisher: { "@id": PERSON_ID },
       provider: { "@id": PERSON_ID },
     });
@@ -259,8 +268,32 @@ describe("the names a dataset's page may not take", () => {
     expect(rootStem("assets/main-abc.js")).toBe("assets");
     expect(rootStem("zh/tc/2026/x.html")).toBe("zh");
     expect(rootStem("sitemap.xml")).toBe("sitemap");
-    const reserved = reservedStems(["index.html", "assets/a.js", "sitemap.xml", "llms-full.txt"], ["data", "llms.txt"], ["skewt.html"]);
-    for (const stem of ["index", "assets", "sitemap", "llms-full", "data", "llms", "skewt", "tc", "zh", "zh-hant", "ja", "ko", "de", "fr", "es", "pt", "tr", "ru", "ne"]) {
+    const reserved = reservedStems(
+      ["index.html", "assets/a.js", "sitemap.xml", "llms-full.txt"],
+      ["data", "llms.txt"],
+      ["skewt.html"],
+    );
+    for (const stem of [
+      "index",
+      "assets",
+      "sitemap",
+      "llms-full",
+      "data",
+      "llms",
+      "skewt",
+      "tc",
+      "zh",
+      "zh-hant",
+      "ja",
+      "ko",
+      "de",
+      "fr",
+      "es",
+      "pt",
+      "tr",
+      "ru",
+      "ne",
+    ]) {
       expect(reserved.has(stem), stem).toBe(true);
     }
   });
@@ -269,7 +302,18 @@ describe("the names a dataset's page may not take", () => {
     expect(() => checkModelPageNames(["gfs", "showcase"], new Set(["showcase"]))).toThrow(/\/showcase/);
     const publicEntries = readdirSync(resolve(REPO_ROOT, "web/public"));
     const pages = readdirSync(resolve(REPO_ROOT, "web")).filter((name) => name.endsWith(".html"));
-    const outputs = ["index.html", "showcase.html", "compare.html", "metrics.html", "typhoon.html", "workbench.html", "api.html", "assets/x.js", "sitemap.xml", "llms-full.txt"];
+    const outputs = [
+      "index.html",
+      "showcase.html",
+      "compare.html",
+      "metrics.html",
+      "typhoon.html",
+      "workbench.html",
+      "api.html",
+      "assets/x.js",
+      "sitemap.xml",
+      "llms-full.txt",
+    ];
     const reserved = reservedStems(outputs, publicEntries, pages);
     // The 404 page is a public file at the root.
     expect(reserved.has("404")).toBe(true);

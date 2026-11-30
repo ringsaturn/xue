@@ -7,7 +7,13 @@
 import { WasmColumnStore } from "../../wasm/xue";
 import { ColumnSession } from "./columns";
 import type { ZarrPost } from "./endpoint";
-import type { ColumnCellsMessage, ColumnCellsReply, ColumnInitMessage, ColumnReadMessage, ColumnWorkerRequest } from "./protocol";
+import type {
+  ColumnCellsMessage,
+  ColumnCellsReply,
+  ColumnInitMessage,
+  ColumnReadMessage,
+  ColumnWorkerRequest,
+} from "./protocol";
 import { ZarrStore } from "./store";
 import { loadWasm } from "./wasm";
 

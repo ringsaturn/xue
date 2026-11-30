@@ -1,6 +1,13 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
-import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, GRID_TABLE_GLSL, setDomainUniforms, type LambertDomain } from "../data/domain";
+import {
+  DOMAIN_GLSL,
+  DOMAIN_UNIFORM_NAMES,
+  GRID_GLSL,
+  GRID_TABLE_GLSL,
+  setDomainUniforms,
+  type LambertDomain,
+} from "../data/domain";
 import { geoGrid, gridForm, gridMapFor, gridTable, type GeoGrid, type GridForm, type GridTable } from "../data/gridmap";
 import { SITE_TEMPERATURE_GLSL } from "../derive/lapse";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
@@ -889,7 +896,10 @@ export class ForecastLayer implements CustomLayerInterface {
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
   /** The map pass compiled per projection variant and terrain mode, since
    * MapLibre's prelude differs between them (projection.ts). */
-  private surfacePrograms = new Map<string, { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> }>();
+  private surfacePrograms = new Map<
+    string,
+    { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> }
+  >();
   /** Pole-to-pole mesh of one world copy for the globe, the one quad the
    * plane needs (its projection is linear, so two triangles are exact and
    * a software rasteriser is spared a hundred thousand more), and the mesh
@@ -1028,7 +1038,6 @@ export class ForecastLayer implements CustomLayerInterface {
     return texture;
   }
 
-
   private uploadOrography(): void {
     const gl = this.gl;
     const lapse = this.lapse;
@@ -1041,7 +1050,17 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, lapse.grid.wraps ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, lapse.grid.width, lapse.grid.height, 0, gl.RED, gl.UNSIGNED_BYTE, lapse.orography);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R8,
+      lapse.grid.width,
+      lapse.grid.height,
+      0,
+      gl.RED,
+      gl.UNSIGNED_BYTE,
+      lapse.orography,
+    );
     this.uploadedOrography = lapse.orography;
   }
 
@@ -1095,11 +1114,7 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.bindVertexArray(this.vertexArray);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, 0, 2, 0, -1, 1, -1, 1, 2, 0, 2, 1]),
-      gl.STATIC_DRAW,
-    );
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 0, 2, 0, -1, 1, -1, 1, 2, 0, 2, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(POSITION_ATTRIBUTE);
     gl.vertexAttribPointer(POSITION_ATTRIBUTE, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
@@ -1246,7 +1261,17 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     if (this.phasePaletteUploaded !== phase.palette) {
       gl.bindTexture(gl.TEXTURE_2D, this.phasePaletteTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, phase.palette.length / (256 * 4), 0, gl.RGBA, gl.UNSIGNED_BYTE, phase.palette);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        256,
+        phase.palette.length / (256 * 4),
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        phase.palette,
+      );
       this.phasePaletteUploaded = phase.palette;
     }
     if (this.phaseUploaded !== phase.field) {
@@ -1408,7 +1433,9 @@ export class ForecastLayer implements CustomLayerInterface {
       b: second ? this.slots[1].raw : this.slots[0].raw,
       palette: this.paletteTexture,
       form: this.form,
-      table: this.gridTable ? { texture: this.gridTableTexture!, box: this.gridTable.box, cone: this.gridTable.cone } : null,
+      table: this.gridTable
+        ? { texture: this.gridTableTexture!, box: this.gridTable.box, cone: this.gridTable.cone }
+        : null,
       size: [this.width, this.height],
       wraps: this.wraps,
       mix: classes ? 0 : this.mixWeight,
@@ -1593,7 +1620,10 @@ export class ForecastLayer implements CustomLayerInterface {
   /** The mesh one terrain tile is drawn with, at the terrain's own mesh
    * resolution so the field's triangles are the terrain's triangles and the
    * depth test against it is an equality, not a race. */
-  private ensureTileMesh(gl: WebGL2RenderingContext, size: number): { vertexArray: WebGLVertexArrayObject; count: number } {
+  private ensureTileMesh(
+    gl: WebGL2RenderingContext,
+    size: number,
+  ): { vertexArray: WebGLVertexArrayObject; count: number } {
     if (this.tileMesh?.size === size) return this.tileMesh;
     this.tileMesh = { ...uploadMesh(gl, skirtedTileMesh(size)), size };
     return this.tileMesh;
@@ -1677,7 +1707,17 @@ export class ForecastLayer implements CustomLayerInterface {
 
   render(gl: WebGLRenderingContext | WebGL2RenderingContext, args: unknown): void {
     if (!(gl instanceof WebGL2RenderingContext)) return;
-    if (!this.visible || this.suppressed || !this.map || !this.worldMesh || !this.planeMesh || !this.slots || !this.hasFrame || !this.pendingPalette) return;
+    if (
+      !this.visible ||
+      this.suppressed ||
+      !this.map ||
+      !this.worldMesh ||
+      !this.planeMesh ||
+      !this.slots ||
+      !this.hasFrame ||
+      !this.pendingPalette
+    )
+      return;
     const input = args as CustomRenderMethodInput;
     if (!input?.shaderData || !input.defaultProjectionData) return;
     const tiles = surfaceTiles(this.map, input);
@@ -1695,7 +1735,13 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.useProgram(this.program);
     gl.uniform2f(this.uniforms.u_first!, this.form.first[0], this.form.first[1]);
     gl.uniform2f(this.uniforms.u_step!, this.form.step[0], this.form.step[1]);
-    gl.uniform4f(this.uniforms.u_grid_cone!, this.form.cone[0], this.form.cone[1], this.form.cone[2], this.form.cone[3]);
+    gl.uniform4f(
+      this.uniforms.u_grid_cone!,
+      this.form.cone[0],
+      this.form.cone[1],
+      this.form.cone[2],
+      this.form.cone[3],
+    );
     gl.uniform2f(this.uniforms.u_size!, this.width, this.height);
     gl.uniform1f(this.uniforms.u_mix!, this.slots[1].plane ? this.mixWeight : 0);
     gl.uniform1f(this.uniforms.u_wrap!, this.wraps ? 1 : 0);
@@ -1720,13 +1766,7 @@ export class ForecastLayer implements CustomLayerInterface {
       contours?.emphasisWidth ?? 0,
     );
     const values = contours?.values ?? [];
-    gl.uniform4f(
-      this.uniforms.u_contour_values!,
-      values[0] ?? 0,
-      values[1] ?? 0,
-      values[2] ?? 0,
-      values[3] ?? 0,
-    );
+    gl.uniform4f(this.uniforms.u_contour_values!, values[0] ?? 0, values[1] ?? 0, values[2] ?? 0, values[3] ?? 0);
     gl.uniform1f(this.uniforms.u_contour_value_count!, Math.min(values.length, MAX_NAMED_CONTOURS));
     const line = contours?.lineColor ?? [1, 1, 1, 1];
     gl.uniform4f(this.uniforms.u_line_color!, line[0], line[1], line[2], line[3]);
@@ -1741,8 +1781,18 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.uniform1f(this.uniforms.u_vector_nodata!, vector ? vector.nodataCode / 255 : -1);
     const composite = this.composite;
     gl.uniform1f(this.uniforms.u_composite!, composite ? 1 : 0);
-    gl.uniform3f(this.uniforms.u_composite_offset!, composite?.offset[0] ?? 0, composite?.offset[1] ?? 0, composite?.offset[2] ?? 0);
-    gl.uniform3f(this.uniforms.u_composite_scale!, composite?.scale[0] ?? 0, composite?.scale[1] ?? 0, composite?.scale[2] ?? 0);
+    gl.uniform3f(
+      this.uniforms.u_composite_offset!,
+      composite?.offset[0] ?? 0,
+      composite?.offset[1] ?? 0,
+      composite?.offset[2] ?? 0,
+    );
+    gl.uniform3f(
+      this.uniforms.u_composite_scale!,
+      composite?.scale[0] ?? 0,
+      composite?.scale[1] ?? 0,
+      composite?.scale[2] ?? 0,
+    );
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, textureOf(this.slots[0]));
     gl.uniform1i(this.uniforms.u_data!, 0);
@@ -1851,18 +1901,68 @@ export function setFieldShadow(shadow: FieldShadow | null): void {
 }
 
 const MAP_UNIFORM_NAMES = [
-  "u_data", "u_data_b", "u_green", "u_blue", "u_green_b", "u_blue_b", "u_palette", "u_first", "u_step", "u_grid_cone", "u_size",
-  "u_mix", "u_wrap", "u_cover", "u_decode", "u_floor_nodata", "u_nearest", "u_contour", "u_contour_values",
-  "u_contour_value_count", "u_line_color", "u_fill_alpha",
-  "u_vector", "u_vector_offset", "u_vector_scale", "u_vector_max", "u_vector_nodata",
-  "u_composite", "u_composite_offset", "u_composite_scale",
-  "u_phase", "u_phase_weights", "u_phase_palette", "u_phase_first", "u_phase_step", "u_phase_size", "u_phase_cone", "u_phase_ink", "u_phase_px",
+  "u_data",
+  "u_data_b",
+  "u_green",
+  "u_blue",
+  "u_green_b",
+  "u_blue_b",
+  "u_palette",
+  "u_first",
+  "u_step",
+  "u_grid_cone",
+  "u_size",
+  "u_mix",
+  "u_wrap",
+  "u_cover",
+  "u_decode",
+  "u_floor_nodata",
+  "u_nearest",
+  "u_contour",
+  "u_contour_values",
+  "u_contour_value_count",
+  "u_line_color",
+  "u_fill_alpha",
+  "u_vector",
+  "u_vector_offset",
+  "u_vector_scale",
+  "u_vector_max",
+  "u_vector_nodata",
+  "u_composite",
+  "u_composite_offset",
+  "u_composite_scale",
+  "u_phase",
+  "u_phase_weights",
+  "u_phase_palette",
+  "u_phase_first",
+  "u_phase_step",
+  "u_phase_size",
+  "u_phase_cone",
+  "u_phase_ink",
+  "u_phase_px",
   ...DOMAIN_UNIFORM_NAMES,
-  "u_grid_table", "u_grid_table_box", "u_grid_table_cone",
+  "u_grid_table",
+  "u_grid_table_box",
+  "u_grid_table_cone",
   "u_band",
-  "u_orog", "u_orog_grid", "u_orog_cone", "u_orog_size", "u_orog_decode", "u_lapse",
-  "u_lapse_t", "u_column_a", "u_column_b", "u_column_c", "u_column_grid", "u_column_cone", "u_column_size", "u_column_on",
-  "u_shadow", "u_shadow_rect", "u_shadow_strength", "u_light",
+  "u_orog",
+  "u_orog_grid",
+  "u_orog_cone",
+  "u_orog_size",
+  "u_orog_decode",
+  "u_lapse",
+  "u_lapse_t",
+  "u_column_a",
+  "u_column_b",
+  "u_column_c",
+  "u_column_grid",
+  "u_column_cone",
+  "u_column_size",
+  "u_column_on",
+  "u_shadow",
+  "u_shadow_rect",
+  "u_shadow_strength",
+  "u_light",
 ];
 
 /** A grid a correction input is laid on. */

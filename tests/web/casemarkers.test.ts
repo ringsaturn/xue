@@ -53,7 +53,12 @@ describe("case markers", () => {
     expect(markerReached(IGNITION, time - 1)).toBe(false);
     expect(markerReached(IGNITION, time)).toBe(true);
     expect(markerReached(PORT, 0)).toBe(true);
-    expect(markerOpacityExpression(time)).toEqual(["case", ["<=", ["number", ["get", "time"]], time], 1, MARKER_DIM_OPACITY]);
+    expect(markerOpacityExpression(time)).toEqual([
+      "case",
+      ["<=", ["number", ["get", "time"]], time],
+      1,
+      MARKER_DIM_OPACITY,
+    ]);
   });
 
   it("tests a point against a box, across the antimeridian too", () => {

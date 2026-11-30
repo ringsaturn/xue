@@ -137,11 +137,7 @@ export interface SoundingSection {
   expandButton: HTMLButtonElement;
   /** Show this station, or none. Passing the same station again only
    * updates the distance. */
-  setStation(
-    loaded: LoadedSoundingIndex | null,
-    entry: SoundingStationEntry | null,
-    distanceKm: number,
-  ): void;
+  setStation(loaded: LoadedSoundingIndex | null, entry: SoundingStationEntry | null, distanceKm: number): void;
   /** The nominal time of the ascent on screen, or null when there is no
    * station, or the section is closed and has fetched nothing. */
   selectedTime(): string | null;
@@ -651,7 +647,12 @@ export function createSoundingSection(options: SoundingSectionOptions): Sounding
       marks.push({ t: sonde.td, color: ink.dew ?? ink.ink, label: formatTemperature(sonde.td, 0), side: "left" });
     }
     if (sonde.t !== null) {
-      marks.push({ t: sonde.t, color: ink.temperature ?? ink.ink, label: formatTemperature(sonde.t, 0), side: "right" });
+      marks.push({
+        t: sonde.t,
+        color: ink.temperature ?? ink.ink,
+        label: formatTemperature(sonde.t, 0),
+        side: "right",
+      });
     }
     const column = at.profiles[1];
     if (column?.td != null) marks.push({ t: column.td, color: ink.modelDew ?? ink.model, side: "left" });
@@ -775,7 +776,8 @@ export function createSoundingSection(options: SoundingSectionOptions): Sounding
       parcel: parcel?.path ?? null,
       // Between a column's levels the environment is a straight line, and an
       // area shaded against it would not be the energy the run reports.
-      buoyancy: parcel && !observed?.column ? { environment: parcel.environment, lfc: parcel.lfc, el: parcel.el } : null,
+      buoyancy:
+        parcel && !observed?.column ? { environment: parcel.environment, lfc: parcel.lfc, el: parcel.el } : null,
       nodes: Boolean(observed?.column),
       moistLayers: observed?.analysis.moist ?? [],
       inversions: observed?.analysis.inversions ?? [],
@@ -901,7 +903,10 @@ export function createSoundingSection(options: SoundingSectionOptions): Sounding
     const layers: HTMLElement[] = [];
     if (shown.analysis.moist.length > 0) {
       layers.push(
-        keyItem(t("soundingMoistLayer", { spread: temperatureDelta(MOIST_SPREAD, 0) }), swatch("bar", "--skewt-moist-layer")),
+        keyItem(
+          t("soundingMoistLayer", { spread: temperatureDelta(MOIST_SPREAD, 0) }),
+          swatch("bar", "--skewt-moist-layer"),
+        ),
       );
     }
     if (shown.analysis.inversions.length > 0) {

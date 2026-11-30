@@ -138,7 +138,6 @@ export class Pad {
     };
   }
 
-
   private moved(event: PointerEvent): void {
     const { x, y } = this.at(event);
     const { held, axis } = this;
@@ -200,7 +199,12 @@ export class Pad {
   private key(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const stride = event.shiftKey ? STRIDE : 1;
-    const horizontal = { ArrowLeft: -stride, ArrowRight: stride, Home: Number.NEGATIVE_INFINITY, End: Number.POSITIVE_INFINITY }[event.key];
+    const horizontal = {
+      ArrowLeft: -stride,
+      ArrowRight: stride,
+      Home: Number.NEGATIVE_INFINITY,
+      End: Number.POSITIVE_INFINITY,
+    }[event.key];
     const vertical = { ArrowUp: 1, ArrowDown: -1 }[event.key];
     if (horizontal !== undefined && this.axis) this.handlers.step("axis", horizontal);
     else if (vertical !== undefined && this.top !== null) this.handlers.step("level", vertical);

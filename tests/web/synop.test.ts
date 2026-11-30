@@ -127,9 +127,7 @@ function assembleV2(index: Json, tables: Record<string, Json>): SynopIndex {
   const head = parseSynopIndex(index);
   return assembleSynopIndex(
     head,
-    head.networks.map((network, position) =>
-      parseSynopStationTable(tables[network.stations!.path], head, position),
-    ),
+    head.networks.map((network, position) => parseSynopStationTable(tables[network.stations!.path], head, position)),
   );
 }
 
@@ -154,7 +152,9 @@ function line(id: string): SynopStationSeries {
 
 describe("the synop readers", () => {
   it("read the golden index and pointer", () => {
-    expect(parseSynopPointer(synopPointerJson).path).toMatch(/^synop\/\d{4}\/\d{2}\/\d{2}\/synop\.\d{12}\/index\.json$/);
+    expect(parseSynopPointer(synopPointerJson).path).toMatch(
+      /^synop\/\d{4}\/\d{2}\/\d{2}\/synop\.\d{12}\/index\.json$/,
+    );
     expect(index.networks[0]!.id).toBe("amedas");
     expect(index.networks[0]!.file.path).toBe("amedas.jsonl");
     const fuji = index.stations.find((station) => station.id === "amedas:50066")!;
@@ -227,9 +227,7 @@ describe("the synop v2 readers", () => {
   it("assemble the v1 index from the v2 index and its tables", () => {
     const assembled = assembleV2(golden.index, golden.tables);
     expect(assembled.schemaVersion).toBe(2);
-    expect(assembled.networks.map((network) => network.id)).toEqual(
-      index.networks.map((network) => network.id),
-    );
+    expect(assembled.networks.map((network) => network.id)).toEqual(index.networks.map((network) => network.id));
     expect(assembled.networks[0]!.stations!.path).toBe("amedas.stations.json");
     expect(assembled.stations).toEqual(index.stations);
     expect(assembled.elements).toEqual(index.elements);
@@ -240,9 +238,7 @@ describe("the synop v2 readers", () => {
     expect(head.stations).toEqual([]);
     for (const network of head.networks) {
       expect(network.stations!.path).toBe(`${network.id}.stations.json`);
-      expect(network.stations!.count).toBe(
-        (golden.tables[network.stations!.path]!.stations as Row[]).length,
-      );
+      expect(network.stations!.count).toBe((golden.tables[network.stations!.path]!.stations as Row[]).length);
     }
     const unnamed = clone(golden.index) as { networks: Json[] };
     delete unnamed.networks[0]!.stations;
@@ -330,7 +326,16 @@ describe("the synop v2 readers", () => {
     const name = head.networks[0]!.stations!.path;
     const table = clone(golden.tables[name]!);
     expect(table.columns).toEqual([
-      "id", "lat", "lon", "elev", "rank", "name", "obsTime", ...head.elements, "offset", "length",
+      "id",
+      "lat",
+      "lon",
+      "elev",
+      "rank",
+      "name",
+      "obsTime",
+      ...head.elements,
+      "offset",
+      "length",
     ]);
     const expected = parseSynopStationTable(table, head, 0);
     const positional = clone(table);
@@ -411,7 +416,9 @@ describe("the meteogram marks", () => {
     expect(marks[0]!.x).toBe(tokyo.time[0]! - runTimeMs / 1000);
     expect(marks.every((mark) => mark.kind === "dot")).toBe(true);
     // A run that starts after the window has nowhere to put them.
-    expect(synopRowObservations("temperature", tokyo, { ...axis, runTimeMs: Date.parse("2026-10-06T00:00:00Z") })).toEqual([]);
+    expect(
+      synopRowObservations("temperature", tokyo, { ...axis, runTimeMs: Date.parse("2026-10-06T00:00:00Z") }),
+    ).toEqual([]);
   });
 
   it("read the report nearest the playhead, or nothing", () => {

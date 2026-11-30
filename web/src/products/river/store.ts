@@ -25,7 +25,10 @@ const PREDICTOR_RAW = 0;
 const PREDICTOR_PREVIOUS = 2;
 
 /** What a network store needs of the WASM module. */
-export type NetworkCodec = Pick<typeof Wasm, "decodeChunk" | "parseNetworkArray" | "parseShardIndex" | "shardIndexLength">;
+export type NetworkCodec = Pick<
+  typeof Wasm,
+  "decodeChunk" | "parseNetworkArray" | "parseShardIndex" | "shardIndexLength"
+>;
 
 /** One inner chunk's byte span within the shard. */
 interface ShardIndexEntry {
@@ -90,7 +93,8 @@ function object(value: unknown, what: string): Record<string, unknown> {
 }
 
 function positiveInt(value: unknown, what: string): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) throw new Error(`${what} must be a positive integer`);
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0)
+    throw new Error(`${what} must be a positive integer`);
   return value;
 }
 
@@ -114,7 +118,8 @@ function codebook(value: unknown): NetworkCodebook {
     nodataCode: finite(q.nodataCode, "nodataCode"),
   };
   const codes = [book.zeroCode, book.minimumCode, book.maximumCode, book.overflowCode, book.nodataCode];
-  if (codes.some((code) => !Number.isInteger(code) || code < 0 || code > 255)) throw new Error("codebook codes must be bytes");
+  if (codes.some((code) => !Number.isInteger(code) || code < 0 || code > 255))
+    throw new Error("codebook codes must be bytes");
   if (!(book.trace > 0 && book.scale > 0 && book.maximum > book.trace && book.maximumCode > book.minimumCode)) {
     throw new Error("codebook bounds are not increasing");
   }
@@ -130,12 +135,17 @@ export function parseNetworkGroup(text: string): NetworkGroup {
   const blocks = ["xue", "xue_polar", "xue_network"].filter((key) => key in attributes);
   if (blocks.length !== 1 || blocks[0] !== "xue_network") throw new Error("group is not a network store");
   const block = object(attributes.xue_network, "xue_network");
-  if (block.version !== NETWORK_VERSION) throw new Error(`xue_network version ${String(block.version)} is not one this reader implements`);
+  if (block.version !== NETWORK_VERSION)
+    throw new Error(`xue_network version ${String(block.version)} is not one this reader implements`);
   // docs/schemas/network-group.schema.json over the group this reads; the
   // consolidated arrays are each read, and held, where they are opened.
-  checkNetworkGroup({ zarr_format: group.zarr_format, node_type: group.node_type, attributes: { xue_network: block } }, "group metadata");
+  checkNetworkGroup(
+    { zarr_format: group.zarr_format, node_type: group.node_type, attributes: { xue_network: block } },
+    "group metadata",
+  );
   const runTime = block.runTime;
-  if (typeof runTime !== "string" || !Number.isFinite(Date.parse(runTime))) throw new Error("xue_network runTime is not a timestamp");
+  if (typeof runTime !== "string" || !Number.isFinite(Date.parse(runTime)))
+    throw new Error("xue_network runTime is not a timestamp");
   const time = object(block.time, "xue_network time");
   const geometry = object(block.geometry, "xue_network geometry");
   const variables = block.variables;
@@ -143,7 +153,10 @@ export function parseNetworkGroup(text: string): NetworkGroup {
   const variable = object(variables[0], "xue_network variable");
   if (variable.id !== NETWORK_ARRAY) throw new Error(`xue_network variable must be ${NETWORK_ARRAY}`);
   const consolidated = group.consolidated_metadata;
-  const metadata = typeof consolidated === "object" && consolidated !== null ? (consolidated as Record<string, unknown>).metadata : undefined;
+  const metadata =
+    typeof consolidated === "object" && consolidated !== null
+      ? (consolidated as Record<string, unknown>).metadata
+      : undefined;
   return {
     model: String(block.model ?? ""),
     product: String(block.product ?? ""),
@@ -157,7 +170,11 @@ export function parseNetworkGroup(text: string): NetworkGroup {
       featureCount: positiveInt(geometry.featureCount, "geometry.featureCount"),
       rowGroupRows: positiveInt(geometry.rowGroupRows, "geometry.rowGroupRows"),
     },
-    variable: { id: NETWORK_ARRAY, unit: String(variable.unit ?? "m3/s"), quantization: codebook(variable.quantization) },
+    variable: {
+      id: NETWORK_ARRAY,
+      unit: String(variable.unit ?? "m3/s"),
+      quantization: codebook(variable.quantization),
+    },
     consolidated: typeof metadata === "object" && metadata !== null ? (metadata as Record<string, unknown>) : null,
   };
 }
@@ -213,7 +230,10 @@ export function codebookTable(book: NetworkCodebook): Float32Array {
  * before it, the one after, and the fraction of the way between them.
  * Null before the first frame (nothing is drawn); past the last, the last
  * frame held. */
-export function framePair(times: ArrayLike<number>, playhead: number): { index: number; next: number; weight: number } | null {
+export function framePair(
+  times: ArrayLike<number>,
+  playhead: number,
+): { index: number; next: number; weight: number } | null {
   const count = times.length;
   if (count === 0 || !(playhead >= times[0]!)) return null;
   let low = 0;
@@ -231,7 +251,12 @@ export function framePair(times: ArrayLike<number>, playhead: number): { index: 
 /** Two frames' values blended per reach, linearly in m³/s. A reach with no
  * value in the earlier frame has none; one losing its value in the later
  * frame holds the earlier one. */
-export function blendValues(a: Float32Array, b: Float32Array, weight: number, out: Float32Array = new Float32Array(a.length)): Float32Array {
+export function blendValues(
+  a: Float32Array,
+  b: Float32Array,
+  weight: number,
+  out: Float32Array = new Float32Array(a.length),
+): Float32Array {
   for (let index = 0; index < a.length; index += 1) {
     const va = a[index]!;
     const vb = b[index]!;
@@ -286,11 +311,14 @@ export class NetworkStore {
     // The group's own copy of the array document when it carries one, which
     // saves the request; else the store's.
     const arrayText =
-      group.consolidated?.[NETWORK_ARRAY] !== undefined ? undefined : new TextDecoder().decode(await store.get(`${NETWORK_ARRAY}/zarr.json`));
+      group.consolidated?.[NETWORK_ARRAY] !== undefined
+        ? undefined
+        : new TextDecoder().decode(await store.get(`${NETWORK_ARRAY}/zarr.json`));
     const layout = readNetworkArray(codec, groupText, arrayText);
     const [timeBytes, baseBytes] = await Promise.all([store.get("time/c/0"), store.get("baseflow/c/0")]);
     if (timeBytes.byteLength !== layout.frameCount * 8) throw new Error("time side array is not one int64 per frame");
-    if (baseBytes.byteLength !== layout.featureCount * 4) throw new Error("baseflow side array is not one float32 per reach");
+    if (baseBytes.byteLength !== layout.featureCount * 4)
+      throw new Error("baseflow side array is not one float32 per reach");
     const timeView = new DataView(timeBytes.buffer, timeBytes.byteOffset, timeBytes.byteLength);
     const times = new Float64Array(layout.frameCount);
     for (let frame = 0; frame < layout.frameCount; frame += 1) {
@@ -299,7 +327,8 @@ export class NetworkStore {
     }
     const baseView = new DataView(baseBytes.buffer, baseBytes.byteOffset, baseBytes.byteLength);
     const baseflow = new Float32Array(layout.featureCount);
-    for (let feature = 0; feature < layout.featureCount; feature += 1) baseflow[feature] = baseView.getFloat32(feature * 4, true);
+    for (let feature = 0; feature < layout.featureCount; feature += 1)
+      baseflow[feature] = baseView.getFloat32(feature * 4, true);
     return new NetworkStore(store, codec, group, layout, times, baseflow);
   }
 
@@ -310,7 +339,9 @@ export class NetworkStore {
       const length = this.codec.shardIndexLength(this.layout.chunksPerShard);
       const path = `${NETWORK_ARRAY}/c/0/0`;
       const range = this.layout.indexLocation === "end" ? { suffixLength: length } : { offset: 0, length };
-      const promise = this.store.getRange(path, range).then((bytes) => indexEntries(this.codec.parseShardIndex(bytes, this.layout.chunksPerShard)));
+      const promise = this.store
+        .getRange(path, range)
+        .then((bytes) => indexEntries(this.codec.parseShardIndex(bytes, this.layout.chunksPerShard)));
       promise.catch(() => {
         if (this.index === promise) this.index = null;
       });
@@ -339,7 +370,13 @@ export class NetworkStore {
               : this.store
                   .getRange(path, entry)
                   .then((bytes) =>
-                    this.codec.decodeChunk(bytes, layout.timeChunk, 1, layout.rowGroupRows, layout.delta ? PREDICTOR_PREVIOUS : PREDICTOR_RAW),
+                    this.codec.decodeChunk(
+                      bytes,
+                      layout.timeChunk,
+                      1,
+                      layout.rowGroupRows,
+                      layout.delta ? PREDICTOR_PREVIOUS : PREDICTOR_RAW,
+                    ),
                   );
           held.catch(() => this.chunks.delete(key));
           this.chunks.set(key, held);
@@ -353,7 +390,8 @@ export class NetworkStore {
    * row groups (the view's); the others are the no-data code. */
   async readFrame(frame: number, groups: readonly number[] | null = null): Promise<Uint8Array> {
     const { layout } = this;
-    if (!Number.isInteger(frame) || frame < 0 || frame >= layout.frameCount) throw new Error(`frame ${frame} is off the axis`);
+    if (!Number.isInteger(frame) || frame < 0 || frame >= layout.frameCount)
+      throw new Error(`frame ${frame} is off the axis`);
     const timeChunk = Math.floor(frame / layout.timeChunk);
     const within = frame % layout.timeChunk;
     const wanted = groups ?? Array.from({ length: layout.rowGroups }, (_, group) => group);
@@ -380,10 +418,13 @@ export class NetworkStore {
   /** One reach's codes over the whole axis: one chunk per time chunk. */
   async readSeries(feature: number): Promise<Uint8Array> {
     const { layout } = this;
-    if (!Number.isInteger(feature) || feature < 0 || feature >= layout.featureCount) throw new Error(`feature ${feature} is not on the network`);
+    if (!Number.isInteger(feature) || feature < 0 || feature >= layout.featureCount)
+      throw new Error(`feature ${feature} is not on the network`);
     const group = Math.floor(feature / layout.rowGroupRows);
     const column = feature % layout.rowGroupRows;
-    const chunks = await this.chunksFor(Array.from({ length: layout.timeChunks }, (_, timeChunk) => [timeChunk, group] as [number, number]));
+    const chunks = await this.chunksFor(
+      Array.from({ length: layout.timeChunks }, (_, timeChunk) => [timeChunk, group] as [number, number]),
+    );
     const codes = new Uint8Array(layout.frameCount).fill(layout.fillValue);
     for (let frame = 0; frame < layout.frameCount; frame += 1) {
       const chunk = chunks[Math.floor(frame / layout.timeChunk)];

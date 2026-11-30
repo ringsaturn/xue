@@ -62,7 +62,15 @@ const RAGASA: StormData = {
   forecasts: 124,
   errors: {
     usa: {
-      ecmwf: { base: ["a", "b", "c"], lead: [48, 48, 48], track: [60, 64, 68], along: [], cross: [], vmax: [], pmin: [] },
+      ecmwf: {
+        base: ["a", "b", "c"],
+        lead: [48, 48, 48],
+        track: [60, 64, 68],
+        along: [],
+        cross: [],
+        vmax: [],
+        pmin: [],
+      },
       gfs: { base: ["a", "b", "c"], lead: [48, 48, 24], track: [90, 96, 40], along: [], cross: [], vmax: [], pmin: [] },
     },
   },
@@ -84,7 +92,16 @@ describe("storm page addresses", () => {
 describe("a storm page", () => {
   it("states the storm's facts from its best track", () => {
     const facts = summaryFacts(RAGASA, "zh");
-    expect(facts).toMatchObject({ kind: "台风", name: "桦加沙", basin: "西北太平洋", days: 2, peakKt: 144, peakClass: "H5", pmin: 910, forecasts: 124 });
+    expect(facts).toMatchObject({
+      kind: "台风",
+      name: "桦加沙",
+      basin: "西北太平洋",
+      days: 2,
+      peakKt: 144,
+      peakClass: "H5",
+      pmin: 910,
+      forecasts: 124,
+    });
     expect(facts.sources).toEqual(["ECMWF", "GFS"]);
     // ECMWF at 48 h averages 64 km over three cases; GFS has only two.
     expect(facts.best48).toEqual({ source: "ECMWF", km: 64 });
@@ -114,7 +131,9 @@ describe("a storm page", () => {
 });
 
 function jsonLd(html: string): Record<string, unknown>[] {
-  return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) => JSON.parse(match[1]!));
+  return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) =>
+    JSON.parse(match[1]!),
+  );
 }
 
 describe("structured data", () => {
@@ -139,7 +158,18 @@ describe("structured data", () => {
   });
 
   it("leaves out a box across the antimeridian", () => {
-    const at = (lon: number) => ({ time: "", lat: 10, lon, vmax: null, pmin: null, radii: null, class: null, rmw: null, gust: null, cone: null });
+    const at = (lon: number) => ({
+      time: "",
+      lat: 10,
+      lon,
+      vmax: null,
+      pmin: null,
+      radii: null,
+      class: null,
+      rmw: null,
+      gust: null,
+      cone: null,
+    });
     expect(trackBox([at(175), at(-178)])).toBeNull();
     expect(trackBox([at(-170), at(-160)])).toBe("10 -170 10 -160");
   });
@@ -191,8 +221,13 @@ describe("the track pictures", () => {
     expect(html).not.toContain('class="tc-track"');
     expect(html).toContain(`<meta property="og:image" content="${images.card}">`);
     const nodes = jsonLd(html);
-    expect(nodes.find((node) => node["@type"] === "WebPage")!.primaryImageOfPage).toMatchObject({ contentUrl: images.card });
-    expect(nodes.find((node) => node["@type"] === "Dataset")!.image).toMatchObject({ contentUrl: images.card, width: 1200 });
+    expect(nodes.find((node) => node["@type"] === "WebPage")!.primaryImageOfPage).toMatchObject({
+      contentUrl: images.card,
+    });
+    expect(nodes.find((node) => node["@type"] === "Dataset")!.image).toMatchObject({
+      contentUrl: images.card,
+      width: 1200,
+    });
   });
 
   it("puts a season's picture on its page and in its card", () => {

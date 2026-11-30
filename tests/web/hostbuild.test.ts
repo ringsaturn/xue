@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { COASTLINE_LAYER, parseBasemapHidden, RIVER_LAYER, withoutHiddenLayers, withRivers } from "../../web/src/map/basemap";
+import {
+  COASTLINE_LAYER,
+  parseBasemapHidden,
+  RIVER_LAYER,
+  withoutHiddenLayers,
+  withRivers,
+} from "../../web/src/map/basemap";
 import { loadPointerIndex, parsePointProducts } from "../../web/src/data/pointerindex";
 
 describe("parsePointProducts", () => {
@@ -89,7 +95,15 @@ describe("loadPointerIndex", () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("document", { baseURI: "https://example.test/" });
-    await expect(loadPointerIndex("data/", "latest-tc.json", (x) => x as never, (x) => x, "tc")).resolves.toBeNull();
+    await expect(
+      loadPointerIndex(
+        "data/",
+        "latest-tc.json",
+        (x) => x as never,
+        (x) => x,
+        "tc",
+      ),
+    ).resolves.toBeNull();
     expect(fetchMock).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });

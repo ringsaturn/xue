@@ -150,7 +150,10 @@ describe("findCenters", () => {
     const field = fieldOf(
       30,
       12,
-      (x, y) => 100 + 30 * Math.exp(-(((x - 8) ** 2 + (y - 6) ** 2) / 8)) - 30 * Math.exp(-(((x - 22) ** 2 + (y - 6) ** 2) / 8)),
+      (x, y) =>
+        100 +
+        30 * Math.exp(-(((x - 8) ** 2 + (y - 6) ** 2) / 8)) -
+        30 * Math.exp(-(((x - 22) ** 2 + (y - 6) ** 2) / 8)),
     );
     const centers = findCenters(field, 3, 5);
     expect(centers).toHaveLength(2);
@@ -167,14 +170,24 @@ describe("findCenters", () => {
   });
 
   it("never marks a block whose window runs into unknown data", () => {
-    const field = fieldOf(20, 10, (x, y) => (x > 13 ? Number.NaN : 100 + 30 * Math.exp(-(((x - 12) ** 2 + (y - 5) ** 2) / 8))));
+    const field = fieldOf(20, 10, (x, y) =>
+      x > 13 ? Number.NaN : 100 + 30 * Math.exp(-(((x - 12) ** 2 + (y - 5) ** 2) / 8)),
+    );
     expect(findCenters(field, 3, 5)).toHaveLength(0);
   });
 });
 
 describe("fieldToGeo", () => {
   it("puts a block's center on the middle of the cells it spans", () => {
-    const field: Field = { columns: 1, rows: 1, values: new Float32Array(1), column0: 4, row0: 2, stride: 2, wraps: false };
+    const field: Field = {
+      columns: 1,
+      rows: 1,
+      values: new Float32Array(1),
+      column0: 4,
+      row0: 2,
+      stride: 2,
+      wraps: false,
+    };
     // Cells 4 and 5 have centers at -140 and -130; the block sits between.
     expect(fieldToGeo(field, GRID, 0, 0)).toEqual([-135, 65]);
   });

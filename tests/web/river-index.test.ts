@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchRiverIndex, parseGaugeLine, parseRiverIndex, RiverIndexError, riverFileUrl } from "../../web/src/products/river/index";
+import {
+  fetchRiverIndex,
+  parseGaugeLine,
+  parseRiverIndex,
+  RiverIndexError,
+  riverFileUrl,
+} from "../../web/src/products/river/index";
 import { riverBlock } from "../../web/src/features/case/showcase-catalog";
 
 /** The Guadalupe index's shape (docs/river.md §2), trimmed. */
@@ -8,9 +14,20 @@ function networkIndex(): Record<string, unknown> {
   return {
     version: 1,
     kind: "network",
-    geometry: { path: "reaches.parquet", byteLength: 1114663, crc32: "de943f65", featureCount: 10940, rowGroupRows: 4096 },
+    geometry: {
+      path: "reaches.parquet",
+      byteLength: 1114663,
+      crc32: "de943f65",
+      featureCount: 10940,
+      rowGroupRows: 4096,
+    },
     tracks: [
-      { id: "analysis", kind: "analysis", runTime: "2025-07-03T00:00:00Z", store: { path: "analysis.zarr", byteLength: 286352, crc32: "499f2cb1" } },
+      {
+        id: "analysis",
+        kind: "analysis",
+        runTime: "2025-07-03T00:00:00Z",
+        store: { path: "analysis.zarr", byteLength: 286352, crc32: "499f2cb1" },
+      },
       {
         id: "short_range-2025070409",
         kind: "forecast",
@@ -126,8 +143,14 @@ describe("parseRiverIndex", () => {
     ["a network index without tracks", refused((index) => delete index.tracks)],
     ["a grid index with tracks", refused((index) => (index.tracks = []), gridIndex)],
     ["a grid index with geometry", refused((index) => (index.geometry = networkIndex().geometry), gridIndex)],
-    ["geometry that is not a .parquet file", refused((index) => ((index.geometry as Record<string, unknown>).path = "reaches.csv"))],
-    ["geometry with a key missing", refused((index) => delete (index.geometry as Record<string, unknown>).rowGroupRows)],
+    [
+      "geometry that is not a .parquet file",
+      refused((index) => ((index.geometry as Record<string, unknown>).path = "reaches.csv")),
+    ],
+    [
+      "geometry with a key missing",
+      refused((index) => delete (index.geometry as Record<string, unknown>).rowGroupRows),
+    ],
     ["a zero feature count", refused((index) => ((index.geometry as Record<string, unknown>).featureCount = 0))],
     ["an uppercase CRC", refused((index) => ((index.geometry as Record<string, unknown>).crc32 = "DE943F65"))],
     ["an empty track list", refused((index) => (index.tracks = []))],
@@ -135,11 +158,26 @@ describe("parseRiverIndex", () => {
     ["a track id that is not a slug", refused((index) => (track0(index).id = "Analysis"))],
     ["a track kind outside analysis and forecast", refused((index) => (track0(index).kind = "reanalysis"))],
     ["a run time without Z", refused((index) => (track0(index).runTime = "2025-07-03T00:00:00+00:00"))],
-    ["a store that is not a .zarr", refused((index) => ((track0(index).store as Record<string, unknown>).path = "analysis.n5"))],
-    ["a store path climbing out", refused((index) => ((track0(index).store as Record<string, unknown>).path = "../analysis.zarr"))],
-    ["an absolute store path", refused((index) => ((track0(index).store as Record<string, unknown>).path = "/analysis.zarr"))],
-    ["a store path with a scheme", refused((index) => ((track0(index).store as Record<string, unknown>).path = "https://x/a.zarr"))],
-    ["a store path with a . component", refused((index) => ((track0(index).store as Record<string, unknown>).path = "./analysis.zarr"))],
+    [
+      "a store that is not a .zarr",
+      refused((index) => ((track0(index).store as Record<string, unknown>).path = "analysis.n5")),
+    ],
+    [
+      "a store path climbing out",
+      refused((index) => ((track0(index).store as Record<string, unknown>).path = "../analysis.zarr")),
+    ],
+    [
+      "an absolute store path",
+      refused((index) => ((track0(index).store as Record<string, unknown>).path = "/analysis.zarr")),
+    ],
+    [
+      "a store path with a scheme",
+      refused((index) => ((track0(index).store as Record<string, unknown>).path = "https://x/a.zarr")),
+    ],
+    [
+      "a store path with a . component",
+      refused((index) => ((track0(index).store as Record<string, unknown>).path = "./analysis.zarr")),
+    ],
     ["a gauge key outside the gauge's", refused((index) => (gauge0(index).river = "Guadalupe"))],
     ["a duplicate gauge id", refused((index) => (index.gauges = [gauge0(index), gauge0(index)]))],
     ["a gauge without a name", refused((index) => (gauge0(index).name = " "))],
@@ -149,15 +187,36 @@ describe("parseRiverIndex", () => {
     ["a feature past the last row", refused((index) => (gauge0(index).feature = 10940))],
     ["a grid gauge with a feature", refused((index) => (gauge0(index).feature = 3), gridIndex)],
     ["a sample that is not a pair", refused((index) => (gauge0(index).sample = [-0.7]), gridIndex)],
-    ["a series in another file", refused((index) => ((gauge0(index).series as Record<string, unknown>).path = "other.jsonl"))],
-    ["a series with a key missing", refused((index) => delete (gauge0(index).series as Record<string, unknown>).length)],
-    ["an outflow with a negative offset", refused((index) => ((gauge0(index).outflow as Record<string, unknown>).offset = -1), gridIndex)],
+    [
+      "a series in another file",
+      refused((index) => ((gauge0(index).series as Record<string, unknown>).path = "other.jsonl")),
+    ],
+    [
+      "a series with a key missing",
+      refused((index) => delete (gauge0(index).series as Record<string, unknown>).length),
+    ],
+    [
+      "an outflow with a negative offset",
+      refused((index) => ((gauge0(index).outflow as Record<string, unknown>).offset = -1), gridIndex),
+    ],
     ["a peak without a value", refused((index) => (gauge0(index).peaks = [{ note: "x" }]))],
     ["a peak with a stray key", refused((index) => (gauge0(index).peaks = [{ value: 1, source: "x" }]))],
-    ["a peak time that is not UTC", refused((index) => (gauge0(index).peaks = [{ value: 1, time: "2025-07-04 10:05" }]))],
-    ["an extent that is not GeoJSON", refused((index) => ((index.extent as Record<string, unknown>[])[0]!.path = "extent/a.shp"), gridIndex)],
-    ["an extent without its credit", refused((index) => delete (index.extent as Record<string, unknown>[])[0]!.credit, gridIndex)],
-    ["an extent time without Z", refused((index) => ((index.extent as Record<string, unknown>[])[0]!.at = "2024-10-31"), gridIndex)],
+    [
+      "a peak time that is not UTC",
+      refused((index) => (gauge0(index).peaks = [{ value: 1, time: "2025-07-04 10:05" }])),
+    ],
+    [
+      "an extent that is not GeoJSON",
+      refused((index) => ((index.extent as Record<string, unknown>[])[0]!.path = "extent/a.shp"), gridIndex),
+    ],
+    [
+      "an extent without its credit",
+      refused((index) => delete (index.extent as Record<string, unknown>[])[0]!.credit, gridIndex),
+    ],
+    [
+      "an extent time without Z",
+      refused((index) => ((index.extent as Record<string, unknown>[])[0]!.at = "2024-10-31"), gridIndex),
+    ],
     ["credits that are not strings", refused((index) => (index.credits = ["ok", 3]))],
     ["an empty disclaimer", refused((index) => (index.disclaimer = ""))],
     [
@@ -180,7 +239,13 @@ describe("parseGaugeLine", () => {
 
   it("reads the times and values, nulls as gaps, the stage passed over", () => {
     const line = parseGaugeLine(
-      encode({ id: "08165500", time: ["2025-07-02T00:00:00Z", "2025-07-02T00:05:00Z"], value: [0.142, null], stage: [7.56, 7.57], stageUnit: "ft" }),
+      encode({
+        id: "08165500",
+        time: ["2025-07-02T00:00:00Z", "2025-07-02T00:05:00Z"],
+        value: [0.142, null],
+        stage: [7.56, 7.57],
+        stageUnit: "ft",
+      }),
       "08165500",
     );
     expect(line.times).toEqual([Date.parse("2025-07-02T00:00:00Z"), Date.parse("2025-07-02T00:05:00Z")]);
@@ -189,10 +254,14 @@ describe("parseGaugeLine", () => {
 
   it("refuses another gauge's line, unequal lists and times out of order", () => {
     const times = ["2025-07-02T00:05:00Z", "2025-07-02T00:00:00Z"];
-    expect(() => parseGaugeLine(encode({ id: "x", time: times.slice(0, 1), value: [1] }), "y")).toThrow(RiverIndexError);
-    expect(() => parseGaugeLine(encode({ id: "x", time: times.slice(0, 1), value: [1, 2] }), "x")).toThrow(RiverIndexError);
+    expect(() => parseGaugeLine(encode({ id: "x", time: times.slice(0, 1), value: [1] }), "y")).toThrow(
+      RiverIndexError,
+    );
+    expect(() => parseGaugeLine(encode({ id: "x", time: times.slice(0, 1), value: [1, 2] }), "x")).toThrow(
+      RiverIndexError,
+    );
     expect(() => parseGaugeLine(encode({ id: "x", time: times, value: [1, 2] }), "x")).toThrow(/increasing/);
-    expect(() => parseGaugeLine(new TextEncoder().encode("{\"id\":"), "x")).toThrow(RiverIndexError);
+    expect(() => parseGaugeLine(new TextEncoder().encode('{"id":'), "x")).toThrow(RiverIndexError);
   });
 });
 
@@ -207,8 +276,12 @@ describe("the catalog's river block", () => {
   });
 
   it("carries the bundle that colours the reaches", () => {
-    expect(riverBlock({ index: "river/index.json", byteLength: 1784, crc32: "40af8390", color: "dis" }, "x")?.color).toBe("dis");
-    expect(riverBlock({ index: "river/index.json", byteLength: 1784, crc32: "40af8390" }, "x")).not.toHaveProperty("color");
+    expect(
+      riverBlock({ index: "river/index.json", byteLength: 1784, crc32: "40af8390", color: "dis" }, "x")?.color,
+    ).toBe("dis");
+    expect(riverBlock({ index: "river/index.json", byteLength: 1784, crc32: "40af8390" }, "x")).not.toHaveProperty(
+      "color",
+    );
   });
 
   it("drops a block it cannot read with a warning", () => {
@@ -216,7 +289,9 @@ describe("the catalog's river block", () => {
     expect(riverBlock({ index: "../river/index.json", byteLength: 1, crc32: "40af8390" }, "x")).toBeUndefined();
     expect(riverBlock({ index: "river/index.json", byteLength: 1, crc32: "nope" }, "x")).toBeUndefined();
     expect(riverBlock({ index: "river/index.json", crc32: "40af8390" }, "x")).toBeUndefined();
-    expect(riverBlock({ index: "river/index.json", byteLength: 1, crc32: "40af8390", color: "../dis" }, "x")).toBeUndefined();
+    expect(
+      riverBlock({ index: "river/index.json", byteLength: 1, crc32: "40af8390", color: "../dis" }, "x"),
+    ).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(4);
     warn.mockRestore();
   });
@@ -246,8 +321,12 @@ describe("fetchRiverIndex", () => {
   it("turns a refused index or a failed request into a warning and null", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const bad = { ...networkIndex(), version: 9 };
-    expect(await fetchRiverIndex("data/", block, async () => new Response(JSON.stringify(bad)), "http://localhost/")).toBeNull();
-    expect(await fetchRiverIndex("data/", block, async () => new Response("", { status: 404 }), "http://localhost/")).toBeNull();
+    expect(
+      await fetchRiverIndex("data/", block, async () => new Response(JSON.stringify(bad)), "http://localhost/"),
+    ).toBeNull();
+    expect(
+      await fetchRiverIndex("data/", block, async () => new Response("", { status: 404 }), "http://localhost/"),
+    ).toBeNull();
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });

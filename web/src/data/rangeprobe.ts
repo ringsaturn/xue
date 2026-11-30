@@ -37,7 +37,10 @@ export function supportsRangeRequests(url: string): Promise<boolean> {
     });
     quiet.catch(() => {});
     try {
-      const response = await Promise.race([fetch(url, { headers: { Range: "bytes=0-0" }, signal: controller.signal }), quiet]);
+      const response = await Promise.race([
+        fetch(url, { headers: { Range: "bytes=0-0" }, signal: controller.signal }),
+        quiet,
+      ]);
       if (response.status !== 206) {
         await Promise.race([response.body?.cancel(), quiet]);
         return false;

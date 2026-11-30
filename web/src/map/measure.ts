@@ -76,7 +76,8 @@ export function distance(a: LonLat, b: LonLat): number {
 function arc(a: LonLat, b: LonLat): number {
   const phi1 = a[1] * RADIANS;
   const phi2 = b[1] * RADIANS;
-  const h = Math.sin((phi2 - phi1) / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(((b[0] - a[0]) * RADIANS) / 2) ** 2;
+  const h =
+    Math.sin((phi2 - phi1) / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(((b[0] - a[0]) * RADIANS) / 2) ** 2;
   return 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -165,14 +166,16 @@ function grouped(value: number, digits: number): string {
 export function formatDistance(metres: number): string {
   const unit = units.distance;
   const long = convertDistance(metres / 1000);
-  if (unit === "km" ? metres < 1000 : long < 0.1) return `${grouped(Math.round(shortLength(metres)), 0)} ${shortLabel()}`;
+  if (unit === "km" ? metres < 1000 : long < 0.1)
+    return `${grouped(Math.round(shortLength(metres)), 0)} ${shortLabel()}`;
   return `${grouped(long, long < 100 ? 1 : 0)} ${UNIT_LABELS.distance[unit]}`;
 }
 
 /** An area as the tool reads it: the short unit squared under a hectare's
  * worth, then the long unit squared with fewer decimals as it grows. */
 export function formatArea(squareMetres: number): string {
-  if (squareMetres < 10_000) return `${grouped(Math.round(shortLength(Math.sqrt(squareMetres)) ** 2), 0)} ${shortLabel()}²`;
+  if (squareMetres < 10_000)
+    return `${grouped(Math.round(shortLength(Math.sqrt(squareMetres)) ** 2), 0)} ${shortLabel()}²`;
   const long = convertDistance(Math.sqrt(squareMetres) / 1000) ** 2;
   return `${grouped(long, long < 10 ? 2 : long < 1000 ? 1 : 0)} ${UNIT_LABELS.distance[units.distance]}²`;
 }
@@ -228,7 +231,11 @@ export function profilePlan(points: readonly LonLat[]): { samples: LonLat[]; zoo
  * the hypotenuse of its horizontal length and its rise. A sample the DEM
  * has no height for keeps the last one's, so a hole in the tiles reads as
  * level ground rather than a cliff. */
-export function profileFromHeights(samples: readonly LonLat[], heights: readonly (number | null)[], resolution: number): GroundProfile {
+export function profileFromHeights(
+  samples: readonly LonLat[],
+  heights: readonly (number | null)[],
+  resolution: number,
+): GroundProfile {
   let surface = 0;
   let climb = 0;
   let descent = 0;
@@ -256,7 +263,10 @@ export function profileFromHeights(samples: readonly LonLat[], heights: readonly
   // ends the geoid differs by metres, which moves the chord by less.
   const straight =
     first && last && start !== null && end !== null
-      ? straightLineDistance({ lon: first[0], lat: first[1], height: start }, { lon: last[0], lat: last[1], height: end })
+      ? straightLineDistance(
+          { lon: first[0], lat: first[1], height: start },
+          { lon: last[0], lat: last[1], height: end },
+        )
       : null;
   return { surface, climb, descent, straight, resolution, track };
 }
@@ -270,13 +280,23 @@ export async function groundProfile(points: readonly LonLat[]): Promise<GroundPr
   );
   // Mapterhorn publishes no tile over the open sea, so a missing height is
   // the sea surface; a ground below it (the Dead Sea) has its own tile.
-  return profileFromHeights(samples, heights.map((height) => height ?? 0), resolution);
+  return profileFromHeights(
+    samples,
+    heights.map((height) => height ?? 0),
+    resolution,
+  );
 }
 
 /** The lines a finished distance's reading adds under its length. */
 export function profileLines(profile: GroundProfile): string[] {
   const resolution = `${grouped(Math.round(shortLength(profile.resolution)), 0)} ${shortLabel()}`;
-  const lines = [t("measureSurface", { length: formatDistance(profile.surface), climb: formatHeight(profile.climb), descent: formatHeight(profile.descent) })];
+  const lines = [
+    t("measureSurface", {
+      length: formatDistance(profile.surface),
+      climb: formatHeight(profile.climb),
+      descent: formatHeight(profile.descent),
+    }),
+  ];
   if (profile.straight !== null) lines.push(t("measureStraight", { length: formatDistance(profile.straight) }));
   lines.push(t("measureDem", { resolution }));
   return lines;
@@ -316,19 +336,27 @@ export function measureFeatures(
     features.push({ type: "Feature", geometry: { type: "Point", coordinates: point }, properties: { role: "vertex" } });
   }
   const label = (at: LonLat, text: string): void => {
-    features.push({ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { role: "label", label: text } });
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: at },
+      properties: { role: "label", label: text },
+    });
   };
   if (kind === "distance") {
     let total = 0;
     for (let i = 1; i < path.length; i += 1) {
       total += distance(path[i - 1]!, path[i]!);
       const last = i === path.length - 1;
-      label(path[i]!, last && profile ? [formatDistance(total), ...profileLines(profile)].join("\n") : formatDistance(total));
+      label(
+        path[i]!,
+        last && profile ? [formatDistance(total), ...profileLines(profile)].join("\n") : formatDistance(total),
+      );
     }
   } else if (path.length >= 3) {
     label(path[path.length - 1]!, formatArea(ringArea(path)));
   }
-  if (hover) features.push({ type: "Feature", geometry: { type: "Point", coordinates: hover }, properties: { role: "hover" } });
+  if (hover)
+    features.push({ type: "Feature", geometry: { type: "Point", coordinates: hover }, properties: { role: "hover" } });
   return { type: "FeatureCollection", features };
 }
 
@@ -582,7 +610,11 @@ export class MeasureTool {
   private syncCard(rebuild = false): void {
     const end = this.points[this.points.length - 1];
     const wanted =
-      this.kind === "distance" && this.profile !== null && end !== undefined && this.map.getTerrain() !== null && !this.cardDismissed;
+      this.kind === "distance" &&
+      this.profile !== null &&
+      end !== undefined &&
+      this.map.getTerrain() !== null &&
+      !this.cardDismissed;
     if (!wanted) {
       const open = this.card;
       // Let go before removing, so the close handler does not take this for
@@ -605,7 +637,9 @@ export class MeasureTool {
       this.card.setDOMContent(chart);
       return;
     }
-    const card = cardPopup({ className: "station-popup measure-popup", maxWidth: "320px", offset: 14 }).setLngLat(end!).setDOMContent(chart);
+    const card = cardPopup({ className: "station-popup measure-popup", maxWidth: "320px", offset: 14 })
+      .setLngLat(end!)
+      .setDOMContent(chart);
     card.on("close", () => {
       if (this.card !== card) return;
       this.card = null;

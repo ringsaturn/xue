@@ -40,23 +40,11 @@ export type LoadedAirportIndex = LoadedIndex<AirportPointer, AirportIndex>;
 export type LoadedSynopIndex = LoadedIndex<SynopPointer, SynopIndex>;
 
 export function fetchSoundingIndex(baseUrl: string): Promise<LoadedSoundingIndex | null> {
-  return loadPointerIndex(
-    baseUrl,
-    SOUNDING_POINTER_FILENAME,
-    parseSoundingPointer,
-    parseSoundingIndex,
-    "sounding",
-  );
+  return loadPointerIndex(baseUrl, SOUNDING_POINTER_FILENAME, parseSoundingPointer, parseSoundingIndex, "sounding");
 }
 
 export function fetchAirportIndex(baseUrl: string): Promise<LoadedAirportIndex | null> {
-  return loadPointerIndex(
-    baseUrl,
-    AIRPORT_POINTER_FILENAME,
-    parseAirportPointer,
-    parseAirportIndex,
-    "airport",
-  );
+  return loadPointerIndex(baseUrl, AIRPORT_POINTER_FILENAME, parseAirportPointer, parseAirportIndex, "airport");
 }
 
 /** The live synop index, v1-shaped whichever version the round wrote. A
@@ -64,13 +52,7 @@ export function fetchAirportIndex(baseUrl: string): Promise<LoadedAirportIndex |
  * in parallel, and a network whose table fails to load or validate is
  * dropped from the index rather than taking the others down with it. */
 export async function fetchSynopIndex(baseUrl: string): Promise<LoadedSynopIndex | null> {
-  const loaded = await loadPointerIndex(
-    baseUrl,
-    SYNOP_POINTER_FILENAME,
-    parseSynopPointer,
-    parseSynopIndex,
-    "synop",
-  );
+  const loaded = await loadPointerIndex(baseUrl, SYNOP_POINTER_FILENAME, parseSynopPointer, parseSynopIndex, "synop");
   if (loaded === null || loaded.index.schemaVersion < 2) return loaded;
   const { index, indexUrl } = loaded;
   const tables = await Promise.all(
@@ -134,8 +116,7 @@ export async function fetchSpanBytes(url: string, offset: number, length: number
   const response = await fetchImmutable(url, {
     headers: { Range: rangeHeader(offset, length) },
   });
-  if (!response.ok)
-    throw new Error(`station range request failed: ${response.status}`);
+  if (!response.ok) throw new Error(`station range request failed: ${response.status}`);
   const body = new Uint8Array(await response.arrayBuffer());
   let slice: Uint8Array;
   if (response.status === 206) {
@@ -149,12 +130,10 @@ export async function fetchSpanBytes(url: string, offset: number, length: number
       if (range === null || range.offset !== offset || range.length !== length)
         throw new Error("station range response does not match the span asked for");
     }
-    if (body.length !== length)
-      throw new Error("station range response length mismatch");
+    if (body.length !== length) throw new Error("station range response length mismatch");
     slice = body;
   } else {
-    if (body.length < offset + length)
-      throw new Error("station file is shorter than the span the index names");
+    if (body.length < offset + length) throw new Error("station file is shorter than the span the index names");
     slice = body.subarray(offset, offset + length);
   }
   return slice;
@@ -168,8 +147,7 @@ export async function fetchSoundingStation(
 ): Promise<SoundingStation> {
   const url = stationFileUrl(loaded.indexUrl, loaded.index.soundings);
   const parsed = parseSoundingStation(await fetchSpan(url, station.offset, station.length));
-  if (parsed.id !== station.id)
-    throw new Error(`soundings.jsonl span names ${parsed.id}, not ${station.id}`);
+  if (parsed.id !== station.id) throw new Error(`soundings.jsonl span names ${parsed.id}, not ${station.id}`);
   return parsed;
 }
 
@@ -181,20 +159,15 @@ export async function fetchAirportStation(
 ): Promise<AirportStationHistory> {
   const url = stationFileUrl(loaded.indexUrl, loaded.index.history);
   const parsed = parseAirportStation(await fetchSpan(url, station.offset, station.length));
-  if (parsed.icao !== station.icao)
-    throw new Error(`history.jsonl span names ${parsed.icao}, not ${station.icao}`);
+  if (parsed.icao !== station.icao) throw new Error(`history.jsonl span names ${parsed.icao}, not ${station.icao}`);
   return parsed;
 }
 
 /** One surface station's window, read by range out of its network's file. */
-export async function fetchSynopStation(
-  loaded: LoadedSynopIndex,
-  station: SynopStation,
-): Promise<SynopStationSeries> {
+export async function fetchSynopStation(loaded: LoadedSynopIndex, station: SynopStation): Promise<SynopStationSeries> {
   const network = loaded.index.networks[station.network]!;
   const url = stationFileUrl(loaded.indexUrl, network.file);
   const parsed = parseSynopStation(await fetchSpan(url, station.offset, station.length));
-  if (parsed.id !== station.id)
-    throw new Error(`${network.file.path} span names ${parsed.id}, not ${station.id}`);
+  if (parsed.id !== station.id) throw new Error(`${network.file.path} span names ${parsed.id}, not ${station.id}`);
   return parsed;
 }

@@ -53,9 +53,7 @@ export function sensorSpan(
   from: number,
   to: number,
 ): { rows: FireHour[]; offset: number; length: number } | null {
-  const rows = index.hours.filter(
-    (row) => row.sensor === sensor && row.hour + 3600_000 > from && row.hour < to,
-  );
+  const rows = index.hours.filter((row) => row.sensor === sensor && row.hour + 3600_000 > from && row.hour < to);
   if (rows.length === 0) return null;
   const first = rows[0]!;
   const last = rows[rows.length - 1]!;

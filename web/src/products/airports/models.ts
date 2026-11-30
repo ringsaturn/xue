@@ -7,7 +7,13 @@
  * the decoder never holds back the METAR. A model whose run or bundle cannot
  * be read is left out of the chart; the block says so only when none is. */
 
-import { fetchModelRun, publishedOf, readPointSeries, seriesValues, type PointSeries } from "../../pages/compare/series";
+import {
+  fetchModelRun,
+  publishedOf,
+  readPointSeries,
+  seriesValues,
+  type PointSeries,
+} from "../../pages/compare/series";
 import type { ForecastBundleId, ForecastModelId, LoadedManifest } from "../../data/manifest";
 import type { Metar } from "../stations/schema";
 import { convertTemperature, convertWind, variableDisplayUnit, variableDisplayValue } from "../../ui/units";
@@ -15,7 +21,11 @@ import { airportModelLabel, airportModels, renderModelChart, type ChartPoint, ty
 import type { LiveConfig } from "./pages";
 
 /** The rows, in order: the bundle each reads and the quantity off a report. */
-const ROWS: readonly { bundle: ForecastBundleId; observed: ((metar: Metar) => number | null) | null; baseline: number | null }[] = [
+const ROWS: readonly {
+  bundle: ForecastBundleId;
+  observed: ((metar: Metar) => number | null) | null;
+  baseline: number | null;
+}[] = [
   { bundle: "tmp2m", observed: (metar) => (metar.t === null ? null : convertTemperature(metar.t)), baseline: null },
   { bundle: "prate", observed: null, baseline: 0 },
   { bundle: "wind10m", observed: (metar) => (metar.ws === null ? null : convertWind(metar.ws)), baseline: 0 },
@@ -31,7 +41,10 @@ async function readModel(base: string, model: ForecastModelId, config: LiveConfi
   try {
     const run = await fetchModelRun(base, model);
     const series = new Map<ForecastBundleId, PointSeries>();
-    for (const bundle of publishedOf(run, ROWS.map((row) => row.bundle))) {
+    for (const bundle of publishedOf(
+      run,
+      ROWS.map((row) => row.bundle),
+    )) {
       try {
         const read = await readPointSeries(run, bundle, config.lon, config.lat);
         if (read) series.set(bundle, read);
@@ -61,13 +74,18 @@ function runHour(run: LoadedManifest): string {
 }
 
 /** Fill `root` with the chart, or a note when no model could be read. */
-export async function renderModels(root: HTMLElement, config: LiveConfig, base: string, metars: readonly Metar[]): Promise<void> {
+export async function renderModels(
+  root: HTMLElement,
+  config: LiveConfig,
+  base: string,
+  metars: readonly Metar[],
+): Promise<void> {
   const w = config.words;
   const status = root.querySelector<HTMLElement>("[data-status]");
   if (status) status.textContent = w.modelsLoading;
-  const reads = (await Promise.all(airportModels(config.lon, config.lat).map((model) => readModel(base, model, config)))).filter(
-    (read): read is ModelRead => read !== null,
-  );
+  const reads = (
+    await Promise.all(airportModels(config.lon, config.lat).map((model) => readModel(base, model, config)))
+  ).filter((read): read is ModelRead => read !== null);
   const titles: Record<string, string> = { tmp2m: w.temperature, prate: w.precipitation, wind10m: w.wind };
   const rows: ChartRow[] = ROWS.flatMap((spec) => {
     const first = reads.map((read) => read.series.get(spec.bundle)).find((series) => series !== undefined);

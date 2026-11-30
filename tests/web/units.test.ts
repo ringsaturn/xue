@@ -70,7 +70,10 @@ describe("auto units by region", () => {
   it("lays the overrides over the preset", () => {
     expect(resolveUnits({ preset: "auto", overrides: { wind: "kt" } }, "JP")).toEqual({ ...METRIC_UNITS, wind: "kt" });
     expect(resolveUnits({ preset: "metric", overrides: {} }, "US")).toEqual(METRIC_UNITS);
-    expect(resolveUnits({ preset: "imperial", overrides: { temperature: "C" } }, "JP")).toEqual({ ...IMPERIAL_UNITS, temperature: "C" });
+    expect(resolveUnits({ preset: "imperial", overrides: { temperature: "C" } }, "JP")).toEqual({
+      ...IMPERIAL_UNITS,
+      temperature: "C",
+    });
   });
 });
 
@@ -147,7 +150,10 @@ describe("conversions", () => {
     expect(displayValue("K", 330, THETAE850)).toBe(330);
     setUnitPreset("metric");
     expect(displayUnit("K", THETAE850)).toBe("K");
-    const variable = { unit: "K", parameter: { ...THETAE850, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 85000 } };
+    const variable = {
+      unit: "K",
+      parameter: { ...THETAE850, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 85000 },
+    };
     expect(variableDisplayUnit(variable)).toBe("K");
     expect(variableDisplayValue(variable, 330)).toBe(330);
   });

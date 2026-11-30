@@ -103,7 +103,10 @@ function harness({ linkedTime = null as number | null, frames = 10, imagery = fa
     afterOpen: vi.fn(),
     runFailed: vi.fn(() => log.push("runFailed")),
     disposeSession: vi.fn((gone: VariableSession) => log.push(`dispose ${gone.id}@${gone.variant?.width}`)),
-    wantedTier: vi.fn((_session: VariableSession, _descriptor: unknown): VariantDescriptor | null => ({ width: 720 }) as VariantDescriptor),
+    wantedTier: vi.fn(
+      (_session: VariableSession, _descriptor: unknown): VariantDescriptor | null =>
+        ({ width: 720 }) as VariantDescriptor,
+    ),
     selectFrame: vi.fn((index: number) => log.push(`select ${index} generation=${page.generation}`)),
     syncUrl: vi.fn(),
     setLoopExportEnabled: vi.fn(),
@@ -162,8 +165,8 @@ function harness({ linkedTime = null as number | null, frames = 10, imagery = fa
     storage: () => {
       if (storageThrows) throw new DOMException("denied", "SecurityError");
       return {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => void storage.set(key, value),
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => void storage.set(key, value),
       };
     },
     reload: spies.reload,

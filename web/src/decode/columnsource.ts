@@ -70,7 +70,10 @@ interface ColumnBlock {
  */
 export function columnBundles(blockJson: string): Map<ForecastBundleId, ColumnBundle> {
   const block = JSON.parse(blockJson) as ColumnBlock;
-  const found = new Map<string, { time: string; variables: Record<string, unknown>[]; members: Map<number, ColumnMember> } | null>();
+  const found = new Map<
+    string,
+    { time: string; variables: Record<string, unknown>[]; members: Map<number, ColumnMember> } | null
+  >();
   for (const array of block.arrays) {
     const time = JSON.stringify(array.time ?? block.time);
     for (const [level, { bundle, variable }] of array.members.entries()) {
@@ -255,7 +258,12 @@ export function createColumnSource(deps: ColumnSourceDeps) {
   }
 
   /** Open a store's channel; resolves with the group's block. */
-  function openGroup(run: OpenRun, store: OpenStore, descriptor: ZarrStoreDescriptor, manifestUrl: string): Promise<string> {
+  function openGroup(
+    run: OpenRun,
+    store: OpenStore,
+    descriptor: ZarrStoreDescriptor,
+    manifestUrl: string,
+  ): Promise<string> {
     return new Promise((resolve, reject) => {
       const failed = (message: string): void => reject(new Error(message));
       store.channel.onerror = (event) => failed(event.message || "worker failed");
@@ -274,7 +282,14 @@ export function createColumnSource(deps: ColumnSourceDeps) {
               withdraw(run, [session.id], "column does not match the time axis");
               continue;
             }
-            listener.series(session, { requestId, generation, variableId, column, row, buffer: levelSeries(codes, member).buffer });
+            listener.series(session, {
+              requestId,
+              generation,
+              variableId,
+              column,
+              row,
+              buffer: levelSeries(codes, member).buffer,
+            });
           }
         } else if (message.type === "error") {
           const text = String(message.message ?? "failed");
@@ -307,7 +322,10 @@ export function createColumnSource(deps: ColumnSourceDeps) {
     });
     try {
       const [blockJson, ranges] = await Promise.race([
-        Promise.all([openGroup(run, store, descriptor, manifestUrl), deps.streams(zarrProbeUrl(descriptor, manifestUrl))]),
+        Promise.all([
+          openGroup(run, store, descriptor, manifestUrl),
+          deps.streams(zarrProbeUrl(descriptor, manifestUrl)),
+        ]),
         quiet,
       ]);
       if (!ranges) throw new Error("range requests unsupported");

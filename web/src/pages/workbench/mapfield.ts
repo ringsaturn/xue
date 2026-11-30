@@ -21,9 +21,23 @@ import type { ColumnQuantity } from "../../data/identity";
 import { geoGrid } from "../../data/gridmap";
 import { ForecastLayer, type ContourStyle } from "../../render/layer";
 import { MapBarbs } from "./mapbarbs";
-import { axisUnitSeconds, frameOffsets, parseBundleMetadata, type BundleMetadata, type LoadedManifest } from "../../data/manifest";
+import {
+  axisUnitSeconds,
+  frameOffsets,
+  parseBundleMetadata,
+  type BundleMetadata,
+  type LoadedManifest,
+} from "../../data/manifest";
 import type { DecodeChannel } from "../../app/session";
-import { coverageBox, parseTileGeometry, sameTileRects, viewportTileRects, WHOLE_PLANE_COVERAGE, type TileGeometry, type TileRect } from "../../render/tiles";
+import {
+  coverageBox,
+  parseTileGeometry,
+  sameTileRects,
+  viewportTileRects,
+  WHOLE_PLANE_COVERAGE,
+  type TileGeometry,
+  type TileRect,
+} from "../../render/tiles";
 import { openZarrHubChannel, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
 
 /** What the map is asked to show. */
@@ -97,7 +111,10 @@ function fillPalette(fill: SectionFill): Uint8Array {
   for (let code = 0; code <= TOP_CODE; code += 1) {
     const value = min + ((max - min) * code) / TOP_CODE;
     const band = Math.max(0, Math.min(count - 1, Math.floor((value - bands.min) / bands.step)));
-    palette.set([bands.rgb[band * 3]!, bands.rgb[band * 3 + 1]!, bands.rgb[band * 3 + 2]!, Math.round(FILL_ALPHA * 255)], code * 4);
+    palette.set(
+      [bands.rgb[band * 3]!, bands.rgb[band * 3 + 1]!, bands.rgb[band * 3 + 2]!, Math.round(FILL_ALPHA * 255)],
+      code * 4,
+    );
   }
   return palette;
 }
@@ -166,8 +183,14 @@ function openChannel(run: LoadedManifest, bundle: string): Channel | null {
 }
 
 export class MapField {
-  private readonly fillLayer = new ForecastLayer((message) => console.warn("workbench: map field:", message), "wb-field");
-  private readonly lineLayer = new ForecastLayer((message) => console.warn("workbench: isotherms:", message), "wb-isotherms");
+  private readonly fillLayer = new ForecastLayer(
+    (message) => console.warn("workbench: map field:", message),
+    "wb-field",
+  );
+  private readonly lineLayer = new ForecastLayer(
+    (message) => console.warn("workbench: isotherms:", message),
+    "wb-isotherms",
+  );
   private readonly channels = new Map<string, Channel>();
   private runKey = "";
   private view: MapFieldView | null = null;
@@ -195,7 +218,11 @@ export class MapField {
   /** The style is loaded: the layers go under the coastline and the labels. */
   attach(): void {
     if (this.added) return;
-    const before = this.map.getLayer(FIELD_ANCHOR_LAYER) ? FIELD_ANCHOR_LAYER : this.map.getLayer(FORECAST_ANCHOR_LAYER) ? FORECAST_ANCHOR_LAYER : undefined;
+    const before = this.map.getLayer(FIELD_ANCHOR_LAYER)
+      ? FIELD_ANCHOR_LAYER
+      : this.map.getLayer(FORECAST_ANCHOR_LAYER)
+        ? FORECAST_ANCHOR_LAYER
+        : undefined;
     this.map.addLayer(this.fillLayer, before);
     this.map.addLayer(this.lineLayer, this.map.getLayer(FORECAST_ANCHOR_LAYER) ? FORECAST_ANCHOR_LAYER : undefined);
     this.fillLayer.setVisible(false);
@@ -260,7 +287,9 @@ export class MapField {
     const bundles: string[] = [];
     const quantities = quantitiesOf(fill, view.barbs);
     for (const quantity of quantities) {
-      const array = [...view.store.arrays.values()].find((candidate) => candidate.quantity === quantity && candidate.levels !== null);
+      const array = [...view.store.arrays.values()].find(
+        (candidate) => candidate.quantity === quantity && candidate.levels !== null,
+      );
       const index = array?.levels?.indexOf(view.level) ?? -1;
       const bundle = index >= 0 ? array!.bundles[index] : undefined;
       if (!bundle) {
@@ -313,7 +342,12 @@ export class MapField {
     const { metadata, tiles: geometry } = opened[0]!;
     const bounds = this.map.getBounds();
     const rects = geometry
-      ? viewportTileRects(metadata, geometry, { west: bounds.getWest(), east: bounds.getEast(), south: bounds.getSouth(), north: bounds.getNorth() })
+      ? viewportTileRects(metadata, geometry, {
+          west: bounds.getWest(),
+          east: bounds.getEast(),
+          south: bounds.getSouth(),
+          north: bounds.getNorth(),
+        })
       : null;
     if (key === this.shownKey && sameTileRects(rects, this.shownTiles)) return;
     const unit = axisUnitSeconds(metadata.time);
@@ -353,7 +387,9 @@ export class MapField {
       this.hide();
       return;
     }
-    const coverage = geometry ? coverageBox(geometry, metadata.grid.width, metadata.grid.height, rects) : WHOLE_PLANE_COVERAGE;
+    const coverage = geometry
+      ? coverageBox(geometry, metadata.grid.width, metadata.grid.height, rects)
+      : WHOLE_PLANE_COVERAGE;
     const tables = asks.map(({ variable }) => decodeTable(variable));
     const of = (quantity: ColumnQuantity): number => quantities.indexOf(quantity);
     const inputs = fillInputs(fill).map(of);
@@ -383,18 +419,24 @@ export class MapField {
     this.fillLayer.setPalette(palette);
     this.fillLayer.setFrame(codes, coverage);
     this.lineLayer.setPalette(palette);
-    this.lineLayer.setContours({ ...ISOTHERMS, offset: tmp.quantization.offset, scale: tmp.quantization.scale, lineColor: isothermInk(this.dark) });
+    this.lineLayer.setContours({
+      ...ISOTHERMS,
+      offset: tmp.quantization.offset,
+      scale: tmp.quantization.scale,
+      lineColor: isothermInk(this.dark),
+    });
     this.lineLayer.setFrame(planes[temperature]!, coverage);
     this.fillLayer.setVisible(true);
     this.lineLayer.setVisible(true);
     const [u, v] = [of("ugrd"), of("vgrd")];
     this.barbs.set(
-      u >= 0 && v >= 0 ? { grid: geoGrid(metadata), coverage, u: planes[u]!, v: planes[v]!, uTable: tables[u]!, vTable: tables[v]! } : null,
+      u >= 0 && v >= 0
+        ? { grid: geoGrid(metadata), coverage, u: planes[u]!, v: planes[v]!, uTable: tables[u]!, vTable: tables[v]! }
+        : null,
     );
     this.shownKey = key;
     this.shownTiles = rects;
   }
-
 }
 
 /** Close a channel, and answer what was waiting on it with nothing. */
@@ -406,7 +448,12 @@ function close(channel: Channel): void {
 
 /** The fill's codes out of the planes of its quantities, cell by cell. A cell
  * none of whose inputs is read stays none. */
-export function fillCodes(fill: SectionFill, planes: readonly Uint8Array[], tables: readonly Float32Array[], level: number): Uint8Array {
+export function fillCodes(
+  fill: SectionFill,
+  planes: readonly Uint8Array[],
+  tables: readonly Float32Array[],
+  level: number,
+): Uint8Array {
   const { min, max } = sectionLegend(fill);
   const per = TOP_CODE / (max - min);
   const out = new Uint8Array(planes[0]!.length).fill(NONE);

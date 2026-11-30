@@ -14,9 +14,12 @@ export const zh: Record<MessageKey, string> = {
   pageTitleModelMosaic: "{model} 实时卫星拼图",
   pageTitleModelImagery: "{model} 每日影像图",
   metaModelForecast: "{name}：最新一次预报的动画图，范围：{where}。图层：{layers}。浏览器直接观看，免费。",
-  metaModelObservation: "{name}：最新观测的动画图，范围：{where}，每 {minutes} 分钟一帧。图层：{layers}。浏览器直接观看，免费。",
-  metaModelNowcast: "{name}：最新临近预报的动画图，范围：{where}，包含尚未到来的时次。图层：{layers}。浏览器直接观看，免费。",
-  metaModelMosaic: "{members} 拼成的一张卫星云图，各取视角最好的经度范围，逐帧播放。图层：{layers}。浏览器直接观看，免费。",
+  metaModelObservation:
+    "{name}：最新观测的动画图，范围：{where}，每 {minutes} 分钟一帧。图层：{layers}。浏览器直接观看，免费。",
+  metaModelNowcast:
+    "{name}：最新临近预报的动画图，范围：{where}，包含尚未到来的时次。图层：{layers}。浏览器直接观看，免费。",
+  metaModelMosaic:
+    "{members} 拼成的一张卫星云图，各取视角最好的经度范围，逐帧播放。图层：{layers}。浏览器直接观看，免费。",
   metaModelImagery: "{name}：交互地图上的每日卫星影像，范围：{where}，每个 UTC 日一张。浏览器直接观看，免费。",
   metaWorldwide: "全球",
   apiConsoleTitle: "API 控制台",
@@ -204,7 +207,8 @@ export const zh: Record<MessageKey, string> = {
   creditsSilam: "空气质量预报：FMI SILAM v6.1 全球 0.2°，CC BY 4.0",
   creditsCfs: "季节预报：CFSv2，9 个月，6 小时间隔",
   creditsEcmwf: "含经修改的 ECMWF 数据，CC BY 4.0",
-  creditsIfsHres: "改编自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授权；经 Open-Meteo 转发；IFS HRES 约 9 公里，重采样到 0.1°",
+  creditsIfsHres:
+    "改编自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授权；经 Open-Meteo 转发；IFS HRES 约 9 公里，重采样到 0.1°",
   creditsMrms: "雷达观测：MRMS，美国本土",
   creditsNexrad: "单站雷达：基本反射率与径向速度，美国",
   creditsJma: "雷达降水：气象厅临近预报，日本（重采样）",
@@ -212,8 +216,10 @@ export const zh: Record<MessageKey, string> = {
   creditsCwa: "雷达拼图：中央气象署组合反射率，台湾",
   creditsHimawari: "卫星影像：向日葵 9 号 AHI，日本气象厅，经 NOAA 开放数据（重投影）",
   creditsGoes: "卫星影像：GOES-19 东、GOES-18 西 ABI，NOAA NESDIS，经 NOAA 开放数据（重投影）",
-  creditsMeteosat: "卫星影像：含经修改的 EUMETSAT Meteosat 数据 {year}；Meteosat-12 FCI，整点扫描周期，CC-BY-4.0（重投影）",
-  creditsSounding: "探空观测：GTS TEMP 报文经 WIS2 转发，各国气象部门；法国站点：Météo-France 开放数据（Licence Ouverte 2.0）",
+  creditsMeteosat:
+    "卫星影像：含经修改的 EUMETSAT Meteosat 数据 {year}；Meteosat-12 FCI，整点扫描周期，CC-BY-4.0（重投影）",
+  creditsSounding:
+    "探空观测：GTS TEMP 报文经 WIS2 转发，各国气象部门；法国站点：Météo-France 开放数据（Licence Ouverte 2.0）",
   creditsAirport: "机场 METAR 与 TAF：各国气象部门经 NOAA/NWS 航空气象中心转发",
   creditsFirms: "活跃火点：LANCE FIRMS 近实时，VIIRS 375 m 与 MODIS，NASA ESDIS",
   creditsGibs: "逐日影像：MODIS 与 VIIRS 校正反射率，NASA ESDIS",
@@ -221,7 +227,8 @@ export const zh: Record<MessageKey, string> = {
   creditsBasemap: "底图：© OpenStreetMap 贡献者",
   creditsTerrain: "地形晕渲：© Mapterhorn，高程数据来源一览",
   creditsPeaks: "山峰名称与海拔：CC0",
-  creditsTimezones: "固定点与案例的时区：© OpenStreetMap 贡献者，经 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
+  creditsTimezones:
+    "固定点与案例的时区：© OpenStreetMap 贡献者，经 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
   creditsDocs: "规格、开发者文档与 Rust API（英文）",
   creditsCode: "源代码：ringsaturn/xue",
   creditsLicences: "随附软件与数据的许可",
@@ -637,7 +644,8 @@ export const zh: Record<MessageKey, string> = {
   tcHistoryEmpty: "这个季节和海域没有带预报的风暴",
   tcHistoryStormAria: "打开 {name}",
   tcHistorySouthernNote: "南半球的台风季跨年，从 7 月到次年 6 月，按结束的年份命名：{season} 季即 {from} 至 {to}。",
-  tcHistoryEarlyNote: "这一季早于现代卫星时代（IBTrACS 以 1980 年为起点），路径和强度的不确定性更大。本季没有风速记录的风暴：{count} 个中有 {missing} 个。",
+  tcHistoryEarlyNote:
+    "这一季早于现代卫星时代（IBTrACS 以 1980 年为起点），路径和强度的不确定性更大。本季没有风速记录的风暴：{count} 个中有 {missing} 个。",
   tcHistoryDuplicateNote: "IBTrACS 提示：1950 年以前有些风暴未能正确匹配，同一个风暴可能出现多次，总数偏高。",
   tcPageTitle: "历史热带气旋",
   tcPageMetaDescription: "一个历史热带气旋：各机构的最佳路径、存档中为它做过的每一次预报，以及每次偏了多远。",
@@ -655,7 +663,8 @@ export const zh: Record<MessageKey, string> = {
   tcPageErrorsMean: "整个风暴的平均",
   tcPageErrorsThis: "地图上这次预报",
   tcPageErrorsNone: "这个风暴还没有预报对照过这条最佳路径",
-  tcPageNote: "误差是天气图时次上到最佳路径的距离，只计系统处于热带或副热带气旋阶段的时次；集合按集合平均计。官方预报与同一时次起报的模式并列比较，而这些模式是在官方预报发布之后才跑完的。",
+  tcPageNote:
+    "误差是天气图时次上到最佳路径的距离，只计系统处于热带或副热带气旋阶段的时次；集合按集合平均计。官方预报与同一时次起报的模式并列比较，而这些模式是在官方预报发布之后才跑完的。",
   tcPageId: "ATCF 编号",
   tcPageArchiveId: "存档编号",
   tcPageSourcesHeading: "数据来源",
@@ -888,10 +897,12 @@ export const zh: Record<MessageKey, string> = {
   compareHours: "时刻",
   compareNow: "现在",
   compareCells: "每个数值取自该模式自身网格中距该点最近的格点，不做插值；时间按你所在时区显示。",
-  metricsMetaDescription: "Xue 每个预报批次何时上线的实测记录，来自发布工作流：相对起报时刻的延迟、缺失的批次，以及 ERCOT 日前市场截止时已上线的批次。",
+  metricsMetaDescription:
+    "Xue 每个预报批次何时上线的实测记录，来自发布工作流：相对起报时刻的延迟、缺失的批次，以及 ERCOT 日前市场截止时已上线的批次。",
   metricsHeading: "批次到达",
   metricsEyebrow: "实测",
-  metricsIntro: "每个预报批次在本站上线的时间，取自发布工作流自身的记录：写入实时指针的时刻，以及它距模式起报时刻多久。",
+  metricsIntro:
+    "每个预报批次在本站上线的时间，取自发布工作流自身的记录：写入实时指针的时刻，以及它距模式起报时刻多久。",
   metricsNotSla: "以下为实测数据，并非服务承诺：Xue 不对可用性作任何保证。",
   metricsGenerated: "生成于 {time}，最近 {days} 天",
   metricsLoading: "正在读取统计…",
@@ -899,7 +910,8 @@ export const zh: Record<MessageKey, string> = {
   metricsFailed: "统计读取失败:{message}",
   metricsSourcesHeading: "按数据源",
   metricsLatencyNote: "延迟从起报时刻算到批次上线的时刻，因此包含模式自身的生产时间。所有时间均为 UTC。",
-  metricsTimelineNote: "每条图带覆盖整个统计窗口：每个已上线的批次一根竖条，位置为起报时刻，高度为延迟（以该数据源自身的最长延迟为满格）；基线下方的标记表示从未到达的批次。",
+  metricsTimelineNote:
+    "每条图带覆盖整个统计窗口：每个已上线的批次一根竖条，位置为起报时刻，高度为延迟（以该数据源自身的最长延迟为满格）；基线下方的标记表示从未到达的批次。",
   metricsTypicalNote: "* 上游典型可用时间：经验值，表示模式自身数据通常在起报后多久齐全，并非实测。没有经验值的留空。",
   metricsTimelineAria: "{model} 在统计窗口内的到达情况",
   metricsCadence: "每 {hours} 小时",

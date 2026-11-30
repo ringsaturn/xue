@@ -18,7 +18,13 @@ import { buildPalette } from "../../render/palettes";
 import { fetchPoster, isPosterSupported } from "../../decode/poster";
 import { applyPageMeta, pageUrl } from "../../site/pagemeta";
 import { casePathname } from "../../site/sitepaths";
-import { fetchCaseManifest, fetchCatalog, listedCases, localizedText, type ShowcaseCase } from "../../features/case/showcase-catalog";
+import {
+  fetchCaseManifest,
+  fetchCatalog,
+  listedCases,
+  localizedText,
+  type ShowcaseCase,
+} from "../../features/case/showcase-catalog";
 import { dataBaseUrl, SITE_NAME } from "../../site/site";
 import { formatBytes, formatRegion, formatUtcHour } from "../../ui/format";
 import { TcArchive, type ArchiveCatalog } from "../../products/tc/archive";
@@ -301,7 +307,10 @@ function setStatus(key: MessageKey, params?: Record<string, string | number>): v
 }
 
 function renderCards(): void {
-  const cards = cases.map((showcaseCase) => ({ showcaseCase, ...buildCard(showcaseCase, thumbnails.get(showcaseCase.id)) }));
+  const cards = cases.map((showcaseCase) => ({
+    showcaseCase,
+    ...buildCard(showcaseCase, thumbnails.get(showcaseCase.id)),
+  }));
   for (const card of cards) thumbnails.set(card.showcaseCase.id, card.canvas);
   const pinned = stormCatalog ? buildStormCard(stormCatalog, stormCanvas ?? undefined) : null;
   if (pinned) stormCanvas = pinned.canvas;
@@ -322,7 +331,9 @@ async function render(): Promise<void> {
     renderCards();
     // Thumbnails are posters — under a kilobyte each — so the handful a
     // catalog holds can all be fetched at once.
-    await Promise.allSettled(cases.map((showcaseCase) => paintThumbnail(showcaseCase, thumbnails.get(showcaseCase.id)!)));
+    await Promise.allSettled(
+      cases.map((showcaseCase) => paintThumbnail(showcaseCase, thumbnails.get(showcaseCase.id)!)),
+    );
   } catch (error) {
     if (builtCards.length > 0) {
       console.warn("showcase catalog not loaded, the page's own cards stay", error);

@@ -179,7 +179,10 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
       async handler(_options, bundle) {
         const publicDir = join(repoRoot, "web", "public");
         const sourcePages = readdirSync(join(repoRoot, "web")).filter((name) => name.endsWith(".html"));
-        checkModelPageNames(modelIds, reservedStems(Object.keys(bundle), existsSync(publicDir) ? readdirSync(publicDir) : [], sourcePages));
+        checkModelPageNames(
+          modelIds,
+          reservedStems(Object.keys(bundle), existsSync(publicDir) ? readdirSync(publicDir) : [], sourcePages),
+        );
         const built: Record<string, string> = {};
         for (const [fileName, output] of Object.entries(bundle)) {
           if (output.type !== "asset" || !fileName.endsWith(".html") || fileName.includes("/")) continue;
@@ -201,7 +204,9 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
           if (existing?.type === "asset") existing.source = file.source;
           else this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
         }
-        this.info(`site pages: ${site.files.length} (${modelIds.length} datasets, ${catalog.cases.length} cases, every language)`);
+        this.info(
+          `site pages: ${site.files.length} (${modelIds.length} datasets, ${catalog.cases.length} cases, every language)`,
+        );
         // The storm pages need the published archive; a build without a data
         // root (a local one) or with the archive unreachable ships the shell
         // without them rather than failing.
@@ -211,7 +216,8 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
           try {
             const { storms, seasonPictures } = await loadStorms(dataBaseUrl);
             const stormSite = buildStormSite(storms, seasonPictures);
-            for (const file of stormSite.files) this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
+            for (const file of stormSite.files)
+              this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
             stormUrls = stormSite.urls;
             stormLastmod = stormSite.lastmod;
             this.info(`storm pages: ${storms.length} storms, ${stormSite.files.length - 1} pages`);
@@ -223,9 +229,15 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
         // them; their live block is the `airport` entry of this same build.
         // Their share cards are published apart; without a data root or the
         // card index the pages keep the site's card.
-        const cards = dataBaseUrl && /^https?:/.test(dataBaseUrl) ? await loadAirportCards(dataBaseUrl) : new Map<string, string>();
-        const airports = buildAirportSite(loadAirports(join(repoRoot, "web", "tooling", "airports.json")), liveScript(bundle), cards);
-        for (const file of airports.files) this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
+        const cards =
+          dataBaseUrl && /^https?:/.test(dataBaseUrl) ? await loadAirportCards(dataBaseUrl) : new Map<string, string>();
+        const airports = buildAirportSite(
+          loadAirports(join(repoRoot, "web", "tooling", "airports.json")),
+          liveScript(bundle),
+          cards,
+        );
+        for (const file of airports.files)
+          this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
         this.emitFile({
           type: "asset",
           fileName: "sitemap.xml",
@@ -239,7 +251,10 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
           type: "asset",
           fileName: "llms-full.txt",
           source: renderLlmsFull(
-            LLMS_FULL_SOURCES.map((repoPath) => ({ repoPath, markdown: readFileSync(join(repoRoot, repoPath), "utf8") })),
+            LLMS_FULL_SOURCES.map((repoPath) => ({
+              repoPath,
+              markdown: readFileSync(join(repoRoot, repoPath), "utf8"),
+            })),
           ),
         });
       },

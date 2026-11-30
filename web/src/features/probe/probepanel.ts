@@ -100,14 +100,25 @@ import {
   rowObservedValue,
   tafBands,
 } from "../../products/stations/observations";
-import type { AirportStation, AirportStationHistory, SynopStation, SynopStationSeries } from "../../products/stations/schema";
+import type {
+  AirportStation,
+  AirportStationHistory,
+  SynopStation,
+  SynopStationSeries,
+} from "../../products/stations/schema";
 import { createObservationSection } from "../../products/stations/obssection";
 import { createProbeLayout, type ProbeLayout } from "./probelayout";
 import { synopObservedValue, synopRowObservations, synopTakesRow } from "../../products/stations/synopobs";
 import { demElevationAt } from "../../map/terrain/terrain";
 import type { TimelineSegment } from "../../ui/timeline";
 import { setPinnedZone, zoneAt, zoneDisplayName } from "../../ui/timezone";
-import { formatDistance, formatHeight, formatValueReadout, variableDisplayUnit, variableDisplayValue } from "../../ui/units";
+import {
+  formatDistance,
+  formatHeight,
+  formatValueReadout,
+  variableDisplayUnit,
+  variableDisplayValue,
+} from "../../ui/units";
 import { escapes } from "../../ui/escapestack";
 import { statisticNote } from "../../data/statistics";
 import type { ViewState } from "../../app/viewstate";
@@ -122,7 +133,18 @@ import type { PageState } from "../../app/pagestate";
 export interface ProbePanelDeps {
   /** The page state this controller reads (`pagestate.ts`). */
   readonly page: Readonly<
-    Pick<PageState, "activeFrameIndex" | "activeSession" | "activeVariable" | "currentRun" | "initializeSequence" | "manifest" | "metadata" | "ready" | "timeline">
+    Pick<
+      PageState,
+      | "activeFrameIndex"
+      | "activeSession"
+      | "activeVariable"
+      | "currentRun"
+      | "initializeSequence"
+      | "manifest"
+      | "metadata"
+      | "ready"
+      | "timeline"
+    >
   > &
     // A scrub on a chart bumps the generation like a scrub on the track.
     Pick<PageState, "generation">;
@@ -736,9 +758,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     map.once("idle", resolveProbeAlerts);
 
     const airport = deps.airportLoaded ? nearestAirport(deps.airportLoaded.index, longitude, latitude) : null;
-    probeAirport = airport
-      ? { station: airport.station, distanceKm: airport.distanceKm, history: null }
-      : null;
+    probeAirport = airport ? { station: airport.station, distanceKm: airport.distanceKm, history: null } : null;
     const sequence = ++probeAirportSequence;
     if (!airport || !deps.airportLoaded) return;
     const source = deps.airportLoaded;
@@ -778,10 +798,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
         })
         .catch((error: unknown) => {
           if (sequence === probeSynopSequence) probeSynopSeries.set(chosen.station.id, "failed");
-          console.warn(
-            `synop: ${chosen.station.id} window not read:`,
-            error instanceof Error ? error.message : error,
-          );
+          console.warn(`synop: ${chosen.station.id} window not read:`, error instanceof Error ? error.message : error);
         });
       return null;
     }
@@ -1063,7 +1080,12 @@ export function createProbePanel(deps: ProbePanelDeps) {
     const corners = session ? cornersFor(session) : null;
     if (!session || !corners) return null;
     const read = corners.series.map((corner) => probeSessionSeries(corner, session, leads).values);
-    return leads.map((_, index) => blendValues(read.map((values) => values[index]), corners.weights));
+    return leads.map((_, index) =>
+      blendValues(
+        read.map((values) => values[index]),
+        corners.weights,
+      ),
+    );
   }
 
   /** A whole series arrived. It is dropped unless the pin is still on the very
@@ -1152,7 +1174,11 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * `R .62 G .40 B .71`, each in [0, 1] — or null until all three are
    * sampled or where any is no data. Instrument text, English in every
    * locale. */
-  function compositeProbeReadout(series: ProbeSeries, variables: readonly ProbeVariable[], offset: number): string | null {
+  function compositeProbeReadout(
+    series: ProbeSeries,
+    variables: readonly ProbeVariable[],
+    offset: number,
+  ): string | null {
     if (variables.length < 3) return null;
     const parts: string[] = [];
     for (const [at, { key, variable }] of variables.slice(0, 3).entries()) {
@@ -1237,9 +1263,9 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * none on a run that has fewer than two. */
   function terrainColumnLevels(): { level: number; temperature: string; height: string }[] {
     if (!deps.page.manifest) return [];
-    const levels = COLUMN_LEVELS_HPA.filter((level) => hasBundle(deps.page.manifest!, `tmp${level}`) && hasBundle(deps.page.manifest!, `hgt${level}`)).map(
-      (level) => ({ level, temperature: `tmp${level}`, height: `hgt${level}` }),
-    );
+    const levels = COLUMN_LEVELS_HPA.filter(
+      (level) => hasBundle(deps.page.manifest!, `tmp${level}`) && hasBundle(deps.page.manifest!, `hgt${level}`),
+    ).map((level) => ({ level, temperature: `tmp${level}`, height: `hgt${level}` }));
     return levels.length >= 2 ? levels : [];
   }
 
@@ -1296,12 +1322,16 @@ export function createProbePanel(deps: ProbePanelDeps) {
     });
     // Reported only once the column is read through: while it loads, every
     // frame is a fallback for a moment and none of it is worth a line.
-    const read = levels.length > 0 && levels.every((level) => level.temperature.state === "complete" && level.height.state === "complete");
+    const read =
+      levels.length > 0 &&
+      levels.every((level) => level.temperature.state === "complete" && level.height.state === "complete");
     const key = `${probeDem?.key ?? ""}:${deps.page.currentRun ?? ""}`;
     if (fallbacks > 0 && read && terrainFallbackNoted !== key) {
       terrainFallbackNoted = key;
       // Diagnostics stay English.
-      console.info(`terrain row: ${fallbacks} of ${temperature.length} frames used the fixed lapse rate (column incomplete)`);
+      console.info(
+        `terrain row: ${fallbacks} of ${temperature.length} frames used the fixed lapse rate (column incomplete)`,
+      );
     }
     return values;
   }
@@ -1356,7 +1386,9 @@ export function createProbePanel(deps: ProbePanelDeps) {
     probePanel.coords.textContent = pinnedPointText(series.latitude, series.longitude);
     probePanel.cell.textContent = cell ? cellCentreText(cell.latitude, cell.longitude) : "";
     renderProbeElevation({ latitude: series.latitude, longitude: series.longitude });
-    probePanel.zone.textContent = probeZone ? zoneDisplayName(probeZone, frameValidTime(deps.page.activeFrameIndex ?? Number(slider.value))) : "";
+    probePanel.zone.textContent = probeZone
+      ? zoneDisplayName(probeZone, frameValidTime(deps.page.activeFrameIndex ?? Number(slider.value)))
+      : "";
     probePanel.compare.href = compareUrl(point.latitude, point.longitude);
     probePanel.compare.textContent = t("compareLink");
     const address = workbenchAddress();
@@ -1380,7 +1412,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
     const variable = total && !range ? accumulationVariable(session.variable) : session.variable;
     const readoutVariable = total ? accumulationVariable(session.variable) : session.variable;
     if (total) probePanel.code.textContent = `APCP ${windowCode(total.span)}`;
-    const current = total && range ? planTotal(rates, rangePlan(frameLeads(), range.from, range.to, total.kind)) : values[index];
+    const current =
+      total && range ? planTotal(rates, rangePlan(frameLeads(), range.from, range.to, total.kind)) : values[index];
 
     if (!cell) {
       probePanel.value.value = "--";
@@ -1400,9 +1433,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
         // Wind's series is the speed; the direction only means anything for the
         // frame on screen, so it rides the lead-time line.
         const direction = session.vector ? probeWindDirection(series, probed, shownOffset) : null;
-        probePanel.meta.textContent = direction === null
-          ? lead
-          : `${lead} · ${String(Math.round(direction)).padStart(3, "0")}°`;
+        probePanel.meta.textContent =
+          direction === null ? lead : `${lead} · ${String(Math.round(direction)).padStart(3, "0")}°`;
         // A window the axis cannot fill yet says how much of it the total is.
         const covered = total && !range ? accumulationPlan(frameLeads(), index, total.span, total.kind).covered : null;
         if (total && covered !== null && covered < total.span) {
@@ -1420,7 +1452,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
 
     const sampled = values.reduce<number>((total, value) => total + (value === undefined ? 0 : 1), 0);
     probePanel.count.textContent = cell && !session.composite ? `${sampled} / ${offsets.length}` : "";
-    probePanel.hint.textContent = !cell || session.composite ? "" : sampled >= offsets.length ? t("probeComplete") : t("probeHint");
+    probePanel.hint.textContent =
+      !cell || session.composite ? "" : sampled >= offsets.length ? t("probeComplete") : t("probeHint");
     drawProbeChart(values, index, variable);
     renderProbeRows(series, index);
     renderProbeGauge(series, index);
@@ -1436,7 +1469,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * rendered areas, so only while the warnings are on screen. */
   function resolveProbeAlerts(): void {
     const series = probe;
-    const hits = series && deps.alertLayers ? deps.alertLayers.alertsAt(map.project([series.longitude, series.latitude])) : [];
+    const hits =
+      series && deps.alertLayers ? deps.alertLayers.alertsAt(map.project([series.longitude, series.latitude])) : [];
     probeAlert = hits[0] ?? null;
     renderProbeMarkChips();
   }
@@ -1769,8 +1803,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     const history = probeAirport?.history ?? null;
     // What the airport reported at the frame on screen, for the readouts: one
     // lookup for every row rather than one per row.
-    const observedNow =
-      history && axis ? nearestObservation(history.metars, frameValidTime(index)) : null;
+    const observedNow = history && axis ? nearestObservation(history.metars, frameValidTime(index)) : null;
     // A surface station at the pin's own height takes the airport's place on
     // the rows both fill; the airport keeps the cloud and its forecast.
     const station = axis ? probeSynop() : null;
@@ -1787,9 +1820,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
         const lead = frameLeadSeconds(index);
         const covering = bands.find((band) => lead >= band.from && lead <= band.to);
         element.value.value = covering?.label || "--";
-        element.note.textContent = covering?.prob === null || covering === undefined
-          ? ""
-          : `PROB${covering.prob}`;
+        element.note.textContent = covering?.prob === null || covering === undefined ? "" : `PROB${covering.prob}`;
         continue;
       }
       const read = spec.bundles.map((id) => probeSessionSeries(series, pointSession(id), leads));
@@ -1855,9 +1886,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
       element.code.textContent = reported !== null && readout.unit ? `${code} · ${readout.unit}` : code;
       const parts = [
         reported !== null ? null : readout.unit,
-        reported !== null || direction === null
-          ? reported
-          : `${String(Math.round(direction)).padStart(3, "0")}°`,
+        reported !== null || direction === null ? reported : `${String(Math.round(direction)).padStart(3, "0")}°`,
       ].filter((part): part is string => part !== null && part !== "");
       element.note.textContent = parts.join(" · ");
       // Two readouts, a unit and the wind's direction can outrun the label
@@ -1937,22 +1966,17 @@ export function createProbePanel(deps: ProbePanelDeps) {
     }
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     const styles = getComputedStyle(document.body);
-    drawMeteogram(
-      context,
-      { width, headerHeight: METEOGRAM_HEADER_HEIGHT, rowHeight: METEOGRAM_ROW_HEIGHT },
-      rows,
-      {
-        count,
-        selected,
-        dayMarks: meteogramDayMarks(),
-        leadSeconds: frameAxis().map((_, position) => frameLeadSeconds(position)),
-        ink: {
-          ink: styles.getPropertyValue("--accent").trim() || "#54d6c7",
-          muted: styles.getPropertyValue("--muted").trim() || "#8ca6b2",
-        },
-        font: "8px 'IBM Plex Mono', monospace",
+    drawMeteogram(context, { width, headerHeight: METEOGRAM_HEADER_HEIGHT, rowHeight: METEOGRAM_ROW_HEIGHT }, rows, {
+      count,
+      selected,
+      dayMarks: meteogramDayMarks(),
+      leadSeconds: frameAxis().map((_, position) => frameLeadSeconds(position)),
+      ink: {
+        ink: styles.getPropertyValue("--accent").trim() || "#54d6c7",
+        muted: styles.getPropertyValue("--muted").trim() || "#8ca6b2",
       },
-    );
+      font: "8px 'IBM Plex Mono', monospace",
+    });
   }
 
   /** A press on either chart scrubs to the frame under the pointer, the way
@@ -1986,7 +2010,6 @@ export function createProbePanel(deps: ProbePanelDeps) {
   bindProbeScrub(probePanel.canvas);
   bindProbeScrub(probePanel.rowsChart);
   bindProbeScrub(gaugeSection.canvas);
-
 
   /** The label column the stylesheet gives the probe panel and the capsule:
    * the sparkline's gutter, so its plot starts where the traces and the track

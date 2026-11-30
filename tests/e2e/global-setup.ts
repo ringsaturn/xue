@@ -10,8 +10,6 @@ export default function prepareBundleFixture(): void {
   });
   if (result.status !== 0) {
     const details = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
-    throw new Error(
-      `failed to prepare Xue fixture with ${python}: ${details || `exit status ${result.status}`}`,
-    );
+    throw new Error(`failed to prepare Xue fixture with ${python}: ${details || `exit status ${result.status}`}`);
   }
 }

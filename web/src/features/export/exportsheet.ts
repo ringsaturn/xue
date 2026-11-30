@@ -42,7 +42,9 @@ import type { PageState } from "../../app/pagestate";
  * drives while a loop is cut. */
 export interface ExportSheetDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeVariable" | "playbackFps" | "playing">>;
+  readonly page: Readonly<
+    Pick<PageState, "activeCase" | "activeFrameIndex" | "activeVariable" | "playbackFps" | "playing">
+  >;
   /** The localStorage keys the choices are kept under. */
   readonly MP4_SIZE_KEY: string;
   readonly EXPORT_FORMAT_KEY: string;
@@ -94,7 +96,12 @@ export interface ExportSheetDeps {
 export function sourceCredit(): string {
   const notices = [...document.querySelectorAll<HTMLElement>(".source-credit")]
     .filter((credit) => getComputedStyle(credit).display !== "none")
-    .map((credit) => (credit.textContent ?? "").replace(/\s+/g, " ").replace(/\s*;\s*$/, "").trim());
+    .map((credit) =>
+      (credit.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .replace(/\s*;\s*$/, "")
+        .trim(),
+    );
   return [window.location.host, ...notices, "© OpenStreetMap, Protomaps"].join("; ");
 }
 
@@ -154,7 +161,9 @@ export function createExportSheet(deps: ExportSheetDeps) {
         : showingObservations()
           ? formatDate(frameValidTime(index))
           : `${formatLead(index)} · ${formatDate(frameValidTime(index))}`,
-      subtitle: deps.page.activeCase?.captions ? captionText(deps.page.activeCase.captions, frameValidTime(index), locale) : "",
+      subtitle: deps.page.activeCase?.captions
+        ? captionText(deps.page.activeCase.captions, frameValidTime(index), locale)
+        : "",
     }),
     credit: sourceCredit,
     holdMs: exportHoldMs,
@@ -211,7 +220,12 @@ export function createExportSheet(deps: ExportSheetDeps) {
     maxFrames: number;
     /** The share of the progress the capture takes; encoding takes the rest. */
     captureShare: number;
-    run: (host: GifHost, frames: number[], onProgress: (progress: GifProgress) => void, signal: AbortSignal) => Promise<Blob>;
+    run: (
+      host: GifHost,
+      frames: number[],
+      onProgress: (progress: GifProgress) => void,
+      signal: AbortSignal,
+    ) => Promise<Blob>;
     fileName: (code: string, validTime: number) => string;
     deliver: (blob: Blob, name: string) => Promise<void>;
   }
@@ -306,18 +320,28 @@ export function createExportSheet(deps: ExportSheetDeps) {
     if (exportFormat === "mp4") {
       const choices = mp4SizeChoices(canvas.width, canvas.height);
       const current = mp4SizeRung(mp4SizeChoice, canvas.width, canvas.height).id;
-      renderChoices(exportSizeGroup, choices.map((rung) => ({ value: rung.id, label: rung.label })), current, (value) => {
-        mp4SizeChoice = value;
-        remember(MP4_SIZE_KEY, value);
-      });
+      renderChoices(
+        exportSizeGroup,
+        choices.map((rung) => ({ value: rung.id, label: rung.label })),
+        current,
+        (value) => {
+          mp4SizeChoice = value;
+          remember(MP4_SIZE_KEY, value);
+        },
+      );
     } else {
       // The GIF has one size, the canvas cut to what a chat takes.
       renderChoices(exportSizeGroup, [{ value: "gif", label: `${pixels.width}×${pixels.height}` }], "gif", () => {});
     }
-    renderChoices(exportFpsGroup, FPS_LADDER.map((fps) => ({ value: fps, label: `${fps} FPS` })), exportFps(), (value) => {
-      exportFpsChoice = value;
-      remember(EXPORT_FPS_KEY, String(value));
-    });
+    renderChoices(
+      exportFpsGroup,
+      FPS_LADDER.map((fps) => ({ value: fps, label: `${fps} FPS` })),
+      exportFps(),
+      (value) => {
+        exportFpsChoice = value;
+        remember(EXPORT_FPS_KEY, String(value));
+      },
+    );
 
     const frames = exportFrames();
     const last = Math.max(0, frameCount() - 1);
@@ -339,9 +363,10 @@ export function createExportSheet(deps: ExportSheetDeps) {
       return;
     }
     const seconds = frames.reduce((sum, index) => sum + exportHoldMs(index), 0) / 1000;
-    const bytes = exportFormat === "mp4"
-      ? (mp4Bitrate(pixels.width, pixels.height, MP4_FPS) * seconds) / 8
-      : pixels.width * pixels.height * frames.length * GIF_BYTES_PER_PIXEL;
+    const bytes =
+      exportFormat === "mp4"
+        ? (mp4Bitrate(pixels.width, pixels.height, MP4_FPS) * seconds) / 8
+        : pixels.width * pixels.height * frames.length * GIF_BYTES_PER_PIXEL;
     const summary = t("exportSummary", {
       size: `${pixels.width}×${pixels.height}`,
       frames: frames.length,
@@ -377,9 +402,10 @@ export function createExportSheet(deps: ExportSheetDeps) {
     const percentDone = Math.round(fraction * 100);
     exportRing.style.strokeDasharray = `${percentDone} 100`;
     exportProgress.style.setProperty("--export-progress", String(percentDone));
-    exportStatus = progress.phase === "capture"
-      ? t("exportCapturing", { done: progress.done, total: progress.total })
-      : t("exportEncoding", { percent: percentDone });
+    exportStatus =
+      progress.phase === "capture"
+        ? t("exportCapturing", { done: progress.done, total: progress.total })
+        : t("exportEncoding", { percent: percentDone });
     if (!exportSheet.hidden) exportSummary.textContent = exportStatus;
   }
 
@@ -459,7 +485,11 @@ export function createExportSheet(deps: ExportSheetDeps) {
       // The legend painter comes with the first still saved.
       const { exportStill } = await import("./stillexport");
       const blob = await exportStill(gifHost, index, deps.legend);
-      await deliverFile(blob, exportFileName(variableCode.textContent ?? "", frameValidTime(index), "png"), "image/png");
+      await deliverFile(
+        blob,
+        exportFileName(variableCode.textContent ?? "", frameValidTime(index), "png"),
+        "image/png",
+      );
     } catch (error) {
       console.error("PNG export failed", error);
       exportFailed = true;

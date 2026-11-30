@@ -23,7 +23,8 @@ export function decodeWkbLineString(bytes: Uint8Array): Float64Array {
   const points = view.getUint32(5, little);
   if (points < 2) throw new Error("a WKB LineString needs at least two points");
   const expected = 9 + points * 16;
-  if (bytes.byteLength !== expected) throw new Error(`WKB LineString of ${points} points is ${bytes.byteLength} bytes, not ${expected}`);
+  if (bytes.byteLength !== expected)
+    throw new Error(`WKB LineString of ${points} points is ${bytes.byteLength} bytes, not ${expected}`);
   const coordinates = new Float64Array(points * 2);
   for (let index = 0; index < points * 2; index += 1) {
     const value = view.getFloat64(9 + index * 8, little);
@@ -35,7 +36,8 @@ export function decodeWkbLineString(bytes: Uint8Array): Float64Array {
 
 /** Encode a LineString, little-endian: the tests' and fixtures' inverse. */
 export function encodeWkbLineString(coordinates: ArrayLike<number>): Uint8Array {
-  if (coordinates.length % 2 !== 0 || coordinates.length < 4) throw new Error("a LineString is at least two (x, y) pairs");
+  if (coordinates.length % 2 !== 0 || coordinates.length < 4)
+    throw new Error("a LineString is at least two (x, y) pairs");
   const points = coordinates.length / 2;
   const bytes = new Uint8Array(9 + points * 16);
   const view = new DataView(bytes.buffer);

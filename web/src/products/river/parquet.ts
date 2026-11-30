@@ -106,7 +106,10 @@ function groupBox(columns: FileMetaData["row_groups"][number]["columns"]): LonLa
 /** Read the footer and lay out the row groups, held to what the index says
  * of the file: its row count, and row groups of exactly `rowGroupRows`
  * rows, the last one shorter. */
-export async function openReaches(file: AsyncBuffer, expected: { featureCount: number; rowGroupRows: number }): Promise<ReachFile> {
+export async function openReaches(
+  file: AsyncBuffer,
+  expected: { featureCount: number; rowGroupRows: number },
+): Promise<ReachFile> {
   const metadata = await parquetMetadataAsync(file, { geoparquet: false, initialFetchSize: FOOTER_FETCH_BYTES });
   if (Number(metadata.num_rows) !== expected.featureCount) {
     throw new Error(`reaches file holds ${metadata.num_rows} rows, not the ${expected.featureCount} the index names`);
@@ -136,7 +139,9 @@ export function boxesMeet(a: LonLatBox, b: LonLatBox): boolean {
 /** The row groups the view needs: those whose box meets it, every group
  * when the view is null (the whole case on screen). */
 export function rowGroupsMeeting(groups: readonly ReachRowGroup[], view: LonLatBox | null): number[] {
-  return groups.filter((group) => view === null || group.bbox === null || boxesMeet(group.bbox, view)).map((group) => group.index);
+  return groups
+    .filter((group) => view === null || group.bbox === null || boxesMeet(group.bbox, view))
+    .map((group) => group.index);
 }
 
 /** One row group's reaches as vertex arrays, in row order. */
@@ -157,7 +162,8 @@ export async function readRowGroupLines(reaches: ReachFile, groupIndex: number):
       rows = data;
     },
   });
-  if (rows.length !== group.rowCount) throw new Error(`reaches row group ${groupIndex} read ${rows.length} rows, not ${group.rowCount}`);
+  if (rows.length !== group.rowCount)
+    throw new Error(`reaches row group ${groupIndex} read ${rows.length} rows, not ${group.rowCount}`);
   return rows.map((row, position) => {
     const bytes = row[0];
     if (!(bytes instanceof Uint8Array)) throw new Error(`reach ${group.rowStart + position} has no geometry`);

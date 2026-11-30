@@ -184,11 +184,7 @@ function mixChannel(from: number, to: number, fraction: number): number {
 }
 
 function hexChannels(color: string): [number, number, number] {
-  return [
-    parseInt(color.slice(1, 3), 16),
-    parseInt(color.slice(3, 5), 16),
-    parseInt(color.slice(5, 7), 16),
-  ];
+  return [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
 }
 
 function hex(channels: readonly number[]): string {
@@ -387,12 +383,7 @@ export function freshnessOpacity(
   stale: number = STALE_OPACITY,
 ): ExpressionSpecification | number {
   if (time === null) return FULL_OPACITY;
-  return [
-    "case",
-    [">", ["abs", ["-", ["number", ["get", "time"]], time]], limit],
-    stale,
-    FULL_OPACITY,
-  ];
+  return ["case", [">", ["abs", ["-", ["number", ["get", "time"]], time]], limit], stale, FULL_OPACITY];
 }
 
 /** The category colors as a match over the feature's own category. */
@@ -623,8 +614,7 @@ export class StationLayers {
     this.darkGround = darkGround;
     this.ink = darkGround ? NEUTRAL_DARK_GROUND : NEUTRAL_LIGHT_GROUND;
     if (!this.added) return;
-    for (const id of STATION_LAYER_IDS)
-      this.map.setPaintProperty(id, "circle-stroke-color", this.ink);
+    for (const id of STATION_LAYER_IDS) this.map.setPaintProperty(id, "circle-stroke-color", this.ink);
     for (const id of [LAYERS.airportMajor, LAYERS.airportMinor])
       this.map.setPaintProperty(id, "circle-color", categoryColorExpression(darkGround));
   }

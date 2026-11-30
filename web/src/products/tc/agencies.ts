@@ -33,7 +33,14 @@ interface ModelInfo {
 export const TC_AGENCIES: Record<string, AgencyInfo> = Object.fromEntries(
   REGISTRY.tc.agencies.map((agency) => [
     agency.id,
-    { id: agency.id, code: agency.id.toUpperCase(), name: agency.name, color: agency.color, basins: agency.basins, scale: agency.scale },
+    {
+      id: agency.id,
+      code: agency.id.toUpperCase(),
+      name: agency.name,
+      color: agency.color,
+      basins: agency.basins,
+      scale: agency.scale,
+    },
   ]),
 );
 

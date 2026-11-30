@@ -48,7 +48,10 @@ interface RegistryDocument {
     string,
     {
       platform: string | null;
-      bands: [string, { satelliteSeries: number; satelliteNumber: number; instrumentType: number; centralWavenumber: number }][];
+      bands: [
+        string,
+        { satelliteSeries: number; satelliteNumber: number; instrumentType: number; centralWavenumber: number },
+      ][];
       bundleScalarIds: string[];
       bundleVectorIds: string[];
       bundleCompositeIds: string[];
@@ -100,7 +103,12 @@ export function registryEntries<Q extends LinearQuantization | LogQuantization =
 export function publishedBundleIds(): Set<string> {
   const ids = new Set<string>();
   for (const source of Object.values(REGISTRY_DOCUMENT.sources)) {
-    for (const id of [...source.bundleScalarIds, ...source.bundleVectorIds, ...source.bundleCompositeIds, ...source.bundleVolumeIds]) {
+    for (const id of [
+      ...source.bundleScalarIds,
+      ...source.bundleVectorIds,
+      ...source.bundleCompositeIds,
+      ...source.bundleVolumeIds,
+    ]) {
       ids.add(id);
     }
   }
@@ -144,7 +152,15 @@ export const HIMAWARI_ENVELOPE: MetadataEnvelope = {
   model: "HIMAWARI",
   runTime: "2026-09-17T03:00:00Z",
   time: { unitSeconds: 600, firstFrameOffset: 0, frameCount: 2, frameStep: 1 },
-  grid: { width: 3000, height: 3000, firstLongitude: 80.72, firstLatitude: 59.98, longitudeStep: 0.04, latitudeStep: -0.04, wrapLongitude: false },
+  grid: {
+    width: 3000,
+    height: 3000,
+    firstLongitude: 80.72,
+    firstLatitude: 59.98,
+    longitudeStep: 0.04,
+    latitudeStep: -0.04,
+    wrapLongitude: false,
+  },
 };
 
 /** A schema v3 bundle metadata document, as the JSON a container carries. */

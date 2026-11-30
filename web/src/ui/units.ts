@@ -58,7 +58,14 @@ export interface UnitPrefs {
   overrides: Partial<UnitChoice>;
 }
 
-export const UNIT_QUANTITIES: readonly UnitQuantity[] = ["temperature", "wind", "pressure", "precipitation", "height", "distance"];
+export const UNIT_QUANTITIES: readonly UnitQuantity[] = [
+  "temperature",
+  "wind",
+  "pressure",
+  "precipitation",
+  "height",
+  "distance",
+];
 export const UNIT_PRESETS: readonly UnitPreset[] = ["auto", "metric", "imperial"];
 /** The choices for each quantity, in the order the settings sheet lists them. */
 export const UNIT_OPTIONS: { readonly [Q in UnitQuantity]: readonly UnitChoice[Q][] } = {
@@ -81,8 +88,22 @@ export const UNIT_LABELS: { readonly [Q in UnitQuantity]: Readonly<Record<UnitCh
   distance: { km: "km", mi: "mi", nmi: "NM" },
 };
 
-export const METRIC_UNITS: UnitChoice = { temperature: "C", wind: "ms", pressure: "hPa", precipitation: "mm", height: "m", distance: "km" };
-export const IMPERIAL_UNITS: UnitChoice = { temperature: "F", wind: "mph", pressure: "inHg", precipitation: "in", height: "ft", distance: "mi" };
+export const METRIC_UNITS: UnitChoice = {
+  temperature: "C",
+  wind: "ms",
+  pressure: "hPa",
+  precipitation: "mm",
+  height: "m",
+  distance: "km",
+};
+export const IMPERIAL_UNITS: UnitChoice = {
+  temperature: "F",
+  wind: "mph",
+  pressure: "inHg",
+  precipitation: "in",
+  height: "ft",
+  distance: "mi",
+};
 
 /** Regions that read the US customary units: the United States and its
  * territories, Liberia, Myanmar. */
@@ -90,9 +111,36 @@ const IMPERIAL_REGIONS = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM", "LR"
 /** Regions whose weather services and public read wind in metres per
  * second; the rest of the metric world reads km/h. */
 const METRES_PER_SECOND_REGIONS = new Set([
-  "JP", "CN", "KR", "KP", "TW", "MO", "MN",
-  "RU", "BY", "UA", "KZ", "KG", "UZ", "TJ", "TM", "AM", "AZ", "GE", "MD",
-  "SE", "NO", "FI", "DK", "IS", "EE", "LV", "LT", "PL", "CZ", "SK",
+  "JP",
+  "CN",
+  "KR",
+  "KP",
+  "TW",
+  "MO",
+  "MN",
+  "RU",
+  "BY",
+  "UA",
+  "KZ",
+  "KG",
+  "UZ",
+  "TJ",
+  "TM",
+  "AM",
+  "AZ",
+  "GE",
+  "MD",
+  "SE",
+  "NO",
+  "FI",
+  "DK",
+  "IS",
+  "EE",
+  "LV",
+  "LT",
+  "PL",
+  "CZ",
+  "SK",
 ]);
 
 /** What `auto` resolves to in a region (an ISO 3166 alpha-2 code, or null
@@ -118,7 +166,8 @@ const MULTI_REGION_LANGUAGES = new Set(["en", "es", "pt", "fr", "de", "ar", "zh"
 function regionOf(tag: string, guess: boolean): string | null {
   try {
     const locale = new Intl.Locale(tag);
-    const region = locale.region ?? (guess && !MULTI_REGION_LANGUAGES.has(locale.language) ? locale.maximize().region : undefined);
+    const region =
+      locale.region ?? (guess && !MULTI_REGION_LANGUAGES.has(locale.language) ? locale.maximize().region : undefined);
     return region && /^[A-Z]{2}$/.test(region) ? region : null;
   } catch {
     // A malformed tag says nothing.
@@ -130,7 +179,9 @@ function regionOf(tag: string, guess: boolean): string | null {
  * wherever it sits in the list (`en, zh-CN` → `CN`: a bare `en` says
  * nothing about where the reader is); failing that, a bare language whose
  * region is all but certain fills it (`ja` → `JP`). */
-export function browserRegion(languages: readonly string[] | null = typeof navigator === "undefined" ? null : navigator.languages): string | null {
+export function browserRegion(
+  languages: readonly string[] | null = typeof navigator === "undefined" ? null : navigator.languages,
+): string | null {
   for (const guess of [false, true]) {
     for (const tag of languages ?? []) {
       const region = regionOf(tag, guess);
@@ -142,7 +193,8 @@ export function browserRegion(languages: readonly string[] | null = typeof navig
 
 /** The units a set of preferences shows. */
 export function resolveUnits(prefs: UnitPrefs, region: string | null): UnitChoice {
-  const base = prefs.preset === "metric" ? METRIC_UNITS : prefs.preset === "imperial" ? IMPERIAL_UNITS : regionUnits(region);
+  const base =
+    prefs.preset === "metric" ? METRIC_UNITS : prefs.preset === "imperial" ? IMPERIAL_UNITS : regionUnits(region);
   return { ...base, ...prefs.overrides };
 }
 
@@ -252,7 +304,12 @@ const WIND_FACTORS: Record<WindUnit, number> = { ms: 1, kmh: 3.6, kt: 3600 / 185
 export function convertWind(metresPerSecond: number, to: WindUnit = units.wind): number {
   return metresPerSecond * WIND_FACTORS[to];
 }
-const PRESSURE_FACTORS: Record<PressureUnit, number> = { hPa: 1, kPa: 0.1, inHg: 1 / 33.8638866667, mmHg: 1 / 1.33322387415 };
+const PRESSURE_FACTORS: Record<PressureUnit, number> = {
+  hPa: 1,
+  kPa: 0.1,
+  inHg: 1 / 33.8638866667,
+  mmHg: 1 / 1.33322387415,
+};
 export function convertPressure(hectopascals: number, to: PressureUnit = units.pressure): number {
   return hectopascals * PRESSURE_FACTORS[to];
 }
@@ -282,14 +339,19 @@ interface FileUnit {
 }
 
 /** A parameter block whose quantity keeps its file unit (module comment). */
-export type UnitParameter = Pick<BundleParameter, "discipline" | "parameterCategory" | "parameterNumber" | "typeOfFirstFixedSurface">;
+export type UnitParameter = Pick<
+  BundleParameter,
+  "discipline" | "parameterCategory" | "parameterNumber" | "typeOfFirstFixedSurface"
+>;
 
 function keepsFileUnit(parameter: UnitParameter | undefined): boolean {
   if (parameter === undefined || parameter.discipline !== 0) return false;
   // 0/0/2 potential temperature, 0/0/3 equivalent potential temperature.
   if (parameter.parameterCategory === 0) return parameter.parameterNumber === 2 || parameter.parameterNumber === 3;
   // 0/3/5 geopotential height on an isobaric surface (code table 4.5: 100).
-  return parameter.parameterCategory === 3 && parameter.parameterNumber === 5 && parameter.typeOfFirstFixedSurface === 100;
+  return (
+    parameter.parameterCategory === 3 && parameter.parameterNumber === 5 && parameter.typeOfFirstFixedSurface === 100
+  );
 }
 
 const identity = (value: number) => value;
@@ -364,7 +426,11 @@ const DIFFERENCE_DERIVED_FORECASTS: ReadonlySet<number> = new Set([2, 4]);
 /** Whether an ensemble block names a spread of its quantity, which reads as
  * a difference (`displayValue`). */
 export function isDifferenceStatistic(ensemble: BundleEnsemble | undefined): boolean {
-  return ensemble !== undefined && "derivedForecast" in ensemble && DIFFERENCE_DERIVED_FORECASTS.has(ensemble.derivedForecast);
+  return (
+    ensemble !== undefined &&
+    "derivedForecast" in ensemble &&
+    DIFFERENCE_DERIVED_FORECASTS.has(ensemble.derivedForecast)
+  );
 }
 
 /** `displayUnit` of a bundle variable, its parameter block considered. */
@@ -374,7 +440,10 @@ export function variableDisplayUnit(variable: Pick<BundleVariable, "unit" | "par
 
 /** `displayValue` of a bundle variable, its parameter and ensemble blocks
  * considered. */
-export function variableDisplayValue(variable: Pick<BundleVariable, "unit" | "parameter" | "ensemble">, value: number): number {
+export function variableDisplayValue(
+  variable: Pick<BundleVariable, "unit" | "parameter" | "ensemble">,
+  value: number,
+): number {
   return displayValue(variable.unit, value, variable.parameter, isDifferenceStatistic(variable.ensemble));
 }
 
@@ -421,7 +490,11 @@ function quantityDecimals(quantity: UnitQuantity | "rate", canonicalDecimals: nu
     case "rate":
       return units.precipitation === "in" ? Math.max(canonicalDecimals, 2) : canonicalDecimals;
     case "pressure":
-      return units.pressure === "inHg" ? 2 : units.pressure === "kPa" ? Math.max(1, canonicalDecimals + 1) : canonicalDecimals;
+      return units.pressure === "inHg"
+        ? 2
+        : units.pressure === "kPa"
+          ? Math.max(1, canonicalDecimals + 1)
+          : canonicalDecimals;
     default:
       return canonicalDecimals;
   }
@@ -431,7 +504,12 @@ function quantityDecimals(quantity: UnitQuantity | "rate", canonicalDecimals: nu
  * (hydrology 1/0/7, `identity.ts`). */
 function isDischarge(variable: BundleVariable): boolean {
   const parameter = variable.parameter;
-  return parameter !== undefined && parameter.discipline === 1 && parameter.parameterCategory === 0 && parameter.parameterNumber === 7;
+  return (
+    parameter !== undefined &&
+    parameter.discipline === 1 &&
+    parameter.parameterCategory === 0 &&
+    parameter.parameterNumber === 7
+  );
 }
 
 /** A value already in the display unit, as a readout prints it, with the
@@ -463,7 +541,12 @@ export function convertLegendLabel(unit: string, label: string, parameter?: Unit
 /** A legend tick written in the file's own unit (a kelvin field's in K),
  * as a codebook-spanning or host-declared legend is, relabelled in the
  * viewer's unit. */
-export function convertFileLegendLabel(unit: string, label: string, parameter?: UnitParameter, difference = false): string {
+export function convertFileLegendLabel(
+  unit: string,
+  label: string,
+  parameter?: UnitParameter,
+  difference = false,
+): string {
   return relabel(unit, label, parameter, false, difference);
 }
 
@@ -495,7 +578,8 @@ function relabel(
         : difference && temperature
           ? known.toCanonical(number) - known.toCanonical(0)
           : known.toCanonical(number);
-    const value = difference && temperature ? convertTemperatureDelta(canonical) : displayValueCanonical(known.quantity, canonical);
+    const value =
+      difference && temperature ? convertTemperatureDelta(canonical) : displayValueCanonical(known.quantity, canonical);
     const written = Number(value.toFixed(legendDecimals(known.quantity, canonicalDecimals))).toString();
     return typographic ? written.replace(/^-/, "\u2212") : written;
   });
@@ -537,12 +621,20 @@ export function formatWindKnots(knots: number): string {
 
 /** Hectopascals, as the chosen pressure unit. */
 export function formatPressure(hectopascals: number, decimals = 1): string {
-  return joined(convertPressure(hectopascals), quantityDecimals("pressure", decimals), UNIT_LABELS.pressure[units.pressure]);
+  return joined(
+    convertPressure(hectopascals),
+    quantityDecimals("pressure", decimals),
+    UNIT_LABELS.pressure[units.pressure],
+  );
 }
 
 /** Millimetres, as the chosen precipitation unit. */
 export function formatPrecipitation(millimetres: number, decimals = 1): string {
-  return joined(convertPrecipitation(millimetres), quantityDecimals("precipitation", decimals), UNIT_LABELS.precipitation[units.precipitation]);
+  return joined(
+    convertPrecipitation(millimetres),
+    quantityDecimals("precipitation", decimals),
+    UNIT_LABELS.precipitation[units.precipitation],
+  );
 }
 
 /** Metres, as the chosen height unit. */

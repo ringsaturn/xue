@@ -108,9 +108,7 @@ export function viewportTileRects(
   const first = firstTile - pad;
   const reach = Math.floor(cover.lastColumn / geometry.tileWidth) - firstTile + 1 + 2 * pad;
   if (reach >= geometry.columns) {
-    return rectsOrNull(geometry, [
-      { firstColumn: 0, firstRow, lastColumn: geometry.columns - 1, lastRow },
-    ]);
+    return rectsOrNull(geometry, [{ firstColumn: 0, firstRow, lastColumn: geometry.columns - 1, lastRow }]);
   }
   const firstColumn = wrap(first, geometry.columns);
   const lastColumn = wrap(first + reach - 1, geometry.columns);
@@ -135,8 +133,7 @@ function rectsOrNull(geometry: TileGeometry, rects: TileRect[]): TileRect[] | nu
  * overlap, so a plain sum is exact. */
 export function tileCount(rects: readonly TileRect[]): number {
   return rects.reduce(
-    (total, rect) =>
-      total + (rect.lastColumn - rect.firstColumn + 1) * (rect.lastRow - rect.firstRow + 1),
+    (total, rect) => total + (rect.lastColumn - rect.firstColumn + 1) * (rect.lastRow - rect.firstRow + 1),
     0,
   );
 }
@@ -164,10 +161,7 @@ function containsRect(outer: TileRect, inner: TileRect): boolean {
  * split only at the antimeridian, so a wanted rectangle never needs two held
  * ones stitched together, and a false negative only costs a re-decode.
  */
-export function coversTiles(
-  have: readonly TileRect[] | null,
-  want: readonly TileRect[] | null,
-): boolean {
+export function coversTiles(have: readonly TileRect[] | null, want: readonly TileRect[] | null): boolean {
   if (!have) return true;
   if (!want) return false;
   return want.every((rect) => have.some((held) => containsRect(held, rect)));
@@ -224,10 +218,7 @@ export function coverageBox(
 }
 
 /** Whether two rectangle lists name the same tiles. */
-export function sameTileRects(
-  a: readonly TileRect[] | null,
-  b: readonly TileRect[] | null,
-): boolean {
+export function sameTileRects(a: readonly TileRect[] | null, b: readonly TileRect[] | null): boolean {
   if (!a || !b) return a === b;
   return (
     a.length === b.length &&

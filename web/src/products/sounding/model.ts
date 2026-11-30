@@ -105,7 +105,9 @@ export function modelColumnPossible(bundleIds: readonly string[]): boolean {
     fields.set(bundle.level, at);
   }
   const complete = [...fields.values()].filter((at) => at.has("tmp") && at.has("hgt"));
-  return complete.length >= COLUMN_MIN_LEVELS && complete.filter((at) => at.has("rh")).length >= COLUMN_MIN_HUMID_LEVELS;
+  return (
+    complete.length >= COLUMN_MIN_LEVELS && complete.filter((at) => at.has("rh")).length >= COLUMN_MIN_HUMID_LEVELS
+  );
 }
 
 /** The levels a column would be drawn on, deepest first — one entry per

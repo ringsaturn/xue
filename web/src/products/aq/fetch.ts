@@ -47,7 +47,6 @@ export async function fetchAqStation(loaded: LoadedAqIndex, station: AqStation):
   const url = stationFileUrl(loaded.indexUrl, network.file);
   const bytes = await fetchSpanBytes(url, station.offset, station.length);
   const parsed = parseAqStation(JSON.parse(new TextDecoder().decode(bytes)) as unknown);
-  if (parsed.id !== station.id)
-    throw new Error(`${network.file.path} span names ${parsed.id}, not ${station.id}`);
+  if (parsed.id !== station.id) throw new Error(`${network.file.path} span names ${parsed.id}, not ${station.id}`);
   return parsed;
 }

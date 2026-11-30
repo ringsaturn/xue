@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { fromUps, fromUtm, gzdCells, parseMgrs, toMgrs, toUps, toUtm, toUtmReference, utmZone } from "../../web/src/map/grid/mgrs";
+import {
+  fromUps,
+  fromUtm,
+  gzdCells,
+  parseMgrs,
+  toMgrs,
+  toUps,
+  toUtm,
+  toUtmReference,
+  utmZone,
+} from "../../web/src/map/grid/mgrs";
 
 // Expected eastings and northings are PROJ's (`+proj=utm` / `+proj=ups`,
 // WGS84); the letters follow NGA's MGRS tables.

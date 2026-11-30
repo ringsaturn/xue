@@ -12,8 +12,7 @@ import type { SkewTInk } from "./skewt";
  */
 export function skewTInkFrom(node: Element): SkewTInk {
   const styles = getComputedStyle(node);
-  const read = (name: string, fallback: string): string =>
-    styles.getPropertyValue(name).trim() || fallback;
+  const read = (name: string, fallback: string): string => styles.getPropertyValue(name).trim() || fallback;
   return {
     ink: read("--text", "#1b1a17"),
     inkMuted: read("--muted", "#6e6a60"),

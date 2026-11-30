@@ -11,7 +11,14 @@
 
 import { SectionDeriver, roundHeights, type SectionSlice, type TimeColumns } from "../../features/crosssection/derive";
 import { DrawBuffers, drawSection } from "../../features/crosssection/draw";
-import { SectionField, fillGroup, groupAvailable, type FieldSpec, type SectionArrayId, type SectionGroup } from "../../features/crosssection/field";
+import {
+  SectionField,
+  fillGroup,
+  groupAvailable,
+  type FieldSpec,
+  type SectionArrayId,
+  type SectionGroup,
+} from "../../features/crosssection/field";
 import type { SectionBands } from "../../features/crosssection/ramps";
 import type { SectionDrawState, SectionDrawn, SectionReading } from "../../features/crosssection/types";
 import type { ColumnSurface } from "../../products/sounding/column";
@@ -32,7 +39,13 @@ export interface WorkbenchDraw {
 }
 
 /** The surface values of a lane. */
-export const LANE_ARRAYS = ["tmp2m", "dpt2m", "ugrd10m", "vgrd10m", "prmsl"] as const satisfies readonly SectionArrayId[];
+export const LANE_ARRAYS = [
+  "tmp2m",
+  "dpt2m",
+  "ugrd10m",
+  "vgrd10m",
+  "prmsl",
+] as const satisfies readonly SectionArrayId[];
 export type LaneArray = (typeof LANE_ARRAYS)[number];
 
 /** The lanes along the line at a time, a value a point; or at a point through
@@ -96,7 +109,12 @@ export class WorkbenchEngine {
     private readonly reply: (message: EngineReply) => void,
     private readonly nextFrame: (run: () => void) => void,
   ) {
-    const view = (canvas: PlaneCanvas): PlaneView => ({ canvas, size: { width: 0, height: 0, dpr: 1 }, buffers: new DrawBuffers(), key: "" });
+    const view = (canvas: PlaneCanvas): PlaneView => ({
+      canvas,
+      size: { width: 0, height: 0, dpr: 1 },
+      buffers: new DrawBuffers(),
+      key: "",
+    });
     this.views = { along: view(canvases.along), through: view(canvases.through) };
   }
 
@@ -134,10 +152,18 @@ export class WorkbenchEngine {
         break;
       }
       case "along":
-        this.reply({ type: "lanes", id: request.id, lanes: request.epoch === this.epoch ? this.along(request.lead) : null });
+        this.reply({
+          type: "lanes",
+          id: request.id,
+          lanes: request.epoch === this.epoch ? this.along(request.lead) : null,
+        });
         break;
       case "through":
-        this.reply({ type: "lanes", id: request.id, lanes: request.epoch === this.epoch ? this.through(request.point) : null });
+        this.reply({
+          type: "lanes",
+          id: request.id,
+          lanes: request.epoch === this.epoch ? this.through(request.point) : null,
+        });
         break;
     }
   }
@@ -177,7 +203,10 @@ export class WorkbenchEngine {
       }
       return out;
     };
-    return { leads: [...leads], values: Object.fromEntries(LANE_ARRAYS.map((id) => [id, read(id)])) as LaneValues["values"] };
+    return {
+      leads: [...leads],
+      values: Object.fromEntries(LANE_ARRAYS.map((id) => [id, read(id)])) as LaneValues["values"],
+    };
   }
 
   private arrived(): void {

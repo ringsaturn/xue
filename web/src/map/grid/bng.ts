@@ -44,7 +44,15 @@ export const BNG_LIMITS = { west: -9, east: 3, south: 49, north: 61.5 } as const
 export const BNG_ENVELOPE = { west: -9.6, east: 3.7, south: 49.7, north: 61.65 } as const;
 
 /** ETRS89 → OSGB36, OS's parameters (position-vector rotations). */
-const HELMERT = { tx: -446.448, ty: 125.157, tz: -542.06, s: 20.4894e-6, rx: -0.1502 * ARCSEC, ry: -0.247 * ARCSEC, rz: -0.8421 * ARCSEC };
+const HELMERT = {
+  tx: -446.448,
+  ty: 125.157,
+  tz: -542.06,
+  s: 20.4894e-6,
+  rx: -0.1502 * ARCSEC,
+  ry: -0.247 * ARCSEC,
+  rz: -0.8421 * ARCSEC,
+};
 
 interface Ellipsoid {
   a: number;
@@ -59,7 +67,11 @@ function toCartesian(lat: number, lon: number, ellipsoid: Ellipsoid): [number, n
   const lambda = lon * DEG;
   const sinPhi = Math.sin(phi);
   const nu = ellipsoid.a / Math.sqrt(1 - ellipsoid.e2 * sinPhi * sinPhi);
-  return [nu * Math.cos(phi) * Math.cos(lambda), nu * Math.cos(phi) * Math.sin(lambda), nu * (1 - ellipsoid.e2) * sinPhi];
+  return [
+    nu * Math.cos(phi) * Math.cos(lambda),
+    nu * Math.cos(phi) * Math.sin(lambda),
+    nu * (1 - ellipsoid.e2) * sinPhi,
+  ];
 }
 
 function fromCartesian(x: number, y: number, z: number, ellipsoid: Ellipsoid): LatLon {

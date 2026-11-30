@@ -40,16 +40,13 @@ const LEVEL_ARRAYS = ["p", "z", "t", "td", "wd", "ws", "sig"] as const;
 
 /** `sounding/YYYY/MM/DD/sounding.<hour>/index.json`, or the flat
  * `sounding.<hour>/index.json` issues were published under before. */
-const SOUNDING_PATH =
-  /^(?:sounding\/(\d{4})\/(\d{2})\/(\d{2})\/sounding\.\1\2\3\d{2}|sounding\.\d{10})\/index\.json$/;
+const SOUNDING_PATH = /^(?:sounding\/(\d{4})\/(\d{2})\/(\d{2})\/sounding\.\1\2\3\d{2}|sounding\.\d{10})\/index\.json$/;
 /** `airport/YYYY/MM/DD/airport.<round>/index.json`, or the flat
  * `airport.<round>/index.json` rounds were published under before. */
-const AIRPORT_PATH =
-  /^(?:airport\/(\d{4})\/(\d{2})\/(\d{2})\/airport\.\1\2\3\d{4}|airport\.\d{12})\/index\.json$/;
+const AIRPORT_PATH = /^(?:airport\/(\d{4})\/(\d{2})\/(\d{2})\/airport\.\1\2\3\d{4}|airport\.\d{12})\/index\.json$/;
 /** `synop/YYYY/MM/DD/synop.<round>/index.json`, or the flat
  * `synop.<round>/index.json` rounds were published under before. */
-const SYNOP_PATH =
-  /^(?:synop\/(\d{4})\/(\d{2})\/(\d{2})\/synop\.\1\2\3\d{4}|synop\.\d{12})\/index\.json$/;
+const SYNOP_PATH = /^(?:synop\/(\d{4})\/(\d{2})\/(\d{2})\/synop\.\1\2\3\d{4}|synop\.\d{12})\/index\.json$/;
 /** `<network>:<the network's own station number>`; the first group is the
  * network. */
 const SYNOP_STATION_ID = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):[0-9A-Za-z_.-]+$/;
@@ -269,8 +266,7 @@ export interface AirportStationHistory {
 
 /** A file beside the index, by the one name it may have. */
 function stationFile(value: StationFile, label: string, name: string): StationFile {
-  if (value.path !== name)
-    throw new Error(`${label}.path must be ${name}, the file beside the index`);
+  if (value.path !== name) throw new Error(`${label}.path must be ${name}, the file beside the index`);
   return { path: name, byteLength: value.byteLength, crc32: value.crc32 };
 }
 
@@ -279,8 +275,7 @@ function sources(
   label: string,
 ): StationSource[] {
   return input.map((value, index) => {
-    if (!value.ok && value.error === undefined)
-      throw new Error(`${label}[${index}] failed without an error`);
+    if (!value.ok && value.error === undefined) throw new Error(`${label}[${index}] failed without an error`);
     const status: StationSource = { id: value.id, ok: value.ok };
     if (value.url !== undefined) status.url = value.url;
     if (typeof value.fetched === "string") status.fetched = value.fetched;
@@ -293,10 +288,8 @@ function sources(
  * index measured: spans are in row order, do not overlap, and lie inside
  * it. `previousEnd` is where the last station's line ended. */
 function span(offset: number, length: number, label: string, previousEnd: number, fileBytes: number): void {
-  if (offset < previousEnd)
-    throw new Error(`${label}.offset precedes the previous station's span`);
-  if (offset + length > fileBytes)
-    throw new Error(`${label} spans past the end of the file it indexes`);
+  if (offset < previousEnd) throw new Error(`${label}.offset precedes the previous station's span`);
+  if (offset + length > fileBytes) throw new Error(`${label} spans past the end of the file it indexes`);
 }
 
 /** Where each of `names` sits in a row: by the file's `columns` when it
@@ -329,7 +322,11 @@ export function parseAirportPointer(input: unknown): AirportPointer {
  * with their headline summary and the span each one's soundings occupy in
  * the file beside it, in order and inside it. */
 export function parseSoundingIndex(input: unknown): SoundingIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "sounding index", STATION_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "sounding index",
+    STATION_SCHEMA_VERSION,
+  );
   checkSoundingIndex(input, "index");
   const soundings = stationFile(input.soundings, "index.soundings", "soundings.jsonl");
   let end = 0;
@@ -338,8 +335,7 @@ export function parseSoundingIndex(input: unknown): SoundingIndex {
     span(entry.offset, entry.length, label, end, soundings.byteLength);
     // The newline the span excludes: the next station's line starts after it.
     end = entry.offset + entry.length + 1;
-    if (entry.times[0] !== entry.latest)
-      throw new Error(`${label}.latest must equal the first of its times`);
+    if (entry.times[0] !== entry.latest) throw new Error(`${label}.latest must equal the first of its times`);
     const headline = entry.headline;
     return {
       id: entry.id,
@@ -389,16 +385,13 @@ export function parseSoundingStation(input: unknown): SoundingStation {
 
 function sounding(value: SoundingRecord, label: string): Sounding {
   const { n } = value;
-  if (value.reported < n)
-    throw new Error(`${label}.reported must be at least ${label}.n`);
+  if (value.reported < n) throw new Error(`${label}.reported must be at least ${label}.n`);
   for (const key of LEVEL_ARRAYS)
-    if (value[key].length !== n)
-      throw new Error(`${label}.${key} must hold n = ${n} integers`);
+    if (value[key].length !== n) throw new Error(`${label}.${key} must hold n = ${n} integers`);
   // Pressure is the vertical axis: present on every level and strictly
   // descending, so a reader can walk the profile without sorting it.
   for (let index = 1; index < n; index += 1)
-    if (value.p[index]! >= value.p[index - 1]!)
-      throw new Error(`${label}.p must be strictly descending`);
+    if (value.p[index]! >= value.p[index - 1]!) throw new Error(`${label}.p must be strictly descending`);
   const derived = value.derived;
   return {
     time: value.time,
@@ -450,7 +443,11 @@ const AIRPORT_ROW = [
  * expanded into the station objects the layer and the card read — found by
  * the index's `columns`, sorted by id, each span inside the history file. */
 export function parseAirportIndex(input: unknown): AirportIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "airport index", STATION_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "airport index",
+    STATION_SCHEMA_VERSION,
+  );
   checkAirportIndex(input, "index");
   const history = stationFile(input.history, "index.history", "history.jsonl");
   const column = columnPositions(input.columns, AIRPORT_ROW, "index");
@@ -508,8 +505,7 @@ export function parseAirportStation(input: unknown): AirportStationHistory {
   let previous = Infinity;
   const metars = input.metars.map((metar): Metar => {
     const time = Date.parse(metar.time);
-    if (time >= previous)
-      throw new Error("station.metars must be newest first, strictly decreasing");
+    if (time >= previous) throw new Error("station.metars must be newest first, strictly decreasing");
     previous = time;
     return {
       time: metar.time,
@@ -690,8 +686,7 @@ function elementValue(key: string, value: unknown, label: string): number | null
   if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${label} must be a number`);
   if (SYNOP_INTEGERS.has(key) && !Number.isInteger(value)) throw new Error(`${label} must be an integer`);
   const range = SYNOP_BOUNDS[key];
-  if (range && (value < range[0] || value > range[1]))
-    throw new Error(`${label} is outside ${range[0]}..${range[1]}`);
+  if (range && (value < range[0] || value > range[1])) throw new Error(`${label} is outside ${range[0]}..${range[1]}`);
   return value;
 }
 
@@ -743,7 +738,11 @@ function synopRow(
  * `stations` empty and each network's `stations` table named, for
  * `parseSynopStationTable` and `assembleSynopIndex` to fill in. */
 export function parseSynopIndex(input: unknown): SynopIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "synop index", SYNOP_INDEX_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "synop index",
+    SYNOP_INDEX_SCHEMA_VERSION,
+  );
   let value: {
     issued: string;
     generated: string;
@@ -785,17 +784,23 @@ export function parseSynopIndex(input: unknown): SynopIndex {
       file: stationFile(entry.file, `${label}.file`, `${entry.id}.jsonl`),
     };
     if (entry.stations !== undefined)
-      network.stations = { ...stationFile(entry.stations, `${label}.stations`, `${entry.id}.stations.json`), count: entry.stations.count };
+      network.stations = {
+        ...stationFile(entry.stations, `${label}.stations`, `${entry.id}.stations.json`),
+        count: entry.stations.count,
+      };
     return network;
   });
   if (new Set(networks.map((network) => network.id)).size !== networks.length)
     throw new Error("index.networks lists a network twice");
   const elements = value.elements;
-  if (new Set(elements).size !== elements.length)
-    throw new Error("index.elements lists an element twice");
+  if (new Set(elements).size !== elements.length) throw new Error("index.elements lists an element twice");
   const stations: SynopStation[] = [];
   if (version === 1) {
-    const column = columnPositions(undefined, [SYNOP_ROW_HEAD[0], "network", ...SYNOP_ROW_HEAD.slice(1), ...elements, ...SYNOP_ROW_TAIL], "index");
+    const column = columnPositions(
+      undefined,
+      [SYNOP_ROW_HEAD[0], "network", ...SYNOP_ROW_HEAD.slice(1), ...elements, ...SYNOP_ROW_TAIL],
+      "index",
+    );
     const ends = networks.map(() => 0);
     let previous = "";
     rows.forEach((row, index) => {
@@ -829,25 +834,16 @@ export function parseSynopIndex(input: unknown): SynopIndex {
  * the index gave, and v1's row rules (sorted, unique, the network's prefix,
  * spans in row order inside its `.jsonl`), each column found by the file's
  * `columns`. The rows come back as v1's, `network` set to `position`. */
-export function parseSynopStationTable(
-  input: unknown,
-  index: SynopIndex,
-  position: number,
-): SynopStation[] {
+export function parseSynopStationTable(input: unknown, index: SynopIndex, position: number): SynopStation[] {
   const network = index.networks[position];
   if (!network) throw new Error(`synop index has no network ${position}`);
   const what = network.stations?.path ?? `${network.id}.stations.json`;
   const version = integer(object(input, what).schemaVersion, `${what}.schemaVersion`, 1);
-  if (version !== SYNOP_STATIONS_SCHEMA_VERSION)
-    throw new Error(`unsupported ${what} schema version ${version}`);
+  if (version !== SYNOP_STATIONS_SCHEMA_VERSION) throw new Error(`unsupported ${what} schema version ${version}`);
   checkSynopStationsFile(input, what);
-  if (input.network !== network.id)
-    throw new Error(`${what}.network must be ${network.id}`);
+  if (input.network !== network.id) throw new Error(`${what}.network must be ${network.id}`);
   const elements = input.elements;
-  if (
-    elements.length !== index.elements.length ||
-    elements.some((key, at) => key !== index.elements[at])
-  )
+  if (elements.length !== index.elements.length || elements.some((key, at) => key !== index.elements[at]))
     throw new Error(`${what}.elements must equal the index's`);
   const rows = input.stations;
   if (network.stations && rows.length !== network.stations.count)
@@ -860,8 +856,7 @@ export function parseSynopStationTable(
     const id = row[column.at.id!] as string;
     if (typeof id !== "string" || id <= previous) throw new Error(`${what}.stations must be sorted by id and unique`);
     previous = id;
-    if (SYNOP_STATION_ID.exec(id)?.[1] !== network.id)
-      throw new Error(`${label}.id does not belong to its network`);
+    if (SYNOP_STATION_ID.exec(id)?.[1] !== network.id) throw new Error(`${label}.id does not belong to its network`);
     const station = synopRow(row, label, column, position, network.file, index.elements, end);
     end = station.offset + station.length;
     return station;
@@ -872,10 +867,7 @@ export function parseSynopStationTable(
  * is network `i`'s rows, or null when its table failed, which drops the
  * network (and renumbers the rest) rather than the index. The stations are
  * merged in id order, as a v1 index lists them. */
-export function assembleSynopIndex(
-  index: SynopIndex,
-  tables: readonly (SynopStation[] | null)[],
-): SynopIndex {
+export function assembleSynopIndex(index: SynopIndex, tables: readonly (SynopStation[] | null)[]): SynopIndex {
   const networks: SynopNetwork[] = [];
   const stations: SynopStation[] = [];
   index.networks.forEach((network, position) => {

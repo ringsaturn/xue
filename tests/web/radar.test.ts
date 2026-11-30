@@ -164,7 +164,8 @@ describe("a case's radar block", () => {
 describe("the map pieces", () => {
   it("covers the disc with a mesh around the antenna", () => {
     const mesh = discMesh(33.896917, -88.329194, 300);
-    let west = Infinity, east = -Infinity;
+    let west = Infinity,
+      east = -Infinity;
     for (let at = 0; at < mesh.length; at += 2) {
       west = Math.min(west, mesh[at]!);
       east = Math.max(east, mesh[at]!);
@@ -189,13 +190,17 @@ describe("the feeds", () => {
   it("reads a case's site as one unit per round", () => {
     const window = parseRadarWindow(caseJson);
     const gwx = window.sites.findIndex((site) => site.id === "GWX");
-    const units = windowFeed(window, "https://data.example/showcase/c/radar/index.json?v=1").site(gwx, () => {}).units("n0g");
+    const units = windowFeed(window, "https://data.example/showcase/c/radar/index.json?v=1")
+      .site(gwx, () => {})
+      .units("n0g");
     expect(units.map((unit) => unit.times.length)).toEqual(
       window.rounds.map((round) => round.products.n0g!.chunks.find((chunk) => chunk.site === gwx)!.sweeps),
     );
     const first = units[0]!.request;
     expect(first.kind).toBe("chunk");
-    expect(first.url).toMatch(/^https:\/\/data\.example\/showcase\/c\/radar\/n0g\.zarr\/n0g\/c\/0\/0\/0\/0\?v=[0-9a-f]{8}$/);
+    expect(first.url).toMatch(
+      /^https:\/\/data\.example\/showcase\/c\/radar\/n0g\.zarr\/n0g\/c\/0\/0\/0\/0\?v=[0-9a-f]{8}$/,
+    );
   });
 
   it("reads the bucket's keys and listings", () => {
@@ -207,7 +212,10 @@ describe("the feeds", () => {
         "<Contents><Key>GWX_N0B_2026_10_05_00_03_07</Key></Contents><NextContinuationToken>abc=</NextContinuationToken></ListBucketResult>",
     );
     expect(page).toEqual({ keys: ["GWX_N0B_2026_10_05_00_00_28", "GWX_N0B_2026_10_05_00_03_07"], next: "abc=" });
-    expect(parseListing("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>")).toEqual({ keys: [], next: null });
+    expect(parseListing("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>")).toEqual({
+      keys: [],
+      next: null,
+    });
   });
 
   it("knows the live sites as the case's manifest does", () => {

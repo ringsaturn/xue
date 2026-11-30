@@ -443,7 +443,9 @@
   display: none;
 }
 
-.wb[data-arrangement="phone"]:not([data-shown="profile"]) .wb-column-profile :is(.wb-head-held, .wb-head-note, .wb-readout, .wb-numbers, .wb-notes) {
+.wb[data-arrangement="phone"]:not([data-shown="profile"])
+  .wb-column-profile
+  :is(.wb-head-held, .wb-head-note, .wb-readout, .wb-numbers, .wb-notes) {
   display: none;
 }
 

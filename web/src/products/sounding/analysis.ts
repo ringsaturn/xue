@@ -49,13 +49,7 @@ function finite(...values: number[]): boolean {
 
 /** The pressure where a quantity linear in `ln p` between (p1, a1) and
  * (p2, a2) takes the value `target`. */
-function crossingPressure(
-  p1: number,
-  a1: number,
-  p2: number,
-  a2: number,
-  target: number,
-): number {
+function crossingPressure(p1: number, a1: number, p2: number, a2: number, target: number): number {
   const weight = (a1 - target) / (a1 - a2);
   return Math.exp(Math.log(p1) + weight * (Math.log(p2) - Math.log(p1)));
 }
@@ -140,10 +134,7 @@ interface ParcelStart {
  * in ln p between the levels that bracket it. `null` when fewer than two such
  * levels lie in the layer.
  */
-function mixedStart(
-  profile: Profile,
-  surface: SurfaceLevel,
-): ParcelStart | null {
+function mixedStart(profile: Profile, surface: SurfaceLevel): ParcelStart | null {
   const p0 = surface.p;
   const top = p0 - MIXED_DEPTH_HPA;
   const ps: number[] = [];
@@ -167,14 +158,10 @@ function mixedStart(
   const lastP = ps[ps.length - 1]!;
   if (above >= 0 && lastP > top) {
     const pa = profile.p[above]!;
-    const weight =
-      (Math.log(lastP) - Math.log(top)) / (Math.log(lastP) - Math.log(pa));
+    const weight = (Math.log(lastP) - Math.log(top)) / (Math.log(lastP) - Math.log(pa));
     const thetaA = potentialTemperature(profile.t[above]!, pa);
     const wA = saturationMixingRatio(profile.td[above]!, pa);
-    thetas.push(
-      thetas[thetas.length - 1]! +
-        weight * (thetaA - thetas[thetas.length - 1]!),
-    );
+    thetas.push(thetas[thetas.length - 1]! + weight * (thetaA - thetas[thetas.length - 1]!));
     ws.push(ws[ws.length - 1]! + weight * (wA - ws[ws.length - 1]!));
     ps.push(top);
   }
@@ -227,24 +214,21 @@ function mixedStart(
  * there). CAPE is all positive area between them, CIN all negative area
  * below the LFC.
  */
-export function liftParcel(
-  profile: Profile,
-  kind: ParcelKind = "mixed",
-): LiftedParcel | null {
+export function liftParcel(profile: Profile, kind: ParcelKind = "mixed"): LiftedParcel | null {
   const surface = surfaceLevel(profile);
   if (!surface) return null;
   const p0 = surface.p;
-  const start: ParcelStart = (kind === "mixed"
-    ? mixedStart(profile, surface)
-    : null) ?? { kind: "surface", t0: surface.t, td0: surface.td };
+  const start: ParcelStart = (kind === "mixed" ? mixedStart(profile, surface) : null) ?? {
+    kind: "surface",
+    t0: surface.t,
+    td0: surface.td,
+  };
   const { t0, td0 } = start;
   const condensation = lcl(t0, td0, p0);
   if (!condensation) return null;
   const theta = potentialTemperature(t0, p0);
   const parcelAt = (p: number): number =>
-    p >= condensation.p
-      ? dryAdiabat(theta, p)
-      : moistAdiabatFrom(condensation.p, condensation.t, p);
+    p >= condensation.p ? dryAdiabat(theta, p) : moistAdiabatFrom(condensation.p, condensation.t, p);
 
   // The profile's levels from the surface up, with the LCL where it falls.
   const levels: number[] = [];
@@ -273,15 +257,7 @@ export function liftParcel(
     if (index >= 0 && Number.isFinite(b) && Number.isFinite(bs[index]!)) {
       const bLow = bs[index]!;
       if ((bLow < 0 && b > 0) || (bLow > 0 && b < 0)) {
-        const crossing = refineCrossing(
-          ps[index]!,
-          tes[index]!,
-          bLow,
-          p,
-          te,
-          b,
-          parcelAt,
-        );
+        const crossing = refineCrossing(ps[index]!, tes[index]!, bLow, p, te, b, parcelAt);
         if (crossing !== null) {
           ps.push(crossing.p);
           tps.push(crossing.tp);
@@ -335,8 +311,7 @@ export function liftParcel(
   if (bs[lclIndex]! > 0) {
     lfcIndex = lclIndex;
     let warmFromGround = true;
-    for (let index = 0; index <= lclIndex; index += 1)
-      if (!(bs[index]! > 0)) warmFromGround = false;
+    for (let index = 0; index <= lclIndex; index += 1) if (!(bs[index]! > 0)) warmFromGround = false;
     if (warmFromGround) lfcIndex = 0;
   } else {
     for (let index = lclIndex + 1; index < m; index += 1) {
@@ -348,8 +323,7 @@ export function liftParcel(
   }
   if (lfcIndex < 0) return result;
   let lastWarm = -1;
-  for (let index = lfcIndex; index < m; index += 1)
-    if (bs[index]! > 0) lastWarm = index;
+  for (let index = lfcIndex; index < m; index += 1) if (bs[index]! > 0) lastWarm = index;
   if (lastWarm < 0) return result;
   const elIndex = lastWarm + 1 < m ? lastWarm + 1 : lastWarm;
   if (elIndex <= lfcIndex) return result;
@@ -392,8 +366,7 @@ function refineCrossing(
 ): { p: number; tp: number; te: number } | null {
   const x1 = Math.log(p1);
   const x2 = Math.log(p2);
-  const envAt = (x: number): number =>
-    te1 + ((x - x1) / (x2 - x1)) * (te2 - te1);
+  const envAt = (x: number): number => te1 + ((x - x1) / (x2 - x1)) * (te2 - te1);
   let a = x1;
   let fa = b1;
   let c = x2;
@@ -479,8 +452,7 @@ export function moistLayers(
     if (p < pTop) {
       if (bottom !== null && prevValid) {
         // The run is cut at pTop unless the air dries out before it.
-        const edge =
-          s > spread ? crossingPressure(prevP, prevS, p, s, spread) : pTop;
+        const edge = s > spread ? crossingPressure(prevP, prevS, p, s, spread) : pTop;
         runs.push({ bottom, top: Math.max(edge, pTop) });
       } else if (prevValid && prevS > spread && s <= spread) {
         const edge = crossingPressure(prevP, prevS, p, s, spread);
@@ -550,10 +522,7 @@ export interface Inversion {
  * permanent warming upward is left out; and layers warming by less than
  * `minStrength` (1 °C) are dropped as noise.
  */
-export function inversions(
-  profile: Profile,
-  options: { minStrength?: number; pTop?: number } = {},
-): Inversion[] {
+export function inversions(profile: Profile, options: { minStrength?: number; pTop?: number } = {}): Inversion[] {
   const minStrength = options.minStrength ?? 1;
   const pTop = options.pTop ?? 500;
   const found: Inversion[] = [];

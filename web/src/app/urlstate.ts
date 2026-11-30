@@ -153,7 +153,8 @@ export function legacyModelUrl(pathname: string, search: string): string | null 
  * with no page is on `/` too, named by `?model=` (`searchForLiveModel`). */
 export function livePathname(model: ForecastModelId, currentPathname: string): string {
   if (!hasModelPage(model)) return "/";
-  if (model === DEFAULT_MODEL && modelFromPathname(splitLocalePath(currentPathname).path, modelPathIds()) === null) return "/";
+  if (model === DEFAULT_MODEL && modelFromPathname(splitLocalePath(currentPathname).path, modelPathIds()) === null)
+    return "/";
   return modelPathname(model);
 }
 
@@ -215,7 +216,12 @@ export const SETUP_DEFAULT_LINES: PressureBundleId = "prmsl";
  * where it is not the default, and the lines only where they are not the
  * sea level pressure a bare setup link draws (`lines=none` for none). Off,
  * the flow goes. */
-export function searchWithSetup(search: string, setup: boolean, flow: ForecastBundleId | null, lines: PressureBundleId | null): string {
+export function searchWithSetup(
+  search: string,
+  setup: boolean,
+  flow: ForecastBundleId | null,
+  lines: PressureBundleId | null,
+): string {
   const params = new URLSearchParams(search);
   if (!setup) {
     params.delete("flow");

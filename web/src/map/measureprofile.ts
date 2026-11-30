@@ -32,7 +32,10 @@ const RIGHT = 6;
 
 const SVG = "http://www.w3.org/2000/svg";
 
-function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<string, string | number>): SVGElementTagNameMap[K] {
+function svg<K extends keyof SVGElementTagNameMap>(
+  name: K,
+  attributes: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
   const element = document.createElementNS(SVG, name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
   return element;
@@ -98,7 +101,10 @@ export function profileChart(track: readonly ProfilePoint[], options: ProfileCha
 
   const line = track.map((point) => `${x(point.along).toFixed(1)},${y(point.height).toFixed(1)}`).join(" ");
   chart.append(
-    svg("polygon", { class: "measure-profile-area", points: `${x(0).toFixed(1)},${base} ${line} ${x(length).toFixed(1)},${base}` }),
+    svg("polygon", {
+      class: "measure-profile-area",
+      points: `${x(0).toFixed(1)},${base} ${line} ${x(length).toFixed(1)},${base}`,
+    }),
     svg("polyline", { class: "measure-profile-line", points: line }),
     svg("line", { class: "measure-profile-axis", x1: LEFT, y1: base, x2: WIDTH - RIGHT, y2: base }),
   );
@@ -110,17 +116,26 @@ export function profileChart(track: readonly ProfilePoint[], options: ProfileCha
   const lowest = Math.min(...track.map((point) => point.height));
   const highest = Math.max(...track.map((point) => point.height));
   label(options.formatHeight(highest), { x: LEFT - 4, y: y(highest) + 3, "text-anchor": "end" });
-  if (highest - lowest >= 1) label(options.formatHeight(lowest), { x: LEFT - 4, y: y(lowest) + 3, "text-anchor": "end" });
+  if (highest - lowest >= 1)
+    label(options.formatHeight(lowest), { x: LEFT - 4, y: y(lowest) + 3, "text-anchor": "end" });
   label("0", { x: LEFT, y: HEIGHT - 3, "text-anchor": "start" });
   label(options.formatDistance(length), { x: WIDTH - RIGHT, y: HEIGHT - 3, "text-anchor": "end" });
 
-  const cursor = svg("line", { class: "measure-profile-cursor", x1: 0, y1: TOP, x2: 0, y2: base, visibility: "hidden" });
+  const cursor = svg("line", {
+    class: "measure-profile-cursor",
+    x1: 0,
+    y1: TOP,
+    x2: 0,
+    y2: base,
+    visibility: "hidden",
+  });
   const dot = svg("circle", { class: "measure-profile-dot", r: 3, cx: 0, cy: 0, visibility: "hidden" });
   chart.append(cursor, dot);
 
   // At rest the readout is the line's length and the span of heights; the
   // arrows are kept for the climb and the descent in the details.
-  const resting = () => `${options.formatDistance(length)} · ${options.formatHeight(lowest)} – ${options.formatHeight(highest)}`;
+  const resting = () =>
+    `${options.formatDistance(length)} · ${options.formatHeight(lowest)} – ${options.formatHeight(highest)}`;
   readout.textContent = resting();
   const show = (point: ProfilePoint | null) => {
     const visibility = point ? "visible" : "hidden";

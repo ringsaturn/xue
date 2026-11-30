@@ -107,18 +107,12 @@ describe("the station product schemas", () => {
     expect(pointer.path).toMatch(/^(?:airport\/2026\/09\/16\/)?airport\.202609161440\/index\.json$/);
     // A round is filed under its UTC day, or sits flat under the root as
     // rounds were published before the archive tree.
-    for (const path of [
-      "airport/2026/09/16/airport.202609161440/index.json",
-      "airport.202609161440/index.json",
-    ]) {
+    for (const path of ["airport/2026/09/16/airport.202609161440/index.json", "airport.202609161440/index.json"]) {
       expect(parseAirportPointer({ ...airportPointerJson, path }).path).toBe(path);
     }
     const misfiled = { ...airportPointerJson, path: "airport/2026/09/15/airport.202609161440/index.json" };
     expect(() => parseAirportPointer(misfiled)).toThrow();
-    for (const path of [
-      "synop/2026/10/05/synop.202610050010/index.json",
-      "synop.202610050010/index.json",
-    ]) {
+    for (const path of ["synop/2026/10/05/synop.202610050010/index.json", "synop.202610050010/index.json"]) {
       expect(parseSynopPointer({ ...synopPointerJson, path }).path).toBe(path);
     }
     const misfiledSynop = { ...synopPointerJson, path: "synop/2026/10/04/synop.202610050010/index.json" };
@@ -432,15 +426,57 @@ describe("reading one station by range", () => {
 
 describe("the ?stations= parameter", () => {
   it("is off when the link says nothing", () => {
-    expect(parseStationsFromSearch("")).toEqual({ soundings: false, airports: false, synop: false, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=off")).toEqual({ soundings: false, airports: false, synop: false, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=nonsense")).toEqual({ soundings: false, airports: false, synop: false, fire: false, aq: false, alerts: false });
+    expect(parseStationsFromSearch("")).toEqual({
+      soundings: false,
+      airports: false,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=off")).toEqual({
+      soundings: false,
+      airports: false,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=nonsense")).toEqual({
+      soundings: false,
+      airports: false,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
   });
 
   it("reads each product, together and apart", () => {
-    expect(parseStationsFromSearch("?stations=snd")).toEqual({ soundings: true, airports: false, synop: false, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=apt")).toEqual({ soundings: false, airports: true, synop: false, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=snd,apt")).toEqual({ soundings: true, airports: true, synop: false, fire: false, aq: false, alerts: false });
+    expect(parseStationsFromSearch("?stations=snd")).toEqual({
+      soundings: true,
+      airports: false,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=apt")).toEqual({
+      soundings: false,
+      airports: true,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=snd,apt")).toEqual({
+      soundings: true,
+      airports: true,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
     expect(parseStationsFromSearch("?stations=SOUNDINGS, Airport")).toEqual({
       soundings: true,
       airports: true,
@@ -449,10 +485,38 @@ describe("the ?stations= parameter", () => {
       aq: false,
       alerts: false,
     });
-    expect(parseStationsFromSearch("?stations=syn")).toEqual({ soundings: false, airports: false, synop: true, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=Surface,apt")).toEqual({ soundings: false, airports: true, synop: true, fire: false, aq: false, alerts: false });
-    expect(parseStationsFromSearch("?stations=on")).toEqual({ soundings: true, airports: true, synop: true, fire: true, aq: true, alerts: true });
-    expect(parseStationsFromSearch("?stations=all")).toEqual({ soundings: true, airports: true, synop: true, fire: true, aq: true, alerts: true });
+    expect(parseStationsFromSearch("?stations=syn")).toEqual({
+      soundings: false,
+      airports: false,
+      synop: true,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=Surface,apt")).toEqual({
+      soundings: false,
+      airports: true,
+      synop: true,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
+    expect(parseStationsFromSearch("?stations=on")).toEqual({
+      soundings: true,
+      airports: true,
+      synop: true,
+      fire: true,
+      aq: true,
+      alerts: true,
+    });
+    expect(parseStationsFromSearch("?stations=all")).toEqual({
+      soundings: true,
+      airports: true,
+      synop: true,
+      fire: true,
+      aq: true,
+      alerts: true,
+    });
   });
 
   it("reads and writes the air-quality stations and the warnings", () => {
@@ -465,18 +529,57 @@ describe("the ?stations= parameter", () => {
   });
 
   it("writes only what differs from the default", () => {
-    expect(searchWithStations("?type=temp", { soundings: false, airports: false, synop: false, fire: false, aq: false, alerts: false })).toBe("?type=temp");
-    expect(searchWithStations("?type=temp", { soundings: true, airports: false, synop: false, fire: false, aq: false, alerts: false })).toBe(
-      "?type=temp&stations=snd",
-    );
-    expect(searchWithStations("?type=temp", { soundings: true, airports: true, synop: false, fire: false, aq: false, alerts: false })).toBe(
-      "?type=temp&stations=snd%2Capt",
-    );
-    expect(searchWithStations("?type=temp", { soundings: false, airports: true, synop: true, fire: false, aq: false, alerts: false })).toBe(
-      "?type=temp&stations=apt%2Csyn",
-    );
+    expect(
+      searchWithStations("?type=temp", {
+        soundings: false,
+        airports: false,
+        synop: false,
+        fire: false,
+        aq: false,
+        alerts: false,
+      }),
+    ).toBe("?type=temp");
+    expect(
+      searchWithStations("?type=temp", {
+        soundings: true,
+        airports: false,
+        synop: false,
+        fire: false,
+        aq: false,
+        alerts: false,
+      }),
+    ).toBe("?type=temp&stations=snd");
+    expect(
+      searchWithStations("?type=temp", {
+        soundings: true,
+        airports: true,
+        synop: false,
+        fire: false,
+        aq: false,
+        alerts: false,
+      }),
+    ).toBe("?type=temp&stations=snd%2Capt");
+    expect(
+      searchWithStations("?type=temp", {
+        soundings: false,
+        airports: true,
+        synop: true,
+        fire: false,
+        aq: false,
+        alerts: false,
+      }),
+    ).toBe("?type=temp&stations=apt%2Csyn");
     // A link that already named the products is rewritten, not doubled.
-    expect(searchWithStations("?stations=apt", { soundings: false, airports: false, synop: false, fire: false, aq: false, alerts: false })).toBe("?");
+    expect(
+      searchWithStations("?stations=apt", {
+        soundings: false,
+        airports: false,
+        synop: false,
+        fire: false,
+        aq: false,
+        alerts: false,
+      }),
+    ).toBe("?");
   });
 
   it("round-trips what it writes", () => {

@@ -47,7 +47,9 @@ export function createCrossSectionShell(deps: CrossSectionShellDeps) {
     loading ??= Promise.all([import("./control"), import("./source")])
       .then(([{ createCrossSection }, { createSectionSource }]) => {
         // Not a spread: what the page's state is read through are getters.
-        const made = createCrossSection(Object.create(deps, { source: { value: createSectionSource(deps.sourceDeps) } }) as CrossSectionDeps);
+        const made = createCrossSection(
+          Object.create(deps, { source: { value: createSectionSource(deps.sourceDeps) } }) as CrossSectionDeps,
+        );
         control = made;
         safely(() => {
           made.setInk(darkGround);

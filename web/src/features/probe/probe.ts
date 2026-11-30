@@ -48,11 +48,7 @@ export function normalizeLongitude(longitude: number): number {
 /** The cell containing a point, or null when the point is off the grid — a
  * cropped showcase grid covers one region, and everything outside it has no
  * data, exactly as the shader discards it. */
-export function probeCell(
-  metadata: BundleMetadata,
-  longitude: number,
-  latitude: number,
-): ProbeCell | null {
+export function probeCell(metadata: BundleMetadata, longitude: number, latitude: number): ProbeCell | null {
   const grid = geoGrid(metadata);
   const map = gridMapFor(grid);
   const at = map.lonLatToCell(longitude, latitude);
@@ -92,12 +88,19 @@ export function bilinearCells(
   const row0 = Math.floor(y);
   const fx = x - column0;
   const fy = y - row0;
-  const columnAt = (column: number) => (grid.wraps ? wrap(column, grid.width) : Math.min(grid.width - 1, Math.max(0, column)));
+  const columnAt = (column: number) =>
+    grid.wraps ? wrap(column, grid.width) : Math.min(grid.width - 1, Math.max(0, column));
   const rowAt = (row: number) => Math.min(grid.height - 1, Math.max(0, row));
   const cells: { longitude: number; latitude: number }[] = [];
   const weights: number[] = [];
-  for (const [dr, wy] of [[0, 1 - fy], [1, fy]] as const) {
-    for (const [dc, wx] of [[0, 1 - fx], [1, fx]] as const) {
+  for (const [dr, wy] of [
+    [0, 1 - fy],
+    [1, fy],
+  ] as const) {
+    for (const [dc, wx] of [
+      [0, 1 - fx],
+      [1, fx],
+    ] as const) {
       const [cellLongitude, cellLatitude] = map.cellToLonLat(columnAt(column0 + dc), rowAt(row0 + dr));
       cells.push({ longitude: normalizeLongitude(cellLongitude), latitude: cellLatitude });
       weights.push(wx * wy);

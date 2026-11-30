@@ -164,8 +164,8 @@ describe("timelinePlan on a seasonal axis", () => {
     // Whatever the width, no two names are written closer together than one
     // of them is wide.
     for (const width of [680, 520, 420, 320, 260]) {
-      const written = timelinePlan({ leadSeconds: CFS, runTime: RUN, trackWidth: width }).segments
-        .filter((segment) => segment.labelled)
+      const written = timelinePlan({ leadSeconds: CFS, runTime: RUN, trackWidth: width })
+        .segments.filter((segment) => segment.labelled)
         .map((segment) => segment.percent);
       const room = (42 / width) * 100;
       for (let position = 1; position < written.length; position += 1) {
@@ -209,7 +209,7 @@ describe("timelinePlan on a seasonal axis", () => {
     expect(odd.long).toBe(true);
     const days = new Set(odd.ticks.map((tick) => Math.floor(leads[tick.index]! / DAY)));
     expect(days.size).toBe(odd.ticks.length);
-    expect(odd.ticks.length).toBe(Math.floor((leads.at(-1)! / DAY)) + 1);
+    expect(odd.ticks.length).toBe(Math.floor(leads.at(-1)! / DAY) + 1);
   });
 });
 

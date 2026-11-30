@@ -65,7 +65,14 @@ describe("rateKind", () => {
 describe("accumulationWindows", () => {
   it("offers the forecast windows no shorter than the step and no longer than the axis", () => {
     const hourly = Array.from({ length: 121 }, (_, index) => index * HOUR);
-    expect(accumulationWindows(hourly, "instant", false).map(windowCode)).toEqual(["3H", "6H", "12H", "24H", "48H", "72H"]);
+    expect(accumulationWindows(hourly, "instant", false).map(windowCode)).toEqual([
+      "3H",
+      "6H",
+      "12H",
+      "24H",
+      "48H",
+      "72H",
+    ]);
     const sixHourly = Array.from({ length: 5 }, (_, index) => (index + 1) * 6 * HOUR);
     // An interval axis from F006 covers the run's first six hours too.
     expect(accumulationWindows(sixHourly, "interval", false).map(windowCode)).toEqual(["6H", "12H", "24H"]);
@@ -79,7 +86,8 @@ describe("accumulationWindows", () => {
 
 describe("window spellings", () => {
   it("round-trips the URL's spelling", () => {
-    for (const seconds of [600, 1800, HOUR, 24 * HOUR, 72 * HOUR]) expect(parseWindow(windowParam(seconds))).toBe(seconds);
+    for (const seconds of [600, 1800, HOUR, 24 * HOUR, 72 * HOUR])
+      expect(parseWindow(windowParam(seconds))).toBe(seconds);
     expect(parseWindow("24H")).toBe(24 * HOUR);
     expect(parseWindow("30min")).toBe(1800);
     expect(parseWindow("0h")).toBeNull();
@@ -215,7 +223,13 @@ describe("runningTotals", () => {
   it("adds up from the axis's start, an interval frame counting its own step", () => {
     const leads = [3, 6, 9].map((hour) => hour * HOUR);
     expect(runningTotals([1, 2, 3], leads, "interval")).toEqual([3, 9, 18]);
-    expect(runningTotals([2, 2, 4, 4], [0, 1, 2, 3].map((hour) => hour * HOUR), "instant")).toEqual([0, 2, 5, 9]);
+    expect(
+      runningTotals(
+        [2, 2, 4, 4],
+        [0, 1, 2, 3].map((hour) => hour * HOUR),
+        "instant",
+      ),
+    ).toEqual([0, 2, 5, 9]);
   });
 
   it("reads a range as the sum the range plan makes at every frame", () => {
@@ -273,24 +287,38 @@ describe("WindowTotals", () => {
     const a = plane(10, 0, 255);
     const b = plane(20, 0, 255);
     const c = plane(30, 255, 255);
-    const first = totals.plane("1", [
-      { key: "a", plane: a, hours: 0.5 },
-      { key: "b", plane: b, hours: 0.5 },
-    ], 3);
+    const first = totals.plane(
+      "1",
+      [
+        { key: "a", plane: a, hours: 0.5 },
+        { key: "b", plane: b, hours: 0.5 },
+      ],
+      3,
+    );
     expect(decodeValue(total, first[0]!)).toBeCloseTo(1.5, 1);
     expect(first[1]).toBe(ACCUMULATION_QUANTIZATION.zeroCode);
     expect(first[2]).toBe(ACCUMULATION_QUANTIZATION.nodataCode);
-    const second = totals.plane("2", [
-      { key: "b", plane: b, hours: 0.5 },
-      { key: "c", plane: c, hours: 0.5 },
-    ], 3);
+    const second = totals.plane(
+      "2",
+      [
+        { key: "b", plane: b, hours: 0.5 },
+        { key: "c", plane: c, hours: 0.5 },
+      ],
+      3,
+    );
     expect(decodeValue(total, second[0]!)).toBeCloseTo(2.5, 1);
     // One frame of two read no data there: the other's dry reading stands.
     expect(second[1]).toBe(ACCUMULATION_QUANTIZATION.zeroCode);
     // The same terms again are the plane already made.
-    expect(totals.plane("1", [
-      { key: "a", plane: a, hours: 0.5 },
-      { key: "b", plane: b, hours: 0.5 },
-    ], 3)).toBe(first);
+    expect(
+      totals.plane(
+        "1",
+        [
+          { key: "a", plane: a, hours: 0.5 },
+          { key: "b", plane: b, hours: 0.5 },
+        ],
+        3,
+      ),
+    ).toBe(first);
   });
 });

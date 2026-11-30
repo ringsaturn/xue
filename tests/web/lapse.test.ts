@@ -36,7 +36,12 @@ describe("site temperature", () => {
   it("falls back to the standard rate above the model ground without a column", () => {
     expect(siteTemperature(17, 643, 3748, null)).toEqual({ value: 17 - LAPSE_RATE * 3105, fallback: true });
     expect(sortedColumn([{ height: 1500, temperature: 4 }])).toBeNull();
-    expect(sortedColumn([{ height: 1500, temperature: 4 }, { height: Number.NaN, temperature: 1 }])).toBeNull();
+    expect(
+      sortedColumn([
+        { height: 1500, temperature: 4 },
+        { height: Number.NaN, temperature: 1 },
+      ]),
+    ).toBeNull();
   });
 
   it("carries a warm ground further up than a cold one", () => {

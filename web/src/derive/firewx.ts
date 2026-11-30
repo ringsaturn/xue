@@ -84,7 +84,10 @@ function reader(grid: GeoGrid, input: ScalarInput): (cell: number, longitude: nu
  * when there is none to read. Water carries no soil: GFS and AIFS write it
  * as the codebook's bottom (−0.01 m³/m³), the IFS as 0 (bundle.md), so
  * anything at or below 0 is not soil — the rule the indicators use. */
-function landTest(grid: GeoGrid, land: ScalarInput | null): (cell: number, longitude: number, latitude: number) => boolean {
+function landTest(
+  grid: GeoGrid,
+  land: ScalarInput | null,
+): (cell: number, longitude: number, latitude: number) => boolean {
   if (land === null) return () => true;
   const read = reader(grid, land);
   return (cell, longitude, latitude) => read(cell, longitude, latitude) > 0;

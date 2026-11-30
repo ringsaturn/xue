@@ -23,8 +23,7 @@ export const ALERTS_POINTER_FILENAME = "latest-alerts.json";
 
 /** `alerts/YYYY/MM/DD/alerts.<round>/index.json`, or the flat
  * `alerts.<round>/index.json` rounds were published under before. */
-const ALERTS_PATH =
-  /^(?:alerts\/(\d{4})\/(\d{2})\/(\d{2})\/alerts\.\1\2\3\d{4}|alerts\.\d{12})\/index\.json$/;
+const ALERTS_PATH = /^(?:alerts\/(\d{4})\/(\d{2})\/(\d{2})\/alerts\.\1\2\3\d{4}|alerts\.\d{12})\/index\.json$/;
 /** `<network>:<the upstream's identifier>`, which may itself hold `:`. */
 const ALERT_ID = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):.+$/;
 
@@ -145,7 +144,9 @@ export function parseAlertsPointer(input: unknown): AlertsPointer {
 
 /** Where each of `ROW_FIELDS` sits in the rows: by `columns` when the
  * index names them, else in place. */
-function columnPositions(columns: readonly string[] | undefined): Record<(typeof ROW_FIELDS)[number], number> & { width: number } {
+function columnPositions(
+  columns: readonly string[] | undefined,
+): Record<(typeof ROW_FIELDS)[number], number> & { width: number } {
   const names: readonly string[] = columns ?? ROW_FIELDS;
   unique(names, "index.columns");
   const positions = { width: names.length } as Record<(typeof ROW_FIELDS)[number], number> & { width: number };
@@ -161,7 +162,11 @@ function columnPositions(columns: readonly string[] | undefined): Record<(typeof
  * say — file names, unique networks, rows sorted under their network with
  * four bounds or none and spans in order inside the network's file. */
 export function parseAlertsIndex(input: unknown): AlertsIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "alerts index", ALERTS_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "alerts index",
+    ALERTS_SCHEMA_VERSION,
+  );
   checkAlertsIndex(input, "index");
   const networks = input.networks.map((entry, index): AlertsNetwork => {
     if (entry.file.path !== `${entry.id}.jsonl`)
@@ -186,7 +191,10 @@ export function parseAlertsIndex(input: unknown): AlertsIndex {
       },
     };
   });
-  unique(networks.map((network) => network.id), "index.networks");
+  unique(
+    networks.map((network) => network.id),
+    "index.networks",
+  );
   const column = columnPositions(input.columns as readonly string[] | undefined);
   const ends = networks.map(() => 0);
   let previous = "";
@@ -199,8 +207,7 @@ export function parseAlertsIndex(input: unknown): AlertsIndex {
     previous = id;
     const network = cell("network") as number;
     if (network >= networks.length) throw new Error(`${label}.network names no network`);
-    if (ALERT_ID.exec(id)?.[1] !== networks[network]!.id)
-      throw new Error(`${label}.id does not belong to its network`);
+    if (ALERT_ID.exec(id)?.[1] !== networks[network]!.id) throw new Error(`${label}.id does not belong to its network`);
     const bounds = (["west", "south", "east", "north"] as const).map((field) => cell(field) as number | null);
     let bbox: AlertRow["bbox"] = null;
     if (bounds.every((bound) => bound !== null)) bbox = bounds as AlertRow["bbox"];

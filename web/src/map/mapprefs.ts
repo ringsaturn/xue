@@ -40,7 +40,10 @@ function write(key: string, value: string): void {
 
 function detectGrid(): GridState {
   if (typeof window === "undefined") return { ...NO_GRID };
-  return parseGridFromSearch(window.location.search) ?? parseGridFromSearch(`?grid=${read(GRID_KEY) ?? ""}`) ?? { ...NO_GRID };
+  return (
+    parseGridFromSearch(window.location.search) ??
+    parseGridFromSearch(`?grid=${read(GRID_KEY) ?? ""}`) ?? { ...NO_GRID }
+  );
 }
 
 function detectCoordinateFormat(): CoordinateFormat {
@@ -68,7 +71,11 @@ export function setGrid(next: GridState): void {
   grid = { ...next };
   write(GRID_KEY, formatGrid(grid));
   const search = searchWithGrid(window.location.search, grid);
-  window.history.replaceState(null, "", `${window.location.pathname}${search === "?" ? "" : search}${window.location.hash}`);
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${search === "?" ? "" : search}${window.location.hash}`,
+  );
   notify();
 }
 

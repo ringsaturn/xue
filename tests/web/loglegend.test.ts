@@ -50,10 +50,19 @@ describe("compactTick", () => {
 describe("readHostPalettes", () => {
   it("keeps well-formed palettes and drops malformed ones whole", () => {
     const palettes = readHostPalettes({
-      outflw: [[1, 68, 1, 84, 255], [5e4, 253, 231, 37, 255]],
-      unordered: [[10, 0, 0, 0, 255], [1, 0, 0, 0, 255]],
+      outflw: [
+        [1, 68, 1, 84, 255],
+        [5e4, 253, 231, 37, 255],
+      ],
+      unordered: [
+        [10, 0, 0, 0, 255],
+        [1, 0, 0, 0, 255],
+      ],
       short: [[1, 0, 0, 0, 255]],
-      channel: [[1, 0, 0, 0, 255], [2, 300, 0, 0, 255]],
+      channel: [
+        [1, 0, 0, 0, 255],
+        [2, 300, 0, 0, 255],
+      ],
     });
     expect([...palettes.keys()]).toEqual(["outflw"]);
     expect(palettes.get("outflw")!.stops[1]).toEqual([5e4, 253, 231, 37, 255]);
@@ -65,7 +74,10 @@ describe("readHostPalettes", () => {
 
 describe("readHostPalettes with a sampling", () => {
   it("takes { stops, sampling } and refuses an unknown sampling or key", () => {
-    const stops = [[0.01, 15, 15, 40, 110], [30, 62, 200, 222, 255]];
+    const stops = [
+      [0.01, 15, 15, 40, 110],
+      [30, 62, 200, 222, 255],
+    ];
     const palettes = readHostPalettes({
       rivdph: { stops, sampling: "nearest" },
       bad: { stops, sampling: "classes" },

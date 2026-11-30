@@ -22,13 +22,7 @@ import {
 export type LoadedAlertsIndex = LoadedIndex<AlertsPointer, AlertsIndex>;
 
 export function fetchAlertsIndex(baseUrl: string): Promise<LoadedAlertsIndex | null> {
-  return loadPointerIndex(
-    baseUrl,
-    ALERTS_POINTER_FILENAME,
-    parseAlertsPointer,
-    parseAlertsIndex,
-    "alerts",
-  );
+  return loadPointerIndex(baseUrl, ALERTS_POINTER_FILENAME, parseAlertsPointer, parseAlertsIndex, "alerts");
 }
 
 /** One network's warnings in force, the whole file in one GET. */

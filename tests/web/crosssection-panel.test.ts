@@ -4,8 +4,22 @@ import { lineAim } from "../../web/src/features/crosssection/aim";
 import { pressureY } from "../../web/src/features/crosssection/chart";
 import { fillForField } from "../../web/src/features/crosssection/control";
 import { sectionFeatures } from "../../web/src/features/crosssection/maplayer";
-import { axisDistance, axisHeight, axisHeights, drawUnits, heightBase, legendTicks, legendUnit } from "../../web/src/features/crosssection/displayunits";
-import { axisSteps, labelsFit, readingLines, sectionPosition, varyingCoordinate } from "../../web/src/features/crosssection/panel";
+import {
+  axisDistance,
+  axisHeight,
+  axisHeights,
+  drawUnits,
+  heightBase,
+  legendTicks,
+  legendUnit,
+} from "../../web/src/features/crosssection/displayunits";
+import {
+  axisSteps,
+  labelsFit,
+  readingLines,
+  sectionPosition,
+  varyingCoordinate,
+} from "../../web/src/features/crosssection/panel";
 import { sectionLegend } from "../../web/src/features/crosssection/ramps";
 import type { SectionReading } from "../../web/src/features/crosssection/types";
 import { setCoordinateFormat } from "../../web/src/map/mapprefs";
@@ -40,7 +54,11 @@ describe("the section's readout", () => {
   });
 
   it("says where the ground is under it, and leaves a value that is none out", () => {
-    expect(readingLines({ ...READING, belowGround: true }, "here")).toEqual(["850 hPa", "here", "Below ground · surface 1001 hPa"]);
+    expect(readingLines({ ...READING, belowGround: true }, "here")).toEqual([
+      "850 hPa",
+      "here",
+      "Below ground · surface 1001 hPa",
+    ]);
     expect(readingLines({ ...READING, humidity: Number.NaN, thetaE: Number.NaN }, "here")[4]).toBe("θ 300.1 K · θe --");
   });
 
@@ -59,7 +77,9 @@ describe("the section's axes", () => {
       pressure: 1013 * Math.exp((-(index + 1) * base) / 7400),
     }));
   const gaps = (kept: { pressure: number }[], top: number, height: number) =>
-    kept.slice(1).map(({ pressure }, index) => pressureY(kept[index]!.pressure, top, height) - pressureY(pressure, top, height));
+    kept
+      .slice(1)
+      .map(({ pressure }, index) => pressureY(kept[index]!.pressure, top, height) - pressureY(pressure, top, height));
 
   it("labels heights no closer than they can be read", () => {
     for (const height of [160, 215, 300]) {
@@ -106,13 +126,24 @@ describe("the section's axes", () => {
   });
 
   it("names the coordinate that changes more", () => {
-    expect(varyingCoordinate([{ lon: 140, lat: 10 }, { lon: 141, lat: 60 }])).toBe("lat");
-    expect(varyingCoordinate([{ lon: 170, lat: 30 }, { lon: 190, lat: 40 }])).toBe("lon");
+    expect(
+      varyingCoordinate([
+        { lon: 140, lat: 10 },
+        { lon: 141, lat: 60 },
+      ]),
+    ).toBe("lat");
+    expect(
+      varyingCoordinate([
+        { lon: 170, lat: 30 },
+        { lon: 190, lat: 40 },
+      ]),
+    ).toBe("lon");
   });
 });
 
 describe("the section in the reader's units", () => {
-  const labels = (fill: "tmp" | "wind" | "cross" | "thetae") => legendTicks(sectionLegend(fill)).map(({ label }) => label);
+  const labels = (fill: "tmp" | "wind" | "cross" | "thetae") =>
+    legendTicks(sectionLegend(fill)).map(({ label }) => label);
 
   it("ticks the legends at round values", () => {
     expect(labels("tmp")).toEqual(["-80", "-60", "-40", "-20", "0", "20"]);
@@ -131,7 +162,11 @@ describe("the section in the reader's units", () => {
   });
 
   it("has the worker draw round isotachs and the reader's freezing point", () => {
-    expect(drawUnits()).toEqual({ wind: { scale: 1, interval: 10, first: 20, heavy: 50 }, freezing: "0 °C", heightStep: 1000 });
+    expect(drawUnits()).toEqual({
+      wind: { scale: 1, interval: 10, first: 20, heavy: 50 },
+      freezing: "0 °C",
+      heightStep: 1000,
+    });
     setUnitOverride("wind", "kt");
     setUnitOverride("temperature", "F");
     const { wind, freezing } = drawUnits();
@@ -151,12 +186,37 @@ describe("where the map goes for a covered line", () => {
   const panel = { left: 270, top: 500, right: 1230, bottom: 840 };
 
   it("stays where the line is clear, or off to the side of the panel", () => {
-    expect(lineAim([{ x: 700, y: 100 }, { x: 800, y: 470 }], map, panel)).toBeNull();
-    expect(lineAim([{ x: 60, y: 100 }, { x: 200, y: 900 }], map, panel)).toBeNull();
+    expect(
+      lineAim(
+        [
+          { x: 700, y: 100 },
+          { x: 800, y: 470 },
+        ],
+        map,
+        panel,
+      ),
+    ).toBeNull();
+    expect(
+      lineAim(
+        [
+          { x: 60, y: 100 },
+          { x: 200, y: 900 },
+        ],
+        map,
+        panel,
+      ),
+    ).toBeNull();
   });
 
   it("lifts a line that fits without zooming, and leaves its place across", () => {
-    const move = lineAim([{ x: 600, y: 450 }, { x: 900, y: 700 }], map, panel)!;
+    const move = lineAim(
+      [
+        { x: 600, y: 450 },
+        { x: 900, y: 700 },
+      ],
+      map,
+      panel,
+    )!;
     expect(move.scale).toBe(1);
     expect(move.from).toEqual({ x: 750, y: 575 });
     // The middle of 72 to 476, from the middle of the map.
@@ -164,10 +224,34 @@ describe("where the map goes for a covered line", () => {
   });
 
   it("zooms out just enough for one that does not, and moves it off the edge", () => {
-    const tall = lineAim([{ x: 750, y: 0 }, { x: 750, y: 808 }], map, panel)!;
+    const tall = lineAim(
+      [
+        { x: 750, y: 0 },
+        { x: 750, y: 808 },
+      ],
+      map,
+      panel,
+    )!;
     expect(tall.scale).toBeCloseTo(0.5, 9);
-    expect(lineAim([{ x: 750, y: 0 }, { x: 750, y: 808 }], map, panel, 0.85)!.scale).toBeCloseTo(0.425, 9);
-    const edge = lineAim([{ x: 1100, y: 600 }, { x: 1500, y: 600 }], map, panel)!;
+    expect(
+      lineAim(
+        [
+          { x: 750, y: 0 },
+          { x: 750, y: 808 },
+        ],
+        map,
+        panel,
+        0.85,
+      )!.scale,
+    ).toBeCloseTo(0.425, 9);
+    const edge = lineAim(
+      [
+        { x: 1100, y: 600 },
+        { x: 1500, y: 600 },
+      ],
+      map,
+      panel,
+    )!;
     expect(edge.offset[0] + 750 + 200).toBe(1500 - 76);
   });
 

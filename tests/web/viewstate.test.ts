@@ -45,14 +45,18 @@ describe("parseView", () => {
     expect(parsed.fieldRequested).toBe(false);
     expect(parsed.particlesRequested).toBe(false);
     // A named field takes no default lines.
-    expect(parseView("?type=temp", { field: "prate", lines: "prmsl", particles: true, setupLayers: SETUP_LAYERS }).view.lines).toBeNull();
+    expect(
+      parseView("?type=temp", { field: "prate", lines: "prmsl", particles: true, setupLayers: SETUP_LAYERS }).view
+        .lines,
+    ).toBeNull();
   });
 
   it("reads a pinned point, latitude first, and writes back what it read", () => {
     expect(parseView("?point=36.60,496.64", DEFAULTS).view.point).toBeNull();
     expect(parseView("?point=36.604,190", DEFAULTS).view.point).toEqual([-170, 36.6]);
     expect(roundTrip("?type=temp&point=36.60%2C136.64")).toBe("?type=temp&point=36.60%2C136.64");
-    for (const bad of ["36.6", "95,10", "a,b", "1,2,3", ""]) expect(parseView(`?point=${bad}`, DEFAULTS).view.point, bad).toBeNull();
+    for (const bad of ["36.6", "95,10", "a,b", "1,2,3", ""])
+      expect(parseView(`?point=${bad}`, DEFAULTS).view.point, bad).toBeNull();
     // A case is of its own place.
     expect(roundTrip("?type=temp&point=36.60%2C136.64", DEFAULTS, "/showcase/ida-2021")).toBe("?type=temp");
   });
@@ -60,7 +64,8 @@ describe("parseView", () => {
   it("drops a link's time once it is written back", () => {
     expect(roundTrip("?type=temp&time=2026-11-27T18Z")).toBe("?type=temp");
     expect(parseTimeFromSearch("?time=2026-11-27T18Z")).toBe(Date.UTC(2026, 10, 27, 18));
-    for (const bad of ["2026-02-30T00Z", "2026-11-27", "F060", "2026-11-27T25Z"]) expect(parseTimeFromSearch(`?time=${bad}`), bad).toBeNull();
+    for (const bad of ["2026-02-30T00Z", "2026-11-27", "F060", "2026-11-27T25Z"])
+      expect(parseTimeFromSearch(`?time=${bad}`), bad).toBeNull();
   });
 
   it("reads a section's line, latitudes first, and writes back what it read", () => {
@@ -68,7 +73,10 @@ describe("parseView", () => {
     expect(parseView(search, DEFAULTS).view.section).toEqual({ a: [116.4, 39.9], b: [-170.25, 35.7] });
     expect(roundTrip(search)).toBe(search);
     // To hundredths of a degree, within one turn, and never a negative zero.
-    expect(parseView("?section=10.126,190,-0.001,-180", DEFAULTS).view.section).toEqual({ a: [-170, 10.13], b: [-180, 0] });
+    expect(parseView("?section=10.126,190,-0.001,-180", DEFAULTS).view.section).toEqual({
+      a: [-170, 10.13],
+      b: [-180, 0],
+    });
     for (const bad of ["", "1,2,3", "1,2,3,x", "91,0,0,0", "0,361,0,0", "1,2,3,4,5"]) {
       expect(parseView(`?section=${bad}`, DEFAULTS).view.section, bad).toBeNull();
       expect(roundTrip(`?type=temp&section=${bad}`), bad).toBe("?type=temp");
@@ -80,9 +88,7 @@ describe("parseView", () => {
   it("names no fire field in the link", () => {
     const { view } = parseView("?type=temp", DEFAULTS);
     view.derived.ffwi = true;
-    expect(searchForView(view, "?type=temp", { caseId: null, particlesChosen: false }, "prate")).toBe(
-      "?type=temp",
-    );
+    expect(searchForView(view, "?type=temp", { caseId: null, particlesChosen: false }, "prate")).toBe("?type=temp");
   });
 
   it("reads the overlays and the marks", () => {
@@ -93,7 +99,14 @@ describe("parseView", () => {
     expect(view.particles).toBe(false);
     expect(particlesRequested).toBe(true);
     expect(view.derived).toEqual({ inflow: true, front: false, hotspot: false, ffwi: false, fwalert: false });
-    expect(view.marks.stations).toEqual({ soundings: true, airports: true, synop: false, fire: false, aq: false, alerts: false });
+    expect(view.marks.stations).toEqual({
+      soundings: true,
+      airports: true,
+      synop: false,
+      fire: false,
+      aq: false,
+      alerts: false,
+    });
     expect(view.marks.tc).toMatchObject({ storm: "EP142026", off: false, members: true });
   });
 
@@ -151,36 +164,37 @@ describe("searchForView", () => {
 
   it("writes only what differs from the defaults", () => {
     const view = parseView("", DEFAULTS).view;
-    expect(
-      searchForView(view, "", { caseId: null, particlesChosen: false }, "prate"),
-    ).toBe("?type=precip");
+    expect(searchForView(view, "", { caseId: null, particlesChosen: false }, "prate")).toBe("?type=precip");
     // A default that was never chosen is not written, even when it is off.
     const off = { ...view, particles: false };
-    expect(
-      searchForView(off, "", { caseId: null, particlesChosen: false }, "prate"),
-    ).toBe("?type=precip");
-    expect(
-      searchForView(off, "", { caseId: null, particlesChosen: true }, "prate"),
-    ).toBe("?type=precip&particles=off");
+    expect(searchForView(off, "", { caseId: null, particlesChosen: false }, "prate")).toBe("?type=precip");
+    expect(searchForView(off, "", { caseId: null, particlesChosen: true }, "prate")).toBe("?type=precip&particles=off");
   });
 
   it("names the lines in type alone when they are the view", () => {
     const view = { ...parseView("", DEFAULTS).view, field: null, lines: "hgt500" as const };
-    expect(
-      searchForView(view, "?type=temp&lines=hgt500", { caseId: null, particlesChosen: false }, "prate"),
-    ).toBe("?type=hgt500");
+    expect(searchForView(view, "?type=temp&lines=hgt500", { caseId: null, particlesChosen: false }, "prate")).toBe(
+      "?type=hgt500",
+    );
   });
 
   it("drops the model, and a case param the path now says, under a case", () => {
     const view = parseView("?type=temp", DEFAULTS).view;
     expect(
-      searchForView(view, "?model=gfs&case=ida-2021&type=temp", { caseId: "ida-2021", particlesChosen: false }, "prate"),
+      searchForView(
+        view,
+        "?model=gfs&case=ida-2021&type=temp",
+        { caseId: "ida-2021", particlesChosen: false },
+        "prate",
+      ),
     ).toBe("?type=temp");
   });
 
   it("drops an old model param on a live view: the dataset is the path's", () => {
     const view = parseView("?type=temp", DEFAULTS).view;
-    expect(searchForView(view, "?model=ecmwf&type=temp", { caseId: null, particlesChosen: false }, "prate")).toBe("?type=temp");
+    expect(searchForView(view, "?model=ecmwf&type=temp", { caseId: null, particlesChosen: false }, "prate")).toBe(
+      "?type=temp",
+    );
   });
 });
 
@@ -188,7 +202,9 @@ describe("the precipitation setup", () => {
   it("is written only while its field is the rate, and its flow goes with it", () => {
     const { view } = parseView("?type=precipsetup&flow=wind500", DEFAULTS);
     const context = { caseId: null, particlesChosen: false };
-    expect(searchForView(view, "?type=precipsetup&flow=wind500", context, "prate")).toBe("?type=precipsetup&flow=wind500");
+    expect(searchForView(view, "?type=precipsetup&flow=wind500", context, "prate")).toBe(
+      "?type=precipsetup&flow=wind500",
+    );
     const other = { ...view, field: "tmp2m" as const };
     expect(setupInView(other)).toBe(false);
     // The lines it drew stay over the next field, as over any.
@@ -255,7 +271,10 @@ describe("an old day-night link", () => {
 
 describe("the precipitation total", () => {
   it("is parsed from ?accum=, a spelling that is no window reading as the rate", () => {
-    expect(parseView("?type=precip&accum=24h", DEFAULTS).view.accumulation).toEqual({ type: "window", seconds: 24 * 3600 });
+    expect(parseView("?type=precip&accum=24h", DEFAULTS).view.accumulation).toEqual({
+      type: "window",
+      seconds: 24 * 3600,
+    });
     expect(parseView("?type=precip&accum=30m", DEFAULTS).view.accumulation).toEqual({ type: "window", seconds: 1800 });
     expect(parseView("?type=precip&accum=2026111106-2026111400", DEFAULTS).view.accumulation).toEqual({
       type: "range",
@@ -268,12 +287,13 @@ describe("the precipitation total", () => {
   });
 
   it("is written only while the precipitation is the field", () => {
-    const view = { ...parseView("?type=temp", DEFAULTS).view, accumulation: { type: "window" as const, seconds: 6 * 3600 } };
+    const view = {
+      ...parseView("?type=temp", DEFAULTS).view,
+      accumulation: { type: "window" as const, seconds: 6 * 3600 },
+    };
     const context = { caseId: null, particlesChosen: false };
     expect(searchForView(view, "?type=temp", context, "prate")).toBe("?type=temp");
-    expect(searchForView({ ...view, field: "prate" }, "?type=temp", context, "prate")).toBe(
-      "?type=precip&accum=6h",
-    );
+    expect(searchForView({ ...view, field: "prate" }, "?type=temp", context, "prate")).toBe("?type=precip&accum=6h");
     const range = { type: "range" as const, from: Date.UTC(2026, 10, 11, 6, 30), to: Date.UTC(2026, 10, 11, 9) };
     expect(searchForView({ ...view, field: "prate", accumulation: range }, "?type=temp", context, "prate")).toBe(
       "?type=precip&accum=202611110630-2026111109",

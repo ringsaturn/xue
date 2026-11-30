@@ -305,7 +305,12 @@ export function buildBasemapStyle(): BasemapStyle {
  * `labels` for every name on it (and the peaks) and `boundaries` for the
  * borders. In the style the map first draws, so neither ever shows. */
 export function parseBasemapHidden(value: string | undefined): ReadonlySet<string> {
-  return new Set((value ?? "").split(",").map((name) => name.trim()).filter((name) => name !== ""));
+  return new Set(
+    (value ?? "")
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name !== ""),
+  );
 }
 
 // `?.`: Playwright specs import this module outside Vite, where `env` is unset.
@@ -317,11 +322,19 @@ export function basemapLabelsShown(): boolean {
 }
 
 /** Hidden, not dropped: other layers are placed relative to these ids. */
-export function withoutHiddenLayers(layers: BasemapStyle["layers"], hidden: ReadonlySet<string>): BasemapStyle["layers"] {
+export function withoutHiddenLayers(
+  layers: BasemapStyle["layers"],
+  hidden: ReadonlySet<string>,
+): BasemapStyle["layers"] {
   return layers.map((layer) => {
-    const hide = (hidden.has("labels") && layer.type === "symbol") || (hidden.has("boundaries") && layer.id.startsWith("boundaries"));
+    const hide =
+      (hidden.has("labels") && layer.type === "symbol") ||
+      (hidden.has("boundaries") && layer.id.startsWith("boundaries"));
     if (!hide) return layer;
-    return { ...layer, layout: { ...(layer as { layout?: object }).layout, visibility: "none" } } as BasemapStyle["layers"][number];
+    return {
+      ...layer,
+      layout: { ...(layer as { layout?: object }).layout, visibility: "none" },
+    } as BasemapStyle["layers"][number];
   });
 }
 
@@ -330,10 +343,7 @@ export function withoutHiddenLayers(layers: BasemapStyle["layers"], hidden: Read
  * labels — then draws on top of it, and the forecast layers insert above all
  * of those (before the coastline). Putting it lower would bury it under the
  * opaque `earth` fill; putting it higher would run it over the roads. */
-function withHillshade(
-  layers: BasemapStyle["layers"],
-  paint: HillshadePaint,
-): BasemapStyle["layers"] {
+function withHillshade(layers: BasemapStyle["layers"], paint: HillshadePaint): BasemapStyle["layers"] {
   const hillshade: BasemapStyle["layers"][number] = {
     id: TERRAIN_LAYER,
     type: "hillshade",

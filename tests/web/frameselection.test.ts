@@ -124,7 +124,8 @@ function harness(primary: FakeSession, options: { overlay?: FakeSession; constra
   };
   const fill = slot("fill", primary);
   const lines = slot("lines", options.overlay ?? null);
-  const overlaySlots = () => [fill, lines].filter((held) => held.session !== null && held.session !== page.activeSession);
+  const overlaySlots = () =>
+    [fill, lines].filter((held) => held.session !== null && held.session !== page.activeSession);
   const slotSessions = () => [primary, ...overlaySlots().map((held) => held.session!)];
   const log: string[] = [];
   const cadence: { index: number; active: number | null }[] = [];
@@ -215,18 +216,37 @@ function harness(primary: FakeSession, options: { overlay?: FakeSession; constra
   });
 
   /** File a plane straight into the cache, as an earlier decode would have. */
-  function cache(owner: FakeSession, position: number, index: number, tiles: TileRect[] | null = null, bytes = 16): Uint8Array {
+  function cache(
+    owner: FakeSession,
+    position: number,
+    index: number,
+    tiles: TileRect[] | null = null,
+    bytes = 16,
+  ): Uint8Array {
     const held = plane(bytes, position + 1);
-    planeCache.store(cacheKey(owner, owner.variables[position]!, index * STEP), { plane: held, decodeMs: 1, tiles, session: owner });
+    planeCache.store(cacheKey(owner, owner.variables[position]!, index * STEP), {
+      plane: held,
+      decodeMs: 1,
+      tiles,
+      session: owner,
+    });
     return held;
   }
 
   /** The worker answers its decode request for this variable and offset. */
   function land(owner: FakeSession, position: number, offset: number): void {
     const variableId = owner.variables[position]!.numericId;
-    const request = decodes(owner).find((message) => message.variableId === variableId && message.frameOffset === offset);
+    const request = decodes(owner).find(
+      (message) => message.variableId === variableId && message.frameOffset === offset,
+    );
     if (!request) throw new Error(`no decode asked of ${owner.id} for ${variableId}@${offset}`);
-    const message: DecodedFrameMessage = { requestId: request.requestId, variableId, frameOffset: offset, decodeMs: 3, buffer: new ArrayBuffer(16) };
+    const message: DecodedFrameMessage = {
+      requestId: request.requestId,
+      variableId,
+      frameOffset: offset,
+      decodeMs: 3,
+      buffer: new ArrayBuffer(16),
+    };
     decodeQueue.handleFrame(owner, message);
   }
 

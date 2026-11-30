@@ -43,7 +43,8 @@ export function createLoadStatus(deps: LoadStatusDeps) {
       if (disabled) row.setAttribute("aria-disabled", "true");
       else row.removeAttribute("aria-disabled");
     }
-    for (const button of deps.levelRow.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input")) button.disabled = disabled;
+    for (const button of deps.levelRow.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input"))
+      button.disabled = disabled;
     for (const button of deps.fieldList.querySelectorAll("button")) button.disabled = disabled;
   }
 

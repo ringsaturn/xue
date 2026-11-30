@@ -30,9 +30,7 @@ import { createSheet } from "../ui/sheet";
 import { mountSettingsSheet } from "./settingssheet";
 import { dataBaseUrl } from "../site/site";
 import { ViewControl } from "../map/viewcontrol";
-import {
-  steppedPrecipitationPalette,
-} from "../derive/composite";
+import { steppedPrecipitationPalette } from "../derive/composite";
 import { gibsDays, gibsLayer } from "../products/gibs/gibs";
 import {
   FORECAST_MODEL_IDS,
@@ -61,29 +59,12 @@ import {
   type KnownBundleId,
   type ResolutionPreference,
 } from "../data/manifest";
-import {
-  identityForBundleId,
-  registeredBundleId,
-} from "../data/identity";
-import {
-  bundleLevel,
-  familyMembers,
-  familyVariants,
-  type IsobaricFamily,
-} from "../data/levels";
+import { identityForBundleId, registeredBundleId } from "../data/identity";
+import { bundleLevel, familyMembers, familyVariants, type IsobaricFamily } from "../data/levels";
 import { buildPalette, hostPaletteSampling } from "../render/palettes";
-import {
-  PRESSURE_BUNDLE_IDS,
-  isPressureBundle,
-  type PressureBundleId,
-} from "../data/pressure";
+import { PRESSURE_BUNDLE_IDS, isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { createThicknessLabels } from "../render/thicknesslabels";
-import {
-  DEFAULT_FPS,
-  defaultFpsForLoop,
-  nextFps,
-  parseStoredFps,
-} from "../ui/playback";
+import { DEFAULT_FPS, defaultFpsForLoop, nextFps, parseStoredFps } from "../ui/playback";
 import {
   anyGrid,
   DEFAULT_VARIABLE,
@@ -116,10 +97,7 @@ import {
   type ViewComposition,
   type ViewState,
 } from "./viewstate";
-import {
-  variableSpec,
-  type Sampling,
-} from "../data/variables";
+import { variableSpec, type Sampling } from "../data/variables";
 import { type LambertDomain } from "../data/domain";
 import { installEmbedApi, type EmbedHub, type EmbedOpenCase, type EmbedSource } from "./embed";
 import { axisCadenceMs, offsetNotLater } from "../features/mosaic/mosaic";
@@ -129,7 +107,12 @@ import { onUnitsChange } from "../ui/units";
 import { fetchPoster, isPosterSupported } from "../decode/poster";
 import { GLOBE_MIN_ZOOM, globeProjection, isGlobeProjection, PLANE_MIN_ZOOM } from "../render/projection";
 import { cacheKey, createPlaneCache } from "./planecache";
-import { createDecodeQueue, DECODE_GRAPH_BUCKET_MS, DECODE_GRAPH_WINDOW_MS, type DecodedFrameMessage } from "./decodequeue";
+import {
+  createDecodeQueue,
+  DECODE_GRAPH_BUCKET_MS,
+  DECODE_GRAPH_WINDOW_MS,
+  type DecodedFrameMessage,
+} from "./decodequeue";
 import { variableKey } from "../data/sessionkeys";
 import { applyTheme, onThemeChange } from "../ui/theme";
 import {
@@ -142,16 +125,8 @@ import {
   setCaseZone,
   zoneAt,
 } from "../ui/timezone";
-import {
-  sameTileRects,
-  viewportTileRects,
-  type TileGeometry,
-  type TileRect,
-} from "../render/tiles";
-import {
-  TERRAIN_CAMERA_MAX_ZOOM,
-  TERRAIN_MESH_SOURCE,
-} from "../map/terrain/terrain";
+import { sameTileRects, viewportTileRects, type TileGeometry, type TileRect } from "../render/tiles";
+import { TERRAIN_CAMERA_MAX_ZOOM, TERRAIN_MESH_SOURCE } from "../map/terrain/terrain";
 import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
 import { PeakLabels } from "../map/peaks";
 import { grid, onMapPrefsChange } from "../map/mapprefs";
@@ -187,7 +162,13 @@ import { createRelief } from "../map/relief";
 import { createDerived, type DerivedId, storedSetupLayers } from "../derive/derived";
 import { createExportSheet, sourceCredit } from "../features/export/exportsheet";
 import { printMapSheet, type PrintSheetDeps } from "../features/export/printmap";
-import { basemapLabelsShown, syncReliefLayers, FORECAST_ANCHOR_LAYER, FIELD_ANCHOR_LAYER, buildBasemapStyle } from "../map/basemap";
+import {
+  basemapLabelsShown,
+  syncReliefLayers,
+  FORECAST_ANCHOR_LAYER,
+  FIELD_ANCHOR_LAYER,
+  buildBasemapStyle,
+} from "../map/basemap";
 import { createStats } from "./stats";
 import { createOverlays } from "./overlays";
 import { createContourLabels } from "../render/contourlabels";
@@ -232,7 +213,6 @@ import {
 await localeReady;
 applyStaticMessages();
 applyTheme();
-
 
 /** What the page has loaded and is showing (`pagestate.ts`). Fields whose
  * first value needs more of the page than exists here are set where that
@@ -315,14 +295,6 @@ function viewportBounds(): { west: number; east: number; south: number; north: n
 function neededGridWidth(): number {
   return gridWidthAtZoom(map.getZoom());
 }
-
-
-
-
-
-
-
-
 
 /** The precipitation totals' running sums and what they keep on screen
  * (`totalsview.ts`). */
@@ -441,18 +413,7 @@ const totals = createTotals({
   nearestFrameIndex,
   showingObservations,
 });
-const {
-  accumulationOn,
-  offeredWindows,
-  totalFrames,
-  frameLeads,
-  totalTerms,
-  defaultRange,
-  setAccumulation,
-} = totals;
-
-
-
+const { accumulationOn, offeredWindows, totalFrames, frameLeads, totalTerms, defaultRange, setAccumulation } = totals;
 
 /** Everything drawn over the data besides the basemap takes the ground's
  * ink (`mapdecor.ts::applyBasemapTheme`): the marks, a case's markers and
@@ -479,10 +440,6 @@ function inkLabels(): void {
   thicknessLabels.applyInk();
 }
 
-
-
-
-
 /** The shell's decorative instrument grid (`.atmosphere`) is fixed to the
  * screen; under a coordinate grid it reads as one more set of lines that
  * do not move with the map, so it steps aside while either grid is on. */
@@ -491,10 +448,6 @@ function syncInstrumentGrid(): void {
 }
 syncInstrumentGrid();
 onMapPrefsChange(syncInstrumentGrid);
-
-
-
-
 
 setWorkerUrl(maplibreWorkerUrl);
 
@@ -593,7 +546,15 @@ const mapDecor = createMapDecor({
   inkOverlays,
   inkLabels,
 });
-const { applyBasemapTheme, applyBasemapInk, startCoordinateGrid, startTerrainContours, startTerrainShadows, syncShadowTime, syncBasemapStyle } = mapDecor;
+const {
+  applyBasemapTheme,
+  applyBasemapInk,
+  startCoordinateGrid,
+  startTerrainContours,
+  startTerrainShadows,
+  syncShadowTime,
+  syncBasemapStyle,
+} = mapDecor;
 
 /** The ruler and the area tool (`measure.ts`), made on first press; its
  * module is loaded then too, as most readers never measure. */
@@ -632,7 +593,10 @@ function pressMeasureTool(kind: MeasureKind): void {
 function syncControlColumn(): void {
   const column = document.querySelector<HTMLElement>(".maplibregl-ctrl-top-right");
   if (!column) return;
-  document.documentElement.style.setProperty("--controls-bottom", `${Math.round(column.getBoundingClientRect().bottom)}px`);
+  document.documentElement.style.setProperty(
+    "--controls-bottom",
+    `${Math.round(column.getBoundingClientRect().bottom)}px`,
+  );
 }
 syncControlColumn();
 window.addEventListener("resize", syncControlColumn);
@@ -664,7 +628,8 @@ function syncMinZoom(globe: boolean): void {
 const peakLabels = new PeakLabels(map, () => ({ basemapLang, intlLocale }));
 
 function syncPeakLabels(): void {
-  if (peakLabels.setVisible(map.getTerrain() !== null && basemapLabelsShown())) applyBasemapInk(document.body.dataset.ground === "dark");
+  if (peakLabels.setVisible(map.getTerrain() !== null && basemapLabelsShown()))
+    applyBasemapInk(document.body.dataset.ground === "dark");
 }
 
 /** Put the link's scene on the map once the style (and the relief source in
@@ -690,7 +655,6 @@ function applySceneFromUrl(): void {
   });
   syncPeakLabels();
 }
-
 
 const slider = required<HTMLInputElement>("frame-slider");
 const runTime = required<HTMLElement>("run-time");
@@ -819,7 +783,9 @@ function variableButtons(): HTMLButtonElement[] {
 /** The field section's written tiles — every field this build has an icon
  * for, whether or not the run ships it or the rail shows it. */
 function fieldTiles(): HTMLButtonElement[] {
-  return fieldSection ? [...fieldSection.querySelectorAll<HTMLButtonElement>("button[data-variable]:not([data-unknown])")] : [];
+  return fieldSection
+    ? [...fieldSection.querySelectorAll<HTMLButtonElement>("button[data-variable]:not([data-unknown])")]
+    : [];
 }
 /** The derived layers' tiles: the setup's two switches and the fire fields. */
 function derivedButtons(): HTMLButtonElement[] {
@@ -858,7 +824,15 @@ const loadStatusControl = createLoadStatus({
   endCaseOpening: () => endCaseOpening(),
   stopPlayback: () => stopPlayback(),
 });
-const { showError, hideError, markReady, markDataSettled, markContextLost, setVariableButtonsDisabled, setTransportEnabled } = loadStatusControl;
+const {
+  showError,
+  hideError,
+  markReady,
+  markDataSettled,
+  markContextLost,
+  setVariableButtonsDisabled,
+  setTransportEnabled,
+} = loadStatusControl;
 const modelEyebrow = required<HTMLElement>("model-eyebrow");
 const caseBanner = required<HTMLElement>("case-banner");
 const caseToggle = required<HTMLButtonElement>("case-toggle");
@@ -895,7 +869,9 @@ function storedCaseSummaryOpen(): boolean {
   return !phoneLayout.matches;
 }
 
-caseToggle.addEventListener("click", () => setCaseSummaryOpen(caseToggle.getAttribute("aria-expanded") !== "true", true));
+caseToggle.addEventListener("click", () =>
+  setCaseSummaryOpen(caseToggle.getAttribute("aria-expanded") !== "true", true),
+);
 setCaseSummaryOpen(storedCaseSummaryOpen(), false);
 const caseTitle = required<HTMLElement>("case-title");
 const caseSummary = required<HTMLElement>("case-summary");
@@ -920,7 +896,9 @@ let lastField: ForecastBundleId | null = null;
 
 function preferredFamilyMember(family: IsobaricFamily): ForecastBundleId {
   const run = page.manifest;
-  const available = run ? familyMembers(family, (id) => hasBundle(run, id)).filter((id) => hasBundle(run, id)) : familyMembers(family);
+  const available = run
+    ? familyMembers(family, (id) => hasBundle(run, id)).filter((id) => hasBundle(run, id))
+    : familyMembers(family);
   const last = lastFamilyMember.get(family);
   if (last && available.includes(last)) return last;
   return available[0] ?? familyMembers(family)[0]!;
@@ -984,7 +962,6 @@ mountSettingsSheet(
   { zone: true },
 );
 
-
 /** The field sheet: every field the run publishes, hung from the rail's
  * MORE tile; its rows are written by `renderFieldSheet` whenever the run
  * or the field on screen changes. */
@@ -1046,7 +1023,6 @@ function makeSlot(role: RasterSlot["role"], name: string = role): RasterSlot {
   return newSlot(role, (message) => showError(message), name);
 }
 
-
 /** The member slots holding a session. */
 function memberSlots(): RasterSlot[] {
   if (!page.mosaic) return [];
@@ -1092,7 +1068,16 @@ const precipPhaseControl = createPrecipPhase({
   frameOffset,
   modelDomain,
 });
-const { precipPhase, phaseSlots, applyPrecipPhase, setPhaseShown, resetPrecipPhase, syncPrecipPhase, renderPhaseLabels, restylePrecipPhase } = precipPhaseControl;
+const {
+  precipPhase,
+  phaseSlots,
+  applyPrecipPhase,
+  setPhaseShown,
+  resetPrecipPhase,
+  syncPrecipPhase,
+  renderPhaseLabels,
+  restylePrecipPhase,
+} = precipPhaseControl;
 
 /** The slot a bundle draws in, by its kind. */
 function slotFor(id: ForecastBundleId): RasterSlot {
@@ -1203,7 +1188,12 @@ const sessionRegistry = createSessionRegistry({
   dataBackend,
   pickTier: (variableId, descriptor, run, role) => {
     const viewBox = viewportBounds();
-    let budget = volumeBudget(variableId, bundleVariantBudget(descriptor, run.bundles, viewBox), viewBox, volumeState.focus);
+    let budget = volumeBudget(
+      variableId,
+      bundleVariantBudget(descriptor, run.bundles, viewBox),
+      viewBox,
+      volumeState.focus,
+    );
     if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
     return pickBundleVariant(
       descriptor.variants,
@@ -1258,7 +1248,6 @@ const decodeQueue = createDecodeQueue({
 });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-
 function storedParticles(): boolean | null {
   try {
     const stored = localStorage.getItem(PARTICLES_KEY);
@@ -1310,18 +1299,11 @@ function setComposition(next: ViewComposition): void {
   view.lines = next.lines;
 }
 
-
-
-
 function required<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`missing element #${id}`);
   return element as T;
 }
-
-
-
-
 
 /** A valid time, in the display zone — the browser's, or the pinned
  * point's (`timezone.ts`). */
@@ -1338,19 +1320,6 @@ function formatCompactDate(value: number): string {
 function formatDayMark(value: number): string {
   return formatDayMarkIn(value, displayZone, intlLocale);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /** Retitle the timeline and station panel for the kind of dataset on screen.
  * The instrument-panel control label stays English in both locales, like
@@ -1387,12 +1356,6 @@ function applyDatasetWording(): void {
   placeNowMark();
   forecastDays.setAttribute("aria-label", t(observations ? "observationDaysAria" : "forecastDaysAria"));
 }
-
-
-
-
-
-
 
 /** The embed API's reads: the timeline pointer's valid time (the frame
  * asked for, which may lead the screen by a frame while it decodes), and
@@ -1443,9 +1406,6 @@ function embedSource(): EmbedSource | null {
   };
 }
 
-
-
-
 /** The pin's time line: the playhead's stamp, and on a mosaic the
  * spacecraft the reading comes from. */
 function probeStampLine(index: number, member: VariableSession | null): string {
@@ -1476,11 +1436,6 @@ function endCaseOpening(): void {
   delete document.documentElement.dataset.caseOpening;
 }
 window.setTimeout(endCaseOpening, 15_000);
-
-
-
-
-
 
 function cachedFrameCount(): number {
   if (!page.activeVariable || !page.activeSession) return 0;
@@ -1535,7 +1490,15 @@ const statsControl = createStats({
   },
   formatReadout,
 });
-const { updateStatsReadout, showContextMenu, hideContextMenu, setStatsVisible, statsVisible, copyDebugInfo, STATS_VISIBLE_KEY } = statsControl;
+const {
+  updateStatsReadout,
+  showContextMenu,
+  hideContextMenu,
+  setStatsVisible,
+  statsVisible,
+  copyDebugInfo,
+  STATS_VISIBLE_KEY,
+} = statsControl;
 
 /** The transport and its animation-frame loop (`playbackloop.ts`). */
 const playbackLoop = createPlaybackLoop({
@@ -1618,13 +1581,40 @@ const probePanelControl = createProbePanel({
   syncUrl,
   workbench: workbenchAddress,
 });
-const { scheduleProbeRender, handleProbeSeries, resolveProbeAlerts, setProbe, soundingSection, seedProbeFromCache, requestAllProbeSeries, ensureProbeSessions, terrainColumnLevels, requestProbeSeries, probeSeriesRequests, probeCorners, probePanel, renderProbe, closeProbe, syncCompareLink } = probePanelControl;
+const {
+  scheduleProbeRender,
+  handleProbeSeries,
+  resolveProbeAlerts,
+  setProbe,
+  soundingSection,
+  seedProbeFromCache,
+  requestAllProbeSeries,
+  ensureProbeSessions,
+  terrainColumnLevels,
+  requestProbeSeries,
+  probeSeriesRequests,
+  probeCorners,
+  probePanel,
+  renderProbe,
+  closeProbe,
+  syncCompareLink,
+} = probePanelControl;
 
 /** The workbench with a place of this run, or null where it has none: it reads
  * a run's own column store, on the site's own pages, and no case. */
 function workbenchAddress(place: Omit<WorkbenchPlace, "time">): string | null {
-  if (!page.manifest?.columns || dataBackend !== "zarr" || !LANGUAGE_PATHS || page.activeCase !== null || page.requestedCaseId !== null) return null;
-  return workbenchUrl(page.selectedModelId, { ...place, time: page.metadata && page.activeFrameIndex !== null ? frameValidTime(page.activeFrameIndex) : null });
+  if (
+    !page.manifest?.columns ||
+    dataBackend !== "zarr" ||
+    !LANGUAGE_PATHS ||
+    page.activeCase !== null ||
+    page.requestedCaseId !== null
+  )
+    return null;
+  return workbenchUrl(page.selectedModelId, {
+    ...place,
+    time: page.metadata && page.activeFrameIndex !== null ? frameValidTime(page.activeFrameIndex) : null,
+  });
 }
 
 /** The vertical cross-section along a line of the map. */
@@ -1798,12 +1788,6 @@ const exportSheetControl = createExportSheet({
 });
 const { setLoopExportEnabled, attachExportSheet } = exportSheetControl;
 
-
-
-
-
-
-
 /** Set the primary field, the overlays and the volume `weight` of the way
  * from frame `index` toward `next`; whether the primary's pair was there to
  * blend. The loop exports sample the sweep through this too. */
@@ -1821,7 +1805,6 @@ function blendFrames(index: number, next: number, weight: number): boolean {
   }
   return frameSelection.blendFrames(index, next, weight);
 }
-
 
 function updateFrameReadout(index: number): void {
   const lead = formatLead(index);
@@ -1897,7 +1880,6 @@ function volumeGridOf(session: VariableSession): RegularGrid | null {
   return null;
 }
 
-
 // The tiles a session decodes for the current view, or null for the whole
 // plane. Narrowing only pays where bytes are still being fetched, so it is
 // limited to a streaming session that is not resident yet; a downloaded
@@ -1915,7 +1897,9 @@ function sessionViewportTiles(session: VariableSession): TileRect[] | null {
   // close-up, exactly the box's tiles, which the volume is clipped to.
   // The close-up is the primary's alone; an overlaid volume is held whole.
   if (session.volume) {
-    return volumeState.focus && session === page.activeSession ? viewportTileRects(session.metadata, session.tiles, volumeState.focus, 0) : null;
+    return volumeState.focus && session === page.activeSession
+      ? viewportTileRects(session.metadata, session.tiles, volumeState.focus, 0)
+      : null;
   }
   const bounds = map.getBounds();
   return viewportTileRects(session.metadata, session.tiles, {
@@ -2033,11 +2017,19 @@ function displayedKeys(): Set<string> {
 
 /** A landed plane's readers that keep a copy or a cell of it, before
  * eviction can recycle it back into the worker. */
-function planeArrived(session: VariableSession, variable: BundleVariable, plane: Uint8Array, message: DecodedFrameMessage): void {
+function planeArrived(
+  session: VariableSession,
+  variable: BundleVariable,
+  plane: Uint8Array,
+  message: DecodedFrameMessage,
+): void {
   if (reliefControl.relief?.session === session && !message.tiles) acceptReliefPlane(session, plane);
   acceptColumnPlane(session, message.frameOffset, plane);
   // The probe reads its cell here: one byte is kept, never the plane.
-  if (probePanelControl.probe && probePanelControl.probe.sample(session.metadata, probeKey(session, variable), message.frameOffset, plane)) {
+  if (
+    probePanelControl.probe &&
+    probePanelControl.probe.sample(session.metadata, probeKey(session, variable), message.frameOffset, plane)
+  ) {
     scheduleProbeRender();
   }
 }
@@ -2082,45 +2074,6 @@ const {
   updateForecastDay,
 } = timelineView;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /** The level row (`levelrow.ts`): the composition's surfaces, statistics,
  * the setup's flow, the thickness switch and the precipitation's totals. */
 const levelRowControl = createLevelRow({
@@ -2154,14 +2107,6 @@ const levelRowControl = createLevelRow({
   showingObservations,
 });
 const { renderLevelRow, restoreField } = levelRowControl;
-
-
-
-
-
-
-
-
 
 /** The field sheet's rows (`fieldsheet.ts`). */
 const fieldSheetView = createFieldSheet({
@@ -2227,7 +2172,16 @@ const railView = createRail({
   syncVolumeTile,
   variableButtons,
 });
-const { railTileStandsFor, unknownRailIcon, fieldTileShipped, fieldTileCurrent, syncFieldTiles, syncRailDensity, syncRail, syncRailFade } = railView;
+const {
+  railTileStandsFor,
+  unknownRailIcon,
+  fieldTileShipped,
+  fieldTileCurrent,
+  syncFieldTiles,
+  syncRailDensity,
+  syncRail,
+  syncRailFade,
+} = railView;
 
 /** The NASA GIBS imagery (`gibsview.ts`). */
 const gibsView = createGibsView({
@@ -2250,19 +2204,16 @@ const gibsView = createGibsView({
   stationTime: () => stationTime(),
   syncFillSuppressed: () => syncFillSuppressed(),
 });
-const { imageryMode, caseImageryOn, setCaseImagery, formatGibsDay, syncImageryRail, renderImageryLevelRow, applyImageryTitle, syncGibs } = gibsView;
-
-
-
-
-
-
-
-
-
-
-
-
+const {
+  imageryMode,
+  caseImageryOn,
+  setCaseImagery,
+  formatGibsDay,
+  syncImageryRail,
+  renderImageryLevelRow,
+  applyImageryTitle,
+  syncGibs,
+} = gibsView;
 
 /** Open the NASA GIBS dataset: a day axis standing in for a bundle's time
  * block, so the timeline, the transport and the marks read it as they read
@@ -2302,17 +2253,6 @@ function openImagery(): void {
   syncRailDensity();
   syncUrl();
 }
-
-
-
-
-
-
-
-
-
-
-
 
 variableRail?.addEventListener("scroll", syncRailFade, { passive: true });
 // The rail's box ends where the capsule begins on a narrow screen, and the
@@ -2427,23 +2367,8 @@ const caseView = createCaseView({
   formatDate,
   setCaseSummaryOpen,
 });
-const { applyCaseCamera, applyCaseVolume, frameModelRegion, updateCasePresentation, syncCaseCaption, showMarkerCard } = caseView;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+const { applyCaseCamera, applyCaseVolume, frameModelRegion, updateCasePresentation, syncCaseCaption, showMarkerCard } =
+  caseView;
 
 /** The path the page is on within its language: a case's, or the live
  * dataset's (`syncUrl` puts the language's prefix before it). */
@@ -2460,7 +2385,9 @@ function viewPathname(): string {
  * the one the build wrote into that page's static head (`modelpage.ts`) —
  * and the site's on the home, both in the page's language. */
 function liveDescription(): string {
-  return viewPathname() === "/" ? t("metaDescription") : modelPageHead(page.selectedModelId, undefined, locale).description;
+  return viewPathname() === "/"
+    ? t("metaDescription")
+    : modelPageHead(page.selectedModelId, undefined, locale).description;
 }
 
 /** Keep the address bar shareable: reflect the on-screen model into the
@@ -2552,8 +2479,6 @@ function bindChannel(session: VariableSession, sequence: number): void {
   };
 }
 
-
-
 const contourLabelsControl = createContourLabels({
   page,
   map,
@@ -2624,7 +2549,35 @@ const marksControl = createMarks({
   syncRadarTime: () => syncRadarTime(),
   ensureWindLayer,
 });
-const { fireWind, syncFireWindArrow, syncTcTime, syncStationTime, trySelectFireWind, renderTcLevelGroup, applyTcView, applyStationView, stationTime, closeStationCard, closeTcCard, adoptStationCard, acceptFireWindSeries, toggleStationProduct, applyFireWind, resetFireWind, renderTcSheet, tcPointAt, showTcCard, stationPointAt, showStationCard, firePointAt, openFire, showAlertsCard, alertsCardShows, loadTc, loadStations } = marksControl;
+const {
+  fireWind,
+  syncFireWindArrow,
+  syncTcTime,
+  syncStationTime,
+  trySelectFireWind,
+  renderTcLevelGroup,
+  applyTcView,
+  applyStationView,
+  stationTime,
+  closeStationCard,
+  closeTcCard,
+  adoptStationCard,
+  acceptFireWindSeries,
+  toggleStationProduct,
+  applyFireWind,
+  resetFireWind,
+  renderTcSheet,
+  tcPointAt,
+  showTcCard,
+  stationPointAt,
+  showStationCard,
+  firePointAt,
+  openFire,
+  showAlertsCard,
+  alertsCardShows,
+  loadTc,
+  loadStations,
+} = marksControl;
 
 /** Whether the link named imagery: a case's own picture then does not
  * override it. */
@@ -2672,7 +2625,23 @@ const overlaysControl = createOverlays({
     return fireField;
   },
 });
-const { syncFillSuppressed, stampField, renderRadarLegend, applyRadarTitle, RADAR_REACH_KM, loadLiveRadar, syncRadarTime, applyRadarView, syncRiverRamp, loadCaseRadar, loadCaseFire, loadCaseRiver, loadCaseContext, radarSiteAt, selectRadarSite } = overlaysControl;
+const {
+  syncFillSuppressed,
+  stampField,
+  renderRadarLegend,
+  applyRadarTitle,
+  RADAR_REACH_KM,
+  loadLiveRadar,
+  syncRadarTime,
+  applyRadarView,
+  syncRiverRamp,
+  loadCaseRadar,
+  loadCaseFire,
+  loadCaseRiver,
+  loadCaseContext,
+  radarSiteAt,
+  selectRadarSite,
+} = overlaysControl;
 
 radarTile.addEventListener("click", () => {
   const on = !view.marks.radar.on;
@@ -2683,7 +2652,6 @@ radarTile.addEventListener("click", () => {
   syncUrl();
   applyRadarView();
 });
-
 
 tcTile.addEventListener("click", () => {
   view.marks.tc = { ...view.marks.tc, off: !view.marks.tc.off };
@@ -2823,7 +2791,14 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
     layer.setVectorField(null);
     layer.setPalette(scalarPalette(session));
     if (!overlay) totalsState.palette = false;
-    layer.setContours(contourStyleFor(session.variable, session.identity, overlay, gridMapFor(geoGrid(session.metadata)).nominalStepDegrees()));
+    layer.setContours(
+      contourStyleFor(
+        session.variable,
+        session.identity,
+        overlay,
+        gridMapFor(geoGrid(session.metadata)).nominalStepDegrees(),
+      ),
+    );
     layer.setFloorNoData(floorIsNoData(session.chartId));
     layer.setSampling(samplingFor(session.chartId, session.variable.id));
     // An overlay shows nothing until its first plane lands: the slot may
@@ -2832,15 +2807,6 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
     layer.setVisible(!overlay);
   }
 }
-
-
-
-
-
-
-
-
-
 
 /** Fast channel change: paint the variable's tiny first-frame poster
  * (half-resolution f000 plane) while the real stream loads. Best-effort —
@@ -2870,7 +2836,9 @@ async function showPoster(variableId: ForecastBundleId, sequence: number): Promi
     // away from wind has to leave magnitude mode before this uploads.
     target.setVectorField(null);
     target.setPalette(buildPalette(variable));
-    target.setContours(contourStyleFor(variable, undefined, false, gridMapFor(geoGrid(posterMetadata)).nominalStepDegrees()));
+    target.setContours(
+      contourStyleFor(variable, undefined, false, gridMapFor(geoGrid(posterMetadata)).nominalStepDegrees()),
+    );
     target.setFloorNoData(floorIsNoData(registeredBundleId(identityForBundleId(variable.id))));
     target.setSampling(samplingFor(registeredBundleId(identityForBundleId(variable.id)), variable.id));
     target.setFrame(plane);
@@ -2886,9 +2854,7 @@ async function showPoster(variableId: ForecastBundleId, sequence: number): Promi
  * playhead is remapped to the nearest frame of the same forecast hour. */
 function syncTimeline(session: VariableSession): void {
   const previous = page.metadata?.time ?? null;
-  const previousLead = previous
-    ? frameOffsets(previous).map((offset) => offset * axisUnitSeconds(previous))
-    : null;
+  const previousLead = previous ? frameOffsets(previous).map((offset) => offset * axisUnitSeconds(previous)) : null;
   page.metadata = session.metadata;
   const time = page.metadata.time;
   // An observation window is named by its newest frame, not by where it
@@ -2913,9 +2879,7 @@ function syncTimeline(session: VariableSession): void {
   if (!playbackLoop.fpsChosen) setPlaybackFps(defaultFpsForLoop(loopUnits()), false);
   const previousIndex = page.activeFrameIndex ?? Number(slider.value);
   const firstLead = frameOffsets(time)[0]! * axisUnitSeconds(time);
-  const lead = previousLead
-    ? (previousLead[Math.min(previousIndex, previousLead.length - 1)] ?? firstLead)
-    : firstLead;
+  const lead = previousLead ? (previousLead[Math.min(previousIndex, previousLead.length - 1)] ?? firstLead) : firstLead;
   const index = nearestFrameIndex(lead);
   slider.max = String(time.frameCount - 1);
   slider.value = String(index);
@@ -3050,12 +3014,22 @@ const mosaicControl = createMosaic({
   memberOffsetForFrame,
   updateModelPresentation,
 });
-const { mosaicPrimaryId, applyMosaicBands, resetMosaic, applyMosaicMembers, probeSession, memberProbeOffsets, checkMosaicForNewRuns } = mosaicControl;
+const {
+  mosaicPrimaryId,
+  applyMosaicBands,
+  resetMosaic,
+  applyMosaicMembers,
+  probeSession,
+  memberProbeOffsets,
+  checkMosaicForNewRuns,
+} = mosaicControl;
 
 /** The dataset a model's missing fields are read from, the same cycle's, and
  * which of them. sflux publishes no pressure level and no phase; GFS's 0.25°
  * files are the same model. */
-const BORROWED_BUNDLES: Partial<Record<ForecastModelId, { from: ForecastModelId; wanted: (id: ForecastBundleId) => boolean }>> = {
+const BORROWED_BUNDLES: Partial<
+  Record<ForecastModelId, { from: ForecastModelId; wanted: (id: ForecastBundleId) => boolean }>
+> = {
   sflux: {
     from: "gfs",
     wanted: (id) => bundleLevel(id) !== null || id === "prmsl" || id === "ptype" || id === "cpofp" || id === "fzlvl",
@@ -3065,7 +3039,11 @@ const BORROWED_BUNDLES: Partial<Record<ForecastModelId, { from: ForecastModelId;
 /** The run's manifest with what it reads from another's. A cycle the lender has
  * not published is shown without them: the dataset's own fields are still
  * right, and a pressure chart of another cycle would not be. */
-async function withBorrowedBundles(model: ForecastModelId, own: ForecastManifest, run: string): Promise<ForecastManifest> {
+async function withBorrowedBundles(
+  model: ForecastModelId,
+  own: ForecastManifest,
+  run: string,
+): Promise<ForecastManifest> {
   const borrowing = BORROWED_BUNDLES[model];
   if (!borrowing) return own;
   try {
@@ -3102,7 +3080,8 @@ function applyOverlays(): void {
   }
   if (slot.session) detachSlot(slot);
   const sequence = page.initializeSequence;
-  sessionRegistry.load(wanted, sequence, "overlay")
+  sessionRegistry
+    .load(wanted, sequence, "overlay")
     .then((session) => {
       if (sequence !== page.initializeSequence || !page.ready) return;
       // The composition may have moved on while this loaded.
@@ -3127,14 +3106,6 @@ function attachOverlay(slot: RasterSlot, session: VariableSession): void {
   if (page.activeFrameIndex !== null) trySelectOverlayFrame(slot, page.activeFrameIndex);
   else requestOverlayDecode(slot, index);
 }
-
-
-
-
-
-
-
-
 
 const derivedControl = createDerived({
   page,
@@ -3173,14 +3144,51 @@ const derivedControl = createDerived({
   syncFillSuppressed,
   ensureWindLayer,
 });
-const { thickness, thicknessPublished, applyThickness, resetThickness, trySelectThickness, fireField, compositeSessions, composite, isCompositeInput, trySelectComposite, trySelectFireDerived, requestCompositeDecode, fireDerived, isFireDerivedId, fireTileShown, fireInputsPublished, FIRE_RAIL_CORE, syncDerivedLegend, FIRE_FIELD_TITLE, FIRE_FIELD_CODE, compositeFlowPublished, applyComposite, applyFireDerived, setFireField, resetComposite, resetFireDerived, syncDerivedTiles, setDerivedShown, setupOn, setupPublished, setupFlows, setupFlow } = derivedControl;
+const {
+  thickness,
+  thicknessPublished,
+  applyThickness,
+  resetThickness,
+  trySelectThickness,
+  fireField,
+  compositeSessions,
+  composite,
+  isCompositeInput,
+  trySelectComposite,
+  trySelectFireDerived,
+  requestCompositeDecode,
+  fireDerived,
+  isFireDerivedId,
+  fireTileShown,
+  fireInputsPublished,
+  FIRE_RAIL_CORE,
+  syncDerivedLegend,
+  FIRE_FIELD_TITLE,
+  FIRE_FIELD_CODE,
+  compositeFlowPublished,
+  applyComposite,
+  applyFireDerived,
+  setFireField,
+  resetComposite,
+  resetFireDerived,
+  syncDerivedTiles,
+  setDerivedShown,
+  setupOn,
+  setupPublished,
+  setupFlows,
+  setupFlow,
+} = derivedControl;
 
 /** Switch to a composition: load its primary if it is not the one on screen
  * (the existing variable switch), then reconcile the overlays. A slot the
  * run does not ship empties rather than errors. */
 async function activateComposition(
   next: ViewComposition,
-  { fire = null, setup, thickness: withThickness }: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean } = {},
+  {
+    fire = null,
+    setup,
+    thickness: withThickness,
+  }: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean } = {},
 ): Promise<void> {
   variableChosen = true;
   if (!page.manifest || !page.layersAdded || page.switching) return;
@@ -3450,7 +3458,13 @@ const primarySwitch = createPrimarySwitch({
       bundleLongitudeSpan(descriptor),
       mosaicBudget(
         session.id,
-        volumeBudget(session.id, bundleVariantBudget(descriptor, page.manifest!.bundles, viewBox), viewBox, volumeState.focus, geoGrid(session.metadata)),
+        volumeBudget(
+          session.id,
+          bundleVariantBudget(descriptor, page.manifest!.bundles, viewBox),
+          viewBox,
+          volumeState.focus,
+          geoGrid(session.metadata),
+        ),
         page.mosaic?.members ?? null,
         viewBox,
       ),
@@ -3518,9 +3532,12 @@ for (const button of variableButtons()) {
       // shortcut beside the sheet's chips, read back off the tile's gloss.
       // Lines over it stay.
       const run = page.manifest;
-      const variants = run ? familyVariants(family, (member) => hasBundle(run, member)).filter((member) => hasBundle(run, member)) : [];
+      const variants = run
+        ? familyVariants(family, (member) => hasBundle(run, member)).filter((member) => hasBundle(run, member))
+        : [];
       const at = view.field === null ? -1 : variants.indexOf(view.field);
-      const next = at >= 0 && variants.length > 1 ? variants[(at + 1) % variants.length]! : preferredFamilyMember(family);
+      const next =
+        at >= 0 && variants.length > 1 ? variants[(at + 1) % variants.length]! : preferredFamilyMember(family);
       void activateComposition({ fill: next, lines: view.lines }, { setup: false });
     } else {
       // A fill tile changes the field alone; lines over it stay.
@@ -3568,7 +3585,8 @@ for (const button of derivedButtons()) {
     // A fire field is a field tile: a radio, which pressing again keeps.
     if (isFireDerivedId(id)) {
       if (caseImageryOn()) setCaseImagery(null);
-      if (fireField() !== id) void activateComposition({ fill: FIRE_FIELD_ANCHOR[id], lines: view.lines }, { fire: id });
+      if (fireField() !== id)
+        void activateComposition({ fill: FIRE_FIELD_ANCHOR[id], lines: view.lines }, { fire: id });
       return;
     }
     setDerivedShown(id, !view.derived[id]);
@@ -3607,7 +3625,12 @@ function applyAppearance(): void {
     const session = slot.session;
     if (!session || session.vector) continue;
     slot.layer.setContours(
-      contourStyleFor(session.variable, session.identity, session !== page.activeSession, gridMapFor(geoGrid(session.metadata)).nominalStepDegrees()),
+      contourStyleFor(
+        session.variable,
+        session.identity,
+        session !== page.activeSession,
+        gridMapFor(geoGrid(session.metadata)).nominalStepDegrees(),
+      ),
     );
   }
   restylePrecipPhase();
@@ -3630,7 +3653,8 @@ function applyLocale(): void {
   updateTransport();
   resayAll();
   if (variableRail) {
-    for (const gloss of variableRail.querySelectorAll("button[data-unknown] small")) gloss.textContent = t("varUnknownLayer");
+    for (const gloss of variableRail.querySelectorAll("button[data-unknown] small"))
+      gloss.textContent = t("varUnknownLayer");
   }
   const index = page.activeFrameIndex ?? Number(slider.value);
   if (page.metadata) {
@@ -3725,7 +3749,7 @@ locateControl.on("geolocate", (event: { coords: GeolocationCoordinates }) => {
   requestAnimationFrame(() => {
     if (probePanel.root.hidden) return;
     const mapBox = map.getContainer().getBoundingClientRect();
-    const covered = Math.min(mapBox.bottom - probePanel.root.getBoundingClientRect().top, mapBox.height * 2 / 3);
+    const covered = Math.min(mapBox.bottom - probePanel.root.getBoundingClientRect().top, (mapBox.height * 2) / 3);
     if (covered <= 0) return;
     map.fitBounds(LngLatBounds.fromLngLat(new LngLat(longitude, latitude), accuracy), {
       maxZoom: 8,
@@ -3811,7 +3835,15 @@ map.on("click", (event) => {
 });
 map.on("mousemove", (event) => {
   if (measureTool?.armed) return;
-  if (!marksControl.tcLayers && !marksControl.stationLayers && !overlaysControl.radarOverlay && !marksControl.fireLayers && !caseView.caseMarkers && !overlaysControl.riverCase) return;
+  if (
+    !marksControl.tcLayers &&
+    !marksControl.stationLayers &&
+    !overlaysControl.radarOverlay &&
+    !marksControl.fireLayers &&
+    !caseView.caseMarkers &&
+    !overlaysControl.riverCase
+  )
+    return;
   const station = stationPointAt(event.point);
   // The mark under the pointer grows by a pixel, which is the only feature
   // state either product keeps.
@@ -3927,7 +3959,14 @@ buildPlaceholderTicks();
 resetPreloadCard(FRAME_COUNT);
 map.once("load", () => {
   page.mapStyleReady = true;
-  embedHub = installEmbedApi({ map, time: embedTime, seek: embedSeek, source: embedSource, playing: () => page.playing, openCase: embedOpenCase });
+  embedHub = installEmbedApi({
+    map,
+    time: embedTime,
+    seek: embedSeek,
+    source: embedSource,
+    playing: () => page.playing,
+    openCase: embedOpenCase,
+  });
   // A theme or language picked while the style was still loading was built
   // into nothing; the sync is a no-op otherwise, and applies the ground.
   syncBasemapStyle();

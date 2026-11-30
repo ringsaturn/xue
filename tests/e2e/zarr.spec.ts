@@ -83,9 +83,11 @@ function expectSharedStoreReads(counters: StoreCounters): void {
   }
   // A probe session reads a bundle's own series store, which stays one
   // bundle's; anything else read is a shared map store.
-  const series = new Map(MANIFEST_FIXTURE.bundles.flatMap((bundle: ManifestStores["bundles"][number]) =>
-    bundle.series ? [[bundle.series.path, bundle.series.crc32] as const] : [],
-  ));
+  const series = new Map(
+    MANIFEST_FIXTURE.bundles.flatMap((bundle: ManifestStores["bundles"][number]) =>
+      bundle.series ? [[bundle.series.path, bundle.series.crc32] as const] : [],
+    ),
+  );
   expect(counters.stores.length).toBeGreaterThan(0);
   for (const { store, version } of counters.stores) {
     if (series.has(store)) {
@@ -286,7 +288,9 @@ test("without ranges a store-only bundle is read by whole shards", async ({ page
   expect(counters.bundleRanged + counters.bundleFull).toBe(0);
 });
 
-test("without ranges a bundle that ships both downloads its container before reading whole shards", async ({ page }) => {
+test("without ranges a bundle that ships both downloads its container before reading whole shards", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const counters = newCounters();
   await routeManifest(page);
@@ -317,7 +321,9 @@ test("a pinned point reads a run's column store in place of a store per bundle",
     }
     // The wind row also waits on the gust, which no store of either kind holds.
     await expect(row("wind").locator(".probe-row-value")).toHaveText(/^\d+\.\d+ · \d+\.\d+$/, { timeout: 20_000 });
-    return Promise.all(["temperature", "precipitation", "wind"].map((name) => row(name).locator(".probe-row-value").innerText()));
+    return Promise.all(
+      ["temperature", "precipitation", "wind"].map((name) => row(name).locator(".probe-row-value").innerText()),
+    );
   };
 
   const perBundle = await readings(MANIFEST_FIXTURE);
@@ -386,7 +392,9 @@ test("a link's cross-section is read out of the column store, and an Escape drop
   await expect.poll(() => new URL(page.url()).searchParams.has("section")).toBe(false);
 });
 
-test("the workbench reads a line's column store into three charts, and its gestures are history", async ({ page }, testInfo) => {
+test("the workbench reads a line's column store into three charts, and its gestures are history", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const counters = newCounters();
@@ -459,12 +467,17 @@ test("the workbench reads a line's column store into three charts, and its gestu
   expect(param("section")).toBeNull();
 });
 
-test("the section panel and a pinned point lead to the workbench and back, at the same place and time", async ({ page }, testInfo) => {
+test("the section panel and a pinned point lead to the workbench and back, at the same place and time", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await routeArtifacts(page, newCounters());
   const columns = fixtureJson("section.json") as { path: string; crc32: string };
-  await routeStores(page, `**/data/gfs.*/${columns.path}/**`, `${FIXTURE_ROOT}section/`, { onRequest: () => {}, onFull: () => {} });
+  await routeStores(page, `**/data/gfs.*/${columns.path}/**`, `${FIXTURE_ROOT}section/`, {
+    onRequest: () => {},
+    onFull: () => {},
+  });
   await routeManifest(page, { ...MANIFEST_FIXTURE, columns });
   const param = (name: string): string | null => new URL(page.url()).searchParams.get(name);
 

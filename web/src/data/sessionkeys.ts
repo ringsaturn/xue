@@ -44,9 +44,7 @@ export function frameCacheKey(session: SessionKeyed, variable: NumberedVariable,
 /** The three parts of a frame cache key, or null when the string is not one.
  * Reading a key back is only ever a convenience — the session that owns a
  * cached plane is stored beside it, never re-derived from its key. */
-export function parseFrameCacheKey(
-  key: string,
-): { sessionKey: number; numericId: number; frameOffset: number } | null {
+export function parseFrameCacheKey(key: string): { sessionKey: number; numericId: number; frameOffset: number } | null {
   const parts = key.split(SEPARATOR);
   if (parts.length !== 3) return null;
   const [sessionKey, numericId, frameOffset] = parts.map(Number);

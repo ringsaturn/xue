@@ -11,7 +11,12 @@ import type { LonLat, SectionStore } from "./types";
  * line's limit is the store's, so with none open yet (`store` null) the line
  * is not cut. `globe` is whether the map it is dragged on is one.
  */
-export function linePreview(a: LonLat | null, b: LonLat | null, store: SectionStore | null, globe: boolean): LinePreview {
+export function linePreview(
+  a: LonLat | null,
+  b: LonLat | null,
+  store: SectionStore | null,
+  globe: boolean,
+): LinePreview {
   if (!a || !b) return { path: [], label: t("sectionOffMap"), valid: false };
   // Half way round the flat map and more, the shorter way is the other one:
   // the line would leave the pointer.
@@ -19,7 +24,11 @@ export function linePreview(a: LonLat | null, b: LonLat | null, store: SectionSt
   const refusal = validateLine({ a, b });
   if (refusal === "antipodal") return { path: [], label: t("sectionAntipodal"), valid: false };
   if (refusal) {
-    return { path: greatCircle(a, b), label: t("sectionTooShort", { length: formatDistance(MIN_LENGTH) }), valid: false };
+    return {
+      path: greatCircle(a, b),
+      label: t("sectionTooShort", { length: formatDistance(MIN_LENGTH) }),
+      valid: false,
+    };
   }
   const cut = store ? clampLine({ a, b }, store) : { line: { a, b }, clamped: false };
   const length = formatDistance(distance(cut.line.a, cut.line.b));

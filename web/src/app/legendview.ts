@@ -11,13 +11,26 @@ import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, HOUR_SEC
 import { modelEyebrowText } from "../site/modelpage";
 import { MOSAIC_MEMBER_CREDITS, MOSAIC_MEMBER_NAMES } from "../features/mosaic/mosaicview";
 import { applyPageMeta } from "../site/pagemeta";
-import { buildPalette, encodeLog, hostPaletteCodes, hostPaletteLegend, legendGradient, logCodebookLegend } from "../render/palettes";
+import {
+  buildPalette,
+  encodeLog,
+  hostPaletteCodes,
+  hostPaletteLegend,
+  legendGradient,
+  logCodebookLegend,
+} from "../render/palettes";
 import { pressureLevelForIdentity } from "../data/pressure";
 import { type VariableSession } from "./session";
 import { vectorPalette } from "./sessions";
 import { localizedText } from "../features/case/showcase-catalog";
 import { casePathname } from "../site/sitepaths";
-import { convertFileLegendLabel, convertLegendLabel, displayUnit, isDifferenceStatistic, variableDisplayUnit } from "../ui/units";
+import {
+  convertFileLegendLabel,
+  convertLegendLabel,
+  displayUnit,
+  isDifferenceStatistic,
+  variableDisplayUnit,
+} from "../ui/units";
 import { type DerivedFireId, SETUP_ANCHOR } from "./urlstate";
 import { type LegendSwatch, variableSpec } from "../data/variables";
 import { type RadarReadout } from "../products/radar/overlay";
@@ -178,7 +191,10 @@ export function variableUi(session: VariableSession): VariableUi {
   if (declared) {
     legend = declared;
   } else if (quantization.type === "linear") {
-    const range: readonly [number, number] = [quantization.offset, quantization.offset + quantization.scale * quantization.maximumCode];
+    const range: readonly [number, number] = [
+      quantization.offset,
+      quantization.offset + quantization.scale * quantization.maximumCode,
+    ];
     legend = rangeLegend(range, niceStep(range[1] - range[0]));
   } else {
     legend = logCodebookLegend(quantization);
@@ -223,9 +239,15 @@ export function createLegendView(deps: LegendViewDeps) {
     if (deps.page.mosaic) {
       // The eyebrow names the disks actually on screen, and the credit line
       // carries each one's notice (`body[data-credits~=…]` in the stylesheet).
-      const names = deps.page.mosaic.members.map((member) => MOSAIC_MEMBER_NAMES[member.id] ?? FORECAST_MODELS[member.id].label);
+      const names = deps.page.mosaic.members.map(
+        (member) => MOSAIC_MEMBER_NAMES[member.id] ?? FORECAST_MODELS[member.id].label,
+      );
       deps.modelEyebrow.textContent = `${modelEyebrowText(deps.page.selectedModelId)} / ${names.join(" · ")} (0.04°)`;
-      const credits = new Set(deps.page.mosaic.members.map((member) => MOSAIC_MEMBER_CREDITS[member.id]).filter((credit): credit is string => credit !== undefined));
+      const credits = new Set(
+        deps.page.mosaic.members
+          .map((member) => MOSAIC_MEMBER_CREDITS[member.id])
+          .filter((credit): credit is string => credit !== undefined),
+      );
       document.body.dataset.credits = [...credits].join(" ");
     } else {
       delete document.body.dataset.credits;
@@ -277,13 +299,15 @@ export function createLegendView(deps: LegendViewDeps) {
     // A spread's ticks are spans of the quantity: no offset in °F.
     const difference = isDifferenceStatistic(session.variable.ensemble);
     deps.legendUnit.textContent = variableDisplayUnit(session.variable);
-    deps.legendLabels.replaceChildren(...ui.legend.map((label) => {
-      const span = document.createElement("span");
-      span.textContent = ui.legendInFileUnit
-        ? convertFileLegendLabel(unit, label, parameter, difference)
-        : convertLegendLabel(unit, label, parameter, difference);
-      return span;
-    }));
+    deps.legendLabels.replaceChildren(
+      ...ui.legend.map((label) => {
+        const span = document.createElement("span");
+        span.textContent = ui.legendInFileUnit
+          ? convertFileLegendLabel(unit, label, parameter, difference)
+          : convertLegendLabel(unit, label, parameter, difference);
+        return span;
+      }),
+    );
     deps.legendBar.style.background = legendGradientFor(session);
     renderLegendKey(ui.legendKey);
     deps.syncDerivedLegend();
@@ -312,11 +336,13 @@ export function createLegendView(deps: LegendViewDeps) {
     if (deps.setupOn() && session.chartId === SETUP_ANCHOR) {
       const key = steppedPrecipitationLegend();
       deps.legendBar.style.background = key.gradient;
-      deps.legendLabels.replaceChildren(...key.labels.map((label) => {
-        const span = document.createElement("span");
-        span.textContent = convertLegendLabel("mm/h", label);
-        return span;
-      }));
+      deps.legendLabels.replaceChildren(
+        ...key.labels.map((label) => {
+          const span = document.createElement("span");
+          span.textContent = convertLegendLabel("mm/h", label);
+          return span;
+        }),
+      );
     }
     const total = deps.accumulationOn(session);
     if (total) {
@@ -327,11 +353,13 @@ export function createLegendView(deps: LegendViewDeps) {
       deps.legend.setAttribute("aria-label", t("legendAria", { label: t("accumTotalGloss", { window: code }) }));
       deps.legendUnit.textContent = displayUnit("mm");
       deps.legendBar.style.background = key.gradient;
-      deps.legendLabels.replaceChildren(...key.labels.map((label) => {
-        const span = document.createElement("span");
-        span.textContent = convertLegendLabel("mm", label);
-        return span;
-      }));
+      deps.legendLabels.replaceChildren(
+        ...key.labels.map((label) => {
+          const span = document.createElement("span");
+          span.textContent = convertLegendLabel("mm", label);
+          return span;
+        }),
+      );
     }
     // Each family remembers the member last on screen, so its rail tile
     // reopens it; the field itself is remembered for the way back from the

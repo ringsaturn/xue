@@ -110,7 +110,19 @@ const UNIT = /^[A-Za-z0-9/^.·°%-]+$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
 
 const INDEX_KEYS = new Set(["version", "kind", "geometry", "tracks", "gauges", "extent", "credits", "disclaimer"]);
-const GAUGE_KEYS = new Set(["id", "name", "lon", "lat", "source", "unit", "feature", "sample", "series", "outflow", "peaks"]);
+const GAUGE_KEYS = new Set([
+  "id",
+  "name",
+  "lon",
+  "lat",
+  "source",
+  "unit",
+  "feature",
+  "sample",
+  "series",
+  "outflow",
+  "peaks",
+]);
 const PEAK_KEYS = new Set(["time", "value", "unit", "note"]);
 const LINE_KEYS = new Set(["id", "time", "value", "stage", "stageUnit"]);
 
@@ -170,14 +182,20 @@ function file(value: Record<string, unknown>, label: string, suffix: string): Ri
   if (!isRelativePath(value.path)) fail(`${label}.path must be a relative path inside the river directory`);
   if (!value.path.endsWith(suffix)) fail(`${label}.path must name a ${suffix} file`);
   const byteLength = count(value.byteLength, `${label}.byteLength`, 1);
-  if (typeof value.crc32 !== "string" || !CRC32.test(value.crc32)) fail(`${label}.crc32 must be 8 lowercase hex characters`);
+  if (typeof value.crc32 !== "string" || !CRC32.test(value.crc32))
+    fail(`${label}.crc32 must be 8 lowercase hex characters`);
   return { path: value.path, byteLength, crc32: value.crc32 };
 }
 
 function span(value: unknown, label: string): RiverSpan {
-  if (!isObject(value) || !keysExactly(value, ["path", "offset", "length"])) fail(`${label} must be {path, offset, length}`);
+  if (!isObject(value) || !keysExactly(value, ["path", "offset", "length"]))
+    fail(`${label} must be {path, offset, length}`);
   if (value.path !== GAUGES_FILENAME) fail(`${label}.path must be ${GAUGES_FILENAME}`);
-  return { path: GAUGES_FILENAME, offset: count(value.offset, `${label}.offset`), length: count(value.length, `${label}.length`, 2) };
+  return {
+    path: GAUGES_FILENAME,
+    offset: count(value.offset, `${label}.offset`),
+    length: count(value.length, `${label}.length`, 2),
+  };
 }
 
 function geometryBlock(value: unknown): RiverGeometry {
@@ -195,8 +213,10 @@ function tracksBlock(value: unknown): RiverTrack[] {
   const seen = new Set<string>();
   return value.map((track: unknown, position) => {
     const where = `tracks[${position}]`;
-    if (!isObject(track) || !keysExactly(track, ["id", "kind", "runTime", "store"])) fail(`${where} must be {id, kind, runTime, store}`);
-    if (typeof track.id !== "string" || !SLUG.test(track.id) || seen.has(track.id)) fail(`${where}.id must be a unique slug`);
+    if (!isObject(track) || !keysExactly(track, ["id", "kind", "runTime", "store"]))
+      fail(`${where} must be {id, kind, runTime, store}`);
+    if (typeof track.id !== "string" || !SLUG.test(track.id) || seen.has(track.id))
+      fail(`${where}.id must be a unique slug`);
     seen.add(track.id);
     if (track.kind !== "analysis" && track.kind !== "forecast") fail(`${where}.kind must be analysis or forecast`);
     const runTimeMs = time(track.runTime, `${where}.runTime`);
@@ -219,15 +239,20 @@ function gaugesBlock(value: unknown, featureCount: number | null): RiverGauge[] 
   const seen = new Set<string>();
   return value.map((gauge: unknown, position) => {
     let where = `gauges[${position}]`;
-    if (!isObject(gauge) || !keysWithin(gauge, GAUGE_KEYS)) fail(`${where} has a key outside {${[...GAUGE_KEYS].join(", ")}}`);
-    if (typeof gauge.id !== "string" || !GAUGE_ID.test(gauge.id) || seen.has(gauge.id)) fail(`${where}.id must be a unique identifier`);
+    if (!isObject(gauge) || !keysWithin(gauge, GAUGE_KEYS))
+      fail(`${where} has a key outside {${[...GAUGE_KEYS].join(", ")}}`);
+    if (typeof gauge.id !== "string" || !GAUGE_ID.test(gauge.id) || seen.has(gauge.id))
+      fail(`${where}.id must be a unique identifier`);
     seen.add(gauge.id);
     where = `gauge ${gauge.id}`;
     const entry: RiverGauge = {
       id: gauge.id,
       name: text(gauge.name, `${where}.name`),
       source: text(gauge.source, `${where}.source`),
-      unit: typeof gauge.unit === "string" && UNIT.test(gauge.unit) ? gauge.unit : fail(`${where}.unit must be a unit symbol`),
+      unit:
+        typeof gauge.unit === "string" && UNIT.test(gauge.unit)
+          ? gauge.unit
+          : fail(`${where}.unit must be a unit symbol`),
       lon: finite(gauge.lon, `${where}.lon`, -180, 180),
       lat: finite(gauge.lat, `${where}.lat`, -90, 90),
       series: span(gauge.series, `${where}.series`),
@@ -243,14 +268,18 @@ function gaugesBlock(value: unknown, featureCount: number | null): RiverGauge[] 
     if ("sample" in gauge) {
       const sample = gauge.sample;
       if (!Array.isArray(sample) || sample.length !== 2) fail(`${where}.sample must be [lon, lat]`);
-      entry.sample = [finite(sample[0], `${where}.sample[0]`, -180, 180), finite(sample[1], `${where}.sample[1]`, -90, 90)];
+      entry.sample = [
+        finite(sample[0], `${where}.sample[0]`, -180, 180),
+        finite(sample[1], `${where}.sample[1]`, -90, 90),
+      ];
     }
     if ("outflow" in gauge) entry.outflow = span(gauge.outflow, `${where}.outflow`);
     const peaks = gauge.peaks ?? [];
     if (!Array.isArray(peaks)) fail(`${where}.peaks must be a list`);
     entry.peaks = peaks.map((peak: unknown, index) => {
       const label = `${where}.peaks[${index}]`;
-      if (!isObject(peak) || !keysWithin(peak, PEAK_KEYS) || !("value" in peak)) fail(`${label} must be {time?, value, unit?, note?}`);
+      if (!isObject(peak) || !keysWithin(peak, PEAK_KEYS) || !("value" in peak))
+        fail(`${label} must be {time?, value, unit?, note?}`);
       const out: RiverPeak = { value: finite(peak.value, `${label}.value`) };
       if ("time" in peak) {
         out.timeMs = time(peak.time, `${label}.time`);
@@ -285,7 +314,8 @@ function extentBlock(value: unknown): RiverExtent[] {
 
 /** The index, validated (`docs/river.md` §2). Throws `RiverIndexError`. */
 export function parseRiverIndex(input: unknown): RiverIndex {
-  if (!isObject(input) || !keysWithin(input, INDEX_KEYS)) fail(`a river index is an object of {${[...INDEX_KEYS].join(", ")}}`);
+  if (!isObject(input) || !keysWithin(input, INDEX_KEYS))
+    fail(`a river index is an object of {${[...INDEX_KEYS].join(", ")}}`);
   if (input.version !== RIVER_INDEX_VERSION) fail(`river index version must be ${RIVER_INDEX_VERSION}`);
   const kind = input.kind;
   if (kind !== "network" && kind !== "grid") fail("kind must be network or grid");
@@ -304,7 +334,8 @@ export function parseRiverIndex(input: unknown): RiverIndex {
   const index: RiverIndex = { version: 1, kind, tracks, gauges, extent, credits: credits as string[] };
   if (geometry) index.geometry = geometry;
   if ("disclaimer" in input) index.disclaimer = text(input.disclaimer, "disclaimer");
-  if (!network && gauges.length === 0 && extent.length === 0) fail("a grid index carries gauges or extents, or it says nothing");
+  if (!network && gauges.length === 0 && extent.length === 0)
+    fail("a grid index carries gauges or extents, or it says nothing");
   return index;
 }
 
@@ -323,7 +354,8 @@ export function parseGaugeLine(bytes: Uint8Array, expectedId: string): GaugeSeri
   } catch {
     fail(`gauge ${expectedId}: its span is not one JSON object`);
   }
-  if (!isObject(line) || !keysWithin(line, LINE_KEYS)) fail(`gauge ${expectedId}: line must be {id, time, value, stage?, stageUnit?}`);
+  if (!isObject(line) || !keysWithin(line, LINE_KEYS))
+    fail(`gauge ${expectedId}: line must be {id, time, value, stage?, stageUnit?}`);
   if (line.id !== expectedId) fail(`gauge ${expectedId}: the span holds the line of ${String(line.id)}`);
   const times = line.time;
   const values = line.value;
@@ -382,14 +414,21 @@ export async function fetchRiverIndex(
     const index = parseRiverIndex(await response.json());
     return { index, indexUrl: url.href, crc32: block.crc32 };
   } catch (error) {
-    console.warn(`river: index ${block.indexPath} not read; playing the case without it:`, error instanceof Error ? error.message : error);
+    console.warn(
+      `river: index ${block.indexPath} not read; playing the case without it:`,
+      error instanceof Error ? error.message : error,
+    );
     return null;
   }
 }
 
 /** One gauge line by its byte span: `gauges.jsonl` is immutable with the
  * directory, so it is requested under the index's CRC. */
-export async function fetchGaugeSeries(loaded: LoadedRiverIndex, gaugeId: string, which: RiverSpan): Promise<GaugeSeries> {
+export async function fetchGaugeSeries(
+  loaded: LoadedRiverIndex,
+  gaugeId: string,
+  which: RiverSpan,
+): Promise<GaugeSeries> {
   const url = riverFileUrl(loaded.indexUrl, which.path, loaded.crc32);
   const bytes = await fetchSpanBytes(url, which.offset, which.length);
   return parseGaugeLine(bytes, gaugeId);

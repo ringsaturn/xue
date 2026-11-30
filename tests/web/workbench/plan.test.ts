@@ -28,7 +28,13 @@ describe("the plan of a point", () => {
 
   it("goes round the antimeridian and stays on the poles", () => {
     const on = store();
-    for (const place of [[179.95, 10], [-179.95, 10], [0, 90], [12, -90], [-0.05, 0]] as [number, number][]) {
+    for (const place of [
+      [179.95, 10],
+      [-179.95, 10],
+      [0, 90],
+      [12, -90],
+      [-0.05, 0],
+    ] as [number, number][]) {
       const plan = planPoint(place, on);
       expect(plan.cells[0]).toBeGreaterThanOrEqual(0);
       expect(plan.cells[0]).toBeLessThan(on.height);

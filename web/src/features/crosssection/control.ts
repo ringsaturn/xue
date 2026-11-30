@@ -39,7 +39,15 @@ import { SECTION_FILLS, SectionPanel, type SectionCursor, type SectionOptions } 
 import { linePreview } from "./preview";
 import { SectionRenderer } from "./renderer";
 import { SectionError, type SectionRead, type SectionSource } from "./source";
-import type { LonLat, SectionDrawn, SectionFill, SectionLine, SectionPlan, SectionStore, SectionUnavailable } from "./types";
+import type {
+  LonLat,
+  SectionDrawn,
+  SectionFill,
+  SectionLine,
+  SectionPlan,
+  SectionStore,
+  SectionUnavailable,
+} from "./types";
 
 /** What the cross-section reads off the page, the mutable parts as getters. */
 export interface CrossSectionDeps {
@@ -279,7 +287,8 @@ export function createCrossSection(deps: CrossSectionDeps) {
     if (status.kind === "none") return [unavailableText(status.reason, status.model)];
     if (suspended || status.kind === "waiting") return [t("readingData")];
     if (status.kind === "failed") said.push(t("sectionFailed"));
-    else if (status.kind !== "ready") said.push(t("sectionLoading", { percent: percent(status.kind === "reading" ? (drawn?.complete ?? 0) : 0) }));
+    else if (status.kind !== "ready")
+      said.push(t("sectionLoading", { percent: percent(status.kind === "reading" ? (drawn?.complete ?? 0) : 0) }));
     else if (drawn?.noFrame) said.push(t("sectionNoFrame"));
     const run = deps.manifest;
     // A borrowed section says whose it is, and on which grid.

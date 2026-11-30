@@ -94,7 +94,14 @@ export function areaTargets(
         const key = `${areas.set}.${areas.version}/${sourceLayer}`;
         let target = targets.get(key);
         if (!target) {
-          target = { network: position, set: areas.set, version: areas.version, sourceLayer, levels: new Map(), alerts: new Map() };
+          target = {
+            network: position,
+            set: areas.set,
+            version: areas.version,
+            sourceLayer,
+            levels: new Map(),
+            alerts: new Map(),
+          };
           targets.set(key, target);
         }
         for (const code of line.areas) {
@@ -169,7 +176,9 @@ export interface AlertHit {
 
 /** Highest level first, then the newest message. */
 export function sortHits(hits: AlertHit[]): AlertHit[] {
-  return hits.sort((a, b) => b.line.level - a.line.level || (a.line.sent < b.line.sent ? 1 : a.line.sent > b.line.sent ? -1 : 0));
+  return hits.sort(
+    (a, b) => b.line.level - a.line.level || (a.line.sent < b.line.sent ? 1 : a.line.sent > b.line.sent ? -1 : 0),
+  );
 }
 
 export class AlertLayers {

@@ -24,9 +24,7 @@ function artifact(url: string): Buffer | undefined {
  * per-case manifest and artifacts it names. */
 async function routeShowcase(page: Page, catalog: unknown = CATALOG_FIXTURE): Promise<void> {
   await page.route("**/data/showcase.json*", (route) => route.fulfill({ json: catalog as object }));
-  await page.route("**/data/showcase/*/manifest.json*", (route) =>
-    route.fulfill({ json: CASE_MANIFEST_FIXTURE }),
-  );
+  await page.route("**/data/showcase/*/manifest.json*", (route) => route.fulfill({ json: CASE_MANIFEST_FIXTURE }));
   await routeStores(page, "**/data/showcase/*/*.zarr/**", fixturePath("showcase/demo-typhoon/"));
   for (const pattern of ["**/data/showcase/*/*.poster.bin*", "**/data/showcase/*/*.xue*"]) {
     await page.route(pattern, (route) => {

@@ -35,7 +35,19 @@ import type { PageState } from "./pagestate";
  * into. */
 export interface OverlaysDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeSession" | "appliedBasemapStyle" | "mapStyleReady" | "metadata" | "requestedFrameIndex" | "selectedVariableId">>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      | "activeCase"
+      | "activeFrameIndex"
+      | "activeSession"
+      | "appliedBasemapStyle"
+      | "mapStyleReady"
+      | "metadata"
+      | "requestedFrameIndex"
+      | "selectedVariableId"
+    >
+  >;
   readonly map: MaplibreMap;
   readonly runTime: HTMLElement;
   readonly runTimeLabel: HTMLElement;
@@ -182,7 +194,8 @@ export function createOverlays(deps: OverlaysDeps) {
       loaded,
       bbox: showcaseCase.bbox,
       byRamp: river.color !== undefined,
-      colorField: import.meta.env.VITE_RIVER_COLOR === "field" ? () => slots.fill.layer.scalarColorTextures() : undefined,
+      colorField:
+        import.meta.env.VITE_RIVER_COLOR === "field" ? () => slots.fill.layer.scalarColorTextures() : undefined,
       onChange: () => {
         syncRiverCredit();
         scheduleProbeRender();
@@ -212,7 +225,10 @@ export function createOverlays(deps: OverlaysDeps) {
     if (!riverCase || color === undefined) return;
     const session = drawableSession(color as ForecastBundleId);
     if (!session) return;
-    riverCase.setRamp({ palette: buildPalette(session.variable, session.identity), quantization: session.variable.quantization });
+    riverCase.setRamp({
+      palette: buildPalette(session.variable, session.identity),
+      quantization: session.variable.quantization,
+    });
   }
 
   /** The credit line's river notice: the index's credits and each extent
@@ -383,7 +399,8 @@ export function createOverlays(deps: OverlaysDeps) {
     n0b: {
       unit: "dBZ",
       labels: ["65", "45", "25", "5"],
-      gradient: "linear-gradient(to bottom, rgb(204 0 204), rgb(230 0 0), rgb(255 140 0), rgb(255 230 0), rgb(0 140 0), rgb(0 217 0), rgb(0 153 242), rgb(99 235 235))",
+      gradient:
+        "linear-gradient(to bottom, rgb(204 0 204), rgb(230 0 0), rgb(255 140 0), rgb(255 230 0), rgb(0 140 0), rgb(0 217 0), rgb(0 153 242), rgb(99 235 235))",
     },
     n0g: {
       unit: "m/s",
@@ -497,9 +514,12 @@ export function createOverlays(deps: OverlaysDeps) {
     const time =
       readout.sweepTime === null
         ? "--"
-        : new Intl.DateTimeFormat(intlLocale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: displayZone }).format(
-            readout.sweepTime,
-          );
+        : new Intl.DateTimeFormat(intlLocale, {
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+            timeZone: displayZone,
+          }).format(readout.sweepTime);
     // How far the sweep trails the playhead: a radar scans every few minutes
     // and the playhead moves in the mosaic's steps, so the two clocks differ
     // by design. Past the window the sweep is the site's newest, however old.
@@ -527,11 +547,13 @@ export function createOverlays(deps: OverlaysDeps) {
     legend.dataset.radar = product;
     renderLegendKey(null);
     legendUnit.textContent = displayUnit(scale.unit);
-    legendLabels.replaceChildren(...scale.labels.map((label) => {
-      const span = document.createElement("span");
-      span.textContent = convertLegendLabel(scale.unit, label);
-      return span;
-    }));
+    legendLabels.replaceChildren(
+      ...scale.labels.map((label) => {
+        const span = document.createElement("span");
+        span.textContent = convertLegendLabel(scale.unit, label);
+        return span;
+      }),
+    );
     legendBar.style.background = scale.gradient;
     legendFolded.hidden = false;
   }

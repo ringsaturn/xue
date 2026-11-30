@@ -150,10 +150,17 @@ export function parseAqPointer(input: unknown): AqPointer {
  * stations come from the tables beside it, so the index comes back with
  * `stations` empty. */
 export function parseAqIndex(input: unknown): AqIndex {
-  const version = schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, "aq index", AQ_SCHEMA_VERSION);
+  const version = schemaVersion(
+    (input as { schemaVersion?: unknown } | null)?.schemaVersion,
+    "aq index",
+    AQ_SCHEMA_VERSION,
+  );
   checkAqIndex(input, "index");
   const networks = input.networks.map((entry, index): AqNetwork => {
-    for (const [key, name] of [["file", `${entry.id}.jsonl`], ["stations", `${entry.id}.stations.json`]] as const)
+    for (const [key, name] of [
+      ["file", `${entry.id}.jsonl`],
+      ["stations", `${entry.id}.stations.json`],
+    ] as const)
       if (entry[key].path !== name)
         throw new Error(`index.networks[${index}].${key}.path must be ${name}, the file beside the index`);
     return {
@@ -171,7 +178,10 @@ export function parseAqIndex(input: unknown): AqIndex {
       stations: entry.stations,
     };
   });
-  unique(networks.map((network) => network.id), "index.networks");
+  unique(
+    networks.map((network) => network.id),
+    "index.networks",
+  );
   unique(input.elements, "index.elements");
   const elementTable: Record<string, AqElementInfo> = {};
   for (const key of input.elements) {
@@ -228,10 +238,7 @@ export function parseAqStationTable(input: unknown, index: AqIndex, position: nu
   schemaVersion((input as { schemaVersion?: unknown } | null)?.schemaVersion, what, AQ_SCHEMA_VERSION);
   checkAqStationsFile(input, what);
   if (input.network !== network.id) throw new Error(`${what}.network must be ${network.id}`);
-  if (
-    input.elements.length !== index.elements.length ||
-    input.elements.some((key, at) => key !== index.elements[at])
-  )
+  if (input.elements.length !== index.elements.length || input.elements.some((key, at) => key !== index.elements[at]))
     throw new Error(`${what}.elements must equal the index's`);
   const rows = input.stations;
   if (rows.length !== network.stations.count)
@@ -247,8 +254,7 @@ export function parseAqStationTable(input: unknown, index: AqIndex, position: nu
     if (typeof id !== "string") throw new Error(`${label}.id must be a string`);
     if (id <= previous) throw new Error(`${what}.stations must be sorted by id and unique`);
     previous = id;
-    if (AQ_STATION_ID.exec(id)?.[1] !== network.id)
-      throw new Error(`${label}.id does not belong to its network`);
+    if (AQ_STATION_ID.exec(id)?.[1] !== network.id) throw new Error(`${label}.id does not belong to its network`);
     const offset = cell(column.offset) as number;
     const length = cell(column.length) as number;
     if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 1)

@@ -253,7 +253,10 @@ export class RadarOverlay {
 
   /** The two glyphs in the current ink, added or replaced. */
   private putGlyphs(): void {
-    for (const [name, selected] of [[GLYPH_OFF, false], [GLYPH_ON, true]] as const) {
+    for (const [name, selected] of [
+      [GLYPH_OFF, false],
+      [GLYPH_ON, true],
+    ] as const) {
       const image = radarGlyph(this.ink, this.halo, selected);
       if (this.map.hasImage(name)) this.map.updateImage(name, image);
       else this.map.addImage(name, image, { pixelRatio: GLYPH_RATIO });
@@ -266,7 +269,11 @@ export class RadarOverlay {
     if (this.added) return;
     if (!this.map.getLayer(this.layer.id)) this.map.addLayer(this.layer, before);
     if (!this.map.getSource(SITES_SOURCE)) {
-      this.map.addSource(SITES_SOURCE, { type: "geojson", data: siteFeatures(this.sites, this.siteId), promoteId: "id" });
+      this.map.addSource(SITES_SOURCE, {
+        type: "geojson",
+        data: siteFeatures(this.sites, this.siteId),
+        promoteId: "id",
+      });
     }
     this.putGlyphs();
     if (!this.map.getLayer(RADAR_SITE_LAYER)) this.map.addLayer(siteLayerSpec(), before);

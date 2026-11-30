@@ -51,7 +51,14 @@ describe("cellOf", () => {
 
   it("rounds with floor(x + 0.5), as the server does, not Math.round", () => {
     // Math.round(0.49999999999999994) is 0; floor(0.49999999999999994 + 0.5) is 1.
-    const unit = parseGrid({ width: 360, height: 90, firstLongitude: 0, firstLatitude: 0, longitudeStep: 1, latitudeStep: 1 })!;
+    const unit = parseGrid({
+      width: 360,
+      height: 90,
+      firstLongitude: 0,
+      firstLatitude: 0,
+      longitudeStep: 1,
+      latitudeStep: 1,
+    })!;
     expect(cellOf(unit, 0.49999999999999994, 0)?.row).toBe(1);
   });
 
@@ -80,11 +87,24 @@ describe("parseGrid", () => {
   });
 
   it("reads a projected grid and reports a malformed one as no grid", () => {
-    const projection = { kind: "lambert-conformal", radius: 6371229, standardParallel1: 38.5, standardParallel2: 38.5, latitudeOfOrigin: 38.5, centralMeridian: -97.5, x0: -2697520.14, y0: 1586693.85, dx: 3000, dy: -3000 };
+    const projection = {
+      kind: "lambert-conformal",
+      radius: 6371229,
+      standardParallel1: 38.5,
+      standardParallel2: 38.5,
+      latitudeOfOrigin: 38.5,
+      centralMeridian: -97.5,
+      x0: -2697520.14,
+      y0: 1586693.85,
+      dx: 3000,
+      dy: -3000,
+    };
     const lambert = parseGrid({ width: 1799, height: 1059, wrapLongitude: false, projection })!;
     expect(cellOf(lambert, 38.5, -97.5)).toMatchObject({ column: 899, latitude: expect.closeTo(38.5, 1) });
     expect(cellOf(lambert, 35.68, 139.77)).toBeNull();
-    expect(parseGrid({ width: 1799, height: 1059, wrapLongitude: false, projection: { ...projection, kind: "polar" } })).toBeNull();
+    expect(
+      parseGrid({ width: 1799, height: 1059, wrapLongitude: false, projection: { ...projection, kind: "polar" } }),
+    ).toBeNull();
     expect(parseGrid({ width: 1440, height: 721, longitudeStep: "0.25" })).toBeNull();
     expect(parseGrid(null)).toBeNull();
   });
@@ -136,7 +156,13 @@ describe("the canonical cell URL", () => {
 
   it("orders the parameters and sorts the variables once each", () => {
     expect(
-      cellQuery({ source: "gfs", run: "gfs.2026103006", row: 217, column: 1279, variables: ["wind10m", "tmp2m", "wind10m"] }),
+      cellQuery({
+        source: "gfs",
+        run: "gfs.2026103006",
+        row: 217,
+        column: 1279,
+        variables: ["wind10m", "tmp2m", "wind10m"],
+      }),
     ).toBe("source=gfs&run=gfs.2026103006&row=217&column=1279&variables=tmp2m,wind10m");
   });
 });

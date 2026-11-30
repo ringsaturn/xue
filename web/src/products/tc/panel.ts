@@ -70,12 +70,7 @@ function row(
   return button;
 }
 
-function chip(
-  label: string,
-  pressed: boolean,
-  color: string | null,
-  onClick: () => void,
-): HTMLButtonElement {
+function chip(label: string, pressed: boolean, color: string | null, onClick: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tc-chip";
@@ -95,14 +90,9 @@ function group(heading: string): HTMLElement {
 
 /** The storm's row: its name (or its id when unnamed), the basin and id,
  * and its class as the source that classed it spells it. */
-function stormRow(
-  entry: TcIndexEntry,
-  pressed: boolean,
-  onClick: () => void,
-): HTMLButtonElement {
+function stormRow(entry: TcIndexEntry, pressed: boolean, onClick: () => void): HTMLButtonElement {
   const title = localStormName(entry.name, entry.basin) ?? (entry.level === "A" ? entry.id : t("tcUnnamed"));
-  const detail =
-    entry.level === "A" ? `${entry.basin} · ${entry.id}` : entry.basin;
+  const detail = entry.level === "A" ? `${entry.basin} · ${entry.id}` : entry.basin;
   const tag = entry.class
     ? `${entry.class}${entry.classAgency ? ` ${agencyCode(entry.classAgency)}` : ""}`
     : entry.level === "C"
@@ -126,55 +116,33 @@ export function renderTcPanel(
   const disturbances = storms.filter((entry) => entry.level === "B");
   const potential = storms.filter((entry) => entry.level === "C");
 
-  if (
-    named.length + disturbances.length === 0 &&
-    (!state.potential || potential.length === 0)
-  ) {
+  if (named.length + disturbances.length === 0 && (!state.potential || potential.length === 0)) {
     const none = document.createElement("p");
     none.className = "tc-empty";
     none.textContent = t("tcNone");
     children.push(none);
   } else {
-    children.push(
-      row(t("tcAllSystems"), null, state.selected === null, () =>
-        handlers.onSelect(null),
-      ),
-    );
+    children.push(row(t("tcAllSystems"), null, state.selected === null, () => handlers.onSelect(null)));
     for (const entry of named) {
-      children.push(
-        stormRow(entry, state.selected === entry.id, () =>
-          handlers.onSelect(entry.id),
-        ),
-      );
+      children.push(stormRow(entry, state.selected === entry.id, () => handlers.onSelect(entry.id)));
     }
     if (disturbances.length) {
       children.push(group(t("tcDisturbances")));
       for (const entry of disturbances) {
-        children.push(
-          stormRow(entry, state.selected === entry.id, () =>
-            handlers.onSelect(entry.id),
-          ),
-        );
+        children.push(stormRow(entry, state.selected === entry.id, () => handlers.onSelect(entry.id)));
       }
     }
   }
   if (potential.length) {
     children.push(group(t("tcPotential")));
     children.push(
-      chip(
-        t("tcPotentialShow", { count: potential.length }),
-        state.potential,
-        null,
-        () => handlers.onPotential(!state.potential),
+      chip(t("tcPotentialShow", { count: potential.length }), state.potential, null, () =>
+        handlers.onPotential(!state.potential),
       ),
     );
     if (state.potential) {
       for (const entry of potential) {
-        children.push(
-          stormRow(entry, state.selected === entry.id, () =>
-            handlers.onSelect(entry.id),
-          ),
-        );
+        children.push(stormRow(entry, state.selected === entry.id, () => handlers.onSelect(entry.id)));
       }
     }
   }
@@ -184,11 +152,8 @@ export function renderTcPanel(
     chips.className = "tc-chips";
     for (const id of choices.agencies) {
       chips.append(
-        chip(
-          agencyCode(id),
-          state.agencies.has(id),
-          TC_AGENCIES[id]?.color ?? null,
-          () => handlers.onAgency(id, !state.agencies.has(id)),
+        chip(agencyCode(id), state.agencies.has(id), TC_AGENCIES[id]?.color ?? null, () =>
+          handlers.onAgency(id, !state.agencies.has(id)),
         ),
       );
     }
@@ -199,27 +164,17 @@ export function renderTcPanel(
     const chips = document.createElement("div");
     chips.className = "tc-chips";
     for (const id of choices.models) {
-      chips.append(
-        chip(agencyCode(id), state.models.has(id), null, () =>
-          handlers.onModel(id, !state.models.has(id)),
-        ),
-      );
+      chips.append(chip(agencyCode(id), state.models.has(id), null, () => handlers.onModel(id, !state.models.has(id))));
     }
     if (choices.models.some((id) => TC_MODELS[id]?.ensemble)) {
-      chips.append(
-        chip(t("tcMembers"), state.members, null, () =>
-          handlers.onMembers(!state.members),
-        ),
-      );
+      chips.append(chip(t("tcMembers"), state.members, null, () => handlers.onMembers(!state.members)));
     }
     children.push(chips);
   }
   if (storms.length) {
     const chips = document.createElement("div");
     chips.className = "tc-chips";
-    chips.append(
-      chip(t("tcBest"), state.best, null, () => handlers.onBest(!state.best)),
-    );
+    chips.append(chip(t("tcBest"), state.best, null, () => handlers.onBest(!state.best)));
     children.push(chips);
   }
   list.replaceChildren(...children);

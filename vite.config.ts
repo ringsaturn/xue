@@ -19,25 +19,27 @@ import { languageChooser, sitePathRewrite } from "./web/tooling/sitepages";
  * size, before sirv sees it; a file that is not there falls through to
  * sirv's own 404. */
 function suffixRanges(): Plugin {
-  const rewrite = (roots: string[]): Connect.NextHandleFunction => (req, _res, next) => {
-    const match = /^bytes=-(\d+)$/.exec(req.headers.range ?? "");
-    if (match && req.url) {
-      const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-      for (const root of roots) {
-        const file = normalize(join(root, pathname));
-        if (!file.startsWith(root)) continue;
-        try {
-          const size = statSync(file).size;
-          const length = Math.min(Number(match[1]), size);
-          req.headers.range = `bytes=${size - length}-${size - 1}`;
-          break;
-        } catch {
-          // not a file here: try the next root, else sirv answers
+  const rewrite =
+    (roots: string[]): Connect.NextHandleFunction =>
+    (req, _res, next) => {
+      const match = /^bytes=-(\d+)$/.exec(req.headers.range ?? "");
+      if (match && req.url) {
+        const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+        for (const root of roots) {
+          const file = normalize(join(root, pathname));
+          if (!file.startsWith(root)) continue;
+          try {
+            const size = statSync(file).size;
+            const length = Math.min(Number(match[1]), size);
+            req.headers.range = `bytes=${size - length}-${size - 1}`;
+            break;
+          } catch {
+            // not a file here: try the next root, else sirv answers
+          }
         }
       }
-    }
-    next();
-  };
+      next();
+    };
   return {
     name: "xue:suffix-ranges",
     configureServer(server) {
@@ -118,4 +120,3 @@ export default defineConfig(({ mode }) => {
     },
   };
 });
-

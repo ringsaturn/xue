@@ -77,13 +77,28 @@ const ROUTES: readonly Route[] = [
   { path: "/v1/sources/{source}", params: [{ ...SOURCE, in: "path" }] },
   { path: "/v1/catalog", params: [] },
   { path: "/v1/soundings", params: [...SPATIAL, ISSUE] },
-  { path: "/v1/soundings/{station}", params: [{ name: "station", in: "path", required: true, placeholder: "47401" }, TIME, ISSUE] },
-  { path: "/v1/airports", params: [...SPATIAL, { name: "category", in: "query", placeholder: "VFR, MVFR, IFR, LIFR" }, ISSUE] },
-  { path: "/v1/airports/{icao}", params: [{ name: "icao", in: "path", required: true, placeholder: "RJTT" }, TIME, ISSUE] },
+  {
+    path: "/v1/soundings/{station}",
+    params: [{ name: "station", in: "path", required: true, placeholder: "47401" }, TIME, ISSUE],
+  },
+  {
+    path: "/v1/airports",
+    params: [...SPATIAL, { name: "category", in: "query", placeholder: "VFR, MVFR, IFR, LIFR" }, ISSUE],
+  },
+  {
+    path: "/v1/airports/{icao}",
+    params: [{ name: "icao", in: "path", required: true, placeholder: "RJTT" }, TIME, ISSUE],
+  },
   { path: "/v1/synop", params: [...SPATIAL, { name: "network", in: "query" }, ISSUE] },
-  { path: "/v1/synop/{station}", params: [{ name: "station", in: "path", required: true, placeholder: "amedas:44132" }, TIME, ISSUE] },
+  {
+    path: "/v1/synop/{station}",
+    params: [{ name: "station", in: "path", required: true, placeholder: "amedas:44132" }, TIME, ISSUE],
+  },
   { path: "/v1/storms", params: [{ name: "basin", in: "query" }, { name: "level", in: "query" }, ISSUE] },
-  { path: "/v1/storms/{storm}", params: [{ name: "storm", in: "path", required: true }, { name: "include", in: "query" }, ISSUE] },
+  {
+    path: "/v1/storms/{storm}",
+    params: [{ name: "storm", in: "path", required: true }, { name: "include", in: "query" }, ISSUE],
+  },
   { path: "/v1/openapi.json", params: [] },
   { path: "/health", params: [] },
 ];
@@ -96,7 +111,11 @@ function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -213,7 +232,10 @@ function loadRun(source: string, run: string): Promise<RunGrids> {
     const { dataOrigin } = await loadCatalog();
     let directory: string;
     if (live) {
-      const collection = (await getJson(`${dataOrigin}${source}/collection.json`, { cache: "no-cache" })) as Record<string, unknown>;
+      const collection = (await getJson(`${dataOrigin}${source}/collection.json`, { cache: "no-cache" })) as Record<
+        string,
+        unknown
+      >;
       const pointerPath = collection["xue:pointer"];
       if (typeof pointerPath !== "string") throw new Error(`no_live_run: ${source} names no live pointer`);
       const pointer = (await getJson(`${dataOrigin}${pointerPath}`, { cache: "no-cache" })) as Record<string, unknown>;
@@ -247,10 +269,9 @@ function renderFields(): void {
   fieldsBox.replaceChildren();
   // On `/v1/cell` the locator's lat/lon sit after the source, before the
   // row and column they fill.
-  const params: Param[] =
-    route.locator
-      ? [SOURCE, { name: "lat", in: "query" }, { name: "lon", in: "query" }, ...route.params.slice(1)]
-      : route.params;
+  const params: Param[] = route.locator
+    ? [SOURCE, { name: "lat", in: "query" }, { name: "lon", in: "query" }, ...route.params.slice(1)]
+    : route.params;
   for (const param of params) {
     const label = element("label", "api-field");
     const locator = route.locator && (LOCATOR_KEYS as readonly string[]).includes(param.name);
@@ -374,9 +395,12 @@ async function locate(): Promise<void> {
   status.textContent = `run ${grids.run}${run === "" || run === "latest" ? " (live)" : ""}`;
   const coordinate = hasCoordinate ? coordinateError(latitude, longitude) : null;
   if (coordinate) locatorBox.append(element("p", "api-locator-status is-error", coordinate));
-  if (unknown.length > 0) locatorBox.append(element("p", "api-locator-status is-error", `unknown_variable: ${unknown.join(", ")}`));
+  if (unknown.length > 0)
+    locatorBox.append(element("p", "api-locator-status is-error", `unknown_variable: ${unknown.join(", ")}`));
   if (unsupported.length > 0) {
-    locatorBox.append(element("p", "api-locator-status is-error", `grid order this page cannot address: ${unsupported.join(", ")}`));
+    locatorBox.append(
+      element("p", "api-locator-status is-error", `grid order this page cannot address: ${unsupported.join(", ")}`),
+    );
   }
 
   const list = element("ul", "api-groups");
@@ -400,7 +424,11 @@ async function locate(): Promise<void> {
   locatorBox.append(list);
   if (route.locator && groups.length > 1) {
     locatorBox.append(
-      element("p", "api-locator-status is-error", "grid_mismatch: these bundles are on different grids, one /v1/cell request each"),
+      element(
+        "p",
+        "api-locator-status is-error",
+        "grid_mismatch: these bundles are on different grids, one /v1/cell request each",
+      ),
     );
   }
   // The cell follows the coordinate; one that is off this grid, or a lookup
@@ -438,7 +466,15 @@ function buildRequest(): Built {
       variables: selectedBundles(),
       time: values.get("time")?.trim() || undefined,
     });
-    const missing = !source ? "source" : !run ? "run (resolving the live run…)" : !/^\d+$/.test(row) ? "row" : !/^\d+$/.test(column) ? "column" : null;
+    const missing = !source
+      ? "source"
+      : !run
+        ? "run (resolving the live run…)"
+        : !/^\d+$/.test(row)
+          ? "row"
+          : !/^\d+$/.test(column)
+            ? "column"
+            : null;
     return { url: `${base}/v1/cell?${query}`, error: missing ? `missing ${missing}` : null };
   }
   let path = route.path;
@@ -475,7 +511,16 @@ function update(): void {
 // ---------------------------------------------------------------------------
 // The response.
 
-const SHOWN_HEADERS = ["cache-control", "x-xue-run", "x-xue-issue", "x-xue-ms", "x-xue-api", "cf-cache-status", "age", "retry-after"];
+const SHOWN_HEADERS = [
+  "cache-control",
+  "x-xue-run",
+  "x-xue-issue",
+  "x-xue-ms",
+  "x-xue-api",
+  "cf-cache-status",
+  "age",
+  "retry-after",
+];
 
 function checkCell(body: unknown, sent: Built): string | null {
   const cell = (body as { cell?: { row?: unknown; column?: unknown } } | null)?.cell;
@@ -499,7 +544,13 @@ async function send(): Promise<void> {
     response = await fetch(built.url, { cache: "no-store" });
     text = await response.text();
   } catch (error) {
-    responseBox.replaceChildren(element("p", "api-locator-status is-error", `request failed: ${error instanceof Error ? error.message : String(error)}`));
+    responseBox.replaceChildren(
+      element(
+        "p",
+        "api-locator-status is-error",
+        `request failed: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
     sendButton.disabled = false;
     return;
   }
@@ -507,7 +558,9 @@ async function send(): Promise<void> {
   sendButton.disabled = false;
 
   const head = element("div", "api-status");
-  head.append(element("span", response.ok ? "api-code" : "api-code is-error", `${response.status} ${response.statusText}`.trim()));
+  head.append(
+    element("span", response.ok ? "api-code" : "api-code is-error", `${response.status} ${response.statusText}`.trim()),
+  );
   head.append(element("span", "api-meta", `${elapsed} ms in the browser`));
   head.append(element("span", "api-meta", `${new TextEncoder().encode(text).length.toLocaleString("en")} bytes`));
 
@@ -528,7 +581,8 @@ async function send(): Promise<void> {
   }
   const nodes: Node[] = [head, headers];
   const check = checkCell(body, built);
-  if (check) nodes.push(element("p", check.includes("matches") ? "api-locator-status" : "api-locator-status is-error", check));
+  if (check)
+    nodes.push(element("p", check.includes("matches") ? "api-locator-status" : "api-locator-status is-error", check));
   nodes.push(element("pre", "api-body", pretty));
   responseBox.replaceChildren(...nodes);
 }

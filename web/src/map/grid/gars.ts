@@ -108,4 +108,3 @@ export function parseGars(text: string): GarsCell | null {
   }
   return { south, west, size };
 }
-

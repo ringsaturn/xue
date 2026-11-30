@@ -13,7 +13,9 @@ const nextFrame = (run: () => void): void => {
   else setTimeout(run, 16);
 };
 
-scope.onmessage = (event: MessageEvent<EngineRequest | { type: "canvases"; canvases: Record<Plane, OffscreenCanvas> }>) => {
+scope.onmessage = (
+  event: MessageEvent<EngineRequest | { type: "canvases"; canvases: Record<Plane, OffscreenCanvas> }>,
+) => {
   const message = event.data;
   if (message.type === "canvases") {
     engine = new WorkbenchEngine(message.canvases, (reply: EngineReply) => scope.postMessage(reply), nextFrame);

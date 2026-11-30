@@ -11,7 +11,16 @@
  * many as its span says and strictly later than the window's before them.
  * A reader that slices a shard by these spans must be able to trust them. */
 
-import { CRC32, integer, object, pointer, schemaVersion, string, timestamp, type ProductPointer } from "../../schema/validate";
+import {
+  CRC32,
+  integer,
+  object,
+  pointer,
+  schemaVersion,
+  string,
+  timestamp,
+  type ProductPointer,
+} from "../../schema/validate";
 
 const SCHEMA_VERSION = 1;
 export const NEXRAD_POINTER_FILENAME = "latest-nexrad.json";
@@ -178,9 +187,12 @@ export function parseRadarWindow(input: unknown): RadarWindow {
         end = offset + length;
         const scan = list(scans[position], `${where}.scans[${position}]`);
         if (scan.length !== 2 || scan[0] !== site) throw new Error(`${where}.scans rows follow the chunks`);
-        const times = list(scan[1], `${where}.scans[${position}][1]`).map((seconds) => integer(seconds, `${where} scan time`) * 1000);
+        const times = list(scan[1], `${where}.scans[${position}][1]`).map(
+          (seconds) => integer(seconds, `${where} scan time`) * 1000,
+        );
         if (times.length !== sweeps) throw new Error(`${where} site ${site}: sweeps and times disagree`);
-        if (depth !== null && sweeps > depth) throw new Error(`${where} site ${site}: more sweeps than the store's depth`);
+        if (depth !== null && sweeps > depth)
+          throw new Error(`${where} site ${site}: more sweeps than the store's depth`);
         const key = `${product}:${site}`;
         for (const time of times) {
           if (time > (latest.get(key) ?? -Infinity) && time <= previousRound) latest.set(key, time);

@@ -37,27 +37,40 @@ function publicDir(catalog?: string): string {
 const CATALOG = JSON.stringify({
   schemaVersion: 1,
   generatedAt: "2026-09-10T10:18:43Z",
-  cases: [{ id: "shadel-2026", title: {} }, { id: "pnw-heat-dome-2021", title: {} }],
+  cases: [
+    { id: "shadel-2026", title: {} },
+    { id: "pnw-heat-dome-2021", title: {} },
+  ],
 });
 
 describe("sitemap", () => {
   it("lists every language's copy of the site's pages, then the generated pages", () => {
-    const site = [`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/ja/`, `${SITE_ORIGIN}/showcase/shadel-2026`, `${SITE_ORIGIN}/ja/showcase/shadel-2026`];
+    const site = [
+      `${SITE_ORIGIN}/`,
+      `${SITE_ORIGIN}/ja/`,
+      `${SITE_ORIGIN}/showcase/shadel-2026`,
+      `${SITE_ORIGIN}/ja/showcase/shadel-2026`,
+    ];
     expect(sitemapUrls(site, [`${SITE_ORIGIN}/tc/`])).toEqual([...site, `${SITE_ORIGIN}/tc/`]);
   });
 
   it("leaves the API console out in every language", () => {
-    expect(sitemapUrls([`${SITE_ORIGIN}/api`, `${SITE_ORIGIN}/de/api`, `${SITE_ORIGIN}/de/compare`])).toEqual([`${SITE_ORIGIN}/de/compare`]);
+    expect(sitemapUrls([`${SITE_ORIGIN}/api`, `${SITE_ORIGIN}/de/api`, `${SITE_ORIGIN}/de/compare`])).toEqual([
+      `${SITE_ORIGIN}/de/compare`,
+    ]);
   });
 
   it("names no ?lang= or ?case= address", () => {
-    for (const url of sitemapUrls([`${SITE_ORIGIN}/zh-hant/hrrr`, `${SITE_ORIGIN}/showcase`])) expect(url).not.toMatch(/[?&](lang|case)=/);
+    for (const url of sitemapUrls([`${SITE_ORIGIN}/zh-hant/hrrr`, `${SITE_ORIGIN}/showcase`]))
+      expect(url).not.toMatch(/[?&](lang|case)=/);
   });
 
   it("escapes the query in XML", () => {
     const xml = renderSitemap([`${SITE_ORIGIN}/?a=1&b=2`]);
     expect(xml).toContain("<loc>https://xue.ringsaturn.me/?a=1&amp;b=2</loc>");
-    expect(xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
+    expect(xml).toMatch(
+      /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/,
+    );
     expect(xml.trimEnd().endsWith("</urlset>")).toBe(true);
   });
 

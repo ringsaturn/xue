@@ -178,7 +178,18 @@ describe("which runs can be a profile of their own", () => {
   });
 
   it("refuses three temperatures with no humidity, and a run with no ground", () => {
-    const sparse = [...ground, "tmp925", "tmp850", "tmp500", "wind925", "wind850", "wind250", "hgt850", "hgt700", "hgt500"];
+    const sparse = [
+      ...ground,
+      "tmp925",
+      "tmp850",
+      "tmp500",
+      "wind925",
+      "wind850",
+      "wind250",
+      "hgt850",
+      "hgt700",
+      "hgt500",
+    ];
     expect(modelColumnPossible(sparse)).toBe(false);
     expect(modelColumnPossible(full.filter((id) => id !== "orog"))).toBe(false);
     expect(modelColumnPossible(full.filter((id) => !id.startsWith("rh")))).toBe(false);

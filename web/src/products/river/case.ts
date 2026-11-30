@@ -36,17 +36,24 @@ type ExtentState = "idle" | "loading" | "ready" | "failed";
 
 /** The track a case opens on: its analysis, else its first. */
 export function defaultTrackId(tracks: readonly RiverTrack[]): string | null {
-  return (tracks.find((track) => track.id === "analysis") ?? tracks.find((track) => track.kind === "analysis") ?? tracks[0])?.id ?? null;
+  return (
+    (tracks.find((track) => track.id === "analysis") ?? tracks.find((track) => track.kind === "analysis") ?? tracks[0])
+      ?.id ?? null
+  );
 }
 
 /** A track's name in the switch: the analysis, or the forecast by cycle. */
 export function trackLabel(track: RiverTrack): string {
-  return track.kind === "analysis" ? t("riverTrackAnalysis") : t("riverTrackForecast", { cycle: formatUtcHour(track.runTime) });
+  return track.kind === "analysis"
+    ? t("riverTrackAnalysis")
+    : t("riverTrackForecast", { cycle: formatUtcHour(track.runTime) });
 }
 
 /** The gauge marks' ink, on the ground the map is on. */
 export function gaugeInk(darkGround: boolean): { stroke: string; halo: string } {
-  return darkGround ? { stroke: "#dff1ff", halo: "rgba(0, 0, 0, 0.6)" } : { stroke: "#174a78", halo: "rgba(255, 255, 255, 0.85)" };
+  return darkGround
+    ? { stroke: "#dff1ff", halo: "rgba(0, 0, 0, 0.6)" }
+    : { stroke: "#174a78", halo: "rgba(255, 255, 255, 0.85)" };
 }
 
 function gaugeFeatures(gauges: readonly RiverGauge[]): FeatureCollection<Point> {
@@ -205,25 +212,30 @@ export class RiverCase {
     const reaches = this.reaches;
     if (!reaches || !this.layer) return;
     const view = this.viewBox();
-    void reaches.then(async ({ file, parquet }) => {
-      const wanted = parquet.rowGroupsMeeting(file.groups, view).filter((group) => !this.loadedGroups.has(group) && !this.loadingGroups.has(group));
-      await Promise.all(
-        wanted.map(async (group) => {
-          this.loadingGroups.add(group);
-          try {
-            const lines = await parquet.readRowGroupLines(file, group);
-            if (this.disposed) return;
-            this.layer?.setGroup(group, file.groups[group]!.rowStart, lines);
-            this.loadedGroups.add(group);
-          } catch (error) {
-            this.warn(`row group ${group} not read`, error);
-          } finally {
-            this.loadingGroups.delete(group);
-          }
-        }),
-      );
-      if (wanted.length > 0) void this.apply();
-    }, () => undefined);
+    void reaches.then(
+      async ({ file, parquet }) => {
+        const wanted = parquet
+          .rowGroupsMeeting(file.groups, view)
+          .filter((group) => !this.loadedGroups.has(group) && !this.loadingGroups.has(group));
+        await Promise.all(
+          wanted.map(async (group) => {
+            this.loadingGroups.add(group);
+            try {
+              const lines = await parquet.readRowGroupLines(file, group);
+              if (this.disposed) return;
+              this.layer?.setGroup(group, file.groups[group]!.rowStart, lines);
+              this.loadedGroups.add(group);
+            } catch (error) {
+              this.warn(`row group ${group} not read`, error);
+            } finally {
+              this.loadingGroups.delete(group);
+            }
+          }),
+        );
+        if (wanted.length > 0) void this.apply();
+      },
+      () => undefined,
+    );
   }
 
   /** Switch to a track (analysis or a forecast cycle). */
@@ -245,13 +257,16 @@ export class RiverCase {
       });
       this.stores.set(id, opening);
     }
-    void opening.then((store) => {
-      if (this.disposed || this.trackId !== id) return;
-      this.store = store;
-      this.layer?.setBaseflow(store.baseflow);
-      void this.apply();
-      this.onChange();
-    }, () => undefined);
+    void opening.then(
+      (store) => {
+        if (this.disposed || this.trackId !== id) return;
+        this.store = store;
+        this.layer?.setBaseflow(store.baseflow);
+        void this.apply();
+        this.onChange();
+      },
+      () => undefined,
+    );
     this.onChange();
   }
 
@@ -270,7 +285,8 @@ export class RiverCase {
 
   setInk(darkGround: boolean): void {
     this.darkGround = darkGround;
-    if (this.map.getLayer(RIVER_GAUGE_LAYER)) this.map.setPaintProperty(RIVER_GAUGE_LAYER, "circle-stroke-color", gaugeInk(darkGround).stroke);
+    if (this.map.getLayer(RIVER_GAUGE_LAYER))
+      this.map.setPaintProperty(RIVER_GAUGE_LAYER, "circle-stroke-color", gaugeInk(darkGround).stroke);
   }
 
   /** Follow the playhead: the case's valid time, epoch milliseconds,
@@ -393,7 +409,8 @@ export class RiverCase {
       const response = await fetchImmutable(riverFileUrl(this.loaded.indexUrl, extent.path, extent.crc32));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = (await response.json()) as FeatureCollection;
-      if (data?.type !== "FeatureCollection" || !Array.isArray(data.features)) throw new Error("not a GeoJSON FeatureCollection");
+      if (data?.type !== "FeatureCollection" || !Array.isArray(data.features))
+        throw new Error("not a GeoJSON FeatureCollection");
       if (this.disposed) return;
       if (!this.map.getSource(id)) this.map.addSource(id, { type: "geojson", data });
       else (this.map.getSource(id) as GeoJSONSource).setData(data);

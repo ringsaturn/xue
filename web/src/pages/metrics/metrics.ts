@@ -87,7 +87,10 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number>): SVGElementTagNameMap[K] {
+function svg<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   return node;
@@ -104,7 +107,11 @@ const OUTCOME_KEYS: Readonly<Record<string, MessageKey>> = {
   failed: "metricsOutcomeFailed",
 };
 
-function fact(label: string, value: string | Node, options: { title?: string; className?: string } = {}): HTMLDivElement {
+function fact(
+  label: string,
+  value: string | Node,
+  options: { title?: string; className?: string } = {},
+): HTMLDivElement {
   const cell = element("div", options.className);
   cell.append(element("dt", undefined, label));
   const dd = element("dd");
@@ -125,10 +132,18 @@ function renderTimeline(id: string, source: SourceMetrics, window: readonly [num
   });
   for (const day of timeline.days) {
     drawing.append(
-      svg("line", { class: "metrics-strip-day", x1: day * STRIP_WIDTH, x2: day * STRIP_WIDTH, y1: 0, y2: STRIP_HEIGHT }),
+      svg("line", {
+        class: "metrics-strip-day",
+        x1: day * STRIP_WIDTH,
+        x2: day * STRIP_WIDTH,
+        y1: 0,
+        y2: STRIP_HEIGHT,
+      }),
     );
   }
-  drawing.append(svg("line", { class: "metrics-strip-base", x1: 0, x2: STRIP_WIDTH, y1: STRIP_HEIGHT, y2: STRIP_HEIGHT }));
+  drawing.append(
+    svg("line", { class: "metrics-strip-base", x1: 0, x2: STRIP_WIDTH, y1: STRIP_HEIGHT, y2: STRIP_HEIGHT }),
+  );
   // A bar is most of one cadence step wide, so an hourly source reads as a
   // comb and a twelve-hourly one as distinct posts; never under one unit.
   const stepHours = source.cadenceHours ?? 6;
@@ -183,7 +198,8 @@ function renderSource(id: string, source: SourceMetrics, window: readonly [numbe
   head.append(element("h3", "metrics-source-name", sourceLabel(id)));
   const meta = element("span", "metrics-source-meta");
   meta.append(element("span", undefined, source.workflow));
-  if (source.cadenceHours !== null) meta.append(element("span", undefined, t("metricsCadence", { hours: source.cadenceHours })));
+  if (source.cadenceHours !== null)
+    meta.append(element("span", undefined, t("metricsCadence", { hours: source.cadenceHours })));
   head.append(meta);
   card.append(head);
 
@@ -214,9 +230,8 @@ function renderSource(id: string, source: SourceMetrics, window: readonly [numbe
 
   const outcomes = orderedOutcomes(source.outcomes);
   const outcomeText =
-    outcomes
-      .map(([name, count]) => `${count} ${OUTCOME_KEYS[name] ? t(OUTCOME_KEYS[name]) : name}`)
-      .join(" · ") || "--";
+    outcomes.map(([name, count]) => `${count} ${OUTCOME_KEYS[name] ? t(OUTCOME_KEYS[name]) : name}`).join(" · ") ||
+    "--";
   facts.append(fact(t("metricsRuns"), outcomeText, { className: "is-wide" }));
   card.append(facts);
 
@@ -248,7 +263,10 @@ function renderDeadline(group: DeadlineGroup): HTMLElement {
   const scroll = element("div", "metrics-table-scroll");
   const table = element("table", "metrics-table");
   const headRow = element("tr");
-  headRow.append(element("th", "metrics-table-source", t("metricsSource")), element("th", undefined, t("metricsCommonest")));
+  headRow.append(
+    element("th", "metrics-table-source", t("metricsSource")),
+    element("th", undefined, t("metricsCommonest")),
+  );
   for (const date of group.dates) {
     const cell = element("th", undefined, date.slice(5));
     cell.title = date;
@@ -277,7 +295,10 @@ function renderDeadline(group: DeadlineGroup): HTMLElement {
         cell.textContent = t("metricsNoneLive");
         cell.title = `${date} · ${formatUtcMinute(day.cutoff)}`;
       } else {
-        cell.append(element("span", "metrics-cycle", formatCycleHour(day.run)), element("span", "metrics-age", formatHours(day.ageHours)));
+        cell.append(
+          element("span", "metrics-cycle", formatCycleHour(day.run)),
+          element("span", "metrics-age", formatHours(day.ageHours)),
+        );
         cell.title = `${formatRun(day.run)} · ${formatUtcMinute(day.cutoff)}`;
       }
       tr.append(cell);

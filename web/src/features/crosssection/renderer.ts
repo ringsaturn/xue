@@ -27,7 +27,8 @@ export function codeTables(array: SectionArray): { codeCount: number; tables: Fl
   const codeCount = array.members.some((variable) => variable.quantization.nodataCode > 255) ? 65536 : 256;
   const tables = new Float32Array(array.members.length * codeCount);
   for (const [member, variable] of array.members.entries()) {
-    for (let code = 0; code < codeCount; code += 1) tables[member * codeCount + code] = decodeValue(variable, code) ?? Number.NaN;
+    for (let code = 0; code < codeCount; code += 1)
+      tables[member * codeCount + code] = decodeValue(variable, code) ?? Number.NaN;
   }
   return { codeCount, tables };
 }
@@ -140,7 +141,9 @@ export class SectionRenderer {
     if (this.destroyed || !quantity) return;
     const cells = owned(indices);
     const values = owned(codes);
-    this.post({ type: "cells", array: quantity, indices: cells, codes: values }, [...new Set([cells.buffer, values.buffer])] as ArrayBuffer[]);
+    this.post({ type: "cells", array: quantity, indices: cells, codes: values }, [
+      ...new Set([cells.buffer, values.buffer]),
+    ] as ArrayBuffer[]);
   }
 
   resize(cssWidth: number, cssHeight: number, dpr: number): void {

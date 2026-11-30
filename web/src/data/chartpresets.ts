@@ -44,6 +44,7 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
 /** The charts a run ships both halves of, in the table's order. */
 export function publishedChartPresets(published: (id: ForecastBundleId) => boolean): ChartPreset[] {
   return CHART_PRESETS.filter(
-    (preset) => published(preset.fill) && published(preset.lines) && (!preset.thickness || THICKNESS_INPUTS.every(published)),
+    (preset) =>
+      published(preset.fill) && published(preset.lines) && (!preset.thickness || THICKNESS_INPUTS.every(published)),
   );
 }

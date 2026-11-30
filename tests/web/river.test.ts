@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
-import { DISCHARGE_CHART, DISRP_CLASSES, UPSTREAM_CHART, disrpClassLabelKey, isobaricLegend, logLegend, scalarLegendRange } from "../../web/src/data/levels";
+import {
+  identifyBundle,
+  identityForBundleId,
+  identityForParameter,
+  registeredBundleId,
+} from "../../web/src/data/identity";
+import {
+  DISCHARGE_CHART,
+  DISRP_CLASSES,
+  UPSTREAM_CHART,
+  disrpClassLabelKey,
+  isobaricLegend,
+  logLegend,
+  scalarLegendRange,
+} from "../../web/src/data/levels";
 import {
   HYDROLOGY_IDS,
   KNOWN_BUNDLE_IDS,
@@ -27,8 +40,18 @@ const registry = registryEntries<LinearQuantization | LogQuantization>(HYDROLOGY
  * 1/0/7 river discharge averaged over the step, and the encoder's own
  * return-period class and upstream area as local numbers 1 and 2 in the
  * hydrological discipline's first local category, under producer `xue`. */
-const GROUND = { typeOfFirstFixedSurface: 1, scaleFactorOfFirstFixedSurface: null, scaledValueOfFirstFixedSurface: null };
-const DISCHARGE: BundleParameter = { discipline: 1, parameterCategory: 0, parameterNumber: 7, ...GROUND, typeOfStatisticalProcessing: 0 };
+const GROUND = {
+  typeOfFirstFixedSurface: 1,
+  scaleFactorOfFirstFixedSurface: null,
+  scaledValueOfFirstFixedSurface: null,
+};
+const DISCHARGE: BundleParameter = {
+  discipline: 1,
+  parameterCategory: 0,
+  parameterNumber: 7,
+  ...GROUND,
+  typeOfStatisticalProcessing: 0,
+};
 const RETURN_PERIOD: BundleParameter = { discipline: 1, parameterCategory: 192, parameterNumber: 1, ...GROUND };
 const UPSTREAM: BundleParameter = { discipline: 1, parameterCategory: 192, parameterNumber: 2, ...GROUND };
 const XUE = { id: "xue", version: "1" };
@@ -45,9 +68,22 @@ const DISCHARGE_BOOK: LogQuantization = {
   nodataCode: 255,
 };
 const UPSTREAM_BOOK: LogQuantization = { ...DISCHARGE_BOOK, trace: 1, scale: 100, maximum: 10_000_000 };
-const CLASS_BOOK: LinearQuantization = { type: "linear", offset: 0, scale: 1, minimumCode: 0, maximumCode: 5, nodataCode: 255 };
+const CLASS_BOOK: LinearQuantization = {
+  type: "linear",
+  offset: 0,
+  scale: 1,
+  minimumCode: 0,
+  maximumCode: 5,
+  nodataCode: 255,
+};
 
-function variable(id: string, unit: string, parameter: BundleParameter, quantization: LinearQuantization | LogQuantization, extra: Partial<BundleVariable> = {}): BundleVariable {
+function variable(
+  id: string,
+  unit: string,
+  parameter: BundleParameter,
+  quantization: LinearQuantization | LogQuantization,
+  extra: Partial<BundleVariable> = {},
+): BundleVariable {
   return { numericId: 1, id, label: id, unit, parameter, ...extra, quantization };
 }
 
@@ -84,7 +120,12 @@ describe("the river fields", () => {
       // Both profiles resolve to the field, with its producer where the
       // number is a local one.
       for (const profile of ["quality", "compact"] as const) {
-        const bundle = registryVariable(id, entry, entry[profile], fixture.producer ? { producer: fixture.producer } : {});
+        const bundle = registryVariable(
+          id,
+          entry,
+          entry[profile],
+          fixture.producer ? { producer: fixture.producer } : {},
+        );
         expect(identifyBundle([bundle])?.identity.family).toBe(id);
         expect(rgba(buildPalette(bundle), entry[profile].nodataCode)).toEqual([0, 0, 0, 0]);
       }
@@ -118,7 +159,15 @@ describe("the river fields", () => {
           model: "EFAS-v5",
           runTime: "2024-10-28T00:00:00Z",
           time: { unitSeconds: 3600, firstFrameOffset: 6, frameCount: 20, frameStep: 6 },
-          grid: { width: 300, height: 240, firstLongitude: -2.991666, firstLatitude: 41.99166, longitudeStep: 1 / 60, latitudeStep: -1 / 60, wrapLongitude: false },
+          grid: {
+            width: 300,
+            height: 240,
+            firstLongitude: -2.991666,
+            firstLatitude: 41.99166,
+            longitudeStep: 1 / 60,
+            latitudeStep: -1 / 60,
+            wrapLongitude: false,
+          },
         },
         [disrp],
       ),
@@ -183,7 +232,11 @@ describe("the river fields", () => {
     expect(isobaricLegend({ family: "dis06", level: null, vector: false })).toEqual(logLegend(DISCHARGE_CHART));
     expect(logLegend(DISCHARGE_CHART)[0]).toBe("10000");
     expect(logLegend(DISCHARGE_CHART)[5]).toBe("0");
-    expect(DISCHARGE_CHART).toMatchObject({ trace: DISCHARGE_BOOK.trace, scale: DISCHARGE_BOOK.scale, maximum: DISCHARGE_BOOK.maximum });
+    expect(DISCHARGE_CHART).toMatchObject({
+      trace: DISCHARGE_BOOK.trace,
+      scale: DISCHARGE_BOOK.scale,
+      maximum: DISCHARGE_BOOK.maximum,
+    });
   });
 
   it("paints the upstream area on a grey ramp from 10 to 100 000 km²", () => {
@@ -197,7 +250,11 @@ describe("the river fields", () => {
       expect(a).toBeGreaterThan(0);
     }
     expect(scalarLegendRange({ family: "upstream", level: null, vector: false })).toEqual([0, 100000]);
-    expect(UPSTREAM_CHART).toMatchObject({ trace: UPSTREAM_BOOK.trace, scale: UPSTREAM_BOOK.scale, maximum: UPSTREAM_BOOK.maximum });
+    expect(UPSTREAM_CHART).toMatchObject({
+      trace: UPSTREAM_BOOK.trace,
+      scale: UPSTREAM_BOOK.scale,
+      maximum: UPSTREAM_BOOK.maximum,
+    });
   });
 
   it("is drawn cell by cell, the class field without blending frames", () => {
@@ -205,7 +262,8 @@ describe("the river fields", () => {
     expect(variableSpec("upstream")!.sampling).toBe("nearest");
     expect(variableSpec("disrp")!.sampling).toBe("classes");
     // Every model field keeps the bicubic reconstruction.
-    for (const id of ["tmp2m", "prate", "ptype", "cref", "tmp850", "prmsl"]) expect(variableSpec(id)!.sampling).toBe("smooth");
+    for (const id of ["tmp2m", "prate", "ptype", "cref", "tmp850", "prmsl"])
+      expect(variableSpec(id)!.sampling).toBe("smooth");
   });
 
   it("reads the discharge whole above 100 m³/s and to a tenth below", () => {

@@ -233,18 +233,17 @@ export class ZarrSession implements ZarrReader, PoolMember {
    * have their own — and be cut the same way: one tiling per bundle, as the
    * container has. `bundle` is required on a shared store and checked
    * against what an array declares wherever both are known. */
-  static async open(
-    store: ZarrStore,
-    codec: ZarrCodec,
-    options: ZarrSessionOptions = {},
-  ): Promise<ZarrSession> {
+  static async open(store: ZarrStore, codec: ZarrCodec, options: ZarrSessionOptions = {}): Promise<ZarrSession> {
     const { bundle } = options;
     const groupBytes = await store.get("zarr.json");
     const group = readGroup(codec, new TextDecoder().decode(groupBytes), bundle);
     const { metadata } = group;
     const arrays = await Promise.all(
       metadata.variables.map(async (variable) => {
-        const { reader, layout } = readArray(codec, new TextDecoder().decode(await store.get(`${variable.id}/zarr.json`)));
+        const { reader, layout } = readArray(
+          codec,
+          new TextDecoder().decode(await store.get(`${variable.id}/zarr.json`)),
+        );
         if (bundle !== undefined && layout.bundle !== null && layout.bundle !== bundle) {
           throw new Error(`array ${variable.id} belongs to bundle ${layout.bundle}, not ${bundle}`);
         }
@@ -258,7 +257,9 @@ export class ZarrSession implements ZarrReader, PoolMember {
         // it must be the book the array was written in: a series store's
         // widened variable is uint16 under its own book, never the map's.
         if (layout.dataType !== codeWidth(variable.quantization)) {
-          throw new Error(`array ${variable.id} is ${layout.dataType} but the bundle's codebook is ${codeWidth(variable.quantization)}`);
+          throw new Error(
+            `array ${variable.id} is ${layout.dataType} but the bundle's codebook is ${codeWidth(variable.quantization)}`,
+          );
         }
         return { numericId: variable.numericId, id: variable.id, layout, reader };
       }),
@@ -482,7 +483,11 @@ export class ZarrSession implements ZarrReader, PoolMember {
    * resume in one burst of microtasks. Each gets a plane of its own: the
    * reader is handed the chunks and assembles the frame with no `await` in
    * between, and what it returns is a new array. */
-  async decodeFrame(variableId: number, frameOffset: number, rects: readonly TileRect[] | null = null): Promise<Uint8Array> {
+  async decodeFrame(
+    variableId: number,
+    frameOffset: number,
+    rects: readonly TileRect[] | null = null,
+  ): Promise<Uint8Array> {
     const { layout, reader } = this.array(variableId);
     const index = this.frameIndex(frameOffset);
     const keys = this.chunksFor(variableId, frameOffset, rects);
@@ -510,7 +515,8 @@ export class ZarrSession implements ZarrReader, PoolMember {
   /** The chunks one cell's series needs: one per time chunk of its tile. */
   seriesChunks(variableId: number, column: number, row: number): ChunkKey[] {
     const { layout, reader } = this.array(variableId);
-    if (!Number.isInteger(row) || !Number.isInteger(column) || row < 0 || column < 0) throw new Error("cell is outside the grid");
+    if (!Number.isInteger(row) || !Number.isInteger(column) || row < 0 || column < 0)
+      throw new Error("cell is outside the grid");
     const tile = reader.tileOf(row, column);
     return Array.from({ length: layout.timeChunks }, (_, timeChunk) => ({ variableId, timeChunk, tile }));
   }

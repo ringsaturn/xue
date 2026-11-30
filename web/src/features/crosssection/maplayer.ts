@@ -34,11 +34,27 @@ export function sectionFeatures(
   const features: Feature<Geometry, LineProperties>[] = [];
   if (line) {
     const path = greatCircle(line.a, line.b);
-    features.push({ type: "Feature", geometry: { type: "LineString", coordinates: path }, properties: { role: "line", live } });
-    for (const [letter, at] of [["A", path[0]!], ["B", path[path.length - 1]!]] as const) {
-      features.push({ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { role: "end", letter } });
+    features.push({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: path },
+      properties: { role: "line", live },
+    });
+    for (const [letter, at] of [
+      ["A", path[0]!],
+      ["B", path[path.length - 1]!],
+    ] as const) {
+      features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: at },
+        properties: { role: "end", letter },
+      });
     }
-    if (hover) features.push({ type: "Feature", geometry: { type: "Point", coordinates: hover }, properties: { role: "hover" } });
+    if (hover)
+      features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: hover },
+        properties: { role: "hover" },
+      });
   }
   return { type: "FeatureCollection", features };
 }
@@ -46,7 +62,9 @@ export function sectionFeatures(
 const SOURCE = "cross-section";
 
 /** The layers, bottom to top. */
-function layerSpecs(darkGround: boolean): (LineLayerSpecification | CircleLayerSpecification | SymbolLayerSpecification)[] {
+function layerSpecs(
+  darkGround: boolean,
+): (LineLayerSpecification | CircleLayerSpecification | SymbolLayerSpecification)[] {
   const ink = contextInk(darkGround);
   const line = (id: string, live: boolean, dash: number[] | null): LineLayerSpecification => ({
     id,

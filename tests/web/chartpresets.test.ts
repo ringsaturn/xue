@@ -33,6 +33,10 @@ describe("chart presets", () => {
     const surface = new Set(["prate", "prmsl", "hgt500"]);
     expect(publishedChartPresets((id) => surface.has(id))).toEqual([{ fill: "prate", lines: "prmsl" }]);
     surface.add("hgt1000");
-    expect(publishedChartPresets((id) => surface.has(id))).toContainEqual({ fill: "prate", lines: "prmsl", thickness: true });
+    expect(publishedChartPresets((id) => surface.has(id))).toContainEqual({
+      fill: "prate",
+      lines: "prmsl",
+      thickness: true,
+    });
   });
 });

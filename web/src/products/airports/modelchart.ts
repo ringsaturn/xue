@@ -91,7 +91,9 @@ function dashAttribute(index: number): string {
 /** A value range over the row's points with the baseline held, at least a
  * span of `minimum` so a flat series is not drawn as noise. */
 function rowRange(row: ChartRow, inWindow: (point: ChartPoint) => boolean): [number, number] | null {
-  const values = [...row.traces.flatMap((trace) => trace.points), ...row.observed].filter(inWindow).map((point) => point.v);
+  const values = [...row.traces.flatMap((trace) => trace.points), ...row.observed]
+    .filter(inWindow)
+    .map((point) => point.v);
   if (values.length === 0) return null;
   let low = Math.min(...values, ...(row.baseline === null ? [] : [row.baseline]));
   let high = Math.max(...values, ...(row.baseline === null ? [] : [row.baseline]));
@@ -138,7 +140,9 @@ export function renderModelChart(input: ChartInput): string {
   const body = rows
     .map(({ row, range: [low, high] }, rowIndex) => {
       const y = (v: number) => (ROW_HEIGHT - PAD_Y - ((v - low) / (high - low)) * (ROW_HEIGHT - 2 * PAD_Y)).toFixed(1);
-      const grid = midnights.map((t) => `<line class="day" x1="${x(t)}" x2="${x(t)}" y1="0" y2="${ROW_HEIGHT}"/>`).join("");
+      const grid = midnights
+        .map((t) => `<line class="day" x1="${x(t)}" x2="${x(t)}" y1="0" y2="${ROW_HEIGHT}"/>`)
+        .join("");
       const traces = row.traces
         .map((trace, index) => {
           const points = trace.points.filter(inWindow).sort((a, b) => a.t - b.t);
@@ -155,19 +159,22 @@ export function renderModelChart(input: ChartInput): string {
       return `<figure class="mrow"><figcaption>${escapeHtml(row.title)} <span class="unit">${escapeHtml(row.unit)}</span></figcaption>
         <svg viewBox="0 0 ${WIDTH} ${ROW_HEIGHT}" role="img" aria-label="${escapeHtml(`${row.title} (${row.unit})`)}">${grid}
           <line class="now" x1="${x(input.nowMs)}" x2="${x(input.nowMs)}" y1="0" y2="${ROW_HEIGHT}"/>${traces}${dots}${
-            rowIndex === 0 ? `<text class="nowlabel" x="${(Number(x(input.nowMs)) + 3).toFixed(1)}" y="8">${escapeHtml(input.nowLabel)}</text>` : ""
+            rowIndex === 0
+              ? `<text class="nowlabel" x="${(Number(x(input.nowMs)) + 3).toFixed(1)}" y="8">${escapeHtml(input.nowLabel)}</text>`
+              : ""
           }
           <text x="2" y="${PAD_Y + 4}">${high.toFixed(decimals)}</text><text x="2" y="${ROW_HEIGHT - PAD_Y + 4}">${low.toFixed(decimals)}</text>
         </svg></figure>`;
     })
     .join("");
 
-  const ticks = midnights
-    .map((t) => `<text x="${x(t)}" y="12">${escapeHtml(dayLabel.format(t))}</text>`)
-    .join("");
+  const ticks = midnights.map((t) => `<text x="${x(t)}" y="12">${escapeHtml(dayLabel.format(t))}</text>`).join("");
   const axis = `<svg class="maxis" viewBox="0 0 ${WIDTH} 16" aria-hidden="true">${ticks}</svg>`;
   const legend = input.legend
-    .map((label, index) => `<li><svg viewBox="0 0 28 8" aria-hidden="true"><line class="trace" x1="0" x2="28" y1="4" y2="4"${dashAttribute(index)}/></svg>${escapeHtml(label)}</li>`)
+    .map(
+      (label, index) =>
+        `<li><svg viewBox="0 0 28 8" aria-hidden="true"><line class="trace" x1="0" x2="28" y1="4" y2="4"${dashAttribute(index)}/></svg>${escapeHtml(label)}</li>`,
+    )
     .join("");
   const observed = rows.some(({ row }) => row.observed.some(inWindow))
     ? `<li><svg viewBox="0 0 28 8" aria-hidden="true"><circle class="obs" cx="14" cy="4" r="2"/></svg>${escapeHtml(input.observedLabel)}</li>`

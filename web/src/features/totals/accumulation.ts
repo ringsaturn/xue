@@ -86,9 +86,7 @@ export function parseWindow(value: string): number | null {
  * playhead, or the fixed range between two valid times (epoch ms) picked on
  * the timeline, which stays put while the playhead moves. A range is kept
  * by valid time so it means the same hours on the next run. */
-export type Accumulation =
-  | { type: "window"; seconds: number }
-  | { type: "range"; from: number; to: number };
+export type Accumulation = { type: "window"; seconds: number } | { type: "range"; from: number; to: number };
 
 /** A valid time as a range end spells it: `2026111106`, or `202611110630`
  * off the hour. */
@@ -302,7 +300,10 @@ export function runningTotals(
 /** One plan's total over a rate series: a number where every frame of it
  * is read, null where none of them has a value, undefined while any is
  * still unread. */
-export function planTotal(values: readonly (number | null | undefined)[], plan: AccumulationPlan): number | null | undefined {
+export function planTotal(
+  values: readonly (number | null | undefined)[],
+  plan: AccumulationPlan,
+): number | null | undefined {
   let total = 0;
   let read = false;
   for (const term of plan.terms) {
@@ -343,7 +344,10 @@ export function encodeTotal(total: number): number {
   const lo = Math.log1p(q.trace / q.scale);
   const hi = Math.log1p(q.maximum / q.scale);
   const unit = (Math.log1p(total / q.scale) - lo) / (hi - lo);
-  return Math.min(q.overflowCode, Math.max(q.minimumCode, Math.round(q.minimumCode + unit * (q.maximumCode - q.minimumCode))));
+  return Math.min(
+    q.overflowCode,
+    Math.max(q.minimumCode, Math.round(q.minimumCode + unit * (q.maximumCode - q.minimumCode))),
+  );
 }
 
 /** The bands of the totals' key, in millimetres: their lower bounds. A
@@ -504,7 +508,14 @@ class PlaneSum {
 
 /** Add `hours` of a plane's rate to a sum, and `count` to the number of
  * frames reading at each cell (+1 entering the window, -1 leaving it). */
-function addPlane(table: RateTable, sum: Float64Array, readings: Uint16Array, plane: Uint8Array, hours: number, count: number): void {
+function addPlane(
+  table: RateTable,
+  sum: Float64Array,
+  readings: Uint16Array,
+  plane: Uint8Array,
+  hours: number,
+  count: number,
+): void {
   const { rate, valid } = table;
   for (let cell = 0; cell < plane.length; cell += 1) {
     const code = plane[cell]!;
@@ -621,7 +632,10 @@ export class WindowTotals {
 }
 
 function sameTerms(a: readonly TermPlane[], b: readonly TermPlane[]): boolean {
-  return a.length === b.length && a.every((term, at) => term.plane === b[at]!.plane && term.hours === b[at]!.hours && term.key === b[at]!.key);
+  return (
+    a.length === b.length &&
+    a.every((term, at) => term.plane === b[at]!.plane && term.hours === b[at]!.hours && term.key === b[at]!.key)
+  );
 }
 
 /** The precipitation total on screen (`?accum=`): a

@@ -3,7 +3,18 @@
 // re-opens the view onto the new run, keeping the playhead's time where
 // the axis allows, or — when only the column store moved — is adopted in
 // place. A mosaic polls its members (`mosaicview.ts`).
-import { adoptColumns, fetchLatestPointer, fetchPointedManifest, type ForecastModelId, isObservationModel, type LatestPointer, type LoadedManifest, ManifestRejectedError, pointedManifestUrl, sameColumns } from "../data/manifest";
+import {
+  adoptColumns,
+  fetchLatestPointer,
+  fetchPointedManifest,
+  type ForecastModelId,
+  isObservationModel,
+  type LatestPointer,
+  type LoadedManifest,
+  ManifestRejectedError,
+  pointedManifestUrl,
+  sameColumns,
+} from "../data/manifest";
 import { dataBaseUrl } from "../site/site";
 import type { EmbedHub } from "./embed";
 import type { PageState } from "./pagestate";
@@ -16,8 +27,22 @@ export interface RunPollDeps {
   readonly ensureProbeSessions: () => void;
   readonly frameCount: () => number;
   readonly frameValidTime: (index: number) => number;
-  readonly initialize: (options?: { frame?: boolean; }) => Promise<void>;
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "currentRun" | "initializeSequence" | "metadata" | "mosaic" | "playing" | "selectedModelId" | "switching">> & Pick<PageState, "currentManifestCrc" | "manifest" | "manifestUrl" | "resume">;
+  readonly initialize: (options?: { frame?: boolean }) => Promise<void>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      | "activeCase"
+      | "activeFrameIndex"
+      | "currentRun"
+      | "initializeSequence"
+      | "metadata"
+      | "mosaic"
+      | "playing"
+      | "selectedModelId"
+      | "switching"
+    >
+  > &
+    Pick<PageState, "currentManifestCrc" | "manifest" | "manifestUrl" | "resume">;
   readonly sessionRegistry: { readonly columns: { end(): void } };
   readonly showingObservations: () => boolean;
   readonly slider: HTMLInputElement;
@@ -56,7 +81,13 @@ export function createRunPoll(deps: RunPollDeps) {
     }
     // The page moved on meanwhile, by an open or by another poll's answer, or
     // is between two fields: the next poll asks again.
-    if (sequence !== deps.page.initializeSequence || model !== deps.page.selectedModelId || deps.page.currentManifestCrc !== crc || deps.page.switching) return true;
+    if (
+      sequence !== deps.page.initializeSequence ||
+      model !== deps.page.selectedModelId ||
+      deps.page.currentManifestCrc !== crc ||
+      deps.page.switching
+    )
+      return true;
     const adopted = deps.page.manifest && adoptColumns(deps.page.manifest, loaded.manifest);
     if (!deps.page.manifest || !adopted) return false;
     const moved = !sameColumns(deps.page.manifest, adopted);
@@ -79,7 +110,14 @@ export function createRunPoll(deps: RunPollDeps) {
    * id, an observation window's every few minutes under the same id. */
   async function checkForNewRun(): Promise<void> {
     // A case is a fixed historical run; there is no newer one to move to.
-    if (deps.page.activeCase || !deps.page.currentRun || deps.page.currentManifestCrc === null || document.hidden || deps.page.switching) return;
+    if (
+      deps.page.activeCase ||
+      !deps.page.currentRun ||
+      deps.page.currentManifestCrc === null ||
+      document.hidden ||
+      deps.page.switching
+    )
+      return;
     if (deps.page.mosaic) {
       try {
         await deps.checkMosaicForNewRuns();

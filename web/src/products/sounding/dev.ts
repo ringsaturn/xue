@@ -194,11 +194,9 @@ function formatReadout(layout: SkewTLayout, observed: Profile, model: Profile, x
         : `${Math.round(values.wd).toString().padStart(3, "0")}° ${values.ws.toFixed(1)} m/s`;
     return `${name}  T ${number(values.t, 1, " °C")}  Td ${number(values.td, 1, " °C")}  ${wind}  Z ${number(values.z, 0, " m")}`;
   };
-  return [
-    `${readout.p.toFixed(0)} hPa  (pointer ${readout.t.toFixed(1)} °C)`,
-    line("OBS  ", 0),
-    line("MODEL", 1),
-  ].join("\n");
+  return [`${readout.p.toFixed(0)} hPa  (pointer ${readout.t.toFixed(1)} °C)`, line("OBS  ", 0), line("MODEL", 1)].join(
+    "\n",
+  );
 }
 
 function start(): void {

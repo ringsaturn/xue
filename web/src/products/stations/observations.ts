@@ -225,7 +225,9 @@ export function formatVisibility(value: number | null): string | null {
  * `FEW 600 m · BKN 1500 m`; a layer without a base is its code alone. */
 export function formatClouds(layers: readonly CloudLayer[]): string | null {
   if (layers.length === 0) return null;
-  return layers.map((layer) => (layer.base === null ? layer.cover : `${layer.cover} ${formatHeight(layer.base)}`)).join(" · ");
+  return layers
+    .map((layer) => (layer.base === null ? layer.cover : `${layer.cover} ${formatHeight(layer.base)}`))
+    .join(" · ");
 }
 
 /**
@@ -244,8 +246,7 @@ export function formatClouds(layers: readonly CloudLayer[]): string | null {
  * draw as a band with no wind in a column of bands that all have one.
  */
 export function tafBands(taf: Taf, axis: ObservationAxis): MeteogramBand[] {
-  const prevailing: TafPeriod | undefined = taf.periods.find((period) => period.change === null)
-    ?? taf.periods[0];
+  const prevailing: TafPeriod | undefined = taf.periods.find((period) => period.change === null) ?? taf.periods[0];
   const bands: MeteogramBand[] = [];
   for (const period of taf.periods) {
     const from = Date.parse(period.from);

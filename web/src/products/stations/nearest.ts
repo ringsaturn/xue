@@ -63,18 +63,12 @@ const RADIANS = Math.PI / 180;
  * The longitude difference is taken modulo 360 into ±180 first, so a pin at
  * 179.9°E and a station at 179.9°W are 22 km apart rather than most of the
  * way around the world. */
-export function haversineKm(
-  longitudeA: number,
-  latitudeA: number,
-  longitudeB: number,
-  latitudeB: number,
-): number {
+export function haversineKm(longitudeA: number, latitudeA: number, longitudeB: number, latitudeB: number): number {
   const dLat = (latitudeB - latitudeA) * RADIANS;
   const dLon = (((longitudeB - longitudeA + 540) % 360) - 180) * RADIANS;
   const latA = latitudeA * RADIANS;
   const latB = latitudeB * RADIANS;
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(latA) * Math.cos(latB) * Math.sin(dLon / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(latA) * Math.cos(latB) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -165,8 +159,7 @@ export function synopForElevation(
 ): NearestStation<SynopStation> | null {
   if (groundMetres === null) return candidates[0] ?? null;
   return (
-    candidates.find(
-      ({ station }) => station.elev === null || Math.abs(station.elev - groundMetres) <= tolerance,
-    ) ?? null
+    candidates.find(({ station }) => station.elev === null || Math.abs(station.elev - groundMetres) <= tolerance) ??
+    null
   );
 }

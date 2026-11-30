@@ -26,14 +26,7 @@ import {
   seriesValues,
   type PointSeries,
 } from "./series";
-import {
-  applyStaticMessages,
-  intlLocale,
-  localeReady,
-  onLocaleChange,
-  shellPath,
-  t,
-} from "../../ui/i18n/i18n";
+import { applyStaticMessages, intlLocale, localeReady, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 import { vectorMaxMagnitude } from "../../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastModelId, type LoadedManifest } from "../../data/manifest";
 import { applyPageMeta } from "../../site/pagemeta";
@@ -48,7 +41,16 @@ import { cloudCoverPercent } from "../../products/stations/observations";
 import type { AirportStationHistory, Metar } from "../../products/stations/schema";
 import { applyTheme, onThemeChange, printOnPaper, toggleTheme } from "../../ui/theme";
 import { browserZone } from "../../ui/timezone";
-import { convertPrecipitation, displayDecimals, displayUnit, displayValue, formatDistance, onUnitsChange, variableDisplayUnit, variableDisplayValue } from "../../ui/units";
+import {
+  convertPrecipitation,
+  displayDecimals,
+  displayUnit,
+  displayValue,
+  formatDistance,
+  onUnitsChange,
+  variableDisplayUnit,
+  variableDisplayValue,
+} from "../../ui/units";
 import { variableSpec } from "../../data/variables";
 
 /**
@@ -171,7 +173,9 @@ function readPreferences(): ModelPreferences {
     if (!raw) return { hidden: [], pinned: [] };
     const parsed = JSON.parse(raw) as Partial<ModelPreferences>;
     const known = (list: unknown): ForecastModelId[] =>
-      Array.isArray(list) ? list.filter((id): id is ForecastModelId => typeof id === "string" && id in FORECAST_MODELS) : [];
+      Array.isArray(list)
+        ? list.filter((id): id is ForecastModelId => typeof id === "string" && id in FORECAST_MODELS)
+        : [];
     return { hidden: known(parsed.hidden), pinned: known(parsed.pinned) };
   } catch {
     return { hidden: [], pinned: [] };
@@ -304,7 +308,11 @@ function tintFor(field: FieldId, series: PointSeries, frame: number, value: numb
 // ---------------------------------------------------------------------------
 // Rendering.
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -394,7 +402,11 @@ function shading(ax: Axis, zone: string): HTMLDivElement {
   return layer;
 }
 
-function blockShell(id: string, title: string, meta: readonly (HTMLElement | string)[]): { section: HTMLElement; head: HTMLElement; grid: HTMLDivElement } {
+function blockShell(
+  id: string,
+  title: string,
+  meta: readonly (HTMLElement | string)[],
+): { section: HTMLElement; head: HTMLElement; grid: HTMLDivElement } {
   const section = element("section", "cmp-block");
   section.dataset.block = id;
   const head = element("header", "cmp-head");
@@ -411,8 +423,12 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
   const info = FORECAST_MODELS[result.model];
   const meta: (HTMLElement | string)[] = [];
   const first = [...result.series.values()].find((series): series is PointSeries => series !== null);
-  if (first) meta.push(element("span", "cmp-grid-step", formatGridStep(gridMapFor(geoGrid(first.metadata)).nominalStepDegrees())));
-  if (result.run) meta.push(element("span", "cmp-run", `${t("compareRun")} ${formatUtcHour(result.run.manifest.runTime)}`));
+  if (first)
+    meta.push(
+      element("span", "cmp-grid-step", formatGridStep(gridMapFor(geoGrid(first.metadata)).nominalStepDegrees())),
+    );
+  if (result.run)
+    meta.push(element("span", "cmp-run", `${t("compareRun")} ${formatUtcHour(result.run.manifest.runTime)}`));
   const { section, head, grid } = blockShell(result.model, info.label, meta);
 
   const actions = element("div", "cmp-actions");
@@ -438,7 +454,11 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
   head.append(actions);
 
   if (result.error) {
-    const note = element("p", "cmp-note is-error", t("compareModelFailed", { model: info.label, message: result.error }));
+    const note = element(
+      "p",
+      "cmp-note is-error",
+      t("compareModelFailed", { model: info.label, message: result.error }),
+    );
     section.append(note);
     return section;
   }
@@ -450,7 +470,9 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
   // the block's hours are its first field's frames, the widest axis the
   // run publishes (the de-accumulated rate may start one step late).
   const published = publishedOf(result.run, state.fields);
-  const lead = published.map((id) => result.series.get(id)).find((series): series is PointSeries => series !== null && series !== undefined);
+  const lead = published
+    .map((id) => result.series.get(id))
+    .find((series): series is PointSeries => series !== null && series !== undefined);
   // What could not be read is said under the block, field by field, and
   // the fields that could are still drawn.
   const failures = [...result.failed].filter(([id]) => published.includes(id));
@@ -458,12 +480,19 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
     ? element(
         "p",
         "cmp-note is-error",
-        t("compareModelFailed", { model: info.label, message: failures.map(([id, message]) => `${id}: ${message}`).join(" · ") }),
+        t("compareModelFailed", {
+          model: info.label,
+          message: failures.map(([id, message]) => `${id}: ${message}`).join(" · "),
+        }),
       )
     : null;
   if (!lead) {
     const offGrid = published.length > 0 && published.every((id) => result.series.get(id) === null);
-    const text = offGrid ? `${info.label} ${t("compareOffGrid")}` : result.reading.size > 0 ? t("compareLoading", { model: info.label }) : "";
+    const text = offGrid
+      ? `${info.label} ${t("compareOffGrid")}`
+      : result.reading.size > 0
+        ? t("compareLoading", { model: info.label })
+        : "";
     if (text) section.append(element("p", "cmp-note", text));
     if (failureNote) section.append(failureNote);
     return section;
@@ -484,7 +513,12 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
     const cells = layoutFrames(ax, series.validTimesMs).map((frame) => {
       const raw = values[frame.index] ?? null;
       const value = raw === null ? null : variableDisplayValue(series.variables[0]!, raw);
-      return cell(frame, formatCell(field, value), tintFor(field, series, frame.index, raw), directions[frame.index] ?? null);
+      return cell(
+        frame,
+        formatCell(field, value),
+        tintFor(field, series, frame.index, raw),
+        directions[frame.index] ?? null,
+      );
     });
     grid.append(row(`cmp-field cmp-${field}`, fieldLabelNode(field, unit), cells, ax.widthPx));
   }
@@ -496,7 +530,10 @@ function airportBlock(ax: Axis, zone: string): HTMLElement | null {
   if (!airport) return null;
   const { station, distanceKm } = airport;
   const reports = [...station.metars].reverse();
-  const frames = layoutReports(ax, reports.map((metar) => Date.parse(metar.time)));
+  const frames = layoutReports(
+    ax,
+    reports.map((metar) => Date.parse(metar.time)),
+  );
   if (frames.length === 0) return null;
   const meta: (HTMLElement | string)[] = [element("span", "cmp-grid-step", formatDistance(distanceKm, 0))];
   if (station.name) meta.push(element("span", "cmp-run", station.name));
@@ -515,7 +552,9 @@ function airportBlock(ax: Axis, zone: string): HTMLElement | null {
       return [cell(frame, formatCell(field, displayValue(spec.observedUnit, value)), null, direction)];
     });
     if (cells.length === 0) continue;
-    grid.append(row(`cmp-field cmp-${field}`, fieldLabelNode(field, displayUnit(spec.observedUnit)), cells, ax.widthPx));
+    grid.append(
+      row(`cmp-field cmp-${field}`, fieldLabelNode(field, displayUnit(spec.observedUnit)), cells, ax.widthPx),
+    );
   }
   return section;
 }
@@ -606,7 +645,9 @@ function documentTitle(): void {
 async function readModel(result: ModelResult, signal: AbortSignal): Promise<void> {
   const run = result.run;
   if (!run) return;
-  const queue = publishedOf(run, state.fields).filter((id) => !result.series.has(id) && !result.reading.has(id) && !result.failed.has(id));
+  const queue = publishedOf(run, state.fields).filter(
+    (id) => !result.series.has(id) && !result.reading.has(id) && !result.failed.has(id),
+  );
   for (const id of queue) result.reading.add(id);
   const worker = async () => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
@@ -664,7 +705,8 @@ async function load(): Promise<void> {
   documentTitle();
 
   const models = comparableModels().filter((id) => modelCoversPoint(id, state.longitude, state.latitude));
-  for (const id of models) results.set(id, { model: id, run: null, error: null, series: new Map(), reading: new Set(), failed: new Map() });
+  for (const id of models)
+    results.set(id, { model: id, run: null, error: null, series: new Map(), reading: new Set(), failed: new Map() });
   if (models.length === 0) {
     say(t("compareNoModels"), true);
     render();
@@ -723,7 +765,11 @@ controls.addEventListener("submit", (event) => {
   const longitude = Number(lonInput.value);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
   if (latitude === state.latitude && longitude === state.longitude) return;
-  state = { ...state, latitude: Math.max(-90, Math.min(90, latitude)), longitude: Math.max(-180, Math.min(180, longitude)) };
+  state = {
+    ...state,
+    latitude: Math.max(-90, Math.min(90, latitude)),
+    longitude: Math.max(-180, Math.min(180, longitude)),
+  };
   renderControls();
   syncUrl();
   void load();
@@ -766,7 +812,9 @@ fieldGroup.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-field]");
   if (!button) return;
   const field = button.dataset.field as FieldId;
-  const fields = state.fields.includes(field) ? state.fields.filter((id) => id !== field) : FIELD_IDS.filter((id) => id === field || state.fields.includes(id));
+  const fields = state.fields.includes(field)
+    ? state.fields.filter((id) => id !== field)
+    : FIELD_IDS.filter((id) => id === field || state.fields.includes(id));
   if (fields.length === 0) return;
   state = { ...state, fields };
   renderControls();

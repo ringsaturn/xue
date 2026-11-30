@@ -254,7 +254,11 @@ export function createProbeLayout(options: ProbeLayoutOptions): ProbeLayout {
     const hasObservations = !observation.root.hidden;
     const hasSounding = !sounding.root.hidden;
     if (layout === "tabs") {
-      page = probePageFor(page, { observations: hasObservations, sounding: hasSounding, soundingOpen: sounding.isOpen() });
+      page = probePageFor(page, {
+        observations: hasObservations,
+        sounding: hasSounding,
+        soundingOpen: sounding.isOpen(),
+      });
       observation.setOpen(page === "obs");
       card.hidden = true;
     } else {
@@ -266,7 +270,8 @@ export function createProbeLayout(options: ProbeLayoutOptions): ProbeLayout {
       }
       card.hidden = !shown;
     }
-    if (!card.hidden && cardCrowdsCapsule(window.innerWidth)) parent.style.setProperty("--dock-right", `${CARD_DOCK}px`);
+    if (!card.hidden && cardCrowdsCapsule(window.innerWidth))
+      parent.style.setProperty("--dock-right", `${CARD_DOCK}px`);
     else parent.style.removeProperty("--dock-right");
 
     panel.dataset.page = page;

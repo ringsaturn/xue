@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { SectionField, fillAvailable, frameAt, sectionArrays, type FieldArray, type FieldSpec } from "../../web/src/features/crosssection/field";
+import {
+  SectionField,
+  fillAvailable,
+  frameAt,
+  sectionArrays,
+  type FieldArray,
+  type FieldSpec,
+} from "../../web/src/features/crosssection/field";
 import type { SectionArray } from "../../web/src/features/crosssection/types";
 
 /** A codebook of `offset + scale * code`, 255 no value, per member. */
 function tables(members: number, offset = 0, scale = 1): Float32Array {
-  return Float32Array.from({ length: members * 256 }, (_, at) => (at % 256 === 255 ? Number.NaN : offset + scale * (at % 256)));
+  return Float32Array.from({ length: members * 256 }, (_, at) =>
+    at % 256 === 255 ? Number.NaN : offset + scale * (at % 256),
+  );
 }
 
 function spec(arrays: FieldArray[], cells = 4): FieldSpec {
@@ -49,7 +58,8 @@ describe("SectionField", () => {
     const codes = new Uint8Array(3 * 3 * 2);
     for (let cell = 0; cell < 3; cell += 1) {
       for (let frame = 0; frame < 3; frame += 1) {
-        for (let level = 0; level < 2; level += 1) codes[(cell * 3 + frame) * 2 + level] = cell * 20 + frame * 4 + level;
+        for (let level = 0; level < 2; level += 1)
+          codes[(cell * 3 + frame) * 2 + level] = cell * 20 + frame * 4 + level;
       }
     }
     field.add("tmp", new Uint32Array([0, 1, 2]), codes);
@@ -86,7 +96,14 @@ describe("SectionField", () => {
   });
 
   it("has nothing at a point off the grid, whatever its corners hold", () => {
-    const held = { ...spec([TMP]), points: 2, corners: new Uint32Array(8), weights: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]), bearings: new Float64Array(2), latitudes: new Float64Array(2) };
+    const held = {
+      ...spec([TMP]),
+      points: 2,
+      corners: new Uint32Array(8),
+      weights: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]),
+      bearings: new Float64Array(2),
+      latitudes: new Float64Array(2),
+    };
     const field = new SectionField(held);
     field.add("tmp", new Uint32Array([0]), new Uint8Array([7, 8, 7, 8, 7, 8]));
     const out = new Float32Array(4);

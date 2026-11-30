@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { P_BOTTOM, axisPressures, pointX, pressureY, xPoint, yPressure } from "../../web/src/features/crosssection/chart";
+import {
+  P_BOTTOM,
+  axisPressures,
+  pointX,
+  pressureY,
+  xPoint,
+  yPressure,
+} from "../../web/src/features/crosssection/chart";
 import { DrawBuffers, barbLevels, paintFill } from "../../web/src/features/crosssection/draw";
 import { SectionEngine, type SectionReply } from "../../web/src/features/crosssection/engine";
 import { sectionBands, sectionLegend } from "../../web/src/features/crosssection/ramps";
 import { drawBarb } from "../../web/src/products/sounding/skewt";
 import { SectionRenderer, fieldSpec } from "../../web/src/features/crosssection/renderer";
-import type { SectionDrawState, SectionFill, SectionPlan, SectionStore } from "../../web/src/features/crosssection/types";
+import type {
+  SectionDrawState,
+  SectionFill,
+  SectionPlan,
+  SectionStore,
+} from "../../web/src/features/crosssection/types";
 import type { ColumnQuantity } from "../../web/src/data/identity";
 import type { GridMap } from "../../web/src/data/gridmap";
 import type { BundleVariable } from "../../web/src/data/manifest";
@@ -18,14 +30,19 @@ describe("the chart's geometry", () => {
   it("runs from the bottom pressure to the top's, and back", () => {
     expect(pressureY(P_BOTTOM, 100, 300)).toBeCloseTo(300, 9);
     expect(pressureY(100, 100, 300)).toBe(0);
-    for (const pressure of [1000, 700, 320, 101]) expect(yPressure(pressureY(pressure, 100, 240), 100, 240)).toBeCloseTo(pressure, 6);
+    for (const pressure of [1000, 700, 320, 101])
+      expect(yPressure(pressureY(pressure, 100, 240), 100, 240)).toBeCloseTo(pressure, 6);
     expect(xPoint(pointX(37, 151, 900), 151, 900)).toBe(37);
     expect(xPoint(-5, 151, 900)).toBe(0);
     expect(xPoint(905, 151, 900)).toBe(150);
   });
 
   it("labels what there is room for, descending", () => {
-    for (const [top, height] of [[100, 300], [100, 90], [500, 240]] as const) {
+    for (const [top, height] of [
+      [100, 300],
+      [100, 90],
+      [500, 240],
+    ] as const) {
       const pressures = axisPressures(top, height);
       expect(pressures).toContain(top);
       expect([...pressures].sort((a, b) => b - a)).toEqual(pressures);
@@ -95,7 +112,16 @@ describe("paintFill", () => {
   const bands = { min: 0, step: 10, rgb: Uint8Array.from([1, 0, 0, 2, 0, 0, 3, 0, 0]) };
   const paint = (values: number[], points: number, width: number, height: number): number[] => {
     const pixels = new Uint32Array(width * height);
-    paintFill(new DrawBuffers(), pixels, width, height, Float32Array.from(values), points, values.length / points, bands);
+    paintFill(
+      new DrawBuffers(),
+      pixels,
+      width,
+      height,
+      Float32Array.from(values),
+      points,
+      values.length / points,
+      bands,
+    );
     return [...pixels].map((pixel) => pixel & 0xff);
   };
 
@@ -114,7 +140,11 @@ describe("paintFill", () => {
 /** A 2D context that remembers what was called of it. */
 function stubContext(calls: string[]): CanvasRenderingContext2D {
   const properties: Record<string | symbol, unknown> = {
-    createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+    createImageData: (width: number, height: number) => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4),
+    }),
   };
   return new Proxy(properties, {
     get: (target, key) => target[key] ?? ((): void => void calls.push(String(key))),
@@ -122,7 +152,13 @@ function stubContext(calls: string[]): CanvasRenderingContext2D {
   }) as unknown as CanvasRenderingContext2D;
 }
 
-const COLUMN: Record<string, number[]> = { tmp: [18, -18, -60], hgt: [110, 5650, 16300], orog: [30], prmsl: [1013], tmp2m: [20] };
+const COLUMN: Record<string, number[]> = {
+  tmp: [18, -18, -60],
+  hgt: [110, 5650, 16300],
+  orog: [30],
+  prmsl: [1013],
+  tmp2m: [20],
+};
 
 function variable(value: number): BundleVariable {
   return {
@@ -145,7 +181,14 @@ const STORE: SectionStore = {
   arrays: new Map(
     Object.entries(COLUMN).map(([id, values]) => [
       id,
-      { id, quantity: id as ColumnQuantity, levels: values.length > 1 ? [1000, 500, 100] : null, offsets: id === "orog" ? [0] : [0, 3600], members: values.map(variable), bundles: values.map(() => id) },
+      {
+        id,
+        quantity: id as ColumnQuantity,
+        levels: values.length > 1 ? [1000, 500, 100] : null,
+        offsets: id === "orog" ? [0] : [0, 3600],
+        members: values.map(variable),
+        bundles: values.map(() => id),
+      },
     ]),
   ),
 };
@@ -187,7 +230,11 @@ describe("SectionEngine", () => {
     const frames: (() => void)[] = [];
     const context = stubContext(calls);
     const canvas = { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement;
-    const made = new SectionEngine(canvas, (reply) => replies.push(reply), (run) => frames.push(run));
+    const made = new SectionEngine(
+      canvas,
+      (reply) => replies.push(reply),
+      (run) => frames.push(run),
+    );
     made.handle({ type: "resize", width: 60, height: 40, dpr: 2 });
     made.handle({ type: "section", epoch: 1, spec: fieldSpec(STORE, PLAN) });
     made.handle({ type: "draw", state: STATE, bands: sectionBands(STATE.fill) });

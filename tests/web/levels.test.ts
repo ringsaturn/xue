@@ -30,7 +30,12 @@ import {
   type IsobaricScalarBundleId,
   type LinearQuantization,
 } from "../../web/src/data/manifest";
-import { buildPalette, buildVapourFluxPalette, buildWindFieldPalette, legendGradient } from "../../web/src/render/palettes";
+import {
+  buildPalette,
+  buildVapourFluxPalette,
+  buildWindFieldPalette,
+  legendGradient,
+} from "../../web/src/render/palettes";
 import { PRESSURE_BUNDLE_IDS } from "../../web/src/data/pressure";
 import type { BundleVariable } from "../../web/src/data/manifest";
 import { REGISTRY_DOCUMENT, registryEntries } from "./helpers";
@@ -44,7 +49,10 @@ const registry = registryEntries<LinearQuantization>(
     // members of its family: the level row's statistic group reaches them.
     .filter(
       ([id, entry]) =>
-        entry.quantization && entry.parameter.typeOfFirstFixedSurface === 100 && !id.startsWith("hgt") && !("ensemble" in entry),
+        entry.quantization &&
+        entry.parameter.typeOfFirstFixedSurface === 100 &&
+        !id.startsWith("hgt") &&
+        !("ensemble" in entry),
     )
     .map(([id]) => id),
 );
@@ -243,7 +251,7 @@ describe("the isobaric family registry", () => {
     expect(familyOf("wind100m")).toBe("wind");
     expect(familyOf("wind80m")).toBe("wind");
     expect(familyOf("wind10m")).toBe("wind");
-    expect((ISOBARIC_FAMILIES as readonly string[])).not.toContain("wind100m");
+    expect(ISOBARIC_FAMILIES as readonly string[]).not.toContain("wind100m");
     expect(familyLevels("wind")).toEqual([
       "wind10m",
       "wind80m",

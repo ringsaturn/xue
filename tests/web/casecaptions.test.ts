@@ -11,7 +11,11 @@ const at = (iso: string) => Date.parse(iso);
 
 const CAPTIONS: ShowcaseCaption[] = [
   { from: at("2026-10-08T00:00:00Z"), to: at("2026-10-08T03:40:00Z"), text: { zh: "真彩色", en: "True colour" } },
-  { from: at("2026-10-08T03:40:00Z"), to: at("2026-10-08T10:00:00Z"), text: { zh: "起火", "zh-Hant": "起火了", en: "Ignition" } },
+  {
+    from: at("2026-10-08T03:40:00Z"),
+    to: at("2026-10-08T10:00:00Z"),
+    text: { zh: "起火", "zh-Hant": "起火了", en: "Ignition" },
+  },
   { from: at("2026-10-09T00:00:00Z"), to: at("2026-10-09T09:00:00Z"), text: { en: "Daytime peak" } },
 ];
 

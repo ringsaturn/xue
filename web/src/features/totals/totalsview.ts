@@ -6,7 +6,22 @@
 // a total is on.
 import type { createDecodeQueue } from "../../app/decodequeue";
 import type { createPlaneCache } from "../../app/planecache";
-import { type Accumulation, accumulationPalette, accumulationParam, accumulationPlan, accumulationWindows, rangeIndices, rangePlan, RangeSum, rateKind, type RateKind, type TermPlane, type TotalOn, windowFits, WindowTotals } from "./accumulation";
+import {
+  type Accumulation,
+  accumulationPalette,
+  accumulationParam,
+  accumulationPlan,
+  accumulationWindows,
+  rangeIndices,
+  rangePlan,
+  RangeSum,
+  rateKind,
+  type RateKind,
+  type TermPlane,
+  type TotalOn,
+  windowFits,
+  WindowTotals,
+} from "./accumulation";
 import { type BundleMetadata, DAY_SECONDS, HOUR_SECONDS } from "../../data/manifest";
 import { cacheKey } from "../../app/planecache";
 import { type RasterSlot } from "../../app/rasterslot";
@@ -81,15 +96,31 @@ export interface WindowTerm {
 export function createTotals(deps: TotalsDeps) {
   function accumulationOn(session: VariableSession | null = deps.page.activeSession): TotalOn | null {
     const accumulation = deps.view.accumulation;
-    if (accumulation === null || !session || session !== deps.page.activeSession || deps.fireField() !== null || deps.setupOn()) return null;
+    if (
+      accumulation === null ||
+      !session ||
+      session !== deps.page.activeSession ||
+      deps.fireField() !== null ||
+      deps.setupOn()
+    )
+      return null;
     const offered = offeredWindows(session);
     if (!offered) return null;
     if (accumulation.type === "range") {
       const leads = frameLeads();
       const base = deps.page.metadata ? Date.parse(deps.page.metadata.runTime) : 0;
-      const range = rangeIndices(leads.map((lead) => base + lead * 1000), accumulation);
+      const range = rangeIndices(
+        leads.map((lead) => base + lead * 1000),
+        accumulation,
+      );
       if (!range) return null;
-      return { window: null, range, span: leads[range.to]! - leads[range.from]!, kind: offered.kind, frames: RANGE_PIPELINE };
+      return {
+        window: null,
+        range,
+        span: leads[range.to]! - leads[range.from]!,
+        kind: offered.kind,
+        frames: RANGE_PIPELINE,
+      };
     }
     const window = accumulation.seconds;
     const frames = offered.frames(window);
@@ -257,7 +288,8 @@ export function createTotals(deps: TotalsDeps) {
     deps.decodeQueue.desiredKey = missing[0]!.key;
     // The queue holds back what is over its in-flight cap; each landing
     // comes back here and asks for the next.
-    for (const term of missing.slice(0, 2 * (RANGE_PIPELINE + 1))) deps.decodeQueue.request(session, session.variable, term.hour);
+    for (const term of missing.slice(0, 2 * (RANGE_PIPELINE + 1)))
+      deps.decodeQueue.request(session, session.variable, term.hour);
     deps.frameMissing(index);
     return false;
   }
@@ -277,7 +309,11 @@ export function createTotals(deps: TotalsDeps) {
     const count = deps.frameCount();
     if (count < 2) return null;
     const span =
-      deps.view.accumulation?.type === "window" ? deps.view.accumulation.seconds : deps.showingObservations() ? HOUR_SECONDS : DAY_SECONDS;
+      deps.view.accumulation?.type === "window"
+        ? deps.view.accumulation.seconds
+        : deps.showingObservations()
+          ? HOUR_SECONDS
+          : DAY_SECONDS;
     let to = Math.min(count - 1, deps.page.activeFrameIndex ?? Number(deps.slider.value));
     let from = deps.nearestFrameIndex(deps.frameLeadSeconds(to) - span);
     if (from >= to) {

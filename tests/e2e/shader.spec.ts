@@ -79,12 +79,22 @@ interface StripOptions {
 }
 
 /** RGBA of every pixel across one horizontal strip of a world copy. */
-async function renderStripPixels(
-  page: import("@playwright/test").Page,
-  options: StripOptions,
-): Promise<number[][]> {
+async function renderStripPixels(page: import("@playwright/test").Page, options: StripOptions): Promise<number[][]> {
   return page.evaluate(
-    ({ vertexSource, fragmentSource, width, height, wrap, cover, firstLongitude, longitudeStep, columnCodes, contour, vector, composite }) => {
+    ({
+      vertexSource,
+      fragmentSource,
+      width,
+      height,
+      wrap,
+      cover,
+      firstLongitude,
+      longitudeStep,
+      columnCodes,
+      contour,
+      vector,
+      composite,
+    }) => {
       const canvas = document.createElement("canvas");
       canvas.width = 256;
       canvas.height = 16;
@@ -272,10 +282,7 @@ async function renderStripPixels(
 }
 
 /** Alpha of every pixel across one horizontal strip of a world copy. */
-async function renderStripAlpha(
-  page: import("@playwright/test").Page,
-  options: StripOptions,
-): Promise<number[]> {
+async function renderStripAlpha(page: import("@playwright/test").Page, options: StripOptions): Promise<number[]> {
   return (await renderStripPixels(page, options)).map((pixel) => pixel[3]!);
 }
 
@@ -344,7 +351,16 @@ test("the wind field colors by the magnitude of both channels", async ({ page })
       offset: [0, 0],
       scale: [0.1, 0.1],
       max: 40,
-      cells: [[0, 0], [200, 0], [0, 200], [200, 200], [0, 0], [200, 0], [0, 200], [200, 200]],
+      cells: [
+        [0, 0],
+        [200, 0],
+        [0, 200],
+        [200, 200],
+        [0, 0],
+        [200, 0],
+        [0, 200],
+        [200, 200],
+      ],
     },
   });
   // One column is 32 pixels of the 256-wide strip, and a column's center
@@ -375,7 +391,16 @@ test("a reserved code in either wind channel paints nothing", async ({ page }) =
       offset: [0, 0],
       scale: [0.1, 0.1],
       max: 40,
-      cells: [[255, 0], [0, 255], [255, 200], [100, 100], [254, 0], [0, 254], [255, 255], [0, 0]],
+      cells: [
+        [255, 0],
+        [0, 255],
+        [255, 200],
+        [100, 100],
+        [254, 0],
+        [0, 254],
+        [255, 255],
+        [0, 0],
+      ],
     },
   });
   const alphaAt = (column: number): number => pixels[column * 32]![3]!;
@@ -401,7 +426,16 @@ test("a composite paints its three guns straight as colour", async ({ page }) =>
     composite: {
       offset: [-0.004, -0.004, -0.004],
       scale: [0.004, 0.004, 0.004],
-      cells: [[1, 1, 1], [251, 1, 1], [126, 126, 126], [251, 76, 201], [1, 1, 1], [251, 1, 1], [126, 126, 126], [251, 76, 201]],
+      cells: [
+        [1, 1, 1],
+        [251, 1, 1],
+        [126, 126, 126],
+        [251, 76, 201],
+        [1, 1, 1],
+        [251, 1, 1],
+        [126, 126, 126],
+        [251, 76, 201],
+      ],
     },
   });
   const at = (column: number): number[] => pixels[column * 32]!;
@@ -426,7 +460,16 @@ test("a gun at the bottom code paints nothing, in whichever gun it sits", async 
     composite: {
       offset: [-0.004, -0.004, -0.004],
       scale: [0.004, 0.004, 0.004],
-      cells: [[0, 126, 126], [126, 0, 126], [126, 126, 0], [1, 1, 1], [0, 0, 0], [251, 251, 251], [0, 251, 0], [126, 126, 126]],
+      cells: [
+        [0, 126, 126],
+        [126, 0, 126],
+        [126, 126, 0],
+        [1, 1, 1],
+        [0, 0, 0],
+        [251, 251, 251],
+        [0, 251, 0],
+        [126, 126, 126],
+      ],
     },
   });
   const alphaAt = (column: number): number => pixels[column * 32]![3]!;
@@ -546,10 +589,7 @@ interface SmoothingOptions {
 
 /** The smoothed code of every column along the middle row, in code units:
  * both passes of the real program run over a plane of the given columns. */
-async function smoothColumns(
-  page: import("@playwright/test").Page,
-  options: SmoothingOptions,
-): Promise<number[]> {
+async function smoothColumns(page: import("@playwright/test").Page, options: SmoothingOptions): Promise<number[]> {
   return page.evaluate(
     ({ vertexSource, fragmentSource, height, wrap, cover, columnCodes, weights, weightSlots }) => {
       const width = columnCodes.length;
@@ -757,11 +797,13 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
         const shader = gl.createShader(kind)!;
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`compile failed: ${gl.getShaderInfoLog(shader)}`);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+          throw new Error(`compile failed: ${gl.getShaderInfoLog(shader)}`);
         gl.attachShader(program, shader);
       }
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`link failed: ${gl.getProgramInfoLog(program)}`);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw new Error(`link failed: ${gl.getProgramInfoLog(program)}`);
       gl.useProgram(program);
       const { x0, x1, y0, y1 } = view;
       const quad = new Float32Array([x0, y0, x1, y0, x0, y1, x0, y1, x1, y0, x1, y1]);
@@ -775,7 +817,24 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
       // read-back's first row is the view's y0.
       const sx = 2 / (x1 - x0);
       const sy = 2 / (y1 - y0);
-      gl.uniformMatrix4fv(uniform("u_matrix"), false, [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -1 - x0 * sx, -1 - y0 * sy, 0, 1]);
+      gl.uniformMatrix4fv(uniform("u_matrix"), false, [
+        sx,
+        0,
+        0,
+        0,
+        0,
+        sy,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1 - x0 * sx,
+        -1 - y0 * sy,
+        0,
+        1,
+      ]);
       gl.uniform2f(uniform("u_first"), form.first[0], form.first[1]);
       gl.uniform2f(uniform("u_step"), form.step[0], form.step[1]);
       gl.uniform4f(uniform("u_grid_cone"), form.cone[0], form.cone[1], form.cone[2], form.cone[3]);
@@ -784,7 +843,17 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, table.width, table.height, 0, gl.RG, gl.FLOAT, new Float32Array(table.data));
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RG32F,
+        table.width,
+        table.height,
+        0,
+        gl.RG,
+        gl.FLOAT,
+        new Float32Array(table.data),
+      );
       gl.uniform1i(uniform("u_grid_table"), 15);
       gl.uniform4f(uniform("u_grid_table_box"), table.box[0], table.box[1], table.box[2], table.box[3]);
       gl.uniform4f(uniform("u_grid_table_cone"), table.cone[0], table.cone[1], table.cone[2], table.cone[3]);
@@ -796,7 +865,8 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
       gl.uniform1f(uniform("u_fill_alpha"), 1);
       const plane = new Uint8Array(width * height);
       for (let row = 0; row < height; row += 1) {
-        for (let column = 0; column < width; column += 1) plane[row * width + column] = axis === "column" ? column : row;
+        for (let column = 0; column < width; column += 1)
+          plane[row * width + column] = axis === "column" ? column : row;
       }
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -805,7 +875,8 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
         [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
         [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
         [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      ] as const) gl.texParameteri(gl.TEXTURE_2D, name, value);
+      ] as const)
+        gl.texParameteri(gl.TEXTURE_2D, name, value);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, plane);
       gl.uniform1i(uniform("u_data"), 0);
@@ -832,7 +903,13 @@ async function renderCells(page: import("@playwright/test").Page, axis: "column"
       width: LAMBERT_GRID.width,
       height: LAMBERT_GRID.height,
       form,
-      table: { width: table.width, height: table.height, box: table.box, cone: table.cone, data: Array.from(table.data) },
+      table: {
+        width: table.width,
+        height: table.height,
+        box: table.box,
+        cone: table.cone,
+        data: Array.from(table.data),
+      },
       axis,
       view: VIEW,
       size: VIEW_PIXELS,
@@ -869,9 +946,11 @@ test("the shader and the CPU find a projected grid's cells in the same place", a
       // error on a real GPU can reach kilometres; hold it to this.
       const edge = (value: number) => Math.abs(value - Math.floor(value) - 0.5) < 0.002;
       if (edge(at[0]) || edge(at[1])) continue;
-      if (at[0] > LAMBERT_GRID.width - 0.502 || at[1] > LAMBERT_GRID.height - 0.502 || at[0] < -0.498 || at[1] < -0.498) continue;
+      if (at[0] > LAMBERT_GRID.width - 0.502 || at[1] > LAMBERT_GRID.height - 0.502 || at[0] < -0.498 || at[1] < -0.498)
+        continue;
       if (columns[pixel + 3] === 0) wrong.push(`pixel ${px},${py} unpainted`);
-      if (columns[pixel] !== Math.round(at[0])) wrong.push(`column at pixel ${px},${py}: ${columns[pixel]} for ${at[0]}`);
+      if (columns[pixel] !== Math.round(at[0]))
+        wrong.push(`column at pixel ${px},${py}: ${columns[pixel]} for ${at[0]}`);
       if (rows[pixel] !== Math.round(at[1])) wrong.push(`row at pixel ${px},${py}: ${rows[pixel]} for ${at[1]}`);
       painted += 1;
     }

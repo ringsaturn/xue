@@ -31,7 +31,9 @@ class StubWorker {
   postMessage(request: { id: number; kind: string; url: string; product: RadarProduct; gates: number }): void {
     decoded.push(request.url.split("/").at(-1)!);
     const codes = new Uint8Array(BEAMS * request.gates).fill(request.product === "n0g" ? 200 : 100);
-    queueMicrotask(() => this.onmessage?.({ data: { id: request.id, ok: true, codes: codes.buffer, bytes: 1 } } as MessageEvent));
+    queueMicrotask(() =>
+      this.onmessage?.({ data: { id: request.id, ok: true, codes: codes.buffer, bytes: 1 } } as MessageEvent),
+    );
   }
 }
 
@@ -53,7 +55,13 @@ describe("the live session", () => {
       vi.stubGlobal("Worker", StubWorker);
       const feed = liveFeed();
       const index = feed.sites.findIndex((site) => site.id === "HGX");
-      const session = new RadarSession(feed.sites[index]!, (onChange) => feed.site(index, onChange), product, 1 << 30, () => {});
+      const session = new RadarSession(
+        feed.sites[index]!,
+        (onChange) => feed.site(index, onChange),
+        product,
+        1 << 30,
+        () => {},
+      );
       session.setTime(Date.UTC(2026, 9, 6, 5, 15));
       await settle();
       expect(asked.filter((prefix) => prefix.startsWith(`HGX_${product.toUpperCase()}`))).toHaveLength(4);
