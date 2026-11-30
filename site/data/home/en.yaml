@@ -12,7 +12,7 @@ hero:
     a Rust/wasm decoder.
   # url makes the cover a link (layouts/_partials/landing/sections/hero.html).
   image:
-    light: media/globe-jet.gif
+    light: media/globe-jet.avif
     alt: ECMWF 250 hPa wind on the globe, five days of the East Asian jet
     url: "https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120"
     external: true
@@ -32,22 +32,22 @@ gallery:
   items:
     - title: Water vapour flux
       desc: ECMWF 850 hPa water vapour flux over the Pacific and North America.
-      image: media/ecmwf-qflux.gif
+      image: media/ecmwf-qflux.avif
       url: "https://xue.ringsaturn.me/ecmwf?type=qflux850&theme=dark#map=2.5/33/-115"
       external: true
     - title: Precipitation setup
       desc: GFS rain rate, isobars, warm moist inflow and frontal zones over the eastern United States.
-      image: media/precip-setup.gif
+      image: media/precip-setup.avif
       url: "https://xue.ringsaturn.me/gfs?type=precipsetup#map=4.3/38/-80"
       external: true
     - title: Terrain
       desc: IFS 0.1° 2 m temperature draped over 3D terrain around Mount Fuji.
-      image: media/fuji-tmp.gif
+      image: media/fuji-tmp.avif
       url: "https://xue.ringsaturn.me/ifs?type=tmp2m&terrain=2#map=10.2/35.36/138.73/-60/62"
       external: true
     - title: Workbench
       desc: 250 hPa wind with a cross-section through the jet, a model sounding and a time-height section.
-      image: media/workbench-jet.gif
+      image: media/workbench-jet.avif
       url: "https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark"
       external: true
 
