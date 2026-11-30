@@ -1,5 +1,7 @@
 # The synop product
 
+In the viewer: the stations over the map with `?stations=syn` ([`/gfs?type=temp&stations=syn`](https://xue.ringsaturn.me/gfs?type=temp&stations=syn)), and the nearest station's record on a pinned point's temperature, wind and pressure rows.
+
 A weather station's record is a short table of numbers every ten minutes
 to every hour. A national network is a few hundred to a few thousand such
 stations, a few megabytes a day — not a raster — so surface stations are a

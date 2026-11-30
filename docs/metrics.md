@@ -1,5 +1,7 @@
 # Run metrics
 
+In the viewer: [`/metrics`](https://xue.ringsaturn.me/metrics) draws this file.
+
 `metrics/latency.json` at the data root records when each forecast run
 went live, for the last 30 days, measured rather than promised. It is the
 data behind the metrics page; Xue makes no availability commitment.

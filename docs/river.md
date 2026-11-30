@@ -1,5 +1,7 @@
 # River flow in a showcase case
 
+In the viewer: the network case [`/showcase/guadalupe-2025`](https://xue.ringsaturn.me/showcase/guadalupe-2025) and the grid cases [`/showcase/valencia-2024-efas`](https://xue.ringsaturn.me/showcase/valencia-2024-efas) and [`/showcase/valencia-2024-efaswb`](https://xue.ringsaturn.me/showcase/valencia-2024-efaswb).
+
 A flood is told by its rivers: how much water each reach carried, hour by
 hour, against what it usually carries, and what the gauges on it measured.
 A showcase case may carry that beside its weather field, in a `river/`

@@ -26,6 +26,8 @@ change.
 
 ### NOAA GFS (`gfs`)
 
+In the viewer: [`/gfs`](https://xue.ringsaturn.me/gfs).
+
 0.25° global, hourly to F120 and 3-hourly to F240, four cycles a day.
 
 - 2 m temperature, precipitation rate, categorical precipitation type
@@ -51,6 +53,8 @@ change.
 
 ### ECMWF IFS open data (`ecmwf`)
 
+In the viewer: [`/ecmwf`](https://xue.ringsaturn.me/ecmwf).
+
 0.25° global, 3-hourly to F144 and 6-hourly to F240. The subset of the GFS
 set that open data carries, under the same identities so a model switch
 keeps the layer. `tp` is differenced into an interval-mean rate and the gust
@@ -66,12 +70,16 @@ temperature.
 
 ### ECMWF IFS open data 0.1° (`ifs`)
 
+In the viewer: [`/ifs`](https://xue.ringsaturn.me/ifs).
+
 The same cycle's records as `ecmwf` on the model's full 0.1° regular grid
 (3600 × 1801), the bundle set, pressure levels and waves included, on the
 same axis, landing about two hours later. It is a separate source with its
 own pointer.
 
 ### ECMWF AIFS Single (`aifs`)
+
+In the viewer: [`/aifs`](https://xue.ringsaturn.me/aifs).
 
 0.25° global, 6-hourly to F360 from every cycle, landing about 5.5 h after
 it. ECMWF's data-driven model from the same open data service, including
@@ -81,6 +89,8 @@ masked over the sea (code 0). No isobaric relative humidity, gust, CAPE, ice
 thickness or wave period.
 
 ### ECMWF IFS HRES via Open-Meteo (`ifshres`, aliases `hres`, `ifs9km`)
+
+In the viewer: [`/ifshres`](https://xue.ringsaturn.me/ifshres).
 
 0.1° global, hourly to F090, 3-hourly to F144, 6-hourly to F360, from the
 00Z and 12Z cycles only (complete about 6.5 h after the cycle). ECMWF's
@@ -94,11 +104,15 @@ no waves. Precipitation, radiation and gust have no analysis frame.
 
 ### GFS surface flux (`sflux`)
 
+In the viewer: [`/sflux`](https://xue.ringsaturn.me/sflux).
+
 ~13 km Gaussian global (T1534, `gaussian` block `n` 768), the GFS axis. 2 m
 temperature, precipitation (de-averaged from window means, from F001), 10 m wind
 and instantaneous downward shortwave radiation.
 
 ### NOAA HRRR (`hrrr`)
+
+In the viewer: [`/hrrr`](https://xue.ringsaturn.me/hrrr).
 
 3 km Lambert conformal over the contiguous US (the model's own grid, 1799 × 1059),
 hourly to F18, a cycle every hour; the 00 / 06 / 12 /
@@ -113,6 +127,8 @@ model's footprint.
 
 ### NOAA RRFS (`rrfs`)
 
+In the viewer: [`/rrfs`](https://xue.ringsaturn.me/rrfs).
+
 3 km Lambert conformal over the contiguous US, HRRR's grid to the last digit,
 nothing resampled and the winds turned to east and north. Hourly to F84 from the
 00 / 06 / 12 / 18 UTC cycles,
@@ -126,6 +142,8 @@ sea level pressure is the model's only one, NCEP's Shuell reduction (`MSLET`),
 published as `prmsl`. The viewer clips to the model's footprint.
 
 ### WOOF-NAM by Recast (`woofnam`)
+
+In the viewer: [`/woofnam`](https://xue.ringsaturn.me/woofnam).
 
 12.19 km Lambert conformal over North America, NCEP grid 218 (614 × 428),
 nothing resampled and the winds turned to east and north. Hourly to F84 from
@@ -143,6 +161,8 @@ Data: WOOF-NAM by Recast, CC BY 4.0.
 
 ### NOAA GEFS-Aerosols (`gefsaero`)
 
+In the viewer: [`/gefsaero`](https://xue.ringsaturn.me/gefsaero).
+
 0.25° global, 3-hourly to F120, complete about 6 h after the cycle. Aerosol
 optical depth at 550 nm in total (`aod`) and for dust, sea salt, sulphate,
 organic and black carbon (`aoddust`, `aodsalt`, `aodsulf`, `aodorg`,
@@ -151,6 +171,8 @@ organic and black carbon (`aoddust`, `aodsalt`, `aodsulf`, `aodorg`,
 as the `aerosol` block of the bundle metadata.
 
 ### CMA-CW/DUST sand and dust forecast (`cmadust`)
+
+In the viewer: [`/cmadust`](https://xue.ringsaturn.me/cmadust).
 
 0.15° over Asia (835 × 301 cells, 25°E–150.1°E, 15°N–60°N; the model's
 own grid, nothing resampled), hourly to F072 and 3-hourly to F168 from the
@@ -169,6 +191,8 @@ Policy (free and unrestricted).
 
 ### FMI SILAM global air quality (`silam`)
 
+In the viewer: [`/silam`](https://xue.ringsaturn.me/silam).
+
 0.2° global (1800 × 897 cells, 180°W–179.8°E, 89.6°S–89.6°N; the model's
 own grid, nothing resampled), hourly from F001 to F072 and 3-hourly to
 F120 from the 00Z cycle, complete about five hours after the cycle. The
@@ -184,6 +208,8 @@ Institute, SILAM, CC BY 4.0.
 
 ### NCEP CFSv2 (`cfs`)
 
+In the viewer: [`/cfs`](https://xue.ringsaturn.me/cfs).
+
 Seasonal: ensemble member 01 of the 00Z and 12Z cycles, 6-hourly from F6 to
 F6552 (39 weeks, 1092 frames), landing about 11:30Z and 23:25Z. Surface
 fields on the T126 Gaussian grid (0.9375°, `gaussian` block `n` 95): the core pair, total cloud
@@ -196,6 +222,8 @@ metadata).
 
 ### DWD ICON-EU (`iconeu`)
 
+In the viewer: [`/iconeu`](https://xue.ringsaturn.me/iconeu).
+
 0.0625° regular grid over Europe (23.5°W–62.5°E, 29.5°N–70.5°N), hourly
 to F78 and 3-hourly to F120 from the 00 / 06 / 12 / 18 UTC cycles, landing
 about 3.5 h after the cycle. A basic set: the core pair, sea level pressure,
@@ -206,6 +234,8 @@ total, from F001. Data: Deutscher Wetterdienst, CC BY 4.0
 
 ### Météo-France ARPEGE (`arpege`)
 
+In the viewer: [`/arpege`](https://xue.ringsaturn.me/arpege).
+
 0.25° global, hourly to F48 and 3-hourly to F102 from the 00 / 06 / 12 /
 18 UTC cycles, from the surface packages of the data.gouv.fr ARPEGE 0.25°
 dataset; the 00/12 UTC cycles land about 3–4 h after the cycle, the 06/18
@@ -214,6 +244,8 @@ maximum over the hour ending at the frame. Data: Météo-France, Licence
 Ouverte / Etalab 2.0.
 
 ### CMA GRAPES GEPS ensemble products (`cmageps`)
+
+In the viewer: [`/cmageps`](https://xue.ringsaturn.me/cmageps).
 
 0.25° global without the pole rows (1440 × 720 cells, centres 89.875°N to
 89.875°S), 6-hourly to F360 from the 00 / 12 UTC cycles. **Not a member
@@ -264,6 +296,8 @@ A rolling window is rebuilt every few minutes; each build is a round under
 
 ### NOAA MRMS radar (`mrms`)
 
+In the viewer: [`/mrms`](https://xue.ringsaturn.me/mrms).
+
 0.02° contiguous US, every 2 min, a 4 h window. Composite reflectivity
 (`cref`), radar precipitation rate (`prate`) and the radar quality index
 (`rqi`), thinned two to one by block maximum. `rqi` is MRMS's estimate,
@@ -275,6 +309,8 @@ best cell of each block.
 
 ### JMA precipitation nowcast (`jma`)
 
+In the viewer: [`/jma`](https://xue.ringsaturn.me/jma).
+
 0.005° over Japan (121–149°E, 20.5–45.5°N), every 5 min, a 3 h window. The
 agency's high-resolution precipitation nowcast (高解像度降水ナウキャスト)
 publishes intensity classes, not reflectivity, so it ships `prate` alone at
@@ -282,6 +318,8 @@ each class's representative rate (0.5, 3, 7.5, 15, 25, 40, 65, 100 mm/h).
 Fetched through [jma-radar](https://github.com/ringsaturn/jma-radar).
 
 ### HKO rainfall nowcast (`hkonowcast`)
+
+In the viewer: [`/hkonowcast`](https://xue.ringsaturn.me/hkonowcast).
 
 0.019° × 0.018° over Hong Kong and the Pearl River Delta (112.955–115.292°E,
 21.33–23.49°N, 124 × 121), one issue every twelve minutes or so. The Hong
@@ -296,6 +334,8 @@ nearest point. No reduced tier. Attribution: Hong Kong Observatory
 (DATA.GOV.HK).
 
 ### CWA radar composite (`cwa`)
+
+In the viewer: [`/cwa`](https://xue.ringsaturn.me/cwa).
 
 0.0125° over Taiwan and its seas (921 × 881 cells, centres
 115.0081–126.5081°E, 17.9982–28.9982°N), every 10 min, a 3 h window. The
@@ -315,6 +355,8 @@ Taiwan's [Open Government Data License, version 1.0](https://data.gov.tw/license
 attribution: Central Weather Administration.
 
 ### Geostationary imagers (`himawari`, `himawarijp`, `goeseast`, `goeswest`, `meteosat`)
+
+In the viewer: [`/himawari`](https://xue.ringsaturn.me/himawari), [`/himawarijp`](https://xue.ringsaturn.me/himawarijp), [`/goeseast`](https://xue.ringsaturn.me/goeseast), [`/goeswest`](https://xue.ringsaturn.me/goeswest), [`/meteosat`](https://xue.ringsaturn.me/meteosat).
 
 | Source | Spacecraft | Disk | Cadence and window |
 |---|---|---|---|
@@ -370,6 +412,8 @@ needs `EUMETSAT_CONSUMER_KEY` / `EUMETSAT_CONSUMER_SECRET` (free at
 
 ### NOAA SWPC aurora (`aurora`)
 
+In the viewer: [`/aurora`](https://xue.ringsaturn.me/aurora).
+
 1° global (360 × 181), every 5 min, a 12 h window. The OVATION model's
 probability (percent) that aurora is visible overhead. A frame's valid
 time is the model's forecast time, about an hour after the solar-wind
@@ -384,12 +428,16 @@ case ([`showcase/README.md`](../showcase/README.md)) opens them.
 
 ### Recast WOOF-WRF (`woof`)
 
+Case: [`/showcase/fuji-woof-2026-10-10`](https://xue.ringsaturn.me/showcase/fuji-woof-2026-10-10).
+
 A WRF-ARW nest at 500 m over Mount Fuji: a regular 0.005° grid of 79 × 61
 cells, 138.54°E–138.93°E and 35.22°N–35.52°N, every cell inside the model
 domain, hourly from F1 with no analysis frame. `volume=cloud3d` draws its
 cloud water in 3D.
 
 ### Copernicus EFAS river discharge (`efas`, `efaswb`)
+
+Cases: [`/showcase/valencia-2024-efas`](https://xue.ringsaturn.me/showcase/valencia-2024-efas) and [`/showcase/valencia-2024-efaswb`](https://xue.ringsaturn.me/showcase/valencia-2024-efaswb).
 
 EFAS v5 (LISFLOOD) discharge on its 1-arcmin regular grid over Europe
 (4530 × 2970 cells, 25.25°W–50.25°E and 22.75°N–72.25°N; a case ships a
@@ -400,6 +448,8 @@ them on the return-period class.
 
 ### ECMWF ERA5 (`era5`)
 
+Cases: [`/showcase/sumatra-haze-2026-era5`](https://xue.ringsaturn.me/showcase/sumatra-haze-2026-era5) and [`/showcase/arxan-fire-2026`](https://xue.ringsaturn.me/showcase/arxan-fire-2026).
+
 The reanalysis (`reanalysis-single-levels`), hourly on the 0.25° grid over a
 window of up to 1440 hours from any hour; every frame is an analysis. A case
 ships a crop of the 2 m temperature and dew point, the 10 m wind and the
@@ -407,12 +457,16 @@ hourly gust maximum.
 
 ### Copernicus CAMS aerosol analyses (`cams`)
 
+Case: [`/showcase/sumatra-haze-2026-cams`](https://xue.ringsaturn.me/showcase/sumatra-haze-2026-cams).
+
 The global composition analyses (`global-composition-analysis`) on the 0.4°
 grid, three-hourly over a window of up to 1440 hours; each frame is a 00Z or
 12Z cycle's analysis or its +3/+6/+9 h step. Total and organic optical depth
 (`aod`, `aodorg`) and surface PM2.5 (`pm25`).
 
 ### NOAA MRMS 3D reflectivity (`mrms3d`)
+
+Case: [`/showcase/rolling-fork-2023-3d`](https://xue.ringsaturn.me/showcase/rolling-fork-2023-3d).
 
 The MRMS mosaic's 33 constant-altitude levels, 0.5 to 19 km above mean sea
 level (every 0.25 km to 3 km, 0.5 km to 9 km, 1 km above), one frame every

@@ -1,5 +1,7 @@
 # The tropical cyclone product
 
+In the viewer: the storm map [`/typhoon`](https://xue.ringsaturn.me/typhoon), one page per archived storm under [`/tc/`](https://xue.ringsaturn.me/tc/), and the live tracks drawn over any layer by default (`?tc=<storm id>` focuses one).
+
 The `.xue` container is a raster container. A storm track (a few dozen
 points from each centre, a few thousand from an ensemble) is not a raster,
 so tropical cyclones are a second, smaller product published beside the

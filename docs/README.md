@@ -26,6 +26,21 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 | [metrics.md](metrics.md) | The run metrics: when each forecast run went live, measured from the publish workflows |
 | [api.md](api.md) | The data API (experimental) |
 
+## From the viewer to its specification
+
+| In the viewer | Shows | Specified in |
+|---|---|---|
+| [`/<source id>`](https://xue.ringsaturn.me/gfs), e.g. `/gfs`, `/hrrr`, `/himawari` | One source's live run or window | [sources.md](sources.md), [zarr-profile.md](zarr-profile.md), [satellite.md](satellite.md) |
+| [`/showcase`](https://xue.ringsaturn.me/showcase) | Historical cases, some with river flow or fires | [stac.md](stac.md), [river.md](river.md), [fire.md](fire.md) |
+| [`/typhoon`](https://xue.ringsaturn.me/typhoon), [`/tc/`](https://xue.ringsaturn.me/tc/) | Tropical cyclone tracks, forecasts and track errors | [tc.md](tc.md) |
+| [`/airports/`](https://xue.ringsaturn.me/airports/) | One page per airport: METAR and TAF | [airport.md](airport.md) |
+| `?stations=snd,apt,syn,aq,fire,alerts` on any map | Soundings, airports, surface and air-quality stations, fires, warnings | [sounding.md](sounding.md), [airport.md](airport.md), [synop.md](synop.md), [aq.md](aq.md), [fire.md](fire.md), [alerts.md](alerts.md) |
+| `?radar=<site>` on [`/mrms`](https://xue.ringsaturn.me/mrms?type=radar&radar=on) | One WSR-88D site's sweep | [nexrad.md](nexrad.md) |
+| [`/compare`](https://xue.ringsaturn.me/compare) | Every live model at one point | [sources.md](sources.md) |
+| [`/workbench`](https://xue.ringsaturn.me/workbench) | A GFS run along a line or at a point: section, sounding, time-height | [zarr-profile.md](zarr-profile.md) (the column store) |
+| [`/metrics`](https://xue.ringsaturn.me/metrics) | When each run went live | [metrics.md](metrics.md) |
+| [`/api`](https://xue.ringsaturn.me/api) | A console for the data API | [api.md](api.md) |
+
 ## Versions
 
 Every artifact carries its own version, none tied to a code release.

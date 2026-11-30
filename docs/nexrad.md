@@ -1,5 +1,7 @@
 # The nexrad product
 
+In the viewer: the WSR-88D sites over the MRMS mosaic ([`/mrms?type=radar&radar=on`](https://xue.ringsaturn.me/mrms?type=radar&radar=on)), one site's sweep with `?radar=<site>`, and the Rolling Fork case [`/showcase/rolling-fork-2023`](https://xue.ringsaturn.me/showcase/rolling-fork-2023).
+
 A single weather radar sees what no mosaic shows: the wind along its own
 beams, and the reflectivity close to the antenna at a quarter of a
 kilometre. The US WSR-88D network publishes both for every site as Level 3
