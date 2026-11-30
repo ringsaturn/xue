@@ -1,5 +1,7 @@
 # The fire product
 
+In the viewer: the last day's detections over the map with `?stations=fire` ([`/gfs?stations=fire`](https://xue.ringsaturn.me/gfs?stations=fire)), and a case's own fire round in [`/showcase/arxan-fire-2026`](https://xue.ringsaturn.me/showcase/arxan-fire-2026).
+
 An active fire is a point: a satellite pixel hotter than its surroundings,
 with a position, a time and a radiative power. A day of the world's fires
 is about 180 000 such points from the polar orbiters — a few megabytes,

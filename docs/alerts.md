@@ -1,5 +1,7 @@
 # The alerts product
 
+In the viewer: the warnings in force over the map with `?stations=alerts` ([`/gfs?stations=alerts`](https://xue.ringsaturn.me/gfs?stations=alerts)).
+
 A weather warning is a short record — who issued it, what hazard, how
 severe, where, until when — and a national service has a few dozen to a
 few thousand in force at once. That is not a raster, so warnings are a

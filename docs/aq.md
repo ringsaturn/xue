@@ -1,5 +1,7 @@
 # The aq product
 
+In the viewer: the stations over the map with `?stations=aq`, over the SILAM air-quality forecast ([`/silam?stations=aq`](https://xue.ringsaturn.me/silam?stations=aq)) or any other layer.
+
 An air-quality monitoring station reports an hourly mean of a handful of
 pollutants. A national network is a few dozen to a few thousand such
 stations, a megabyte or two a day — not a raster — so air quality is a

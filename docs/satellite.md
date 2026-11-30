@@ -1,5 +1,7 @@
 # Geostationary satellite imagery
 
+In the viewer: [`/himawari`](https://xue.ringsaturn.me/himawari), [`/himawarijp`](https://xue.ringsaturn.me/himawarijp), [`/goeseast`](https://xue.ringsaturn.me/goeseast), [`/goeswest`](https://xue.ringsaturn.me/goeswest) and [`/meteosat`](https://xue.ringsaturn.me/meteosat); a composite through `?type=`, e.g. [`/himawari?type=dustrgb`](https://xue.ringsaturn.me/himawari?type=dustrgb).
+
 How a geostationary imager's channels become Xue bundles: the `himawari`,
 `goeseast`, `goeswest` and `meteosat` sources, the `himawarijp` box over
 Japan, their Dust RGB and true colour composites and dust confidences, and the seams a further satellite, a second

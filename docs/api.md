@@ -8,6 +8,8 @@
 > catalog and the Zarr stores directly (`docs/stac.md`,
 > `docs/zarr-profile.md`), which are the published data contract.
 
+In the viewer: [`/api`](https://xue.ringsaturn.me/api) is a console for these routes.
+
 `https://xue-api.ringsaturn.me` is a read-only JSON service over the
 published dataset. It resolves a run the way the STAC catalog does
 (Collection → live pointer → manifest), reads the bundle's Zarr store with

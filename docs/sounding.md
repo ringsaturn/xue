@@ -1,5 +1,7 @@
 # The radiosonde sounding product
 
+In the viewer: the stations over the map with `?stations=snd` ([`/gfs?stations=snd`](https://xue.ringsaturn.me/gfs?stations=snd)), the nearest ascent as a skew-T under a pinned point, and the model's own sounding beside it in [`/workbench`](https://xue.ringsaturn.me/workbench).
+
 The `.xue` container is a raster container. A radiosonde ascent — a few
 hundred levels of pressure, height, temperature, dew point and wind at one
 point — is not a raster, so soundings are another, smaller product
