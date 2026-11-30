@@ -1177,8 +1177,15 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
 
 ## i18n, time and URL state
 
-- Eleven locales under `locales/`, each `Record<MessageKey, string>`
+- Thirteen locales under `locales/`, each `Record<MessageKey, string>`
   against `en.ts`, the source of truth and the only one with design notes.
+  Only English is bundled; every other dictionary is a chunk of its own
+  (`i18n.ts::loadLocale`), the page's one fetched as `i18n.ts` evaluates
+  and awaited by each page entry (`await localeReady`) before its first
+  render, so `t` stays synchronous and reads English for a dictionary that
+  is not in. `setLocale` loads, then swaps; a failed load leaves the page in
+  its language. The build tooling imports `alllocales.ts`, which registers
+  all thirteen at once.
   Translate only human-facing copy: errors, worker messages, instrument
   codes (`F058`, `PLAY`), diagnostics, `UTC+9` and zone ids stay English.
   Long-lived status copy goes through `say()` so a switch restates it.

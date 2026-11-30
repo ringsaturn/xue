@@ -32,6 +32,9 @@ Background: [`docs/contribution/frontend.md`](../../docs/contribution/frontend.m
   into a hand table: read it.
 - **i18n**: thirteen locales, one module each under `web/src/ui/i18n/locales/`, typed
   against `en.ts` (the source of truth and the only file with design notes).
+  Only `en` is bundled; the others are lazy chunks a page entry awaits
+  (`localeReady`) before its first render. Never import every locale in page
+  code: `alllocales.ts` is for the build tooling.
   Translate human-facing copy only. Thrown errors, worker messages,
   diagnostics and instrument codes (`F058`, `12 FPS`, `PLAY`, `UTC+9`) stay
   English. Long-lived status copy goes through `say()`. Showcase `title` /

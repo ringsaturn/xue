@@ -2,7 +2,7 @@ import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 import "./workbench.css";
 
-import { applyStaticMessages } from "../../ui/i18n/i18n";
+import { applyStaticMessages, localeReady } from "../../ui/i18n/i18n";
 import { applyPageMeta } from "../../site/pagemeta";
 import { mountSettingsSheet } from "../../app/settingssheet";
 import { applyTheme } from "../../ui/theme";
@@ -14,6 +14,8 @@ import { mountWorkbench } from "./page";
  * pressure. `pages/workbench/page.ts` puts it together.
  */
 
+// The page's dictionary before its first render (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 applyPageMeta({ path: "/workbench" });

@@ -22,6 +22,7 @@ import {
   LANGUAGE_PATHS,
   intlLocale,
   locale,
+  localeReady,
   onLocaleChange,
   t,
 } from "../ui/i18n/i18n";
@@ -231,7 +232,8 @@ import {
 } from "./budget";
 
 // Rewrite the static shell into the detected locale and appearance before
-// anything renders.
+// anything renders, once the locale's dictionary is in (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 

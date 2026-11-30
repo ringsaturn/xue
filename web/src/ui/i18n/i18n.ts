@@ -6,35 +6,30 @@
  * a shared link opens in the language it names. The basemap label language
  * and `<html lang>` follow it.
  *
- * Picking another language never reloads: `setLocale` swaps the dictionary,
- * moves the address to the new prefix, rewrites the static markup and lets
- * every `onLocaleChange` listener redo the copy it owns, so the session
- * keeps its decoded frames and playhead. `locale`, `htmlLang`, `intlLocale`
- * and `basemapLang` are live bindings — read them when needed rather than
- * capturing them at module load.
+ * Picking another language never reloads: `setLocale` loads the new
+ * dictionary, then swaps it in, moves the address to the new prefix,
+ * rewrites the static markup and lets every `onLocaleChange` listener redo
+ * the copy it owns, so the session keeps its decoded frames and playhead.
+ * `locale`, `htmlLang`, `intlLocale` and `basemapLang` are live bindings —
+ * read them when needed rather than capturing them at module load.
  *
  * The dictionary itself lives in `locales/`, one module per language, each
- * typed `Record<MessageKey, string>` against `ui/i18n/locales/en.ts` — the source of
- * truth, and the only file carrying the design notes on what a string has to
- * fit. Every module is imported statically: the locale is settled before the
- * first render and `t` is synchronous, so there is nothing to await.
+ * typed `Record<MessageKey, string>` against `ui/i18n/locales/en.ts` — the
+ * source of truth, and the only file carrying the design notes on what a
+ * string has to fit. A page reads one language, so only English is bundled:
+ * it is the type source and the fallback. Every other dictionary is its own
+ * chunk (`loadLocale`). The page's own one starts loading as this module
+ * evaluates, since the address already names it, and every page entry
+ * awaits `localeReady` before its first render, so `t` stays synchronous: a
+ * key it cannot find in the active dictionary — one still loading, or one
+ * that failed to load — reads in English. The build, which writes every
+ * language's copy of every page, registers all thirteen at once instead
+ * (`alllocales.ts`).
  *
  * Technical diagnostics (thrown Error messages, the worker, debug info) stay
  * English in every locale; only human-facing UI copy lives here. */
 
-import { ar } from "./locales/ar";
-import { de } from "./locales/de";
 import { en, type MessageKey } from "./locales/en";
-import { es } from "./locales/es";
-import { fr } from "./locales/fr";
-import { ja } from "./locales/ja";
-import { ko } from "./locales/ko";
-import { ne } from "./locales/ne";
-import { pt } from "./locales/pt";
-import { ru } from "./locales/ru";
-import { tr } from "./locales/tr";
-import { zh } from "./locales/zh";
-import { zhHant } from "./locales/zh-hant";
 import { FORECAST_MODEL_IDS } from "../../data/modelpaths";
 import {
   casePathname,
@@ -70,8 +65,9 @@ interface LocaleDefinition {
    * `@protomaps/basemaps` `language_script_pairs` table declares, so the
    * basemap's own labels follow the UI in all thirteen. */
   basemapLang: string;
-  messages: Record<MessageKey, string>;
 }
+
+type Messages = Record<MessageKey, string>;
 
 /** The thirteen languages, in the order the picker lists them: the two
  * Chinese scripts and English first (the project's own), then the rest by
@@ -79,19 +75,19 @@ interface LocaleDefinition {
  * before Cyrillic, then Nepali, the one Devanagari language, and Arabic, the
  * one right-to-left script, last. */
 const DEFINITIONS: Record<Locale, LocaleDefinition> = {
-  zh: { endonym: "简体中文", htmlLang: "zh-CN", ogLocale: "zh_CN", basemapLang: "zh-Hans", messages: zh },
-  "zh-Hant": { endonym: "繁體中文", htmlLang: "zh-TW", ogLocale: "zh_TW", basemapLang: "zh-Hant", messages: zhHant },
-  en: { endonym: "English", htmlLang: "en", ogLocale: "en_US", basemapLang: "en", messages: en },
-  ja: { endonym: "日本語", htmlLang: "ja", ogLocale: "ja_JP", basemapLang: "ja", messages: ja },
-  ko: { endonym: "한국어", htmlLang: "ko", ogLocale: "ko_KR", basemapLang: "ko", messages: ko },
-  de: { endonym: "Deutsch", htmlLang: "de", ogLocale: "de_DE", basemapLang: "de", messages: de },
-  fr: { endonym: "Français", htmlLang: "fr", ogLocale: "fr_FR", basemapLang: "fr", messages: fr },
-  es: { endonym: "Español", htmlLang: "es", ogLocale: "es_ES", basemapLang: "es", messages: es },
-  pt: { endonym: "Português", htmlLang: "pt", ogLocale: "pt_BR", basemapLang: "pt", messages: pt },
-  tr: { endonym: "Türkçe", htmlLang: "tr", ogLocale: "tr_TR", basemapLang: "tr", messages: tr },
-  ru: { endonym: "Русский", htmlLang: "ru", ogLocale: "ru_RU", basemapLang: "ru", messages: ru },
-  ne: { endonym: "नेपाली", htmlLang: "ne", ogLocale: "ne_NP", intlLocale: "ne-u-nu-latn", basemapLang: "ne", messages: ne },
-  ar: { endonym: "العربية", htmlLang: "ar", ogLocale: "ar_SA", intlLocale: "ar-u-nu-latn", basemapLang: "ar", messages: ar },
+  zh: { endonym: "简体中文", htmlLang: "zh-CN", ogLocale: "zh_CN", basemapLang: "zh-Hans" },
+  "zh-Hant": { endonym: "繁體中文", htmlLang: "zh-TW", ogLocale: "zh_TW", basemapLang: "zh-Hant" },
+  en: { endonym: "English", htmlLang: "en", ogLocale: "en_US", basemapLang: "en" },
+  ja: { endonym: "日本語", htmlLang: "ja", ogLocale: "ja_JP", basemapLang: "ja" },
+  ko: { endonym: "한국어", htmlLang: "ko", ogLocale: "ko_KR", basemapLang: "ko" },
+  de: { endonym: "Deutsch", htmlLang: "de", ogLocale: "de_DE", basemapLang: "de" },
+  fr: { endonym: "Français", htmlLang: "fr", ogLocale: "fr_FR", basemapLang: "fr" },
+  es: { endonym: "Español", htmlLang: "es", ogLocale: "es_ES", basemapLang: "es" },
+  pt: { endonym: "Português", htmlLang: "pt", ogLocale: "pt_BR", basemapLang: "pt" },
+  tr: { endonym: "Türkçe", htmlLang: "tr", ogLocale: "tr_TR", basemapLang: "tr" },
+  ru: { endonym: "Русский", htmlLang: "ru", ogLocale: "ru_RU", basemapLang: "ru" },
+  ne: { endonym: "नेपाली", htmlLang: "ne", ogLocale: "ne_NP", intlLocale: "ne-u-nu-latn", basemapLang: "ne" },
+  ar: { endonym: "العربية", htmlLang: "ar", ogLocale: "ar_SA", intlLocale: "ar-u-nu-latn", basemapLang: "ar" },
 };
 
 /** What the picker lists, in order. */
@@ -110,10 +106,59 @@ export function localeOgLocale(code: Locale): string {
   return DEFINITIONS[code].ogLocale;
 }
 
-/** The dictionary of any of the thirteen, for the build that writes each
- * page's copies (`web/tooling/sitepages.ts`); the shell reads `t`. */
-export function localeMessages(code: Locale): Record<MessageKey, string> {
-  return DEFINITIONS[code].messages;
+/** Each dictionary but English, as a chunk of its own: a page fetches the
+ * one it reads, never the other eleven. */
+const LOADERS: Record<Exclude<Locale, "en">, () => Promise<Messages>> = {
+  zh: async () => (await import("./locales/zh")).zh,
+  "zh-Hant": async () => (await import("./locales/zh-hant")).zhHant,
+  ja: async () => (await import("./locales/ja")).ja,
+  ko: async () => (await import("./locales/ko")).ko,
+  de: async () => (await import("./locales/de")).de,
+  fr: async () => (await import("./locales/fr")).fr,
+  es: async () => (await import("./locales/es")).es,
+  pt: async () => (await import("./locales/pt")).pt,
+  tr: async () => (await import("./locales/tr")).tr,
+  ru: async () => (await import("./locales/ru")).ru,
+  ne: async () => (await import("./locales/ne")).ne,
+  ar: async () => (await import("./locales/ar")).ar,
+};
+
+const dictionaries: Partial<Record<Locale, Messages>> = { en };
+const pending = new Map<Locale, Promise<void>>();
+
+/** Make `code`'s dictionary available without loading it, for the build
+ * (`alllocales.ts`), which needs every language synchronously. */
+export function registerMessages(code: Locale, messages: Messages): void {
+  dictionaries[code] = messages;
+}
+
+/** Fetch `code`'s dictionary once; resolves when `t` and `localeMessages`
+ * can read it. A failed load is forgotten, so a later call tries again. */
+export function loadLocale(code: Locale): Promise<void> {
+  if (code === "en" || dictionaries[code] !== undefined) return Promise.resolve();
+  let load = pending.get(code);
+  if (load === undefined) {
+    load = LOADERS[code]().then(
+      (messages) => {
+        dictionaries[code] = messages;
+        pending.delete(code);
+      },
+      (error: unknown) => {
+        pending.delete(code);
+        throw error;
+      },
+    );
+    pending.set(code, load);
+  }
+  return load;
+}
+
+/** The dictionary of any of the thirteen that is loaded or registered, and
+ * English for one that is not. The build that writes each page's copies
+ * (`web/tooling/sitepages.ts`) registers all of them; the shell reads its
+ * own locale's, and otherwise `t`. */
+export function localeMessages(code: Locale): Messages {
+  return dictionaries[code] ?? en;
 }
 
 /** Every dataset the viewer knows, page or not, for telling a link to a
@@ -164,6 +209,13 @@ function detectLocale(): Locale {
 
 export let locale: Locale = detectLocale();
 
+/** Settles once the page's dictionary is in (or has failed to load, when
+ * the page reads in English): every page entry awaits it before it first
+ * renders. It never rejects. */
+export const localeReady: Promise<void> = loadLocale(locale).catch((error: unknown) => {
+  console.warn(`i18n: the ${locale} dictionary did not load; the page reads in English`, error);
+});
+
 let active = DEFINITIONS[locale];
 
 /** Language for the Protomaps basemap labels — the map follows the UI. */
@@ -210,7 +262,7 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
  * number into the Arabic run; a value inside it (`44.00°N 58.75°E`, a time,
  * a number with its unit) keeps its digits and letters together. */
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-  let text: string = active.messages[key];
+  let text: string = localeMessages(locale)[key] ?? en[key];
   const isolate = locale === "ar";
   if (text.includes("{")) {
     for (const [name, value] of Object.entries({ ...unitParams(), ...params })) {
@@ -292,13 +344,36 @@ function localizeLinks(): void {
   }
 }
 
-/** Switch languages in place: remember the choice on this device, move the
- * address to the new language's prefix (`replaceState`, no reload), swap
- * the dictionary, rewrite the static markup and let every listener redo
- * its own copy. A link copied afterwards names the new language, as the
- * page now is. */
-export function setLocale(next: Locale): void {
-  if (next === locale) return;
+/** The latest pick: a slower load must not land after a later choice. */
+let switchRequest = 0;
+
+/** Switch languages in place: load the new dictionary, then remember the
+ * choice on this device, move the address to the new language's prefix
+ * (`replaceState`, no reload), swap the dictionary, rewrite the static
+ * markup and let every listener redo its own copy. A link copied afterwards
+ * names the new language, as the page now is. A dictionary that fails to
+ * load leaves the page in the language it was in; the promise resolves
+ * either way. */
+export async function setLocale(next: Locale): Promise<void> {
+  const request = ++switchRequest;
+  // The page's own language is picked again only to retry a dictionary
+  // that failed to load at start.
+  if (next === locale && dictionaries[next] !== undefined) return;
+  try {
+    await loadLocale(next);
+  } catch (error) {
+    console.warn(`i18n: the ${next} dictionary did not load; staying in ${locale}`, error);
+    return;
+  }
+  if (request !== switchRequest) return;
+  if (next !== locale) moveTo(next);
+  applyStaticMessages();
+  for (const listener of listeners) listener();
+}
+
+/** Remember `next` on this device, put it in the address and make it the
+ * page's locale. */
+function moveTo(next: Locale): void {
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {
@@ -324,6 +399,4 @@ export function setLocale(next: Locale): void {
   basemapLang = active.basemapLang;
   htmlLang = active.htmlLang;
   intlLocale = active.intlLocale ?? active.htmlLang;
-  applyStaticMessages();
-  for (const listener of listeners) listener();
 }

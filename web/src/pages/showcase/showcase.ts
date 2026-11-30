@@ -5,6 +5,7 @@ import {
   applyStaticMessages,
   caseHref,
   locale,
+  localeReady,
   onLocaleChange,
   shellPath,
   t,
@@ -38,6 +39,8 @@ import { paintSeason } from "../../products/tc/poster";
  * under a kilobyte, so a card costs about as much as an icon).
  */
 
+// The page's dictionary before its first render (`i18n.ts`).
+await localeReady;
 applyStaticMessages();
 applyTheme();
 printOnPaper();

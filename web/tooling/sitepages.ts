@@ -30,6 +30,7 @@ import type { Connect, Plugin } from "vite";
 import { airportIndexPath } from "../src/products/airports/pages";
 import { MARKER_GLYPHS } from "../src/features/case/casemarkers";
 import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
+import "../src/ui/i18n/alllocales";
 import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
 import { FORECAST_MODELS, isObservationModel, modelDefaultVariable, type ForecastModelId } from "../src/data/manifest";
 import {

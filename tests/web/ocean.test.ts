@@ -128,15 +128,15 @@ describe("the ocean registry", () => {
     ]);
   });
 
-  it("translates the wave members' chips, keeping the English codes", () => {
+  it("translates the wave members' chips, keeping the English codes", async () => {
     const ids = ["wave", "htsgw", "perpw", "windwave", "wvper", "swell", "swper"] as const;
     try {
-      setLocale("zh");
+      await setLocale("zh");
       expect(ids.map(levelLabel)).toEqual(["波高", "波高", "周期", "风浪", "风浪周期", "涌浪", "涌浪周期"]);
       expect(levelCode("windwave")).toBe("WIND SEA");
       expect(levelLabel("icec")).toBe("COVER");
     } finally {
-      setLocale("en");
+      await setLocale("en");
     }
     expect(ids.map(levelLabel)).toEqual(ids.map(levelCode));
   });
