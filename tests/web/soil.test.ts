@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
+import {
+  identifyBundle,
+  identityForBundleId,
+  identityForParameter,
+  registeredBundleId,
+} from "../../web/src/data/identity";
 import {
   FAMILIES,
   SOIL_MOISTURE_CHART_MAX,
@@ -106,8 +111,10 @@ describe("the soil registry", () => {
   });
 
   it("reads each legend over its chart span", () => {
-    for (const id of TEMPERATURE_LAYERS) expect(scalarLegendRange(identityForBundleId(id)!)).toEqual(SOIL_TEMPERATURE_CHART_RANGE);
-    for (const id of MOISTURE_LAYERS) expect(scalarLegendRange(identityForBundleId(id)!)).toEqual([0, SOIL_MOISTURE_CHART_MAX]);
+    for (const id of TEMPERATURE_LAYERS)
+      expect(scalarLegendRange(identityForBundleId(id)!)).toEqual(SOIL_TEMPERATURE_CHART_RANGE);
+    for (const id of MOISTURE_LAYERS)
+      expect(scalarLegendRange(identityForBundleId(id)!)).toEqual([0, SOIL_MOISTURE_CHART_MAX]);
   });
 
   it("paints no soil as nothing and the soil temperature on the air's ramp", () => {

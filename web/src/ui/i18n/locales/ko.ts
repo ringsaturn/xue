@@ -19,9 +19,12 @@ export const ko: Record<MessageKey, string> = {
   pageTitleModelMosaic: "{model} 실시간 위성 모자이크",
   pageTitleModelImagery: "{model} 일일 영상 지도",
   metaModelForecast: "{name}: 최신 예보를 애니메이션 지도로. 범위: {where}. 레이어: {layers}. 브라우저에서 무료.",
-  metaModelObservation: "{name}: 최신 관측을 애니메이션 지도로. 범위: {where}, {minutes}분 간격. 레이어: {layers}. 브라우저에서 무료.",
-  metaModelNowcast: "{name}: 최신 초단기 예보를 애니메이션 지도로. 범위: {where}, 앞으로의 시각 포함. 레이어: {layers}. 브라우저에서 무료.",
-  metaModelMosaic: "{members}을(를) 하나로 이은 위성 영상. 각 위성이 가장 잘 보는 경도 범위를 잘라 애니메이션으로 재생. 레이어: {layers}. 브라우저에서 무료.",
+  metaModelObservation:
+    "{name}: 최신 관측을 애니메이션 지도로. 범위: {where}, {minutes}분 간격. 레이어: {layers}. 브라우저에서 무료.",
+  metaModelNowcast:
+    "{name}: 최신 초단기 예보를 애니메이션 지도로. 범위: {where}, 앞으로의 시각 포함. 레이어: {layers}. 브라우저에서 무료.",
+  metaModelMosaic:
+    "{members}을(를) 하나로 이은 위성 영상. 각 위성이 가장 잘 보는 경도 범위를 잘라 애니메이션으로 재생. 레이어: {layers}. 브라우저에서 무료.",
   metaModelImagery: "{name}: 지도 위의 일일 위성 영상. 범위: {where}, UTC 하루에 한 장. 브라우저에서 무료.",
   metaWorldwide: "전 세계",
   apiConsoleTitle: "API 콘솔",
@@ -204,12 +207,14 @@ export const ko: Record<MessageKey, string> = {
   creditsArpege: "예보 자료: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0",
   creditsCmaGeps: "앙상블 예보: 중국기상국 GRAPES GEPS 0.25°, 중앙값과 평균, WMO WIS2 경유",
   creditsCnmaps: "중국 특보 구역 경계: 가오더 지도(Amap) 경계, cnmaps-data(MIT) 경유, xue가 GCJ-02에서 WGS84로 변환",
-  creditsSwic: "중국 기상특보: 기상대의 CAP 특보, WMO 위험기상정보센터(SWIC) 경유. 성급 기상대 대부분과 일부 성은 포함되지 않음",
+  creditsSwic:
+    "중국 기상특보: 기상대의 CAP 특보, WMO 위험기상정보센터(SWIC) 경유. 성급 기상대 대부분과 일부 성은 포함되지 않음",
   creditsHkoWarnings: "홍콩 기상특보: 홍콩 천문대, DATA.GOV.HK 경유",
   creditsSilam: "대기질 예보: FMI SILAM v6.1 전 지구 0.2°, CC BY 4.0",
   creditsCfs: "계절 예보: CFSv2, 9개월, 6시간 간격",
   creditsEcmwf: "수정된 ECMWF 자료 포함, CC BY 4.0",
-  creditsIfsHres: "ECMWF IFS를 각색, 제공 ECMWF, CC BY 4.0 라이선스; Open-Meteo 경유; IFS HRES 약 9 km, 0.1°로 재샘플링",
+  creditsIfsHres:
+    "ECMWF IFS를 각색, 제공 ECMWF, CC BY 4.0 라이선스; Open-Meteo 경유; IFS HRES 약 9 km, 0.1°로 재샘플링",
   creditsMrms: "레이더 관측: MRMS, 미국 본토",
   creditsNexrad: "단일 레이더: 반사도와 시선 속도, 미국",
   creditsJma: "레이더 강수: 기상청 실황예보, 일본 (재격자화)",
@@ -217,8 +222,10 @@ export const ko: Record<MessageKey, string> = {
   creditsCwa: "레이더 합성: 중앙기상서 반사도 모자이크, 대만",
   creditsHimawari: "위성 영상: 히마와리 9호 AHI, 일본 기상청, NOAA 오픈 데이터 경유 (재투영)",
   creditsGoes: "위성 영상: GOES-19 동부·GOES-18 서부 ABI, NOAA NESDIS, NOAA 오픈 데이터 경유 (재투영)",
-  creditsMeteosat: "위성 영상: EUMETSAT Meteosat 데이터를 가공하여 사용 {year}; Meteosat-12 FCI, 매 정시 주기, CC-BY-4.0 (재투영)",
-  creditsSounding: "라디오존데 관측: GTS TEMP 전문 (WIS2 경유), 각국 기상기관; 프랑스 지점: Météo-France 공개 데이터 (Licence Ouverte 2.0)",
+  creditsMeteosat:
+    "위성 영상: EUMETSAT Meteosat 데이터를 가공하여 사용 {year}; Meteosat-12 FCI, 매 정시 주기, CC-BY-4.0 (재투영)",
+  creditsSounding:
+    "라디오존데 관측: GTS TEMP 전문 (WIS2 경유), 각국 기상기관; 프랑스 지점: Météo-France 공개 데이터 (Licence Ouverte 2.0)",
   creditsAirport: "공항 METAR·TAF: 각국 기상기관 (NOAA/NWS AWC 경유)",
   creditsFirms: "활성 화재: LANCE FIRMS NRT, VIIRS 375 m 및 MODIS, NASA ESDIS",
   creditsGibs: "일별 영상: MODIS·VIIRS 보정 반사도, NASA ESDIS",
@@ -226,7 +233,8 @@ export const ko: Record<MessageKey, string> = {
   creditsBasemap: "배경지도: © OpenStreetMap 기여자",
   creditsTerrain: "지형 음영: © Mapterhorn, 고도 데이터 출처 목록",
   creditsPeaks: "산 이름과 고도: CC0",
-  creditsTimezones: "고정한 지점과 사례의 시간대: © OpenStreetMap 기여자, timezone-boundary-builder·tzf-dist·tzf-rs·tzf-wasm 경유 (ODbL)",
+  creditsTimezones:
+    "고정한 지점과 사례의 시간대: © OpenStreetMap 기여자, timezone-boundary-builder·tzf-dist·tzf-rs·tzf-wasm 경유 (ODbL)",
   creditsDocs: "사양, 개발자 문서, Rust API(영어)",
   creditsCode: "소스 코드: ringsaturn/xue",
   creditsLicences: "포함된 소프트웨어와 데이터의 라이선스",
@@ -324,7 +332,8 @@ export const ko: Record<MessageKey, string> = {
   viewResetPitchAria: "기울기 재설정",
   viewBoxAria: "폭풍 확대: 영역을 드래그",
   viewSectionAria: "연직 단면: 선을 드래그",
-  viewDistanceAria: "거리 측정: 지점을 클릭하고 마지막 점을 다시 클릭하면 끝. 3D 지형에서는 끝점을 다시 클릭하면 고도 단면",
+  viewDistanceAria:
+    "거리 측정: 지점을 클릭하고 마지막 점을 다시 클릭하면 끝. 3D 지형에서는 끝점을 다시 클릭하면 고도 단면",
   viewAreaAria: "면적 측정: 꼭짓점을 클릭하고 첫 점이나 마지막 점을 다시 클릭하면 끝",
   measureSurface: "지표면 거리 {length} · ↑{climb} ↓{descent}",
   measureStraight: "직선거리 {length}",
@@ -355,7 +364,8 @@ export const ko: Record<MessageKey, string> = {
   sectionCrossNote: "양수는 지면 앞쪽 방향",
   sectionTerrainNote: "모델 지형 ({step})",
   wbTitle: "워크벤치",
-  wbMetaDescription: "선을 따라 또는 한 지점에서 예보를 자세히 읽기: 연직 단면, 단열선도, 시간 변화를 하나의 기압축으로.",
+  wbMetaDescription:
+    "선을 따라 또는 한 지점에서 예보를 자세히 읽기: 연직 단면, 단열선도, 시간 변화를 하나의 기압축으로.",
   wbNotes: "이 프로파일 설명",
   wbProfileAria: "선택한 위치와 시각의 단열선도",
   wbWhere: "위치",
@@ -595,8 +605,7 @@ export const ko: Record<MessageKey, string> = {
   showcaseArchive: "아카이브",
   showcaseIntro:
     "각 사례는 지나간 기상 현상의 한 조각입니다. 보관된 예보나 관측을 같은 인코더에 통과시켜, 그 현상이 일어난 영역과 시간만 잘라 두었습니다.",
-  showcaseMetaDescription:
-    "과거 기상 현상 다시 보기: 태풍·호우·폭염 등을 잘라낸 예보와 레이더 데이터셋",
+  showcaseMetaDescription: "과거 기상 현상 다시 보기: 태풍·호우·폭염 등을 잘라낸 예보와 레이더 데이터셋",
   showcaseLoading: "사례 목록 읽는 중",
   showcaseEmpty: "공개된 사례가 아직 없습니다",
   showcaseLoadFailed: "사례 목록을 읽지 못했습니다: {message}",
@@ -639,13 +648,17 @@ export const ko: Record<MessageKey, string> = {
   tcHistorySeasonsAria: "시즌",
   tcHistoryBasinsAria: "해역",
   tcHistoryAll: "전체",
-  tcHistorySeasonHint: "지도에 이번 시즌 {count}개 경로가 있습니다. 경로를 가리키면 이름이 보이고, 경로나 목록 행을 누르면 그 폭풍이 열립니다.",
+  tcHistorySeasonHint:
+    "지도에 이번 시즌 {count}개 경로가 있습니다. 경로를 가리키면 이름이 보이고, 경로나 목록 행을 누르면 그 폭풍이 열립니다.",
   tcHistorySeasonBack: "{season} 시즌 전체 경로",
   tcHistoryEmpty: "이 시즌과 해역에는 예보가 있는 폭풍이 없습니다",
   tcHistoryStormAria: "{name} 열기",
-  tcHistorySouthernNote: "남반구 시즌은 7월부터 이듬해 6월까지이며 끝나는 해로 부릅니다. {season} 시즌은 {from}부터 {to}까지입니다.",
-  tcHistoryEarlyNote: "현대 위성 시대(IBTrACS 기준 1980년부터) 이전 시즌으로, 경로와 강도의 불확실성이 더 큽니다. 풍속 기록이 없는 폭풍: {count}개 중 {missing}개.",
-  tcHistoryDuplicateNote: "IBTrACS 안내: 1950년 이전에는 올바르게 대조되지 않은 폭풍이 있어, 같은 폭풍이 여러 번 나타나 총수가 많아질 수 있습니다.",
+  tcHistorySouthernNote:
+    "남반구 시즌은 7월부터 이듬해 6월까지이며 끝나는 해로 부릅니다. {season} 시즌은 {from}부터 {to}까지입니다.",
+  tcHistoryEarlyNote:
+    "현대 위성 시대(IBTrACS 기준 1980년부터) 이전 시즌으로, 경로와 강도의 불확실성이 더 큽니다. 풍속 기록이 없는 폭풍: {count}개 중 {missing}개.",
+  tcHistoryDuplicateNote:
+    "IBTrACS 안내: 1950년 이전에는 올바르게 대조되지 않은 폭풍이 있어, 같은 폭풍이 여러 번 나타나 총수가 많아질 수 있습니다.",
   tcPageTitle: "지난 열대저기압",
   tcPageMetaDescription: "지난 열대저기압: 각 기관의 베스트 트랙, 아카이브된 모든 예보, 그리고 각각 얼마나 빗나갔는지.",
   tcPageLoading: "폭풍을 불러오는 중",
@@ -662,11 +675,13 @@ export const ko: Record<MessageKey, string> = {
   tcPageErrorsMean: "폭풍 전체 평균",
   tcPageErrorsThis: "지도 위 예보",
   tcPageErrorsNone: "이 폭풍의 예보는 아직 이 베스트 트랙과 대조되지 않았습니다",
-  tcPageNote: "종관 시각에 베스트 트랙까지의 거리이며, 시스템이 열대 또는 아열대 저기압인 동안만 셉니다. 앙상블은 평균으로 평가합니다. 공식 예보는 같은 시각에 시작한 모델과 나란히 놓았으며, 이 모델들은 공식 예보가 나온 뒤에 계산을 마쳤습니다.",
+  tcPageNote:
+    "종관 시각에 베스트 트랙까지의 거리이며, 시스템이 열대 또는 아열대 저기압인 동안만 셉니다. 앙상블은 평균으로 평가합니다. 공식 예보는 같은 시각에 시작한 모델과 나란히 놓았으며, 이 모델들은 공식 예보가 나온 뒤에 계산을 마쳤습니다.",
   tcPageId: "ATCF 번호",
   tcPageArchiveId: "보관 ID",
   tcPageSourcesHeading: "자료 출처",
-  tcPageCuratedNote: "CURATED 경로는 어느 기관의 최적 경로도 아니며, 이 보관소가 아래 자료로 재구성한 것입니다. 자료에 측정값이 없는 항목은 비워 두었습니다.",
+  tcPageCuratedNote:
+    "CURATED 경로는 어느 기관의 최적 경로도 아니며, 이 보관소가 아래 자료로 재구성한 것입니다. 자료에 측정값이 없는 항목은 비워 두었습니다.",
   tcPageUsePosition: "위치",
   tcPageUsePressure: "기압",
   tcPageUseWind: "풍속",
@@ -850,10 +865,12 @@ export const ko: Record<MessageKey, string> = {
   soundingGuideTitle: "이 차트 읽는 법",
   soundingGuideAxes:
     "위로 갈수록 높습니다. 왼쪽 가장자리는 기압, 오른쪽 가장자리는 그에 해당하는 고도입니다. 등온선은 오른쪽 위로 기울어 있으므로, 기온을 읽으려면 비스듬한 선을 따라가 아래쪽이나 위쪽 가장자리에 적힌 숫자를 보세요.",
-  soundingGuideMoisture: "실선은 기온, 점선은 이슬점입니다. 두 선이 가까우면 공기가 습해 구름이 끼기 쉽고, 멀어지면 건조합니다.",
+  soundingGuideMoisture:
+    "실선은 기온, 점선은 이슬점입니다. 두 선이 가까우면 공기가 습해 구름이 끼기 쉽고, 멀어지면 건조합니다.",
   soundingGuideInversion:
     "기온선이 오른쪽으로 꺾이는 곳은 높이 올라갈수록 따뜻해지는 구간으로, 역전층입니다. 아래 공기를 뚜껑처럼 눌러 두어 안개, 연무, 낮은 구름이 그 밑에 모입니다.",
-  soundingGuideFreezing: "기온선이 굵은 {freezing} 선과 만나는 곳이 영도 고도이며, 그 위에서는 강수가 눈이나 얼음이 됩니다.",
+  soundingGuideFreezing:
+    "기온선이 굵은 {freezing} 선과 만나는 곳이 영도 고도이며, 그 위에서는 강수가 눈이나 얼음이 됩니다.",
   soundingGuideParcel:
     "공기덩이 선은 지면 가까이의 공기를 들어 올렸을 때의 온도입니다. 기온선보다 오른쪽에 있는 부분(따뜻한 색)에서는 공기가 스스로 계속 올라가며, 이 면적이 클수록 대류가 강합니다. 왼쪽에 있는 부분(차가운 색)에서는 밀어 올려야 합니다.",
   soundingGuideWind:
@@ -894,20 +911,26 @@ export const ko: Record<MessageKey, string> = {
   compareNoAirport: "40 km 이내에 공항이 없습니다",
   compareHours: "시각",
   compareNow: "지금",
-  compareCells: "각 값은 그 모델 자체 격자에서 지점에 가장 가까운 격자점의 값이며 보간하지 않습니다. 시각은 사용자의 시간대로 표시됩니다.",
-  metricsMetaDescription: "Xue의 각 예보 런이 게시된 시각의 실측값. 게시 워크플로 기록에서 초기 시각 이후의 지연, 누락된 사이클, ERCOT 전일 시장 마감 시점에 게시되어 있던 런을 보여 줍니다.",
+  compareCells:
+    "각 값은 그 모델 자체 격자에서 지점에 가장 가까운 격자점의 값이며 보간하지 않습니다. 시각은 사용자의 시간대로 표시됩니다.",
+  metricsMetaDescription:
+    "Xue의 각 예보 런이 게시된 시각의 실측값. 게시 워크플로 기록에서 초기 시각 이후의 지연, 누락된 사이클, ERCOT 전일 시장 마감 시점에 게시되어 있던 런을 보여 줍니다.",
   metricsHeading: "런 도착",
   metricsEyebrow: "실측",
-  metricsIntro: "각 예보 런이 이 사이트에 게시된 시각을 게시 워크플로 자체 기록에서 읽었습니다. 최신 포인터가 기록된 순간과, 그것이 모델 초기 시각으로부터 얼마나 뒤였는지를 보여 줍니다.",
+  metricsIntro:
+    "각 예보 런이 이 사이트에 게시된 시각을 게시 워크플로 자체 기록에서 읽었습니다. 최신 포인터가 기록된 순간과, 그것이 모델 초기 시각으로부터 얼마나 뒤였는지를 보여 줍니다.",
   metricsNotSla: "이 값은 실측이며 서비스 수준이 아닙니다. Xue는 가용성을 약속하지 않습니다.",
   metricsGenerated: "{time} 생성, 최근 {days}일",
   metricsLoading: "통계를 읽는 중…",
   metricsEmpty: "아직 통계가 없습니다. 통계는 게시 워크플로에서 6시간마다 만들어집니다. 다음 생성 후 다시 확인하세요.",
   metricsFailed: "통계를 읽지 못했습니다: {message}",
   metricsSourcesHeading: "소스별",
-  metricsLatencyNote: "지연은 초기 시각부터 런이 게시된 순간까지이므로 모델 자체의 생산 시간을 포함합니다. 모든 시각은 UTC입니다.",
-  metricsTimelineNote: "각 띠는 집계 기간 전체입니다. 게시된 사이클마다 초기 시각 위치에 막대 하나, 높이는 지연(그 소스 자체의 최장을 가득 찬 높이로)입니다. 기준선 아래 표시는 도착하지 않은 사이클입니다.",
-  metricsTypicalNote: "* 상류 일반값: 모델 자체 데이터가 초기 시각 이후 보통 언제 갖춰지는지에 대한 경험값이며 실측이 아닙니다. 없는 경우 비워 둡니다.",
+  metricsLatencyNote:
+    "지연은 초기 시각부터 런이 게시된 순간까지이므로 모델 자체의 생산 시간을 포함합니다. 모든 시각은 UTC입니다.",
+  metricsTimelineNote:
+    "각 띠는 집계 기간 전체입니다. 게시된 사이클마다 초기 시각 위치에 막대 하나, 높이는 지연(그 소스 자체의 최장을 가득 찬 높이로)입니다. 기준선 아래 표시는 도착하지 않은 사이클입니다.",
+  metricsTypicalNote:
+    "* 상류 일반값: 모델 자체 데이터가 초기 시각 이후 보통 언제 갖춰지는지에 대한 경험값이며 실측이 아닙니다. 없는 경우 비워 둡니다.",
   metricsTimelineAria: "집계 기간의 {model} 도착",
   metricsCadence: "{hours}시간마다",
   metricsLatest: "최신 런",

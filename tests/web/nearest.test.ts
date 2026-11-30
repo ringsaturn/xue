@@ -11,9 +11,7 @@ import type { AirportIndex, SoundingIndex } from "../../web/src/products/station
 
 /** A sounding index carrying only what the lookup reads. The parser builds
  * the full shape; this is what the arithmetic is given. */
-function soundingIndex(
-  stations: readonly { id: string; lat: number; lon: number }[],
-): SoundingIndex {
+function soundingIndex(stations: readonly { id: string; lat: number; lon: number }[]): SoundingIndex {
   return {
     schemaVersion: 1,
     issued: "2026-09-16T00:00:00Z",
@@ -36,9 +34,7 @@ function soundingIndex(
   };
 }
 
-function airportIndex(
-  stations: readonly { icao: string; lat: number; lon: number }[],
-): AirportIndex {
+function airportIndex(stations: readonly { icao: string; lat: number; lon: number }[]): AirportIndex {
   return {
     schemaVersion: 1,
     issued: "2026-09-16T14:40:00Z",
@@ -69,10 +65,7 @@ function airportIndex(
 describe("haversineKm", () => {
   it("is zero at a point and symmetric", () => {
     expect(haversineKm(139.7, 35.7, 139.7, 35.7)).toBe(0);
-    expect(haversineKm(139.7, 35.7, 135.5, 34.7)).toBeCloseTo(
-      haversineKm(135.5, 34.7, 139.7, 35.7),
-      9,
-    );
+    expect(haversineKm(139.7, 35.7, 135.5, 34.7)).toBeCloseTo(haversineKm(135.5, 34.7, 139.7, 35.7), 9);
   });
 
   it("measures a degree of latitude at about 111 km", () => {

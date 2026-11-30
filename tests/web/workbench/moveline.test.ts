@@ -17,7 +17,12 @@ describe("a line moved whole", () => {
 
   it("keeps its length", () => {
     const length = distance(LINE.a, LINE.b);
-    for (const to of [[130, 30], [120, 55], [120, -20], [-60, 10]] as [number, number][]) {
+    for (const to of [
+      [130, 30],
+      [120, 55],
+      [120, -20],
+      [-60, 10],
+    ] as [number, number][]) {
       const { a, b } = moveLine(LINE, [120, 30], to);
       expect(a[0]).toBeCloseTo(LINE.a[0] + to[0] - 120, 8);
       // The ellipsoid's length of the same angle.

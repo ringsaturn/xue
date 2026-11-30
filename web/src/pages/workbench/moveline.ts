@@ -16,7 +16,13 @@ function course([lonA, latA]: LonLat, [lonB, latB]: LonLat): { angle: number; be
   const delta = (lonB - lonA) * RADIANS;
   const y = Math.sin(delta) * Math.cos(phiB);
   const x = Math.cos(phiA) * Math.sin(phiB) - Math.sin(phiA) * Math.cos(phiB) * Math.cos(delta);
-  return { angle: Math.atan2(Math.hypot(x, y), Math.sin(phiA) * Math.sin(phiB) + Math.cos(phiA) * Math.cos(phiB) * Math.cos(delta)), bearing: Math.atan2(y, x) };
+  return {
+    angle: Math.atan2(
+      Math.hypot(x, y),
+      Math.sin(phiA) * Math.sin(phiB) + Math.cos(phiA) * Math.cos(phiB) * Math.cos(delta),
+    ),
+    bearing: Math.atan2(y, x),
+  };
 }
 
 /** Where a course from a place ends, its longitude the nearest turn's. */

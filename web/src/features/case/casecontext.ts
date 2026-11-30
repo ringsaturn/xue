@@ -109,13 +109,20 @@ export function contextFeatures(input: unknown): ContextCollection {
   const features: ContextFeature[] = [];
   let dropped = 0;
   for (const entry of value.features as unknown[]) {
-    const feature = entry as
-      | { type?: unknown; properties?: { kind?: unknown; label?: unknown } | null; geometry?: unknown }
-      | null;
+    const feature = entry as {
+      type?: unknown;
+      properties?: { kind?: unknown; label?: unknown } | null;
+      geometry?: unknown;
+    } | null;
     const kind = feature?.properties?.kind;
     const geometry = feature?.geometry as { type?: unknown; coordinates?: unknown } | null | undefined;
     const shape = typeof geometry?.type === "string" ? GEOMETRIES.get(geometry.type) : undefined;
-    if (feature?.type !== "Feature" || !isKind(kind) || !shape || !coordinatesOk(geometry!.coordinates, shape.depth, shape.minimum)) {
+    if (
+      feature?.type !== "Feature" ||
+      !isKind(kind) ||
+      !shape ||
+      !coordinatesOk(geometry!.coordinates, shape.depth, shape.minimum)
+    ) {
       dropped += 1;
       continue;
     }
@@ -123,7 +130,8 @@ export function contextFeatures(input: unknown): ContextCollection {
     const properties: ContextProperties = { kind };
     // A label this shell cannot draw on one line is dropped; the line stays.
     const label = feature!.properties?.label;
-    if (typeof label === "string" && label.trim() && label.length <= MAX_LABEL) properties.label = label.replace(/\s+/g, " ").trim();
+    if (typeof label === "string" && label.trim() && label.length <= MAX_LABEL)
+      properties.label = label.replace(/\s+/g, " ").trim();
     features.push({ type: "Feature", geometry: drawn, properties });
   }
   if (dropped > 0) console.warn(`context: skipped ${dropped} feature(s) this shell cannot draw`);
@@ -131,10 +139,7 @@ export function contextFeatures(input: unknown): ContextCollection {
 }
 
 /** The case's context file, at its `?v=`. */
-export async function fetchCaseContext(
-  baseUrl: string,
-  context: ShowcaseContext,
-): Promise<ContextCollection> {
+export async function fetchCaseContext(baseUrl: string, context: ShowcaseContext): Promise<ContextCollection> {
   const url = new URL(context.filePath, new URL(baseUrl, document.baseURI));
   url.searchParams.set("v", context.crc32);
   const response = await fetchImmutable(url);
@@ -207,7 +212,21 @@ const HALO_MARGIN = 0.9;
 
 function haloWidth(factor: number): ExpressionSpecification {
   const w = (width: number) => Math.round((width * factor + 2 * HALO_MARGIN) * 100) / 100;
-  return ["match", KIND, "protected-area", w(1.4), "river", w(1.4), "stream", w(0.8), "track", w(0.8), "border", w(1.6), w(1)];
+  return [
+    "match",
+    KIND,
+    "protected-area",
+    w(1.4),
+    "river",
+    w(1.4),
+    "stream",
+    w(0.8),
+    "track",
+    w(0.8),
+    "border",
+    w(1.6),
+    w(1),
+  ];
 }
 
 function isKindFilter(...kinds: ContextKind[]): ExpressionSpecification {

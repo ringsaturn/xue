@@ -86,9 +86,15 @@ describe("an airport page", () => {
   });
 
   it("states the airport and describes it as schema.org data", () => {
-    const blocks = [...page.html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) => JSON.parse(match[1]!) as Record<string, unknown>);
+    const blocks = [...page.html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+      (match) => JSON.parse(match[1]!) as Record<string, unknown>,
+    );
     const airport = blocks.find((block) => block["@type"] === "Airport")!;
-    expect(airport).toMatchObject({ icaoCode: "RJTT", iataCode: "HND", geo: { "@type": "GeoCoordinates", latitude: 35.553 } });
+    expect(airport).toMatchObject({
+      icaoCode: "RJTT",
+      iataCode: "HND",
+      geo: { "@type": "GeoCoordinates", latitude: 35.553 },
+    });
     expect(blocks.find((block) => block["@type"] === "BreadcrumbList")).toBeTruthy();
     expect(page.html).toContain("RJTT / HND");
     expect(page.html).toContain("Asia/Tokyo");
@@ -104,7 +110,9 @@ describe("an airport page", () => {
 
   it("loads the live block and hands it its words", () => {
     expect(page.html).toContain('<script type="module" src="/assets/airport-abc.js"></script>');
-    const config = JSON.parse(/<script type="application\/json" id="live-config">(.*?)<\/script>/.exec(page.html)![1]!) as { icao: string; tz: string };
+    const config = JSON.parse(
+      /<script type="application\/json" id="live-config">(.*?)<\/script>/.exec(page.html)![1]!,
+    ) as { icao: string; tz: string };
     expect(config).toMatchObject({ icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781 });
   });
 
@@ -116,7 +124,9 @@ describe("an airport page", () => {
   });
 
   it("is the language chooser only in English", () => {
-    expect(renderAirportPage(byIcao("RJTT"), LIST.airports, "en", null).html).toContain('localStorage.getItem("xue-locale")');
+    expect(renderAirportPage(byIcao("RJTT"), LIST.airports, "en", null).html).toContain(
+      'localStorage.getItem("xue-locale")',
+    );
     expect(page.html).not.toContain('localStorage.getItem("xue-locale")');
   });
 });
@@ -145,8 +155,13 @@ describe("an airport's share card", () => {
     const html = renderAirportPage(byIcao("RJTT"), LIST.airports, "ja", null, card).html;
     expect(html).toContain(`<meta property="og:image" content="${card}">`);
     expect(html).toContain('<meta property="og:image:width" content="1200">');
-    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) => JSON.parse(match[1]!) as Record<string, unknown>);
-    expect(blocks.find((block) => block["@type"] === "WebPage")).toMatchObject({ image: card, primaryImageOfPage: { "@type": "ImageObject", url: card, width: 1200, height: 630 } });
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+      (match) => JSON.parse(match[1]!) as Record<string, unknown>,
+    );
+    expect(blocks.find((block) => block["@type"] === "WebPage")).toMatchObject({
+      image: card,
+      primaryImageOfPage: { "@type": "ImageObject", url: card, width: 1200, height: 630 },
+    });
   });
 
   it("falls back to the site's card", () => {
@@ -175,11 +190,17 @@ describe("the airport site", () => {
     expect(site.files.length).toBe(1 + 5 * (LIST.airports.length + 1));
     expect(site.urls).toContain(`${SITE_ORIGIN}/airports/`);
     expect(site.urls).toContain(`${SITE_ORIGIN}/zh/airports/zbaa`);
-    expect(new Set(Object.values(site.lastmod))).toEqual(new Set([LIST.updated > AIRPORT_PAGES_REVISED ? LIST.updated : AIRPORT_PAGES_REVISED]));
+    expect(new Set(Object.values(site.lastmod))).toEqual(
+      new Set([LIST.updated > AIRPORT_PAGES_REVISED ? LIST.updated : AIRPORT_PAGES_REVISED]),
+    );
   });
 
   it("finds the live block's file in the bundle", () => {
-    expect(liveScript({ "assets/airport-x.js": { type: "chunk", isEntry: true, name: "airport", fileName: "assets/airport-x.js" } })).toBe("assets/airport-x.js");
+    expect(
+      liveScript({
+        "assets/airport-x.js": { type: "chunk", isEntry: true, name: "airport", fileName: "assets/airport-x.js" },
+      }),
+    ).toBe("assets/airport-x.js");
     expect(liveScript({ "a.js": { type: "chunk", isEntry: true, name: "main", fileName: "a.js" } })).toBeNull();
   });
 });
@@ -187,7 +208,10 @@ describe("the airport site", () => {
 describe("the model forecast chart", () => {
   const now = Date.parse("2026-11-28T03:00:00Z");
   const hour = 3600_000;
-  const trace = (label: string, offset: number) => ({ label, points: [0, 6, 12, 18].map((h) => ({ t: now + h * hour, v: 10 + offset + h / 6 })) });
+  const trace = (label: string, offset: number) => ({
+    label,
+    points: [0, 6, 12, 18].map((h) => ({ t: now + h * hour, v: 10 + offset + h / 6 })),
+  });
 
   it("marks the airport's midnights", () => {
     expect(localMidnights(now, now + 24 * hour, "Asia/Tokyo")).toEqual([Date.parse("2026-11-28T15:00:00Z")]);
@@ -199,7 +223,15 @@ describe("the model forecast chart", () => {
       nowMs: now,
       tz: "Asia/Tokyo",
       lang: "en",
-      rows: [{ title: "Temperature", unit: "°C", traces: [trace("GFS", 0), trace("ECMWF", 1)], observed: [{ t: now - hour, v: 9 }], baseline: null }],
+      rows: [
+        {
+          title: "Temperature",
+          unit: "°C",
+          traces: [trace("GFS", 0), trace("ECMWF", 1)],
+          observed: [{ t: now - hour, v: 9 }],
+          baseline: null,
+        },
+      ],
       legend: ["GFS 28/00Z", "ECMWF 28/00Z"],
       observedLabel: "Observed (METAR)",
       nowLabel: "now",
@@ -213,18 +245,49 @@ describe("the model forecast chart", () => {
 
   it("is empty when no row has a point in the window", () => {
     const far = { label: "GFS", points: [{ t: now + 400 * hour, v: 1 }] };
-    expect(renderModelChart({ nowMs: now, tz: "UTC", lang: "en", rows: [{ title: "T", unit: "°C", traces: [far], observed: [], baseline: null }], legend: ["GFS"], observedLabel: "", nowLabel: "" })).toBe("");
+    expect(
+      renderModelChart({
+        nowMs: now,
+        tz: "UTC",
+        lang: "en",
+        rows: [{ title: "T", unit: "°C", traces: [far], observed: [], baseline: null }],
+        legend: ["GFS"],
+        observedLabel: "",
+        nowLabel: "",
+      }),
+    ).toBe("");
   });
 });
 
 function metar(time: string, t: number | null): Metar {
-  return { time, raw: `METAR XXXX ${time}`, t, td: null, wd: 90, ws: 3, gust: null, vis: 10000, qnh: 1015, slp: null, wx: null, cloud: [], category: "VFR", auto: false, type: "METAR" };
+  return {
+    time,
+    raw: `METAR XXXX ${time}`,
+    t,
+    td: null,
+    wd: 90,
+    ws: 3,
+    gust: null,
+    vis: 10000,
+    qnh: 1015,
+    slp: null,
+    wx: null,
+    cloud: [],
+    category: "VFR",
+    auto: false,
+    type: "METAR",
+  };
 }
 
 describe("the day's extremes", () => {
   it("counts only the reports on the airport's own calendar day", () => {
     // 15:00Z is midnight in Tokyo: the 14:30Z report is yesterday there.
-    const metars = [metar("2026-09-16T21:00:00Z", 24.1), metar("2026-09-16T18:00:00Z", 19.8), metar("2026-09-16T15:30:00Z", 21), metar("2026-09-16T14:30:00Z", 30)];
+    const metars = [
+      metar("2026-09-16T21:00:00Z", 24.1),
+      metar("2026-09-16T18:00:00Z", 19.8),
+      metar("2026-09-16T15:30:00Z", 21),
+      metar("2026-09-16T14:30:00Z", 30),
+    ];
     expect(localDay(Date.parse("2026-09-16T15:30:00Z"), "Asia/Tokyo")).toBe("2026-09-17");
     expect(dayExtremes(metars, "Asia/Tokyo", Date.parse("2026-09-16T22:00:00Z"))).toEqual({
       day: "2026-09-17",
@@ -232,7 +295,9 @@ describe("the day's extremes", () => {
       low: { t: 19.8, time: "2026-09-16T18:00:00Z" },
       reports: 3,
     });
-    expect(dayExtremes([metar("2026-09-16T14:30:00Z", 30)], "Asia/Tokyo", Date.parse("2026-09-16T22:00:00Z"))).toBeNull();
+    expect(
+      dayExtremes([metar("2026-09-16T14:30:00Z", 30)], "Asia/Tokyo", Date.parse("2026-09-16T22:00:00Z")),
+    ).toBeNull();
   });
 });
 
@@ -249,7 +314,11 @@ describe("the live block", () => {
       metars: [metar("2026-09-16T21:00:00Z", 24.1), metar("2026-09-16T20:30:00Z", 23.5)],
       taf: null,
     };
-    const html = renderLive({ icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781, lang: "en", words: WORDS.en.live }, station, Date.parse("2026-09-16T21:10:00Z"));
+    const html = renderLive(
+      { icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781, lang: "en", words: WORDS.en.live },
+      station,
+      Date.parse("2026-09-16T21:10:00Z"),
+    );
     expect(html).toContain("METAR XXXX 2026-09-16T21:00:00Z");
     expect(html).toContain("24.1 °C");
     expect(html).toContain(fill(WORDS.en.live.minutesAgo, { n: 10 }));

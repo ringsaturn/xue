@@ -61,7 +61,11 @@ describe("refraction", () => {
 });
 
 /** A flat mosaic on the equator at one DEM level, the view its middle. */
-function flatMosaic(demZoom: number, size: number, margin: number): { geometry: MosaicGeometry; elevation: Float32Array } {
+function flatMosaic(
+  demZoom: number,
+  size: number,
+  margin: number,
+): { geometry: MosaicGeometry; elevation: Float32Array } {
   const world = worldPixels(demZoom);
   return {
     geometry: {
@@ -85,7 +89,10 @@ describe("marchLit", () => {
     // one-pixel spikes.
     for (let y = 0; y < 400; y++) elevation.fill(height, y * 400 + wall, y * 400 + wall + 10);
     const sunElevation = 10;
-    const lit = marchLit(elevation, geometry, 0, { fixedSun: { azimuth: 90, elevation: sunElevation }, curvature: false });
+    const lit = marchLit(elevation, geometry, 0, {
+      fixedSun: { azimuth: 90, elevation: sunElevation },
+      curvature: false,
+    });
     const mpp = metresPerPixel(12, 0);
     const expected = height / Math.tan((sunElevation * Math.PI) / 180) / mpp;
     const row = 200 * 400;
@@ -238,8 +245,7 @@ describe("GPU march inputs", () => {
       // The shader's arithmetic, in double precision.
       const lat = Math.atan(Math.sinh(u.mercatorArg0 - row * u.mercatorArgStep));
       const h = u.hourAngle0 + col * u.hourAngleStep;
-      const sinE =
-        Math.sin(lat) * u.sinDeclination + Math.cos(lat) * u.cosDeclination * Math.cos(h);
+      const sinE = Math.sin(lat) * u.sinDeclination + Math.cos(lat) * u.cosDeclination * Math.cos(h);
       const elevation = (Math.asin(sinE) * 180) / Math.PI;
       const latDeg = latitudeAt((geometry.originY + geometry.inner.y + row + 0.5) / world);
       const lonDeg = ((geometry.originX + geometry.inner.x + col + 0.5) / world) * 360 - 180;

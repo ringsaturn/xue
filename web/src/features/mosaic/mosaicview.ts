@@ -26,7 +26,17 @@ import { dataBaseUrl } from "../../site/site";
 /** What the mosaic reads off the page, at call time. */
 export interface MosaicDeps {
   readonly page: Readonly<
-    Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "layersAdded" | "ready" | "requestedFrameIndex" | "selectedModelId" | "switching">
+    Pick<
+      PageState,
+      | "activeFrameIndex"
+      | "activeSession"
+      | "initializeSequence"
+      | "layersAdded"
+      | "ready"
+      | "requestedFrameIndex"
+      | "selectedModelId"
+      | "switching"
+    >
   > &
     Pick<PageState, "mosaic">;
   readonly map: MaplibreMap;
@@ -80,7 +90,10 @@ export async function openMosaicMembers(model: ForecastModelId): Promise<MosaicM
     const info = infos[index]!;
     if (result.status === "rejected") {
       // Diagnostics stay English: an absent disk is a console note.
-      console.warn(`mosaic: ${info.id} not opened:`, result.reason instanceof Error ? result.reason.message : result.reason);
+      console.warn(
+        `mosaic: ${info.id} not opened:`,
+        result.reason instanceof Error ? result.reason.message : result.reason,
+      );
       continue;
     }
     members.push({
@@ -101,7 +114,11 @@ export async function openMosaicMembers(model: ForecastModelId): Promise<MosaicM
  * the same width, else the nearest one, or the full grid when the primary
  * is on it. Every disk of a mosaic is cut on the same step and size, so
  * the widths match rung for rung. */
-function memberTier(member: MosaicMember, variableId: ForecastBundleId, shown: VariantDescriptor | null): VariantDescriptor | null {
+function memberTier(
+  member: MosaicMember,
+  variableId: ForecastBundleId,
+  shown: VariantDescriptor | null,
+): VariantDescriptor | null {
   if (!shown) return null;
   const variants = member.manifest.bundles.find((bundle) => bundle.variable === variableId)?.variants ?? [];
   let best: VariantDescriptor | null = null;
@@ -138,7 +155,10 @@ export function createMosaic(deps: MosaicDeps) {
   function applyMosaicBands(): void {
     if (!deps.page.mosaic) return;
     const bands = mosaicBands(
-      deps.page.mosaic.members.map((member) => ({ id: member.id, subLongitude: FORECAST_MODELS[member.id].subLongitude ?? 0 })),
+      deps.page.mosaic.members.map((member) => ({
+        id: member.id,
+        subLongitude: FORECAST_MODELS[member.id].subLongitude ?? 0,
+      })),
     );
     for (const member of deps.page.mosaic.members) {
       member.band = bands.get(member.id) ?? { start: 0, width: 360 };
@@ -207,7 +227,8 @@ export function createMosaic(deps: MosaicDeps) {
       }
       const resident = deps.sessionRegistry.member(member.id, wanted);
       const stale = resident && !deps.sameTier(resident.variant, tier) ? resident : null;
-      deps.sessionRegistry.load(wanted, sequence, "overlay", member, { replace: stale !== null, tier })
+      deps.sessionRegistry
+        .load(wanted, sequence, "overlay", member, { replace: stale !== null, tier })
         .then((session) => {
           if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
           if (member.wanted !== key || member.slot !== slot) return;

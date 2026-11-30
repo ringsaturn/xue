@@ -21,10 +21,28 @@ import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 
 import { airportModelLabel, airportModels } from "../src/products/airports/modelchart";
-import { airportIndexPath, airportPagePath, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, MODELS_ELEMENT_ID, type LiveConfig, type LiveWords } from "../src/products/airports/pages";
+import {
+  airportIndexPath,
+  airportPagePath,
+  LIVE_CONFIG_ID,
+  LIVE_ELEMENT_ID,
+  MODELS_ELEMENT_ID,
+  type LiveConfig,
+  type LiveWords,
+} from "../src/products/airports/pages";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath } from "../src/site/sitepaths";
-import { LANGUAGE_REDIRECT, PAGE_LANGS, pageFile, PAGES_CSS, siteNav, STORM_IMAGE_HEIGHT, STORM_IMAGE_WIDTH, stylesheetHref, type PageLang } from "./stormpages";
+import {
+  LANGUAGE_REDIRECT,
+  PAGE_LANGS,
+  pageFile,
+  PAGES_CSS,
+  siteNav,
+  STORM_IMAGE_HEIGHT,
+  STORM_IMAGE_WIDTH,
+  stylesheetHref,
+  type PageLang,
+} from "./stormpages";
 
 // --- the list ----------------------------------------------------------------------
 
@@ -72,7 +90,8 @@ function knownZone(zone: string): boolean {
 export function validateAirports(input: unknown): AirportList {
   const data = input as { schemaVersion?: unknown; updated?: unknown; airports?: unknown } | null;
   if (data?.schemaVersion !== 1) throw new Error("airports.json: unsupported schemaVersion");
-  if (typeof data.updated !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.updated)) throw new Error("airports.json: updated must be YYYY-MM-DD");
+  if (typeof data.updated !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.updated))
+    throw new Error("airports.json: updated must be YYYY-MM-DD");
   if (!Array.isArray(data.airports) || data.airports.length === 0) throw new Error("airports.json: no airports");
   const seen = new Set<string>();
   const airports = data.airports.map((raw: unknown, index): Airport => {
@@ -80,12 +99,14 @@ export function validateAirports(input: unknown): AirportList {
     const where = `airports.json: airports[${index}]`;
     const text = (key: string, pattern?: RegExp): string => {
       const value = entry[key];
-      if (typeof value !== "string" || value.trim() === "" || (pattern && !pattern.test(value))) throw new Error(`${where}.${key} is missing or malformed`);
+      if (typeof value !== "string" || value.trim() === "" || (pattern && !pattern.test(value)))
+        throw new Error(`${where}.${key} is missing or malformed`);
       return value;
     };
     const number = (key: string, min: number, max: number): number => {
       const value = entry[key];
-      if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new Error(`${where}.${key} is missing or out of range`);
+      if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)
+        throw new Error(`${where}.${key} is missing or out of range`);
       return value;
     };
     const icao = text("icao", /^[A-Z0-9]{4}$/);
@@ -155,7 +176,15 @@ interface Words {
   heading: (name: string) => string;
   title: (name: string, codes: string) => string;
   description: (name: string, codes: string, place: string) => string;
-  facts: { icao: string; iata: string; city: string; country: string; position: string; elevation: string; zone: string };
+  facts: {
+    icao: string;
+    iata: string;
+    city: string;
+    country: string;
+    position: string;
+    elevation: string;
+    zone: string;
+  };
   shows: (zone: string) => string;
   noscript: string;
   map: string;
@@ -179,7 +208,15 @@ export const WORDS: Record<PageLang, Words> = {
     title: (name, codes) => `${name} (${codes}) weather: METAR, TAF and observations`,
     description: (name, codes, place) =>
       `Latest METAR and TAF for ${name} (${codes}), ${place}: current conditions decoded, the last 24 hours of observations, today's high and low and the aerodrome forecast. Updated about every 30 minutes.`,
-    facts: { icao: "ICAO", iata: "IATA", city: "City", country: "Country or region", position: "Position", elevation: "Elevation", zone: "Time zone" },
+    facts: {
+      icao: "ICAO",
+      iata: "IATA",
+      city: "City",
+      country: "Country or region",
+      position: "Position",
+      elevation: "Elevation",
+      zone: "Time zone",
+    },
     shows: (zone) =>
       `This page reads the airport's reports as they are published: the latest METAR (the routine observation, about every 30 minutes) raw and decoded, today's observed high and low on the local clock, the last 24 hours of observations and the current TAF (the aerodrome forecast, issued about every 6 hours). Times are local (${zone}).`,
     noscript: "The live reports need JavaScript; the live map shows them too.",
@@ -187,7 +224,8 @@ export const WORDS: Record<PageLang, Words> = {
     compare: "Compare the forecast models here",
     nearby: "Nearby airports",
     models: "Model forecast",
-    modelsIntro: (models) => `The next five days from ${models}, the latest run of each read at the model grid cell nearest the airport, with the airport's own reports of the past day as dots. Times are local.`,
+    modelsIntro: (models) =>
+      `The next five days from ${models}, the latest run of each read at the model grid cell nearest the airport, with the airport's own reports of the past day as dots. Times are local.`,
     languages: "Languages",
     live: {
       loading: "Reading the latest reports…",
@@ -223,11 +261,21 @@ export const WORDS: Record<PageLang, Words> = {
   zh: {
     home: "Xue",
     index: "机场天气",
-    indexIntro: (airports, countries) => `${countries} 个国家和地区的 ${airports} 个机场的实时 METAR 与 TAF：最新报文解读、过去 24 小时观测、今日最高最低气温和当前预报。`,
+    indexIntro: (airports, countries) =>
+      `${countries} 个国家和地区的 ${airports} 个机场的实时 METAR 与 TAF：最新报文解读、过去 24 小时观测、今日最高最低气温和当前预报。`,
     heading: (name) => `${name}天气`,
     title: (name, codes) => `${name}（${codes}）天气：METAR、TAF 与实况`,
-    description: (name, codes, place) => `${name}（${codes}，${place}）的最新 METAR 与 TAF：当前天气解读、过去 24 小时观测、今日最高最低气温和机场预报，约每 30 分钟更新。`,
-    facts: { icao: "ICAO", iata: "IATA", city: "城市", country: "国家或地区", position: "位置", elevation: "海拔", zone: "时区" },
+    description: (name, codes, place) =>
+      `${name}（${codes}，${place}）的最新 METAR 与 TAF：当前天气解读、过去 24 小时观测、今日最高最低气温和机场预报，约每 30 分钟更新。`,
+    facts: {
+      icao: "ICAO",
+      iata: "IATA",
+      city: "城市",
+      country: "国家或地区",
+      position: "位置",
+      elevation: "海拔",
+      zone: "时区",
+    },
     shows: (zone) =>
       `本页按发布读取机场的报文：最新的 METAR（例行观测，约每 30 分钟一次）原文与解读、当地今日已观测的最高和最低气温、过去 24 小时的观测，以及当前的 TAF（机场预报，约每 6 小时发布一次）。时间为当地时间（${zone}）。`,
     noscript: "实时报文需要 JavaScript；实时地图上也能查看。",
@@ -235,7 +283,8 @@ export const WORDS: Record<PageLang, Words> = {
     compare: "在这里对比各预报模式",
     nearby: "附近机场",
     models: "模式预报",
-    modelsIntro: (models) => `${models}未来五天的预报（各取最新一次运行，读离机场最近的模式格点），圆点是机场过去一天的实测报文。时间为当地时间。`,
+    modelsIntro: (models) =>
+      `${models}未来五天的预报（各取最新一次运行，读离机场最近的模式格点），圆点是机场过去一天的实测报文。时间为当地时间。`,
     languages: "语言",
     live: {
       loading: "正在读取最新报文…",
@@ -271,11 +320,21 @@ export const WORDS: Record<PageLang, Words> = {
   "zh-Hant": {
     home: "Xue",
     index: "機場天氣",
-    indexIntro: (airports, countries) => `${countries} 個國家和地區的 ${airports} 個機場的即時 METAR 與 TAF：最新報文解讀、過去 24 小時觀測、今日最高最低氣溫和當前預報。`,
+    indexIntro: (airports, countries) =>
+      `${countries} 個國家和地區的 ${airports} 個機場的即時 METAR 與 TAF：最新報文解讀、過去 24 小時觀測、今日最高最低氣溫和當前預報。`,
     heading: (name) => `${name}天氣`,
     title: (name, codes) => `${name}（${codes}）天氣：METAR、TAF 與實況`,
-    description: (name, codes, place) => `${name}（${codes}，${place}）的最新 METAR 與 TAF：當前天氣解讀、過去 24 小時觀測、今日最高最低氣溫和機場預報，約每 30 分鐘更新。`,
-    facts: { icao: "ICAO", iata: "IATA", city: "城市", country: "國家或地區", position: "位置", elevation: "海拔", zone: "時區" },
+    description: (name, codes, place) =>
+      `${name}（${codes}，${place}）的最新 METAR 與 TAF：當前天氣解讀、過去 24 小時觀測、今日最高最低氣溫和機場預報，約每 30 分鐘更新。`,
+    facts: {
+      icao: "ICAO",
+      iata: "IATA",
+      city: "城市",
+      country: "國家或地區",
+      position: "位置",
+      elevation: "海拔",
+      zone: "時區",
+    },
     shows: (zone) =>
       `本頁按發布讀取機場的報文：最新的 METAR（例行觀測，約每 30 分鐘一次）原文與解讀、當地今日已觀測的最高和最低氣溫、過去 24 小時的觀測，以及當前的 TAF（機場預報，約每 6 小時發布一次）。時間為當地時間（${zone}）。`,
     noscript: "即時報文需要 JavaScript；即時地圖上也能查看。",
@@ -283,7 +342,8 @@ export const WORDS: Record<PageLang, Words> = {
     compare: "在這裡比較各預報模式",
     nearby: "附近機場",
     models: "模式預報",
-    modelsIntro: (models) => `${models}未來五天的預報（各取最新一次運行，讀離機場最近的模式格點），圓點是機場過去一天的實測報文。時間為當地時間。`,
+    modelsIntro: (models) =>
+      `${models}未來五天的預報（各取最新一次運行，讀離機場最近的模式格點），圓點是機場過去一天的實測報文。時間為當地時間。`,
     languages: "語言",
     live: {
       loading: "正在讀取最新報文…",
@@ -319,11 +379,21 @@ export const WORDS: Record<PageLang, Words> = {
   ja: {
     home: "Xue",
     index: "空港の天気",
-    indexIntro: (airports, countries) => `${countries} の国と地域、${airports} 空港の METAR と TAF をリアルタイムで：最新の通報の解読、過去 24 時間の観測、今日の最高・最低気温、現在の予報。`,
+    indexIntro: (airports, countries) =>
+      `${countries} の国と地域、${airports} 空港の METAR と TAF をリアルタイムで：最新の通報の解読、過去 24 時間の観測、今日の最高・最低気温、現在の予報。`,
     heading: (name) => `${name}の天気`,
     title: (name, codes) => `${name}（${codes}）の天気：METAR・TAF・観測`,
-    description: (name, codes, place) => `${name}（${codes}、${place}）の最新の METAR と TAF：現在の天気の解読、過去 24 時間の観測、今日の最高・最低気温、飛行場予報。約 30 分ごとに更新。`,
-    facts: { icao: "ICAO", iata: "IATA", city: "都市", country: "国・地域", position: "位置", elevation: "標高", zone: "タイムゾーン" },
+    description: (name, codes, place) =>
+      `${name}（${codes}、${place}）の最新の METAR と TAF：現在の天気の解読、過去 24 時間の観測、今日の最高・最低気温、飛行場予報。約 30 分ごとに更新。`,
+    facts: {
+      icao: "ICAO",
+      iata: "IATA",
+      city: "都市",
+      country: "国・地域",
+      position: "位置",
+      elevation: "標高",
+      zone: "タイムゾーン",
+    },
     shows: (zone) =>
       `このページは空港の通報を発表どおりに読み込みます：最新の METAR（定時観測、約 30 分ごと）の原文と解読、現地時間で今日観測された最高・最低気温、過去 24 時間の観測、現在の TAF（飛行場予報、約 6 時間ごとに発表）。時刻は現地時間（${zone}）です。`,
     noscript: "リアルタイムの通報には JavaScript が必要です。リアルタイム地図でも確認できます。",
@@ -331,7 +401,8 @@ export const WORDS: Record<PageLang, Words> = {
     compare: "この地点で予報モデルを比較する",
     nearby: "近くの空港",
     models: "数値予報モデル",
-    modelsIntro: (models) => `${models}による今後 5 日間の予報（各モデルの最新の実行を、空港に最も近い格子点で読んだもの）と、過去 1 日の空港の観測（点）。時刻は現地時間です。`,
+    modelsIntro: (models) =>
+      `${models}による今後 5 日間の予報（各モデルの最新の実行を、空港に最も近い格子点で読んだもの）と、過去 1 日の空港の観測（点）。時刻は現地時間です。`,
     languages: "言語",
     live: {
       loading: "最新の通報を読み込んでいます…",
@@ -367,11 +438,21 @@ export const WORDS: Record<PageLang, Words> = {
   ko: {
     home: "Xue",
     index: "공항 날씨",
-    indexIntro: (airports, countries) => `${countries}개 국가·지역 ${airports}개 공항의 실시간 METAR와 TAF: 최신 보고 해독, 지난 24시간 관측, 오늘의 최고·최저 기온과 현재 예보.`,
+    indexIntro: (airports, countries) =>
+      `${countries}개 국가·지역 ${airports}개 공항의 실시간 METAR와 TAF: 최신 보고 해독, 지난 24시간 관측, 오늘의 최고·최저 기온과 현재 예보.`,
     heading: (name) => `${name} 날씨`,
     title: (name, codes) => `${name}(${codes}) 날씨: METAR, TAF, 관측`,
-    description: (name, codes, place) => `${name}(${codes}, ${place})의 최신 METAR와 TAF: 현재 날씨 해독, 지난 24시간 관측, 오늘의 최고·최저 기온과 비행장 예보. 약 30분마다 갱신.`,
-    facts: { icao: "ICAO", iata: "IATA", city: "도시", country: "국가 또는 지역", position: "위치", elevation: "표고", zone: "시간대" },
+    description: (name, codes, place) =>
+      `${name}(${codes}, ${place})의 최신 METAR와 TAF: 현재 날씨 해독, 지난 24시간 관측, 오늘의 최고·최저 기온과 비행장 예보. 약 30분마다 갱신.`,
+    facts: {
+      icao: "ICAO",
+      iata: "IATA",
+      city: "도시",
+      country: "국가 또는 지역",
+      position: "위치",
+      elevation: "표고",
+      zone: "시간대",
+    },
     shows: (zone) =>
       `이 페이지는 공항의 보고를 발표되는 대로 읽습니다: 최신 METAR(정시 관측, 약 30분마다)의 원문과 해독, 현지 시각으로 오늘 관측된 최고·최저 기온, 지난 24시간의 관측, 현재 TAF(비행장 예보, 약 6시간마다 발표). 시각은 현지 시각(${zone})입니다.`,
     noscript: "실시간 보고에는 JavaScript가 필요합니다. 실시간 지도에서도 볼 수 있습니다.",
@@ -379,7 +460,8 @@ export const WORDS: Record<PageLang, Words> = {
     compare: "이 지점에서 예보 모델 비교하기",
     nearby: "근처 공항",
     models: "수치 예보 모델",
-    modelsIntro: (models) => `${models}의 향후 5일 예보(각 모델의 최신 실행을 공항에서 가장 가까운 격자점에서 읽은 값)와 지난 하루 공항 관측(점). 시간은 현지 시각입니다.`,
+    modelsIntro: (models) =>
+      `${models}의 향후 5일 예보(각 모델의 최신 실행을 공항에서 가장 가까운 격자점에서 읽은 값)와 지난 하루 공항 관측(점). 시간은 현지 시각입니다.`,
     languages: "언어",
     live: {
       loading: "최신 보고를 읽는 중…",
@@ -466,7 +548,11 @@ function distanceKm(a: Airport, b: Airport): number {
 }
 
 /** The `count` listed airports nearest to one, nearest first. */
-export function nearestAirports(airport: Airport, all: readonly Airport[], count = 4): { airport: Airport; km: number }[] {
+export function nearestAirports(
+  airport: Airport,
+  all: readonly Airport[],
+  count = 4,
+): { airport: Airport; km: number }[] {
   return all
     .filter((other) => other.icao !== airport.icao)
     .map((other) => ({ airport: other, km: distanceKm(airport, other) }))
@@ -500,7 +586,8 @@ export function airportCards(raw: unknown, root: string): Map<string, string> {
   const result = new Map<string, string>();
   for (const [icao, entry] of Object.entries(airports as Record<string, { card?: { path?: unknown } }>)) {
     const path = entry?.card?.path;
-    if (typeof path === "string" && CARD_PATH.test(path) && path.startsWith(`${icao}/`)) result.set(icao, new URL(path, root).href);
+    if (typeof path === "string" && CARD_PATH.test(path) && path.startsWith(`${icao}/`))
+      result.set(icao, new URL(path, root).href);
   }
   return result;
 }
@@ -539,14 +626,21 @@ function frame(shell: PageShell): string {
   const own = spec(shell.lang);
   const url = SITE_ORIGIN + shell.paths[shell.lang];
   const words = WORDS[shell.lang];
-  const alternates = PAGE_LANGS.map((item) => `<link rel="alternate" hreflang="${item.htmlLang}" href="${SITE_ORIGIN}${shell.paths[item.code]}">`).join("\n    ");
+  const alternates = PAGE_LANGS.map(
+    (item) => `<link rel="alternate" hreflang="${item.htmlLang}" href="${SITE_ORIGIN}${shell.paths[item.code]}">`,
+  ).join("\n    ");
   const ogAlternates = PAGE_LANGS.filter((item) => item.code !== shell.lang)
     .map((item) => `<meta property="og:locale:alternate" content="${item.ogLocale}">`)
     .join("\n    ");
   const breadcrumb = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: shell.crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: SITE_ORIGIN + crumb.path })),
+    itemListElement: shell.crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: SITE_ORIGIN + crumb.path,
+    })),
   };
   const page = {
     "@context": "https://schema.org",
@@ -571,9 +665,15 @@ function frame(shell: PageShell): string {
         }
       : {}),
   };
-  const ld = [breadcrumb, page, ...shell.data].map((item) => `<script type="application/ld+json">${scriptJson(item)}</script>`).join("\n    ");
+  const ld = [breadcrumb, page, ...shell.data]
+    .map((item) => `<script type="application/ld+json">${scriptJson(item)}</script>`)
+    .join("\n    ");
   const crumbs = shell.crumbs
-    .map((crumb, index) => (index === shell.crumbs.length - 1 ? `<span>${escapeHtml(crumb.name)}</span>` : `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`))
+    .map((crumb, index) =>
+      index === shell.crumbs.length - 1
+        ? `<span>${escapeHtml(crumb.name)}</span>`
+        : `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`,
+    )
     .join(" › ");
   const switcher = PAGE_LANGS.map((item) =>
     item.code === shell.lang
@@ -596,7 +696,9 @@ function frame(shell: PageShell): string {
     <meta property="og:title" content="${escapeHtml(shell.title)}">
     <meta property="og:description" content="${escapeHtml(shell.description)}">
     <meta property="og:image" content="${shell.image ?? `${SITE_ORIGIN}/og-image.jpg`}">${
-      shell.image ? `\n    <meta property="og:image:width" content="${STORM_IMAGE_WIDTH}">\n    <meta property="og:image:height" content="${STORM_IMAGE_HEIGHT}">` : ""
+      shell.image
+        ? `\n    <meta property="og:image:width" content="${STORM_IMAGE_WIDTH}">\n    <meta property="og:image:height" content="${STORM_IMAGE_HEIGHT}">`
+        : ""
     }
     <meta property="og:locale" content="${own.ogLocale}">
     ${ogAlternates}
@@ -651,7 +753,10 @@ export function renderAirportPage(
     [words.facts.city, localCity(airport, lang)],
     [words.facts.country, country],
     [words.facts.position, formatPosition(airport.lat, airport.lon)],
-    [words.facts.elevation, airport.elev === null ? "—" : `${Math.round(airport.elev)} m · ${Math.round(airport.elev / 0.3048)} ft`],
+    [
+      words.facts.elevation,
+      airport.elev === null ? "—" : `${Math.round(airport.elev)} m · ${Math.round(airport.elev / 0.3048)} ft`,
+    ],
     [words.facts.zone, airport.tz],
   ]
     .map(([label, value]) => `<div><dt>${escapeHtml(label!)}</dt><dd>${escapeHtml(value!)}</dd></div>`)
@@ -662,7 +767,14 @@ export function renderAirportPage(
         `<li><a href="${airportPagePath(lang, other.icao)}"><span class="code">${escapeHtml(codes(other))}</span> <span class="name">${escapeHtml(airportName(other, lang))}</span> <span class="meta">${Math.round(km)} km</span></a></li>`,
     )
     .join("");
-  const config: LiveConfig = { icao: airport.icao, tz: airport.tz, lat: airport.lat, lon: airport.lon, lang: spec(lang).htmlLang, words: words.live };
+  const config: LiveConfig = {
+    icao: airport.icao,
+    tz: airport.tz,
+    lat: airport.lat,
+    lon: airport.lon,
+    lang: spec(lang).htmlLang,
+    words: words.live,
+  };
   const modelNames = new Intl.ListFormat(spec(lang).htmlLang, { type: "conjunction" }).format(
     airportModels(airport.lon, airport.lat).map(airportModelLabel),
   );
@@ -782,8 +894,11 @@ export const LIVE_ENTRY = "airport";
 
 /** The live block's file in the bundle, or null when the build has no such
  * entry (the pages are whole without it). */
-export function liveScript(bundle: Readonly<Record<string, { type: string; fileName: string; name?: string; isEntry?: boolean }>>): string | null {
-  for (const output of Object.values(bundle)) if (output.type === "chunk" && output.isEntry && output.name === LIVE_ENTRY) return output.fileName;
+export function liveScript(
+  bundle: Readonly<Record<string, { type: string; fileName: string; name?: string; isEntry?: boolean }>>,
+): string | null {
+  for (const output of Object.values(bundle))
+    if (output.type === "chunk" && output.isEntry && output.name === LIVE_ENTRY) return output.fileName;
   return null;
 }
 
@@ -793,7 +908,11 @@ export function liveScript(bundle: Readonly<Record<string, { type: string; fileN
 export const AIRPORT_PAGES_REVISED = "2026-11-28";
 
 /** Every page in every language, and their stylesheet. */
-export function buildAirportSite(list: AirportList, script: string | null, cards: ReadonlyMap<string, string> = new Map()): AirportSite {
+export function buildAirportSite(
+  list: AirportList,
+  script: string | null,
+  cards: ReadonlyMap<string, string> = new Map(),
+): AirportSite {
   const files: AirportSite["files"] = [{ fileName: AIRPORT_CSS_FILE, source: AIRPORT_CSS }];
   const urls: string[] = [];
   const lastmod: Record<string, string> = {};
@@ -807,7 +926,8 @@ export function buildAirportSite(list: AirportList, script: string | null, cards
   const sorted = [...list.airports].sort((a, b) => a.icao.localeCompare(b.icao));
   for (const lang of PAGE_LANGS.map((item) => item.code)) {
     add(renderAirportIndex(sorted, lang));
-    for (const airport of sorted) add(renderAirportPage(airport, sorted, lang, script, cards.get(airport.icao) ?? null));
+    for (const airport of sorted)
+      add(renderAirportPage(airport, sorted, lang, script, cards.get(airport.icao) ?? null));
   }
   return { files, urls, lastmod };
 }

@@ -108,13 +108,15 @@ interface ForecastModelInfo {
   imagery?: boolean;
 }
 
-
 /** What the shell knows about a dataset that the registry does not: the
  * chart knowledge (which tiles the rail opens on, where the camera goes,
  * the seam of a disk, a mosaic's members). The identity — label, product,
  * pointer, observation flag, core bundles, cadence — is the registry's
  * (`modelFromRegistry`); the two views that are no source carry their own. */
-type ModelChart = Omit<ForecastModelInfo, "id" | "label" | "product" | "latestFilename" | "observation" | "coreBundles" | "cadenceSeconds">;
+type ModelChart = Omit<
+  ForecastModelInfo,
+  "id" | "label" | "product" | "latestFilename" | "observation" | "coreBundles" | "cadenceSeconds"
+>;
 
 /** The rail's core tiles on a forecast model (`ForecastModelInfo.railCore`). */
 const FORECAST_RAIL_CORE: readonly ForecastBundleId[] = ["tmp2m", "prate", "wind10m", "tcdc"];
@@ -347,7 +349,7 @@ const MODEL_CHARTS: { [Id in RegistrySourceId]: ModelChart } & { [Id in ShellVie
     leadsClock: true,
     defaultVariable: "prate",
     railCore: ["prate"],
-    region: [112.94, 21.32, 115.30, 23.50],
+    region: [112.94, 21.32, 115.3, 23.5],
   },
   // The Central Weather Administration's composite reflectivity of Taiwan's
   // seven radars: one mosaic every ten minutes on the agency's 0.0125° grid
@@ -490,7 +492,9 @@ function modelFromRegistry(id: RegistrySourceId, chart: ModelChart): ForecastMod
 export const FORECAST_MODELS: Record<ForecastModelId, ForecastModelInfo> = Object.fromEntries(
   Object.entries(MODEL_CHARTS).map(([id, chart]) => [
     id,
-    id in REGISTRY.sources ? modelFromRegistry(id as RegistrySourceId, chart as ModelChart) : (chart as ForecastModelInfo),
+    id in REGISTRY.sources
+      ? modelFromRegistry(id as RegistrySourceId, chart as ModelChart)
+      : (chart as ForecastModelInfo),
   ]),
 ) as Record<ForecastModelId, ForecastModelInfo>;
 
@@ -678,7 +682,9 @@ type BundleOfKind<Kind extends string> = {
  * colour picture, from the visible bands by day and two infrared windows
  * by night). */
 type CompositeBundleId = {
-  [Id in BundleOfKind<"composite">]: RegistryBundles[Id]["members"] extends readonly [string, string, string] ? Id : never;
+  [Id in BundleOfKind<"composite">]: RegistryBundles[Id]["members"] extends readonly [string, string, string]
+    ? Id
+    : never;
 }[BundleOfKind<"composite">];
 
 /** A bundle-level id in a manifest.
@@ -783,7 +789,6 @@ export const DUST_IDS: readonly DustId[] = ["dustsfc"];
 export const SMOKE_DUST_IDS = REGISTRY.families.smokeDust;
 type SmokeDustId = (typeof SMOKE_DUST_IDS)[number];
 
-
 /** The hydrology set — EFAS river discharge, the mean over each six-hour
  * step (`dis06`), the return-period class the encoder derives from it
  * against the EFAS thresholds (`disrp`), and the static upstream area of
@@ -805,13 +810,13 @@ type RegistryVariables = typeof REGISTRY.variables;
 type EnsembleId = {
   [Id in keyof RegistryVariables]: RegistryVariables[Id] extends { ensemble: object } ? Id : never;
 }[keyof RegistryVariables];
-export const ENSEMBLE_IDS: readonly EnsembleId[] = (Object.keys(REGISTRY.variables) as (keyof RegistryVariables)[]).filter(
-  (id) => "ensemble" in REGISTRY.variables[id],
-) as EnsembleId[];
+export const ENSEMBLE_IDS: readonly EnsembleId[] = (
+  Object.keys(REGISTRY.variables) as (keyof RegistryVariables)[]
+).filter((id) => "ensemble" in REGISTRY.variables[id]) as EnsembleId[];
 
 /** The `ensemble` block a registered variable carries, or null. */
 export function registeredEnsemble(id: string): BundleEnsemble | null {
-  return ((REGISTRY.variables as Record<string, { ensemble?: BundleEnsemble }>)[id]?.ensemble) ?? null;
+  return (REGISTRY.variables as Record<string, { ensemble?: BundleEnsemble }>)[id]?.ensemble ?? null;
 }
 
 /** A well-formed bundle/variable name: lowercase alphanumeric, starting with
@@ -955,7 +960,9 @@ export function isCompositeBundle(id: ForecastBundleId): id is CompositeBundleId
 
 /** The three components a conventionally named composite bundle carries,
  * or null for anything else. */
-export function compositeComponents(id: ForecastBundleId): readonly [CompositeComponentId, CompositeComponentId, CompositeComponentId] | null {
+export function compositeComponents(
+  id: ForecastBundleId,
+): readonly [CompositeComponentId, CompositeComponentId, CompositeComponentId] | null {
   return isCompositeBundle(id) ? COMPOSITE_BUNDLES[id] : null;
 }
 
@@ -1123,7 +1130,13 @@ export function isSharedStorePath(path: string): boolean {
 
 /** `shared` admits a path that `isSharedStorePath` names even when another
  * entry already named it; every other artifact path is unique. */
-function relativePath(value: unknown, suffix: string | string[], paths: Set<string>, label: string, shared = false): string {
+function relativePath(
+  value: unknown,
+  suffix: string | string[],
+  paths: Set<string>,
+  label: string,
+  shared = false,
+): string {
   const suffixes = Array.isArray(suffix) ? suffix : [suffix];
   if (
     typeof value !== "string" ||
@@ -1196,7 +1209,8 @@ const COLUMN_STORE_NAME = "columns.zarr";
 /** The run's column store: one store of its own, `<dir>/columns.zarr`. */
 function validateColumnsDescriptor(input: unknown, paths: Set<string>): void {
   const store = validateStoreDescriptor(input, paths, ".zarr");
-  if (store.path.slice(store.path.lastIndexOf("/") + 1) !== COLUMN_STORE_NAME) throw new Error("invalid column store path");
+  if (store.path.slice(store.path.lastIndexOf("/") + 1) !== COLUMN_STORE_NAME)
+    throw new Error("invalid column store path");
 }
 
 /** The most `..` components a segment's path may begin with: a round's
@@ -1305,7 +1319,8 @@ export function validateManifest(
   checkRunManifest(value, "manifest");
   const modelInfo = modelForManifestString(value.model);
   if (!modelInfo || value.product !== modelInfo.product) throw new Error("unsupported manifest product");
-  if (expectedModel !== undefined && modelInfo.id !== expectedModel) throw new Error("manifest model does not match the request");
+  if (expectedModel !== undefined && modelInfo.id !== expectedModel)
+    throw new Error("manifest model does not match the request");
   // A year of lead time. The bound is a sanity check on a number the shell
   // sizes readouts from, not a statement about what a run may publish: it
   // was 384 while the deepest horizon was a 16-day medium-range run, and
@@ -1531,7 +1546,11 @@ export function settleBundleVariant(
  * shows every longitude. A degenerate grid or bounds count as fully shown,
  * the answer that spends the least memory. */
 export function visibleGridShare(
-  grid: (Pick<RegularGrid, "width" | "height" | "firstLongitude" | "firstLatitude" | "longitudeStep" | "latitudeStep"> & { projection?: undefined }) | LambertGrid,
+  grid:
+    | (Pick<RegularGrid, "width" | "height" | "firstLongitude" | "firstLatitude" | "longitudeStep" | "latitudeStep"> & {
+        projection?: undefined;
+      })
+    | LambertGrid,
   bounds: ViewportBounds,
 ): number {
   if (grid.projection) {
@@ -1539,7 +1558,9 @@ export function visibleGridShare(
     // of a projected grid, and only its size matters here.
     const cover = gridMapFor(grid).coverOfBounds(bounds);
     if (!cover) return 0;
-    return ((cover.lastColumn - cover.firstColumn + 1) * (cover.lastRow - cover.firstRow + 1)) / (grid.width * grid.height);
+    return (
+      ((cover.lastColumn - cover.firstColumn + 1) * (cover.lastRow - cover.firstRow + 1)) / (grid.width * grid.height)
+    );
   }
   const longitudeSpan = Math.abs(grid.width * grid.longitudeStep);
   const latitudeSpan = Math.abs(grid.height * grid.latitudeStep);
@@ -1564,8 +1585,7 @@ export function visibleGridShare(
     const firstTurn = Math.floor((gridWest - bounds.east) / 360);
     const lastTurn = Math.ceil((gridEast - bounds.west) / 360);
     for (let turn = firstTurn; turn <= lastTurn; turn += 1) {
-      const overlap =
-        Math.min(gridEast, bounds.east + turn * 360) - Math.max(gridWest, bounds.west + turn * 360);
+      const overlap = Math.min(gridEast, bounds.east + turn * 360) - Math.max(gridWest, bounds.west + turn * 360);
       if (overlap > 0) longitudeVisible += overlap;
     }
   }
@@ -1595,7 +1615,8 @@ export function validateLatestPointer(input: unknown, expectedModel?: ForecastMo
   if (value.schemaVersion !== 1) throw new Error("unsupported live pointer schema version");
   const modelInfo = modelForManifestString(value.model);
   if (!modelInfo || value.product !== modelInfo.product) throw new Error("unsupported live pointer product");
-  if (expectedModel !== undefined && modelInfo.id !== expectedModel) throw new Error("live pointer model does not match the request");
+  if (expectedModel !== undefined && modelInfo.id !== expectedModel)
+    throw new Error("live pointer model does not match the request");
   if (typeof value.run !== "string" || !/^\d{10}$/.test(value.run)) throw new Error("invalid live pointer run id");
   timestamp(value.runTime, "live pointer");
   relativePath(value.manifestPath, "manifest.json", new Set(), "manifest");
@@ -1646,7 +1667,11 @@ export function pointedManifestUrl(baseUrl: string, latest: LatestPointer): URL 
 }
 
 /** The manifest a pointer names. */
-export async function fetchPointedManifest(baseUrl: string, model: ForecastModelId, latest: LatestPointer): Promise<LoadedManifest> {
+export async function fetchPointedManifest(
+  baseUrl: string,
+  model: ForecastModelId,
+  latest: LatestPointer,
+): Promise<LoadedManifest> {
   const url = pointedManifestUrl(baseUrl, latest);
   url.searchParams.set("v", latest.manifestCrc32);
   const response = await fetchImmutable(url);
@@ -1689,7 +1714,11 @@ async function livePointerAt(baseUrl: string, model: ForecastModelId, run: strin
  * column store) and the browser holds the one read before for a year. Past
  * that, the run in the `?v=` keeps this request apart from any other's cache
  * entry. */
-export async function fetchRunManifest(baseUrl: string, model: ForecastModelId, run: string): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
+export async function fetchRunManifest(
+  baseUrl: string,
+  model: ForecastModelId,
+  run: string,
+): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
   const latest = await livePointerAt(baseUrl, model, run);
   if (latest) {
     try {
@@ -1712,7 +1741,10 @@ function absolutePaths<T>(node: T, manifestUrl: string): T {
   if (typeof node !== "object" || node === null) return node;
   const copy: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
-    copy[key] = key === "path" && typeof value === "string" ? new URL(value, manifestUrl).href.split("?")[0] : absolutePaths(value, manifestUrl);
+    copy[key] =
+      key === "path" && typeof value === "string"
+        ? new URL(value, manifestUrl).href.split("?")[0]
+        : absolutePaths(value, manifestUrl);
   }
   return copy as T;
 }
@@ -1748,7 +1780,8 @@ function sameJson(a: unknown, b: unknown): boolean {
   const right = b as Record<string, unknown>;
   const keys = Object.keys(left);
   return (
-    keys.length === Object.keys(right).length && keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
   );
 }
 
@@ -2167,7 +2200,10 @@ function validateProducer(variable: Record<string, unknown>, schemaVersion: numb
 /** The interval types of the aerosol block, each with the two limit pairs
  * it governs, in the block's own order. */
 const AEROSOL_INTERVALS: ReadonlyArray<
-  readonly [type: keyof BundleAerosol, pairs: ReadonlyArray<readonly [scale: keyof BundleAerosol, value: keyof BundleAerosol]>]
+  readonly [
+    type: keyof BundleAerosol,
+    pairs: ReadonlyArray<readonly [scale: keyof BundleAerosol, value: keyof BundleAerosol]>,
+  ]
 > = [
   [
     "typeOfSizeInterval",
@@ -2283,7 +2319,8 @@ function validateEnsemble(variable: Record<string, unknown>, schemaVersion: numb
       throw new Error(`bundle ensemble ${limit.toLowerCase()} limit must be wholly present or wholly null`);
     }
     if (!used) {
-      if (scale !== null) throw new Error(`bundle ensemble probability type does not use the ${limit.toLowerCase()} limit`);
+      if (scale !== null)
+        throw new Error(`bundle ensemble probability type does not use the ${limit.toLowerCase()} limit`);
       continue;
     }
     if (scale === null) throw new Error(`bundle ensemble probability type requires the ${limit.toLowerCase()} limit`);

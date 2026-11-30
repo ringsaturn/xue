@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, sameChart, sameIdentity } from "../../web/src/data/identity";
-import { FAMILIES, familyLevels, familyOf, levelCode, probabilityLabel, scalarLegendRange } from "../../web/src/data/levels";
+import {
+  identifyBundle,
+  identityForBundleId,
+  identityForParameter,
+  registeredBundleId,
+  sameChart,
+  sameIdentity,
+} from "../../web/src/data/identity";
+import {
+  FAMILIES,
+  familyLevels,
+  familyOf,
+  levelCode,
+  probabilityLabel,
+  scalarLegendRange,
+} from "../../web/src/data/levels";
 import {
   ENSEMBLE_IDS,
   FORECAST_MODELS,
@@ -42,7 +56,15 @@ function metadata(variable: BundleVariable, firstFrameOffset = 0, schemaVersion 
         model: "CMA-GEPS",
         runTime: "2026-11-11T12:00:00Z",
         time: { unitSeconds: 3600, firstFrameOffset, frameCount: 3, frameStep: 6 },
-        grid: { width: 1440, height: 720, firstLongitude: 0, firstLatitude: 89.875, longitudeStep: 0.25, latitudeStep: -0.25, wrapLongitude: true },
+        grid: {
+          width: 1440,
+          height: 720,
+          firstLongitude: 0,
+          firstLatitude: 89.875,
+          longitudeStep: 0.25,
+          latitudeStep: -0.25,
+          wrapLongitude: true,
+        },
       },
       [variable],
     ),
@@ -55,7 +77,9 @@ function metadata(variable: BundleVariable, firstFrameOffset = 0, schemaVersion 
  * statistic beside them but the 850 hPa temperature's spread, which only
  * ecmwf (the IFS ENS) publishes. */
 const CMAGEPS = new Set(
-  ["tmp2m", "tmp850", "prate", "gust", "tcdc", "cape", "prmsl", "hgt500", ...ENSEMBLE_IDS].filter((id) => id !== "tmp850sd"),
+  ["tmp2m", "tmp850", "prate", "gust", "tcdc", "cape", "prmsl", "hgt500", ...ENSEMBLE_IDS].filter(
+    (id) => id !== "tmp850sd",
+  ),
 );
 const cmageps = (id: string) => CMAGEPS.has(id);
 
@@ -98,7 +122,9 @@ describe("the ensemble block", () => {
       const parsed = parseBundleMetadata(metadata(bundleVariable(id)));
       expect(parsed.variables[0]!.ensemble).toEqual(registry[id]!.ensemble);
     }
-    expect(parseBundleMetadata(metadata(centreVariable("tmp2m", { percentileValue: 50 }))).variables[0]!.ensemble).toEqual({
+    expect(
+      parseBundleMetadata(metadata(centreVariable("tmp2m", { percentileValue: 50 }))).variables[0]!.ensemble,
+    ).toEqual({
       percentileValue: 50,
     });
   });
@@ -122,7 +148,9 @@ describe("the ensemble block", () => {
     const block = probability.ensemble as Extract<BundleEnsemble, { probabilityType: number }>;
     expect(() => parseBundleMetadata(withBlock(probability, { ...block, probabilityType: 6 }))).toThrow();
     expect(() => parseBundleMetadata(withBlock(probability, { ...block, scaleFactorOfLowerLimit: 128 }))).toThrow();
-    expect(() => parseBundleMetadata(withBlock(probability, { ...block, scaledValueOfLowerLimit: 0xffffffff }))).toThrow();
+    expect(() =>
+      parseBundleMetadata(withBlock(probability, { ...block, scaledValueOfLowerLimit: 0xffffffff })),
+    ).toThrow();
     // A probability carries all five keys.
     const { scaledValueOfUpperLimit: _dropped, ...fourKeys } = block;
     expect(() => parseBundleMetadata(withBlock(probability, fourKeys))).toThrow();
@@ -130,12 +158,21 @@ describe("the ensemble block", () => {
     expect(() => parseBundleMetadata(withBlock(probability, { ...block, scaledValueOfLowerLimit: null }))).toThrow();
     // Type 3 (above the lower limit) uses the lower limit alone; type 1
     // (above the upper) the upper alone; type 2 (between) both.
-    expect(() => parseBundleMetadata(withBlock(probability, { ...block, scaleFactorOfUpperLimit: 2, scaledValueOfUpperLimit: 1000 }))).toThrow();
+    expect(() =>
+      parseBundleMetadata(
+        withBlock(probability, { ...block, scaleFactorOfUpperLimit: 2, scaledValueOfUpperLimit: 1000 }),
+      ),
+    ).toThrow();
     expect(() => parseBundleMetadata(withBlock(probability, { ...block, probabilityType: 1 }))).toThrow();
     expect(() => parseBundleMetadata(withBlock(probability, { ...block, probabilityType: 2 }))).toThrow();
     expect(
       parseBundleMetadata(
-        withBlock(probability, { ...block, probabilityType: 2, scaleFactorOfUpperLimit: 2, scaledValueOfUpperLimit: 2500 }),
+        withBlock(probability, {
+          ...block,
+          probabilityType: 2,
+          scaleFactorOfUpperLimit: 2,
+          scaledValueOfUpperLimit: 2500,
+        }),
       ).variables[0]!.ensemble,
     ).toMatchObject({ probabilityType: 2 });
     // Never below schema version 3.
@@ -208,9 +245,7 @@ describe("the ensemble identities", () => {
     expect(identityForParameter(gust.parameter, undefined, undefined, { derivedForecast: 4 })).toBeNull();
     const tmp2m = registryEntries<LinearQuantization>(["tmp2m"]).tmp2m!;
     // A probability on a quantity no probability is registered for is unknown.
-    expect(
-      identityForParameter(tmp2m.parameter, undefined, undefined, registry.apcp24gt10!.ensemble),
-    ).toBeNull();
+    expect(identityForParameter(tmp2m.parameter, undefined, undefined, registry.apcp24gt10!.ensemble)).toBeNull();
     const probability = identifyBundle([bundleVariable("apcp24gt10")])!.identity;
     expect(probability.family).toBe("pop");
     expect(statisticBase("apcp24gt10")).toBeNull();
@@ -264,7 +299,8 @@ describe("the statistic group", () => {
     // ecmwf: the HRES fields, the IFS ENS spreads and probabilities beside them.
     const ECMWF = new Set(["prmsl", "hgt500", "tmp850", "prmslsd", "hgt500sd", "tmp850sd", "apcp24gt10"]);
     const ecmwf = (id: string) => ECMWF.has(id);
-    const codes = (id: string) => statisticMembers(id, ecmwf, "HRES").map((member) => [member.id, member.code, member.statistic]);
+    const codes = (id: string) =>
+      statisticMembers(id, ecmwf, "HRES").map((member) => [member.id, member.code, member.statistic]);
     expect(codes("prmsl")).toEqual([
       ["prmsl", "HRES", "forecast"],
       ["prmslsd", "SPREAD", "spread"],
@@ -331,8 +367,11 @@ describe("the meteogram's quartile band", () => {
   });
 
   it("draws none for a single forecast, or for one quartile alone", () => {
-    for (const row of meteogramRows((id) => ["tmp2m", "prate", "gust"].includes(id))) expect(row.quartiles).toBeUndefined();
-    const temperature = meteogramRows((id) => id === "tmp2m" || id === "tmp2mq75").find((row) => row.id === "temperature")!;
+    for (const row of meteogramRows((id) => ["tmp2m", "prate", "gust"].includes(id)))
+      expect(row.quartiles).toBeUndefined();
+    const temperature = meteogramRows((id) => id === "tmp2m" || id === "tmp2mq75").find(
+      (row) => row.id === "temperature",
+    )!;
     expect(temperature.quartiles).toBeUndefined();
   });
 });

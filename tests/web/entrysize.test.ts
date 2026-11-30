@@ -78,15 +78,23 @@ describe("page sums", () => {
   it("sums raw and gzip bytes over the entry and its preloads", () => {
     const files = tree(dist, "index.html", PAGE);
     const size = measurePage(dist, "index.html", reader(files));
-    const scripts = ["assets/main-abc.js", "assets/maplibre-def.js", "assets/i18n-ghi.js"].map((path) => files.get(join(dist, path))!);
-    expect(size.files.map((file) => file.url)).toEqual(["./assets/main-abc.js", "./assets/maplibre-def.js", "./assets/i18n-ghi.js"]);
+    const scripts = ["assets/main-abc.js", "assets/maplibre-def.js", "assets/i18n-ghi.js"].map(
+      (path) => files.get(join(dist, path))!,
+    );
+    expect(size.files.map((file) => file.url)).toEqual([
+      "./assets/main-abc.js",
+      "./assets/maplibre-def.js",
+      "./assets/i18n-ghi.js",
+    ]);
     expect(size.raw).toBe(scripts.reduce((sum, bytes) => sum + bytes.byteLength, 0));
     expect(size.gzip).toBe(scripts.reduce((sum, bytes) => sum + gzipSync(bytes).byteLength, 0));
     expect(size.gzip).toBeLessThan(size.raw);
   });
 
   it("refuses a page with no entry, and a file the page names but the build lacks", () => {
-    expect(() => measurePage(dist, "index.html", reader(tree(dist, "index.html", "<html></html>")))).toThrow(/no module entry/);
+    expect(() => measurePage(dist, "index.html", reader(tree(dist, "index.html", "<html></html>")))).toThrow(
+      /no module entry/,
+    );
     const files = tree(dist, "index.html", PAGE);
     files.delete(join(dist, "assets/i18n-ghi.js"));
     expect(() => measurePage(dist, "index.html", reader(files))).toThrow(/ENOENT/);
@@ -101,14 +109,18 @@ describe("page sums", () => {
 
   it("fails the check for a page the build did not write", () => {
     const lines: string[] = [];
-    expect(check(resolve("/nonexistent/dist"), { pages: ["index.html"], gzipBytes: 1 }, (line) => lines.push(line)).ok).toBe(false);
+    expect(
+      check(resolve("/nonexistent/dist"), { pages: ["index.html"], gzipBytes: 1 }, (line) => lines.push(line)).ok,
+    ).toBe(false);
     expect(lines.join("\n")).toMatch(/FAIL: index\.html/);
   });
 });
 
 describe("the budget file", () => {
   it("parses the checked-in budget", () => {
-    const budget = parseBudget(readFileSync(resolve(import.meta.dirname, "../../web/tooling/size-budget.json"), "utf8"));
+    const budget = parseBudget(
+      readFileSync(resolve(import.meta.dirname, "../../web/tooling/size-budget.json"), "utf8"),
+    );
     expect(budget.pages).toContain("index.html");
     expect(budget.gzipBytes).toBeGreaterThan(0);
   });

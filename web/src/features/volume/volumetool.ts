@@ -138,7 +138,10 @@ export class VolumeTool {
     this.origin = this.point(event);
     const svg = this.sheet.querySelector("svg")!;
     svg.replaceChildren();
-    this.shape = document.createElementNS(SVG_NS, this.kind === "box" ? "rect" : this.kind === "cross" ? "polyline" : "line");
+    this.shape = document.createElementNS(
+      SVG_NS,
+      this.kind === "box" ? "rect" : this.kind === "cross" ? "polyline" : "line",
+    );
     svg.append(this.shape);
     this.label = null;
     if (this.kind === "cross") {

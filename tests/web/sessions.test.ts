@@ -215,7 +215,11 @@ describe("session registry", () => {
 
   it("files a member's session under the member and ends it with the member", async () => {
     const registry = createSessionRegistry(deps({ manifest: null, manifestUrl: null }));
-    const member = { id: "himawari", manifest: manifest(), manifestUrl: "https://example.test/himawari/manifest.json" } as const;
+    const member = {
+      id: "himawari",
+      manifest: manifest(),
+      manifestUrl: "https://example.test/himawari/manifest.json",
+    } as const;
     const session = await registry.load("tmp2m", 1, "overlay", member as never);
     expect(session.streamKey).toBe(`${memberSessionKey("himawari" as never, "tmp2m")}#1`);
     expect(registry.member("himawari" as never, "tmp2m")).toBe(session);
@@ -383,7 +387,14 @@ describe("session registry", () => {
             id: "tmp2m",
             label: "2 meter temperature",
             unit: "°C",
-            quantization: { type: "linear", offset: -60, scale: 0.5, minimumCode: 0, maximumCode: 220, nodataCode: 255 },
+            quantization: {
+              type: "linear",
+              offset: -60,
+              scale: 0.5,
+              minimumCode: 0,
+              maximumCode: 220,
+              nodataCode: 255,
+            },
           },
         ],
       };
@@ -436,7 +447,10 @@ describe("session registry", () => {
       expect(channel).not.toBeInstanceOf(FakeWorker);
       const kind = (message: unknown) => (message as { kind?: string }).kind;
       const hubs = () => FakeWorker.all.filter((worker) => worker.posted.some((message) => kind(message) === "open"));
-      const closes = () => hubs().flatMap((worker) => worker.posted).filter((message) => kind(message) === "close").length;
+      const closes = () =>
+        hubs()
+          .flatMap((worker) => worker.posted)
+          .filter((message) => kind(message) === "close").length;
       const before = closes();
       channel.onerror?.({ message: "hub down" } as ErrorEvent);
       await expect(loading).rejects.toBeInstanceOf(ChannelFailedError);

@@ -70,7 +70,9 @@ export function alertHeadline(line: AlertLine, wanted: string): string | null {
  * description and the instruction, as the service wrote them. */
 export function alertBody(line: AlertLine, wanted: string): string[] {
   const texts = alertTexts(line, wanted);
-  return [texts?.description, texts?.instruction].filter((text): text is string => Boolean(text?.trim())).map((text) => text.trim());
+  return [texts?.description, texts?.instruction]
+    .filter((text): text is string => Boolean(text?.trim()))
+    .map((text) => text.trim());
 }
 
 function headlineElement(line: AlertLine): HTMLElement | null {
@@ -153,9 +155,7 @@ export function buildAlertsCard(
   head.append(element("span", "station-card-name", t("alertsCardTitle")));
   head.append(element("span", "station-card-kind", t("alertsInForceNow")));
   root.append(head);
-  root.append(
-    element("div", "station-card-time", t("alertsAsOf", { time: options.formatTime(options.issued) })),
-  );
+  root.append(element("div", "station-card-time", t("alertsAsOf", { time: options.formatTime(options.issued) })));
 
   const list = element("ol", "alerts-card-list");
   for (const { line, network } of hits) {
@@ -190,13 +190,19 @@ export function buildAlertsCard(
   for (const { network } of hits) if (!networks.includes(network)) networks.push(network);
   for (const network of networks) {
     if (network.id === "meteoalarm") {
-      root.append(meteoalarmCredit(network, hits.filter((hit) => hit.network === network).map((hit) => hit.line)));
+      root.append(
+        meteoalarmCredit(
+          network,
+          hits.filter((hit) => hit.network === network).map((hit) => hit.line),
+        ),
+      );
       continue;
     }
     root.append(element("div", "station-card-credit", network.attribution));
     const drawnBySet = hits.some((hit) => hit.network === network && hit.line.geometry === null);
     if (network.areas?.set.startsWith("jma-") && drawnBySet) root.append(jmaSetCredit());
-    if (network.areas?.set === "cma-areas" && drawnBySet) root.append(element("div", "station-card-credit alerts-card-set", CMA_SET_CREDIT));
+    if (network.areas?.set === "cma-areas" && drawnBySet)
+      root.append(element("div", "station-card-credit alerts-card-set", CMA_SET_CREDIT));
   }
   root.append(element("div", "station-card-note alerts-card-hint", t("alertsClickAgain")));
   return root;

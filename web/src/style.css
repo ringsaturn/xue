@@ -458,7 +458,9 @@ body.is-showcase #model-trigger {
   font-weight: 400;
   text-decoration: none;
   backdrop-filter: blur(12px);
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .icon-button:hover {
@@ -1094,22 +1096,73 @@ body.stats-visible .stat-graph-wrap {
   width: 10px;
   border: var(--hair) solid var(--map-ink-muted);
   border-radius: var(--r-s);
-  background: linear-gradient(to bottom, #701441, #b32037, #e65530, #fd9942, #fed976, #eeefb3, #b5e2ae, #6fc9b7, #419bc9, #3767be, #312f95, #271959);
+  background: linear-gradient(
+    to bottom,
+    #701441,
+    #b32037,
+    #e65530,
+    #fd9942,
+    #fed976,
+    #eeefb3,
+    #b5e2ae,
+    #6fc9b7,
+    #419bc9,
+    #3767be,
+    #312f95,
+    #271959
+  );
 }
 
 body[data-variable="prate"] .legend-bar {
-  background: linear-gradient(to bottom, #300e54, #76258a, #9b2e85, #cd3d62, #f57048, #ffbe4b, #d5e165, #6fdb9e, #5ad2c8, #60badb, rgba(64, 131, 183, 0.25));
+  background: linear-gradient(
+    to bottom,
+    #300e54,
+    #76258a,
+    #9b2e85,
+    #cd3d62,
+    #f57048,
+    #ffbe4b,
+    #d5e165,
+    #6fdb9e,
+    #5ad2c8,
+    #60badb,
+    rgba(64, 131, 183, 0.25)
+  );
 }
 
 /* Matches REFLECTIVITY_STOPS in palettes.ts, 75 dBZ at the top. */
 body[data-variable="cref"] .legend-bar {
-  background: linear-gradient(to bottom, #7800b4, #ff00f0, #c00000, #ff0000, #ff9000, #ffff00, #009000, #00d860, #0050ec, #01a0f6, rgba(0, 236, 236, 0.25));
+  background: linear-gradient(
+    to bottom,
+    #7800b4,
+    #ff00f0,
+    #c00000,
+    #ff0000,
+    #ff9000,
+    #ffff00,
+    #009000,
+    #00d860,
+    #0050ec,
+    #01a0f6,
+    rgba(0, 236, 236, 0.25)
+  );
 }
 
 /* Matches WIND_SPEED_STOPS and WIND_FIELD_ALPHA in palettes.ts, 40 m/s at
    the top: the field is translucent where calm, so the key is too. */
 body[data-variable="wind10m"] .legend-bar {
-  background: linear-gradient(to bottom, rgba(129, 55, 168, 0.8), rgba(170, 51, 133, 0.78), rgba(212, 60, 87, 0.75), rgba(238, 112, 66, 0.72), rgba(235, 167, 74, 0.7), rgba(191, 205, 92, 0.62), rgba(92, 190, 140, 0.55), rgba(82, 157, 191, 0.48), rgba(110, 124, 195, 0.4));
+  background: linear-gradient(
+    to bottom,
+    rgba(129, 55, 168, 0.8),
+    rgba(170, 51, 133, 0.78),
+    rgba(212, 60, 87, 0.75),
+    rgba(238, 112, 66, 0.72),
+    rgba(235, 167, 74, 0.7),
+    rgba(191, 205, 92, 0.62),
+    rgba(92, 190, 140, 0.55),
+    rgba(82, 157, 191, 0.48),
+    rgba(110, 124, 195, 0.4)
+  );
 }
 
 /* The pressure family is a line chart: the contours carry the reading, and a
@@ -1357,7 +1410,10 @@ body.is-pressure .legend {
   color: var(--text);
   cursor: pointer;
   backdrop-filter: blur(12px);
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 .variable-rail button[hidden] {
@@ -1947,8 +2003,11 @@ html[lang="ja"] .rail-glyph {
   top: 0;
   height: 18px;
   border-inline: 2px solid var(--accent);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent) var(--range-progress, 100%), transparent 0)
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 28%, transparent) var(--range-progress, 100%),
+      transparent 0
+    )
     color-mix(in srgb, var(--accent) 10%, transparent);
   pointer-events: none;
 }
@@ -4932,19 +4991,39 @@ body[data-context] .source-credit[data-credit-context] {
 
 /* The locate button's states are coloured (blue found, red failed); the
    dark theme's inversion would turn them orange and cyan. */
-:root[data-theme="dark"] .locate-control button:is(.maplibregl-ctrl-geolocate-active, .maplibregl-ctrl-geolocate-background, .maplibregl-ctrl-geolocate-active-error, .maplibregl-ctrl-geolocate-background-error) .maplibregl-ctrl-icon {
+:root[data-theme="dark"]
+  .locate-control
+  button:is(
+    .maplibregl-ctrl-geolocate-active,
+    .maplibregl-ctrl-geolocate-background,
+    .maplibregl-ctrl-geolocate-active-error,
+    .maplibregl-ctrl-geolocate-background-error
+  )
+  .maplibregl-ctrl-icon {
   filter: none;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .locate-control button:is(.maplibregl-ctrl-geolocate-active, .maplibregl-ctrl-geolocate-background, .maplibregl-ctrl-geolocate-active-error, .maplibregl-ctrl-geolocate-background-error) .maplibregl-ctrl-icon {
+  :root:not([data-theme="light"])
+    .locate-control
+    button:is(
+      .maplibregl-ctrl-geolocate-active,
+      .maplibregl-ctrl-geolocate-background,
+      .maplibregl-ctrl-geolocate-active-error,
+      .maplibregl-ctrl-geolocate-background-error
+    )
+    .maplibregl-ctrl-icon {
     filter: none;
   }
 }
 
 @keyframes pulse {
-  from { opacity: 0.25; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5089,7 +5168,9 @@ body[data-context] .source-credit[data-credit-context] {
   body:not(.stats-visible) .data-card.is-complete:not(.is-error) {
     opacity: 0;
     visibility: hidden;
-    transition: opacity 400ms ease 1.6s, visibility 0s linear 2s;
+    transition:
+      opacity 400ms ease 1.6s,
+      visibility 0s linear 2s;
   }
 
   body:not(.stats-visible) .preload-state {
@@ -5377,7 +5458,9 @@ html:has(.showcase-page) {
   background: var(--card);
   color: inherit;
   text-decoration: none;
-  transition: border-color 160ms ease, transform 160ms ease;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
 }
 
 /* The storm card's second link, over the place a case's tags take: not a
@@ -5426,8 +5509,7 @@ html:has(.showcase-page) {
   border-bottom: var(--hair) solid var(--line);
   background:
     linear-gradient(0deg, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-    var(--row-hover);
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px), var(--row-hover);
   background-size: 28px 28px;
 }
 

@@ -86,7 +86,10 @@ export function gifFrameWindow(count: number, current: number, max = GIF_MAX_FRA
 /** `xue-gfs-prate-sfc-20261005t1200z.gif`: the code line and the first
  * frame's valid time, in characters every file system takes. */
 export function exportFileName(code: string, validTime: number, extension: string): string {
-  const slug = code.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = code
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
   const stamp = new Date(validTime).toISOString().slice(0, 16).replace(/[-:]/g, "").toLowerCase();
   return `xue-${slug || "map"}-${stamp}z.${extension}`;
 }
@@ -214,7 +217,11 @@ function drawSubtitle(context: CanvasRenderingContext2D, text: string, unit: num
 
 /** `text` broken into lines no wider than `room`: at spaces where it has
  * them, between characters where it does not (Chinese, Japanese). */
-export function wrapLines(context: Pick<CanvasRenderingContext2D, "measureText">, text: string, room: number): string[] {
+export function wrapLines(
+  context: Pick<CanvasRenderingContext2D, "measureText">,
+  text: string,
+  room: number,
+): string[] {
   const tokens = text.includes(" ") ? text.split(/(?<= )/) : [...text];
   const lines: string[] = [];
   let line = "";

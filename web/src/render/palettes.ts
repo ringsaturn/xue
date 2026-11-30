@@ -244,9 +244,7 @@ const PRESSURE_UNIT_STOPS: Stop[] = [
 function pressureStops(quantization: LinearQuantization): Stop[] {
   const low = quantization.offset;
   const high = quantization.offset + quantization.scale * quantization.maximumCode;
-  return PRESSURE_UNIT_STOPS.map(
-    ([unit, r, g, b, a]) => [low + unit * (high - low), r, g, b, a] as Stop,
-  );
+  return PRESSURE_UNIT_STOPS.map(([unit, r, g, b, a]) => [low + unit * (high - low), r, g, b, a] as Stop);
 }
 
 /** A ramp given over one range, laid over another: the stop values move
@@ -886,7 +884,12 @@ function readHostStops(stops: unknown): Stop[] | null {
   if (!Array.isArray(stops) || stops.length < 2) return null;
   const parsed: Stop[] = [];
   for (const stop of stops) {
-    if (!Array.isArray(stop) || stop.length !== 5 || !stop.every((part) => typeof part === "number" && Number.isFinite(part))) return null;
+    if (
+      !Array.isArray(stop) ||
+      stop.length !== 5 ||
+      !stop.every((part) => typeof part === "number" && Number.isFinite(part))
+    )
+      return null;
     const [value, r, g, b, a] = stop as number[];
     if (![r, g, b, a].every((channel) => channel! >= 0 && channel! <= 255)) return null;
     if (parsed.length > 0 && !(value! > parsed[parsed.length - 1]![0])) return null;
@@ -940,7 +943,8 @@ export function hostPaletteCodes(variable: BundleVariable): [number, number] | n
   if (quantization.type === "log1p") {
     return [encodeLog(quantization, low), Math.min(quantization.maximumCode, encodeLog(quantization, high))];
   }
-  const code = (value: number) => Math.min(quantization.maximumCode, Math.max(0, Math.round((value - quantization.offset) / quantization.scale)));
+  const code = (value: number) =>
+    Math.min(quantization.maximumCode, Math.max(0, Math.round((value - quantization.offset) / quantization.scale)));
   return [code(low), code(high)];
 }
 
@@ -1043,7 +1047,8 @@ export function buildWindFieldPalette(maxSpeed = WIND_SPEED_MAX): Uint8Array {
  * ramp ceiling keeps the last color. */
 export function buildWindSpeedPalette(maxSpeed = WIND_SPEED_MAX): Uint8Array {
   const palette = new Uint8Array(256 * 4);
-  const stops = maxSpeed === WIND_SPEED_MAX ? WIND_SPEED_STOPS : remapStops(WIND_SPEED_STOPS, [0, WIND_SPEED_MAX], [0, maxSpeed]);
+  const stops =
+    maxSpeed === WIND_SPEED_MAX ? WIND_SPEED_STOPS : remapStops(WIND_SPEED_STOPS, [0, WIND_SPEED_MAX], [0, maxSpeed]);
   for (let index = 0; index < 256; index += 1) {
     const speed = (index / 255) * maxSpeed;
     palette.set(interpolate(stops, speed), index * 4);
@@ -1230,7 +1235,11 @@ export function buildPalette(
 // frozen precipitation never falls at, deepening with the rate. A frozen rate
 // is small (a heavy snowfall is a few mm/h of water), so these turn opaque
 // sooner than the rain does and spend their range under 20 mm/h.
-function frozenRamp(pale: readonly [number, number, number], full: readonly [number, number, number], deep: readonly [number, number, number]): Stop[] {
+function frozenRamp(
+  pale: readonly [number, number, number],
+  full: readonly [number, number, number],
+  deep: readonly [number, number, number],
+): Stop[] {
   return [
     [0, pale[0], pale[1], pale[2], 0],
     [0.05, pale[0], pale[1], pale[2], 110],

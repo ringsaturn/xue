@@ -123,9 +123,7 @@ describe("modelProfileBundles", () => {
     // Geopotential height, specific humidity, vertical velocity and the
     // vapour flux are all published on isobaric surfaces and none of them
     // is temperature, humidity or wind.
-    expect(modelProfileBundles(["hgt500", "spfh850", "vvel700", "qflux850", "thetae850"])).toEqual(
-      [],
-    );
+    expect(modelProfileBundles(["hgt500", "spfh850", "vvel700", "qflux850", "thetae850"])).toEqual([]);
   });
 
   it("ignores a bundle whose name says nothing", () => {
@@ -139,9 +137,7 @@ describe("modelProfileBundles", () => {
 
 describe("nearestFrameForTime", () => {
   // An hourly axis from 00Z.
-  const validTimes = [0, 1, 2, 3, 4, 5, 6].map(
-    (hour) => Date.parse("2026-09-16T00:00:00Z") + hour * HOUR,
-  );
+  const validTimes = [0, 1, 2, 3, 4, 5, 6].map((hour) => Date.parse("2026-09-16T00:00:00Z") + hour * HOUR);
 
   it("takes the frame at the ascent's own hour", () => {
     expect(nearestFrameForTime(validTimes, Date.parse("2026-09-16T03:00:00Z"))).toBe(3);
@@ -256,11 +252,7 @@ describe("observation placement", () => {
   });
 
   it("draws the sky as a stepped cover", () => {
-    const marks = rowObservations(
-      "cloud",
-      [metar("2026-09-16T01:00:00Z", { cloud: layers("BKN") })],
-      AXIS,
-    );
+    const marks = rowObservations("cloud", [metar("2026-09-16T01:00:00Z", { cloud: layers("BKN") })], AXIS);
     expect(marks).toEqual([{ x: 3600, y: 75, kind: "step" }]);
   });
 

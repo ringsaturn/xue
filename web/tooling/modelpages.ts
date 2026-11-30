@@ -60,7 +60,12 @@ const SPDX_LICENSE_URLS: Readonly<Record<string, string>> = {
 const VIEW_PROVENANCE: Readonly<Partial<Record<ForecastModelId, DatasetProvenance>>> = {
   gibs: {
     licenses: ["https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"],
-    producers: [{ name: "NASA ESDIS, Global Imagery Browse Services (GIBS)", url: "https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" }],
+    producers: [
+      {
+        name: "NASA ESDIS, Global Imagery Browse Services (GIBS)",
+        url: "https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api",
+      },
+    ],
   },
 };
 
@@ -113,7 +118,11 @@ export function rootStem(path: string): string {
  * public directory's entries, the HTML pages of the source tree, and every
  * language's prefix (`sitepaths.ts`), which a build without the storm
  * archive may not otherwise emit. */
-export function reservedStems(outputFiles: Iterable<string>, publicEntries: Iterable<string>, sourcePages: Iterable<string>): Set<string> {
+export function reservedStems(
+  outputFiles: Iterable<string>,
+  publicEntries: Iterable<string>,
+  sourcePages: Iterable<string>,
+): Set<string> {
   const stems = new Set<string>();
   for (const path of [...outputFiles, ...publicEntries, ...sourcePages]) stems.add(rootStem(path));
   for (const prefix of Object.values(PAGE_PREFIXES)) stems.add(rootStem(prefix));
@@ -126,7 +135,9 @@ export function reservedStems(outputFiles: Iterable<string>, publicEntries: Iter
 export function checkModelPageNames(ids: readonly string[], reserved: ReadonlySet<string>): void {
   const taken = ids.filter((id) => reserved.has(id.toLowerCase()));
   if (taken.length > 0) {
-    throw new Error(`dataset page ${taken.map((id) => `/${id}`).join(", ")} collides with a page, directory or public file of the same name`);
+    throw new Error(
+      `dataset page ${taken.map((id) => `/${id}`).join(", ")} collides with a page, directory or public file of the same name`,
+    );
   }
 }
 

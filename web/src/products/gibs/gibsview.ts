@@ -5,7 +5,15 @@
 // Opening the dataset stays in `main.ts::openImagery`.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
-import { GIBS_PLATFORM_GLYPH, GIBS_PLATFORMS, gibsDate, GibsImagery, gibsLayer, gibsLayerFor, gibsLayerOnDay } from "./gibs";
+import {
+  GIBS_PLATFORM_GLYPH,
+  GIBS_PLATFORMS,
+  gibsDate,
+  GibsImagery,
+  gibsLayer,
+  gibsLayerFor,
+  gibsLayerOnDay,
+} from "./gibs";
 import { t } from "../../ui/i18n/i18n";
 import { FORECAST_MODELS } from "../../data/manifest";
 import type { PageState } from "../../app/pagestate";
@@ -89,13 +97,19 @@ export function createGibsView(deps: GibsViewDeps) {
     if (deps.page.activeCase?.imagery !== undefined) {
       for (const tile of deps.imageryTiles) {
         tile.hidden = false;
-        tile.setAttribute("aria-pressed", String(layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")));
+        tile.setAttribute(
+          "aria-pressed",
+          String(layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")),
+        );
       }
       return;
     }
     for (const tile of deps.imageryTiles) {
       tile.hidden = !on;
-      tile.setAttribute("aria-pressed", String(on && layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")));
+      tile.setAttribute(
+        "aria-pressed",
+        String(on && layer !== null && layer.falseColor === (tile.dataset.imageryColour === "fire")),
+      );
     }
     if (!on) return;
     for (const button of deps.variableButtons()) button.hidden = true;
@@ -166,7 +180,11 @@ export function createGibsView(deps: GibsViewDeps) {
     if (!deps.page.mapStyleReady || (layer === null && gibsImagery === null)) return;
     gibsImagery ??= new GibsImagery(deps.map);
     const fill = deps.slots.fill.layer.id;
-    const before = deps.map.getLayer(fill) ? fill : deps.map.getLayer(FIELD_ANCHOR_LAYER) ? FIELD_ANCHOR_LAYER : undefined;
+    const before = deps.map.getLayer(fill)
+      ? fill
+      : deps.map.getLayer(FIELD_ANCHOR_LAYER)
+        ? FIELD_ANCHOR_LAYER
+        : undefined;
     const date = gibsDate(deps.stationTime(), Date.now());
     gibsImagery.show(layer && gibsLayerOnDay(layer, date, deps.page.activeCase?.imagery?.days), date, before);
   }
@@ -181,7 +199,8 @@ export function createGibsView(deps: GibsViewDeps) {
           setCaseImagery(null);
           return;
         }
-        const platform = current?.platform ?? gibsLayer(deps.page.activeCase.imagery.layer)?.platform ?? GIBS_DEFAULT_LAYER;
+        const platform =
+          current?.platform ?? gibsLayer(deps.page.activeCase.imagery.layer)?.platform ?? GIBS_DEFAULT_LAYER;
         const target = gibsLayerFor(platform, falseColor);
         if (target) setCaseImagery(target.id);
         return;

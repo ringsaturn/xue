@@ -35,7 +35,9 @@ function clock(config: LiveConfig, withDay: boolean): Intl.DateTimeFormat {
 
 function ago(config: LiveConfig, time: string, nowMs: number): string {
   const minutes = Math.max(0, Math.round((nowMs - Date.parse(time)) / 60000));
-  return minutes < 120 ? fill(config.words.minutesAgo, { n: minutes }) : fill(config.words.hoursAgo, { n: Math.round(minutes / 60) });
+  return minutes < 120
+    ? fill(config.words.minutesAgo, { n: minutes })
+    : fill(config.words.hoursAgo, { n: Math.round(minutes / 60) });
 }
 
 function rows(entries: readonly (readonly [string, string | null])[]): string {

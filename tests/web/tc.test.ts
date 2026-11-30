@@ -34,9 +34,7 @@ const registry = REGISTRY.tc;
 
 describe("the tropical cyclone registry", () => {
   it("names the agencies the encoder registers, in their colors", () => {
-    expect(Object.keys(TC_AGENCIES)).toEqual(
-      registry.agencies.map((agency) => agency.id),
-    );
+    expect(Object.keys(TC_AGENCIES)).toEqual(registry.agencies.map((agency) => agency.id));
     for (const agency of registry.agencies) {
       const info = TC_AGENCIES[agency.id]!;
       expect(info.color).toBe(agency.color);
@@ -47,9 +45,7 @@ describe("the tropical cyclone registry", () => {
   });
 
   it("names the models the encoder registers", () => {
-    expect(Object.keys(TC_MODELS)).toEqual(
-      registry.models.map((model) => model.id),
-    );
+    expect(Object.keys(TC_MODELS)).toEqual(registry.models.map((model) => model.id));
     for (const model of registry.models) {
       expect(TC_MODELS[model.id]!.ensemble).toBe(model.ensemble);
       expect(TC_MODELS[model.id]!.name).toBe(model.name);
@@ -63,20 +59,11 @@ describe("the product schema", () => {
     const pointer = validateTcPointer(expectedPointer);
     expect(pointer.path).toBe("tc/2026/09/12/tc.2026091206/index.json");
     const index = validateTcIndex(expectedIndex);
-    expect(index.storms.map((storm) => storm.id)).toEqual([
-      "EP142026",
-      "x-ep-2026091012-1",
-      "x-wp-2026091200-1",
-    ]);
+    expect(index.storms.map((storm) => storm.id)).toEqual(["EP142026", "x-ep-2026091012-1", "x-wp-2026091200-1"]);
     const storm = validateTcStorm(expectedStorm);
     expect(storm.name).toBe("NORBERT");
     expect(Object.keys(storm.agencies)).toEqual(["jtwc", "nhc"]);
-    expect(Object.keys(storm.models)).toEqual([
-      "gfs",
-      "gefs",
-      "ecmwf",
-      "ecmwfens",
-    ]);
+    expect(Object.keys(storm.models)).toEqual(["gfs", "gefs", "ecmwf", "ecmwfens"]);
     expect(isTcEnsemble(storm.models.gefs!)).toBe(true);
     expect(isTcEnsemble(storm.models.gfs!)).toBe(false);
   });
@@ -98,9 +85,7 @@ describe("the product schema", () => {
   });
 
   it("rejects a newer schema and malformed shapes, and admits unknown keys", () => {
-    expect(() =>
-      validateTcPointer({ ...expectedPointer, schemaVersion: 2 }),
-    ).toThrow(/schema version/);
+    expect(() => validateTcPointer({ ...expectedPointer, schemaVersion: 2 })).toThrow(/schema version/);
     expect(() =>
       validateTcIndex({
         ...expectedIndex,
@@ -110,14 +95,9 @@ describe("the product schema", () => {
     const forecast = expectedStorm.agencies.nhc;
     const broken = {
       ...forecast,
-      points: [
-        forecast.points[0],
-        { ...forecast.points[1], lead: forecast.points[0]!.lead },
-      ],
+      points: [forecast.points[0], { ...forecast.points[1], lead: forecast.points[0]!.lead }],
     };
-    expect(() =>
-      validateTcStorm({ ...expectedStorm, agencies: { nhc: broken } }),
-    ).toThrow(/leads/);
+    expect(() => validateTcStorm({ ...expectedStorm, agencies: { nhc: broken } })).toThrow(/leads/);
     expect(() =>
       validateTcStorm({
         ...expectedStorm,
@@ -141,13 +121,9 @@ describe("the product schema", () => {
     expect(control.leads[0]).toBe(0);
     expect(control.lat[0]).toBeCloseTo(gefs.lat[0]! / 100, 6);
     expect(control.lat.length).toBe(control.leads.length);
-    expect(ensembleLines(gefs).every((line) => line.line.length > 1)).toBe(
-      true,
-    );
+    expect(ensembleLines(gefs).every((line) => line.line.length > 1)).toBe(true);
     expect(gefs.mean?.points.length).toBeGreaterThan(0);
-    expect(
-      modelTracks(storm).map((track) => [track.model, track.fromEnsemble]),
-    ).toEqual([
+    expect(modelTracks(storm).map((track) => [track.model, track.fromEnsemble])).toEqual([
       ["gfs", false],
       ["gefs", true],
       ["ecmwf", false],
@@ -180,17 +156,9 @@ describe("walking a track", () => {
     expect(position.lat).toBeCloseTo((a.lat + b.lat) / 2, 6);
     expect(position.lon).toBeCloseTo((a.lon + b.lon) / 2, 6);
     expect(position.vmax).toBeCloseTo((a.vmax! + b.vmax!) / 2, 6);
-    expect(position.radii!["34"]![0]).toBeCloseTo(
-      (a.radii!["34"]![0]! + b.radii!["34"]![0]!) / 2,
-      6,
-    );
+    expect(position.radii!["34"]![0]).toBeCloseTo((a.radii!["34"]![0]! + b.radii!["34"]![0]!) / 2, 6);
     expect(positionAt(nhc.points, base - 1)).toBeNull();
-    expect(
-      positionAt(
-        nhc.points,
-        Date.parse(nhc.points[nhc.points.length - 1]!.time) + 1,
-      ),
-    ).toBeNull();
+    expect(positionAt(nhc.points, Date.parse(nhc.points[nhc.points.length - 1]!.time) + 1)).toBeNull();
     const exact = positionAt(nhc.points, Date.parse(a.time))!;
     expect(exact.fraction).toBe(0);
     expect(exact.lat).toBe(a.lat);
@@ -261,9 +229,7 @@ describe("walking a track", () => {
     expect(radiiRing(0, 0, [0, 0, 0, 0])).toBeNull();
     // A missing quadrant closes through the centre.
     const partial = radiiRing(0, 0, [100, null, null, null])!;
-    expect(partial.filter(([lon, lat]) => lon === 0 && lat === 0).length).toBe(
-      3,
-    );
+    expect(partial.filter(([lon, lat]) => lon === 0 && lat === 0).length).toBe(3);
     const north = destination(0, 0, 0, 111.195);
     expect(north[1]).toBeCloseTo(1, 3);
     expect(north[0]).toBeCloseTo(0, 6);
@@ -293,9 +259,7 @@ describe("?tc= in the URL", () => {
       members: false,
     });
     expect(parseTcFromSearch("?tc=ep142026").storm).toBe("EP142026");
-    expect(parseTcFromSearch("?tc=X-EP-2026091012-1").storm).toBe(
-      "x-ep-2026091012-1",
-    );
+    expect(parseTcFromSearch("?tc=X-EP-2026091012-1").storm).toBe("x-ep-2026091012-1");
     expect(parseTcFromSearch("?tc=off").off).toBe(true);
     expect(parseTcFromSearch("?tc=nonsense")).toEqual({
       storm: null,
@@ -304,9 +268,7 @@ describe("?tc= in the URL", () => {
       models: null,
       members: false,
     });
-    expect(
-      parseTcFromSearch("?tcagency=NHC,jtwc,,bad-key&tcmodel=gfs&tcmembers=on"),
-    ).toEqual({
+    expect(parseTcFromSearch("?tcagency=NHC,jtwc,,bad-key&tcmodel=gfs&tcmembers=on")).toEqual({
       storm: null,
       off: false,
       agencies: ["nhc", "jtwc"],
@@ -323,12 +285,8 @@ describe("?tc= in the URL", () => {
       models: null,
       members: false,
     };
-    expect(searchWithTc("?model=gfs&type=precip", base)).toBe(
-      "?model=gfs&type=precip",
-    );
-    expect(searchWithTc("?model=gfs&tc=EP142026&tcmembers=on", base)).toBe(
-      "?model=gfs",
-    );
+    expect(searchWithTc("?model=gfs&type=precip", base)).toBe("?model=gfs&type=precip");
+    expect(searchWithTc("?model=gfs&tc=EP142026&tcmembers=on", base)).toBe("?model=gfs");
     expect(
       searchWithTc("?model=gfs", {
         ...base,
@@ -338,9 +296,7 @@ describe("?tc= in the URL", () => {
       }),
     ).toBe("?model=gfs&tc=EP142026&tcagency=nhc&tcmembers=on");
     // Off says nothing else: the narrowing is meaningless with nothing drawn.
-    expect(
-      searchWithTc("?model=gfs", { ...base, off: true, models: ["gfs"] }),
-    ).toBe("?model=gfs&tc=off");
+    expect(searchWithTc("?model=gfs", { ...base, off: true, models: ["gfs"] })).toBe("?model=gfs&tc=off");
   });
 });
 
@@ -378,32 +334,22 @@ describe("the point card", () => {
     const card = buildTcCard(data, { formatTime: (time) => `at ${time}` });
     expect(card.querySelector(".tc-card-name")?.textContent).toBe("NORBERT");
     expect(card.querySelector(".tc-card-code")?.textContent).toBe("NHC");
-    expect(card.querySelector(".tc-card-time")?.textContent).toContain(
-      `at ${point.time}`,
-    );
+    expect(card.querySelector(".tc-card-time")?.textContent).toContain(`at ${point.time}`);
     expect(card.querySelector(".tc-card-lead")?.textContent).toBe("+3h");
     expect(card.querySelector(".tc-card-class")?.textContent).toBe("TS");
     // 28.3 m/s is the 55 kt the advisory said.
-    expect(card.querySelector(".tc-card-headline")?.textContent).toContain(
-      "55 kt · 28 m/s",
-    );
-    expect(card.querySelector(".tc-card-headline")?.textContent).toContain(
-      "996 hPa",
-    );
-    const rows = [...card.querySelectorAll(".tc-card-radii tbody tr")].map(
-      (row) => row.textContent,
-    );
+    expect(card.querySelector(".tc-card-headline")?.textContent).toContain("55 kt · 28 m/s");
+    expect(card.querySelector(".tc-card-headline")?.textContent).toContain("996 hPa");
+    const rows = [...card.querySelectorAll(".tc-card-radii tbody tr")].map((row) => row.textContent);
     expect(rows).toEqual(["34KT167745693", "50KT560037"]);
-    expect(card.querySelector(".tc-card-extra")?.textContent).toBe(
-      "GUST 65 kt · 33 m/s",
-    );
-    expect(card.querySelector(".tc-card-position")?.textContent).toBe(
-      "17.2°N 126.6°W",
-    );
+    expect(card.querySelector(".tc-card-extra")?.textContent).toBe("GUST 65 kt · 33 m/s");
+    expect(card.querySelector(".tc-card-position")?.textContent).toBe("17.2°N 126.6°W");
     // In MGRS a track position names its kilometre square, no finer.
     setCoordinateFormat("mgrs");
     try {
-      const reference = buildTcCard(data, { formatTime: (time) => time }).querySelector(".tc-card-position")?.textContent;
+      const reference = buildTcCard(data, { formatTime: (time) => time }).querySelector(
+        ".tc-card-position",
+      )?.textContent;
       expect(reference).toBe(toMgrs(data.lat, data.lon, 2));
       expect(reference).toMatch(/^9Q [A-Z]{2} \d{2} \d{2}$/);
     } finally {

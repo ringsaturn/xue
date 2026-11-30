@@ -33,7 +33,14 @@ describe("the workbench's layout", () => {
   it("fills the window and no more while it can", () => {
     for (const height of [760, 820, 960, 1080, 1440]) {
       const { locator, plot, lanes } = workbenchLayout(1440, height, true);
-      const rows = ROWS.header + ROWS.bar + ROWS.head + 2 * ROWS.gutter + ROWS.readout + ROWS.axis + (lanes ? LANES * ROWS.lane : 0);
+      const rows =
+        ROWS.header +
+        ROWS.bar +
+        ROWS.head +
+        2 * ROWS.gutter +
+        ROWS.readout +
+        ROWS.axis +
+        (lanes ? LANES * ROWS.lane : 0);
       expect(rows + locator + plot).toBe(height);
       expect(plot).toBeGreaterThanOrEqual(220);
     }
@@ -50,7 +57,14 @@ describe("the workbench's layout", () => {
     expect(map.plot).toBe(220);
     for (const size of ["even", "map"] as const) {
       const { locator, plot, lanes } = workbenchLayout(1440, 960, true, ROWS.bar, size);
-      const rows = ROWS.header + ROWS.bar + ROWS.head + 2 * ROWS.gutter + ROWS.readout + ROWS.axis + (lanes ? LANES * ROWS.lane : 0);
+      const rows =
+        ROWS.header +
+        ROWS.bar +
+        ROWS.head +
+        2 * ROWS.gutter +
+        ROWS.readout +
+        ROWS.axis +
+        (lanes ? LANES * ROWS.lane : 0);
       expect(rows + locator + plot).toBe(960);
     }
   });

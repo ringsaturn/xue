@@ -85,7 +85,14 @@ const ROW_TEMPLATES: readonly RowTemplate[] = [
   { id: "temperature", kind: "line", bundles: ["tmp2m", "dpt2m"], range: null, baseline: null },
   { id: "precipitation", kind: "bars", bundles: ["prate"], range: null, baseline: 0 },
   { id: "wind", kind: "line", bundles: ["wind10m", "gust"], range: null, baseline: 0 },
-  { id: "cloud", kind: "bands", bundles: ["hcdc", "mcdc", "lcdc"], fallback: ["tcdc"], range: [0, 100], baseline: null },
+  {
+    id: "cloud",
+    kind: "bands",
+    bundles: ["hcdc", "mcdc", "lcdc"],
+    fallback: ["tcdc"],
+    range: [0, 100],
+    baseline: null,
+  },
   { id: "pressure", kind: "line", bundles: ["prmsl"], range: null, baseline: null },
   // The satellite's cloud-top brightness temperature: the one row an
   // imagery window fills, a trace like the pressure's.
@@ -115,7 +122,13 @@ export function meteogramRows(published: (bundleId: string) => boolean): Meteogr
     let bundles = template.bundles.filter(published);
     if (bundles.length === 0 && template.fallback) bundles = template.fallback.filter(published);
     if (bundles.length === 0) continue;
-    const row: MeteogramRowSpec = { id: template.id, kind: template.kind, bundles, range: template.range, baseline: template.baseline };
+    const row: MeteogramRowSpec = {
+      id: template.id,
+      kind: template.kind,
+      bundles,
+      range: template.range,
+      baseline: template.baseline,
+    };
     const quartiles = template.kind === "bands" ? null : rowQuartiles(bundles[0]!, published);
     if (quartiles) row.quartiles = quartiles;
     rows.push(row);
@@ -611,11 +624,7 @@ export function drawMeteogram(
     // a gust the model never forecast would otherwise be drawn off the row.
     const observed = row.observations?.map((mark) => mark.y) ?? [];
     const fitted = row.quartiles ? [...row.series, ...row.quartiles] : row.series;
-    const [low, high] = fitRange(
-      observed.length ? [...fitted, observed] : fitted,
-      row.spec.range,
-      row.spec.baseline,
-    );
+    const [low, high] = fitRange(observed.length ? [...fitted, observed] : fitted, row.spec.range, row.spec.baseline);
     const y = (value: number): number => plotBottom - ((value - low) / (high - low)) * (plotBottom - plotTop);
 
     if (row.quartiles && !row.bands) drawQuartileBand(context, row.quartiles, x, y, ink);

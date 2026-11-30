@@ -19,11 +19,16 @@ export const tr: Record<MessageKey, string> = {
   pageTitleModelNowcast: "{model} canlı anlık tahmin haritaları",
   pageTitleModelMosaic: "{model} canlı uydu mozaiği",
   pageTitleModelImagery: "{model} günlük görüntü haritası",
-  metaModelForecast: "{name}: en yeni çalışma, animasyonlu tahmin haritaları olarak, {where}. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
-  metaModelObservation: "{name}: en yeni gözlemler, animasyonlu harita olarak, {where}, {minutes} dakikada bir kare. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
-  metaModelNowcast: "{name}: en yeni anlık tahmin, animasyonlu harita olarak, {where}, önümüzdeki saatlerin kareleriyle. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
-  metaModelMosaic: "{members} tek bir uydu görüntüsünde, her disk en iyi gördüğü boylamlara kırpılmış, animasyonlu. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
-  metaModelImagery: "{name}: etkileşimli haritada günlük uydu görüntüleri, {where}, UTC gününde bir görüntü. Tarayıcıda ücretsiz.",
+  metaModelForecast:
+    "{name}: en yeni çalışma, animasyonlu tahmin haritaları olarak, {where}. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
+  metaModelObservation:
+    "{name}: en yeni gözlemler, animasyonlu harita olarak, {where}, {minutes} dakikada bir kare. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
+  metaModelNowcast:
+    "{name}: en yeni anlık tahmin, animasyonlu harita olarak, {where}, önümüzdeki saatlerin kareleriyle. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
+  metaModelMosaic:
+    "{members} tek bir uydu görüntüsünde, her disk en iyi gördüğü boylamlara kırpılmış, animasyonlu. Katmanlar: {layers}. Tarayıcıda ücretsiz.",
+  metaModelImagery:
+    "{name}: etkileşimli haritada günlük uydu görüntüleri, {where}, UTC gününde bir görüntü. Tarayıcıda ücretsiz.",
   metaWorldwide: "tüm dünya",
   apiConsoleTitle: "API konsolu",
   mapAria: "Küresel sıcaklık ve yağış tahmin haritası",
@@ -204,22 +209,28 @@ export const tr: Record<MessageKey, string> = {
   creditsIconEu: "Tahmin verisi: DWD ICON-EU 0,0625°, Avrupa, CC BY 4.0",
   creditsArpege: "Tahmin verisi: Météo-France ARPEGE 0,25°, Licence Ouverte 2.0",
   creditsCmaGeps: "Topluluk tahmini: CMA GRAPES GEPS 0,25°, medyan ve ortalama, WMO WIS2 üzerinden",
-  creditsCnmaps: "Çin'de uyarı bölgesi sınırları: cnmaps-data (MIT) üzerinden Amap sınırları, xue tarafından GCJ-02'den WGS84'e dönüştürüldü",
-  creditsSwic: "Çin'de hava durumu uyarıları: CMA gözlemevlerinin CAP uyarıları, WMO Severe Weather Information Centre üzerinden; çoğu il gözlemevi ve bazı iller dahil değil",
+  creditsCnmaps:
+    "Çin'de uyarı bölgesi sınırları: cnmaps-data (MIT) üzerinden Amap sınırları, xue tarafından GCJ-02'den WGS84'e dönüştürüldü",
+  creditsSwic:
+    "Çin'de hava durumu uyarıları: CMA gözlemevlerinin CAP uyarıları, WMO Severe Weather Information Centre üzerinden; çoğu il gözlemevi ve bazı iller dahil değil",
   creditsHkoWarnings: "Hong Kong'da hava durumu uyarıları: Hong Kong Observatory, DATA.GOV.HK üzerinden",
   creditsSilam: "Hava kalitesi tahmini: FMI SILAM v6.1 küresel 0,2°, CC BY 4.0",
   creditsCfs: "Mevsimlik tahmin: CFSv2, 9 ay, 6 saatte bir",
   creditsEcmwf: "Değiştirilmiş ECMWF verisi içerir, CC BY 4.0",
-  creditsIfsHres: "ECMWF IFS'ten ECMWF tarafından uyarlandı, CC BY 4.0 ile lisanslı; Open-Meteo üzerinden; IFS HRES ~9 km, 0,1°'ye yeniden örneklendi",
+  creditsIfsHres:
+    "ECMWF IFS'ten ECMWF tarafından uyarlandı, CC BY 4.0 ile lisanslı; Open-Meteo üzerinden; IFS HRES ~9 km, 0,1°'ye yeniden örneklendi",
   creditsMrms: "Radar gözlemleri: MRMS, ABD anakarası",
   creditsNexrad: "Tekil radar: yansıtıcılık ve radyal hız, ABD",
   creditsJma: "Radar yağışı: JMA nowcast, Japonya (yeniden ızgaralanmış)",
   creditsHko: "Yağış nowcast: HKO ızgara nowcast, Hong Kong (yeniden ızgaralanmış)",
   creditsCwa: "Radar kompoziti: CWA yansıtıcılık mozaiği, Tayvan",
   creditsHimawari: "Uydu görüntüleri: Himawari-9 AHI, JMA, NOAA açık veri üzerinden (yeniden projeksiyon)",
-  creditsGoes: "Uydu görüntüleri: GOES-19 Doğu ve GOES-18 Batı ABI, NOAA NESDIS, NOAA açık veri üzerinden (yeniden projeksiyon)",
-  creditsMeteosat: "Uydu görüntüleri: değiştirilmiş EUMETSAT Meteosat verisi içerir {year}; Meteosat-12 FCI, saatlik döngü, CC-BY-4.0 (yeniden projeksiyon)",
-  creditsSounding: "Radyosonda gözlemleri: WIS2 üzerinden GTS TEMP, ulusal meteoroloji servisleri; Fransa: Météo-France açık verisi (Licence Ouverte 2.0)",
+  creditsGoes:
+    "Uydu görüntüleri: GOES-19 Doğu ve GOES-18 Batı ABI, NOAA NESDIS, NOAA açık veri üzerinden (yeniden projeksiyon)",
+  creditsMeteosat:
+    "Uydu görüntüleri: değiştirilmiş EUMETSAT Meteosat verisi içerir {year}; Meteosat-12 FCI, saatlik döngü, CC-BY-4.0 (yeniden projeksiyon)",
+  creditsSounding:
+    "Radyosonda gözlemleri: WIS2 üzerinden GTS TEMP, ulusal meteoroloji servisleri; Fransa: Météo-France açık verisi (Licence Ouverte 2.0)",
   creditsAirport: "Havalimanı METAR ve TAF: dünya meteoroloji servisleri, NOAA/NWS AWC üzerinden",
   creditsFirms: "Aktif yangınlar: LANCE FIRMS NRT, VIIRS 375 m ve MODIS, NASA ESDIS",
   creditsGibs: "Günlük görüntüler: MODIS ve VIIRS düzeltilmiş yansıtma, NASA ESDIS",
@@ -227,7 +238,8 @@ export const tr: Record<MessageKey, string> = {
   creditsBasemap: "Altlık harita: © OpenStreetMap katkıda bulunanlar",
   creditsTerrain: "Kabartma: © Mapterhorn, yükseklik verisi kaynakları",
   creditsPeaks: "Zirve adları ve yükseklikleri: CC0",
-  creditsTimezones: "Sabitlenen noktaların ve vakaların saat dilimleri: © OpenStreetMap katkıcıları; timezone-boundary-builder, tzf-dist, tzf-rs ve tzf-wasm üzerinden (ODbL)",
+  creditsTimezones:
+    "Sabitlenen noktaların ve vakaların saat dilimleri: © OpenStreetMap katkıcıları; timezone-boundary-builder, tzf-dist, tzf-rs ve tzf-wasm üzerinden (ODbL)",
   creditsDocs: "Belirtimler, geliştirici notları ve Rust API (İngilizce)",
   creditsCode: "Kaynak kodu: ringsaturn/xue",
   creditsLicences: "Dahil edilen yazılım ve verilerin lisansları",
@@ -325,7 +337,8 @@ export const tr: Record<MessageKey, string> = {
   viewResetPitchAria: "Eğimi sıfırla",
   viewBoxAria: "Fırtına yakın planı: bir kutu sürükleyin",
   viewSectionAria: "Düşey kesit: bir çizgi sürükleyin",
-  viewDistanceAria: "Mesafe ölç: noktalara tıklayın, bitirmek için sonuncuya yeniden tıklayın; 3B arazide yükseklik profili için uca yeniden tıklayın",
+  viewDistanceAria:
+    "Mesafe ölç: noktalara tıklayın, bitirmek için sonuncuya yeniden tıklayın; 3B arazide yükseklik profili için uca yeniden tıklayın",
   viewAreaAria: "Alan ölç: köşelere tıklayın, bitirmek için ilk ya da son köşeye yeniden tıklayın",
   measureSurface: "Arazi üzerinde {length} · ↑{climb} ↓{descent}",
   measureStraight: "Düz çizgi {length}",
@@ -356,7 +369,8 @@ export const tr: Record<MessageKey, string> = {
   sectionCrossNote: "artı değer okura doğru",
   sectionTerrainNote: "Model arazisi ({step})",
   wbTitle: "Çalışma tezgâhı",
-  wbMetaDescription: "Bir tahmini bir hat boyunca ya da bir noktada ayrıntılı okuma: düşey kesit, sondaj ve zaman içindeki değişim tek bir basınç ekseninde.",
+  wbMetaDescription:
+    "Bir tahmini bir hat boyunca ya da bir noktada ayrıntılı okuma: düşey kesit, sondaj ve zaman içindeki değişim tek bir basınç ekseninde.",
   wbNotes: "Bu profil hakkında",
   wbProfileAria: "Seçilen yer ve saatin sondaj diyagramı",
   wbWhere: "Yer",
@@ -640,15 +654,20 @@ export const tr: Record<MessageKey, string> = {
   tcHistorySeasonsAria: "Sezon",
   tcHistoryBasinsAria: "Havza",
   tcHistoryAll: "Tümü",
-  tcHistorySeasonHint: "Haritada sezonun {count} fırtınası var. Adını görmek için bir izin üzerine gelin; fırtınayı açmak için ize ya da satıra tıklayın.",
+  tcHistorySeasonHint:
+    "Haritada sezonun {count} fırtınası var. Adını görmek için bir izin üzerine gelin; fırtınayı açmak için ize ya da satıra tıklayın.",
   tcHistorySeasonBack: "{season} sezonunun tüm izleri",
   tcHistoryEmpty: "Bu sezon ve havzada tahmini olan fırtına yok",
   tcHistoryStormAria: "{name} aç",
-  tcHistorySouthernNote: "Güney yarımküre sezonları temmuzdan hazirana sürer ve bittikleri yılla anılır: {season} sezonu {from} ile {to} arasıdır.",
-  tcHistoryEarlyNote: "Modern uydu döneminden (IBTrACS'te 1980) önce izler ve şiddetler daha belirsizdir. Bu sezon rüzgâr hızı olmayan fırtınalar: {count} fırtınadan {missing} tanesi.",
-  tcHistoryDuplicateNote: "IBTrACS, 1950'den önceki bazı fırtınaların doğru eşleştirilmediğini belirtir: aynı fırtına birkaç kez görünebilir ve toplam sayı yüksek çıkar.",
+  tcHistorySouthernNote:
+    "Güney yarımküre sezonları temmuzdan hazirana sürer ve bittikleri yılla anılır: {season} sezonu {from} ile {to} arasıdır.",
+  tcHistoryEarlyNote:
+    "Modern uydu döneminden (IBTrACS'te 1980) önce izler ve şiddetler daha belirsizdir. Bu sezon rüzgâr hızı olmayan fırtınalar: {count} fırtınadan {missing} tanesi.",
+  tcHistoryDuplicateNote:
+    "IBTrACS, 1950'den önceki bazı fırtınaların doğru eşleştirilmediğini belirtir: aynı fırtına birkaç kez görünebilir ve toplam sayı yüksek çıkar.",
   tcPageTitle: "Geçmiş tropikal siklon",
-  tcPageMetaDescription: "Geçmiş bir tropikal siklon: merkezlerin en iyi izleri, onun için arşivlenen her tahmin ve her birinin ne kadar saptığı.",
+  tcPageMetaDescription:
+    "Geçmiş bir tropikal siklon: merkezlerin en iyi izleri, onun için arşivlenen her tahmin ve her birinin ne kadar saptığı.",
   tcPageLoading: "Fırtına yükleniyor",
   tcPageMissing: "Arşivde {id} adlı fırtına yok",
   tcPageFailed: "Fırtına yüklenemedi: {message}",
@@ -663,11 +682,13 @@ export const tr: Record<MessageKey, string> = {
   tcPageErrorsMean: "Fırtına boyunca ortalama",
   tcPageErrorsThis: "Haritadaki tahmin",
   tcPageErrorsNone: "Bu fırtınanın hiçbir tahmini henüz bu en iyi izle doğrulanmadı",
-  tcPageNote: "Sinoptik saatlerde en iyi ize olan uzaklık, yalnızca sistem tropikal ya da subtropikal siklon olduğu sürece sayılır; bir topluluk ortalamasıyla değerlendirilir. Resmî tahminler aynı saatte başlatılan modellerle yan yana konur; bu modeller resmî tahmin yayımlandıktan sonra tamamlanmıştır.",
+  tcPageNote:
+    "Sinoptik saatlerde en iyi ize olan uzaklık, yalnızca sistem tropikal ya da subtropikal siklon olduğu sürece sayılır; bir topluluk ortalamasıyla değerlendirilir. Resmî tahminler aynı saatte başlatılan modellerle yan yana konur; bu modeller resmî tahmin yayımlandıktan sonra tamamlanmıştır.",
   tcPageId: "ATCF kimliği",
   tcPageArchiveId: "Arşiv kimliği",
   tcPageSourcesHeading: "Veri kaynakları",
-  tcPageCuratedNote: "CURATED izi hiçbir kurumun en iyi izi değildir: bu arşiv için aşağıdaki kaynaklardan yeniden oluşturulmuştur. Ölçülmeyen değerler boş bırakılmıştır.",
+  tcPageCuratedNote:
+    "CURATED izi hiçbir kurumun en iyi izi değildir: bu arşiv için aşağıdaki kaynaklardan yeniden oluşturulmuştur. Ölçülmeyen değerler boş bırakılmıştır.",
   tcPageUsePosition: "Konum",
   tcPageUsePressure: "Basınç",
   tcPageUseWind: "Rüzgâr",
@@ -811,8 +832,7 @@ export const tr: Record<MessageKey, string> = {
   soundingParcel: "Parsel",
   soundingParcelMixed: "en alttaki 100 hPa ortalaması",
   soundingParcelSurface: "yüzey havası",
-  soundingGapNote:
-    "Model karesi sondajdan {gap} uzakta: farkın bir kısmı havanın değişmesinden gelir",
+  soundingGapNote: "Model karesi sondajdan {gap} uzakta: farkın bir kısmı havanın değişmesinden gelir",
   soundingMoistLayer: "nemli katman (T − Td ≤ {spread})",
   soundingInversion: "inversiyon",
   soundingDryAdiabat: "kuru adyabatlar",
@@ -823,8 +843,7 @@ export const tr: Record<MessageKey, string> = {
   soundingSayMoist: "{from}–{to} nemli: bulut olası",
   soundingSayMoistSurface: "Yerden {to} yüksekliğe kadar nemli: sis veya alçak bulut olası",
   soundingSayDry: "Baştan sona kuru: doyuma {spread} kadar yakın katman yok",
-  soundingSayInversionSurface:
-    "Yüzeyde inversiyon, {to} yüksekliğe kadar; üstü {strength} daha sıcak",
+  soundingSayInversionSurface: "Yüzeyde inversiyon, {to} yüksekliğe kadar; üstü {strength} daha sıcak",
   soundingSayInversion: "{from}–{to} arasında inversiyon, üstü {strength} daha sıcak",
   soundingSayFreezing: "Donma seviyesi {height}",
   soundingSayFrozen: "Yerde sıcaklık donma noktasının altında",
@@ -901,20 +920,27 @@ export const tr: Record<MessageKey, string> = {
   compareNoAirport: "40 km içinde havalimanı yok",
   compareHours: "Saatler",
   compareNow: "şimdi",
-  compareCells: "Her değer, o modelin kendi gridinde noktaya en yakın hücredir; enterpolasyon yapılmaz. Saatler sizin saat diliminizde okunur.",
-  metricsMetaDescription: "Her Xue tahmin koşusunun ne zaman yayına girdiği, yayın iş akışlarından ölçülmüş olarak: döngü saatinden sonraki gecikme, eksik döngüler ve ERCOT gün öncesi piyasa kapanışında yayında olan koşu.",
+  compareCells:
+    "Her değer, o modelin kendi gridinde noktaya en yakın hücredir; enterpolasyon yapılmaz. Saatler sizin saat diliminizde okunur.",
+  metricsMetaDescription:
+    "Her Xue tahmin koşusunun ne zaman yayına girdiği, yayın iş akışlarından ölçülmüş olarak: döngü saatinden sonraki gecikme, eksik döngüler ve ERCOT gün öncesi piyasa kapanışında yayında olan koşu.",
   metricsHeading: "Koşu varışı",
   metricsEyebrow: "ölçülen",
-  metricsIntro: "Her tahmin koşusunun bu sitede ne zaman yayına girdiği, yayın iş akışlarının kendi kayıtlarından: canlı işaretçinin yazıldığı an ve bunun modelin döngü saatinden ne kadar sonra olduğu.",
+  metricsIntro:
+    "Her tahmin koşusunun bu sitede ne zaman yayına girdiği, yayın iş akışlarının kendi kayıtlarından: canlı işaretçinin yazıldığı an ve bunun modelin döngü saatinden ne kadar sonra olduğu.",
   metricsNotSla: "Bunlar ölçümdür, hizmet düzeyi değildir: Xue erişilebilirlik taahhüdü vermez.",
   metricsGenerated: "{time} oluşturuldu, son {days} gün",
   metricsLoading: "Ölçümler okunuyor…",
-  metricsEmpty: "Henüz ölçüm yok. Ölçümler yayın iş akışlarından altı saatte bir oluşturulur; bir sonraki oluşturmadan sonra tekrar bakın.",
+  metricsEmpty:
+    "Henüz ölçüm yok. Ölçümler yayın iş akışlarından altı saatte bir oluşturulur; bir sonraki oluşturmadan sonra tekrar bakın.",
   metricsFailed: "Ölçümler okunamadı: {message}",
   metricsSourcesHeading: "Kaynağa göre",
-  metricsLatencyNote: "Gecikme, döngü saatinden koşunun yayına girdiği ana kadardır; bu yüzden modelin kendi üretim süresini içerir. Tüm saatler UTC'dir.",
-  metricsTimelineNote: "Her şerit pencerenin tamamıdır: yayına giren her döngü için döngü saatinde bir çubuk, yüksekliği kaynağın en uzununa göre gecikme; çizginin altındaki işaret hiç gelmeyen bir döngüdür.",
-  metricsTypicalNote: "* Tipik kaynak süresi: modelin kendi verisinin döngü saatinden sonra genellikle ne zaman tamamlandığına dair deneyim değeri, ölçüm değildir. Olmayanlar boş bırakılır.",
+  metricsLatencyNote:
+    "Gecikme, döngü saatinden koşunun yayına girdiği ana kadardır; bu yüzden modelin kendi üretim süresini içerir. Tüm saatler UTC'dir.",
+  metricsTimelineNote:
+    "Her şerit pencerenin tamamıdır: yayına giren her döngü için döngü saatinde bir çubuk, yüksekliği kaynağın en uzununa göre gecikme; çizginin altındaki işaret hiç gelmeyen bir döngüdür.",
+  metricsTypicalNote:
+    "* Tipik kaynak süresi: modelin kendi verisinin döngü saatinden sonra genellikle ne zaman tamamlandığına dair deneyim değeri, ölçüm değildir. Olmayanlar boş bırakılır.",
   metricsTimelineAria: "Pencere boyunca {model} varışları",
   metricsCadence: "her {hours} sa",
   metricsLatest: "Son koşu",

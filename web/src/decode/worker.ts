@@ -248,9 +248,7 @@ function pumpPrefetch(): void {
   }
   if (!missing && spanFetches.size === 0 && !residentAnnounced) {
     const complete = allOffsets.every((hour) =>
-      bundleNumericIds.every(
-        (numericId) => missingSpansFor(session, numericId, hour, windowTiles).length === 0,
-      ),
+      bundleNumericIds.every((numericId) => missingSpansFor(session, numericId, hour, windowTiles).length === 0),
     );
     if (complete) {
       residentAnnounced = true;
@@ -425,8 +423,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   } catch (error) {
     post({
       type: "error",
-      requestId:
-        message.type === "decode" || message.type === "series" ? message.requestId : undefined,
+      requestId: message.type === "decode" || message.type === "series" ? message.requestId : undefined,
       message: error instanceof Error ? error.message : String(error),
     });
   }

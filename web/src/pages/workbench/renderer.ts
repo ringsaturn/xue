@@ -8,7 +8,15 @@ import { sectionArrays } from "../../features/crosssection/field";
 import { sectionBands } from "../../features/crosssection/ramps";
 import { fieldSpec, owned } from "../../features/crosssection/renderer";
 import type { SectionDrawn, SectionPlan, SectionStore } from "../../features/crosssection/types";
-import type { EngineReply, EngineRequest, LaneValues, PlaceReading, Plane, WorkbenchDraw, WorkbenchEngine } from "./engine";
+import type {
+  EngineReply,
+  EngineRequest,
+  LaneValues,
+  PlaceReading,
+  Plane,
+  WorkbenchDraw,
+  WorkbenchEngine,
+} from "./engine";
 
 export interface RendererHandlers {
   onDrawn(plane: Plane, drawn: SectionDrawn): void;
@@ -93,7 +101,9 @@ export class WorkbenchRenderer {
     if (this.destroyed || !quantity) return;
     const cells = owned(indices);
     const values = owned(codes);
-    this.post({ type: "cells", array: quantity, indices: cells, codes: values }, [...new Set([cells.buffer, values.buffer])] as ArrayBuffer[]);
+    this.post({ type: "cells", array: quantity, indices: cells, codes: values }, [
+      ...new Set([cells.buffer, values.buffer]),
+    ] as ArrayBuffer[]);
   }
 
   size(plane: Plane, width: number, height: number, dpr: number): void {

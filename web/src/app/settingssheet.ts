@@ -13,11 +13,28 @@
  */
 
 import { onLocaleChange, t, type MessageKey } from "../ui/i18n/i18n";
-import { COORDINATE_FORMATS, coordinateFormat, grid, onMapPrefsChange, setCoordinateFormat, setGrid } from "../map/mapprefs";
+import {
+  COORDINATE_FORMATS,
+  coordinateFormat,
+  grid,
+  onMapPrefsChange,
+  setCoordinateFormat,
+  setGrid,
+} from "../map/mapprefs";
 import { GRID_KINDS, type GridKind } from "./urlstate";
 import { createSheet, mountLanguageList } from "../ui/sheet";
 import { isDark, onThemeChange, toggleTheme } from "../ui/theme";
-import { browserZone, knownZones, matchZone, onDisplayZoneChange, searchZones, setZonePref, ZONE_MODES, zoneOffsetLabel, zonePref } from "../ui/timezone";
+import {
+  browserZone,
+  knownZones,
+  matchZone,
+  onDisplayZoneChange,
+  searchZones,
+  setZonePref,
+  ZONE_MODES,
+  zoneOffsetLabel,
+  zonePref,
+} from "../ui/timezone";
 import {
   browserRegion,
   onUnitsChange,
@@ -33,7 +50,11 @@ import {
   type UnitQuantity,
 } from "../ui/units";
 
-const PRESET_KEYS: Record<UnitPreset, MessageKey> = { auto: "unitsAuto", metric: "unitsMetric", imperial: "unitsImperial" };
+const PRESET_KEYS: Record<UnitPreset, MessageKey> = {
+  auto: "unitsAuto",
+  metric: "unitsMetric",
+  imperial: "unitsImperial",
+};
 const QUANTITY_KEYS: Record<UnitQuantity, MessageKey> = {
   temperature: "unitTemperature",
   wind: "unitWind",
@@ -103,7 +124,12 @@ function zoneField(): HTMLElement {
     t("settingsZone"),
     (["auto", "local", "utc"] as const).map((mode) => ({
       // Local says which offset it reads, as an instrument code.
-      label: mode === "utc" ? "UTC" : mode === "local" ? `${t(ZONE_MODE_KEYS[mode]!)} · ${zoneOffsetLabel(browserZone(), now)}` : t(ZONE_MODE_KEYS[mode]!),
+      label:
+        mode === "utc"
+          ? "UTC"
+          : mode === "local"
+            ? `${t(ZONE_MODE_KEYS[mode]!)} · ${zoneOffsetLabel(browserZone(), now)}`
+            : t(ZONE_MODE_KEYS[mode]!),
       checked: zonePref === mode,
       pick: () => setZonePref(mode),
       ...(mode === "auto" ? { title: t("zoneAutoHint") } : mode === "local" ? { title: browserZone() } : {}),
@@ -189,7 +215,10 @@ export function mountSettingsSheet(
 
   function render(): void {
     // Keep focus on the row the reader just used across the rebuild.
-    const focused = document.activeElement instanceof HTMLElement && body.contains(document.activeElement) ? focusPath(document.activeElement) : null;
+    const focused =
+      document.activeElement instanceof HTMLElement && body.contains(document.activeElement)
+        ? focusPath(document.activeElement)
+        : null;
     const region = browserRegion();
     const rows: HTMLElement[] = [
       field(t("settingsTheme"), [
@@ -204,7 +233,8 @@ export function mountSettingsSheet(
         t("settingsUnits"),
         UNIT_PRESETS.map((preset) => ({
           // Auto says which region it read, as an instrument code.
-          label: preset === "auto" && region !== null ? `${t(PRESET_KEYS[preset])} · ${region}` : t(PRESET_KEYS[preset]),
+          label:
+            preset === "auto" && region !== null ? `${t(PRESET_KEYS[preset])} · ${region}` : t(PRESET_KEYS[preset]),
           checked: unitPrefs.preset === preset && Object.keys(unitPrefs.overrides).length === 0,
           pick: () => setUnitPreset(preset),
         })),

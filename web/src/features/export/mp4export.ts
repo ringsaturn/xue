@@ -164,7 +164,11 @@ export function mp4CodecCandidates(width: number, height: number, fps = MP4_FPS)
 }
 
 /** The first configuration the browser's encoder takes, or null. */
-export async function mp4EncoderConfig(width: number, height: number, fps = MP4_FPS): Promise<VideoEncoderConfig | null> {
+export async function mp4EncoderConfig(
+  width: number,
+  height: number,
+  fps = MP4_FPS,
+): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
   for (const candidate of mp4CodecCandidates(width, height, fps)) {
     try {
@@ -209,7 +213,10 @@ export async function exportMp4(
   const { ArrayBufferTarget, Muxer } = await import("mp4-muxer");
   if (signal.aborted) throw exportCancelled("MP4");
   const target = await prepareCapture(host, size, "MP4");
-  const schedule = mp4Schedule(frames.map((index) => host.holdMs(index)), MP4_FPS);
+  const schedule = mp4Schedule(
+    frames.map((index) => host.holdMs(index)),
+    MP4_FPS,
+  );
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: "avc", width: size.width, height: size.height, frameRate: MP4_FPS },

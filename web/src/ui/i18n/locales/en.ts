@@ -34,11 +34,16 @@ export const en = {
    * corners or `metaWorldwide`, `{layers}` the core fields' `varLabel*`
    * joined with " · ", `{members}` the mosaic's datasets. A search result
    * shows about 150 characters. */
-  metaModelForecast: "{name}: the newest run as animated forecast maps, {where}. Layers: {layers}. Free, in your browser.",
-  metaModelObservation: "{name}: the latest observations as an animated map, {where}, a frame every {minutes} minutes. Layers: {layers}. Free, in your browser.",
-  metaModelNowcast: "{name}: the newest nowcast as an animated map, {where}, with frames ahead of the clock. Layers: {layers}. Free, in your browser.",
-  metaModelMosaic: "{members} as one satellite picture, each disk clipped to the longitudes it sees best, animated. Layers: {layers}. Free, in your browser.",
-  metaModelImagery: "{name}: daily satellite imagery on an interactive map, {where}, one picture a UTC day. Free, in your browser.",
+  metaModelForecast:
+    "{name}: the newest run as animated forecast maps, {where}. Layers: {layers}. Free, in your browser.",
+  metaModelObservation:
+    "{name}: the latest observations as an animated map, {where}, a frame every {minutes} minutes. Layers: {layers}. Free, in your browser.",
+  metaModelNowcast:
+    "{name}: the newest nowcast as an animated map, {where}, with frames ahead of the clock. Layers: {layers}. Free, in your browser.",
+  metaModelMosaic:
+    "{members} as one satellite picture, each disk clipped to the longitudes it sees best, animated. Layers: {layers}. Free, in your browser.",
+  metaModelImagery:
+    "{name}: daily satellite imagery on an interactive map, {where}, one picture a UTC day. Free, in your browser.",
   metaWorldwide: "worldwide",
   apiConsoleTitle: "API console",
   mapAria: "Global temperature and precipitation forecast map",
@@ -390,7 +395,8 @@ export const en = {
   /** China's warnings as WMO's SWIC aggregates them; SWIC's terms ask
    * that the issuing services be named. The gap clause says what SWIC
    * does not carry (docs/alerts.md §10.5). */
-  creditsSwic: "Weather warnings in China: CMA observatories' CAP warnings via the WMO Severe Weather Information Centre, which lacks most provincial observatories and some provinces",
+  creditsSwic:
+    "Weather warnings in China: CMA observatories' CAP warnings via the WMO Severe Weather Information Centre, which lacks most provincial observatories and some provinces",
   creditsHkoWarnings: "Weather warnings in Hong Kong: Hong Kong Observatory via DATA.GOV.HK",
   /** FMI's global air-quality model; the model name stays as written. */
   creditsSilam: "Air-quality forecast: FMI SILAM v6.1 global 0.2°, CC BY 4.0",
@@ -401,7 +407,8 @@ export const en = {
   /** The IFS HRES line carries the attribution ECMWF's licence asks for on
    * an adapted work, and names Open-Meteo, which forwards the centre's
    * real-time archive and is where the resampling to 0.1° happens. */
-  creditsIfsHres: "Adapted from ECMWF IFS by ECMWF, licensed under CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, resampled to 0.1°",
+  creditsIfsHres:
+    "Adapted from ECMWF IFS by ECMWF, licensed under CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, resampled to 0.1°",
   creditsMrms: "Radar observations: MRMS, contiguous US",
   creditsNexrad: "Single-site radar: base reflectivity and velocity, US",
   /** The JMA line carries the attribution its terms of use ask for (a
@@ -428,7 +435,8 @@ export const en = {
    * allows. `{year}` is the year of distribution, the current one, which
    * `applyStaticMessages` stamps at render time so the copy never goes
    * stale. */
-  creditsMeteosat: "Satellite imagery: contains modified EUMETSAT Meteosat data {year}; Meteosat-12 FCI, hourly cycle, CC-BY-4.0 (reprojected)",
+  creditsMeteosat:
+    "Satellite imagery: contains modified EUMETSAT Meteosat data {year}; Meteosat-12 FCI, hourly cycle, CC-BY-4.0 (reprojected)",
   /** The aurora line names the model and the agency; NOAA's US
    * government work needs no licence but asks for the source. */
   creditsAurora: "Space weather: aurora probability, NOAA SWPC OVATION model",
@@ -442,7 +450,8 @@ export const en = {
   /** Météo-France's radiosonde files are under Licence Ouverte 2.0,
    * which asks for the source to be named; the date of the last
    * update is each sounding's own observation time. */
-  creditsSounding: "Radiosonde soundings: GTS TEMP via WIS2, national met services; France: Météo-France open data (Licence Ouverte 2.0)",
+  creditsSounding:
+    "Radiosonde soundings: GTS TEMP via WIS2, national met services; France: Météo-France open data (Licence Ouverte 2.0)",
   creditsAirport: "Airport METAR & TAF: world met services via NOAA/NWS AWC",
   creditsFirms: "Active fires: LANCE FIRMS NRT, VIIRS 375 m and MODIS, NASA ESDIS",
   creditsGibs: "Daily imagery: MODIS and VIIRS corrected reflectance, NASA ESDIS",
@@ -457,7 +466,8 @@ export const en = {
    * polygons are OpenStreetMap's, built by timezone-boundary-builder,
    * packaged by tzf-dist and read by tzf-rs; all of it is ODbL, which asks
    * the notice to sit where the zone is used. */
-  creditsTimezones: "Time zones of pinned points and cases: © OpenStreetMap contributors via timezone-boundary-builder, tzf-dist, tzf-rs and tzf-wasm (ODbL)",
+  creditsTimezones:
+    "Time zones of pinned points and cases: © OpenStreetMap contributors via timezone-boundary-builder, tzf-dist, tzf-rs and tzf-wasm (ODbL)",
   /** The documentation site under /docs/: written in English only, which
    * the row says in every language. */
   creditsDocs: "Specifications, developer notes and the Rust API (English)",
@@ -604,7 +614,8 @@ export const en = {
   viewResetPitchAria: "Reset tilt",
   viewBoxAria: "Storm close-up: drag a box over it",
   viewSectionAria: "Vertical section: drag a line",
-  viewDistanceAria: "Measure distance: click points, click the last again to finish; with 3D terrain, click the end again for the elevation profile",
+  viewDistanceAria:
+    "Measure distance: click points, click the last again to finish; with 3D terrain, click the end again for the elevation profile",
   viewAreaAria: "Measure area: click corners, click the first or last again to finish",
   /** A finished distance's reading on the map, under its length (the
    * horizontal distance on the WGS84 ellipsoid): the length along the
@@ -657,7 +668,8 @@ export const en = {
    * chart holds. `{run}` is a run's name (`GFS 2026-11-26 12Z`), `{distance}` a
    * length with its unit, `{place}` a position. */
   wbTitle: "Workbench",
-  wbMetaDescription: "A forecast read in depth along a line or at a point: the vertical section, the sounding and the hours ahead on one pressure axis.",
+  wbMetaDescription:
+    "A forecast read in depth along a line or at a point: the vertical section, the sounding and the hours ahead on one pressure axis.",
   wbNotes: "About this profile",
   wbProfileAria: "Sounding chart of the place and time chosen",
   wbWhere: "Where",
@@ -1045,21 +1057,27 @@ export const en = {
    * codes and the truth keys (`USA`, `JMA`) are instrument text and stay as
    * they are. `{name}` is a storm's name with its id, `{id}` an ATCF id. */
   tcHistoryHeading: "Past tropical cyclones",
-  tcHistoryIntro: "The archive's storms: the centres' best tracks and, where archived, each forecast made for them and how far it missed.",
+  tcHistoryIntro:
+    "The archive's storms: the centres' best tracks and, where archived, each forecast made for them and how far it missed.",
   tcHistorySeasonsAria: "Season",
   tcHistoryBasinsAria: "Basin",
   tcHistoryAll: "All",
   /** Under the basins on a season: the tracks on the map and what a pick does. */
-  tcHistorySeasonHint: "{count} storms on the map. Point at a track for its name; pick a track or a row to open the storm.",
+  tcHistorySeasonHint:
+    "{count} storms on the map. Point at a track for its name; pick a track or a row to open the storm.",
   /** On a storm: back to its season’s tracks; the page puts an arrow before it. */
   tcHistorySeasonBack: "All tracks of {season}",
   tcHistoryEmpty: "No storms with forecasts in this season and basin",
   tcHistoryStormAria: "Open {name}",
-  tcHistorySouthernNote: "Southern hemisphere seasons run from July to June and are named after the year they end in: the {season} season is {from} to {to}.",
-  tcHistoryEarlyNote: "Before the modern satellite era (1980 in IBTrACS), tracks and intensities are less certain. Storms with no wind speed this season: {missing} of {count}.",
-  tcHistoryDuplicateNote: "IBTrACS warns that some storms before 1950 were not matched, so one storm can appear several times and the count runs high.",
+  tcHistorySouthernNote:
+    "Southern hemisphere seasons run from July to June and are named after the year they end in: the {season} season is {from} to {to}.",
+  tcHistoryEarlyNote:
+    "Before the modern satellite era (1980 in IBTrACS), tracks and intensities are less certain. Storms with no wind speed this season: {missing} of {count}.",
+  tcHistoryDuplicateNote:
+    "IBTrACS warns that some storms before 1950 were not matched, so one storm can appear several times and the count runs high.",
   tcPageTitle: "Past tropical cyclone",
-  tcPageMetaDescription: "A past tropical cyclone: the centres' best tracks, every archived forecast made for it, and how far each one missed.",
+  tcPageMetaDescription:
+    "A past tropical cyclone: the centres' best tracks, every archived forecast made for it, and how far each one missed.",
   tcPageLoading: "Loading storm",
   tcPageMissing: "No archived storm named {id}",
   tcPageFailed: "Storm failed to load: {message}",
@@ -1074,11 +1092,13 @@ export const en = {
   tcPageErrorsMean: "Mean over the storm",
   tcPageErrorsThis: "The forecast on the map",
   tcPageErrorsNone: "No forecast of this storm has been verified against this best track yet",
-  tcPageNote: "Distance to the best track at the synoptic hours, counted only while the system is a tropical or subtropical cyclone; an ensemble is scored by its mean. The official forecasts are set beside models started at the same hour, which finished after the official forecast was written.",
+  tcPageNote:
+    "Distance to the best track at the synoptic hours, counted only while the system is a tropical or subtropical cyclone; an ensemble is scored by its mean. The official forecasts are set beside models started at the same hour, which finished after the official forecast was written.",
   tcPageId: "ATCF id",
   tcPageArchiveId: "Archive id",
   tcPageSourcesHeading: "Data sources",
-  tcPageCuratedNote: "The CURATED track is no agency's best track: it was reconstructed for this archive from the sources below. What they do not measure is left empty.",
+  tcPageCuratedNote:
+    "The CURATED track is no agency's best track: it was reconstructed for this archive from the sources below. What they do not measure is left empty.",
   tcPageUsePosition: "Position",
   tcPageUsePressure: "Pressure",
   tcPageUseWind: "Wind",
@@ -1442,7 +1462,8 @@ export const en = {
   compareNoAirport: "No airport within 40 km",
   compareHours: "Hours",
   compareNow: "now",
-  compareCells: "Each value is the model's own grid cell nearest the point, never an interpolation; times read in your zone.",
+  compareCells:
+    "Each value is the model's own grid cell nearest the point, never an interpolation; times read in your zone.",
   /* The run-metrics page (metrics.html): when each forecast run went live,
    * measured from the publish workflows (docs/metrics.md). The heading is
    * display type, as on the comparison page. `metricsNotSla` must say plainly that these are
@@ -1456,19 +1477,25 @@ export const en = {
    * `metricsCommonest` heads the column of the cycle most often live at a
    * deadline, and `metricsNoneLive` fills a day with nothing live yet.
    * `metricsFailed` carries an English diagnostic after the colon. */
-  metricsMetaDescription: "When each Xue forecast run went live, measured from the publish workflows: latency after the cycle time, missing cycles, and what was live at the ERCOT day-ahead close.",
+  metricsMetaDescription:
+    "When each Xue forecast run went live, measured from the publish workflows: latency after the cycle time, missing cycles, and what was live at the ERCOT day-ahead close.",
   metricsHeading: "Run arrival",
   metricsEyebrow: "measured",
-  metricsIntro: "When each forecast run went live on this site, read from the publish workflows' own records: the moment the live pointer was written, and how long after the model's cycle time that was.",
+  metricsIntro:
+    "When each forecast run went live on this site, read from the publish workflows' own records: the moment the live pointer was written, and how long after the model's cycle time that was.",
   metricsNotSla: "These are measurements, not a service level: Xue makes no availability commitment.",
   metricsGenerated: "Built {time}, last {days} days",
   metricsLoading: "Reading metrics…",
-  metricsEmpty: "No metrics yet. They are built every six hours from the publish workflows; check back after the next build.",
+  metricsEmpty:
+    "No metrics yet. They are built every six hours from the publish workflows; check back after the next build.",
   metricsFailed: "Metrics could not be read: {message}",
   metricsSourcesHeading: "By source",
-  metricsLatencyNote: "Latency runs from the cycle time to the moment the run went live, so it includes the model's own production time. All times are UTC.",
-  metricsTimelineNote: "Each strip is the window: one bar per cycle that went live, at its cycle time, its height the latency against the source's own longest; a mark under the line is a cycle that never arrived.",
-  metricsTypicalNote: "* Typical upstream: an experience value for when the model's own data is usually complete after its cycle time, not a measurement. Blank where there is none.",
+  metricsLatencyNote:
+    "Latency runs from the cycle time to the moment the run went live, so it includes the model's own production time. All times are UTC.",
+  metricsTimelineNote:
+    "Each strip is the window: one bar per cycle that went live, at its cycle time, its height the latency against the source's own longest; a mark under the line is a cycle that never arrived.",
+  metricsTypicalNote:
+    "* Typical upstream: an experience value for when the model's own data is usually complete after its cycle time, not a measurement. Blank where there is none.",
   metricsTimelineAria: "{model} arrivals over the window",
   metricsCadence: "every {hours} h",
   metricsLatest: "Latest run",
@@ -1487,7 +1514,8 @@ export const en = {
   metricsOutcomeFailed: "failed",
   metricsBacklog: "{count} workflow runs not read yet; the next build reads them.",
   metricsDeadlinesHeading: "At the deadline",
-  metricsDeadlineIntro: "For each local day, the newest run already live at the cutoff, and how old its cycle was then.",
+  metricsDeadlineIntro:
+    "For each local day, the newest run already live at the cutoff, and how old its cycle was then.",
   metricsSource: "Source",
   metricsCommonest: "Usually",
   metricsNoneLive: "none",

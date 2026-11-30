@@ -1,7 +1,14 @@
 import { linearCodebookOffset, linearCodebookRange, logCodebook } from "./codebooks";
 import { t, type MessageKey } from "../ui/i18n/i18n";
 import type { ChartFamily, VariableIdentity } from "./identity";
-import { CAT_LEVELS, ENSEMBLE_IDS, ISOBARIC_LEVELS, registeredEnsemble, type ForecastBundleId, type IsobaricLevel } from "./manifest";
+import {
+  CAT_LEVELS,
+  ENSEMBLE_IDS,
+  ISOBARIC_LEVELS,
+  registeredEnsemble,
+  type ForecastBundleId,
+  type IsobaricLevel,
+} from "./manifest";
 import { PRESSURE_BUNDLE_IDS, pressureLabel } from "./pressure";
 
 /**
@@ -374,7 +381,10 @@ export function probabilityWindowHours(id: string): number | null {
 /** A probability field's name, naming its window and threshold
  * ("Probability of 24-hour precipitation above 10 mm"). */
 export function probabilityLabel(id: string): string {
-  return t("varLabelProbability", { hours: probabilityWindowHours(id) ?? "", threshold: probabilityThreshold(id) ?? "" });
+  return t("varLabelProbability", {
+    hours: probabilityWindowHours(id) ?? "",
+    threshold: probabilityThreshold(id) ?? "",
+  });
 }
 
 /** One soil family's layers, top first, each labelled by its index. */
@@ -448,12 +458,17 @@ function offered(members: readonly FamilyMember[], published?: (id: ForecastBund
  * surfaces not among them are there for a pinned point's profile, which is
  * as good as its spacing; a map of one says little its neighbours' do not,
  * so they are opened by URL (`?type=tmp650`) and add no button. */
-const OFFERED_LEVELS: readonly IsobaricLevel[] = [1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100];
+const OFFERED_LEVELS: readonly IsobaricLevel[] = [
+  1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100,
+];
 
 /** The members a picker lists: those on an offered surface or on none, and
  * `shown`, the one on screen, wherever it is — so a field opened by URL has
  * its own pressed button, and the list never hides what it says is drawn. */
-export function offeredMembers<Id extends ForecastBundleId>(members: readonly Id[], shown: ForecastBundleId | null): Id[] {
+export function offeredMembers<Id extends ForecastBundleId>(
+  members: readonly Id[],
+  shown: ForecastBundleId | null,
+): Id[] {
   return members.filter((id) => {
     const level = bundleLevel(id);
     return id === shown || level === null || OFFERED_LEVELS.includes(level);
@@ -465,7 +480,10 @@ export function offeredMembers<Id extends ForecastBundleId>(members: readonly Id
  * Every registered one: `offeredMembers` is what a picker lists of them.
  * A family of variants alone (sea ice, the waves) has its surface member
  * as its one level, so the level row has nothing to offer for it. */
-export function familyLevels(family: IsobaricFamily, published?: (id: ForecastBundleId) => boolean): ForecastBundleId[] {
+export function familyLevels(
+  family: IsobaricFamily,
+  published?: (id: ForecastBundleId) => boolean,
+): ForecastBundleId[] {
   const info = FAMILIES[family];
   if (info.levels) return offered(info.levels, published);
   if (info.variants) return info.surface ? [info.surface] : [];
@@ -477,7 +495,10 @@ export function familyLevels(family: IsobaricFamily, published?: (id: ForecastBu
 /** The variants of a family, in the order they are listed; none for a
  * family of surfaces. `published` leaves out a stand-in whose quantity is
  * published (`offered`). */
-export function familyVariants(family: IsobaricFamily, published?: (id: ForecastBundleId) => boolean): ForecastBundleId[] {
+export function familyVariants(
+  family: IsobaricFamily,
+  published?: (id: ForecastBundleId) => boolean,
+): ForecastBundleId[] {
   const info = FAMILIES[family];
   return info.variants ? offered(info.variants, published) : [];
 }
@@ -485,7 +506,10 @@ export function familyVariants(family: IsobaricFamily, published?: (id: Forecast
 /** Every member of a family: its levels, then its variants (the surface
  * member of a family of variants heads the variants and is not repeated).
  * `published` says what the run at hand ships, as for `familyLevels`. */
-export function familyMembers(family: IsobaricFamily, published?: (id: ForecastBundleId) => boolean): ForecastBundleId[] {
+export function familyMembers(
+  family: IsobaricFamily,
+  published?: (id: ForecastBundleId) => boolean,
+): ForecastBundleId[] {
   const info = FAMILIES[family];
   if (info.variants && !info.levels) return familyVariants(family, published);
   return [...familyLevels(family, published), ...familyVariants(family, published)];
@@ -513,7 +537,6 @@ export function levelLabel(id: ForecastBundleId): string {
   const listed = listedMembers(FAMILIES[family]).find((member) => member.id === id);
   return listed?.labelKey ? t(listed.labelKey) : levelCode(id);
 }
-
 
 /** True when a level is one of those the encoders register a family on.
  * Chart knowledge exists only there; a field on any other surface is drawn
@@ -579,7 +602,6 @@ export function catClass(edr: number): number {
   }
   return index;
 }
-
 
 /** The θe ramp's domain on one surface: the middle hundred kelvin of the
  * level's codebook — 255–355 K at 850 hPa, where a moist tropical air mass
@@ -711,15 +733,20 @@ export function isSoilMoisture(family: ChartFamily): boolean {
  * key of swatches, not a bar (`variables.ts::SurfaceEntry.legendKey`), and
  * code 0 (no precipitation) is transparent and not in the key. The colours
  * are the palette's own (`palettes.ts`). */
-export const PTYPE_CLASSES: readonly { code: number; rgb: readonly [number, number, number]; labelKey: MessageKey }[] = [
-  { code: 1, rgb: [58, 123, 214], labelKey: "legendPtypeRain" },
-  { code: 3, rgb: [226, 111, 168], labelKey: "legendPtypeFreezingRain" },
-  { code: 5, rgb: [205, 224, 242], labelKey: "legendPtypeSnow" },
-  { code: 8, rgb: [138, 92, 196], labelKey: "legendPtypeIcePellets" },
-];
+export const PTYPE_CLASSES: readonly { code: number; rgb: readonly [number, number, number]; labelKey: MessageKey }[] =
+  [
+    { code: 1, rgb: [58, 123, 214], labelKey: "legendPtypeRain" },
+    { code: 3, rgb: [226, 111, 168], labelKey: "legendPtypeFreezingRain" },
+    { code: 5, rgb: [205, 224, 242], labelKey: "legendPtypeSnow" },
+    { code: 8, rgb: [138, 92, 196], labelKey: "legendPtypeIcePellets" },
+  ];
 
 /** The same for ECMWF's type, which names three classes NCEP's flags do not. */
-export const PTYPE_ECMWF_CLASSES: readonly { code: number; rgb: readonly [number, number, number]; labelKey: MessageKey }[] = [
+export const PTYPE_ECMWF_CLASSES: readonly {
+  code: number;
+  rgb: readonly [number, number, number];
+  labelKey: MessageKey;
+}[] = [
   { code: 1, rgb: [58, 123, 214], labelKey: "legendPtypeRain" },
   { code: 3, rgb: [226, 111, 168], labelKey: "legendPtypeFreezingRain" },
   { code: 5, rgb: [205, 224, 242], labelKey: "legendPtypeSnow" },
@@ -859,7 +886,21 @@ export const AEROSOL_CHARTS: Readonly<Record<AerosolChartFamily, AerosolChart>> 
     { ...logCodebook(family), chartMax },
   ]),
 ) as Record<AerosolChartFamily, AerosolChart>;
-type AerosolChartFamily = "aod" | "aoddust" | "aodsalt" | "aodsulf" | "aodorg" | "aodbc" | "pm25" | "pm10" | "pm10dust" | "dustsfc" | "smokesfc" | "dustfine" | "dustcoarse" | "aotk";
+type AerosolChartFamily =
+  | "aod"
+  | "aoddust"
+  | "aodsalt"
+  | "aodsulf"
+  | "aodorg"
+  | "aodbc"
+  | "pm25"
+  | "pm10"
+  | "pm10dust"
+  | "dustsfc"
+  | "smokesfc"
+  | "dustfine"
+  | "dustcoarse"
+  | "aotk";
 
 /** The aerosol chart of a family, or null for any other. */
 export function aerosolChart(family: ChartFamily): AerosolChart | null {
@@ -1071,7 +1112,8 @@ export function isobaricLegend(identity: VariableIdentity): string[] | null {
   if (family === "hgtsd") return rangeLegend([0, spreadChartMax(level)], level === null ? 2 : 30);
   if (family === "tmpsd") return rangeLegend([0, TEMPERATURE_SPREAD_CHART_MAX], 1);
   if (family === "gust") return rangeLegend([0, GUST_SPEED_MAX], 10);
-  if (family === "tcdc" || family === "lcdc" || family === "mcdc" || family === "hcdc") return rangeLegend([0, 100], 20);
+  if (family === "tcdc" || family === "lcdc" || family === "mcdc" || family === "hcdc")
+    return rangeLegend([0, 100], 20);
   if (family === "cape") return rangeLegend([0, CAPE_CHART_MAX], 1000);
   if (family === "cin") return rangeLegend(CIN_CHART_RANGE, 40);
   if (family === "vis") return rangeLegend([0, VISIBILITY_CHART_MAX], 5);

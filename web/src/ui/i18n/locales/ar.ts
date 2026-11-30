@@ -31,8 +31,7 @@ export const ar: Record<MessageKey, string> = {
   pageTitleModelNowcast: "خرائط التنبؤ الآني {model} المباشرة",
   pageTitleModelMosaic: "فسيفساء الأقمار الصناعية {model} المباشرة",
   pageTitleModelImagery: "خريطة الصور اليومية {model}",
-  metaModelForecast:
-    "{name}: أحدث دورة في خرائط توقعات متحركة، {where}. الطبقات: {layers}. مجانًا في متصفحك.",
+  metaModelForecast: "{name}: أحدث دورة في خرائط توقعات متحركة، {where}. الطبقات: {layers}. مجانًا في متصفحك.",
   metaModelObservation:
     "{name}: أحدث الأرصاد في خريطة متحركة، {where}، بإطار كل {minutes} دقيقة. الطبقات: {layers}. مجانًا في متصفحك.",
   metaModelNowcast:
@@ -231,16 +230,13 @@ export const ar: Record<MessageKey, string> = {
   creditsGfs: "بيانات التوقعات: GFS 0.25° وsflux",
   creditsHrrr: "بيانات التوقعات: HRRR 3 km، الولايات المتحدة المتصلة",
   creditsRrfs: "بيانات التوقعات: RRFS 3 km مع الدخان والغبار، الولايات المتحدة المتصلة",
-  creditsWoofNam:
-    "بيانات التوقعات: WOOF-NAM 12 km، أمريكا الشمالية؛ CC BY 4.0، وليست توقعات رسمية من NOAA",
+  creditsWoofNam: "بيانات التوقعات: WOOF-NAM 12 km، أمريكا الشمالية؛ CC BY 4.0، وليست توقعات رسمية من NOAA",
   creditsGefsAero: "توقعات الهباء الجوي: GEFS-Aerosols 0.25°، العمق البصري AOD وPM عند السطح",
-  creditsCmaDust:
-    "توقعات الغبار: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0.15° فوق آسيا، عبر WMO WIS2",
+  creditsCmaDust: "توقعات الغبار: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0.15° فوق آسيا، عبر WMO WIS2",
   creditsIconEu: "بيانات التوقعات: DWD ICON-EU 0.0625° فوق أوروبا، CC BY 4.0",
   creditsArpege: "بيانات التوقعات: Météo-France ARPEGE 0.25°، Licence Ouverte 2.0",
   creditsCmaGeps: "تنبؤ المجموعات: CMA GRAPES GEPS 0.25°، الوسيط والمتوسط، عبر WMO WIS2",
-  creditsCnmaps:
-    "حدود مناطق الإنذار في الصين: حدود Amap عبر cnmaps-data (MIT)، والتحويل GCJ-02 → WGS84 من xue",
+  creditsCnmaps: "حدود مناطق الإنذار في الصين: حدود Amap عبر cnmaps-data (MIT)، والتحويل GCJ-02 → WGS84 من xue",
   creditsSwic:
     "إنذارات الطقس في الصين: إنذارات CAP من مراصد CMA عبر مركز معلومات الطقس القاسي التابع للمنظمة WMO، ويفتقر إلى معظم مراصد المقاطعات وبعض المقاطعات",
   creditsHkoWarnings: "إنذارات الطقس في هونغ كونغ: مرصد هونغ كونغ عبر DATA.GOV.HK",
@@ -255,16 +251,13 @@ export const ar: Record<MessageKey, string> = {
   creditsHko: "تنبؤ آني بالأمطار: التنبؤ الآني الشبكي من HKO، هونغ كونغ (أعيد تشكيله)",
   creditsCwa: "رادار مركّب: فسيفساء الانعكاسية من CWA، تايوان",
   creditsHimawari: "صور الأقمار الصناعية: Himawari-9 AHI، JMA، على NOAA Open Data (أعيد إسقاطها)",
-  creditsGoes:
-    "صور الأقمار الصناعية: GOES-19 East وGOES-18 West ABI، NOAA NESDIS، على NOAA Open Data (أعيد إسقاطها)",
+  creditsGoes: "صور الأقمار الصناعية: GOES-19 East وGOES-18 West ABI، NOAA NESDIS، على NOAA Open Data (أعيد إسقاطها)",
   creditsMeteosat:
     "صور الأقمار الصناعية: تتضمن بيانات EUMETSAT Meteosat معدّلة {year}؛ Meteosat-12 FCI، دورة كل ساعة، CC-BY-4.0 (أعيد إسقاطها)",
   creditsAurora: "طقس الفضاء: احتمال الشفق القطبي، نموذج NOAA SWPC OVATION",
   creditsEfas: "تصريف الأنهار: Copernicus EMS EFAS v5، أوروبا 1′؛ للحالات فقط",
-  creditsEra5:
-    "إعادة التحليل: Copernicus C3S ERA5 (ECMWF)، عالمي 0.25°، كل ساعة، CC-BY-4.0؛ للحالات فقط",
-  creditsCams:
-    "تحليل الهباء الجوي: Copernicus CAMS (ECMWF)، عالمي 0.4°، كل 3 ساعات، CC-BY-4.0؛ للحالات فقط",
+  creditsEra5: "إعادة التحليل: Copernicus C3S ERA5 (ECMWF)، عالمي 0.25°، كل ساعة، CC-BY-4.0؛ للحالات فقط",
+  creditsCams: "تحليل الهباء الجوي: Copernicus CAMS (ECMWF)، عالمي 0.4°، كل 3 ساعات، CC-BY-4.0؛ للحالات فقط",
   creditsSounding:
     "السبر الجوي بالراديوسوند: GTS TEMP عبر WIS2، الهيئات الوطنية للأرصاد؛ فرنسا: البيانات المفتوحة من Météo-France (Licence Ouverte 2.0)",
   creditsAirport: "METAR وTAF للمطارات: هيئات الأرصاد حول العالم عبر NOAA/NWS AWC",
@@ -274,7 +267,8 @@ export const ar: Record<MessageKey, string> = {
   creditsBasemap: "الخريطة الأساسية: © المساهمون في OpenStreetMap",
   creditsTerrain: "التضاريس: © Mapterhorn، مصادر نماذج الارتفاع",
   creditsPeaks: "أسماء القمم الجبلية وارتفاعاتها: CC0",
-  creditsTimezones: "المناطق الزمنية للنقاط المثبّتة والحالات: © مساهمو OpenStreetMap عبر timezone-boundary-builder وtzf-dist وtzf-rs وtzf-wasm ‏(ODbL)",
+  creditsTimezones:
+    "المناطق الزمنية للنقاط المثبّتة والحالات: © مساهمو OpenStreetMap عبر timezone-boundary-builder وtzf-dist وtzf-rs وtzf-wasm ‏(ODbL)",
   creditsDocs: "المواصفات وملاحظات المطورين وواجهة Rust البرمجية (بالإنجليزية)",
   creditsCode: "الشيفرة المصدرية: ringsaturn/xue",
   creditsLicences: "تراخيص البرمجيات والبيانات المضمّنة",
@@ -692,9 +686,12 @@ export const ar: Record<MessageKey, string> = {
   tcHistorySeasonBack: "كل مسارات {season}",
   tcHistoryEmpty: "لا عواصف لها توقعات في هذا الموسم والحوض",
   tcHistoryStormAria: "فتح {name}",
-  tcHistorySouthernNote: "تمتد مواسم نصف الكرة الجنوبي من يوليو إلى يونيو وتُسمّى بالسنة التي تنتهي فيها: موسم {season} من {from} إلى {to}.",
-  tcHistoryEarlyNote: "قبل عصر الأقمار الصناعية الحديث (1980 في IBTrACS) تكون المسارات والشدات أقل يقينًا. العواصف بلا سرعة رياح في هذا الموسم: {missing} من {count}.",
-  tcHistoryDuplicateNote: "تنبّه IBTrACS إلى أن بعض العواصف قبل 1950 لم تُطابَق، فقد تظهر العاصفة الواحدة عدة مرات ويتضخم العدد.",
+  tcHistorySouthernNote:
+    "تمتد مواسم نصف الكرة الجنوبي من يوليو إلى يونيو وتُسمّى بالسنة التي تنتهي فيها: موسم {season} من {from} إلى {to}.",
+  tcHistoryEarlyNote:
+    "قبل عصر الأقمار الصناعية الحديث (1980 في IBTrACS) تكون المسارات والشدات أقل يقينًا. العواصف بلا سرعة رياح في هذا الموسم: {missing} من {count}.",
+  tcHistoryDuplicateNote:
+    "تنبّه IBTrACS إلى أن بعض العواصف قبل 1950 لم تُطابَق، فقد تظهر العاصفة الواحدة عدة مرات ويتضخم العدد.",
   tcPageTitle: "إعصار مداري سابق",
   tcPageMetaDescription: "إعصار مداري سابق: أفضل مسارات المراكز، وكل توقع مؤرشف صدر له، ومقدار خطأ كل منها.",
   tcPageLoading: "جارٍ تحميل العاصفة",
@@ -711,11 +708,13 @@ export const ar: Record<MessageKey, string> = {
   tcPageErrorsMean: "المتوسط على مدى العاصفة",
   tcPageErrorsThis: "التوقع المعروض على الخريطة",
   tcPageErrorsNone: "لم يُتحقق بعد من أي توقع لهذه العاصفة مقابل أفضل مسار هذا",
-  tcPageNote: "المسافة إلى أفضل مسار في الساعات السينوبتيكية، ولا تُحسب إلا ما دام النظام إعصارًا مداريًا أو شبه مداري؛ ويُقيَّم تنبؤ المجموعات بمتوسطه. تُوضع التوقعات الرسمية بجانب نماذج بدأت في الساعة نفسها، واكتملت بعد كتابة التوقع الرسمي.",
+  tcPageNote:
+    "المسافة إلى أفضل مسار في الساعات السينوبتيكية، ولا تُحسب إلا ما دام النظام إعصارًا مداريًا أو شبه مداري؛ ويُقيَّم تنبؤ المجموعات بمتوسطه. تُوضع التوقعات الرسمية بجانب نماذج بدأت في الساعة نفسها، واكتملت بعد كتابة التوقع الرسمي.",
   tcPageId: "معرّف ATCF",
   tcPageArchiveId: "معرّف الأرشيف",
   tcPageSourcesHeading: "مصادر البيانات",
-  tcPageCuratedNote: "مسار CURATED ليس أفضل مسار لأي جهة: أُعيد بناؤه لهذا الأرشيف من المصادر أدناه. وما لا تقيسه يُترك فارغًا.",
+  tcPageCuratedNote:
+    "مسار CURATED ليس أفضل مسار لأي جهة: أُعيد بناؤه لهذا الأرشيف من المصادر أدناه. وما لا تقيسه يُترك فارغًا.",
   tcPageUsePosition: "الموقع",
   tcPageUsePressure: "الضغط",
   tcPageUseWind: "الرياح",
@@ -877,8 +876,7 @@ export const ar: Record<MessageKey, string> = {
   soundingSayPrecipDeep: "طبقة رطبة بعمق {depth}: رطوبة كافية لمطر أو ثلج مستمر",
   soundingSayPrecipShallow: "طبقات رطبة بعمق {depth} على الأكثر: رذاذ أو ندف قليلة في أحسن الأحوال",
   soundingSayPrecipEvaporates: "هواء جاف تحت الطبقة الرطبة: يتبخر جزء مما يهطل في طريقه إلى الأسفل",
-  soundingSayPrecipShowery:
-    "غير مستقر: أي هطول يأتي على شكل زخات، مع رعد حيث يكون عدم الاستقرار قويًا",
+  soundingSayPrecipShowery: "غير مستقر: أي هطول يأتي على شكل زخات، مع رعد حيث يكون عدم الاستقرار قويًا",
   soundingSayPhaseSnow: "بارد بما يكفي حتى الأرض: أي هطول يصل إلى الأرض ثلجًا",
   soundingSayPhaseMix: "{depth} فقط من الهواء فوق التجمد عند الأرض: مطر مختلط بثلج، أو ثلج مبلل",
   soundingSayPhaseFreezing: "طبقة دافئة في الأعلى فوق سطح متجمد: مطر متجمد أو كريات جليدية إن هطل شيء",
@@ -898,8 +896,7 @@ export const ar: Record<MessageKey, string> = {
     "الخط المتصل هو درجة الحرارة والخط المتقطع نقطة الندى. حيث يتقاربان يكون الهواء رطبًا والسحب مرجّحة، وحيث يتباعدان يكون جافًا.",
   soundingGuideInversion:
     "حيث ينحني خط الحرارة نحو اليمين، يزداد الهواء دفئًا مع الارتفاع: انقلاب حراري. وهو يحبس الهواء تحته، وهناك يتجمع الضباب والغبار العالق والسحب المنخفضة.",
-  soundingGuideFreezing:
-    "مستوى التجمد حيث يقطع خط الحرارة خط {freezing} الأثقل، وفوقه يكون الهطول ثلجًا أو جليدًا.",
+  soundingGuideFreezing: "مستوى التجمد حيث يقطع خط الحرارة خط {freezing} الأثقل، وفوقه يكون الهطول ثلجًا أو جليدًا.",
   soundingGuideParcel:
     "خط الكتلة هو درجة الحرارة التي يكتسبها هواء قريب من الأرض لو رُفع. حيث يقع يمين خط الحرارة (التظليل الدافئ) يواصل الهواء الصعود من تلقاء نفسه، وكلما اتسعت تلك المساحة اشتد الحمل؛ وحيث يقع يساره (التظليل البارد) يحتاج إلى دفع.",
   soundingGuideWind:
@@ -938,19 +935,24 @@ export const ar: Record<MessageKey, string> = {
   compareHours: "الساعات",
   compareNow: "الآن",
   compareCells: "كل قيمة هي خلية شبكة النموذج نفسه الأقرب إلى النقطة، دون أي استيفاء؛ والأوقات بتوقيتك المحلي.",
-  metricsMetaDescription: "متى أصبحت كل دورة توقعات من Xue متاحة، مقيسة من مسارات عمل النشر: التأخر بعد وقت الدورة، والدورات المفقودة، وما كان متاحًا عند إغلاق سوق اليوم التالي في ERCOT.",
+  metricsMetaDescription:
+    "متى أصبحت كل دورة توقعات من Xue متاحة، مقيسة من مسارات عمل النشر: التأخر بعد وقت الدورة، والدورات المفقودة، وما كان متاحًا عند إغلاق سوق اليوم التالي في ERCOT.",
   metricsHeading: "وصول الدورات",
   metricsEyebrow: "مقيس",
-  metricsIntro: "متى أصبحت كل دورة توقعات متاحة على هذا الموقع، مقروءة من سجلات مسارات عمل النشر نفسها: لحظة كتابة المؤشر الحي، وكم مضى عليها بعد وقت دورة النموذج.",
+  metricsIntro:
+    "متى أصبحت كل دورة توقعات متاحة على هذا الموقع، مقروءة من سجلات مسارات عمل النشر نفسها: لحظة كتابة المؤشر الحي، وكم مضى عليها بعد وقت دورة النموذج.",
   metricsNotSla: "هذه قياسات، لا مستوى خدمة: لا يلتزم Xue بأي توافر.",
   metricsGenerated: "أُنشئ {time}، عدد الأيام الأخيرة: {days}",
   metricsLoading: "جارٍ قراءة المقاييس…",
   metricsEmpty: "لا مقاييس بعد. تُبنى كل ست ساعات من مسارات عمل النشر؛ عُد بعد البناء التالي.",
   metricsFailed: "تعذّرت قراءة المقاييس: {message}",
   metricsSourcesHeading: "حسب المصدر",
-  metricsLatencyNote: "يُحسب التأخر من وقت الدورة إلى لحظة إتاحتها، فهو يشمل وقت إنتاج النموذج نفسه. كل الأوقات بتوقيت UTC.",
-  metricsTimelineNote: "كل شريط هو النافذة: عمود لكل دورة أصبحت متاحة، عند وقت دورتها، وارتفاعه التأخر نسبةً إلى أطول تأخر للمصدر نفسه؛ والعلامة تحت الخط دورة لم تصل قط.",
-  metricsTypicalNote: "* المنبع المعتاد: قيمة تقديرية من الخبرة لموعد اكتمال بيانات النموذج عادةً بعد وقت دورته، وليست قياسًا. فارغة حيث لا توجد.",
+  metricsLatencyNote:
+    "يُحسب التأخر من وقت الدورة إلى لحظة إتاحتها، فهو يشمل وقت إنتاج النموذج نفسه. كل الأوقات بتوقيت UTC.",
+  metricsTimelineNote:
+    "كل شريط هو النافذة: عمود لكل دورة أصبحت متاحة، عند وقت دورتها، وارتفاعه التأخر نسبةً إلى أطول تأخر للمصدر نفسه؛ والعلامة تحت الخط دورة لم تصل قط.",
+  metricsTypicalNote:
+    "* المنبع المعتاد: قيمة تقديرية من الخبرة لموعد اكتمال بيانات النموذج عادةً بعد وقت دورته، وليست قياسًا. فارغة حيث لا توجد.",
   metricsTimelineAria: "وصول {model} خلال النافذة",
   metricsCadence: "كل {hours} h",
   metricsLatest: "أحدث دورة",

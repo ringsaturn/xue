@@ -18,13 +18,27 @@ import type { BundleVariable, LinearQuantization } from "../../web/src/data/mani
 import type { GeoGrid } from "../../web/src/features/probe/probe";
 
 function linear(id: string, unit: string, offset: number, scale: number, maximumCode = 253): BundleVariable {
-  const quantization: LinearQuantization = { type: "linear", offset, scale, minimumCode: 0, maximumCode, nodataCode: 255 };
+  const quantization: LinearQuantization = {
+    type: "linear",
+    offset,
+    scale,
+    minimumCode: 0,
+    maximumCode,
+    nodataCode: 255,
+  };
   return {
     numericId: 1,
     id,
     label: id,
     unit,
-    parameter: { discipline: 0, parameterCategory: 0, parameterNumber: 0, typeOfFirstFixedSurface: 1, scaleFactorOfFirstFixedSurface: null, scaledValueOfFirstFixedSurface: null },
+    parameter: {
+      discipline: 0,
+      parameterCategory: 0,
+      parameterNumber: 0,
+      typeOfFirstFixedSurface: 1,
+      scaleFactorOfFirstFixedSurface: null,
+      scaledValueOfFirstFixedSurface: null,
+    },
     quantization,
   } as BundleVariable;
 }
@@ -33,7 +47,15 @@ const IR039 = linear("ir039", "K", 180, 0.9);
 const IR104 = linear("ir104", "K", 180, 0.6);
 
 function grid(width: number, height: number): GeoGrid {
-  return { width, height, firstLongitude: 100, firstLatitude: 48, longitudeStep: 0.04, latitudeStep: -0.04, wraps: false };
+  return {
+    width,
+    height,
+    firstLongitude: 100,
+    firstLatitude: 48,
+    longitudeStep: 0.04,
+    latitudeStep: -0.04,
+    wraps: false,
+  };
 }
 
 function encode(variable: BundleVariable, values: number[]): Uint8Array {
@@ -115,14 +137,21 @@ describe("the hotspot test", () => {
     // 06 UTC on 12 October: the sun stands over about 7.6° S 92.5° E, the
     // satellite over 0° 100° E, and the sea mirrors one into the other
     // near 3° S 94° E.
-    const near = { width: 1, height: 1, firstLongitude: 94, firstLatitude: -3, longitudeStep: 1, latitudeStep: -1, wraps: false };
+    const near = {
+      width: 1,
+      height: 1,
+      firstLongitude: 94,
+      firstLatitude: -3,
+      longitudeStep: 1,
+      latitudeStep: -1,
+      wraps: false,
+    };
     expect(glintMask(near, DAY, 100, HOTSPOT_THRESHOLDS.glintAngle)[0]).toBe(1);
     expect(glintMask(grid(1, 1), DAY, 100, HOTSPOT_THRESHOLDS.glintAngle)[0]).toBe(0);
     // A fire in the synthetic scene at 48° N is far from it.
     const { shortwave, longwave } = scene({ [CENTRE]: 330 }, {}, { short: 300, long: 295 });
     expect(hotspots(shortwave, longwave, DAY, 100)[CENTRE]).toBeGreaterThan(0);
   });
-
 
   it("reads code 0 as no data, not as a 180 K cell", () => {
     const { shortwave, longwave } = scene({ [CENTRE]: 330 });

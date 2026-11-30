@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SectionField } from "../../web/src/features/crosssection/field";
 import { fieldSpec } from "../../web/src/features/crosssection/renderer";
-import { createSectionSource, sectionStore, SectionError, type SectionSourceDeps } from "../../web/src/features/crosssection/source";
+import {
+  createSectionSource,
+  sectionStore,
+  SectionError,
+  type SectionSourceDeps,
+} from "../../web/src/features/crosssection/source";
 import type { SectionPlan } from "../../web/src/features/crosssection/types";
 import type { ForecastManifest, LinearQuantization } from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
@@ -63,7 +68,13 @@ class FakeChannel implements DecodeChannel {
 }
 
 function manifest(overrides: Partial<ForecastManifest> = {}): ForecastManifest {
-  return { model: "GFS", runTime: RUN_TIME, bundles: [], columns: COLUMNS, ...overrides } as unknown as ForecastManifest;
+  return {
+    model: "GFS",
+    runTime: RUN_TIME,
+    bundles: [],
+    columns: COLUMNS,
+    ...overrides,
+  } as unknown as ForecastManifest;
 }
 
 function bare(overrides: Partial<ForecastManifest> = {}): ForecastManifest {
@@ -128,7 +139,14 @@ afterEach(() => {
 describe("the store a block describes", () => {
   it("has each array's axis in seconds and a codebook per level", () => {
     const store = sectionStore(block(), [8, 4]);
-    expect(store).toMatchObject({ model: "GFS", runTime: Date.parse(RUN_TIME), width: 1440, height: 721, blockHeight: 8, blockWidth: 4 });
+    expect(store).toMatchObject({
+      model: "GFS",
+      runTime: Date.parse(RUN_TIME),
+      width: 1440,
+      height: 721,
+      blockHeight: 8,
+      blockWidth: 4,
+    });
     expect([...store.arrays.keys()]).toEqual(["tmp", "orog"]);
     const tmp = store.arrays.get("tmp")!;
     expect(tmp.levels).toEqual([850, 500]);
@@ -145,7 +163,11 @@ describe("the store a block describes", () => {
   });
 
   it("tells what an array is of by its members' parameters, not by its name", () => {
-    const named = (id: string, ...members: string[]) => ({ id, ...(members.length > 1 && { levels: members.map((_, at) => 850 - at) }), members: members.map((member_) => member(member_, member_)) });
+    const named = (id: string, ...members: string[]) => ({
+      id,
+      ...(members.length > 1 && { levels: members.map((_, at) => 850 - at) }),
+      members: members.map((member_) => member(member_, member_)),
+    });
     const arrays = [
       named("a", "ugrd850", "ugrd500"),
       named("b", "ugrd10m"),
@@ -156,7 +178,14 @@ describe("the store a block describes", () => {
       named("rh", "prate"),
     ];
     const store = sectionStore(block({ arrays }), [8, 8]);
-    expect([...store.arrays.values()].map(({ quantity }) => quantity)).toEqual(["ugrd", "ugrd10m", "prmsl", "dpt2m", null, null]);
+    expect([...store.arrays.values()].map(({ quantity }) => quantity)).toEqual([
+      "ugrd",
+      "ugrd10m",
+      "prmsl",
+      "dpt2m",
+      null,
+      null,
+    ]);
   });
 
   it("leaves out an array whose variables do not read", () => {
@@ -180,7 +209,12 @@ describe("opening a section's store", () => {
   it("opens one channel, under the store's crc, holding nothing, for all who ask", async () => {
     const { source, channel, channels, store } = await opened();
     expect(channel.posted).toEqual([
-      { type: "init-columns", url: "https://example.test/xue/gfs.2026081506/columns.zarr", crc32: "0000abcd", heldBytes: 0 },
+      {
+        type: "init-columns",
+        url: "https://example.test/xue/gfs.2026081506/columns.zarr",
+        crc32: "0000abcd",
+        heldBytes: 0,
+      },
     ]);
     expect(await source.open()).toBe(store);
     expect(channels).toHaveLength(1);
@@ -189,7 +223,10 @@ describe("opening a section's store", () => {
   it("reads a lender's store whole", async () => {
     const lent = "https://example.test/xue/gfs.2026081506/columns.zarr";
     const { channel, store } = await opened({
-      manifest: bare({ model: "SFLUX", borrowed: { bundles: ["tmp500"], columns: { ...COLUMNS, path: lent } } } as Partial<ForecastManifest>),
+      manifest: bare({
+        model: "SFLUX",
+        borrowed: { bundles: ["tmp500"], columns: { ...COLUMNS, path: lent } },
+      } as Partial<ForecastManifest>),
       manifestUrl: "https://example.test/xue/sflux.2026081506/manifest.json",
     });
     expect(channel.posted[0]!.url).toBe(lent);
@@ -226,7 +263,11 @@ describe("opening a section's store", () => {
 
     const other = harness();
     const another = other.source.open();
-    other.channels[0]!.emit({ type: "ready", blockJson: block({ runTime: "2026-08-15T12:00:00Z" }), blockShape: [8, 8] });
+    other.channels[0]!.emit({
+      type: "ready",
+      blockJson: block({ runTime: "2026-08-15T12:00:00Z" }),
+      blockShape: [8, 8],
+    });
     expect(await reasonOf(another)).toBe("failed");
 
     const died = harness();
@@ -274,7 +315,9 @@ describe("reading a section", () => {
   it("asks for every array over all the cells, and is done with the last of them", async () => {
     const { source, channel } = await opened();
     const got: [string, number[], number][] = [];
-    const read = source.read(PLAN, ["tmp", "orog", "rh", "tmp"], (array, indices, codes) => got.push([array, [...indices], codes.length]));
+    const read = source.read(PLAN, ["tmp", "orog", "rh", "tmp"], (array, indices, codes) =>
+      got.push([array, [...indices], codes.length]),
+    );
     // One it does not hold is passed over, one named twice is read once.
     expect(channel.reads.map(({ array, cells }) => [array, cells])).toEqual([
       ["tmp", PLAN.cells],
@@ -416,13 +459,26 @@ describe("reading a section", () => {
 describe("a section reading a sixteen-bit surface member", () => {
   /** The 2 m temperature's codebook in a series store that widens it, which
    * the surface array cut from that store carries on its member. */
-  const WIDE_TMP2M: LinearQuantization = { type: "linear", offset: -90, scale: 0.1, minimumCode: 0, maximumCode: 1500, nodataCode: 65535 };
+  const WIDE_TMP2M: LinearQuantization = {
+    type: "linear",
+    offset: -90,
+    scale: 0.1,
+    minimumCode: 0,
+    maximumCode: 1500,
+    nodataCode: 65535,
+  };
 
   function wideBlock(): string {
     const entry = registryEntries(["tmp2m"]).tmp2m!;
     const [tmp] = (JSON.parse(block()) as { arrays: unknown[] }).arrays;
     return block({
-      arrays: [tmp, { id: "tmp2m", members: [{ bundle: "tmp2m", variable: { ...registryVariable("tmp2m", entry, WIDE_TMP2M), numericId: 3 } }] }],
+      arrays: [
+        tmp,
+        {
+          id: "tmp2m",
+          members: [{ bundle: "tmp2m", variable: { ...registryVariable("tmp2m", entry, WIDE_TMP2M), numericId: 3 } }],
+        },
+      ],
     });
   }
 
@@ -449,10 +505,22 @@ describe("a section reading a sixteen-bit surface member", () => {
     // minimum at the first frame, no value at the second, the codebook's ends
     // at the third.
     const wide = Uint16Array.from([1200, 65535, 0, 1100, 65535, 1500]);
-    channel.emit({ type: "cells", requestId: channel.reads[1]!.requestId, indices: Uint32Array.from([0, 1]), buffer: wide.buffer, done: true });
+    channel.emit({
+      type: "cells",
+      requestId: channel.reads[1]!.requestId,
+      indices: Uint32Array.from([0, 1]),
+      buffer: wide.buffer,
+      done: true,
+    });
     // A levelled array's bytes arrive as wide as any other's.
     const bytes = Uint16Array.from({ length: 2 * 3 * 2 }, (_, at) => 100 + at);
-    channel.emit({ type: "cells", requestId: channel.reads[0]!.requestId, indices: Uint32Array.from([0, 1]), buffer: bytes.buffer, done: true });
+    channel.emit({
+      type: "cells",
+      requestId: channel.reads[0]!.requestId,
+      indices: Uint32Array.from([0, 1]),
+      buffer: bytes.buffer,
+      done: true,
+    });
     await read.done;
     const out = new Float32Array(1);
     field.blend("tmp2m", 0, out);
@@ -471,7 +539,13 @@ describe("a section reading a sixteen-bit surface member", () => {
   it("refuses a reply the width of bytes", async () => {
     const { source, channel } = await opened({}, wideBlock());
     const read = source.read(PLAN, ["tmp2m"], () => {});
-    channel.emit({ type: "cells", requestId: channel.reads[0]!.requestId, indices: Uint32Array.from([0, 1]), buffer: new Uint8Array(6).buffer, done: true });
+    channel.emit({
+      type: "cells",
+      requestId: channel.reads[0]!.requestId,
+      indices: Uint32Array.from([0, 1]),
+      buffer: new Uint8Array(6).buffer,
+      done: true,
+    });
     await expect(read.done).rejects.toThrow(/does not match its axis and levels/);
   });
 });

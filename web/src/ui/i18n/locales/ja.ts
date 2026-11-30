@@ -13,10 +13,14 @@ export const ja: Record<MessageKey, string> = {
   pageTitleModelNowcast: "{model} リアルタイム短時間予報図",
   pageTitleModelMosaic: "{model} リアルタイム衛星モザイク",
   pageTitleModelImagery: "{model} 日次画像マップ",
-  metaModelForecast: "{name}：最新の予報をアニメーションで表示する予報図。範囲：{where}。レイヤー：{layers}。ブラウザで無料。",
-  metaModelObservation: "{name}：最新の観測をアニメーションで表示する地図。範囲：{where}、{minutes} 分ごと。レイヤー：{layers}。ブラウザで無料。",
-  metaModelNowcast: "{name}：最新の短時間予報をアニメーションで表示する地図。範囲：{where}、これから先の時刻を含む。レイヤー：{layers}。ブラウザで無料。",
-  metaModelMosaic: "{members} を 1 枚につないだ衛星画像。それぞれ最もよく見える経度で切り出し、アニメーションで表示。レイヤー：{layers}。ブラウザで無料。",
+  metaModelForecast:
+    "{name}：最新の予報をアニメーションで表示する予報図。範囲：{where}。レイヤー：{layers}。ブラウザで無料。",
+  metaModelObservation:
+    "{name}：最新の観測をアニメーションで表示する地図。範囲：{where}、{minutes} 分ごと。レイヤー：{layers}。ブラウザで無料。",
+  metaModelNowcast:
+    "{name}：最新の短時間予報をアニメーションで表示する地図。範囲：{where}、これから先の時刻を含む。レイヤー：{layers}。ブラウザで無料。",
+  metaModelMosaic:
+    "{members} を 1 枚につないだ衛星画像。それぞれ最もよく見える経度で切り出し、アニメーションで表示。レイヤー：{layers}。ブラウザで無料。",
   metaModelImagery: "{name}：日次の衛星画像を地図に表示。範囲：{where}、UTC の 1 日に 1 枚。ブラウザで無料。",
   metaWorldwide: "全球",
   apiConsoleTitle: "API コンソール",
@@ -198,13 +202,16 @@ export const ja: Record<MessageKey, string> = {
   creditsIconEu: "予報データ：DWD ICON-EU 0.0625°、ヨーロッパ域、CC BY 4.0",
   creditsArpege: "予報データ：Météo-France ARPEGE 0.25°、Licence Ouverte 2.0",
   creditsCmaGeps: "アンサンブル予報：中国気象局 GRAPES GEPS 0.25°、中央値と平均、WMO WIS2 経由",
-  creditsCnmaps: "中国の警報区域の境界：高徳地図（Amap）の境界、cnmaps-data（MIT）経由、xue が GCJ-02 から WGS84 に変換",
-  creditsSwic: "中国の気象警報：気象台の CAP 警報、WMO 悪天情報センター（SWIC）経由。省級気象台の大半と一部の省は含まれない",
+  creditsCnmaps:
+    "中国の警報区域の境界：高徳地図（Amap）の境界、cnmaps-data（MIT）経由、xue が GCJ-02 から WGS84 に変換",
+  creditsSwic:
+    "中国の気象警報：気象台の CAP 警報、WMO 悪天情報センター（SWIC）経由。省級気象台の大半と一部の省は含まれない",
   creditsHkoWarnings: "香港の気象警報：香港天文台、DATA.GOV.HK 経由",
   creditsSilam: "大気質予報：FMI SILAM v6.1 全球 0.2°、CC BY 4.0",
   creditsCfs: "季節予報：CFSv2、9 か月、6 時間間隔",
   creditsEcmwf: "改変した ECMWF データを含む（CC BY 4.0）",
-  creditsIfsHres: "ECMWF IFS を ECMWF が提供、CC BY 4.0 に基づき改変（Open-Meteo 経由）、IFS HRES 約 9 km を 0.1° に再サンプリング",
+  creditsIfsHres:
+    "ECMWF IFS を ECMWF が提供、CC BY 4.0 に基づき改変（Open-Meteo 経由）、IFS HRES 約 9 km を 0.1° に再サンプリング",
   creditsMrms: "レーダー観測：MRMS、米国本土",
   creditsNexrad: "単一サイトレーダー：反射強度とドップラー速度、米国",
   creditsJma: "レーダー降水：気象庁ナウキャスト、日本（再格子化）",
@@ -212,8 +219,10 @@ export const ja: Record<MessageKey, string> = {
   creditsCwa: "レーダー合成：中央気象署反射強度モザイク、台湾",
   creditsHimawari: "衛星画像：ひまわり9号 AHI、気象庁、NOAA オープンデータ経由（再投影）",
   creditsGoes: "衛星画像：GOES-19 東・GOES-18 西 ABI、NOAA NESDIS、NOAA オープンデータ経由（再投影）",
-  creditsMeteosat: "衛星画像：EUMETSAT Meteosat データを加工して使用 {year}、Meteosat-12 FCI、毎正時の走査、CC-BY-4.0（再投影）",
-  creditsSounding: "ラジオゾンデ観測：GTS TEMP 電文（WIS2 経由）、各国気象機関；フランスの地点：Météo-France オープンデータ（Licence Ouverte 2.0）",
+  creditsMeteosat:
+    "衛星画像：EUMETSAT Meteosat データを加工して使用 {year}、Meteosat-12 FCI、毎正時の走査、CC-BY-4.0（再投影）",
+  creditsSounding:
+    "ラジオゾンデ観測：GTS TEMP 電文（WIS2 経由）、各国気象機関；フランスの地点：Météo-France オープンデータ（Licence Ouverte 2.0）",
   creditsAirport: "空港 METAR・TAF：各国気象機関（NOAA/NWS AWC 経由）",
   creditsFirms: "アクティブ火災：LANCE FIRMS NRT、VIIRS 375 m と MODIS、NASA ESDIS",
   creditsGibs: "日次画像：MODIS・VIIRS 補正反射率、NASA ESDIS",
@@ -221,7 +230,8 @@ export const ja: Record<MessageKey, string> = {
   creditsBasemap: "ベースマップ：© OpenStreetMap 貢献者",
   creditsTerrain: "地形陰影：© Mapterhorn、標高データ出典一覧",
   creditsPeaks: "山名と標高：CC0",
-  creditsTimezones: "ピン留めした地点と事例のタイムゾーン：© OpenStreetMap contributors、timezone-boundary-builder・tzf-dist・tzf-rs・tzf-wasm 経由（ODbL）",
+  creditsTimezones:
+    "ピン留めした地点と事例のタイムゾーン：© OpenStreetMap contributors、timezone-boundary-builder・tzf-dist・tzf-rs・tzf-wasm 経由（ODbL）",
   creditsDocs: "仕様、開発者向け資料、Rust API（英語）",
   creditsCode: "ソースコード：ringsaturn/xue",
   creditsLicences: "同梱ソフトウェアとデータのライセンス",
@@ -293,7 +303,8 @@ export const ja: Record<MessageKey, string> = {
   settingsLanguage: "言語",
   settingsZone: "タイムゾーン",
   zoneAuto: "自動",
-  zoneAutoHint: "通常は端末のタイムゾーン、過去事例ではその事例のタイムゾーン。地点をピン留めするとその地点のタイムゾーン",
+  zoneAutoHint:
+    "通常は端末のタイムゾーン、過去事例ではその事例のタイムゾーン。地点をピン留めするとその地点のタイムゾーン",
   zoneLocal: "端末",
   zoneOther: "その他",
   settingsUnits: "単位",
@@ -319,7 +330,8 @@ export const ja: Record<MessageKey, string> = {
   viewResetPitchAria: "傾きをリセット",
   viewBoxAria: "嵐のクローズアップ：範囲をドラッグ",
   viewSectionAria: "鉛直断面：線をドラッグ",
-  viewDistanceAria: "距離を測る：地点をクリック、最後の点をもう一度クリックで終了。3D 地形では終点をもう一度クリックで標高断面",
+  viewDistanceAria:
+    "距離を測る：地点をクリック、最後の点をもう一度クリックで終了。3D 地形では終点をもう一度クリックで標高断面",
   viewAreaAria: "面積を測る：頂点をクリック、最初か最後の点をもう一度クリックで終了",
   measureSurface: "地表沿い {length} · ↑{climb} ↓{descent}",
   measureStraight: "直線距離 {length}",
@@ -590,8 +602,7 @@ export const ja: Record<MessageKey, string> = {
   showcaseArchive: "アーカイブ",
   showcaseIntro:
     "それぞれの事例は過去の気象現象を切り出したものです。保存された予報、あるいは観測を同じエンコーダーに通し、現象が起きた領域と時間帯だけを切り取ってあります。",
-  showcaseMetaDescription:
-    "過去の気象現象の再生:台風・大雨・熱波などを切り出した予報とレーダーのデータセット",
+  showcaseMetaDescription: "過去の気象現象の再生:台風・大雨・熱波などを切り出した予報とレーダーのデータセット",
   showcaseLoading: "事例カタログを読み込み中",
   showcaseEmpty: "公開されている事例はまだありません",
   showcaseLoadFailed: "事例カタログの読み込みに失敗しました: {message}",
@@ -634,13 +645,17 @@ export const ja: Record<MessageKey, string> = {
   tcHistorySeasonsAria: "シーズン",
   tcHistoryBasinsAria: "海域",
   tcHistoryAll: "すべて",
-  tcHistorySeasonHint: "地図にはこのシーズンの {count} 個の経路があります。経路にポインタを合わせると名前を、経路か一覧の行をクリックするとその嵐を開きます。",
+  tcHistorySeasonHint:
+    "地図にはこのシーズンの {count} 個の経路があります。経路にポインタを合わせると名前を、経路か一覧の行をクリックするとその嵐を開きます。",
   tcHistorySeasonBack: "{season} シーズンの全経路",
   tcHistoryEmpty: "このシーズンと海域には予報のある嵐がありません",
   tcHistoryStormAria: "{name} を開く",
-  tcHistorySouthernNote: "南半球のシーズンは7月から翌年6月までで、終わる年で呼びます。{season}年シーズンは{from}〜{to}です。",
-  tcHistoryEarlyNote: "現代の衛星時代（IBTrACS では 1980 年以降）より前のシーズンで、経路と強度の不確かさが大きくなります。風速の記録がない嵐：{count} 個中 {missing} 個。",
-  tcHistoryDuplicateNote: "IBTrACS の注意事項：1950 年より前は正しく照合されていない嵐があり、同じ嵐が複数回現れて総数が多くなることがあります。",
+  tcHistorySouthernNote:
+    "南半球のシーズンは7月から翌年6月までで、終わる年で呼びます。{season}年シーズンは{from}〜{to}です。",
+  tcHistoryEarlyNote:
+    "現代の衛星時代（IBTrACS では 1980 年以降）より前のシーズンで、経路と強度の不確かさが大きくなります。風速の記録がない嵐：{count} 個中 {missing} 個。",
+  tcHistoryDuplicateNote:
+    "IBTrACS の注意事項：1950 年より前は正しく照合されていない嵐があり、同じ嵐が複数回現れて総数が多くなることがあります。",
   tcPageTitle: "過去の熱帯低気圧",
   tcPageMetaDescription: "過去の熱帯低気圧：各機関のベストトラック、アーカイブされたすべての予報、それぞれのずれ。",
   tcPageLoading: "嵐を読み込み中",
@@ -657,11 +672,13 @@ export const ja: Record<MessageKey, string> = {
   tcPageErrorsMean: "嵐全体の平均",
   tcPageErrorsThis: "地図上の予報",
   tcPageErrorsNone: "この嵐の予報はまだこのベストトラックと照合されていません",
-  tcPageNote: "総観時刻におけるベストトラックとの距離で、熱帯または亜熱帯低気圧である間だけを数えます。アンサンブルは平均で評価します。公式予報は同じ時刻に始まったモデルと並べていますが、モデルは公式予報の発表後に計算を終えたものです。",
+  tcPageNote:
+    "総観時刻におけるベストトラックとの距離で、熱帯または亜熱帯低気圧である間だけを数えます。アンサンブルは平均で評価します。公式予報は同じ時刻に始まったモデルと並べていますが、モデルは公式予報の発表後に計算を終えたものです。",
   tcPageId: "ATCF 番号",
   tcPageArchiveId: "アーカイブ ID",
   tcPageSourcesHeading: "データ出典",
-  tcPageCuratedNote: "CURATED の経路はどの機関のベストトラックでもなく、このアーカイブが下記の資料から再構成したものです。資料に測定がない項目は空欄です。",
+  tcPageCuratedNote:
+    "CURATED の経路はどの機関のベストトラックでもなく、このアーカイブが下記の資料から再構成したものです。資料に測定がない項目は空欄です。",
   tcPageUsePosition: "位置",
   tcPageUsePressure: "気圧",
   tcPageUseWind: "風速",
@@ -843,8 +860,10 @@ export const ja: Record<MessageKey, string> = {
   soundingIndexTcon: "対流温度",
 
   soundingGuideTitle: "このグラフの読み方",
-  soundingGuideAxes: "上ほど高い所です。左端が気圧、右端がそれに対応する高さを表します。等温線は右上がりに傾いているので、温度を読むときは斜めの線をたどり、下端か上端にある数字を読んでください。",
-  soundingGuideMoisture: "実線が気温、破線が露点です。2本が近いところは空気が湿っていて雲ができやすく、離れているところは乾いています。",
+  soundingGuideAxes:
+    "上ほど高い所です。左端が気圧、右端がそれに対応する高さを表します。等温線は右上がりに傾いているので、温度を読むときは斜めの線をたどり、下端か上端にある数字を読んでください。",
+  soundingGuideMoisture:
+    "実線が気温、破線が露点です。2本が近いところは空気が湿っていて雲ができやすく、離れているところは乾いています。",
   soundingGuideInversion:
     "気温の線が右に折れ曲がるところは、高さとともに暖かくなっています。これが逆転層で、下の空気にふたをするため、霧やもや、低い雲がたまりやすくなります。",
   soundingGuideFreezing: "気温の線が太い {freezing} の線と交わる高さが0℃高度で、それより上の降水は雪や氷になります。",
@@ -888,20 +907,27 @@ export const ja: Record<MessageKey, string> = {
   compareNoAirport: "40 km 以内に空港がありません",
   compareHours: "時刻",
   compareNow: "現在",
-  compareCells: "各値はそのモデル自身の格子で地点に最も近いセルの値で、内挿はしていません。時刻はお使いのタイムゾーンで表示します。",
-  metricsMetaDescription: "Xue の各予報ランが公開された時刻の実測値。公開ワークフローの記録から、初期時刻からの遅延、欠けたサイクル、ERCOT 前日市場の締切時点で公開済みだったランを示します。",
+  compareCells:
+    "各値はそのモデル自身の格子で地点に最も近いセルの値で、内挿はしていません。時刻はお使いのタイムゾーンで表示します。",
+  metricsMetaDescription:
+    "Xue の各予報ランが公開された時刻の実測値。公開ワークフローの記録から、初期時刻からの遅延、欠けたサイクル、ERCOT 前日市場の締切時点で公開済みだったランを示します。",
   metricsHeading: "ランの到着",
   metricsEyebrow: "実測",
-  metricsIntro: "各予報ランがこのサイトで公開された時刻を、公開ワークフロー自身の記録から読み取ったものです。最新ポインタが書き込まれた時刻と、それがモデルの初期時刻から何時間後だったかを示します。",
+  metricsIntro:
+    "各予報ランがこのサイトで公開された時刻を、公開ワークフロー自身の記録から読み取ったものです。最新ポインタが書き込まれた時刻と、それがモデルの初期時刻から何時間後だったかを示します。",
   metricsNotSla: "これは実測値であり、サービス水準ではありません。Xue は可用性を保証しません。",
   metricsGenerated: "{time} 作成、直近 {days} 日",
   metricsLoading: "統計を読み込み中…",
-  metricsEmpty: "統計はまだありません。統計は公開ワークフローから 6 時間ごとに作成されます。次の作成後にもう一度ご覧ください。",
+  metricsEmpty:
+    "統計はまだありません。統計は公開ワークフローから 6 時間ごとに作成されます。次の作成後にもう一度ご覧ください。",
   metricsFailed: "統計を読み込めませんでした: {message}",
   metricsSourcesHeading: "ソース別",
-  metricsLatencyNote: "遅延は初期時刻からランが公開された時刻までなので、モデル自身の計算時間を含みます。時刻はすべて UTC です。",
-  metricsTimelineNote: "各帯は集計期間全体です。公開されたサイクルごとに 1 本の棒を初期時刻の位置に描き、高さは遅延（そのソース自身の最長を満幅とする）です。基線の下の印は届かなかったサイクルです。",
-  metricsTypicalNote: "* 上流の目安：モデル自身のデータが初期時刻から通常どれくらいで揃うかの経験値で、実測ではありません。目安がないものは空欄です。",
+  metricsLatencyNote:
+    "遅延は初期時刻からランが公開された時刻までなので、モデル自身の計算時間を含みます。時刻はすべて UTC です。",
+  metricsTimelineNote:
+    "各帯は集計期間全体です。公開されたサイクルごとに 1 本の棒を初期時刻の位置に描き、高さは遅延（そのソース自身の最長を満幅とする）です。基線の下の印は届かなかったサイクルです。",
+  metricsTypicalNote:
+    "* 上流の目安：モデル自身のデータが初期時刻から通常どれくらいで揃うかの経験値で、実測ではありません。目安がないものは空欄です。",
   metricsTimelineAria: "集計期間内の {model} の到着",
   metricsCadence: "{hours} 時間ごと",
   metricsLatest: "最新ラン",

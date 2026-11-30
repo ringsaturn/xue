@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTOUR_MAX_ZOOM, CONTOUR_MIN_ZOOM, CONTOUR_THRESHOLDS, contourInk } from "../../web/src/map/terrain/terraincontours";
+import {
+  CONTOUR_MAX_ZOOM,
+  CONTOUR_MIN_ZOOM,
+  CONTOUR_THRESHOLDS,
+  contourInk,
+} from "../../web/src/map/terrain/terraincontours";
 
 describe("contour thresholds", () => {
   it("add a finer tier each rung under the lines the rung before drew", () => {
-    const zooms = Object.keys(CONTOUR_THRESHOLDS).map(Number).sort((a, b) => a - b);
+    const zooms = Object.keys(CONTOUR_THRESHOLDS)
+      .map(Number)
+      .sort((a, b) => a - b);
     expect(zooms[0]).toBe(CONTOUR_MIN_ZOOM);
     expect(zooms[zooms.length - 1]).toBeLessThanOrEqual(CONTOUR_MAX_ZOOM);
     let previous: [number, number, number] | null = null;

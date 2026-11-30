@@ -70,6 +70,7 @@ describe("parseGars", () => {
   });
 
   it("refuses malformed references", () => {
-    for (const text of ["000AA", "721AA", "001RA", "001AI", "001AO", "001AA5", "001AA10", "001A", ""]) expect(parseGars(text)).toBeNull();
+    for (const text of ["000AA", "721AA", "001RA", "001AI", "001AO", "001AA5", "001AA10", "001A", ""])
+      expect(parseGars(text)).toBeNull();
   });
 });

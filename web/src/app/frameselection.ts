@@ -38,7 +38,13 @@ export interface FrameSelectionDeps {
    * frame asked for). */
   readonly page: Pick<
     PageState,
-    "activeSession" | "activeVariable" | "metadata" | "layersAdded" | "playing" | "activeFrameIndex" | "requestedFrameIndex"
+    | "activeSession"
+    | "activeVariable"
+    | "metadata"
+    | "layersAdded"
+    | "playing"
+    | "activeFrameIndex"
+    | "requestedFrameIndex"
   >;
   /** The slot the primary draws in, or null before one exists. */
   readonly primarySlot: () => RasterSlot | null;
@@ -71,7 +77,13 @@ export interface FrameSelectionDeps {
   /** The precipitation total, which takes over the primary while it is on. */
   readonly totals: Pick<
     ReturnType<typeof createTotals>,
-    "accumulationOn" | "totalPlane" | "totalTerms" | "trySelectTotal" | "trySelectRange" | "syncPrimaryPalette" | "clearShown"
+    | "accumulationOn"
+    | "totalPlane"
+    | "totalTerms"
+    | "trySelectTotal"
+    | "trySelectRange"
+    | "syncPrimaryPalette"
+    | "clearShown"
   >;
   /** The total's palette flag and keys, read for the blend, the eviction
    * and a range's landing. */
@@ -194,7 +206,8 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     const framesA = variables.map((variable) => deps.planeCache.get(cacheKey(session, variable, offsetA)));
     const framesB = variables.map((variable) => deps.planeCache.get(cacheKey(session, variable, offsetB)));
     const planeA = framesA[0];
-    if (!planeA || [...framesA, ...framesB].some((frame) => !frame || !sameTileRects(planeA.tiles, frame.tiles))) return;
+    if (!planeA || [...framesA, ...framesB].some((frame) => !frame || !sameTileRects(planeA.tiles, frame.tiles)))
+      return;
     ensureSlotGrid(slot, session);
     // A composite blends its three guns together, as the primary does.
     const planesA = session.composite ? framesA.map((frame) => frame!.plane) : planeA.plane;
@@ -446,7 +459,8 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     const offset = overlayOffset(slot, index);
     if (!session || offset === null) return;
     for (const variable of session.composite ? session.variables : [session.variable]) {
-      if (!cachedFrame(cacheKey(session, variable, offset), session)) deps.decodeQueue.request(session, variable, offset);
+      if (!cachedFrame(cacheKey(session, variable, offset), session))
+        deps.decodeQueue.request(session, variable, offset);
     }
   }
 
@@ -523,13 +537,19 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     }
     // An overlay's plane for the frame on screen: swap it in now.
     for (const overlay of deps.overlaySlots()) {
-      if (overlay.wantedKey === key && page.activeFrameIndex !== null) trySelectOverlayFrame(overlay, page.activeFrameIndex);
+      if (overlay.wantedKey === key && page.activeFrameIndex !== null)
+        trySelectOverlayFrame(overlay, page.activeFrameIndex);
     }
-    if (deps.volumeState.overlay.wantedKeys.has(key) && page.activeFrameIndex !== null) deps.volume.trySelectVolumeOverlay(page.activeFrameIndex);
-    if (deps.composite.wantedKeys.has(key) && page.activeFrameIndex !== null) deps.trySelectComposite(page.activeFrameIndex);
-    if (deps.fireDerived.wantedKeys.has(key) && page.activeFrameIndex !== null) deps.trySelectFireDerived(page.activeFrameIndex);
-    if (deps.thickness.wantedKeys.has(key) && page.activeFrameIndex !== null) deps.trySelectThickness(page.activeFrameIndex);
-    if (deps.fireWind.wantedKeys.has(key) && page.activeFrameIndex !== null) deps.trySelectFireWind(page.activeFrameIndex);
+    if (deps.volumeState.overlay.wantedKeys.has(key) && page.activeFrameIndex !== null)
+      deps.volume.trySelectVolumeOverlay(page.activeFrameIndex);
+    if (deps.composite.wantedKeys.has(key) && page.activeFrameIndex !== null)
+      deps.trySelectComposite(page.activeFrameIndex);
+    if (deps.fireDerived.wantedKeys.has(key) && page.activeFrameIndex !== null)
+      deps.trySelectFireDerived(page.activeFrameIndex);
+    if (deps.thickness.wantedKeys.has(key) && page.activeFrameIndex !== null)
+      deps.trySelectThickness(page.activeFrameIndex);
+    if (deps.fireWind.wantedKeys.has(key) && page.activeFrameIndex !== null)
+      deps.trySelectFireWind(page.activeFrameIndex);
   }
 
   return {

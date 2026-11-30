@@ -14,9 +14,12 @@ export const zhHant: Record<MessageKey, string> = {
   pageTitleModelMosaic: "{model} 即時衛星拼圖",
   pageTitleModelImagery: "{model} 每日影像圖",
   metaModelForecast: "{name}：最新一次預報的動畫圖，範圍：{where}。圖層：{layers}。瀏覽器直接觀看，免費。",
-  metaModelObservation: "{name}：最新觀測的動畫圖，範圍：{where}，每 {minutes} 分鐘一幀。圖層：{layers}。瀏覽器直接觀看，免費。",
-  metaModelNowcast: "{name}：最新即時預報的動畫圖，範圍：{where}，包含尚未到來的時次。圖層：{layers}。瀏覽器直接觀看，免費。",
-  metaModelMosaic: "{members} 拼成的一張衛星雲圖，各取視角最好的經度範圍，逐幀播放。圖層：{layers}。瀏覽器直接觀看，免費。",
+  metaModelObservation:
+    "{name}：最新觀測的動畫圖，範圍：{where}，每 {minutes} 分鐘一幀。圖層：{layers}。瀏覽器直接觀看，免費。",
+  metaModelNowcast:
+    "{name}：最新即時預報的動畫圖，範圍：{where}，包含尚未到來的時次。圖層：{layers}。瀏覽器直接觀看，免費。",
+  metaModelMosaic:
+    "{members} 拼成的一張衛星雲圖，各取視角最好的經度範圍，逐幀播放。圖層：{layers}。瀏覽器直接觀看，免費。",
   metaModelImagery: "{name}：互動地圖上的每日衛星影像，範圍：{where}，每個 UTC 日一張。瀏覽器直接觀看，免費。",
   metaWorldwide: "全球",
   apiConsoleTitle: "API 主控台",
@@ -204,7 +207,8 @@ export const zhHant: Record<MessageKey, string> = {
   creditsSilam: "空氣品質預報：FMI SILAM v6.1 全球 0.2°，CC BY 4.0",
   creditsCfs: "季節預報：CFSv2，9 個月，6 小時間隔",
   creditsEcmwf: "含經修改的 ECMWF 資料，CC BY 4.0",
-  creditsIfsHres: "改編自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授權；經 Open-Meteo 轉發；IFS HRES 約 9 公里，重新取樣至 0.1°",
+  creditsIfsHres:
+    "改編自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授權；經 Open-Meteo 轉發；IFS HRES 約 9 公里，重新取樣至 0.1°",
   creditsMrms: "雷達觀測：MRMS，美國本土",
   creditsNexrad: "單站雷達：基本反射率與徑向速度，美國",
   creditsJma: "雷達降水：氣象廳臨近預報，日本（重採樣）",
@@ -212,8 +216,10 @@ export const zhHant: Record<MessageKey, string> = {
   creditsCwa: "雷達整合：中央氣象署組合回波，臺灣",
   creditsHimawari: "衛星影像：向日葵 9 號 AHI，日本氣象廳，經 NOAA 開放資料（重投影）",
   creditsGoes: "衛星影像：GOES-19 東、GOES-18 西 ABI，NOAA NESDIS，經 NOAA 開放資料（重投影）",
-  creditsMeteosat: "衛星影像：含經修改的 EUMETSAT Meteosat 資料 {year}；Meteosat-12 FCI，整點掃描週期，CC-BY-4.0（重投影）",
-  creditsSounding: "探空觀測：GTS TEMP 報文經 WIS2 轉發，各國氣象部門；法國站點：Météo-France 開放資料（Licence Ouverte 2.0）",
+  creditsMeteosat:
+    "衛星影像：含經修改的 EUMETSAT Meteosat 資料 {year}；Meteosat-12 FCI，整點掃描週期，CC-BY-4.0（重投影）",
+  creditsSounding:
+    "探空觀測：GTS TEMP 報文經 WIS2 轉發，各國氣象部門；法國站點：Météo-France 開放資料（Licence Ouverte 2.0）",
   creditsAirport: "機場 METAR 與 TAF：各國氣象部門經 NOAA/NWS 航空氣象中心轉發",
   creditsFirms: "活躍火點：LANCE FIRMS 近即時，VIIRS 375 m 與 MODIS，NASA ESDIS",
   creditsGibs: "逐日影像：MODIS 與 VIIRS 校正反射率，NASA ESDIS",
@@ -221,7 +227,8 @@ export const zhHant: Record<MessageKey, string> = {
   creditsBasemap: "底圖：© OpenStreetMap 貢獻者",
   creditsTerrain: "地形暈渲：© Mapterhorn，高程資料來源一覽",
   creditsPeaks: "山峰名稱與海拔：CC0",
-  creditsTimezones: "釘選點與案例的時區：© OpenStreetMap 貢獻者，經 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
+  creditsTimezones:
+    "釘選點與案例的時區：© OpenStreetMap 貢獻者，經 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
   creditsDocs: "規格、開發者文件與 Rust API（英文）",
   creditsCode: "原始碼：ringsaturn/xue",
   creditsLicences: "隨附軟體與資料的授權",
@@ -637,7 +644,8 @@ export const zhHant: Record<MessageKey, string> = {
   tcHistoryEmpty: "這個季節和海域沒有帶預報的風暴",
   tcHistoryStormAria: "開啟 {name}",
   tcHistorySouthernNote: "南半球的颱風季跨年，從 7 月到次年 6 月，按結束的年份命名：{season} 季即 {from} 至 {to}。",
-  tcHistoryEarlyNote: "這一季早於現代衛星時代（IBTrACS 以 1980 年為起點），路徑和強度的不確定性更大。本季沒有風速記錄的風暴：{count} 個中有 {missing} 個。",
+  tcHistoryEarlyNote:
+    "這一季早於現代衛星時代（IBTrACS 以 1980 年為起點），路徑和強度的不確定性更大。本季沒有風速記錄的風暴：{count} 個中有 {missing} 個。",
   tcHistoryDuplicateNote: "IBTrACS 提示：1950 年以前有些風暴未能正確比對，同一個風暴可能出現多次，總數偏高。",
   tcPageTitle: "歷史熱帶氣旋",
   tcPageMetaDescription: "一個歷史熱帶氣旋：各機構的最佳路徑、存檔中為它做過的每一次預報，以及每次偏了多遠。",
@@ -655,7 +663,8 @@ export const zhHant: Record<MessageKey, string> = {
   tcPageErrorsMean: "整個風暴的平均",
   tcPageErrorsThis: "地圖上這次預報",
   tcPageErrorsNone: "這個風暴還沒有預報對照過這條最佳路徑",
-  tcPageNote: "誤差是天氣圖時次上到最佳路徑的距離，只計系統處於熱帶或副熱帶氣旋階段的時次；系集按系集平均計。官方預報與同一時次起報的模式並列比較，而這些模式是在官方預報發布之後才跑完的。",
+  tcPageNote:
+    "誤差是天氣圖時次上到最佳路徑的距離，只計系統處於熱帶或副熱帶氣旋階段的時次；系集按系集平均計。官方預報與同一時次起報的模式並列比較，而這些模式是在官方預報發布之後才跑完的。",
   tcPageId: "ATCF 編號",
   tcPageArchiveId: "存檔編號",
   tcPageSourcesHeading: "資料來源",
@@ -841,13 +850,16 @@ export const zhHant: Record<MessageKey, string> = {
   soundingIndexTcon: "對流溫度",
 
   soundingGuideTitle: "怎麼讀這張圖",
-  soundingGuideAxes: "越往上越高：左邊是氣壓，右邊是對應的海拔高度。等溫線向右上方傾斜，讀溫度要順著斜線看到線端的數字，在底邊或頂邊。",
+  soundingGuideAxes:
+    "越往上越高：左邊是氣壓，右邊是對應的海拔高度。等溫線向右上方傾斜，讀溫度要順著斜線看到線端的數字，在底邊或頂邊。",
   soundingGuideMoisture: "實線是溫度，虛線是露點。兩條線靠得近代表空氣潮濕、可能有雲，分得開代表乾燥。",
-  soundingGuideInversion: "溫度線向右折，表示越高越暖，這就是逆溫。它像蓋子一樣壓住下方的空氣，霧、霾和低雲常被蓋在它下面。",
+  soundingGuideInversion:
+    "溫度線向右折，表示越高越暖，這就是逆溫。它像蓋子一樣壓住下方的空氣，霧、霾和低雲常被蓋在它下面。",
   soundingGuideFreezing: "溫度線與加粗的 {freezing} 等溫線相交處是零度層，高於它的降水以雪或冰晶為主。",
   soundingGuideParcel:
     "氣塊線是近地面空氣被抬升後會有的溫度。它在溫度線右側的部分（暖色）表示氣塊比周圍暖、會自己繼續上升，面積越大對流越強；在左側的部分（冷色）表示需要外力才能抬上去。",
-  soundingGuideWind: "右側的風標指向來風方向：長劃 {full}，短劃 {half}，三角旗 {flag}。由下往上看，可以讀出風隨高度的變化。",
+  soundingGuideWind:
+    "右側的風標指向來風方向：長劃 {full}，短劃 {half}，三角旗 {flag}。由下往上看，可以讀出風隨高度的變化。",
 
   soundingColumnLevels: "{count} 層加地面",
   soundingSayColumn: "模式剖線只有 {count} 層，最高到 {top}：薄雲層和逆溫看不出來",
@@ -885,10 +897,12 @@ export const zhHant: Record<MessageKey, string> = {
   compareHours: "時刻",
   compareNow: "現在",
   compareCells: "每個數值取自該模式自身網格中距該點最近的格點，不做內插；時間依你所在時區顯示。",
-  metricsMetaDescription: "Xue 每個預報批次何時上線的實測紀錄，來自發布工作流程：相對起報時刻的延遲、缺漏的批次，以及 ERCOT 日前市場截止時已上線的批次。",
+  metricsMetaDescription:
+    "Xue 每個預報批次何時上線的實測紀錄，來自發布工作流程：相對起報時刻的延遲、缺漏的批次，以及 ERCOT 日前市場截止時已上線的批次。",
   metricsHeading: "批次到達",
   metricsEyebrow: "實測",
-  metricsIntro: "每個預報批次在本站上線的時間，取自發布工作流程自身的紀錄：寫入即時指標的時刻，以及它距模式起報時刻多久。",
+  metricsIntro:
+    "每個預報批次在本站上線的時間，取自發布工作流程自身的紀錄：寫入即時指標的時刻，以及它距模式起報時刻多久。",
   metricsNotSla: "以下為實測資料，並非服務承諾：Xue 不對可用性作任何保證。",
   metricsGenerated: "產生於 {time}，最近 {days} 天",
   metricsLoading: "正在讀取統計…",
@@ -896,7 +910,8 @@ export const zhHant: Record<MessageKey, string> = {
   metricsFailed: "統計讀取失敗:{message}",
   metricsSourcesHeading: "依資料來源",
   metricsLatencyNote: "延遲從起報時刻算到批次上線的時刻，因此包含模式自身的產製時間。所有時間皆為 UTC。",
-  metricsTimelineNote: "每條圖帶涵蓋整個統計窗口：每個已上線的批次一根直條，位置為起報時刻，高度為延遲（以該資料來源自身的最長延遲為滿格）；基線下方的標記表示從未到達的批次。",
+  metricsTimelineNote:
+    "每條圖帶涵蓋整個統計窗口：每個已上線的批次一根直條，位置為起報時刻，高度為延遲（以該資料來源自身的最長延遲為滿格）；基線下方的標記表示從未到達的批次。",
   metricsTypicalNote: "* 上游典型可用時間：經驗值，表示模式自身資料通常在起報後多久齊全，並非實測。沒有經驗值的留空。",
   metricsTimelineAria: "{model} 在統計窗口內的到達情形",
   metricsCadence: "每 {hours} 小時",

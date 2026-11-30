@@ -42,7 +42,12 @@ export interface DecodeQueueDeps {
   readonly planeCache: PlaneCache;
   /** A plane was filed, before eviction can recycle its buffer: its readers
    * that keep a copy or a cell of it (relief, columns, the probe) see it now. */
-  readonly planeArrived: (session: VariableSession, variable: BundleVariable, plane: Uint8Array, message: DecodedFrameMessage) => void;
+  readonly planeArrived: (
+    session: VariableSession,
+    variable: BundleVariable,
+    plane: Uint8Array,
+    message: DecodedFrameMessage,
+  ) => void;
   /** The cache's contents changed (a plane filed, others evicted). */
   readonly cacheChanged: () => void;
   /** A plane landed and the queue has moved on. `wanted` says whether it is
@@ -133,7 +138,8 @@ export function createDecodeQueue(deps: DecodeQueueDeps) {
       frameOffset: hour,
       // Only a session on screen narrows the decode to its view; a background
       // session (the other variable, preloading) is asked for whole planes.
-      tiles: (tiles !== undefined ? tiles : deps.slotSessions().includes(session) ? session.viewTiles : null) ?? undefined,
+      tiles:
+        (tiles !== undefined ? tiles : deps.slotSessions().includes(session) ? session.viewTiles : null) ?? undefined,
     });
   }
 

@@ -17,13 +17,27 @@ import {
 } from "../../web/src/derive/thickness";
 
 function linear(id: string, offset: number, scale: number): BundleVariable {
-  const quantization: LinearQuantization = { type: "linear", offset, scale, minimumCode: 0, maximumCode: 253, nodataCode: 255 };
+  const quantization: LinearQuantization = {
+    type: "linear",
+    offset,
+    scale,
+    minimumCode: 0,
+    maximumCode: 253,
+    nodataCode: 255,
+  };
   return {
     numericId: 1,
     id,
     label: id,
     unit: "gpm",
-    parameter: { discipline: 0, parameterCategory: 3, parameterNumber: 5, typeOfFirstFixedSurface: 100, scaleFactorOfFirstFixedSurface: 0, scaledValueOfFirstFixedSurface: 50000 },
+    parameter: {
+      discipline: 0,
+      parameterCategory: 3,
+      parameterNumber: 5,
+      typeOfFirstFixedSurface: 100,
+      scaleFactorOfFirstFixedSurface: 0,
+      scaledValueOfFirstFixedSurface: 50000,
+    },
     quantization,
   } as BundleVariable;
 }
@@ -62,7 +76,10 @@ describe("thicknessPlane", () => {
     const g = grid(3, 1);
     const lower = Uint8Array.from([encode(HGT1000, 100), encode(HGT1000, 0), 255]);
     const upper = Uint8Array.from([encode(HGT500, 5500), encode(HGT500, 5300), encode(HGT500, 5500)]);
-    const plane = thicknessPlane({ grid: g, variable: HGT1000, plane: lower }, { grid: g, variable: HGT500, plane: upper });
+    const plane = thicknessPlane(
+      { grid: g, variable: HGT1000, plane: lower },
+      { grid: g, variable: HGT500, plane: upper },
+    );
     const value = (code: number) => THICKNESS_OFFSET + code * THICKNESS_SCALE;
     expect(Math.abs(value(plane[0]!) - 5400)).toBeLessThanOrEqual(THICKNESS_SCALE);
     expect(Math.abs(value(plane[1]!) - 5300)).toBeLessThanOrEqual(THICKNESS_SCALE);
@@ -74,7 +91,10 @@ describe("thicknessPlane", () => {
     const upperGrid = grid(4, 1, 100, 0.5);
     const lower = Uint8Array.from([encode(HGT1000, 0), encode(HGT1000, 0)]);
     const upper = Uint8Array.from([encode(HGT500, 5400), 0, encode(HGT500, 5640), 0]);
-    const plane = thicknessPlane({ grid: lowerGrid, variable: HGT1000, plane: lower }, { grid: upperGrid, variable: HGT500, plane: upper });
+    const plane = thicknessPlane(
+      { grid: lowerGrid, variable: HGT1000, plane: lower },
+      { grid: upperGrid, variable: HGT500, plane: upper },
+    );
     const value = (code: number) => THICKNESS_OFFSET + code * THICKNESS_SCALE;
     expect(Math.abs(value(plane[0]!) - 5400)).toBeLessThanOrEqual(THICKNESS_SCALE);
     expect(Math.abs(value(plane[1]!) - 5640)).toBeLessThanOrEqual(THICKNESS_SCALE);

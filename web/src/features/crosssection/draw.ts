@@ -127,7 +127,12 @@ interface Frame {
 
 /** The place along a contour for its label: where it is flattest, off the
  * edges and the ground, and away from the labels there are. */
-function labelPlace(frame: Frame, xs: Float64Array, ys: Float64Array, taken: readonly Label[]): { x: number; y: number } | null {
+function labelPlace(
+  frame: Frame,
+  xs: Float64Array,
+  ys: Float64Array,
+  taken: readonly Label[],
+): { x: number; y: number } | null {
   const { size, slice, state } = frame;
   let best: { x: number; y: number } | null = null;
   let flattest = Number.POSITIVE_INFINITY;
@@ -137,7 +142,8 @@ function labelPlace(frame: Frame, xs: Float64Array, ys: Float64Array, taken: rea
     if (x < 30 || x > size.width - 30 || y < 12) continue;
     const point = Math.round((x / size.width) * (slice.points - 1));
     const ps = slice.ps[point]!;
-    if (y > size.height - 10 || (ps === ps && y > pressureY(Math.min(ps, P_BOTTOM), state.top, size.height) - 12)) continue;
+    if (y > size.height - 10 || (ps === ps && y > pressureY(Math.min(ps, P_BOTTOM), state.top, size.height) - 12))
+      continue;
     const slope = Math.abs(ys[at + 5]! - ys[at - 5]!) / (Math.abs(xs[at + 5]! - xs[at - 5]!) + 1);
     if (slope >= flattest) continue;
     if (taken.some((label) => Math.hypot(label.x - x, label.y - y) < 46)) continue;
@@ -152,7 +158,13 @@ function contours(
   quantity: SectionQuantity,
   interval: number,
   first: number,
-  style: { color: string; width: (level: number) => number; text: (level: number) => string; dash?: number[]; scale?: number },
+  style: {
+    color: string;
+    width: (level: number) => number;
+    text: (level: number) => string;
+    dash?: number[];
+    scale?: number;
+  },
 ): void {
   const { context, size, slice, buffers } = frame;
   const { points, rows } = slice;
@@ -224,7 +236,8 @@ function ground(frame: Frame): void {
   const { points, ps } = slice;
   const ink = state.dark ? GROUND.dark : GROUND.light;
   const x = (point: number): number => pointX(point, points, size.width);
-  const y = (point: number): number => pressureY(Math.min(Math.max(ps[point]!, state.top), P_BOTTOM), state.top, size.height);
+  const y = (point: number): number =>
+    pressureY(Math.min(Math.max(ps[point]!, state.top), P_BOTTOM), state.top, size.height);
   // The points whose ground is known, a run of them at a time.
   for (let from = 0; from < points; ) {
     if (ps[from] !== ps[from]) {
@@ -348,7 +361,12 @@ export function drawSection(
   }
   if (parts.temperature && state.lines.zero) {
     // An interval no temperature reaches twice leaves the one line at zero.
-    contours(frame, "t", 1000, 0, { color: FREEZING_INK, width: () => 2.4, text: () => state.units.freezing, dash: [9, 4] });
+    contours(frame, "t", 1000, 0, {
+      color: FREEZING_INK,
+      width: () => 2.4,
+      text: () => state.units.freezing,
+      dash: [9, 4],
+    });
   }
   context.strokeStyle = LEVEL_DOTS;
   context.lineWidth = 1;

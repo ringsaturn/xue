@@ -42,7 +42,11 @@ export interface RasterSlot {
 }
 
 /** An empty slot with its own layer, `forecast-<name>` on the map. */
-export function makeSlot(role: RasterSlot["role"], onError: (message: string) => void, name: string = role): RasterSlot {
+export function makeSlot(
+  role: RasterSlot["role"],
+  onError: (message: string) => void,
+  name: string = role,
+): RasterSlot {
   return {
     role,
     layer: new ForecastLayer(onError, `forecast-${name}`),

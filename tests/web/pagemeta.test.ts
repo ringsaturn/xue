@@ -92,9 +92,15 @@ describe("applyPageMeta", () => {
     applyPageMeta({ path: "/", title: "Surface Temperature · GFS 240H", description: "Two-metre temperature." }, "en");
     expect(document.title).toBe("Surface Temperature · GFS 240H · Xue");
     for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) {
-      expect(document.head.querySelector(selector)?.getAttribute("content")).toBe("Surface Temperature · GFS 240H · Xue");
+      expect(document.head.querySelector(selector)?.getAttribute("content")).toBe(
+        "Surface Temperature · GFS 240H · Xue",
+      );
     }
-    for (const selector of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
+    for (const selector of [
+      'meta[name="description"]',
+      'meta[property="og:description"]',
+      'meta[name="twitter:description"]',
+    ]) {
       expect(document.head.querySelector(selector)?.getAttribute("content")).toBe("Two-metre temperature.");
     }
   });
@@ -115,7 +121,10 @@ describe("applyPageMeta", () => {
   });
 
   it("overwrites the robots meta the markup ships", () => {
-    document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="index, follow, max-image-preview:large" />');
+    document.head.insertAdjacentHTML(
+      "beforeend",
+      '<meta name="robots" content="index, follow, max-image-preview:large" />',
+    );
     applyPageMeta({ path: "/typhoon?storm=WP242025", noindex: true }, "en");
     const robots = document.head.querySelectorAll('meta[name="robots"]');
     expect(robots).toHaveLength(1);

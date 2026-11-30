@@ -14,7 +14,10 @@ const INDEX_HTML = readFileSync(resolve(process.cwd(), "web", "index.html"), "ut
 
 /** The rail's written field tiles, by the bundle id each carries. */
 function railTileIds(): string[] {
-  const section = /<div class="rail-section" data-section="field"[\s\S]*?<\/div>\s*<div class="rail-section" data-section="overlay"/.exec(INDEX_HTML);
+  const section =
+    /<div class="rail-section" data-section="field"[\s\S]*?<\/div>\s*<div class="rail-section" data-section="overlay"/.exec(
+      INDEX_HTML,
+    );
   expect(section).not.toBeNull();
   return [...section![0].matchAll(/data-variable="([a-z0-9]+)"/g)].map((match) => match[1]!);
 }
@@ -156,12 +159,7 @@ describe("the variable table", () => {
     expect(wind80.legend()).toEqual(wind100.legend());
     const ptype = variableSpec("ptype")!;
     expect(ptype.legend()).toEqual([]);
-    expect(ptype.legendKey?.().map((swatch) => swatch.label)).toEqual([
-      "Rain",
-      "Freezing rain",
-      "Snow",
-      "Ice pellets",
-    ]);
+    expect(ptype.legendKey?.().map((swatch) => swatch.label)).toEqual(["Rain", "Freezing rain", "Snow", "Ice pellets"]);
     expect(variableSpec("cin")!.label()).toBe("Convective inhibition");
     expect(variableSpec("pwat")!.label()).toBe("Precipitable water");
     expect(variableSpec("hpbl")!.label()).toBe("Planetary boundary layer height");

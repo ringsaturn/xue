@@ -146,8 +146,7 @@ export function fromXY(layout: SkewTLayout, x: number, y: number): { p: number; 
   const up = 1 - (y - layout.y) / layout.height;
   const p = Math.exp(Math.log(layout.pBottom) - up * (Math.log(layout.pBottom) - Math.log(layout.pTop)));
   const t =
-    layout.tMin +
-    ((x - layout.x - layout.skew * layout.height * up) / layout.width) * (layout.tMax - layout.tMin);
+    layout.tMin + ((x - layout.x - layout.skew * layout.height * up) / layout.width) * (layout.tMax - layout.tMin);
   return { p, t };
 }
 
@@ -421,8 +420,7 @@ function isothermRange(layout: SkewTLayout): { first: number; last: number } {
  * with a wind, k chosen to land near `limit` barbs.
  */
 export function barbLevels(profile: Profile, limit = 30): number[] {
-  const wind = (index: number): boolean =>
-    Number.isFinite(profile.ws[index]!) && Number.isFinite(profile.wd[index]!);
+  const wind = (index: number): boolean => Number.isFinite(profile.ws[index]!) && Number.isFinite(profile.wd[index]!);
   const flagged: number[] = [];
   const available: number[] = [];
   const wanted = SIG.surface | SIG.standard | SIG.tropopause | SIG.maxWind;
@@ -659,7 +657,12 @@ function fillBuoyancy(
     context.fillStyle = color;
     context.beginPath();
     for (const [pA, parcelA, envA, pB, parcelB, envB] of pieces) {
-      const corners = [toXY(layout, pA, envA), toXY(layout, pA, parcelA), toXY(layout, pB, parcelB), toXY(layout, pB, envB)];
+      const corners = [
+        toXY(layout, pA, envA),
+        toXY(layout, pA, parcelA),
+        toXY(layout, pB, parcelB),
+        toXY(layout, pB, envB),
+      ];
       context.moveTo(corners[0]!.x, corners[0]!.y);
       for (const corner of corners.slice(1)) context.lineTo(corner.x, corner.y);
       context.closePath();
@@ -1025,7 +1028,12 @@ export function drawSkewT(
   // --- each trace's name, where it ends ----------------------------------------
   {
     const placed: { x: number; y: number }[] = [];
-    const name = (text: string | undefined, end: { x: number; y: number } | null, color: string, side: -1 | 1): void => {
+    const name = (
+      text: string | undefined,
+      end: { x: number; y: number } | null,
+      color: string,
+      side: -1 | 1,
+    ): void => {
       if (!text || !end) return;
       const width = context.measureText(text).width;
       let x = end.x + side * 6;
@@ -1142,8 +1150,7 @@ export function readoutAt(
         }
         const uAt = interpolateAtPressure(profile, p, u);
         const vAt = interpolateAtPressure(profile, p, v);
-        direction =
-          uAt === 0 && vAt === 0 ? Number.NaN : (270 - (Math.atan2(vAt, uAt) * 180) / Math.PI + 360) % 360;
+        direction = uAt === 0 && vAt === 0 ? Number.NaN : (270 - (Math.atan2(vAt, uAt) * 180) / Math.PI + 360) % 360;
       }
       return {
         t: finiteOrNull(interpolateAtPressure(profile, p, profile.t)),
@@ -1218,7 +1225,8 @@ export function drawSkewTCursor(
   const tagWidth = (lines: readonly string[]): number =>
     lines.length === 0 ? 0 : Math.max(...lines.map((text) => context.measureText(text).width)) + 8;
   const clearLeft = layout.x + Math.max(0, tagWidth(cursor.left) - 2);
-  const clearRight = layout.x + layout.width - (cursor.right ? Math.max(0, tagWidth([cursor.right]) - layout.barbWidth) : 0);
+  const clearRight =
+    layout.x + layout.width - (cursor.right ? Math.max(0, tagWidth([cursor.right]) - layout.barbWidth) : 0);
   for (const mark of cursor.marks) {
     if (!Number.isFinite(mark.t)) continue;
     const point = toXY(layout, cursor.p, mark.t);

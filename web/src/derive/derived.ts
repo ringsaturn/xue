@@ -24,7 +24,14 @@ import { familyLevels, offeredMembers } from "../data/levels";
 import { gridMapFor } from "../data/gridmap";
 import { contourSmoothingCells } from "../data/pressure";
 import { geoGrid } from "../features/probe/probe";
-import { THICKNESS_EMPHASIS, THICKNESS_INPUTS, THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE, thicknessPlane } from "./thickness";
+import {
+  THICKNESS_EMPHASIS,
+  THICKNESS_INPUTS,
+  THICKNESS_INTERVAL,
+  THICKNESS_OFFSET,
+  THICKNESS_SCALE,
+  thicknessPlane,
+} from "./thickness";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import {
   DERIVED_FIRE_IDS,
@@ -43,7 +50,18 @@ import type { PageState } from "../app/pagestate";
  * getters), and the session functions they open and decode inputs with. */
 export interface DerivedDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "layersAdded" | "manifest" | "requestedFrameIndex" | "selectedModelId">>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      | "activeFrameIndex"
+      | "activeSession"
+      | "initializeSequence"
+      | "layersAdded"
+      | "manifest"
+      | "requestedFrameIndex"
+      | "selectedModelId"
+    >
+  >;
   readonly map: MaplibreMap;
   readonly slider: HTMLInputElement;
   readonly particlesToggle: HTMLButtonElement;
@@ -179,8 +197,6 @@ export function createDerived(deps: DerivedDeps) {
     ensureWindLayer,
   } = deps;
 
-
-
   function makeDerivedLayer(id: DerivedLayer["id"]): DerivedLayer {
     return {
       id,
@@ -219,7 +235,9 @@ export function createDerived(deps: DerivedDeps) {
    * flux surfaces, then the wind's, each one it ships of those offered, and
    * the one they run on. */
   function setupFlows(run: ForecastManifest): ForecastBundleId[] {
-    return offeredMembers([...familyLevels("qflux"), ...familyLevels("wind")], setupFlow()).filter((id) => hasBundle(run, id));
+    return offeredMembers([...familyLevels("qflux"), ...familyLevels("wind")], setupFlow()).filter((id) =>
+      hasBundle(run, id),
+    );
   }
 
   /** The flow the setup's particles run on: the view's, where the run ships
@@ -247,10 +265,13 @@ export function createDerived(deps: DerivedDeps) {
     fwalert: "legendFwalert",
   };
 
-
   const fireDerived: FireDerived = {
     inputs: new Map(),
-    layers: { hotspot: makeDerivedLayer("hotspot"), ffwi: makeDerivedLayer("ffwi"), fwalert: makeDerivedLayer("fwalert") },
+    layers: {
+      hotspot: makeDerivedLayer("hotspot"),
+      ffwi: makeDerivedLayer("ffwi"),
+      fwalert: makeDerivedLayer("fwalert"),
+    },
     wantedKeys: new Set(),
     shownKeys: [],
   };
@@ -342,9 +363,14 @@ export function createDerived(deps: DerivedDeps) {
     legendInflow.hidden = !(setup && view.derived.inflow);
     legendFront.hidden = !(setup && view.derived.front);
     for (const id of DERIVED_FIRE_IDS) {
-      legendFire[id].hidden = !(deps.page.manifest !== null && fireInputsPublished(deps.page.manifest, id) && view.derived[id]);
+      legendFire[id].hidden = !(
+        deps.page.manifest !== null &&
+        fireInputsPublished(deps.page.manifest, id) &&
+        view.derived[id]
+      );
     }
-    legendDerived.hidden = legendInflow.hidden && legendFront.hidden && DERIVED_FIRE_IDS.every((id) => legendFire[id].hidden);
+    legendDerived.hidden =
+      legendInflow.hidden && legendFront.hidden && DERIVED_FIRE_IDS.every((id) => legendFire[id].hidden);
   }
 
   /** The top soil layer's moisture, read as a land mask by the fire weather
@@ -399,7 +425,10 @@ export function createDerived(deps: DerivedDeps) {
     if (view.derived[id] === shown) return;
     view.derived[id] = shown;
     try {
-      localStorage.setItem(SETUP_LAYERS_KEY, JSON.stringify({ inflow: view.derived.inflow, front: view.derived.front }));
+      localStorage.setItem(
+        SETUP_LAYERS_KEY,
+        JSON.stringify({ inflow: view.derived.inflow, front: view.derived.front }),
+      );
     } catch {
       // Storage can be unavailable (privacy modes); the choice holds for the page.
     }
@@ -448,7 +477,8 @@ export function createDerived(deps: DerivedDeps) {
       composite.shownKeys = [];
       for (const derived of Object.values(composite.layers)) derived.layer.setVisible(false);
       // The particles were the setup's flow over a scalar: they go with it.
-      if (ran && deps.page.activeSession && !deps.page.activeSession.vector && !fireWind.borrowed) deps.windLayer?.setVisible(false);
+      if (ran && deps.page.activeSession && !deps.page.activeSession.vector && !fireWind.borrowed)
+        deps.windLayer?.setVisible(false);
       return;
     }
     const sequence = deps.page.initializeSequence;
@@ -551,7 +581,12 @@ export function createDerived(deps: DerivedDeps) {
   /** Put a derived plane on its layer, configured for the grid it was
    * computed on, unless the plane on screen was built from these very
    * inputs already. */
-  function showDerived(derived: DerivedLayer, source: VariableSession, builtFrom: string, compute: () => Uint8Array): void {
+  function showDerived(
+    derived: DerivedLayer,
+    source: VariableSession,
+    builtFrom: string,
+    compute: () => Uint8Array,
+  ): void {
     if (derived.builtFrom === builtFrom) {
       derived.layer.setVisible(true);
       return;
@@ -657,7 +692,12 @@ export function createDerived(deps: DerivedDeps) {
     const fluxPlanes = fluxSession ? compositeInputPlanes(fluxSession, lead, composite.wantedKeys) : null;
     const warmth = warmthSession ? compositeInputPlanes(warmthSession, lead, composite.wantedKeys) : null;
     const flowSession = composite.flow;
-    const flow = flowSession === fluxSession ? fluxPlanes : flowSession ? compositeInputPlanes(flowSession, lead, composite.wantedKeys) : null;
+    const flow =
+      flowSession === fluxSession
+        ? fluxPlanes
+        : flowSession
+          ? compositeInputPlanes(flowSession, lead, composite.wantedKeys)
+          : null;
     composite.shownKeys = [...new Set([...(fluxPlanes?.keys ?? []), ...(warmth?.keys ?? []), ...(flow?.keys ?? [])])];
     for (const key of composite.shownKeys) composite.wantedKeys.delete(key);
     if (warmth && warmthSession && view.derived.front) {
@@ -672,13 +712,26 @@ export function createDerived(deps: DerivedDeps) {
       if (u && v && fluxPlanes.frames.length >= 2) {
         showDerived(composite.layers.inflow, fluxSession, [...fluxPlanes.keys, ...warmth.keys].join("|"), () =>
           warmMoistInflow(
-            { grid: geoGrid(fluxSession.metadata), u, v, uPlane: fluxPlanes.frames[0]!.plane, vPlane: fluxPlanes.frames[1]!.plane },
+            {
+              grid: geoGrid(fluxSession.metadata),
+              u,
+              v,
+              uPlane: fluxPlanes.frames[0]!.plane,
+              vPlane: fluxPlanes.frames[1]!.plane,
+            },
             { grid: geoGrid(warmthSession.metadata), variable: warmthSession.variable, plane: warmth.frames[0]!.plane },
           ),
         );
       }
     }
-    if (flow && flowSession && flow.frames.length >= 2 && view.particles && deps.page.activeSession && !deps.page.activeSession.vector) {
+    if (
+      flow &&
+      flowSession &&
+      flow.frames.length >= 2 &&
+      view.particles &&
+      deps.page.activeSession &&
+      !deps.page.activeSession.vector
+    ) {
       ensureWindLayer();
       ensureWindGrid(flowSession);
       deps.windLayer!.setInk(flowInk(flowSession.id));
@@ -717,7 +770,8 @@ export function createDerived(deps: DerivedDeps) {
     const sequence = deps.page.initializeSequence;
     const wanted = new Set<ForecastBundleId>();
     for (const id of DERIVED_FIRE_IDS) {
-      if (view.derived[id] && fireInputsPublished(deps.page.manifest, id)) for (const input of fireInputs(deps.page.manifest, id)) wanted.add(input);
+      if (view.derived[id] && fireInputsPublished(deps.page.manifest, id))
+        for (const input of fireInputs(deps.page.manifest, id)) wanted.add(input);
     }
     for (const id of wanted) {
       if (fireDerived.inputs.has(id)) continue;
@@ -778,7 +832,9 @@ export function createDerived(deps: DerivedDeps) {
     for (const key of shownKeys) fireDerived.wantedKeys.delete(key);
     const scalar = (input: ForecastBundleId) => {
       const read = planes.get(input);
-      return read ? { grid: geoGrid(read.session.metadata), variable: read.session.variable, plane: read.frames[0]!.plane } : null;
+      return read
+        ? { grid: geoGrid(read.session.metadata), variable: read.session.variable, plane: read.frames[0]!.plane }
+        : null;
     };
     const builtFrom = (ids: readonly ForecastBundleId[]) => ids.flatMap((input) => planes.get(input)!.keys).join("|");
     const ready = (id: DerivedFireId) => view.derived[id] && fireInputs(run, id).every((input) => planes.has(input));
@@ -788,8 +844,11 @@ export function createDerived(deps: DerivedDeps) {
       const shortwave = scalar("ir039")!;
       const longwave = scalar("ir104")!;
       const validTime = frameValidTime(index);
-      showDerived(fireDerived.layers.hotspot, planes.get("ir039")!.session, builtFrom(FIRE_DERIVED_INPUTS.hotspot), () =>
-        hotspots(shortwave, longwave, validTime, FORECAST_MODELS[deps.page.selectedModelId].subLongitude ?? null),
+      showDerived(
+        fireDerived.layers.hotspot,
+        planes.get("ir039")!.session,
+        builtFrom(FIRE_DERIVED_INPUTS.hotspot),
+        () => hotspots(shortwave, longwave, validTime, FORECAST_MODELS[deps.page.selectedModelId].subLongitude ?? null),
       );
     }
     if (ready("ffwi")) {

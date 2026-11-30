@@ -152,7 +152,8 @@ async function measureZarr(wasm: Wasm, bundle: string, scenario: string, gap?: n
 }
 
 function formatTable(rows: Row[]): string {
-  const header = "| bundle | read | .xue requests | .xue bytes | Zarr requests | Zarr bytes | Zarr requests (no coalescing) | Zarr bytes (no coalescing) |";
+  const header =
+    "| bundle | read | .xue requests | .xue bytes | Zarr requests | Zarr bytes | Zarr requests (no coalescing) | Zarr bytes (no coalescing) |";
   const rule = "|---|---|---:|---:|---:|---:|---:|---:|";
   const lines = rows.map(
     (row) =>

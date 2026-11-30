@@ -47,7 +47,12 @@ import {
   type LoadedSoundingIndex,
   type LoadedSynopIndex,
 } from "../products/stations/fetch";
-import { STATION_CLICKABLE_LAYERS, stationDataOf, StationLayers, type StationPointData } from "../products/stations/layers";
+import {
+  STATION_CLICKABLE_LAYERS,
+  stationDataOf,
+  StationLayers,
+  type StationPointData,
+} from "../products/stations/layers";
 import { TC_MODELS } from "../products/tc/agencies";
 import { buildTcCard } from "../products/tc/card";
 import { onMapPrefsChange } from "../map/mapprefs";
@@ -87,7 +92,23 @@ interface BorrowedRun {
  * few page functions a mark's click or a wind series reaches back into. */
 export interface MarksDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeFrameIndex" | "activeSession" | "generation" | "initializeSequence" | "layersAdded" | "manifest" | "mapStyleReady" | "metadata" | "ready" | "requestedCaseId" | "requestedFrameIndex">>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      | "activeCase"
+      | "activeFrameIndex"
+      | "activeSession"
+      | "generation"
+      | "initializeSequence"
+      | "layersAdded"
+      | "manifest"
+      | "mapStyleReady"
+      | "metadata"
+      | "ready"
+      | "requestedCaseId"
+      | "requestedFrameIndex"
+    >
+  >;
   readonly map: MaplibreMap;
   readonly particlesToggle: HTMLButtonElement;
   readonly levelRow: HTMLElement;
@@ -99,7 +120,7 @@ export interface MarksDeps {
   readonly aqTile: HTMLButtonElement;
   readonly alertsTile: HTMLButtonElement;
   readonly tcList: HTMLElement;
-  readonly tcLevelGroup: { root: HTMLDivElement; chip: HTMLButtonElement; };
+  readonly tcLevelGroup: { root: HTMLDivElement; chip: HTMLButtonElement };
   readonly tcSheetControl: ReturnType<typeof createSheet>;
   readonly memberOffsetForFrame: (session: VariableSession, index: number) => number | null;
   readonly windLayer: WindParticleLayer | null;
@@ -121,7 +142,12 @@ export interface MarksDeps {
   readonly syncCaseCaption: () => void;
   readonly caseMarkers: CaseMarkerLayers | null;
   readonly syncUrl: () => void;
-  readonly loadVariable: (variableId: "wind10m", sequence: number, role: "overlay", member: BorrowedRun | null) => Promise<VariableSession>;
+  readonly loadVariable: (
+    variableId: "wind10m",
+    sequence: number,
+    role: "overlay",
+    member: BorrowedRun | null,
+  ) => Promise<VariableSession>;
   readonly loadLiveRadar: () => void;
   readonly caseFireLoaded: LoadedFireIndex | null;
   readonly syncRadarTime: () => void;
@@ -327,12 +353,20 @@ export function createMarks(deps: MarksDeps) {
       );
     }
     if (sequence !== tcApplySequence) return;
-    tcDrawn = entries.map((entry) => tcStorms.get(entry.id)?.storm).filter((storm): storm is TcStorm => storm !== undefined);
+    tcDrawn = entries
+      .map((entry) => tcStorms.get(entry.id)?.storm)
+      .filter((storm): storm is TcStorm => storm !== undefined);
     const layers = ensureTcLayers();
     const views: StormView[] = tcDrawn.map((storm) => ({
       storm,
-      agencies: new Set(Object.keys(storm.agencies).filter((key) => view.marks.tc.agencies === null || view.marks.tc.agencies.includes(key))),
-      models: new Set(Object.keys(storm.models).filter((key) => view.marks.tc.models === null || view.marks.tc.models.includes(key))),
+      agencies: new Set(
+        Object.keys(storm.agencies).filter(
+          (key) => view.marks.tc.agencies === null || view.marks.tc.agencies.includes(key),
+        ),
+      ),
+      models: new Set(
+        Object.keys(storm.models).filter((key) => view.marks.tc.models === null || view.marks.tc.models.includes(key)),
+      ),
       members: view.marks.tc.members,
       best: tcBest,
     }));
@@ -372,7 +406,12 @@ export function createMarks(deps: MarksDeps) {
   }
 
   /** Turn one key on or off within a "null means all" set. */
-  function tcToggleKey(current: readonly string[] | null, available: string[], key: string, on: boolean): readonly string[] | null {
+  function tcToggleKey(
+    current: readonly string[] | null,
+    available: string[],
+    key: string,
+    on: boolean,
+  ): readonly string[] | null {
     const next = new Set(current ?? available);
     if (on) next.add(key);
     else next.delete(key);
@@ -386,8 +425,12 @@ export function createMarks(deps: MarksDeps) {
         index: tcLoaded?.index ?? null,
         selected: view.marks.tc.storm,
         potential: tcPotential,
-        agencies: new Set(tcAgencyKeys().filter((key) => view.marks.tc.agencies === null || view.marks.tc.agencies.includes(key))),
-        models: new Set(tcModelKeys().filter((key) => view.marks.tc.models === null || view.marks.tc.models.includes(key))),
+        agencies: new Set(
+          tcAgencyKeys().filter((key) => view.marks.tc.agencies === null || view.marks.tc.agencies.includes(key)),
+        ),
+        models: new Set(
+          tcModelKeys().filter((key) => view.marks.tc.models === null || view.marks.tc.models.includes(key)),
+        ),
         members: view.marks.tc.members,
         best: tcBest,
       },
@@ -551,7 +594,10 @@ export function createMarks(deps: MarksDeps) {
     const airportAvailable = airportLoaded !== null && !hidden;
     const synopAvailable = synopLoaded !== null && !hidden;
     // A case carries its own round, if any, in place of the live one.
-    const fireAvailable = deps.page.activeCase !== null ? deps.page.activeCase.fire !== undefined && deps.caseFireLoaded !== null : fireLoaded !== null;
+    const fireAvailable =
+      deps.page.activeCase !== null
+        ? deps.page.activeCase.fire !== undefined && deps.caseFireLoaded !== null
+        : fireLoaded !== null;
     let railChanged = false;
     if (soundingTile.hidden === soundingAvailable) {
       soundingTile.hidden = !soundingAvailable;
@@ -864,7 +910,10 @@ export function createMarks(deps: MarksDeps) {
     stationLayers.setTime(stationTime());
   }
 
-  function firePointAt(point: { x: number; y: number }): FireDetection | { cluster: number; lngLat: [number, number] } | null {
+  function firePointAt(point: {
+    x: number;
+    y: number;
+  }): FireDetection | { cluster: number; lngLat: [number, number] } | null {
     if (!fireLayers) return null;
     const layers = FIRE_CLICKABLE_LAYERS.filter((id) => map.getLayer(id) !== undefined);
     if (!layers.length) return null;
@@ -899,7 +948,10 @@ export function createMarks(deps: MarksDeps) {
       .addTo(map);
   }
 
-  function stationPointAt(point: { x: number; y: number }): { data: StationPointData; lngLat: [number, number] } | null {
+  function stationPointAt(point: {
+    x: number;
+    y: number;
+  }): { data: StationPointData; lngLat: [number, number] } | null {
     if (!stationLayers) return null;
     const layers = STATION_CLICKABLE_LAYERS.filter((id) => map.getLayer(id) !== undefined);
     if (!layers.length) return null;

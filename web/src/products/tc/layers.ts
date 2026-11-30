@@ -7,28 +7,12 @@
  * cheap enough to run at playback rate. */
 
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import type {
-  ExpressionSpecification,
-  FilterSpecification,
-  GeoJSONSource,
-  Map as MaplibreMap,
-} from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 
-import {
-  agencyCode,
-  agencyColor,
-  NEUTRAL_DARK_GROUND,
-  NEUTRAL_LIGHT_GROUND,
-  TC_BEST_AGENCY,
-} from "./agencies";
+import { agencyCode, agencyColor, NEUTRAL_DARK_GROUND, NEUTRAL_LIGHT_GROUND, TC_BEST_AGENCY } from "./agencies";
 import { RADII_COLORS, sshsClass } from "./intensity";
 import { localStormName } from "./names";
-import {
-  isTcEnsemble,
-  type TcPoint,
-  type TcRadii,
-  type TcStorm,
-} from "./schema";
+import { isTcEnsemble, type TcPoint, type TcRadii, type TcStorm } from "./schema";
 import {
   ensembleLines,
   forecastLine,
@@ -64,11 +48,7 @@ const LAYERS = {
 
 /** The layers a click on the map may hit a storm point through, nearest
  * on top first. */
-export const TC_CLICKABLE_LAYERS: readonly string[] = [
-  LAYERS.current,
-  LAYERS.point,
-  LAYERS.bestPoint,
-];
+export const TC_CLICKABLE_LAYERS: readonly string[] = [LAYERS.current, LAYERS.point, LAYERS.bestPoint];
 
 /** What a clicked point carries, as the feature's `data` property (a JSON
  * string: MapLibre flattens nested properties). */
@@ -95,11 +75,8 @@ export interface TcPointData {
   gust: number | null;
 }
 
-export function pointDataOf(feature: {
-  properties?: unknown;
-}): TcPointData | null {
-  const properties = feature.properties as
-    Record<string, unknown> | null | undefined;
+export function pointDataOf(feature: { properties?: unknown }): TcPointData | null {
+  const properties = feature.properties as Record<string, unknown> | null | undefined;
   const raw = properties?.data;
   if (typeof raw !== "string") return null;
   try {
@@ -193,9 +170,7 @@ function feature(geometry: Geometry, properties: Properties): Feature {
 }
 
 function line(coordinates: LonLat[], properties: Properties): Feature | null {
-  return coordinates.length > 1
-    ? feature({ type: "LineString", coordinates }, properties)
-    : null;
+  return coordinates.length > 1 ? feature({ type: "LineString", coordinates }, properties) : null;
 }
 
 function empty(): FeatureCollection {
@@ -264,15 +239,8 @@ export class StormLayers {
       return true;
     }
     map.addSource(TC_SOURCE, { type: "geojson", data: empty(), buffer: 64 });
-    const kind = (value: string): ExpressionSpecification => [
-      "==",
-      ["get", "kind"],
-      value,
-    ];
-    const both = (
-      a: ExpressionSpecification,
-      b: ExpressionSpecification,
-    ): FilterSpecification => ["all", a, b];
+    const kind = (value: string): ExpressionSpecification => ["==", ["get", "kind"], value];
+    const both = (a: ExpressionSpecification, b: ExpressionSpecification): FilterSpecification => ["all", a, b];
     const width = (base: number): ExpressionSpecification => [
       "interpolate",
       ["linear"],
@@ -415,17 +383,7 @@ export class StormLayers {
         source: TC_SOURCE,
         filter: kind("bestpoint"),
         paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            2,
-            1.4,
-            6,
-            2.2,
-            10,
-            3.5,
-          ],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 1.4, 6, 2.2, 10, 3.5],
           "circle-color": ["coalesce", ["get", "fill"], this.halo],
           "circle-stroke-color": ["get", "color"],
           "circle-stroke-width": 1,
@@ -467,17 +425,7 @@ export class StormLayers {
         source: TC_SOURCE,
         filter: kind("point"),
         paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            2,
-            1.8,
-            6,
-            2.6,
-            10,
-            4,
-          ],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 1.8, 6, 2.6, 10, 4],
           "circle-color": ["get", "color"],
           "circle-stroke-color": this.halo,
           "circle-stroke-width": 0.8,
@@ -492,17 +440,7 @@ export class StormLayers {
         source: TC_SOURCE,
         filter: kind("current"),
         paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            2,
-            4,
-            6,
-            5.5,
-            10,
-            8,
-          ],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 6, 5.5, 10, 8],
           "circle-color": ["get", "color"],
           "circle-stroke-color": this.halo,
           "circle-stroke-width": 1.8,
@@ -514,17 +452,7 @@ export class StormLayers {
     // a track's source is what the line means, and a town under it must
     // not silence it. Along-line codes appear once the line is long enough
     // on screen to carry them and grow with the zoom.
-    const labelSize: ExpressionSpecification = [
-      "interpolate",
-      ["linear"],
-      ["zoom"],
-      3,
-      9,
-      6,
-      11,
-      9,
-      13,
-    ];
+    const labelSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 3, 9, 6, 11, 9, 13];
     map.addLayer({
       id: LAYERS.lineLabel,
       type: "symbol",
@@ -610,9 +538,7 @@ export class StormLayers {
     const neutral = darkGround ? NEUTRAL_DARK_GROUND : NEUTRAL_LIGHT_GROUND;
     if (neutral === this.neutral && this.added) return;
     this.neutral = neutral;
-    this.halo = darkGround
-      ? "rgba(12, 16, 24, 0.9)"
-      : "rgba(255, 255, 255, 0.92)";
+    this.halo = darkGround ? "rgba(12, 16, 24, 0.9)" : "rgba(255, 255, 255, 0.92)";
     this.rebuildStatic();
     this.applyInk();
     this.publish();
@@ -620,8 +546,7 @@ export class StormLayers {
 
   private applyInk(): void {
     if (!this.added) return;
-    for (const id of [LAYERS.point, LAYERS.current])
-      this.map.setPaintProperty(id, "circle-stroke-color", this.halo);
+    for (const id of [LAYERS.point, LAYERS.current]) this.map.setPaintProperty(id, "circle-stroke-color", this.halo);
     this.map.setPaintProperty(LAYERS.bestPoint, "circle-color", ["coalesce", ["get", "fill"], this.halo]);
     this.map.setPaintProperty(LAYERS.intensityCasing, "line-color", this.halo);
     for (const id of [LAYERS.lineLabel, LAYERS.modelLabel, LAYERS.nameLabel])
@@ -779,9 +704,7 @@ export class StormLayers {
       const position = positionAt(points, time);
       if (position === null) continue;
       const past = unwrapLongitudes([
-        ...points
-          .slice(0, position.index + 1)
-          .map((point): LonLat => [point.lon, point.lat]),
+        ...points.slice(0, position.index + 1).map((point): LonLat => [point.lon, point.lat]),
         [position.lon, position.lat],
       ]);
       const drawn = line(past, {
@@ -811,11 +734,7 @@ export class StormLayers {
           );
         }
       }
-      const label = named
-        ? ""
-        : position.class
-          ? `${name} · ${position.class}`
-          : name;
+      const label = named ? "" : position.class ? `${name} · ${position.class}` : name;
       named = true;
       features.push(
         feature(
@@ -826,17 +745,10 @@ export class StormLayers {
             storm: storm.id,
             code,
             label,
-            data: pointData(
-              storm,
-              "current",
-              agency,
-              code,
-              positionPoint(time, position),
-              {
-                lead: Math.round((time - Date.parse(forecast.base)) / 1000),
-                number: forecast.number,
-              },
-            ),
+            data: pointData(storm, "current", agency, code, positionPoint(time, position), {
+              lead: Math.round((time - Date.parse(forecast.base)) / 1000),
+              number: forecast.number,
+            }),
           },
         ),
       );
@@ -861,13 +773,7 @@ export class StormLayers {
               storm: storm.id,
               code,
               label,
-              data: pointData(
-                storm,
-                "current",
-                key,
-                code,
-                positionPoint(time, position),
-              ),
+              data: pointData(storm, "current", key, code, positionPoint(time, position)),
             },
           ),
         );

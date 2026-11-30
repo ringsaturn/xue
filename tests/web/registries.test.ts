@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId } from "../../web/src/data/identity";
+import {
+  identifyBundle,
+  identityForBundleId,
+  identityForParameter,
+  registeredBundleId,
+} from "../../web/src/data/identity";
 import { isobaricLegend, scalarLegendRange } from "../../web/src/data/levels";
-import { COMPOSITE_BUNDLES, FORECAST_MODELS, OCEAN_IDS, SOIL_IDS, SURFACE_DIAGNOSTIC_IDS, VECTOR_BUNDLES, VOLUME_BUNDLE_LEVELS } from "../../web/src/data/manifest";
+import {
+  COMPOSITE_BUNDLES,
+  FORECAST_MODELS,
+  OCEAN_IDS,
+  SOIL_IDS,
+  SURFACE_DIAGNOSTIC_IDS,
+  VECTOR_BUNDLES,
+  VOLUME_BUNDLE_LEVELS,
+} from "../../web/src/data/manifest";
 import { decodeValue } from "../../web/src/render/palettes";
 import { REGISTRY } from "../../web/src/data/registry";
 import { variableSpec } from "../../web/src/data/variables";
@@ -40,7 +53,8 @@ describe("the shell's registry", () => {
   it("carries the members of every vector, composite and volume bundle", () => {
     for (const [id, bundle] of Object.entries(REGISTRY_DOCUMENT.bundles)) {
       if (bundle.kind === "vector") expect(VECTOR_BUNDLES).toHaveProperty(id, bundle.members);
-      if (bundle.kind === "composite" && bundle.members!.length === 3) expect(COMPOSITE_BUNDLES).toHaveProperty(id, bundle.members);
+      if (bundle.kind === "composite" && bundle.members!.length === 3)
+        expect(COMPOSITE_BUNDLES).toHaveProperty(id, bundle.members);
       if (bundle.kind === "volume") expect(VOLUME_BUNDLE_LEVELS.get(id)).toBe(bundle.members!.length);
     }
   });

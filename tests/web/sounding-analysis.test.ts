@@ -128,9 +128,7 @@ describe("surfaceLevel", () => {
   });
 
   it("keeps a missing height as NaN and answers null without dew points", () => {
-    const surface = surfaceLevel(
-      profileFromSounding(SAMPLE_WAKKANAI.soundings[0]!),
-    )!;
+    const surface = surfaceLevel(profileFromSounding(SAMPLE_WAKKANAI.soundings[0]!))!;
     expect(surface.index).toBe(0);
     expect(surface.p).toBeCloseTo(1008, 9);
     expect(surface.z).toBeNaN();
@@ -234,14 +232,9 @@ describe("liftParcel's CAPE and CIN", () => {
     for (const level of [parcel.lfc!, parcel.el!]) {
       const index = points.indexOf(level);
       expect(index).toBeGreaterThan(0);
-      expect(
-        Math.abs(parcel.path.t[index]! - parcel.environment[index]!),
-      ).toBeLessThan(1e-4);
+      expect(Math.abs(parcel.path.t[index]! - parcel.environment[index]!)).toBeLessThan(1e-4);
       // The vertex is on the true pseudoadiabat, not a chord across it.
-      expect(parcel.path.t[index]!).toBeCloseTo(
-        moistAdiabatFrom(1000, 20, level),
-        3,
-      );
+      expect(parcel.path.t[index]!).toBeCloseTo(moistAdiabatFrom(1000, 20, level), 3);
     }
   });
 
@@ -335,8 +328,7 @@ describe("liftParcel's CAPE and CIN", () => {
     // A sounding whose temperature stops short leaves the environment NaN
     // above it, and nothing else.
     const short = buoyantColumn(2);
-    for (let index = 0; index < short.n; index += 1)
-      if (short.p[index]! < 600) short.t[index] = NAN;
+    for (let index = 0; index < short.n; index += 1) if (short.p[index]! < 600) short.t[index] = NAN;
     const parcel = liftParcel(short, "surface")!;
     expectWellFormed(parcel);
     expect(parcel.el).toBe(600);
@@ -422,9 +414,7 @@ describe("moistLayers", () => {
         ]),
       ),
     ).toEqual([]);
-    const saturated = spreads(
-      pressures(1000, 200, 50).map((p) => [p, 1] as const),
-    );
+    const saturated = spreads(pressures(1000, 200, 50).map((p) => [p, 1] as const));
     const layers = moistLayers(saturated);
     expect(layers).toHaveLength(1);
     expect(layers[0]!.pBottom).toBe(1000);
@@ -460,9 +450,7 @@ describe("moistLayers", () => {
     expect(layers[0]!.pBottom).toBeCloseTo(expected[0]!.pBottom, 9);
     expect(layers[0]!.pTop).toBeCloseTo(expected[0]!.pTop, 9);
     // A silent level inside a moist column leaves it one layer.
-    const column1 = spreads(
-      pressures(1000, 700, 25).map((p) => [p, 1] as const),
-    );
+    const column1 = spreads(pressures(1000, 700, 25).map((p) => [p, 1] as const));
     column1.td[6] = NAN; // 850 hPa
     const one = moistLayers(column1);
     expect(one).toHaveLength(1);
@@ -471,9 +459,7 @@ describe("moistLayers", () => {
   });
 
   it("splits a layer at a hole wider than a quarter of the pressure", () => {
-    const profile = spreads(
-      pressures(1000, 500, 25).map((p) => [p, 1] as const),
-    );
+    const profile = spreads(pressures(1000, 500, 25).map((p) => [p, 1] as const));
     // 875 … 725 hPa report a pressure and nothing else: 900 → 700 is a ratio
     // of 1.29 across silent levels.
     for (let index = 0; index < profile.n; index += 1) {
@@ -554,9 +540,7 @@ describe("inversions", () => {
     expect(inversions(column(rows), { minStrength: 0.4 })).toHaveLength(3);
     expect(inversions(column(rows), { minStrength: 2.5 })).toHaveLength(1);
     // The warming above 400 hPa only counts once the search reaches it.
-    expect(
-      inversions(column(rows), { pTop: 300 }).map((layer) => layer.pBottom),
-    ).toEqual([1000, 700, 400]);
+    expect(inversions(column(rows), { pTop: 300 }).map((layer) => layer.pBottom)).toEqual([1000, 700, 400]);
   });
 
   it("skips levels that report no temperature, as if they were not there", () => {
@@ -600,13 +584,7 @@ describe("inversions", () => {
     expect(kept[0]!.strength).toBeCloseTo(4, 9);
     // The same two levels with silent ones between them (a ratio of 1.27):
     // a hole, so there is no rise to report.
-    const holed = column([
-      sparse[0]!,
-      { p: 950, ws: 5 },
-      { p: 900, ws: 6 },
-      { p: 850, ws: 7 },
-      ...sparse.slice(1),
-    ]);
+    const holed = column([sparse[0]!, { p: 950, ws: 5 }, { p: 900, ws: 6 }, { p: 850, ws: 7 }, ...sparse.slice(1)]);
     expect(inversions(holed)).toEqual([]);
     expect(inversions(column([]))).toEqual([]);
     expect(inversions(column([{ p: 1000, t: 10 }]))).toEqual([]);
@@ -826,12 +804,8 @@ describe("analyseProfile on real ascents", () => {
       expect(analysis.parcel!.p0).toBe(analysis.surface!.p);
       expectWellFormed(liftParcel(profile, "surface")!);
       // The parcel starts at its own potential temperature.
-      const theta =
-        (analysis.parcel!.t0 + 273.15) * (1000 / analysis.parcel!.p0) ** KAPPA;
-      expect(dryAdiabat(theta, analysis.parcel!.p0)).toBeCloseTo(
-        analysis.parcel!.t0,
-        9,
-      );
+      const theta = (analysis.parcel!.t0 + 273.15) * (1000 / analysis.parcel!.p0) ** KAPPA;
+      expect(dryAdiabat(theta, analysis.parcel!.p0)).toBeCloseTo(analysis.parcel!.t0, 9);
 
       let below = Number.POSITIVE_INFINITY;
       for (const layer of analysis.moist) {
@@ -849,8 +823,7 @@ describe("analyseProfile on real ascents", () => {
         below = layer.pTop;
       }
       const wind = analysis.maxWind!;
-      for (const ws of profile.ws)
-        if (Number.isFinite(ws)) expect(ws).toBeLessThanOrEqual(wind.ws);
+      for (const ws of profile.ws) if (Number.isFinite(ws)) expect(ws).toBeLessThanOrEqual(wind.ws);
     });
   }
 
@@ -861,9 +834,7 @@ describe("analyseProfile on real ascents", () => {
     expect(liftParcel(wakkanai, "surface")!.cape).toBeGreaterThan(100);
     expect(analyseProfile(wakkanai).maxWind!.p).toBe(237);
     // Urumqi: the night's surface inversion.
-    const urumqi = analyseProfile(
-      profileFromSounding(SAMPLE_URUMQI.soundings[0]!),
-    );
+    const urumqi = analyseProfile(profileFromSounding(SAMPLE_URUMQI.soundings[0]!));
     expect(urumqi.inversions[0]!.surfaceBased).toBe(true);
     expect(urumqi.parcel!.cape).toBe(0);
   });

@@ -115,7 +115,9 @@ export class ViewControl implements IControl {
       if (map.getTerrain()) map.setTerrain(null);
       else map.setTerrain({ source: this.options.terrainSource, exaggeration: this.options.exaggeration() });
     });
-    this.contours = this.button(container, "view-control-contours", "viewContoursAria", () => this.options.onContours?.());
+    this.contours = this.button(container, "view-control-contours", "viewContoursAria", () =>
+      this.options.onContours?.(),
+    );
     this.contours.querySelector(".maplibregl-ctrl-icon")!.innerHTML = CONTOURS_ICON;
     this.north = this.button(container, "maplibregl-ctrl-compass", "viewResetNorthAria", () => {
       map.easeTo({ bearing: 0 });
@@ -183,7 +185,17 @@ export class ViewControl implements IControl {
   }
 
   private readonly label = (): void => {
-    for (const button of [this.globe, this.terrain, this.contours, this.north, this.flat, this.box, this.section, this.distance, this.area]) {
+    for (const button of [
+      this.globe,
+      this.terrain,
+      this.contours,
+      this.north,
+      this.flat,
+      this.box,
+      this.section,
+      this.distance,
+      this.area,
+    ]) {
       if (!button) continue;
       const text = t(button.dataset.label as MessageKey);
       button.title = text;

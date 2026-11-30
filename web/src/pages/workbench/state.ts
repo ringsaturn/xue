@@ -11,7 +11,14 @@
 import { distance } from "../../map/measure";
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
 import type { LonLat, SectionFill, SectionLine, SectionPoint } from "../../features/crosssection/types";
-import { formatLinkTime, parsePointFromSearch, parseSectionFromSearch, parseTimeFromSearch, searchWithPoint, searchWithSection } from "../../app/urlstate";
+import {
+  formatLinkTime,
+  parsePointFromSearch,
+  parseSectionFromSearch,
+  parseTimeFromSearch,
+  searchWithPoint,
+  searchWithSection,
+} from "../../app/urlstate";
 
 export const FILLS: readonly SectionFill[] = ["thetae", "tmp", "rh", "wind", "cross"];
 export const TOPS: readonly number[] = [100, 500];
@@ -45,7 +52,16 @@ const DEFAULT_LEVEL = 850;
 const OFF_LINE = 100_000;
 
 export function defaultState(): WorkbenchState {
-  return { model: DEFAULT_MODEL, line: null, point: DEFAULT_POINT, time: null, level: DEFAULT_LEVEL, fill: "thetae", top: 100, span: 120 };
+  return {
+    model: DEFAULT_MODEL,
+    line: null,
+    point: DEFAULT_POINT,
+    time: null,
+    level: DEFAULT_LEVEL,
+    fill: "thetae",
+    top: 100,
+    span: 120,
+  };
 }
 
 /** The value of a parameter where it is one of some numbers. */
@@ -111,7 +127,11 @@ export function probeOnLine(points: readonly SectionPoint[], probe: LonLat | nul
 
 /** The frame of an axis nearest a time, and whether the time is on the axis at
  * all. `offsets` are seconds from `runTime`. */
-export function nearestFrame(offsets: readonly number[], runTime: number, time: number): { frame: number; outside: boolean } {
+export function nearestFrame(
+  offsets: readonly number[],
+  runTime: number,
+  time: number,
+): { frame: number; outside: boolean } {
   const lead = (time - runTime) / 1000;
   let frame = 0;
   for (const [index, offset] of offsets.entries()) {

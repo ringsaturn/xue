@@ -114,26 +114,61 @@ export class LaneView {
     const { tmp2m, dpt2m, ugrd10m, vgrd10m, prmsl } = data.values;
     const speed = Float32Array.from(ugrd10m, (u, at) => Math.hypot(u, vgrd10m[at]!));
     const scale = (least: number, convert: (value: number) => number): number => Math.abs(convert(least) - convert(0));
-    this.lane(context, 0, [
-      { values: map(tmp2m, (value) => convertTemperature(value)), color: ink("--skewt-temperature", "#b4441a") },
-      { values: map(dpt2m, (value) => convertTemperature(value)), color: ink("--skewt-dew", "#0e7c72") },
-    ], scale(LEAST_SPAN.temperature, (value) => convertTemperature(value)), null, muted, 0);
-    this.lane(context, 1, [
-      { values: map(speed, (value) => convertWind(value)), color: text },
-      ...(extra.gust ? [{ values: map(extra.gust, (value) => convertWind(value)), color: muted, dash: [3, 2] }] : []),
-    ], scale(LEAST_SPAN.wind, (value) => convertWind(value)), 0, muted, 0);
-    this.lane(context, 2, [{ values: map(prmsl, (value) => convertPressure(value)), color: text }],
-      scale(LEAST_SPAN.pressure, (value) => convertPressure(value)), null, muted, convertPressure(1) < 0.1 ? 2 : 0);
+    this.lane(
+      context,
+      0,
+      [
+        { values: map(tmp2m, (value) => convertTemperature(value)), color: ink("--skewt-temperature", "#b4441a") },
+        { values: map(dpt2m, (value) => convertTemperature(value)), color: ink("--skewt-dew", "#0e7c72") },
+      ],
+      scale(LEAST_SPAN.temperature, (value) => convertTemperature(value)),
+      null,
+      muted,
+      0,
+    );
+    this.lane(
+      context,
+      1,
+      [
+        { values: map(speed, (value) => convertWind(value)), color: text },
+        ...(extra.gust ? [{ values: map(extra.gust, (value) => convertWind(value)), color: muted, dash: [3, 2] }] : []),
+      ],
+      scale(LEAST_SPAN.wind, (value) => convertWind(value)),
+      0,
+      muted,
+      0,
+    );
+    this.lane(
+      context,
+      2,
+      [{ values: map(prmsl, (value) => convertPressure(value)), color: text }],
+      scale(LEAST_SPAN.pressure, (value) => convertPressure(value)),
+      null,
+      muted,
+      convertPressure(1) < 0.1 ? 2 : 0,
+    );
     if (this.lanes > 3 && extra.rain) {
       const values = map(extra.rain, (value) => convertPrecipitation(value));
       this.rain(context, values, ink("--wb-rain", "#2c68a8"), muted);
     }
   }
 
-  private lane(context: CanvasRenderingContext2D, lane: number, traces: Trace[], least: number, floor: number | null, muted: string, decimals: number): void {
+  private lane(
+    context: CanvasRenderingContext2D,
+    lane: number,
+    traces: Trace[],
+    least: number,
+    floor: number | null,
+    muted: string,
+    decimals: number,
+  ): void {
     const { axis } = this;
     const { width } = this.pad;
-    const span = range(traces.map(({ values }) => values), least, floor);
+    const span = range(
+      traces.map(({ values }) => values),
+      least,
+      floor,
+    );
     if (!axis || !span) return;
     const [low, high] = span;
     const base = (lane + 1) * ROWS.lane - 5;
@@ -192,7 +227,10 @@ export class LaneView {
     const paper = getComputedStyle(this.root).getPropertyValue("--sheet").trim() || "#fbf9f4";
     context.font = '10px "IBM Plex Mono", ui-monospace, monospace';
     context.textAlign = "right";
-    for (const [label, y, baseline] of [[high, lane * ROWS.lane + 3, "top"], [low, (lane + 1) * ROWS.lane - 3, "bottom"]] as const) {
+    for (const [label, y, baseline] of [
+      [high, lane * ROWS.lane + 3, "top"],
+      [low, (lane + 1) * ROWS.lane - 3, "bottom"],
+    ] as const) {
       context.textBaseline = baseline;
       context.lineWidth = 3;
       context.lineJoin = "round";

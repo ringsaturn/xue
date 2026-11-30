@@ -4,7 +4,16 @@
 // are rebuilt whenever the run or the field on screen changes.
 import { type ChartPreset, publishedChartPresets } from "../data/chartpresets";
 import { type MessageKey, t } from "../ui/i18n/i18n";
-import { bundleLevel, familyLabel, familyMembers, familyOf, isobaricCode, type IsobaricFamily, levelLabel, offeredMembers } from "../data/levels";
+import {
+  bundleLevel,
+  familyLabel,
+  familyMembers,
+  familyOf,
+  isobaricCode,
+  type IsobaricFamily,
+  levelLabel,
+  offeredMembers,
+} from "../data/levels";
 import { type ForecastBundleId, type ForecastManifest, hasBundle, modelRailCore } from "../data/manifest";
 import { type PressureBundleId, pressureCode } from "../data/pressure";
 import { DERIVED_FIRE_IDS, type DerivedFireId, FIRE_FIELD_ANCHOR, SETUP_ANCHOR } from "./urlstate";
@@ -15,7 +24,10 @@ import type { PageState } from "./pagestate";
 /** What this reads off the page, at call time. */
 export interface FieldSheetDeps {
   readonly FIRE_RAIL_CORE: readonly ("hotspot" | "ffwi" | "fwalert")[];
-  readonly activateComposition: (next: ViewComposition, options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean; }) => Promise<void>;
+  readonly activateComposition: (
+    next: ViewComposition,
+    options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean },
+  ) => Promise<void>;
   readonly derivedButtons: () => HTMLButtonElement[];
   readonly fieldList: HTMLElement;
   /** Close the sheet after a row was pressed. */
@@ -100,9 +112,16 @@ export function createFieldSheet(deps: FieldSheetDeps) {
     // the rail has no tile for a pairing, so a run with charts keeps MORE.
     for (const chart of publishedChartPresets((id) => hasBundle(run, id))) {
       const family = familyOf(chart.fill);
-      const tile = tiles.get(chart.fill) ?? deps.fieldTiles().find((button) => family !== null && button.dataset.family === family) ?? null;
+      const tile =
+        tiles.get(chart.fill) ??
+        deps.fieldTiles().find((button) => family !== null && button.dataset.family === family) ??
+        null;
       const current =
-        deps.view.field === chart.fill && deps.view.lines === chart.lines && deps.view.thickness === (chart.thickness ?? false) && deps.fireField() === null && !deps.setupOn();
+        deps.view.field === chart.fill &&
+        deps.view.lines === chart.lines &&
+        deps.view.thickness === (chart.thickness ?? false) &&
+        deps.fireField() === null &&
+        !deps.setupOn();
       rows.push({ group: "charts", id: chart.fill, members: [], tile, core: false, current, chart });
     }
     // The written tiles, in the table's order, each under its field's group.
@@ -113,7 +132,10 @@ export function createFieldSheet(deps: FieldSheetDeps) {
         const tile = tiles.get(id)!;
         if (!deps.fieldTileShipped(tile, run)) continue;
         const family = tile.dataset.family as IsobaricFamily | undefined;
-        const shipped = family === undefined ? [] : familyMembers(family, (member) => hasBundle(run, member)).filter((member) => hasBundle(run, member));
+        const shipped =
+          family === undefined
+            ? []
+            : familyMembers(family, (member) => hasBundle(run, member)).filter((member) => hasBundle(run, member));
         const members = offeredMembers(shipped, deps.view.field);
         rows.push({
           group,
@@ -125,7 +147,15 @@ export function createFieldSheet(deps: FieldSheetDeps) {
         });
         // The setup is listed under the rate it is drawn on.
         if (id === SETUP_ANCHOR && deps.setupPublished(run)) {
-          rows.push({ group, id: SETUP_ANCHOR, members: [], tile: deps.setupTile, core: true, current: deps.setupOn(), setup: true });
+          rows.push({
+            group,
+            id: SETUP_ANCHOR,
+            members: [],
+            tile: deps.setupTile,
+            core: true,
+            current: deps.setupOn(),
+            setup: true,
+          });
         }
       }
     }
@@ -134,12 +164,27 @@ export function createFieldSheet(deps: FieldSheetDeps) {
     for (const fire of DERIVED_FIRE_IDS) {
       if (!deps.fireInputsPublished(run, fire)) continue;
       const tile = deps.derivedButtons().find((button) => button.dataset.derived === fire) ?? null;
-      rows.push({ group: "fire", id: FIRE_FIELD_ANCHOR[fire], members: [], tile, core: deps.FIRE_RAIL_CORE.includes(fire), current: deps.fireField() === fire, fire });
+      rows.push({
+        group: "fire",
+        id: FIRE_FIELD_ANCHOR[fire],
+        members: [],
+        tile,
+        core: deps.FIRE_RAIL_CORE.includes(fire),
+        current: deps.fireField() === fire,
+        fire,
+      });
     }
     for (const bundle of run.bundles) {
       const id = bundle.variable;
       if (deps.railTileStandsFor(id)) continue;
-      rows.push({ group: "other", id, members: [], tile: null, core: core.includes(id), current: deps.view.field === id });
+      rows.push({
+        group: "other",
+        id,
+        members: [],
+        tile: null,
+        core: core.includes(id),
+        current: deps.view.field === id,
+      });
     }
     return rows;
   }
@@ -170,7 +215,8 @@ export function createFieldSheet(deps: FieldSheetDeps) {
       const button = document.createElement("button");
       button.type = "button";
       // A chart row is named by its pair, so `data-field` stays one row per field.
-      if (row.chart) button.dataset.chart = `${row.chart.fill}+${row.chart.lines}${row.chart.thickness ? "+thickness" : ""}`;
+      if (row.chart)
+        button.dataset.chart = `${row.chart.fill}+${row.chart.lines}${row.chart.thickness ? "+thickness" : ""}`;
       else button.dataset.field = row.id;
       button.disabled = deps.variableButtonsDisabled || deps.page.switching;
       button.setAttribute("aria-pressed", String(row.current));
@@ -190,7 +236,9 @@ export function createFieldSheet(deps: FieldSheetDeps) {
       if (row.chart) {
         // A chart reads as its two halves: "TMP 850MB" over "HGT 500MB".
         codeWord.textContent = isobaricCode(row.chart.fill);
-        gloss.textContent = row.chart.thickness ? `${pressureCode(row.chart.lines)} · THK` : pressureCode(row.chart.lines);
+        gloss.textContent = row.chart.thickness
+          ? `${pressureCode(row.chart.lines)} · THK`
+          : pressureCode(row.chart.lines);
         const parts = [chartFillLabel(row), chartLinesLabel(row.chart.lines)];
         const full = [chartFillLabel(row), familyLabel(row.chart.lines)];
         if (row.chart.thickness) {
@@ -220,8 +268,11 @@ export function createFieldSheet(deps: FieldSheetDeps) {
             { fill: row.chart.fill, lines: row.chart.lines },
             { fire: null, setup: false, thickness: row.chart.thickness ?? false },
           );
-        }
-        else void deps.activateComposition({ fill: row.id, lines: deps.view.lines }, { fire: row.fire ?? null, setup: false });
+        } else
+          void deps.activateComposition(
+            { fill: row.id, lines: deps.view.lines },
+            { fire: row.fire ?? null, setup: false },
+          );
       });
       if (row.members.length === 0) {
         nodes.push(button);

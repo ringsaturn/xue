@@ -73,10 +73,18 @@ describe("network store", () => {
   for (const delta of [true, false]) {
     it(`reads every frame ${delta ? "through the delta chain" : "under [bytes, zstd]"}`, async () => {
       const { store } = await open(delta);
-      expect(store.layout).toMatchObject({ frameCount: FRAMES, featureCount: FEATURES, rowGroups: 3, timeChunks: 3, delta });
+      expect(store.layout).toMatchObject({
+        frameCount: FRAMES,
+        featureCount: FEATURES,
+        rowGroups: 3,
+        timeChunks: 3,
+        delta,
+      });
       for (let frame = 0; frame < FRAMES; frame += 1) {
         const codes = await store.readFrame(frame);
-        expect(Array.from(codes)).toEqual(Array.from({ length: FEATURES }, (_, feature) => fixtureCode(frame, feature)));
+        expect(Array.from(codes)).toEqual(
+          Array.from({ length: FEATURES }, (_, feature) => fixtureCode(frame, feature)),
+        );
       }
     });
   }
@@ -147,7 +155,13 @@ describe("network store", () => {
     const fixture = buildNetworkStore({ frameCount: FRAMES, featureCount: FEATURES, rowGroupRows: ROWS, delta: true });
     const store = new ZarrStore("mem://store", fixture.crc32, { fetch: serve(fixture).fetch });
     await expect(
-      NetworkStore.open(store, codec, { path: "reaches.parquet", byteLength: 1, crc32: "00000000", featureCount: FEATURES, rowGroupRows: 32 }),
+      NetworkStore.open(store, codec, {
+        path: "reaches.parquet",
+        byteLength: 1,
+        crc32: "00000000",
+        featureCount: FEATURES,
+        rowGroupRows: 32,
+      }),
     ).rejects.toThrow(/GeoParquet/);
   });
 });
@@ -155,7 +169,8 @@ describe("network store", () => {
 describe("network metadata", () => {
   const fixture = buildNetworkStore({ frameCount: FRAMES, featureCount: FEATURES, rowGroupRows: ROWS, delta: true });
   const groupText = new TextDecoder().decode(fixture.files.get("zarr.json"));
-  const array = () => JSON.parse(new TextDecoder().decode(fixture.files.get("streamflow/zarr.json"))) as Record<string, any>;
+  const array = () =>
+    JSON.parse(new TextDecoder().decode(fixture.files.get("streamflow/zarr.json"))) as Record<string, any>;
 
   it("reads the group's block", () => {
     const group = parseNetworkGroup(groupText);
@@ -166,8 +181,12 @@ describe("network metadata", () => {
 
   it("refuses a grid group, two blocks, or another version", () => {
     const group = JSON.parse(groupText);
-    expect(() => parseNetworkGroup(JSON.stringify({ ...group, attributes: { xue: {}, xue_profile: 1 } }))).toThrow(/network/);
-    expect(() => parseNetworkGroup(JSON.stringify({ ...group, attributes: { ...group.attributes, xue_polar: {} } }))).toThrow(/network/);
+    expect(() => parseNetworkGroup(JSON.stringify({ ...group, attributes: { xue: {}, xue_profile: 1 } }))).toThrow(
+      /network/,
+    );
+    expect(() =>
+      parseNetworkGroup(JSON.stringify({ ...group, attributes: { ...group.attributes, xue_polar: {} } })),
+    ).toThrow(/network/);
     const later = structuredClone(group);
     later.attributes.xue_network.version = 2;
     expect(() => parseNetworkGroup(JSON.stringify(later))).toThrow(/version/);

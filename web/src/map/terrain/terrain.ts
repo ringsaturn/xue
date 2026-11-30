@@ -58,9 +58,7 @@ interface DemSample {
 }
 
 export function terrainTileUrl(zoom: number, x: number, y: number): string {
-  return TERRAIN_TILE_URL.replace("{z}", String(zoom))
-    .replace("{x}", String(x))
-    .replace("{y}", String(y));
+  return TERRAIN_TILE_URL.replace("{z}", String(zoom)).replace("{x}", String(x)).replace("{y}", String(y));
 }
 
 /** The tile holding a point at `zoom`, and the pixel within it, in the Web
@@ -176,8 +174,13 @@ export function demPixelMetres(zoom: number, latitude: number): number {
 
 /** The DEM's elevation under each point at `zoom`, metres, `null` where a
  * tile does not answer. Points sharing a tile share one fetch and one read. */
-export async function demElevationsAt(points: readonly { latitude: number; longitude: number }[], zoom: number): Promise<(number | null)[]> {
-  const samples = points.map((point) => demSampleFor(point.latitude, point.longitude, Math.min(TERRAIN_MAX_ZOOM, Math.max(0, Math.round(zoom)))));
+export async function demElevationsAt(
+  points: readonly { latitude: number; longitude: number }[],
+  zoom: number,
+): Promise<(number | null)[]> {
+  const samples = points.map((point) =>
+    demSampleFor(point.latitude, point.longitude, Math.min(TERRAIN_MAX_ZOOM, Math.max(0, Math.round(zoom)))),
+  );
   const pixels = await Promise.all(samples.map((sample) => loadTilePixels(sample)));
   return samples.map((sample, index) => {
     const data = pixels[index];

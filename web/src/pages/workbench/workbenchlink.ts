@@ -21,7 +21,10 @@ const HOUR_MS = 3_600_000;
 export function workbenchUrl(model: ForecastModelId, place: WorkbenchPlace): string {
   const params = new URLSearchParams();
   if (model !== DEFAULTS.model) params.set("model", model);
-  const search = searchWithPoint(searchWithSection(params.toString(), place.line ?? null), place.point ? linkPoint(place.point) : null);
+  const search = searchWithPoint(
+    searchWithSection(params.toString(), place.line ?? null),
+    place.point ? linkPoint(place.point) : null,
+  );
   const full = new URLSearchParams(search);
   if (place.time !== null) full.set("time", formatLinkTime(Math.round(place.time / HOUR_MS) * HOUR_MS));
   if (place.fill !== undefined && place.fill !== DEFAULTS.fill) full.set("fill", place.fill);

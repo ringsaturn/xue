@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-
-import { identifyBundle, identityForBundleId, identityForParameter, registeredBundleId, type ChartFamily } from "../../web/src/data/identity";
+import {
+  identifyBundle,
+  identityForBundleId,
+  identityForParameter,
+  registeredBundleId,
+  type ChartFamily,
+} from "../../web/src/data/identity";
 import {
   AEROSOL_CHARTS,
   FAMILIES,
@@ -54,7 +59,15 @@ function metadata(variable: BundleVariable): string {
       model: "GEFS-AEROSOLS",
       runTime: "2026-09-19T00:00:00Z",
       time: { unitSeconds: 3600, firstFrameOffset: 0, frameCount: 2, frameStep: 3 },
-      grid: { width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25, wrapLongitude: true },
+      grid: {
+        width: 1440,
+        height: 721,
+        firstLongitude: -180,
+        firstLatitude: 90,
+        longitudeStep: 0.25,
+        latitudeStep: -0.25,
+        wrapLongitude: true,
+      },
     },
     [variable],
   );
@@ -73,7 +86,19 @@ describe("the aerosol registry", () => {
       expect(variableSpec(id)!.group).toBe("aerosol");
       expect(variableSpec(id)!.ground).toBe("slate");
     }
-    expect(FIELD_GROUPS).toEqual(["temperature", "moisture", "soil", "wind", "dynamics", "radiation", "aerosol", "ocean", "hydrology", "satellite", "space"]);
+    expect(FIELD_GROUPS).toEqual([
+      "temperature",
+      "moisture",
+      "soil",
+      "wind",
+      "dynamics",
+      "radiation",
+      "aerosol",
+      "ocean",
+      "hydrology",
+      "satellite",
+      "space",
+    ]);
   });
 
   it("resolves every entry's parameter and aerosol blocks to its own id, and back", () => {
@@ -97,12 +122,22 @@ describe("the aerosol registry", () => {
     const { parameter, aerosol } = registry.aoddust!;
     expect(identityForParameter(parameter)).toBeNull();
     expect(identityForParameter(parameter, undefined, { ...aerosol, aerosolType: 62003 })).toBeNull();
-    expect(identityForParameter(parameter, undefined, { ...aerosol, scaledValueOfFirstWavelength: 338, scaledValueOfSecondWavelength: 342 })).toBeNull();
-    expect(identityForParameter(parameter, undefined, { ...aerosol, scaledValueOfFirstSize: 25, scaleFactorOfFirstSize: 7 })).toBeNull();
+    expect(
+      identityForParameter(parameter, undefined, {
+        ...aerosol,
+        scaledValueOfFirstWavelength: 338,
+        scaledValueOfSecondWavelength: 342,
+      }),
+    ).toBeNull();
+    expect(
+      identityForParameter(parameter, undefined, { ...aerosol, scaledValueOfFirstSize: 25, scaleFactorOfFirstSize: 7 }),
+    ).toBeNull();
     expect(identityForParameter(parameter, undefined, { ...aerosol, typeOfSizeInterval: 2 })).toBeNull();
     // The two optical depths on the same parameter are their own families.
     expect(identityForParameter(registry.aod!.parameter, undefined, registry.aod!.aerosol)?.family).toBe("aod");
-    expect(identityForParameter(registry.aodsalt!.parameter, undefined, registry.aodsalt!.aerosol)?.family).toBe("aodsalt");
+    expect(identityForParameter(registry.aodsalt!.parameter, undefined, registry.aodsalt!.aerosol)?.family).toBe(
+      "aodsalt",
+    );
     expect(registry.aod!.parameter).toEqual(registry.aodsalt!.parameter);
     // PM2.5 is the fine parameter; the size cut alone does not make it PM10.
     const pm = registry.pm10!;
@@ -131,13 +166,16 @@ describe("the aerosol registry", () => {
       const parsed = parseBundleMetadata(metadata(bundleVariable(id)));
       expect(parsed.variables[0]!.aerosol).toEqual(registry[id]!.aerosol);
       expect(identifyBundle(parsed.variables)?.identity.family).toBe(id);
-      expect(parseBundleMetadata(metadata(bundleVariable(id, "compact"))).variables[0]!.quantization.type).toBe("log1p");
+      expect(parseBundleMetadata(metadata(bundleVariable(id, "compact"))).variables[0]!.quantization.type).toBe(
+        "log1p",
+      );
     }
   });
 
   it("refuses a malformed aerosol block", () => {
     const good = bundleVariable("pm25");
-    const withBlock = (aerosol: Record<string, unknown>) => metadata({ ...good, aerosol: aerosol as unknown as BundleAerosol });
+    const withBlock = (aerosol: Record<string, unknown>) =>
+      metadata({ ...good, aerosol: aerosol as unknown as BundleAerosol });
     const block = good.aerosol!;
     // A block is its eleven keys and nothing else.
     expect(() => parseBundleMetadata(withBlock({ ...block, extra: 1 }))).toThrow(/aerosol.extra is not a field/);
@@ -151,15 +189,25 @@ describe("the aerosol registry", () => {
     // A limit pair is both integers or both null.
     expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstSize: null }))).toThrow(/wholly/);
     expect(() => parseBundleMetadata(withBlock({ ...block, scaledValueOfFirstSize: null }))).toThrow(/wholly/);
-    expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstSize: 7.5 }))).toThrow(/scaleFactorOfFirstSize/);
-    expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstSize: 128 }))).toThrow(/scaleFactorOfFirstSize/);
-    expect(() => parseBundleMetadata(withBlock({ ...block, scaledValueOfFirstSize: 0xffffffff }))).toThrow(/scaledValueOfFirstSize/);
-    expect(() => parseBundleMetadata(withBlock({ ...block, scaledValueOfFirstSize: -1 }))).toThrow(/scaledValueOfFirstSize/);
-    // A missing interval (255) carries no limits; a present one carries all four.
-    expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstWavelength: 9, scaledValueOfFirstWavelength: 545 }))).toThrow(
-      /typeOfWavelengthInterval is missing but carries limits/,
+    expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstSize: 7.5 }))).toThrow(
+      /scaleFactorOfFirstSize/,
     );
-    expect(() => parseBundleMetadata(withBlock({ ...block, typeOfWavelengthInterval: 7 }))).toThrow(/scaleFactorOfFirstWavelength/);
+    expect(() => parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstSize: 128 }))).toThrow(
+      /scaleFactorOfFirstSize/,
+    );
+    expect(() => parseBundleMetadata(withBlock({ ...block, scaledValueOfFirstSize: 0xffffffff }))).toThrow(
+      /scaledValueOfFirstSize/,
+    );
+    expect(() => parseBundleMetadata(withBlock({ ...block, scaledValueOfFirstSize: -1 }))).toThrow(
+      /scaledValueOfFirstSize/,
+    );
+    // A missing interval (255) carries no limits; a present one carries all four.
+    expect(() =>
+      parseBundleMetadata(withBlock({ ...block, scaleFactorOfFirstWavelength: 9, scaledValueOfFirstWavelength: 545 })),
+    ).toThrow(/typeOfWavelengthInterval is missing but carries limits/);
+    expect(() => parseBundleMetadata(withBlock({ ...block, typeOfWavelengthInterval: 7 }))).toThrow(
+      /scaleFactorOfFirstWavelength/,
+    );
     const odd = bundleVariable("aod");
     expect(() =>
       parseBundleMetadata(metadata({ ...odd, aerosol: { ...odd.aerosol!, typeOfSizeInterval: 255 } })),
@@ -232,8 +280,20 @@ describe("the aerosol charts", () => {
       const { quality, compact } = registry[id]!;
       expect(quality).toMatchObject({ type: "log1p", trace: chart.trace, scale: chart.scale, maximum: chart.maximum });
       expect(compact).toMatchObject({ type: "log1p", trace: chart.trace, scale: chart.scale, maximum: chart.maximum });
-      expect(quality).toMatchObject({ minimumCode: 1, maximumCode: 253, zeroCode: 0, overflowCode: 254, nodataCode: 255 });
-      expect(compact).toMatchObject({ minimumCode: 1, maximumCode: 125, zeroCode: 0, overflowCode: 126, nodataCode: 127 });
+      expect(quality).toMatchObject({
+        minimumCode: 1,
+        maximumCode: 253,
+        zeroCode: 0,
+        overflowCode: 254,
+        nodataCode: 255,
+      });
+      expect(compact).toMatchObject({
+        minimumCode: 1,
+        maximumCode: 125,
+        zeroCode: 0,
+        overflowCode: 126,
+        nodataCode: 127,
+      });
       expect(chart.chartMax).toBeLessThanOrEqual(chart.maximum);
     }
     expect(registry.aod!.unit).toBe("1");
@@ -261,9 +321,30 @@ describe("the aerosol charts", () => {
     expect(scalarLegendRange({ family: "aod", level: null, vector: false })).toEqual([0, 5]);
     expect(scalarLegendRange({ family: "pm25", level: null, vector: false })).toEqual([0, 500]);
     expect(scalarLegendRange({ family: "pm10dust", level: null, vector: false })).toEqual([0, 1000]);
-    expect(isobaricLegend({ family: "aod", level: null, vector: false })).toEqual(["5", "2", "0.8", "0.3", "0.09", "0"]);
-    expect(isobaricLegend({ family: "pm25", level: null, vector: false })).toEqual(["500", "200", "80", "30", "9", "0"]);
-    expect(isobaricLegend({ family: "pm10", level: null, vector: false })).toEqual(["1000", "350", "120", "40", "10", "0"]);
+    expect(isobaricLegend({ family: "aod", level: null, vector: false })).toEqual([
+      "5",
+      "2",
+      "0.8",
+      "0.3",
+      "0.09",
+      "0",
+    ]);
+    expect(isobaricLegend({ family: "pm25", level: null, vector: false })).toEqual([
+      "500",
+      "200",
+      "80",
+      "30",
+      "9",
+      "0",
+    ]);
+    expect(isobaricLegend({ family: "pm10", level: null, vector: false })).toEqual([
+      "1000",
+      "350",
+      "120",
+      "40",
+      "10",
+      "0",
+    ]);
     expect(variableSpec("aodsulf")!.legend()).toEqual(logLegend(AEROSOL_CHARTS.aod));
     // Each tick sits at the bar's even division: the value at the code that
     // fraction of the way from zero to the ceiling.
@@ -298,7 +379,18 @@ describe("the aerosol charts", () => {
     const palette = buildPalette(pm25);
     expect(rgba(palette, 0)[3]).toBe(0);
     const at = (value: number) => rgba(palette, encodeLog(pm25.quantization as LogQuantization, value));
-    const hue = ([r, g, b]: number[]) => (g! > r! && g! > b! ? "green" : r! > 200 && g! > 200 ? "yellow" : r! > 200 && g! > 100 ? "orange" : r! > 200 ? "red" : b! > r! ? "purple" : "maroon");
+    const hue = ([r, g, b]: number[]) =>
+      g! > r! && g! > b!
+        ? "green"
+        : r! > 200 && g! > 200
+          ? "yellow"
+          : r! > 200 && g! > 100
+            ? "orange"
+            : r! > 200
+              ? "red"
+              : b! > r!
+                ? "purple"
+                : "maroon";
     expect(hue(at(8))).toBe("green");
     expect(hue(at(35))).toBe("yellow");
     expect(hue(at(55))).toBe("orange");
@@ -354,9 +446,14 @@ const DUST_CODEBOOK: LogQuantization = {
   nodataCode: 255,
 };
 const dustVariable = (): BundleVariable =>
-  registryVariable("dustsfc", { label: "Surface dust concentration", unit: "µg/m³", parameter: DUST_PARAMETER }, DUST_CODEBOOK, {
-    aerosol: DUST_AEROSOL,
-  });
+  registryVariable(
+    "dustsfc",
+    { label: "Surface dust concentration", unit: "µg/m³", parameter: DUST_PARAMETER },
+    DUST_CODEBOOK,
+    {
+      aerosol: DUST_AEROSOL,
+    },
+  );
 
 describe("the surface dust concentration", () => {
   it("is the dust mass density with no size cut, not the dust PM10", () => {
@@ -393,9 +490,20 @@ describe("the surface dust concentration", () => {
 
   it("copies the encoders' codebook and reads it the whole way to 50000", () => {
     const chart = aerosolChart("dustsfc")!;
-    expect(chart).toMatchObject({ trace: DUST_CODEBOOK.trace, scale: DUST_CODEBOOK.scale, maximum: DUST_CODEBOOK.maximum });
+    expect(chart).toMatchObject({
+      trace: DUST_CODEBOOK.trace,
+      scale: DUST_CODEBOOK.scale,
+      maximum: DUST_CODEBOOK.maximum,
+    });
     expect(scalarLegendRange({ family: "dustsfc", level: null, vector: false })).toEqual([0, 50000]);
-    expect(isobaricLegend({ family: "dustsfc", level: null, vector: false })).toEqual(["50000", "9300", "1700", "310", "50", "0"]);
+    expect(isobaricLegend({ family: "dustsfc", level: null, vector: false })).toEqual([
+      "50000",
+      "9300",
+      "1700",
+      "310",
+      "50",
+      "0",
+    ]);
     expect(decodeValue(dustVariable(), 253)).toBeCloseTo(50000, 6);
   });
 
@@ -403,7 +511,16 @@ describe("the surface dust concentration", () => {
     const dust = dustVariable();
     const palette = buildPalette(dust);
     const at = (value: number) => rgba(palette, encodeLog(DUST_CODEBOOK, value));
-    const hue = ([r, g, b]: number[]) => (g! > r! && g! > b! ? "green" : r! > 200 && g! > 200 ? "yellow" : r! > 200 && g! > 100 ? "orange" : r! > 200 ? "red" : "dark");
+    const hue = ([r, g, b]: number[]) =>
+      g! > r! && g! > b!
+        ? "green"
+        : r! > 200 && g! > 200
+          ? "yellow"
+          : r! > 200 && g! > 100
+            ? "orange"
+            : r! > 200
+              ? "red"
+              : "dark";
     expect(rgba(palette, 0)[3]).toBe(0);
     expect(at(5)[3]).toBeLessThan(60);
     expect(hue(at(30))).toBe("green");

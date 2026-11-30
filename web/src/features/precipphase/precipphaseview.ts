@@ -10,7 +10,13 @@ import { geoGrid, gridMapFor } from "../../data/gridmap";
 import { t, type MessageKey } from "../../ui/i18n/i18n";
 import { ForecastLayer, type ContourStyle } from "../../render/layer";
 import type { LambertDomain } from "../../data/domain";
-import { hasBundle, type BundleMetadata, type BundleVariable, type ForecastBundleId, type LinearQuantization } from "../../data/manifest";
+import {
+  hasBundle,
+  type BundleMetadata,
+  type BundleVariable,
+  type ForecastBundleId,
+  type LinearQuantization,
+} from "../../data/manifest";
 import { firstSymbolLayerId } from "../../app/marks";
 import type { PageState } from "../../app/pagestate";
 import { buildPhasePalette, phaseLegendGradient } from "../../render/palettes";
@@ -100,7 +106,10 @@ function freezingZoneInk(): readonly [number, number, number, number] {
 
 /** The phase palette for a rate variable, banded in the setup as its
  * rain is. */
-const phasePalettes = { smooth: new WeakMap<BundleVariable, Uint8Array>(), stepped: new WeakMap<BundleVariable, Uint8Array>() };
+const phasePalettes = {
+  smooth: new WeakMap<BundleVariable, Uint8Array>(),
+  stepped: new WeakMap<BundleVariable, Uint8Array>(),
+};
 function phasePalette(variable: BundleVariable, stepped: boolean): Uint8Array {
   const cache = stepped ? phasePalettes.stepped : phasePalettes.smooth;
   const known = cache.get(variable);
@@ -152,7 +161,9 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
       emphasisWidth: 0,
       lineColor: frostLineInk(),
       fillAlpha: 0,
-      smoothing: precipPhase.height.session ? contourSmoothingCells(gridMapFor(geoGrid(precipPhase.height.session.metadata)).nominalStepDegrees()) : 0,
+      smoothing: precipPhase.height.session
+        ? contourSmoothingCells(gridMapFor(geoGrid(precipPhase.height.session.metadata)).nominalStepDegrees())
+        : 0,
     };
   }
 
@@ -198,8 +209,14 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
       [precipPhase.type, type],
       [precipPhase.frozen, hasBundle(deps.page.manifest, "cpofp") ? "cpofp" : null],
       // The line needs both, and a run missing either draws none.
-      [precipPhase.height, hasBundle(deps.page.manifest, "fzlvl") && hasBundle(deps.page.manifest, "orog") ? "fzlvl" : null],
-      [precipPhase.ground, hasBundle(deps.page.manifest, "fzlvl") && hasBundle(deps.page.manifest, "orog") ? "orog" : null],
+      [
+        precipPhase.height,
+        hasBundle(deps.page.manifest, "fzlvl") && hasBundle(deps.page.manifest, "orog") ? "fzlvl" : null,
+      ],
+      [
+        precipPhase.ground,
+        hasBundle(deps.page.manifest, "fzlvl") && hasBundle(deps.page.manifest, "orog") ? "orog" : null,
+      ],
     ];
     for (const [slot, id] of wanted) {
       if (id !== null) openPhaseSlot(slot, id);
@@ -224,7 +241,8 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     if (slot.session?.id === id || slot.wantedKey === `open:${id}`) return;
     slot.wantedKey = `open:${id}`;
     const sequence = deps.page.initializeSequence;
-    deps.loadSession(id, sequence, "overlay")
+    deps
+      .loadSession(id, sequence, "overlay")
       .then((session) => {
         if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
         if (slot.wantedKey !== `open:${id}`) return;
@@ -281,7 +299,13 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     if (!frame) return null;
     return {
       key,
-      plane: { grid: geoGrid(session.metadata), variable: session.variable, plane: frame.plane, geometry: session.tiles, tiles: frame.tiles },
+      plane: {
+        grid: geoGrid(session.metadata),
+        variable: session.variable,
+        plane: frame.plane,
+        geometry: session.tiles,
+        tiles: frame.tiles,
+      },
     };
   }
 
@@ -307,7 +331,11 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     if (type || frozen) {
       field = buildPhaseField(type?.plane ?? null, frozen?.plane ?? null, precipPhase.weights ?? undefined);
       precipPhase.weights = field.weights;
-      deps.slots.fill.layer.setPhase({ field, palette: phasePalette(session.variable, stepped), ink: freezingZoneInk() });
+      deps.slots.fill.layer.setPhase({
+        field,
+        palette: phasePalette(session.variable, stepped),
+        ink: freezingZoneInk(),
+      });
     } else {
       deps.slots.fill.layer.setPhase(null);
     }
@@ -315,7 +343,13 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     if (!frost) precipPhase.frostLayer.setVisible(false);
     const rateFrame = deps.cachedFrame(cacheKey(session, session.variable, deps.frameOffset(index)), session);
     const rate: PhasePlane | null = rateFrame
-      ? { grid: geoGrid(session.metadata), variable: session.variable, plane: rateFrame.plane, geometry: session.tiles, tiles: rateFrame.tiles }
+      ? {
+          grid: geoGrid(session.metadata),
+          variable: session.variable,
+          plane: rateFrame.plane,
+          geometry: session.tiles,
+          tiles: rateFrame.tiles,
+        }
       : null;
     schedulePhaseLabels(() => phaseAnchors(field, rate, frost));
   }
@@ -390,7 +424,8 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     // Only the theme changes the halo; a paint write restyles the layer.
     const halo = isDark ? "rgba(8, 19, 28, 0.85)" : "rgba(255, 255, 255, 0.9)";
     if (deps.map.getPaintProperty(PHASE_ZONE_LABELS_LAYER, "text-halo-color") !== halo) {
-      for (const id of [PHASE_LINE_LABELS_LAYER, PHASE_ZONE_LABELS_LAYER]) deps.map.setPaintProperty(id, "text-halo-color", halo);
+      for (const id of [PHASE_LINE_LABELS_LAYER, PHASE_ZONE_LABELS_LAYER])
+        deps.map.setPaintProperty(id, "text-halo-color", halo);
     }
     const css = (ink: readonly [number, number, number, number]) =>
       `rgb(${Math.round(ink[0] * 255)}, ${Math.round(ink[1] * 255)}, ${Math.round(ink[2] * 255)})`;

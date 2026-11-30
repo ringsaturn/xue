@@ -16,11 +16,16 @@ export const pt: Record<MessageKey, string> = {
   pageTitleModelNowcast: "{model}: mapas de previsão imediata ao vivo",
   pageTitleModelMosaic: "{model}: mosaico de satélite ao vivo",
   pageTitleModelImagery: "{model}: mapa de imagens diárias",
-  metaModelForecast: "{name}: a execução mais recente em mapas de previsão animados, {where}. Camadas: {layers}. Gratuito, no navegador.",
-  metaModelObservation: "{name}: as observações mais recentes num mapa animado, {where}, uma imagem a cada {minutes} minutos. Camadas: {layers}. Gratuito, no navegador.",
-  metaModelNowcast: "{name}: a previsão imediata mais recente num mapa animado, {where}, com imagens do que está por vir. Camadas: {layers}. Gratuito, no navegador.",
-  metaModelMosaic: "{members} numa só imagem de satélite, cada disco recortado às longitudes que vê melhor, animada. Camadas: {layers}. Gratuito, no navegador.",
-  metaModelImagery: "{name}: imagens de satélite diárias num mapa interativo, {where}, uma por dia UTC. Gratuito, no navegador.",
+  metaModelForecast:
+    "{name}: a execução mais recente em mapas de previsão animados, {where}. Camadas: {layers}. Gratuito, no navegador.",
+  metaModelObservation:
+    "{name}: as observações mais recentes num mapa animado, {where}, uma imagem a cada {minutes} minutos. Camadas: {layers}. Gratuito, no navegador.",
+  metaModelNowcast:
+    "{name}: a previsão imediata mais recente num mapa animado, {where}, com imagens do que está por vir. Camadas: {layers}. Gratuito, no navegador.",
+  metaModelMosaic:
+    "{members} numa só imagem de satélite, cada disco recortado às longitudes que vê melhor, animada. Camadas: {layers}. Gratuito, no navegador.",
+  metaModelImagery:
+    "{name}: imagens de satélite diárias num mapa interativo, {where}, uma por dia UTC. Gratuito, no navegador.",
   metaWorldwide: "todo o mundo",
   apiConsoleTitle: "Console da API",
   mapAria: "Mapa global de previsão de temperatura e precipitação",
@@ -201,13 +206,16 @@ export const pt: Record<MessageKey, string> = {
   creditsIconEu: "Dados de previsão: DWD ICON-EU 0,0625° sobre a Europa, CC BY 4.0",
   creditsArpege: "Dados de previsão: Météo-France ARPEGE 0,25°, Licence Ouverte 2.0",
   creditsCmaGeps: "Previsão por conjunto: CMA GRAPES GEPS 0,25°, mediana e média, via WMO WIS2",
-  creditsCnmaps: "Limites das áreas de aviso na China: contornos da Amap via cnmaps-data (MIT), convertidos de GCJ-02 para WGS84 pelo xue",
-  creditsSwic: "Avisos meteorológicos na China: avisos CAP dos observatórios da CMA via Severe Weather Information Centre da OMM, sem a maioria dos observatórios provinciais nem algumas províncias",
+  creditsCnmaps:
+    "Limites das áreas de aviso na China: contornos da Amap via cnmaps-data (MIT), convertidos de GCJ-02 para WGS84 pelo xue",
+  creditsSwic:
+    "Avisos meteorológicos na China: avisos CAP dos observatórios da CMA via Severe Weather Information Centre da OMM, sem a maioria dos observatórios provinciais nem algumas províncias",
   creditsHkoWarnings: "Avisos meteorológicos em Hong Kong: Hong Kong Observatory via DATA.GOV.HK",
   creditsSilam: "Previsão da qualidade do ar: FMI SILAM v6.1 global 0,2°, CC BY 4.0",
   creditsCfs: "Previsão sazonal: CFSv2, 9 meses, de 6 em 6 horas",
   creditsEcmwf: "Contém dados ECMWF modificados, CC BY 4.0",
-  creditsIfsHres: "Adaptado do IFS da ECMWF pela ECMWF, licenciado sob CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, reamostrado para 0,1°",
+  creditsIfsHres:
+    "Adaptado do IFS da ECMWF pela ECMWF, licenciado sob CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, reamostrado para 0,1°",
   creditsMrms: "Observações de radar: MRMS, EUA contíguos",
   creditsNexrad: "Radar individual: refletividade e velocidade radial, EUA",
   creditsJma: "Precipitação por radar: nowcast JMA, Japão (reamostrado)",
@@ -215,8 +223,10 @@ export const pt: Record<MessageKey, string> = {
   creditsCwa: "Composto de radar: mosaico de refletividade da CWA, Taiwan",
   creditsHimawari: "Imagens de satélite: Himawari-9 AHI, JMA, via NOAA Open Data (reprojetado)",
   creditsGoes: "Imagens de satélite: GOES-19 Leste e GOES-18 Oeste ABI, NOAA NESDIS, via NOAA Open Data (reprojetado)",
-  creditsMeteosat: "Imagens de satélite: contém dados Meteosat da EUMETSAT modificados {year}; Meteosat-12 FCI, ciclo horário, CC-BY-4.0 (reprojetado)",
-  creditsSounding: "Radiossondagens: TEMP GTS via WIS2, serviços meteorológicos nacionais; França: dados abertos da Météo-France (Licence Ouverte 2.0)",
+  creditsMeteosat:
+    "Imagens de satélite: contém dados Meteosat da EUMETSAT modificados {year}; Meteosat-12 FCI, ciclo horário, CC-BY-4.0 (reprojetado)",
+  creditsSounding:
+    "Radiossondagens: TEMP GTS via WIS2, serviços meteorológicos nacionais; França: dados abertos da Météo-France (Licence Ouverte 2.0)",
   creditsAirport: "METAR e TAF de aeroportos: serviços meteorológicos via NOAA/NWS AWC",
   creditsFirms: "Incêndios ativos: LANCE FIRMS NRT, VIIRS 375 m e MODIS, NASA ESDIS",
   creditsGibs: "Imagens diárias: reflectância corrigida MODIS e VIIRS, NASA ESDIS",
@@ -224,7 +234,8 @@ export const pt: Record<MessageKey, string> = {
   creditsBasemap: "Mapa base: © colaboradores do OpenStreetMap",
   creditsTerrain: "Relevo do terreno: © Mapterhorn, fontes de dados de elevação",
   creditsPeaks: "Nomes e altitudes de picos: CC0",
-  creditsTimezones: "Fusos horários de pontos fixados e casos: © colaboradores do OpenStreetMap via timezone-boundary-builder, tzf-dist, tzf-rs e tzf-wasm (ODbL)",
+  creditsTimezones:
+    "Fusos horários de pontos fixados e casos: © colaboradores do OpenStreetMap via timezone-boundary-builder, tzf-dist, tzf-rs e tzf-wasm (ODbL)",
   creditsDocs: "Especificações, notas para desenvolvedores e API Rust (em inglês)",
   creditsCode: "Código-fonte: ringsaturn/xue",
   creditsLicences: "Licenças do software e dos dados incluídos",
@@ -296,7 +307,8 @@ export const pt: Record<MessageKey, string> = {
   settingsLanguage: "Idioma",
   settingsZone: "Fuso horário",
   zoneAuto: "Auto",
-  zoneAutoHint: "O fuso do dispositivo, ou o do próprio evento num caso de estudo; o do ponto fixado enquanto houver um",
+  zoneAutoHint:
+    "O fuso do dispositivo, ou o do próprio evento num caso de estudo; o do ponto fixado enquanto houver um",
   zoneLocal: "Local",
   zoneOther: "Outro fuso",
   settingsUnits: "Unidades",
@@ -322,7 +334,8 @@ export const pt: Record<MessageKey, string> = {
   viewResetPitchAria: "Redefinir inclinação",
   viewBoxAria: "Close da tempestade: arraste uma caixa",
   viewSectionAria: "Corte vertical: arraste uma linha",
-  viewDistanceAria: "Medir distância: clique nos pontos e de novo no último para terminar; com relevo 3D, de novo no fim para o perfil de elevação",
+  viewDistanceAria:
+    "Medir distância: clique nos pontos e de novo no último para terminar; com relevo 3D, de novo no fim para o perfil de elevação",
   viewAreaAria: "Medir área: clique nos vértices e de novo no primeiro ou no último para terminar",
   measureSurface: "Sobre o terreno {length} · ↑{climb} ↓{descent}",
   measureStraight: "Linha reta {length}",
@@ -353,7 +366,8 @@ export const pt: Record<MessageKey, string> = {
   sectionCrossNote: "positivo em direção ao leitor",
   sectionTerrainNote: "Relevo do modelo ({step})",
   wbTitle: "Bancada",
-  wbMetaDescription: "Uma previsão em detalhe, ao longo de uma linha ou em um ponto: o corte vertical, a sondagem e a evolução em um mesmo eixo de pressão.",
+  wbMetaDescription:
+    "Uma previsão em detalhe, ao longo de uma linha ou em um ponto: o corte vertical, a sondagem e a evolução em um mesmo eixo de pressão.",
   wbNotes: "Sobre este perfil",
   wbProfileAria: "Diagrama de sondagem do local e da hora escolhidos",
   wbWhere: "Onde",
@@ -633,19 +647,25 @@ export const pt: Record<MessageKey, string> = {
   tcBest: "Melhor trajetória",
   tcOptionsAria: "Opções de ciclones",
   tcHistoryHeading: "Ciclones tropicais passados",
-  tcHistoryIntro: "As tempestades do arquivo: as trajetórias finais dos centros e, quando arquivadas, cada previsão feita e quanto errou.",
+  tcHistoryIntro:
+    "As tempestades do arquivo: as trajetórias finais dos centros e, quando arquivadas, cada previsão feita e quanto errou.",
   tcHistorySeasonsAria: "Temporada",
   tcHistoryBasinsAria: "Bacia",
   tcHistoryAll: "Todas",
-  tcHistorySeasonHint: "{count} ciclones da temporada no mapa. Aponte para uma trajetória para ver o nome; clique numa trajetória ou numa linha para abrir o ciclone.",
+  tcHistorySeasonHint:
+    "{count} ciclones da temporada no mapa. Aponte para uma trajetória para ver o nome; clique numa trajetória ou numa linha para abrir o ciclone.",
   tcHistorySeasonBack: "Todas as trajetórias de {season}",
   tcHistoryEmpty: "Nenhuma tempestade com previsões nesta temporada e bacia",
   tcHistoryStormAria: "Abrir {name}",
-  tcHistorySouthernNote: "As temporadas do hemisfério sul vão de julho a junho e levam o ano em que terminam: a temporada {season} vai de {from} a {to}.",
-  tcHistoryEarlyNote: "Antes da era moderna dos satélites (1980 no IBTrACS), as trajetórias e as intensidades são menos seguras. Tempestades sem velocidade do vento nesta temporada: {missing} de {count}.",
-  tcHistoryDuplicateNote: "O IBTrACS avisa que algumas tempestades anteriores a 1950 não foram bem associadas: a mesma tempestade pode aparecer várias vezes e o total fica alto.",
+  tcHistorySouthernNote:
+    "As temporadas do hemisfério sul vão de julho a junho e levam o ano em que terminam: a temporada {season} vai de {from} a {to}.",
+  tcHistoryEarlyNote:
+    "Antes da era moderna dos satélites (1980 no IBTrACS), as trajetórias e as intensidades são menos seguras. Tempestades sem velocidade do vento nesta temporada: {missing} de {count}.",
+  tcHistoryDuplicateNote:
+    "O IBTrACS avisa que algumas tempestades anteriores a 1950 não foram bem associadas: a mesma tempestade pode aparecer várias vezes e o total fica alto.",
   tcPageTitle: "Ciclone tropical passado",
-  tcPageMetaDescription: "Um ciclone tropical passado: as trajetórias finais dos centros, cada previsão arquivada para ele e quanto cada uma errou.",
+  tcPageMetaDescription:
+    "Um ciclone tropical passado: as trajetórias finais dos centros, cada previsão arquivada para ele e quanto cada uma errou.",
   tcPageLoading: "Carregando tempestade",
   tcPageMissing: "Nenhuma tempestade arquivada chamada {id}",
   tcPageFailed: "Falha ao carregar a tempestade: {message}",
@@ -660,11 +680,13 @@ export const pt: Record<MessageKey, string> = {
   tcPageErrorsMean: "Média da tempestade",
   tcPageErrorsThis: "A previsão no mapa",
   tcPageErrorsNone: "Nenhuma previsão desta tempestade foi verificada ainda contra esta trajetória final",
-  tcPageNote: "Distância até a trajetória final nos horários sinóticos, contada só enquanto o sistema é um ciclone tropical ou subtropical; um conjunto é avaliado pela média. As previsões oficiais ficam ao lado de modelos iniciados no mesmo horário, que terminaram depois de a previsão oficial ser emitida.",
+  tcPageNote:
+    "Distância até a trajetória final nos horários sinóticos, contada só enquanto o sistema é um ciclone tropical ou subtropical; um conjunto é avaliado pela média. As previsões oficiais ficam ao lado de modelos iniciados no mesmo horário, que terminaram depois de a previsão oficial ser emitida.",
   tcPageId: "Código ATCF",
   tcPageArchiveId: "ID do arquivo",
   tcPageSourcesHeading: "Fontes de dados",
-  tcPageCuratedNote: "A trajetória CURATED não é a melhor trajetória de nenhum órgão: foi reconstruída para este arquivo a partir das fontes abaixo. O que elas não medem fica vazio.",
+  tcPageCuratedNote:
+    "A trajetória CURATED não é a melhor trajetória de nenhum órgão: foi reconstruída para este arquivo a partir das fontes abaixo. O que elas não medem fica vazio.",
   tcPageUsePosition: "Posição",
   tcPageUsePressure: "Pressão",
   tcPageUseWind: "Vento",
@@ -862,8 +884,7 @@ export const pt: Record<MessageKey, string> = {
     "As barbelas à direita apontam para o vento: uma longa vale {full}, uma curta {half}, uma bandeira {flag}. Leia-as de baixo para cima para ver como o vento muda com a altura.",
 
   soundingColumnLevels: "{count} níveis e a superfície",
-  soundingSayColumn:
-    "Perfil do modelo em {count} níveis, até {top}: camadas finas de nuvens e inversões não aparecem",
+  soundingSayColumn: "Perfil do modelo em {count} níveis, até {top}: camadas finas de nuvens e inversões não aparecem",
   soundingIndexModelOutput: "{name}, saída do modelo",
 
   // The comparison page (compare.html).
@@ -897,20 +918,27 @@ export const pt: Record<MessageKey, string> = {
   compareNoAirport: "Nenhum aeroporto a menos de 40 km",
   compareHours: "Horas",
   compareNow: "agora",
-  compareCells: "Cada valor é a célula da grelha do próprio modelo mais próxima do ponto, nunca uma interpolação; as horas são mostradas no seu fuso horário.",
-  metricsMetaDescription: "Quando cada rodada de previsão do Xue entrou no ar, medido a partir dos workflows de publicação: latência após o horário do ciclo, ciclos ausentes e o que estava no ar no fechamento do mercado do dia seguinte da ERCOT.",
+  compareCells:
+    "Cada valor é a célula da grelha do próprio modelo mais próxima do ponto, nunca uma interpolação; as horas são mostradas no seu fuso horário.",
+  metricsMetaDescription:
+    "Quando cada rodada de previsão do Xue entrou no ar, medido a partir dos workflows de publicação: latência após o horário do ciclo, ciclos ausentes e o que estava no ar no fechamento do mercado do dia seguinte da ERCOT.",
   metricsHeading: "Chegada das rodadas",
   metricsEyebrow: "medido",
-  metricsIntro: "Quando cada rodada de previsão entrou no ar neste site, lido dos próprios registros dos workflows de publicação: o momento em que o ponteiro ao vivo foi gravado e quanto tempo depois do horário do ciclo do modelo isso ocorreu.",
+  metricsIntro:
+    "Quando cada rodada de previsão entrou no ar neste site, lido dos próprios registros dos workflows de publicação: o momento em que o ponteiro ao vivo foi gravado e quanto tempo depois do horário do ciclo do modelo isso ocorreu.",
   metricsNotSla: "São medições, não um nível de serviço: o Xue não assume compromisso de disponibilidade.",
   metricsGenerated: "Gerado em {time}, últimos {days} dias",
   metricsLoading: "Lendo métricas…",
-  metricsEmpty: "Ainda não há métricas. Elas são geradas a cada seis horas a partir dos workflows de publicação; volte após a próxima geração.",
+  metricsEmpty:
+    "Ainda não há métricas. Elas são geradas a cada seis horas a partir dos workflows de publicação; volte após a próxima geração.",
   metricsFailed: "Não foi possível ler as métricas: {message}",
   metricsSourcesHeading: "Por fonte",
-  metricsLatencyNote: "A latência vai do horário do ciclo ao momento em que a rodada entrou no ar, então inclui o tempo de produção do próprio modelo. Todos os horários em UTC.",
-  metricsTimelineNote: "Cada faixa é a janela: uma barra por ciclo que entrou no ar, no horário do ciclo, com a latência como altura em relação à maior da fonte; uma marca sob a linha é um ciclo que nunca chegou.",
-  metricsTypicalNote: "* Típico na origem: um valor de experiência de quando os dados do próprio modelo costumam estar completos após o horário do ciclo, não uma medição. Em branco onde não há.",
+  metricsLatencyNote:
+    "A latência vai do horário do ciclo ao momento em que a rodada entrou no ar, então inclui o tempo de produção do próprio modelo. Todos os horários em UTC.",
+  metricsTimelineNote:
+    "Cada faixa é a janela: uma barra por ciclo que entrou no ar, no horário do ciclo, com a latência como altura em relação à maior da fonte; uma marca sob a linha é um ciclo que nunca chegou.",
+  metricsTypicalNote:
+    "* Típico na origem: um valor de experiência de quando os dados do próprio modelo costumam estar completos após o horário do ciclo, não uma medição. Em branco onde não há.",
   metricsTimelineAria: "Chegadas de {model} na janela",
   metricsCadence: "a cada {hours} h",
   metricsLatest: "Última rodada",
@@ -929,7 +957,8 @@ export const pt: Record<MessageKey, string> = {
   metricsOutcomeFailed: "falhou",
   metricsBacklog: "{count} execuções do workflow ainda não lidas; a próxima geração as lê.",
   metricsDeadlinesHeading: "No fechamento",
-  metricsDeadlineIntro: "Para cada dia local, a rodada mais recente já no ar no horário limite e a idade do seu ciclo naquele momento.",
+  metricsDeadlineIntro:
+    "Para cada dia local, a rodada mais recente já no ar no horário limite e a idade do seu ciclo naquele momento.",
   metricsSource: "Fonte",
   metricsCommonest: "Usual",
   metricsNoneLive: "nenhuma",

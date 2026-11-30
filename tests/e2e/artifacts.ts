@@ -60,11 +60,19 @@ export interface StoreRouteHooks {
  * the object's key, as the manifest names it. The range-support probe the
  * shell sends (`bytes=0-0` on a `zarr.json`) is answered but never
  * counted. */
-export async function routeStores(page: Page, pattern: string, fixtureRoot: string, hooks: StoreRouteHooks = {}): Promise<void> {
+export async function routeStores(
+  page: Page,
+  pattern: string,
+  fixtureRoot: string,
+  hooks: StoreRouteHooks = {},
+): Promise<void> {
   await page.route(pattern, (route) => {
     const pathname = new URL(route.request().url()).pathname;
     const relative = pathname.slice(pathname.lastIndexOf("/", pathname.indexOf(".zarr/")) + 1);
-    hooks.onRequest?.(relative.slice(0, relative.indexOf(".zarr/") + ".zarr".length), new URL(route.request().url()).searchParams.get("v"));
+    hooks.onRequest?.(
+      relative.slice(0, relative.indexOf(".zarr/") + ".zarr".length),
+      new URL(route.request().url()).searchParams.get("v"),
+    );
     const path = `${fixtureRoot}${relative}`;
     if (!existsSync(path)) return route.fulfill({ status: 404, body: "missing" });
     const isDocument = relative.endsWith("zarr.json");

@@ -117,7 +117,20 @@ describe("context features", () => {
           [119.5, 47.0],
         ]),
         line("protected-area", [RING], "Polygon"),
-        line("border", [[[119, 47], [120, 47.3]], [[120, 47.3], [121, 47.1]]], "MultiLineString"),
+        line(
+          "border",
+          [
+            [
+              [119, 47],
+              [120, 47.3],
+            ],
+            [
+              [120, 47.3],
+              [121, 47.1],
+            ],
+          ],
+          "MultiLineString",
+        ),
         line("protected-area", [[RING]], "MultiPolygon"),
       ],
     });
@@ -170,7 +183,14 @@ describe("context features", () => {
           [119.1, 46.1],
         ]),
         line("protected-area", [RING.slice(0, 3)], "Polygon"),
-        line("road", [[119, 46], [119.1, 46.1]], "constructor"),
+        line(
+          "road",
+          [
+            [119, 46],
+            [119.1, 46.1],
+          ],
+          "constructor",
+        ),
         { type: "Feature", properties: null, geometry: null },
         { ...good, type: "Thing" },
         null,
@@ -247,7 +267,10 @@ describe("context layers", () => {
     expect(light.border).not.toBe(dark.border);
     expect(light.casing).not.toBe(dark.casing);
     const border = (darkGround: boolean) =>
-      (contextLayerSpecs(darkGround).find((layer) => layer.id === "case-context-border")!.paint ?? {}) as Record<string, unknown>;
+      (contextLayerSpecs(darkGround).find((layer) => layer.id === "case-context-border")!.paint ?? {}) as Record<
+        string,
+        unknown
+      >;
     expect(border(false)["line-color"]).toBe(light.border);
     expect(border(true)["line-color"]).toBe(dark.border);
   });
@@ -257,7 +280,14 @@ describe("context layers", () => {
       const layers = contextLayerSpecs(darkGround);
       const halo = layers.findIndex((layer) => layer.id === "case-context-halo");
       expect((layers[halo]!.paint as Record<string, unknown>)["line-color"]).toBe(contextInk(darkGround).halo);
-      expect(filterKinds(layers[halo]!.filter).sort()).toEqual(["border", "protected-area", "river", "road", "stream", "track"]);
+      expect(filterKinds(layers[halo]!.filter).sort()).toEqual([
+        "border",
+        "protected-area",
+        "river",
+        "road",
+        "stream",
+        "track",
+      ]);
       for (const id of ["case-context-solid", "case-context-track", "case-context-border"]) {
         expect(layers.findIndex((layer) => layer.id === id)).toBeGreaterThan(halo);
       }
@@ -266,18 +296,46 @@ describe("context layers", () => {
 });
 
 describe("context placement", () => {
-  const basemap = new Set(["background", "earth", "water", "roads_major", "coastline", "boundaries_country", "boundaries", "places_city"]);
+  const basemap = new Set([
+    "background",
+    "earth",
+    "water",
+    "roads_major",
+    "coastline",
+    "boundaries_country",
+    "boundaries",
+    "places_city",
+  ]);
   const isBasemap = (id: string) => basemap.has(id);
   const style = (...ids: string[]) =>
     ids.map((id) => ({ id, type: id.startsWith("places") || id === "case-markers" ? "symbol" : "line" }));
 
   it("goes over the field and the basemap's lines, under the first label", () => {
-    const layers = style("background", "earth", "water", "roads_major", "field-fill", "coastline", "boundaries_country", "boundaries", "places_city");
+    const layers = style(
+      "background",
+      "earth",
+      "water",
+      "roads_major",
+      "field-fill",
+      "coastline",
+      "boundaries_country",
+      "boundaries",
+      "places_city",
+    );
     expect(contextBeforeLayer(layers, "coastline", isBasemap)).toBe("places_city");
   });
 
   it("goes under whatever the app put over the field already", () => {
-    const layers = style("earth", "field-fill", "coastline", "boundaries", "fire-cluster", "fire-point", "places_city", "case-markers");
+    const layers = style(
+      "earth",
+      "field-fill",
+      "coastline",
+      "boundaries",
+      "fire-cluster",
+      "fire-point",
+      "places_city",
+      "case-markers",
+    );
     expect(contextBeforeLayer(layers, "coastline", isBasemap)).toBe("fire-cluster");
     const river = style("earth", "coastline", "boundaries", "river-reaches", "river-gauges", "places_city");
     expect(contextBeforeLayer(river, "coastline", isBasemap)).toBe("river-reaches");

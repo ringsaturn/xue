@@ -55,7 +55,11 @@ export function lineAim(points: readonly ScreenPoint[], map: ScreenBox, panel: S
   const right = Math.max(...xs);
   const top = Math.min(...ys);
   const bottom = Math.max(...ys);
-  const scale = Math.min(1, (room.width * slack) / Math.max(1, right - left), (room.height * slack) / Math.max(1, bottom - top));
+  const scale = Math.min(
+    1,
+    (room.width * slack) / Math.max(1, right - left),
+    (room.height * slack) / Math.max(1, bottom - top),
+  );
   const half = ((right - left) * scale) / 2;
   const from = { x: (left + right) / 2, y: (top + bottom) / 2 };
   const to = {

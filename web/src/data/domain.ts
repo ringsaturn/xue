@@ -52,7 +52,7 @@ export function lambertCone(domain: LambertParameters): LambertCone {
       : Math.log(Math.cos(phi1) / Math.cos(phi2)) /
         Math.log(Math.tan(Math.PI / 4 + phi2 / 2) / Math.tan(Math.PI / 4 + phi1 / 2));
   const scale = (domain.radius * Math.cos(phi1) * Math.tan(Math.PI / 4 + phi1 / 2) ** n) / n;
-  const originRadius = scale / Math.tan(Math.PI / 4 + ((domain.latitudeOfOrigin * Math.PI) / 180) / 2) ** n;
+  const originRadius = scale / Math.tan(Math.PI / 4 + (domain.latitudeOfOrigin * Math.PI) / 180 / 2) ** n;
   return { n, scale, originRadius };
 }
 
@@ -62,8 +62,13 @@ export function lambertCone(domain: LambertParameters): LambertCone {
 export const LAMBERT_LATITUDE_LIMIT = "89.9";
 
 /** Projected metres of one point. */
-export function lambertForward(domain: LambertParameters, cone: LambertCone, longitude: number, latitude: number): [number, number] {
-  const rho = cone.scale / Math.tan(Math.PI / 4 + ((latitude * Math.PI) / 180) / 2) ** cone.n;
+export function lambertForward(
+  domain: LambertParameters,
+  cone: LambertCone,
+  longitude: number,
+  latitude: number,
+): [number, number] {
+  const rho = cone.scale / Math.tan(Math.PI / 4 + (latitude * Math.PI) / 180 / 2) ** cone.n;
   // The meridian's angle from the central one, the difference wrapped so a
   // longitude spelled the other way round the globe lands the same.
   let delta = longitude - domain.centralMeridian;
@@ -102,7 +107,10 @@ export function domainContains(domain: LambertDomain, cone: LambertCone, longitu
 /** A domain as the two vec4 uniforms the shaders take: the cone
  * (`n`, scale, origin radius, central meridian in radians) and the box
  * (west, east, south, north) in metres. */
-export function domainUniforms(domain: LambertDomain): { cone: [number, number, number, number]; box: [number, number, number, number] } {
+export function domainUniforms(domain: LambertDomain): {
+  cone: [number, number, number, number];
+  box: [number, number, number, number];
+} {
   const cone = lambertCone(domain);
   return {
     cone: [cone.n, cone.scale, cone.originRadius, (domain.centralMeridian * Math.PI) / 180],

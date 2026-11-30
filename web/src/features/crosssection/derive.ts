@@ -193,7 +193,8 @@ export class SectionSlice {
     this.derived.add(quantity);
     const { points, rows, rowP, rowX, ps, drawn } = this;
     const a = quantity === "wind" || quantity === "cross" ? this.grid("u") : this.grid("t");
-    const b = quantity === "wind" || quantity === "cross" ? this.grid("v") : quantity === "theta" ? null : this.grid("td");
+    const b =
+      quantity === "wind" || quantity === "cross" ? this.grid("v") : quantity === "theta" ? null : this.grid("td");
     for (let point = 0; point < points; point += 1) {
       if (!drawn[point]) {
         for (let at = point; at < out.length; at += points) out[at] = Number.NaN;
@@ -222,7 +223,10 @@ export class SectionSlice {
             break;
           case "thetae":
             // Under the ground the column holds its lowest values.
-            out[at] = under && row > 0 ? out[at - points]! : thetaEAt(x, b![at]!, p, under ? groundLog : Math.log(1000) - rowX[row]!);
+            out[at] =
+              under && row > 0
+                ? out[at - points]!
+                : thetaEAt(x, b![at]!, p, under ? groundLog : Math.log(1000) - rowX[row]!);
             break;
         }
       }
@@ -363,7 +367,9 @@ export class SectionDeriver {
       const ready = field.ready(id)!;
       for (let point = 0; point < points; point += 1) slice.drawn[point]! &= ready[point]!;
     }
-    const bases = [...new Set(groups.flatMap((group) => GROUP_BASES[group]))].map((base) => [this.nodes[base], slice.grid(base)] as const);
+    const bases = [...new Set(groups.flatMap((group) => GROUP_BASES[group]))].map(
+      (base) => [this.nodes[base], slice.grid(base)] as const,
+    );
     const { rowX, rows, heights } = slice;
     heights.fill(0);
     const counts = new Uint32Array(rows);
@@ -441,7 +447,9 @@ export class SectionDeriver {
     slice.face(bearings[point]!, latitudes[point]!);
     slice.start(key, top);
     const { rowX, rows, heights, ps, drawn } = slice;
-    const bases = [...new Set(groups.flatMap((group) => GROUP_BASES[group]))].map((base) => [this.nodes[base], slice.grid(base)] as const);
+    const bases = [...new Set(groups.flatMap((group) => GROUP_BASES[group]))].map(
+      (base) => [this.nodes[base], slice.grid(base)] as const,
+    );
     drawn.fill(0);
     ps.fill(Number.NaN);
     heights.fill(Number.NaN);
@@ -451,7 +459,11 @@ export class SectionDeriver {
 
     // The frames on either side of the columns under way: the surface pressure
     // and the bases of each, a row after the other.
-    const unstood = (): StoodFrame => ({ lead: Number.NaN, ps: Number.NaN, values: bases.map(() => new Float32Array(rows)) });
+    const unstood = (): StoodFrame => ({
+      lead: Number.NaN,
+      ps: Number.NaN,
+      values: bases.map(() => new Float32Array(rows)),
+    });
     const counts = new Uint32Array(rows);
     heights.fill(0);
     const stand = (frame: StoodFrame, lead: number): void => {
@@ -533,7 +545,14 @@ export class SectionDeriver {
     };
     return {
       levels: [...levels.values()].sort((a, b) => b.p - a.p),
-      surface: { t: at("tmp2m"), td: at("dpt2m"), u: at("ugrd10m"), v: at("vgrd10m"), prmsl: at("prmsl"), orog: at("orog") },
+      surface: {
+        t: at("tmp2m"),
+        td: at("dpt2m"),
+        u: at("ugrd10m"),
+        v: at("vgrd10m"),
+        prmsl: at("prmsl"),
+        orog: at("orog"),
+      },
     };
   }
 
@@ -592,7 +611,10 @@ export function roundHeights(slice: SectionSlice, step: number): { metres: numbe
     while (metres < low) metres += step;
     for (; metres <= high; metres += step) {
       const weight = (metres - low) / (high - low);
-      found.push({ metres, pressure: Math.exp(slice.rowX[row - 1]! + weight * (slice.rowX[row]! - slice.rowX[row - 1]!)) });
+      found.push({
+        metres,
+        pressure: Math.exp(slice.rowX[row - 1]! + weight * (slice.rowX[row]! - slice.rowX[row - 1]!)),
+      });
     }
   }
   return found;

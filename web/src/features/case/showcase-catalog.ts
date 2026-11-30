@@ -366,7 +366,12 @@ function markerEntry(input: unknown, box: CaseBounds): ShowcaseMarker | null {
       const { title, url } = (source ?? {}) as Record<string, unknown>;
       // A link the card opens: https only, so a row can never hand the page
       // a `javascript:` URL.
-      if (typeof title === "string" && title.length > 0 && typeof url === "string" && /^https:\/\/[^\s/]+\.\S+$/.test(url)) {
+      if (
+        typeof title === "string" &&
+        title.length > 0 &&
+        typeof url === "string" &&
+        /^https:\/\/[^\s/]+\.\S+$/.test(url)
+      ) {
         sources.push({ title, url });
       }
     }
@@ -415,7 +420,13 @@ export function captionsBlock(input: unknown, id: string): ShowcaseCaption[] | u
     const end = typeof to === "string" ? Date.parse(to) : Number.NaN;
     const strings = markerText(text);
     const previous = captions[captions.length - 1];
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !strings || (previous && start < previous.to)) {
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      end <= start ||
+      !strings ||
+      (previous && start < previous.to)
+    ) {
       console.warn(`showcase: case ${id} carries a caption this shell cannot show; skipping it`);
       continue;
     }
@@ -569,7 +580,11 @@ function localized(value: unknown, label: string): Record<string, string> {
 }
 
 function bounds(value: unknown, label: string): CaseBounds {
-  if (!Array.isArray(value) || value.length !== 4 || value.some((item) => typeof item !== "number" || !Number.isFinite(item))) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 4 ||
+    value.some((item) => typeof item !== "number" || !Number.isFinite(item))
+  ) {
     throw new Error(`showcase case ${label} must be [west, south, east, north]`);
   }
   const [, south, , north] = value as number[];
@@ -686,7 +701,9 @@ function validateCase(input: unknown): ShowcaseCase {
   if (typeof value.timeZone === "string" && isKnownZone(value.timeZone)) entry.timeZone = value.timeZone;
   else {
     if (value.timeZone !== undefined) {
-      console.warn(`showcase: case ${id} names a time zone this engine does not know; reading it in the zone of its box`);
+      console.warn(
+        `showcase: case ${id} names a time zone this engine does not know; reading it in the zone of its box`,
+      );
     }
     delete entry.timeZone;
   }
@@ -894,9 +911,11 @@ export function caseCameraLimits(
   return {
     center: [longitudeOf(centerX), latitudeOf(centerY)],
     minZoom,
-    bounds: global ? null : [
-      [longitudeOf(centerX - halfWidth), latitudeOf(Math.min(1, centerY + halfHeight))],
-      [longitudeOf(centerX + halfWidth), latitudeOf(Math.max(0, centerY - halfHeight))],
-    ],
+    bounds: global
+      ? null
+      : [
+          [longitudeOf(centerX - halfWidth), latitudeOf(Math.min(1, centerY + halfHeight))],
+          [longitudeOf(centerX + halfWidth), latitudeOf(Math.max(0, centerY - halfHeight))],
+        ],
   };
 }

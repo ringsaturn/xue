@@ -19,7 +19,12 @@
 
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 
-import { PROJECTION_UNIFORM_NAMES, mercatorYUnclamped, projectionPrelude, setProjectionUniforms } from "../../render/projection";
+import {
+  PROJECTION_UNIFORM_NAMES,
+  mercatorYUnclamped,
+  projectionPrelude,
+  setProjectionUniforms,
+} from "../../render/projection";
 import { BEAMS, GATE_KM, type RadarProduct } from "./schema";
 
 const EARTH_RADIUS_KM = 6371.0088;
@@ -125,7 +130,15 @@ void main() {
   o = vec4(color, 1.0) * u_opacity;
 }`;
 
-const UNIFORMS = ["u_codes", "u_site", "u_geometry", "u_product", "u_opacity", "u_smooth", ...PROJECTION_UNIFORM_NAMES] as const;
+const UNIFORMS = [
+  "u_codes",
+  "u_site",
+  "u_geometry",
+  "u_product",
+  "u_opacity",
+  "u_smooth",
+  ...PROJECTION_UNIFORM_NAMES,
+] as const;
 
 interface Program {
   program: WebGLProgram;
@@ -158,7 +171,10 @@ function destination(latitude: number, longitude: number, km: number, bearing: n
 /** The disc's latitude-longitude box as a mesh in Mercator units. The box
  * comes from the disc's extremes, since Mercator scale changes across it. */
 export function discMesh(latitude: number, longitude: number, radiusKm: number): Float32Array {
-  let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
+  let west = Infinity,
+    east = -Infinity,
+    south = Infinity,
+    north = -Infinity;
   for (let bearing = 0; bearing < 360; bearing += 2) {
     const [x, y] = destination(latitude, longitude, radiusKm + 2, bearing);
     west = Math.min(west, x);

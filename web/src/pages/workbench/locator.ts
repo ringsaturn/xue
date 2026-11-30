@@ -5,10 +5,23 @@
  * point its camera is the reader's.
  */
 
-import { Map as MaplibreMap, MapMouseEvent, Marker, setWorkerUrl, type GeoJSONSource, type MapTouchEvent } from "maplibre-gl";
+import {
+  Map as MaplibreMap,
+  MapMouseEvent,
+  Marker,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type MapTouchEvent,
+} from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
-import { applyBasemapStyleDiff, buildBasemapStyle, currentBasemapTheme, luminance, type BasemapStyle } from "../../map/basemap";
+import {
+  applyBasemapStyleDiff,
+  buildBasemapStyle,
+  currentBasemapTheme,
+  luminance,
+  type BasemapStyle,
+} from "../../map/basemap";
 import { SectionMapLayer } from "../../features/crosssection/maplayer";
 import type { LonLat, SectionLine } from "../../features/crosssection/types";
 import { element } from "../../ui/dom";
@@ -139,7 +152,16 @@ export class Locator {
           const box = node?.getBoundingClientRect();
           return box && box.height > 0 ? box.bottom - outer.top + 6 : 0;
         };
-        return { top: Math.max(12, below(this.title.hidden ? null : this.title), below(this.root.parentElement?.querySelector(".wb-shape"))), right: 12, bottom: 28, left: 12 };
+        return {
+          top: Math.max(
+            12,
+            below(this.title.hidden ? null : this.title),
+            below(this.root.parentElement?.querySelector(".wb-shape")),
+          ),
+          right: 12,
+          bottom: 28,
+          left: 12,
+        };
       },
     });
     for (const end of ["a", "b"] as const) this.ends.push(this.makeEnd(end));
@@ -180,7 +202,11 @@ export class Locator {
         type: "line",
         source: PREVIEW,
         layout: { "line-cap": "round" },
-        paint: { "line-color": ["case", ["get", "valid"], "#0b5cad", "#b3541e"], "line-width": 2.5, "line-dasharray": [2, 1.6] },
+        paint: {
+          "line-color": ["case", ["get", "valid"], "#0b5cad", "#b3541e"],
+          "line-width": 2.5,
+          "line-dasharray": [2, 1.6],
+        },
       });
       this.field?.attach();
       this.field?.setDark(luminance(currentBasemapTheme().ocean) < 0.5);
@@ -312,19 +338,30 @@ export class Locator {
   }
 
   private take(event: MapMouseEvent | MapTouchEvent): void {
-    if (!this.line || !this.editable || this.dragging || (event instanceof MapMouseEvent && event.originalEvent.button !== 0)) return;
+    if (
+      !this.line ||
+      !this.editable ||
+      this.dragging ||
+      (event instanceof MapMouseEvent && event.originalEvent.button !== 0)
+    )
+      return;
     // A press on a mark (the probe sits on the line) is the mark's own drag.
     if (event.originalEvent.target !== this.map?.getCanvas()) return;
     // The map would pan.
     event.preventDefault();
-    this.grip = { from: [event.lngLat.lng, event.lngLat.lat], at: { x: event.point.x, y: event.point.y }, line: this.line };
+    this.grip = {
+      from: [event.lngLat.lng, event.lngLat.lat],
+      at: { x: event.point.x, y: event.point.y },
+      line: this.line,
+    };
     this.held("line");
   }
 
   private pull(event: MapMouseEvent | MapTouchEvent): void {
     if (this.dragging !== "line" || !this.grip) return;
     // A click that shook is not a move: it would read the line again.
-    if (!this.draft && Math.hypot(event.point.x - this.grip.at.x, event.point.y - this.grip.at.y) < GRIP_TOLERANCE) return;
+    if (!this.draft && Math.hypot(event.point.x - this.grip.at.x, event.point.y - this.grip.at.y) < GRIP_TOLERANCE)
+      return;
     this.drawing(moveLine(this.grip.line, this.grip.from, [event.lngLat.lng, event.lngLat.lat]), event.point);
   }
 
@@ -366,7 +403,11 @@ export class Locator {
   private drawing(line: SectionLine, at: { x: number; y: number }, preview = this.handlers.preview(line)): void {
     this.draft = line;
     const source = this.map?.getSource(PREVIEW) as GeoJSONSource | undefined;
-    source?.setData({ type: "Feature", geometry: { type: "LineString", coordinates: preview.path }, properties: { valid: preview.valid } });
+    source?.setData({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: preview.path },
+      properties: { valid: preview.valid },
+    });
     this.tip.textContent = preview.label;
     this.tip.hidden = preview.label === "";
     this.tip.dataset.valid = String(preview.valid);
@@ -389,7 +430,12 @@ export class Locator {
     if (this.ready && lineChanged) {
       this.layer?.setLine(line, true);
       const source = map.getSource(GRIP) as GeoJSONSource | undefined;
-      source?.setData({ type: "FeatureCollection", features: path ? [{ type: "Feature", geometry: { type: "LineString", coordinates: path }, properties: {} }] : [] });
+      source?.setData({
+        type: "FeatureCollection",
+        features: path
+          ? [{ type: "Feature", geometry: { type: "LineString", coordinates: path }, properties: {} }]
+          : [],
+      });
       // The hand's layer stays over the line's, which are put on anew.
       if (map.getLayer(GRIP)) map.moveLayer(GRIP);
       if (map.getLayer(PREVIEW)) map.moveLayer(PREVIEW);
@@ -397,7 +443,8 @@ export class Locator {
     for (const { end, marker, button } of this.ends) {
       button.setAttribute("aria-label", t("wbEndAria", { letter: end.toUpperCase() }));
       if (!path) marker.remove();
-      else if (this.dragging !== "end" && !this.keyed) put(marker, button, map, end === "a" ? path[0]! : path[path.length - 1]!);
+      else if (this.dragging !== "end" && !this.keyed)
+        put(marker, button, map, end === "a" ? path[0]! : path[path.length - 1]!);
     }
     this.probeNode.setAttribute("aria-label", t("wbProbeAria"));
     if (!probe) this.probeMarker?.remove();
@@ -416,7 +463,13 @@ export class Locator {
     const path = greatCircle(line.a, line.b);
     const lons = path.map(([lon]) => lon);
     const lats = path.map(([, lat]) => lat);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: PADDING, animate: false, maxZoom: 7 });
+    map.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: PADDING, animate: false, maxZoom: 7 },
+    );
   }
 }
 

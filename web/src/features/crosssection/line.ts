@@ -63,11 +63,18 @@ function bearingAt(a: LonLat, b: LonLat, [lon, lat]: LonLat): number {
   const [bx, by, bz] = unit(b);
   const normal: Vector = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
   const [px, py, pz] = unit([lon, lat]);
-  const along: Vector = [normal[1] * pz - normal[2] * py, normal[2] * px - normal[0] * pz, normal[0] * py - normal[1] * px];
+  const along: Vector = [
+    normal[1] * pz - normal[2] * py,
+    normal[2] * px - normal[0] * pz,
+    normal[0] * py - normal[1] * px,
+  ];
   const phi = lat * RADIANS;
   const lambda = lon * RADIANS;
   const east = -Math.sin(lambda) * along[0] + Math.cos(lambda) * along[1];
-  const north = -Math.sin(phi) * Math.cos(lambda) * along[0] - Math.sin(phi) * Math.sin(lambda) * along[1] + Math.cos(phi) * along[2];
+  const north =
+    -Math.sin(phi) * Math.cos(lambda) * along[0] -
+    Math.sin(phi) * Math.sin(lambda) * along[1] +
+    Math.cos(phi) * along[2];
   return wrap(Math.atan2(east, north), 2 * Math.PI);
 }
 
@@ -106,12 +113,19 @@ function cornersAt(
   if (!at) return null;
   const [column0, column1, fx] = between(at[0]);
   const [row0, row1, fy] = between(at[1]);
-  const columnAt = (column: number) => (around ? wrap(column, grid.width) : Math.min(grid.width - 1, Math.max(0, column)));
+  const columnAt = (column: number) =>
+    around ? wrap(column, grid.width) : Math.min(grid.width - 1, Math.max(0, column));
   const rowAt = (row: number) => Math.min(grid.height - 1, Math.max(0, row));
   const cells: [number, number][] = [];
   const weights: number[] = [];
-  for (const [row, wy] of [[row0, 1 - fy], [row1, fy]] as const) {
-    for (const [column, wx] of [[column0, 1 - fx], [column1, fx]] as const) {
+  for (const [row, wy] of [
+    [row0, 1 - fy],
+    [row1, fy],
+  ] as const) {
+    for (const [column, wx] of [
+      [column0, 1 - fx],
+      [column1, fx],
+    ] as const) {
       cells.push([rowAt(row), columnAt(column)]);
       weights.push(wx * wy);
     }
@@ -121,7 +135,9 @@ function cornersAt(
 
 /** The block a cell lies in, as one number. */
 function blockOf(grid: SectionGrid, row: number, column: number): number {
-  return Math.floor(row / grid.blockHeight) * Math.ceil(grid.width / grid.blockWidth) + Math.floor(column / grid.blockWidth);
+  return (
+    Math.floor(row / grid.blockHeight) * Math.ceil(grid.width / grid.blockWidth) + Math.floor(column / grid.blockWidth)
+  );
 }
 
 /**
@@ -140,7 +156,12 @@ export function planSection(line: SectionLine, grid: SectionGrid, maxPoints = MA
   const corners = new Uint32Array(path.length * 4);
   const weights = new Float32Array(path.length * 4);
   for (const [index, [lon, lat]] of path.entries()) {
-    points.push({ lon, lat, along: (length * index) / (path.length - 1), bearing: bearingAt(line.a, line.b, [lon, lat]) });
+    points.push({
+      lon,
+      lat,
+      along: (length * index) / (path.length - 1),
+      bearing: bearingAt(line.a, line.b, [lon, lat]),
+    });
     const found = cornersAt(grid, around, lon, lat);
     if (!found) continue;
     for (const [corner, [row, column]] of found.cells.entries()) {
@@ -164,7 +185,11 @@ export function planSection(line: SectionLine, grid: SectionGrid, maxPoints = MA
  * short of `b`. The cut is made along the line's own great circle, with
  * `planSection`'s count for the line handed back, whatever its points land on.
  */
-export function clampLine(line: SectionLine, grid: SectionGrid, maxBlocks = MAX_BLOCKS): { line: SectionLine; clamped: boolean } {
+export function clampLine(
+  line: SectionLine,
+  grid: SectionGrid,
+  maxBlocks = MAX_BLOCKS,
+): { line: SectionLine; clamped: boolean } {
   const step = spacing(grid);
   const path = greatCircle(line.a, line.b, step, Math.ceil((Math.PI * EARTH_RADIUS) / step));
   const around = wraps(grid);

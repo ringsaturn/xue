@@ -86,7 +86,13 @@ export function createObservationSection(): ObservationSection {
         return;
       }
       const { station, network, distanceKm, series } = input;
-      const key = [station.id, series.time.length, series.time[series.time.length - 1], displayZone, JSON.stringify(units)].join("|");
+      const key = [
+        station.id,
+        series.time.length,
+        series.time[series.time.length - 1],
+        displayZone,
+        JSON.stringify(units),
+      ].join("|");
       if (key === drawn) return;
       drawn = key;
       const label = station.name ?? station.id;

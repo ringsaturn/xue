@@ -21,10 +21,30 @@ import { AIRPORT_PAGE_ICAOS } from "virtual:airport-pages";
 
 import { airportPagePath } from "../airports/pages";
 import { locale, t } from "../../ui/i18n/i18n";
-import { convertDistance, convertHeight, convertPrecipitation, convertPressure, convertTemperature, convertWind, formatHeight, formatPrecipitation, formatPressure, formatTemperature, formatWind, units } from "../../ui/units";
+import {
+  convertDistance,
+  convertHeight,
+  convertPrecipitation,
+  convertPressure,
+  convertTemperature,
+  convertWind,
+  formatHeight,
+  formatPrecipitation,
+  formatPressure,
+  formatTemperature,
+  formatWind,
+  units,
+} from "../../ui/units";
 import { categoryColor } from "./layers";
 import { formatVisibility as visibility, formatWindGust as wind } from "./observations";
-import type { AirportStation, AirportStationHistory, SoundingStationEntry, SynopNetwork, SynopStation, SynopStationSeries } from "./schema";
+import type {
+  AirportStation,
+  AirportStationHistory,
+  SoundingStationEntry,
+  SynopNetwork,
+  SynopStation,
+  SynopStationSeries,
+} from "./schema";
 import { buildSynopSparklines, Sparks } from "./sparkline";
 
 interface StationCardOptions {
@@ -79,11 +99,7 @@ function airportPageLink(icao: string): HTMLElement {
 }
 
 function position(lat: number, lon: number): HTMLElement {
-  return element(
-    "div",
-    "station-card-position",
-    `${formatPointDegrees(lat, "NS")} ${formatPointDegrees(lon, "EW")}`,
-  );
+  return element("div", "station-card-position", `${formatPointDegrees(lat, "NS")} ${formatPointDegrees(lon, "EW")}`);
 }
 
 function celsius(value: number | null): string | null {
@@ -101,10 +117,7 @@ function snowDepth(centimetres: number): string {
   return units.precipitation === "in" ? `${convertPrecipitation(centimetres * 10).toFixed(1)} in` : `${centimetres} cm`;
 }
 
-export function buildSoundingCard(
-  station: SoundingStationEntry,
-  options: StationCardOptions,
-): HTMLElement {
+export function buildSoundingCard(station: SoundingStationEntry, options: StationCardOptions): HTMLElement {
   const root = element("div", "station-card");
 
   const head = element("div", "station-card-head");
@@ -124,22 +137,16 @@ export function buildSoundingCard(
   if (t500 !== null || td500 !== null) {
     headline.append(element("b", "station-card-level", "500 hPa"));
     if (t500 !== null) headline.append(element("span", "", celsius(t500)!));
-    if (td500 !== null)
-      headline.append(element("span", "station-card-dew", `Td ${celsius(td500)!}`));
+    if (td500 !== null) headline.append(element("span", "station-card-dew", `Td ${celsius(td500)!}`));
     root.append(headline);
   }
 
   const table = rows([
     [
       t("stationFreezingLevel"),
-      station.headline.freezingLevel === null
-        ? null
-        : geopotential(station.headline.freezingLevel),
+      station.headline.freezingLevel === null ? null : geopotential(station.headline.freezingLevel),
     ],
-    [
-      t("stationPw"),
-      station.headline.pw === null ? null : formatPrecipitation(station.headline.pw),
-    ],
+    [t("stationPw"), station.headline.pw === null ? null : formatPrecipitation(station.headline.pw)],
     [t("stationLevels"), String(station.headline.levels)],
   ]);
   if (table) root.append(table);
@@ -151,17 +158,38 @@ export function buildSoundingCard(
 
 /** An airport's last 24 hours of METARs as charts: temperature (dew
  * point), wind (gust), QNH and visibility. */
-function airportSparklines(history: AirportStationHistory, formatTime: (seconds: number) => string): HTMLElement | null {
+function airportSparklines(
+  history: AirportStationHistory,
+  formatTime: (seconds: number) => string,
+): HTMLElement | null {
   const metars = [...history.metars].reverse();
   const column = (key: "t" | "td" | "ws" | "gust" | "qnh" | "vis") => metars.map((metar) => metar[key]);
   return new Sparks(
     metars.map((metar) => Date.parse(metar.time) / 1000),
     formatTime,
   )
-    .line(t("stationTemperature"), column("t"), { second: column("td"), to: (value) => convertTemperature(value), format: (value) => formatTemperature(value), minSpan: 2 })
-    .line(t("stationWind"), column("ws"), { second: column("gust"), to: (value) => convertWind(value), format: (value) => formatWind(value), minSpan: 2 })
-    .line(t("stationQnh"), column("qnh"), { to: (value) => convertPressure(value), format: (value) => formatPressure(value), minSpan: 2 })
-    .line(t("stationVisibility"), column("vis"), { to: (value) => convertDistance(value / 1000), format: (value) => visibility(value)!, minSpan: 1000 })
+    .line(t("stationTemperature"), column("t"), {
+      second: column("td"),
+      to: (value) => convertTemperature(value),
+      format: (value) => formatTemperature(value),
+      minSpan: 2,
+    })
+    .line(t("stationWind"), column("ws"), {
+      second: column("gust"),
+      to: (value) => convertWind(value),
+      format: (value) => formatWind(value),
+      minSpan: 2,
+    })
+    .line(t("stationQnh"), column("qnh"), {
+      to: (value) => convertPressure(value),
+      format: (value) => formatPressure(value),
+      minSpan: 2,
+    })
+    .line(t("stationVisibility"), column("vis"), {
+      to: (value) => convertDistance(value / 1000),
+      format: (value) => visibility(value)!,
+      minSpan: 1000,
+    })
     .finish();
 }
 
@@ -171,10 +199,7 @@ export function buildAirportCard(
   history: AirportStationHistory | null = null,
 ): HTMLElement {
   const root = element("div", "station-card");
-  root.style.setProperty(
-    "--card-ink",
-    categoryColor(station.category, options.darkGround ?? false),
-  );
+  root.style.setProperty("--card-ink", categoryColor(station.category, options.darkGround ?? false));
 
   const head = element("div", "station-card-head");
   head.append(element("span", "station-card-name", station.icao));
@@ -187,11 +212,9 @@ export function buildAirportCard(
   root.append(when);
 
   const headline = element("div", "station-card-headline");
-  if (station.category)
-    headline.append(element("b", "station-card-category", station.category));
+  if (station.category) headline.append(element("b", "station-card-category", station.category));
   if (station.t !== null) headline.append(element("span", "", celsius(station.t)!));
-  if (station.td !== null)
-    headline.append(element("span", "station-card-dew", `Td ${celsius(station.td)!}`));
+  if (station.td !== null) headline.append(element("span", "station-card-dew", `Td ${celsius(station.td)!}`));
   const air = wind(station.wd, station.ws, station.gust);
   if (air) headline.append(element("span", "station-card-wind", air));
   if (headline.childElementCount) root.append(headline);
@@ -260,7 +283,10 @@ export function buildSynopCard(
     [t("stationPrecipitation") + period(3600), present(values.pr1h, (value) => formatPrecipitation(value))],
     [t("stationPressure"), present(values.p, (value) => formatPressure(value))],
     [t("stationSeaLevelPressure"), present(values.slp, (value) => formatPressure(value))],
-    [t("stationSunshine") + period(network.prPeriod), values.sun === null || values.sun === undefined ? null : `${Math.round(values.sun)} min`],
+    [
+      t("stationSunshine") + period(network.prPeriod),
+      values.sun === null || values.sun === undefined ? null : `${Math.round(values.sun)} min`,
+    ],
     [t("stationSnowDepth"), present(values.snow, snowDepth)],
     [t("stationVisibility"), visibility(values.vis ?? null)],
     [t("stationTide"), present(values.tide, (value) => formatHeight(value, 2))],
@@ -268,7 +294,8 @@ export function buildSynopCard(
   ]);
   if (table) root.append(table);
 
-  const charts = series && options.formatSeconds ? buildSynopSparklines(series, network.prPeriod, options.formatSeconds) : null;
+  const charts =
+    series && options.formatSeconds ? buildSynopSparklines(series, network.prPeriod, options.formatSeconds) : null;
   if (charts) root.append(charts);
 
   root.append(position(station.lat, station.lon));

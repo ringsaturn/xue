@@ -90,7 +90,7 @@ class Writer {
   }
   zigzag(value: number): void {
     const big = BigInt(value);
-    this.varint(big >= 0n ? big << 1n : ((-big) << 1n) - 1n);
+    this.varint(big >= 0n ? big << 1n : (-big << 1n) - 1n);
   }
   binary(value: Uint8Array | string): void {
     const raw = typeof value === "string" ? encoder.encode(value) : value;
@@ -101,7 +101,15 @@ class Writer {
     let last = 0;
     for (const field of [...fields].sort((a, b) => a.id - b.id)) {
       const type =
-        field.type === "i32" ? T.I32 : field.type === "i64" ? T.I64 : field.type === "binary" ? T.BINARY : field.type === "list" ? T.LIST : T.STRUCT;
+        field.type === "i32"
+          ? T.I32
+          : field.type === "i64"
+            ? T.I64
+            : field.type === "binary"
+              ? T.BINARY
+              : field.type === "list"
+                ? T.LIST
+                : T.STRUCT;
       const delta = field.id - last;
       if (delta > 0 && delta <= 15) this.bytes.push((delta << 4) | type);
       else {
@@ -142,7 +150,16 @@ function thrift(fields: readonly Field[]): Uint8Array {
 
 // -- GeoParquet ----------------------------------------------------------------
 
-const PARQUET = { INT64: 2, FLOAT: 4, BYTE_ARRAY: 6, REQUIRED: 0, PLAIN: 0, RLE: 3, UNCOMPRESSED: 0, DATA_PAGE: 0 } as const;
+const PARQUET = {
+  INT64: 2,
+  FLOAT: 4,
+  BYTE_ARRAY: 6,
+  REQUIRED: 0,
+  PLAIN: 0,
+  RLE: 3,
+  UNCOMPRESSED: 0,
+  DATA_PAGE: 0,
+} as const;
 
 export interface ReachFixture {
   /** Interleaved `[lon, lat, …]`. */
@@ -253,7 +270,15 @@ export function buildReachesParquet(reaches: readonly ReachFixture[], rowGroupRo
   const geo = JSON.stringify({
     version: "1.1.0",
     primary_column: "geometry",
-    columns: { geometry: { encoding: "WKB", geometry_types: ["LineString"], covering: { bbox: { xmin: ["bbox", "xmin"], ymin: ["bbox", "ymin"], xmax: ["bbox", "xmax"], ymax: ["bbox", "ymax"] } } } },
+    columns: {
+      geometry: {
+        encoding: "WKB",
+        geometry_types: ["LineString"],
+        covering: {
+          bbox: { xmin: ["bbox", "xmin"], ymin: ["bbox", "ymin"], xmax: ["bbox", "xmax"], ymax: ["bbox", "ymax"] },
+        },
+      },
+    },
   });
   const footer = thrift([
     { id: 1, type: "i32", value: 2 },
@@ -262,11 +287,17 @@ export function buildReachesParquet(reaches: readonly ReachFixture[], rowGroupRo
       type: "list",
       element: "struct",
       value: [
-        [{ id: 4, type: "binary", value: "schema" }, { id: 5, type: "i32", value: 3 }],
+        [
+          { id: 4, type: "binary", value: "schema" },
+          { id: 5, type: "i32", value: 3 },
+        ],
         [{ id: 1, type: "i32", value: PARQUET.INT64 }, ...element("feature_id", [])],
         [{ id: 1, type: "i32", value: PARQUET.BYTE_ARRAY }, ...element("geometry", [])],
         element("bbox", [{ id: 5, type: "i32", value: 4 }]),
-        ...["xmin", "ymin", "xmax", "ymax"].map((name) => [{ id: 1, type: "i32", value: PARQUET.FLOAT } as Field, ...element(name, [])]),
+        ...["xmin", "ymin", "xmax", "ymax"].map((name) => [
+          { id: 1, type: "i32", value: PARQUET.FLOAT } as Field,
+          ...element(name, []),
+        ]),
       ],
     },
     { id: 3, type: "i64", value: reaches.length },
@@ -275,7 +306,12 @@ export function buildReachesParquet(reaches: readonly ReachFixture[], rowGroupRo
       id: 5,
       type: "list",
       element: "struct",
-      value: [[{ id: 1, type: "binary", value: "geo" }, { id: 2, type: "binary", value: geo }]],
+      value: [
+        [
+          { id: 1, type: "binary", value: "geo" },
+          { id: 2, type: "binary", value: geo },
+        ],
+      ],
     },
   ]);
   const length = new Uint8Array(4);
@@ -347,8 +383,12 @@ export function buildNetworkStore(options: NetworkStoreOptions): NetworkStoreFix
   const runTime = options.runTime ?? "2025-07-04T09:00:00Z";
   const runSeconds = Date.parse(runTime) / 1000;
   const times = Array.from({ length: frameCount }, (_, frame) => (runSeconds + (frame + 1) * 3600) * 1000);
-  const codes = Array.from({ length: frameCount }, (_, frame) => Uint8Array.from({ length: featureCount }, (_, feature) => fixtureCode(frame, feature)));
-  const baseflow = Float32Array.from({ length: featureCount }, (_, feature) => (feature % 13 === 0 ? Number.NaN : 1 + (feature % 9)));
+  const codes = Array.from({ length: frameCount }, (_, frame) =>
+    Uint8Array.from({ length: featureCount }, (_, feature) => fixtureCode(frame, feature)),
+  );
+  const baseflow = Float32Array.from({ length: featureCount }, (_, feature) =>
+    feature % 13 === 0 ? Number.NaN : 1 + (feature % 9),
+  );
 
   const chunks: Uint8Array[] = [];
   const entries: ({ offset: number; length: number } | null)[] = [];
@@ -364,7 +404,8 @@ export function buildNetworkStore(options: NetworkStoreOptions): NetworkStoreFix
         const frame = chunk * timeChunk + within;
         for (let column = 0; column < rowGroupRows; column += 1) {
           const feature = group * rowGroupRows + column;
-          if (frame < frameCount && feature < featureCount) raw[within * rowGroupRows + column] = codes[frame]![feature]!;
+          if (frame < frameCount && feature < featureCount)
+            raw[within * rowGroupRows + column] = codes[frame]![feature]!;
         }
       }
       const stored = new Uint8Array(raw);
@@ -377,7 +418,9 @@ export function buildNetworkStore(options: NetworkStoreOptions): NetworkStoreFix
         }
       }
       const compressed = new Uint8Array(
-        zstdCompressSync(stored, { params: { [constants.ZSTD_c_compressionLevel]: 15, [constants.ZSTD_c_checksumFlag]: 1 } }),
+        zstdCompressSync(stored, {
+          params: { [constants.ZSTD_c_compressionLevel]: 15, [constants.ZSTD_c_checksumFlag]: 1 },
+        }),
       );
       entries.push({ offset, length: compressed.byteLength });
       chunks.push(compressed);
@@ -481,7 +524,13 @@ function main(argv: readonly string[]): void {
     process.exit(2);
   }
   const reaches = buildReachesParquet(sampleReaches(168, 64), 64);
-  const store = buildNetworkStore({ frameCount: 14, featureCount: 168, rowGroupRows: 64, delta: true, missing: ["2:2"] });
+  const store = buildNetworkStore({
+    frameCount: 14,
+    featureCount: 168,
+    rowGroupRows: 64,
+    delta: true,
+    missing: ["2:2"],
+  });
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, "reaches.parquet"), reaches);
   for (const [path, bytes] of store.files) {
@@ -492,4 +541,5 @@ function main(argv: readonly string[]): void {
   console.log(`wrote reaches.parquet (${reaches.byteLength} B) and fixture.zarr (crc32 ${store.crc32}) to ${output}`);
 }
 
-if (typeof process !== "undefined" && process.argv[1] && /fixtures[\\/]river\.ts$/.test(process.argv[1])) main(process.argv);
+if (typeof process !== "undefined" && process.argv[1] && /fixtures[\\/]river\.ts$/.test(process.argv[1]))
+  main(process.argv);

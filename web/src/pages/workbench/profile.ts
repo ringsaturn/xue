@@ -12,7 +12,14 @@ import { modelColumn } from "../../products/sounding/column";
 import { skewTInkFrom } from "../../products/sounding/ink";
 import { convectiveCondensation } from "../../products/sounding/profile";
 import { drawSkewT, pressureAtHeight, skewTLayout, toXY, type SkewTLayout } from "../../products/sounding/skewt";
-import { guideItems, heightScale, indexItems, levelMarks, summaryLines, type ProfileReading } from "../../products/sounding/summary";
+import {
+  guideItems,
+  heightScale,
+  indexItems,
+  levelMarks,
+  summaryLines,
+  type ProfileReading,
+} from "../../products/sounding/summary";
 import type { PlaceReading } from "./engine";
 import { ROWS } from "./layout";
 import { Pad, type PadHandlers } from "./pad";
@@ -134,7 +141,10 @@ export class ProfileView {
       inversions: reading?.analysis.inversions ?? [],
       barbs: !narrow,
       marks: reading && !narrow ? levelMarks(reading) : [],
-      heights: profile && !narrow ? heightScale().map(({ metres, label }) => ({ p: pressureAtHeight(profile, metres), label })) : [],
+      heights:
+        profile && !narrow
+          ? heightScale().map(({ metres, label }) => ({ p: pressureAtHeight(profile, metres), label }))
+          : [],
       labels: {
         temperature: "T",
         dew: "Td",

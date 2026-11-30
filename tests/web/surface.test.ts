@@ -16,7 +16,14 @@ import {
   isVectorBundle,
   type BundleVariable,
 } from "../../web/src/data/manifest";
-import { CAPE_STOPS, buildPalette, buildWindFieldPalette, decodeValue, legendGradient, windFieldStops } from "../../web/src/render/palettes";
+import {
+  CAPE_STOPS,
+  buildPalette,
+  buildWindFieldPalette,
+  decodeValue,
+  legendGradient,
+  windFieldStops,
+} from "../../web/src/render/palettes";
 import { variableSpec } from "../../web/src/data/variables";
 import { registryEntries, registryVariable } from "./helpers";
 
@@ -52,7 +59,8 @@ describe("the surface diagnostic registry", () => {
     expect(scalarLegendRange(identityForBundleId("pwat")!)).toEqual([0, PWAT_CHART_MAX]);
     expect(scalarLegendRange(identityForBundleId("hpbl")!)).toEqual([0, PBL_CHART_MAX]);
     expect(scalarLegendRange(identityForBundleId("ptype")!)).toBeNull();
-    for (const layer of ["lcdc", "mcdc", "hcdc"]) expect(scalarLegendRange(identityForBundleId(layer)!)).toEqual([0, 100]);
+    for (const layer of ["lcdc", "mcdc", "hcdc"])
+      expect(scalarLegendRange(identityForBundleId(layer)!)).toEqual([0, 100]);
     // The cloud legend is the codebook's whole span; the other two saturate
     // short of theirs, so a probe still tells the extreme apart.
     expect(GUST_SPEED_MAX).toBeLessThan(registry.gust!.quality.scale * registry.gust!.quality.maximumCode);
@@ -95,7 +103,8 @@ describe("the surface diagnostic registry", () => {
     expect(Math.min(r, g, b)).toBeGreaterThan(180);
     expect(Math.max(r, g, b)).toBeLessThan(235);
     // Alpha climbs monotonically with cover.
-    for (let code = 1; code <= full; code += 1) expect(cloud[code * 4 + 3]).toBeGreaterThanOrEqual(cloud[(code - 1) * 4 + 3]!);
+    for (let code = 1; code <= full; code += 1)
+      expect(cloud[code * 4 + 3]).toBeGreaterThanOrEqual(cloud[(code - 1) * 4 + 3]!);
     // The compact profile paints the same value the same colour.
     const compact = buildPalette(bundleVariable("tcdc", "compact"));
     expect([...compact.subarray(50 * 4, 50 * 4 + 4)]).toEqual([...cloud.subarray(100 * 4, 100 * 4 + 4)]);
@@ -183,7 +192,12 @@ describe("the surface diagnostic registry", () => {
     // The same 30 °C is the same colour on the temperature and the
     // apparent temperature, because it is the same ramp.
     const apparent = buildPalette(bundleVariable("aptmp2m"));
-    const temperature = buildPalette({ ...bundleVariable("aptmp2m"), id: "tmp2m", parameter: undefined, quantization: { type: "linear", offset: -60, scale: 0.5, minimumCode: 0, maximumCode: 220, nodataCode: 255 } });
+    const temperature = buildPalette({
+      ...bundleVariable("aptmp2m"),
+      id: "tmp2m",
+      parameter: undefined,
+      quantization: { type: "linear", offset: -60, scale: 0.5, minimumCode: 0, maximumCode: 220, nodataCode: 255 },
+    });
     expect([...apparent.subarray(120 * 4, 120 * 4 + 4)]).toEqual([...temperature.subarray(180 * 4, 180 * 4 + 4)]);
   });
 });

@@ -30,9 +30,7 @@ const HGT500_HALF_FIXTURE = fixtureBytes("hgt500.half.xue");
 // before, of every showcase case and every MRMS round, none of which are
 // rebuilt — the container path is a permanent one and this suite is its
 // coverage. The default path, the store, is zarr.spec.ts's.
-const MANIFEST_FIXTURE = withoutStores(
-  fixtureJson("manifest.json"),
-);
+const MANIFEST_FIXTURE = withoutStores(fixtureJson("manifest.json"));
 const LATEST_FIXTURE = fixtureJson("latest.json");
 const POSTER_FIXTURES: Record<string, Buffer> = {
   "tmp2m.poster.bin": fixtureBytes("tmp2m.poster.bin"),
@@ -78,11 +76,7 @@ async function routeManifest(page: Page): Promise<void> {
   });
 }
 
-async function routeBundle(
-  page: Page,
-  counters?: BundleCounters,
-  prateBody?: Buffer,
-): Promise<void> {
+async function routeBundle(page: Page, counters?: BundleCounters, prateBody?: Buffer): Promise<void> {
   // Bundle URLs carry a ?v=<crc32> cache-busting query, so match with a
   // trailing wildcard and test the pathname, not the full URL.
   await page.route("**/data/**/*.xue?*", (route) => {
@@ -107,17 +101,17 @@ async function routeBundle(
           ? TMP2M_FIXTURE
           : name === "tmp850.xue"
             ? TMP850_FIXTURE
-          : name === "gust.xue"
-            ? GUST_FIXTURE
-          : name === "gust.half.xue"
-            ? GUST_HALF_FIXTURE
-          : name === "wind10m.xue"
-            ? WIND_FIXTURE
-            : name === "hgt500.xue"
-              ? HGT500_FIXTURE
-              : name === "hgt500.half.xue"
-                ? HGT500_HALF_FIXTURE
-                : (prateBody ?? PRATE_FIXTURE);
+            : name === "gust.xue"
+              ? GUST_FIXTURE
+              : name === "gust.half.xue"
+                ? GUST_HALF_FIXTURE
+                : name === "wind10m.xue"
+                  ? WIND_FIXTURE
+                  : name === "hgt500.xue"
+                    ? HGT500_FIXTURE
+                    : name === "hgt500.half.xue"
+                      ? HGT500_HALF_FIXTURE
+                      : (prateBody ?? PRATE_FIXTURE);
     if (!body) return route.fulfill({ status: 404, body: "missing" });
     return route.fulfill({
       status: 200,
@@ -140,11 +134,7 @@ interface RangeCounters {
  * single byte ranges, 200 with the whole body otherwise. `latencyMs` holds
  * every response back, which is what keeps a frame pending long enough to
  * interact with it. */
-async function routeBundleWithRanges(
-  page: Page,
-  counters?: RangeCounters,
-  latencyMs = 0,
-): Promise<void> {
+async function routeBundleWithRanges(page: Page, counters?: RangeCounters, latencyMs = 0): Promise<void> {
   await page.route("**/data/**/*.xue?*", async (route) => {
     if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
     const pathname = new URL(route.request().url()).pathname;
@@ -1133,7 +1123,9 @@ test("/zh/ renders the Chinese UI and the picker switches back", async ({ page }
   await expect(page.locator("#preload-state")).toHaveText("Bundle fully buffered");
   await expect(sheet.locator('button[data-locale="en"]')).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("slider", { name: "Forecast hour" })).toBeEnabled();
-  expect(await page.evaluate(() => (window as unknown as { __xueSameDocument?: boolean }).__xueSameDocument)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __xueSameDocument?: boolean }).__xueSameDocument)).toBe(
+    true,
+  );
 });
 
 // An old `?lang=` link moves to its language's prefix: the same page, a
@@ -1177,7 +1169,9 @@ test("the appearance toggle round-trips between paper and void", async ({ page }
   await expect(page).toHaveURL(/theme=dark/);
   await expect(root).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("#preload-state")).toHaveText("Bundle fully buffered");
-  expect(await page.evaluate(() => (window as unknown as { __xueSameDocument?: boolean }).__xueSameDocument)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __xueSameDocument?: boolean }).__xueSameDocument)).toBe(
+    true,
+  );
   // The choice outlives the URL: a fresh visit with no param reads it back.
   await page.goto("/");
   await expect(root).toHaveAttribute("data-theme", "dark");
@@ -1289,13 +1283,10 @@ test.describe("the clock", () => {
 /** Move the playhead without playing: the app treats a slider `input` the
  * same way whether it came from a drag or a keypress. */
 async function scrubTo(page: Page, index: number): Promise<void> {
-  await page.getByRole("slider", { name: "Forecast hour" }).evaluate(
-    (element: HTMLInputElement, value: number) => {
-      element.value = String(value);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-    },
-    index,
-  );
+  await page.getByRole("slider", { name: "Forecast hour" }).evaluate((element: HTMLInputElement, value: number) => {
+    element.value = String(value);
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  }, index);
 }
 
 test("zooming in narrows a streaming session to the viewport's tiles", async ({ page }, testInfo) => {
@@ -1394,8 +1385,12 @@ test("a streaming session reads a pinned series with a few range requests", asyn
   // The wind row reads the speed and the gust, with the unit beside them
   // and the direction too where the label column has room for it (the
   // chart draws it as arrows either way).
-  await expect(page.locator('#probe-rows .probe-row[data-row="wind"] .probe-row-value')).toHaveText(/^\d+\.\d+ · \d+\.\d+$/);
-  await expect(page.locator('#probe-rows .probe-row[data-row="wind"] .probe-row-note')).toHaveText(/^m\/s( · \d{3}°)?$/);
+  await expect(page.locator('#probe-rows .probe-row[data-row="wind"] .probe-row-value')).toHaveText(
+    /^\d+\.\d+ · \d+\.\d+$/,
+  );
+  await expect(page.locator('#probe-rows .probe-row[data-row="wind"] .probe-row-note')).toHaveText(
+    /^m\/s( · \d{3}°)?$/,
+  );
   expect(counters.full).toBe(0);
   // A press on the rows scrubs the timeline to the frame under it.
   const chart = page.locator("#probe-rows .probe-rows-chart");
@@ -1405,7 +1400,9 @@ test("a streaming session reads a pinned series with a few range requests", asyn
   await expect(page.getByRole("slider", { name: "Forecast hour" })).toHaveValue("60");
 });
 
-test("stepping the transport while a pinned point's series are on the wire loses none of them", async ({ page }, testInfo) => {
+test("stepping the transport while a pinned point's series are on the wire loses none of them", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await routeManifest(page);

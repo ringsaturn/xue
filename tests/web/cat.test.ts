@@ -63,7 +63,9 @@ describe("the clear-air turbulence family", () => {
       scaledValueOfFirstFixedSurface: 25000,
     };
     expect(identityForParameter(block)).toEqual({ family: "cat", level: 250, vector: false });
-    expect(identityForParameter({ ...block, typeOfFirstFixedSurface: 1, scaledValueOfFirstFixedSurface: 0 })).toBeNull();
+    expect(
+      identityForParameter({ ...block, typeOfFirstFixedSurface: 1, scaledValueOfFirstFixedSurface: 0 }),
+    ).toBeNull();
     expect(identityForBundleId("cat200")).toEqual({ family: "cat", level: 200, vector: false });
   });
 

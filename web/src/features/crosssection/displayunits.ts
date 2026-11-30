@@ -7,7 +7,15 @@
  */
 
 import { formatDistance } from "../../map/measure";
-import { convertHeight, convertTemperature, convertWind, formatTemperature, UNIT_LABELS, units, type WindUnit } from "../../ui/units";
+import {
+  convertHeight,
+  convertTemperature,
+  convertWind,
+  formatTemperature,
+  UNIT_LABELS,
+  units,
+  type WindUnit,
+} from "../../ui/units";
 import { pressureY } from "./chart";
 import type { SectionLegend, SectionUnit } from "./ramps";
 import type { SectionDrawn, SectionDrawUnits } from "./types";
@@ -48,7 +56,12 @@ export function axisHeight(metres: number): string {
 
 /** The round heights there is room to label: every least step, or every second,
  * third or fourth where labels would come closer than `spacing` pixels. */
-export function axisHeights(heights: SectionDrawn["heights"], top: number, height: number, spacing = 20): SectionDrawn["heights"] {
+export function axisHeights(
+  heights: SectionDrawn["heights"],
+  top: number,
+  height: number,
+  spacing = 20,
+): SectionDrawn["heights"] {
   const base = heightBase();
   // Not those still drawn in the unit of before a switch.
   const inside = heights.filter(
@@ -70,11 +83,21 @@ export function axisDistance(metres: number): string {
 }
 
 /** The legend's labels, where each is and what it says. */
-export function legendTicks({ unit, min, max, ticks }: Pick<SectionLegend, "unit" | "min" | "max" | "ticks">): { value: number; label: string }[] {
-  const shown = (value: number): number => (unit === "temperature" ? convertTemperature(value) : unit === "wind" ? convertWind(value) : value);
+export function legendTicks({
+  unit,
+  min,
+  max,
+  ticks,
+}: Pick<SectionLegend, "unit" | "min" | "max" | "ticks">): { value: number; label: string }[] {
+  const shown = (value: number): number =>
+    unit === "temperature" ? convertTemperature(value) : unit === "wind" ? convertWind(value) : value;
   const spacing = ticks.length > 1 ? ticks[1]! - ticks[0]! : max - min;
   const step =
-    unit === "wind" ? spacing * WIND_STEP[units.wind] : unit === "temperature" && units.temperature === "F" ? spacing * 2 : spacing;
+    unit === "wind"
+      ? spacing * WIND_STEP[units.wind]
+      : unit === "temperature" && units.temperature === "F"
+        ? spacing * 2
+        : spacing;
   const zero = shown(0);
   const scale = shown(1) - zero;
   const found: { value: number; label: string }[] = [];

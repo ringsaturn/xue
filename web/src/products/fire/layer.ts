@@ -90,10 +90,7 @@ export interface FireDetection {
 /** The span of hours to show for a playhead: the `FIRE_SPAN_HOURS` ending
  * at the playhead's hour, pinned inside the product's window. Epoch ms,
  * `[from, to)`. */
-export function shownSpan(
-  playhead: number,
-  window: { start: string; end: string },
-): { from: number; to: number } {
+export function shownSpan(playhead: number, window: { start: string; end: string }): { from: number; to: number } {
   const start = Date.parse(window.start);
   // The newest granule can be acquired after the round's hour (§4), so the
   // window's end is an hour past `end` for what can hold a detection.
@@ -199,7 +196,7 @@ export function ageColorExpression(time: number, property: string): ExpressionSp
     ["-", time, ["number", ["get", property]]],
     FIRE_HOT_HOURS * HOUR_MS,
     HOT,
-    (FIRE_HOT_HOURS + FIRE_SPAN_HOURS) / 2 * HOUR_MS,
+    ((FIRE_HOT_HOURS + FIRE_SPAN_HOURS) / 2) * HOUR_MS,
     WARM,
     FIRE_SPAN_HOURS * HOUR_MS,
     COOL,
@@ -216,7 +213,19 @@ export function notAfterFilter(time: number): ExpressionSpecification {
 const NIGHT_RING: ExpressionSpecification = ["case", ["==", ["get", "dn"], "N"], 1, 0];
 
 /** A mark's size by its FRP. */
-const POINT_RADIUS: ExpressionSpecification = ["interpolate", ["linear"], ["get", "frp"], 0, 2.5, 10, 3.5, 100, 6, 1000, 10];
+const POINT_RADIUS: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["get", "frp"],
+  0,
+  2.5,
+  10,
+  3.5,
+  100,
+  6,
+  1000,
+  10,
+];
 
 function layerSpecs(time: number, ink: string): CircleLayerSpecification[] {
   return [
@@ -322,7 +331,8 @@ export class FireLayers {
 
   ensure(before?: string): void {
     if (this.added) return;
-    if (!this.map.getSource(SOURCE)) this.map.addSource(SOURCE, sourceSpec({ type: "FeatureCollection", features: [] }));
+    if (!this.map.getSource(SOURCE))
+      this.map.addSource(SOURCE, sourceSpec({ type: "FeatureCollection", features: [] }));
     for (const layer of layerSpecs(this.time, this.ink))
       if (!this.map.getLayer(layer.id)) this.map.addLayer(layer, before);
     this.added = true;
@@ -414,7 +424,10 @@ export class FireLayers {
 
   /** The detection a rendered point feature stands for; null for a
    * cluster, which has no single detection. */
-  detectionOf(feature: { properties: Record<string, unknown> | null; geometry: { type: string } }): FireDetection | null {
+  detectionOf(feature: {
+    properties: Record<string, unknown> | null;
+    geometry: { type: string };
+  }): FireDetection | null {
     const properties = feature.properties;
     if (!properties || properties.point_count !== undefined || !this.loaded) return null;
     if (feature.geometry.type !== "Point") return null;
@@ -507,7 +520,10 @@ export class FireLayers {
       // What was read before still draws what it covers until the new
       // read lands; the marks never wait.
     }
-    if (this.read && (this.built?.key !== this.read.key || this.built.from !== shown.from || this.built.to !== shown.to))
+    if (
+      this.read &&
+      (this.built?.key !== this.read.key || this.built.from !== shown.from || this.built.to !== shown.to)
+    )
       this.publish(shown);
   }
 

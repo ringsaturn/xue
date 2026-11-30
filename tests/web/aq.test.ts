@@ -18,7 +18,13 @@ import {
   parseAqStationTable,
   type AqIndex,
 } from "../../web/src/products/aq/schema";
-import { aqColorExpression, aqFeatures, pm25Color, PM25_STEPS, stationDataOf } from "../../web/src/products/stations/layers";
+import {
+  aqColorExpression,
+  aqFeatures,
+  pm25Color,
+  PM25_STEPS,
+  stationDataOf,
+} from "../../web/src/products/stations/layers";
 import { nearestAq } from "../../web/src/products/stations/nearest";
 
 function repositoryRoot(): string {

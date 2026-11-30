@@ -48,7 +48,8 @@ export const PRESSURE_BUNDLE_IDS: readonly PressureBundleId[] = REGISTRY.familie
  * rather than a sub-family, so they are named outright. */
 export const PRESSURE_LEVELS = Object.fromEntries(
   PRESSURE_BUNDLE_IDS.map((id) => {
-    const contours: { interval: number; emphasisInterval?: number; emphasisContours?: readonly number[] } = REGISTRY.contours[id];
+    const contours: { interval: number; emphasisInterval?: number; emphasisContours?: readonly number[] } =
+      REGISTRY.contours[id];
     const info: PressureLevelInfo = {
       id,
       levelHpa: id === "prmsl" ? null : Number(id.slice("hgt".length)),

@@ -40,7 +40,10 @@ export function localFetch(root: string, log: LocalFetchLog = newFetchLog()) {
     }
     if (range === null) {
       log.bytes += body.byteLength;
-      return new Response(new Uint8Array(body), { status: 200, headers: { "content-length": String(body.byteLength) } });
+      return new Response(new Uint8Array(body), {
+        status: 200,
+        headers: { "content-length": String(body.byteLength) },
+      });
     }
     const suffix = /^bytes=-(\d+)$/.exec(range);
     const span = /^bytes=(\d+)-(\d+)$/.exec(range);

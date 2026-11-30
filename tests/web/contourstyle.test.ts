@@ -9,7 +9,12 @@ function variable(id: string, quantization: BundleVariable["quantization"]): Bun
   return { id, quantization } as unknown as BundleVariable;
 }
 
-const LINEAR = { type: "linear", offset: 4000, scale: 2, maximumCode: 255 } as unknown as BundleVariable["quantization"];
+const LINEAR = {
+  type: "linear",
+  offset: 4000,
+  scale: 2,
+  maximumCode: 255,
+} as unknown as BundleVariable["quantization"];
 
 describe("contour style", () => {
   it("charts a height surface at its level's interval, off the file's own codebook", () => {

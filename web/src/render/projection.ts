@@ -451,7 +451,17 @@ const GLOBE_HANDOVER_WITH_RELIEF = 10;
  */
 export function globeProjection(terrain: boolean): ProjectionSpecification {
   if (!terrain) return { type: "globe" };
-  return { type: ["interpolate", ["linear"], ["zoom"], GLOBE_HANDOVER_WITH_RELIEF - 1, "vertical-perspective", GLOBE_HANDOVER_WITH_RELIEF, "mercator"] };
+  return {
+    type: [
+      "interpolate",
+      ["linear"],
+      ["zoom"],
+      GLOBE_HANDOVER_WITH_RELIEF - 1,
+      "vertical-perspective",
+      GLOBE_HANDOVER_WITH_RELIEF,
+      "mercator",
+    ],
+  };
 }
 
 /** Whether the map shows the globe at low zoom, under either handover. */

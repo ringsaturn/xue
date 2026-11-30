@@ -30,13 +30,35 @@ import {
 const REF = { byteLength: 10, crc32: "0123abcd" };
 
 function point(time: string, lead: number | undefined, lat: number, lon: number) {
-  return { time, ...(lead === undefined ? {} : { lead }), lat, lon, vmax: 20, pmin: 990, radii: null, class: null, rmw: null, gust: null, cone: null };
+  return {
+    time,
+    ...(lead === undefined ? {} : { lead }),
+    lat,
+    lon,
+    vmax: 20,
+    pmin: 990,
+    radii: null,
+    class: null,
+    rmw: null,
+    gust: null,
+    cone: null,
+  };
 }
 
 function record(source: string, kind: ArchiveRecord["kind"], base: string, lat = 15): ArchiveRecord {
   const forecast =
     kind === "ensemble"
-      ? { issued: base, base, leads: [0], members: [1], lat: [lat * 100], lon: [14000], vmax: [200], pmin: [9900], mean: null }
+      ? {
+          issued: base,
+          base,
+          leads: [0],
+          members: [1],
+          lat: [lat * 100],
+          lon: [14000],
+          vmax: [200],
+          pmin: [9900],
+          mean: null,
+        }
       : { issued: base, base, points: [point(base, 0, lat, 140)] };
   return { storm: "WP062023", basin: "WP", name: null, source, kind, origin: "live", forecast };
 }
@@ -78,8 +100,31 @@ describe("tc archive documents", () => {
       season: 2023,
       best: { path: "best.jsonl", ...REF },
       storms: [
-        { id: "WP062023", basin: "WP", name: "KHANUN", sid: null, atcf: ["WP062023"], offset: 0, length: 10, best: ["usa"], months: ["2023-07"] },
-        { id: "WP072023", basin: "WP", name: null, sid: null, atcf: ["WP072023"], offset: null, length: null, best: [], months: [], first: "2023-08-01T00:00:00Z", vmax: 30, sources: ["gfs"] },
+        {
+          id: "WP062023",
+          basin: "WP",
+          name: "KHANUN",
+          sid: null,
+          atcf: ["WP062023"],
+          offset: 0,
+          length: 10,
+          best: ["usa"],
+          months: ["2023-07"],
+        },
+        {
+          id: "WP072023",
+          basin: "WP",
+          name: null,
+          sid: null,
+          atcf: ["WP072023"],
+          offset: null,
+          length: null,
+          best: [],
+          months: [],
+          first: "2023-08-01T00:00:00Z",
+          vmax: 30,
+          sources: ["gfs"],
+        },
       ],
     });
     expect(index.storms[0]).toMatchObject({ first: null, last: null, vmax: null, sources: [] });
@@ -89,41 +134,75 @@ describe("tc archive documents", () => {
       product: "tc",
       season: 2023,
       best: { path: "best.jsonl", ...REF },
-      storms: [{ id: "WP062023", basin: "WP", name: null, sid: null, atcf: [], offset: 0, length: 10, best: [], months: [], ...storm }],
+      storms: [
+        {
+          id: "WP062023",
+          basin: "WP",
+          name: null,
+          sid: null,
+          atcf: [],
+          offset: 0,
+          length: 10,
+          best: [],
+          months: [],
+          ...storm,
+        },
+      ],
     });
     expect(() => validateSeasonIndex(season({ id: "x-wp-1" }))).toThrow(/storms\[0\]\.id is malformed/);
     expect(() => validateSeasonIndex(season({ length: null }))).toThrow(/whole byte span or none/);
     expect(() => validateSeasonIndex(season({ id: "WP062024" }))).toThrow(/not a storm of season 2023/);
-    expect(validateSeasonIndex(season({ id: "SH-1951123S10140-2023", offset: null, length: null })).storms[0]!.offset).toBeNull();
+    expect(
+      validateSeasonIndex(season({ id: "SH-1951123S10140-2023", offset: null, length: null })).storms[0]!.offset,
+    ).toBeNull();
   });
 
   it("reads a month index and refuses a storm listed twice", () => {
     const storm = { id: "WP062023", basin: "WP", name: null, offset: 0, length: 10, records: 2, sources: ["gfs"] };
-    const month = (storms: unknown[]) => ({ archiveSchemaVersion: 1, product: "tc", month: "2023-08", forecasts: { path: "forecasts.jsonl", ...REF }, storms });
+    const month = (storms: unknown[]) => ({
+      archiveSchemaVersion: 1,
+      product: "tc",
+      month: "2023-08",
+      forecasts: { path: "forecasts.jsonl", ...REF },
+      storms,
+    });
     expect(validateMonthIndex(month([storm])).storms).toEqual([{ id: "WP062023", offset: 0, length: 10 }]);
     expect(() => validateMonthIndex(month([storm, storm]))).toThrow(/twice/);
     expect(() => validateMonthIndex({ ...month([]), archiveSchemaVersion: 2 })).toThrow(/newer/);
   });
 
   it("reads a season overview and refuses a class past H5", () => {
-    const overview = (track: unknown) => ({ archiveSchemaVersion: 1, product: "tc", season: 2023, storms: [{ id: "WP062023", track }] });
+    const overview = (track: unknown) => ({
+      archiveSchemaVersion: 1,
+      product: "tc",
+      season: 2023,
+      storms: [{ id: "WP062023", track }],
+    });
     expect(validateSeasonOverview(overview([[1400, 150, 2]])).storms[0]!.track).toEqual([[1400, 150, 2]]);
     expect(() => validateSeasonOverview(overview([[1400, 150, 7]]))).toThrow(/must be at most 6/);
   });
 
   it("reads forecast and best-track lines", () => {
     expect(validateRecord(record("gefs", "ensemble", "2023-08-01T00:00:00Z")).kind).toBe("ensemble");
-    expect(() => validateRecord({ ...record("gfs", "model", "2023-08-01T00:00:00Z"), kind: "ensemble" })).toThrow(/wrong forecast shape/);
-    expect(() => validateRecord({ ...record("gfs", "model", "2023-08-01T00:00:00Z"), storm: "WP-1951123N10140-1951" })).toThrow(
-      /storm is malformed/,
+    expect(() => validateRecord({ ...record("gfs", "model", "2023-08-01T00:00:00Z"), kind: "ensemble" })).toThrow(
+      /wrong forecast shape/,
     );
+    expect(() =>
+      validateRecord({ ...record("gfs", "model", "2023-08-01T00:00:00Z"), storm: "WP-1951123N10140-1951" }),
+    ).toThrow(/storm is malformed/);
     const best = {
       storm: "SH-1951123S10140-1952",
       basin: "SH",
       name: null,
       sid: "1951123S10140",
       atcf: [],
-      best: { ibtracs: { source: "ibtracs", provisional: false, points: [point("1951-05-03T00:00:00Z", undefined, -10, 140)] } },
+      best: {
+        ibtracs: {
+          source: "ibtracs",
+          provisional: false,
+          points: [point("1951-05-03T00:00:00Z", undefined, -10, 140)],
+        },
+      },
     };
     expect(validateBest(best).best.ibtracs!.points).toHaveLength(1);
     expect(() => validateBest({ ...best, atcf: ["SH-1951123S10140-1952"] })).toThrow(/atcf\[0\] is malformed/);
@@ -140,16 +219,36 @@ describe("tc archive documents", () => {
       storms: [{ id: "WP062023", offset: 0, length: 10 }],
       summary: [],
       homogeneous: [
-        { basin: "WP", truth: "usa", reference: "jtwc", source: "gfs", lead: 24, n: 1, track: 80, referenceTrack: 0, skill: null },
+        {
+          basin: "WP",
+          truth: "usa",
+          reference: "jtwc",
+          source: "gfs",
+          lead: 24,
+          n: 1,
+          track: 80,
+          referenceTrack: 0,
+          skill: null,
+        },
       ],
     };
     expect(validateScores(scores).storms).toEqual([{ id: "WP062023", offset: 0, length: 10 }]);
     expect(() => validateScores({ ...scores, scoreSchemaVersion: 2 })).toThrow(/newer/);
     expect(() => validateScores({ ...scores, errors: { path: "other.jsonl", ...REF } })).toThrow(/errors\.path/);
-    const columns = { base: ["2023-08-01T00:00:00Z"], lead: [24], track: [80], along: [null], cross: [null], vmax: [1], pmin: [null] };
+    const columns = {
+      base: ["2023-08-01T00:00:00Z"],
+      lead: [24],
+      track: [80],
+      along: [null],
+      cross: [null],
+      vmax: [1],
+      pmin: [null],
+    };
     const line = { storm: "WP062023", basin: "WP", truths: { usa: { gfs: columns } } };
     expect(validateStormErrors(line).truths.usa!.gfs!.track).toEqual([80]);
-    expect(() => validateStormErrors({ ...line, truths: { usa: { gfs: { ...columns, lead: [24, 48] } } } })).toThrow(/differ in length/);
+    expect(() => validateStormErrors({ ...line, truths: { usa: { gfs: { ...columns, lead: [24, 48] } } } })).toThrow(
+      /differ in length/,
+    );
   });
 
   it("says what an early season's record lacks", () => {
@@ -166,13 +265,44 @@ describe("tc archive documents", () => {
     expect(stormCode("WP-COBRA-1944")).toBe("WP");
     expect(seasonOfStorm("WP-COBRA-1944")).toBe(1944);
     const point = (time: string) => ({ time, lat: 15, lon: 128 });
-    const best = { storm: "WP-COBRA-1944", basin: "WP", name: "COBRA", sid: null, atcf: [], best: { curated: { source: "curated", provisional: false, points: [point("1944-12-18T04:30:00Z"), point("1944-12-18T12:30:00Z")] } } };
+    const best = {
+      storm: "WP-COBRA-1944",
+      basin: "WP",
+      name: "COBRA",
+      sid: null,
+      atcf: [],
+      best: {
+        curated: {
+          source: "curated",
+          provisional: false,
+          points: [point("1944-12-18T04:30:00Z"), point("1944-12-18T12:30:00Z")],
+        },
+      },
+    };
     expect(validateBest(best).provenance).toEqual([]);
     // Its own times, none synoptic: without them nothing could be drawn.
     expect(storyTimes([], validateBest(best))).toEqual(["1944-12-18T04:30:00Z", "1944-12-18T12:30:00Z"]);
     // Beside an agency's track its points stay reachable though some are synoptic.
-    const beside = { ...best, best: { curated: { source: "curated", provisional: false, points: [point("1945-06-04T18:00:00Z"), point("1945-06-04T19:40:00Z")] }, usa: { source: "usa", provisional: false, points: [point("1945-06-04T18:00:00Z"), point("1945-06-04T21:00:00Z"), point("1945-06-05T00:00:00Z")] } } };
-    expect(storyTimes([], validateBest(beside))).toEqual(["1945-06-04T18:00:00Z", "1945-06-04T19:40:00Z", "1945-06-05T00:00:00Z"]);
+    const beside = {
+      ...best,
+      best: {
+        curated: {
+          source: "curated",
+          provisional: false,
+          points: [point("1945-06-04T18:00:00Z"), point("1945-06-04T19:40:00Z")],
+        },
+        usa: {
+          source: "usa",
+          provisional: false,
+          points: [point("1945-06-04T18:00:00Z"), point("1945-06-04T21:00:00Z"), point("1945-06-05T00:00:00Z")],
+        },
+      },
+    };
+    expect(storyTimes([], validateBest(beside))).toEqual([
+      "1945-06-04T18:00:00Z",
+      "1945-06-04T19:40:00Z",
+      "1945-06-05T00:00:00Z",
+    ]);
     const source = { publisher: "NOAA", title: "Maps", url: "https://example.com", use: "wind" };
     expect(validateBest({ ...best, provenance: [source] }).provenance).toEqual([source]);
     expect(() => validateBest({ ...best, provenance: [{ ...source, url: "http://example.com" }] })).toThrow();
@@ -218,7 +348,9 @@ describe("a storm at one issue time", () => {
       name: "KHANUN",
       sid: "2023207N12139",
       atcf: ["WP062023"],
-      best: { usa: { source: "ibtracs", provisional: false, points: [point("2023-08-01T00:00:00Z", undefined, 15, 140)] } },
+      best: {
+        usa: { source: "ibtracs", provisional: false, points: [point("2023-08-01T00:00:00Z", undefined, 15, 140)] },
+      },
     };
     const storm = stormAt("WP062023", "KHANUN", records, best, "2023-08-01T00:00:00Z");
     expect(Object.keys(storm.agencies)).toEqual(["jtwc"]);
@@ -271,7 +403,17 @@ describe("track errors", () => {
   const errors: StormErrors = {
     storm: "WP062023",
     truths: {
-      jma: { gfs: { base: ["2023-08-01T00:00:00Z"], lead: [24], track: [80], along: [null], cross: [null], vmax: [null], pmin: [null] } },
+      jma: {
+        gfs: {
+          base: ["2023-08-01T00:00:00Z"],
+          lead: [24],
+          track: [80],
+          along: [null],
+          cross: [null],
+          vmax: [null],
+          pmin: [null],
+        },
+      },
       usa: {
         gfs: {
           base: ["2023-08-01T00:00:00Z", "2023-08-01T00:00:00Z", "2023-08-01T06:00:00Z"],
@@ -282,7 +424,15 @@ describe("track errors", () => {
           vmax: [null, null, null],
           pmin: [null, null, null],
         },
-        jtwc: { base: ["2023-08-01T06:00:00Z"], lead: [12], track: [30], along: [null], cross: [null], vmax: [null], pmin: [null] },
+        jtwc: {
+          base: ["2023-08-01T06:00:00Z"],
+          lead: [12],
+          track: [30],
+          along: [null],
+          cross: [null],
+          vmax: [null],
+          pmin: [null],
+        },
       },
     },
   };
@@ -316,7 +466,10 @@ describe("framing", () => {
         usa: {
           source: "ibtracs",
           provisional: false,
-          points: [point("2026-10-20T00:00:00Z", undefined, 15, 178), point("2026-10-21T00:00:00Z", undefined, 18, -176)],
+          points: [
+            point("2026-10-20T00:00:00Z", undefined, 15, 178),
+            point("2026-10-21T00:00:00Z", undefined, 18, -176),
+          ],
         },
       },
     };
@@ -325,7 +478,13 @@ describe("framing", () => {
     expect(archiveBounds(null, [])).toBeNull();
     const windy: BestRecord = {
       ...best,
-      best: { usa: { source: "ibtracs", provisional: false, points: [{ ...point("2026-10-20T00:00:00Z", undefined, 0, 150), radii: { "34": [111.195, null, 0, 50] } }] } },
+      best: {
+        usa: {
+          source: "ibtracs",
+          provisional: false,
+          points: [{ ...point("2026-10-20T00:00:00Z", undefined, 0, 150), radii: { "34": [111.195, null, 0, 50] } }],
+        },
+      },
     };
     const [[w, s], [e, n]] = archiveBounds(windy, [])!;
     expect([w, s, e, n].map((value) => Math.round(value * 1000) / 1000)).toEqual([149, -1, 151, 1]);

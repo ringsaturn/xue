@@ -94,7 +94,10 @@ describe("the alerts index and network files", () => {
   it("refuses a level off the scale, an unsorted row and a newer schema", () => {
     const raw = readIndex();
     const rows = raw.alerts as unknown[][];
-    const badLevel = { ...raw, alerts: rows.map((row, at) => (at === 0 ? [...row.slice(0, 3), 6, ...row.slice(4)] : row)) };
+    const badLevel = {
+      ...raw,
+      alerts: rows.map((row, at) => (at === 0 ? [...row.slice(0, 3), 6, ...row.slice(4)] : row)),
+    };
     expect(() => parseAlertsIndex(badLevel)).toThrow(/one of 1, 2, 3, 4, 5/);
     expect(() => parseAlertsIndex({ ...raw, alerts: [...rows].reverse() })).toThrow(/sorted/);
     expect(() => parseAlertsIndex({ ...raw, schemaVersion: 2 })).toThrow(/schema version/);
@@ -200,7 +203,9 @@ describe("the warning areas", () => {
         paint: { "fill-color": areaColorExpression(target, darkGround) },
       }));
       expect(layers.length).toBeGreaterThan(0);
-      expect(validateStyleMin({ version: 8, sources: { areas: { type: "vector", url: "pmtiles://x" } }, layers })).toEqual([]);
+      expect(
+        validateStyleMin({ version: 8, sources: { areas: { type: "vector", url: "pmtiles://x" } }, layers }),
+      ).toEqual([]);
     }
   });
 });

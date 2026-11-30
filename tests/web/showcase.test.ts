@@ -122,7 +122,13 @@ describe("showcase catalog", () => {
     try {
       const base = { center: [138.73, 35.36], zoom: 11.6, pitch: 62, bearing: -35, terrain: 1.5 };
       const cloud = validateCatalog(
-        catalogFixture([caseFixture({ variables: ["tmpsfc", "cloud3d"], defaultVariable: "tmpsfc", view: { ...base, volume: "cloud3d" } })]),
+        catalogFixture([
+          caseFixture({
+            variables: ["tmpsfc", "cloud3d"],
+            defaultVariable: "tmpsfc",
+            view: { ...base, volume: "cloud3d" },
+          }),
+        ]),
       );
       expect(cloud.cases[0]!.view).toEqual({ ...base, volume: "cloud3d" });
       // A volume kind this shell was deployed before, a 2D field named by
@@ -199,7 +205,10 @@ describe("showcase catalog", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const catalog = validateCatalog(
       catalogFixture([
-        caseFixture({ fire: { window: "../fire/index.json", byteLength: 1, crc32: "0123abcd" }, imagery: { layer: "goes" } }),
+        caseFixture({
+          fire: { window: "../fire/index.json", byteLength: 1, crc32: "0123abcd" },
+          imagery: { layer: "goes" },
+        }),
       ]),
     );
     expect(catalog.cases).toHaveLength(1);
@@ -210,11 +219,7 @@ describe("showcase catalog", () => {
 
   it("reads the case a case borrows its wind from, and drops a block it cannot read", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const catalog = validateCatalog(
-      catalogFixture([
-        caseFixture({ wind: { case: "arxan-fire-2026" } }),
-      ]),
-    );
+    const catalog = validateCatalog(catalogFixture([caseFixture({ wind: { case: "arxan-fire-2026" } })]));
     expect(catalog.cases[0]!.wind).toEqual({ case: "arxan-fire-2026" });
     for (const wind of [{ case: "Not A Slug" }, { case: "zhengzhou-2021" }, { bundle: "wind10m" }]) {
       const refused = validateCatalog(catalogFixture([caseFixture({ wind })]));
@@ -325,7 +330,12 @@ describe("showcase catalog", () => {
     // A lead whose other parts are all missing has nothing to switch to.
     expect(caseParts(validateCatalog(catalogFixture([{ ...part("haze-wind"), parts }])).cases, "haze-wind")).toBeNull();
     // A block naming neither the case itself nor two parts is not read.
-    for (const bad of ["haze-smoke", [parts[1]], [parts[1], parts[2]], [parts[0], { case: "Bad Id", label: { en: "x" } }]]) {
+    for (const bad of [
+      "haze-smoke",
+      [parts[1]],
+      [parts[1], parts[2]],
+      [parts[0], { case: "Bad Id", label: { en: "x" } }],
+    ]) {
       expect(validateCatalog(catalogFixture([{ ...part("haze-wind"), parts: bad }])).cases[0]!.parts).toBeUndefined();
     }
     warn.mockRestore();

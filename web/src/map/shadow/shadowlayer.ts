@@ -265,7 +265,6 @@ export class TerrainShadows {
       set(id, "hillshade-illumination-anchor", azimuth === null ? undefined : "map");
     }
   }
-
 }
 
 /** The view's bounds as the worker wants them: unwrapped longitudes with
@@ -294,7 +293,9 @@ export function normalizeBounds(west: number, south: number, east: number, north
 /** The image source's corners for a Mercator rectangle (top left, then
  * clockwise). The longitudes stay unwrapped past ±180, which MapLibre's
  * image source places across the antimeridian as one picture. */
-export function rectCorners(rect: ShadowResult["rect"]): [[number, number], [number, number], [number, number], [number, number]] {
+export function rectCorners(
+  rect: ShadowResult["rect"],
+): [[number, number], [number, number], [number, number], [number, number]] {
   const west = rect.x0 * 360 - 180;
   const east = rect.x1 * 360 - 180;
   const north = latitudeOf(rect.y0);
@@ -310,7 +311,6 @@ export function rectCorners(rect: ShadowResult["rect"]): [[number, number], [num
 function latitudeOf(y: number): number {
   return (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 }
-
 
 /** The id of the layer just above `id`, which a layer inserted before it
  * lands directly over `id`; undefined puts it on top. */

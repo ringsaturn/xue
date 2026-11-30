@@ -231,7 +231,9 @@ describe("stepped precipitation key", () => {
         expect(alpha).toBe(0);
       } else {
         expect(alpha).toBe(255);
-        expect([palette[code * 4], palette[code * 4 + 1], palette[code * 4 + 2]]).toEqual([...PRECIPITATION_STEPS[step]![1]]);
+        expect([palette[code * 4], palette[code * 4 + 1], palette[code * 4 + 2]]).toEqual([
+          ...PRECIPITATION_STEPS[step]![1],
+        ]);
       }
     }
   });

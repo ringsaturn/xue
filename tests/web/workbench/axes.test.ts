@@ -26,9 +26,8 @@ describe("the axis of time", () => {
     ]);
     // New York's clocks go back on 1 November 2026.
     const autumn = Date.UTC(2026, 9, 31, 12);
-    expect(midnights(autumn, autumn + 2.5 * 86_400_000, "America/New_York").map((at) => new Date(at).toISOString())).toEqual([
-      "2026-11-01T04:00:00.000Z",
-      "2026-11-02T05:00:00.000Z",
-    ]);
+    expect(
+      midnights(autumn, autumn + 2.5 * 86_400_000, "America/New_York").map((at) => new Date(at).toISOString()),
+    ).toEqual(["2026-11-01T04:00:00.000Z", "2026-11-02T05:00:00.000Z"]);
   });
 });

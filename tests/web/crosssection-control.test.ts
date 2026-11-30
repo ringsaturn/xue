@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCrossSection, type CrossSectionDeps } from "../../web/src/features/crosssection/control";
 import { SectionError, type SectionSource } from "../../web/src/features/crosssection/source";
-import type { SectionArray, SectionDrawState, SectionDrawn, SectionStore } from "../../web/src/features/crosssection/types";
+import type {
+  SectionArray,
+  SectionDrawState,
+  SectionDrawn,
+  SectionStore,
+} from "../../web/src/features/crosssection/types";
 import { escapes } from "../../web/src/ui/escapestack";
 import { gridMapFor, parseGrid } from "../../web/src/data/gridmap";
 import type { ColumnQuantity } from "../../web/src/data/identity";
@@ -64,7 +69,16 @@ function store(): SectionStore {
   return {
     model: "GFS",
     runTime: RUN,
-    grid: gridMapFor(parseGrid({ width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25 })),
+    grid: gridMapFor(
+      parseGrid({
+        width: 1440,
+        height: 721,
+        firstLongitude: -180,
+        firstLatitude: 90,
+        longitudeStep: 0.25,
+        latitudeStep: -0.25,
+      }),
+    ),
     width: 1440,
     height: 721,
     blockHeight: 8,
@@ -120,7 +134,12 @@ function setup(search = "", manifest: unknown = { columns: {} }) {
   const capsule = document.createElement("div");
   document.body.append(capsule);
   const map = fakeMap();
-  const { view } = parseView(search, { field: "prate", lines: null, particles: true, setupLayers: { inflow: true, front: true } });
+  const { view } = parseView(search, {
+    field: "prate",
+    lines: null,
+    particles: true,
+    setupLayers: { inflow: true, front: true },
+  });
   const reads: { plan: unknown; resolve: () => void; reject: (error: Error) => void; cancelled: boolean }[] = [];
   const opens = { fail: null as Error | null, count: 0, store };
   const page = { manifest: manifest as ForecastManifest | null, lead: 0 as number | null, workbench: false };
@@ -176,7 +195,12 @@ function setup(search = "", manifest: unknown = { columns: {} }) {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-const drawn = (over: Partial<SectionDrawn> = {}): SectionDrawn => ({ complete: 1, noFrame: false, heights: [], ...over });
+const drawn = (over: Partial<SectionDrawn> = {}): SectionDrawn => ({
+  complete: 1,
+  noFrame: false,
+  heights: [],
+  ...over,
+});
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -193,7 +217,10 @@ afterEach(() => {
 function layOut(): void {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {} }));
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    const box = this.id === "section-panel" ? { left: 270, top: 500, right: 1230, bottom: 840 } : { left: 0, top: 0, right: 1500, bottom: 950 };
+    const box =
+      this.id === "section-panel"
+        ? { left: 270, top: 500, right: 1230, bottom: 840 }
+        : { left: 0, top: 0, right: 1500, bottom: 950 };
     return box as DOMRect;
   });
 }
@@ -209,7 +236,10 @@ describe("a cross-section", () => {
     await settle();
     await frame();
     expect(map.easeTo).toHaveBeenCalledTimes(1);
-    expect(map.easeTo.mock.calls[0]![0]).toMatchObject({ duration: 0, offset: [-1.95, -201].map((value) => expect.closeTo(value, 0)) });
+    expect(map.easeTo.mock.calls[0]![0]).toMatchObject({
+      duration: 0,
+      offset: [-1.95, -201].map((value) => expect.closeTo(value, 0)),
+    });
     expect(map.easeTo.mock.calls[0]![0]).not.toHaveProperty("zoom");
     section.runEnded();
     page.manifest = { columns: {} } as never;
@@ -329,7 +359,21 @@ describe("a cross-section", () => {
 
   it("is off the grid where nothing of the line is on it", async () => {
     const { section, panel, reads, opens } = setup("?section=39.90,116.40,35.70,139.70");
-    opens.store = () => ({ ...store(), grid: gridMapFor(parseGrid({ width: 40, height: 30, firstLongitude: 0, firstLatitude: 50, longitudeStep: 0.25, latitudeStep: -0.25 })), width: 40, height: 30 });
+    opens.store = () => ({
+      ...store(),
+      grid: gridMapFor(
+        parseGrid({
+          width: 40,
+          height: 30,
+          firstLongitude: 0,
+          firstLatitude: 50,
+          longitudeStep: 0.25,
+          latitudeStep: -0.25,
+        }),
+      ),
+      width: 40,
+      height: 30,
+    });
     section.runOpened();
     await settle();
     expect(reads).toHaveLength(0);
@@ -366,7 +410,8 @@ describe("a cross-section", () => {
     expect(panel().dataset.collapsed).toBe("true");
     expect(panel().querySelector(".section-notice")!.textContent).toBe("No vertical section for GFS");
     expect(panel().querySelector<HTMLElement>(".section-retry")!.hidden).toBe(true);
-    const line = (map.sources.get("cross-section")!.data as { features: { properties: { live: boolean } }[] }).features[0]!;
+    const line = (map.sources.get("cross-section")!.data as { features: { properties: { live: boolean } }[] })
+      .features[0]!;
     expect(line.properties.live).toBe(false);
     opens.fail = null;
     // Nothing flashes while the dataset is opened again.

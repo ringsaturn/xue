@@ -6,7 +6,13 @@
 // controller is handed the fields it reads as a `Pick` and reads them at
 // the point of use, never copying one out.
 import type { BasemapStyle } from "../map/basemap";
-import type { BundleMetadata, BundleVariable, ForecastBundleId, ForecastManifest, ForecastModelId } from "../data/manifest";
+import type {
+  BundleMetadata,
+  BundleVariable,
+  ForecastBundleId,
+  ForecastManifest,
+  ForecastModelId,
+} from "../data/manifest";
 import type { PlaybackFps } from "../ui/playback";
 import type { MosaicMember } from "./rasterslot";
 import type { VariableSession } from "./session";

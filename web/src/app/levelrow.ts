@@ -3,10 +3,32 @@
 // the thickness switch and the precipitation's rate, totals and range. It
 // is rebuilt from the manifest and the view on every change; what a press
 // does goes back to `main.ts` through the deps.
-import { type Accumulation, parseWindow, type RateKind, type TotalOn, windowCode } from "../features/totals/accumulation";
+import {
+  type Accumulation,
+  parseWindow,
+  type RateKind,
+  type TotalOn,
+  windowCode,
+} from "../features/totals/accumulation";
 import { t } from "../ui/i18n/i18n";
-import { bundleLevel, FAMILIES, familyLabel, familyLevels, familyOf, isobaricCode, levelCode, levelLabel, offeredMembers } from "../data/levels";
-import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, hasBundle, modelDefaultVariable } from "../data/manifest";
+import {
+  bundleLevel,
+  FAMILIES,
+  familyLabel,
+  familyLevels,
+  familyOf,
+  isobaricCode,
+  levelCode,
+  levelLabel,
+  offeredMembers,
+} from "../data/levels";
+import {
+  FORECAST_MODELS,
+  type ForecastBundleId,
+  type ForecastManifest,
+  hasBundle,
+  modelDefaultVariable,
+} from "../data/manifest";
 import { isPressureBundle, PRESSURE_BUNDLE_IDS, type PressureBundleId } from "../data/pressure";
 import type { RasterSlot } from "./rasterslot";
 import { statisticNote } from "../data/statistics";
@@ -19,17 +41,24 @@ import type { PageState } from "./pagestate";
 /** What the row reads off the page, at call time. */
 export interface LevelRowDeps {
   readonly accumulationOn: (session?: VariableSession | null) => TotalOn | null;
-  readonly activateComposition: (next: ViewComposition, options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean; }) => Promise<void>;
+  readonly activateComposition: (
+    next: ViewComposition,
+    options?: { fire?: DerivedFireId | null; setup?: boolean; thickness?: boolean },
+  ) => Promise<void>;
   readonly defaultRange: () => Accumulation | null;
   readonly fireField: () => DerivedFireId | null;
   readonly frameCount: () => number;
   /** The field last on screen, for the way back from the lines alone. */
   lastField: ForecastBundleId | null;
   readonly levelRow: HTMLElement;
-  readonly offeredWindows: (session: VariableSession) => { kind: RateKind; windows: Map<number, number>; frames: (window: number) => number | null; } | null;
+  readonly offeredWindows: (
+    session: VariableSession,
+  ) => { kind: RateKind; windows: Map<number, number>; frames: (window: number) => number | null } | null;
   /** The radar's group, kept across a rebuild after the run's own. */
   readonly radarLevelGroup: { readonly root: HTMLElement } | null;
-  readonly page: Readonly<Pick<PageState, "activeCase" | "activeSession" | "manifest" | "selectedModelId" | "switching">>;
+  readonly page: Readonly<
+    Pick<PageState, "activeCase" | "activeSession" | "manifest" | "selectedModelId" | "switching">
+  >;
   readonly preferredPressureVariable: () => PressureBundleId;
   readonly renderTcLevelGroup: () => void;
   readonly setAccumulation: (accumulation: Accumulation | null) => void;
@@ -90,8 +119,10 @@ export function createLevelRow(deps: LevelRowDeps) {
       }
     }
     const published = (id: string) => hasBundle(run, id);
-    const forecastCentre = FORECAST_MODELS[deps.page.activeCase ? deps.page.activeCase.modelId : deps.page.selectedModelId].forecastCentre;
-    const fillStatistics = fill === null || deps.fireField() !== null ? [] : statisticMembers(fill, published, forecastCentre);
+    const forecastCentre =
+      FORECAST_MODELS[deps.page.activeCase ? deps.page.activeCase.modelId : deps.page.selectedModelId].forecastCentre;
+    const fillStatistics =
+      fill === null || deps.fireField() !== null ? [] : statisticMembers(fill, published, forecastCentre);
     if (fillStatistics.length > 1) groups.push(statisticGroup(fillStatistics));
     // The setup's flow: which vapour flux or wind surface its particles run
     // on, from what the run ships.
@@ -100,12 +131,30 @@ export function createLevelRow(deps: LevelRowDeps) {
       const flow = deps.setupFlow();
       const flux = flows.filter((id) => familyOf(id) === "qflux");
       const winds = flows.filter((id) => familyOf(id) === "wind");
-      if (flux.length > 0) groups.push({ caption: t("flowFluxCaption"), slot: "flow", members: flux, active: flux.includes(flow) ? flow : null });
-      if (winds.length > 0) groups.push({ caption: t("flowWindCaption"), slot: "flow", members: winds, active: winds.includes(flow) ? flow : null });
+      if (flux.length > 0)
+        groups.push({
+          caption: t("flowFluxCaption"),
+          slot: "flow",
+          members: flux,
+          active: flux.includes(flow) ? flow : null,
+        });
+      if (winds.length > 0)
+        groups.push({
+          caption: t("flowWindCaption"),
+          slot: "flow",
+          members: winds,
+          active: winds.includes(flow) ? flow : null,
+        });
     }
     const surfaces = offeredMembers(PRESSURE_BUNDLE_IDS, deps.view.lines).filter((id) => hasBundle(run, id));
     if (surfaces.length > 0 || deps.view.lines !== null) {
-      groups.push({ caption: t("linesCaption"), slot: "lines", members: surfaces, active: deps.view.lines, alone: fill === null });
+      groups.push({
+        caption: t("linesCaption"),
+        slot: "lines",
+        members: surfaces,
+        active: deps.view.lines,
+        alone: fill === null,
+      });
     }
     // The lines' own statistics — the spread under the mean's isobars —
     // after the lines, unless the fill's group above already is them.
@@ -116,7 +165,13 @@ export function createLevelRow(deps: LevelRowDeps) {
     // The thickness lines, a switch of their own after the heights, wherever
     // the run ships both surfaces.
     if (deps.thicknessPublished(run)) {
-      groups.push({ caption: t("thicknessCaption"), slot: "thickness", members: [], active: null, thickness: deps.view.thickness });
+      groups.push({
+        caption: t("thicknessCaption"),
+        slot: "thickness",
+        members: [],
+        active: null,
+        thickness: deps.view.thickness,
+      });
     }
     return groups;
   }
@@ -163,7 +218,11 @@ export function createLevelRow(deps: LevelRowDeps) {
   /** The field to put back when the lines-alone view is left: the one last
    * on screen, else the dataset's own default. */
   function fieldToRestore(): ForecastBundleId {
-    return deps.lastField ?? deps.page.activeCase?.defaultVariable ?? modelDefaultVariable(deps.page.selectedModelId, DEFAULT_VARIABLE);
+    return (
+      deps.lastField ??
+      deps.page.activeCase?.defaultVariable ??
+      modelDefaultVariable(deps.page.selectedModelId, DEFAULT_VARIABLE)
+    );
   }
 
   /** Leave the lines-alone view with the field put back under the lines. */
@@ -390,7 +449,9 @@ export function createLevelRow(deps: LevelRowDeps) {
       glossSmall.textContent = window === null ? t("accumRateGloss") : t("accumTotalGloss", { window: code });
       name.append(codeSpan, " ", glossSmall);
       button.append(glyph, name);
-      button.addEventListener("click", () => deps.setAccumulation(window === null ? null : { type: "window", seconds: window }));
+      button.addEventListener("click", () =>
+        deps.setAccumulation(window === null ? null : { type: "window", seconds: window }),
+      );
       container.append(button);
     }
     container.append(windowInput(offered.frames), rangeButton(on));

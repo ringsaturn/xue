@@ -3,7 +3,13 @@
 // is lapse.ts; the shader side is layer.ts.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { COLUMN_CAPACITY } from "../derive/lapse";
-import { type ColumnWindow, type CorrectionGrid, type ForecastLayer, type LapseCorrection, lapseWeight } from "../render/layer";
+import {
+  type ColumnWindow,
+  type CorrectionGrid,
+  type ForecastLayer,
+  type LapseCorrection,
+  lapseWeight,
+} from "../render/layer";
 import {
   type BundleVariable,
   type ForecastBundleId,
@@ -30,8 +36,13 @@ export interface ReliefDeps {
    * the correction opens its own as probe sessions and finds them so. */
   readonly residentSession: (id: ForecastBundleId) => VariableSession | undefined;
   readonly frameLeadSeconds: (index: number) => number;
-  readonly terrainColumnLevels: () => { level: number; temperature: string; height: string; }[];
-  readonly requestDecode: (session: VariableSession, variable: BundleVariable, hour: number, tiles?: TileRect[] | null) => void;
+  readonly terrainColumnLevels: () => { level: number; temperature: string; height: string }[];
+  readonly requestDecode: (
+    session: VariableSession,
+    variable: BundleVariable,
+    hour: number,
+    tiles?: TileRect[] | null,
+  ) => void;
   readonly loadVariable: (variableId: ForecastBundleId, sequence: number, role: "probe") => Promise<VariableSession>;
 }
 
@@ -194,11 +205,15 @@ export function createRelief(deps: ReliefDeps) {
     const same =
       reliefColumn !== null &&
       reliefColumn.levels.length === opened.length &&
-      reliefColumn.levels.every((level, index) => level.temperature === opened[index]!.temperature && level.height === opened[index]!.height);
+      reliefColumn.levels.every(
+        (level, index) => level.temperature === opened[index]!.temperature && level.height === opened[index]!.height,
+      );
     if (!same) {
       reliefColumn = { levels: opened, asked: null, inflightSince: null, landed: null, shown: null };
     }
-    const missing = levels.flatMap((level) => [level.temperature, level.height]).filter((id) => residentSession(id) === undefined);
+    const missing = levels
+      .flatMap((level) => [level.temperature, level.height])
+      .filter((id) => residentSession(id) === undefined);
     if (missing.length > 0) {
       const sequence = deps.page.initializeSequence;
       for (const id of missing) {
@@ -233,7 +248,11 @@ export function createRelief(deps: ReliefDeps) {
     if (!column || !all || deps.page.activeFrameIndex === null) return;
     const reference = all[0]!;
     // Nothing is decoded while the correction is off or faded out.
-    if (!lapseWanted(deps.page.activeSession) || lapseWeight(gridMapFor(correctionGrid(reference)).nominalStepDegrees(), map.getZoom()) <= 0) return;
+    if (
+      !lapseWanted(deps.page.activeSession) ||
+      lapseWeight(gridMapFor(correctionGrid(reference)).nominalStepDegrees(), map.getZoom()) <= 0
+    )
+      return;
     const now = performance.now();
     if (column.inflightSince !== null && now - column.inflightSince < COLUMN_REQUEST_PATIENCE_MS) return;
     const offset = sessionOffsetForLead(reference, frameLeadSeconds(deps.page.activeFrameIndex));
@@ -290,7 +309,9 @@ export function createRelief(deps: ReliefDeps) {
     const rowB = (bounds.getSouth() - grid.firstLatitude) / grid.latitudeStep;
     const firstRow = Math.max(0, Math.floor(Math.min(rowA, rowB)) - 1);
     const lastRow = Math.min(grid.height - 1, Math.ceil(Math.max(rowA, rowB)) + 1);
-    const width = grid.wraps ? lastColumn - firstColumn + 1 : Math.min(grid.width - 1, lastColumn) - Math.max(0, firstColumn) + 1;
+    const width = grid.wraps
+      ? lastColumn - firstColumn + 1
+      : Math.min(grid.width - 1, lastColumn) - Math.max(0, firstColumn) + 1;
     const height = lastRow - firstRow + 1;
     if (width <= 1 || height <= 1 || width > COLUMN_WINDOW_LIMIT || height > COLUMN_WINDOW_LIMIT) return null;
     return { column: grid.wraps ? firstColumn : Math.max(0, firstColumn), row: firstRow, width, height };
@@ -327,7 +348,12 @@ export function createRelief(deps: ReliefDeps) {
 
   /** A plane's values over a window, NaN where the cell was not decoded (a
    * tile outside `tiles`) or is the codebook's nodata. */
-  function windowValues(session: VariableSession, plane: Uint8Array, window: ColumnCells, tiles: TileRect[] | null): Float32Array {
+  function windowValues(
+    session: VariableSession,
+    plane: Uint8Array,
+    window: ColumnCells,
+    tiles: TileRect[] | null,
+  ): Float32Array {
     const out = new Float32Array(window.width * window.height).fill(Number.NaN);
     const quantization = session.variable.quantization;
     if (quantization.type !== "linear") return out;
@@ -338,7 +364,11 @@ export function createRelief(deps: ReliefDeps) {
       const tileColumn = Math.floor(column / geometry.tileWidth);
       const tileRow = Math.floor(row / geometry.tileHeight);
       return tiles.some(
-        (rect) => tileColumn >= rect.firstColumn && tileColumn <= rect.lastColumn && tileRow >= rect.firstRow && tileRow <= rect.lastRow,
+        (rect) =>
+          tileColumn >= rect.firstColumn &&
+          tileColumn <= rect.lastColumn &&
+          tileRow >= rect.firstRow &&
+          tileRow <= rect.lastRow,
       );
     };
     for (let j = 0; j < window.height; j += 1) {
@@ -393,9 +423,17 @@ export function createRelief(deps: ReliefDeps) {
         temperatures[k] = temperatures[Math.max(0, count - 1)] ?? 0;
       }
       const o = cell * 4;
-      a[o] = heights[0]!; a[o + 1] = heights[1]!; a[o + 2] = heights[2]!; a[o + 3] = heights[3]!;
-      b[o] = heights[4]!; b[o + 1] = temperatures[0]!; b[o + 2] = temperatures[1]!; b[o + 3] = temperatures[2]!;
-      c[o] = temperatures[3]!; c[o + 1] = temperatures[4]!; c[o + 2] = count < 2 ? 0 : count;
+      a[o] = heights[0]!;
+      a[o + 1] = heights[1]!;
+      a[o + 2] = heights[2]!;
+      a[o + 3] = heights[3]!;
+      b[o] = heights[4]!;
+      b[o + 1] = temperatures[0]!;
+      b[o + 2] = temperatures[1]!;
+      b[o + 3] = temperatures[2]!;
+      c[o] = temperatures[3]!;
+      c[o + 1] = temperatures[4]!;
+      c[o + 2] = count < 2 ? 0 : count;
     }
     const grid = correctionGrid(column.levels[0]!.temperature!);
     return {

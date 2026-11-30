@@ -186,7 +186,8 @@ export class SectionField {
     const held = this.held.get(id);
     if (!held) return;
     const size = held.frames * held.members;
-    if (codes.length !== indices.length * size) throw new Error(`section: ${id} has ${codes.length} codes for ${indices.length} cells`);
+    if (codes.length !== indices.length * size)
+      throw new Error(`section: ${id} has ${codes.length} codes for ${indices.length} cells`);
     for (let at = 0; at < indices.length; at += 1) {
       const cell = indices[at]!;
       if (cell >= this.spec.cells) throw new Error(`section: ${id} has no cell ${cell}`);

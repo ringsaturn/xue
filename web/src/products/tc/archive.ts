@@ -204,9 +204,18 @@ export function validateArchiveCatalog(input: unknown): ArchiveCatalog {
       throw new Error(`catalog.scores[${index}].path does not name its season`);
     return { ...fileRef(entry), season: entry.season };
   });
-  unique(months.map((entry) => entry.month), "catalog.months");
-  unique(seasons.map((entry) => String(entry.season)), "catalog.seasons");
-  unique(scores.map((entry) => String(entry.season)), "catalog.scores");
+  unique(
+    months.map((entry) => entry.month),
+    "catalog.months",
+  );
+  unique(
+    seasons.map((entry) => String(entry.season)),
+    "catalog.seasons",
+  );
+  unique(
+    scores.map((entry) => String(entry.season)),
+    "catalog.scores",
+  );
   return { months, seasons, scores };
 }
 
@@ -216,7 +225,10 @@ export function validateSeasonIndex(input: unknown): SeasonIndex {
   gate(input, "tc season index", "archiveSchemaVersion", ARCHIVE_SCHEMA_VERSION);
   checkTcArchiveSeasonIndex(input, "season index");
   const season = input.season;
-  unique(input.storms.map((entry) => entry.id), "season index storms");
+  unique(
+    input.storms.map((entry) => entry.id),
+    "season index storms",
+  );
   return {
     season,
     best: fileRef(input.best),
@@ -261,7 +273,10 @@ export function validateSeasonOverview(input: unknown): SeasonOverview {
 export function validateMonthIndex(input: unknown): MonthIndex {
   gate(input, "tc month index", "archiveSchemaVersion", ARCHIVE_SCHEMA_VERSION);
   checkTcArchiveMonthIndex(input, "month index");
-  unique(input.storms.map((entry) => entry.id), "month index storms");
+  unique(
+    input.storms.map((entry) => entry.id),
+    "month index storms",
+  );
   return {
     month: input.month,
     forecasts: fileRef(input.forecasts),
@@ -273,7 +288,10 @@ export function validateMonthIndex(input: unknown): MonthIndex {
 export function validateScores(input: unknown): ScoresDocument {
   gate(input, "tc scores", "scoreSchemaVersion", SCORE_SCHEMA_VERSION);
   checkTcScores(input, "scores");
-  unique(input.storms.map((entry) => entry.id), "scores.storms");
+  unique(
+    input.storms.map((entry) => entry.id),
+    "scores.storms",
+  );
   return {
     season: input.season,
     leads: input.leads,
@@ -287,7 +305,8 @@ export function validateScores(input: unknown): ScoresDocument {
 export function validateRecord(input: unknown): ArchiveRecord {
   checkTcArchiveRecord(input, "tc archive record");
   const { kind, forecast } = input;
-  if ((kind === "ensemble") !== "leads" in forecast) throw new Error(`tc archive ${kind} record has the wrong forecast shape`);
+  if ((kind === "ensemble") !== "leads" in forecast)
+    throw new Error(`tc archive ${kind} record has the wrong forecast shape`);
   return {
     storm: input.storm,
     basin: input.basin,
@@ -390,13 +409,21 @@ export class TcArchive {
   async overview(season: number): Promise<SeasonOverview | null> {
     const index = await this.season(season);
     if (!index?.overview) return null;
-    return this.json({ ...index.overview, path: `${String(season).padStart(4, "0")}/${index.overview.path}` }, validateSeasonOverview);
+    return this.json(
+      { ...index.overview, path: `${String(season).padStart(4, "0")}/${index.overview.path}` },
+      validateSeasonOverview,
+    );
   }
 
   /** The storm's best tracks, or null when the season has none for it. */
   async best(index: SeasonIndex, storm: SeasonStorm): Promise<BestRecord | null> {
     if (storm.offset === null || storm.length === null) return null;
-    const [line] = await this.lines(`${String(index.season).padStart(4, "0")}/`, index.best, storm.offset, storm.length);
+    const [line] = await this.lines(
+      `${String(index.season).padStart(4, "0")}/`,
+      index.best,
+      storm.offset,
+      storm.length,
+    );
     return line === undefined ? null : validateBest(line);
   }
 
@@ -463,7 +490,11 @@ export function seasonQuality(
   storms: readonly Pick<SeasonStorm, "vmax">[],
 ): { count: number; missing: number; duplicates: boolean } | null {
   if (season >= 1980) return null;
-  return { count: storms.length, missing: storms.filter((storm) => storm.vmax === null).length, duplicates: season < 1950 };
+  return {
+    count: storms.length,
+    missing: storms.filter((storm) => storm.vmax === null).length,
+    duplicates: season < 1950,
+  };
 }
 
 /** The distinct times the storm's forecasts start from, ascending. */
@@ -547,7 +578,10 @@ export function stormAt(
 
 /** The sources a storm has forecasts from, agencies first, each group in
  * the order given. */
-export function sourcesOf(records: readonly ArchiveRecord[], order: readonly string[]): { agencies: string[]; models: string[] } {
+export function sourcesOf(
+  records: readonly ArchiveRecord[],
+  order: readonly string[],
+): { agencies: string[]; models: string[] } {
   const rank = (source: string) => {
     const at = order.indexOf(source);
     return at < 0 ? order.length : at;
@@ -587,10 +621,7 @@ export function trackErrors(
       sums.set(lead, sum);
     }
     if (sums.size === 0) continue;
-    result.set(
-      source,
-      new Map([...sums].map(([lead, sum]) => [lead, { km: sum.total / sum.n, n: sum.n }])),
-    );
+    result.set(source, new Map([...sums].map(([lead, sum]) => [lead, { km: sum.total / sum.n, n: sum.n }])));
   }
   return result;
 }
@@ -614,14 +645,18 @@ const KM_PER_DEGREE = 111.195;
  * their wind radii included, and its forecast starts — longitudes
  * unwrapped about the first so a storm across the antimeridian frames as
  * one box; null for a storm with no position. */
-export function archiveBounds(best: BestRecord | null, records: readonly ArchiveRecord[]): [[number, number], [number, number]] | null {
+export function archiveBounds(
+  best: BestRecord | null,
+  records: readonly ArchiveRecord[],
+): [[number, number], [number, number]] | null {
   const points: { lon: number; lat: number; km: number }[] = [];
   for (const track of Object.values(best?.best ?? {}))
     for (const point of track.points) points.push({ lon: point.lon, lat: point.lat, km: widestRadius(point) });
   if (points.length === 0)
     for (const record of records)
       if (record.kind !== "ensemble")
-        for (const point of (record.forecast as TcForecast).points) points.push({ lon: point.lon, lat: point.lat, km: 0 });
+        for (const point of (record.forecast as TcForecast).points)
+          points.push({ lon: point.lon, lat: point.lat, km: 0 });
   if (points.length === 0) return null;
   const anchor = points[0]!.lon;
   let west = Infinity;

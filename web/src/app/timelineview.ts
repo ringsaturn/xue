@@ -168,7 +168,9 @@ export function createTimelineView(deps: TimelineViewDeps) {
     const drag = rangeDrag;
     if (!drag) return null;
     if (drag.mode === "move") {
-      return drag.grab !== null && drag.at !== null && drag.at !== drag.grab ? slidRange(drag.range, drag.at - drag.grab) : null;
+      return drag.grab !== null && drag.at !== null && drag.at !== drag.grab
+        ? slidRange(drag.range, drag.at - drag.grab)
+        : null;
     }
     return drag.anchor !== null && drag.end !== null && drag.end !== drag.anchor
       ? { from: Math.min(drag.anchor, drag.end), to: Math.max(drag.anchor, drag.end) }

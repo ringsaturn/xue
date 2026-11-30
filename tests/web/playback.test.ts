@@ -11,9 +11,7 @@ import {
 } from "../../web/src/ui/playback";
 
 /** The live feed's three axes. */
-const GFS_HOURS = [...Array(121).keys()].concat(
-  [...Array(40).keys()].map((step) => 123 + step * 3),
-);
+const GFS_HOURS = [...Array(121).keys()].concat([...Array(40).keys()].map((step) => 123 + step * 3));
 const ECMWF_HOURS = [...Array(49).keys()]
   .map((step) => step * 3)
   .concat([...Array(16).keys()].map((step) => 150 + step * 6));

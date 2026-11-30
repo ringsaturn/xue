@@ -37,7 +37,14 @@ export interface ProfileReading {
   convective: ConvectiveCondensation | null;
   /** Set when the profile is a model column rather than an ascent: what it
    * is a column of, how coarse it is, and the run's own CAPE and CIN. */
-  column: { run: string; stamp: string; levels: number; top: number | null; cape: number | null; cin: number | null } | null;
+  column: {
+    run: string;
+    stamp: string;
+    levels: number;
+    top: number | null;
+    cape: number | null;
+    cin: number | null;
+  } | null;
 }
 
 /** A height above sea level as the chart's right edge writes it: kilometres
@@ -100,7 +107,8 @@ export function levelMarks(observed: ProfileReading): SkewTMark[] {
     // environment between levels, which a model column does not have.
     if (!observed.column) {
       // A parcel free from its condensation level has one level, not two.
-      if (parcel.lfc !== null && Math.abs(parcel.lfc - parcel.path.lcl.p) > 3) marks.push({ p: parcel.lfc, label: "LFC" });
+      if (parcel.lfc !== null && Math.abs(parcel.lfc - parcel.path.lcl.p) > 3)
+        marks.push({ p: parcel.lfc, label: "LFC" });
       if (parcel.el !== null) marks.push({ p: parcel.el, label: "EL" });
     }
   }
@@ -159,18 +167,13 @@ export function summaryLines(observed: ProfileReading): string[] {
   // An ascent's energy is the area on the chart; a column's is the number
   // the run computed on all of its own levels, where it publishes one.
   const parcel = analysis.parcel;
-  const energy = observed.column
-    ? observed.column.cape
-    : parcel
-      ? parcel.lfc === null
-        ? 0
-        : parcel.cape
-      : null;
+  const energy = observed.column ? observed.column.cape : parcel ? (parcel.lfc === null ? 0 : parcel.cape) : null;
   if (energy !== null) {
     const cape = Math.round(energy);
     if (cape < 100) lines.push(t("soundingSayStable"));
     else {
-      const key = cape < 1000 ? "soundingSayCapeWeak" : cape < 2500 ? "soundingSayCapeModerate" : "soundingSayCapeStrong";
+      const key =
+        cape < 1000 ? "soundingSayCapeWeak" : cape < 2500 ? "soundingSayCapeModerate" : "soundingSayCapeStrong";
       lines.push(t(key, { cape }));
     }
   }

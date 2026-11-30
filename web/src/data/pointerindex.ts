@@ -43,14 +43,12 @@ export async function loadPointerIndex<P extends { path: string; crc32: string }
   const pointerUrl = new URL(`${baseUrl}${filename}`, document.baseURI);
   const response = await fetch(pointerUrl, { cache: "no-cache" });
   if (response.status === 404 || response.status === 403) return null;
-  if (!response.ok)
-    throw new Error(`${what} pointer request failed: ${response.status}`);
+  if (!response.ok) throw new Error(`${what} pointer request failed: ${response.status}`);
   const pointer = parsePointer(await response.json());
   const indexUrl = new URL(pointer.path, new URL(baseUrl, document.baseURI));
   indexUrl.searchParams.set("v", pointer.crc32);
   const indexResponse = await fetchImmutable(indexUrl);
-  if (!indexResponse.ok)
-    throw new Error(`${what} index request failed: ${indexResponse.status}`);
+  if (!indexResponse.ok) throw new Error(`${what} index request failed: ${indexResponse.status}`);
   return {
     pointer,
     index: parseIndex(await indexResponse.json()),

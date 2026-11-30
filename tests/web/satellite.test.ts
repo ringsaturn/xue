@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-
 import {
   identifyBundle,
   identityForBundleId,
@@ -10,7 +9,13 @@ import {
   isCompositeIdentity,
   registeredBundleId,
 } from "../../web/src/data/identity";
-import { BRIGHTNESS_TEMPERATURE_CHART_RANGE, ISOBARIC_FAMILIES, familyOf, isobaricLegend, scalarLegendRange } from "../../web/src/data/levels";
+import {
+  BRIGHTNESS_TEMPERATURE_CHART_RANGE,
+  ISOBARIC_FAMILIES,
+  familyOf,
+  isobaricLegend,
+  scalarLegendRange,
+} from "../../web/src/data/levels";
 import { displayUnit, displayValue } from "../../web/src/ui/units";
 import {
   COMPOSITE_BUNDLES,
@@ -30,7 +35,15 @@ import {
 import { meteogramRowCode, meteogramRows } from "../../web/src/features/probe/meteogram";
 import { buildPalette, decodeValue } from "../../web/src/render/palettes";
 import { variableSpec } from "../../web/src/data/variables";
-import { HIMAWARI_ENVELOPE, REGISTRY_DOCUMENT, metadataJson, registryEntries, registryVariable, rgba, type RegistryEntry } from "./helpers";
+import {
+  HIMAWARI_ENVELOPE,
+  REGISTRY_DOCUMENT,
+  metadataJson,
+  registryEntries,
+  registryVariable,
+  rgba,
+  type RegistryEntry,
+} from "./helpers";
 
 /** The registry both encoders build from (`rust/xue/registry.json`): one
  * entry per satellite variable — every channel a source fetches, with its
@@ -51,7 +64,10 @@ const channelIds = [
   ...new Set(Object.values(REGISTRY_DOCUMENT.sources).flatMap((source) => source.bands.map(([id]) => id))),
 ];
 const registryFile = {
-  variables: registryEntries([...channelIds, ...Object.values(producedBundles).flat()]) as Record<string, SatelliteEntry>,
+  variables: registryEntries([...channelIds, ...Object.values(producedBundles).flat()]) as Record<
+    string,
+    SatelliteEntry
+  >,
   bundles: producedBundles,
 };
 const registry = registryFile.variables;
@@ -66,7 +82,14 @@ function bundleVariable(id: string, band: BundleBand | undefined = registry[id]!
  * 1, 2, 3 in the space-products discipline, at the top of the atmosphere,
  * a linear codebook whose code 0 is no data and code 251 is 1.0. */
 const GUN_IDS = ["dustr", "dustg", "dustb"] as const;
-const GUN_QUANTIZATION: LinearQuantization = { type: "linear", offset: -0.004, scale: 0.004, minimumCode: 0, maximumCode: 251, nodataCode: 255 };
+const GUN_QUANTIZATION: LinearQuantization = {
+  type: "linear",
+  offset: -0.004,
+  scale: 0.004,
+  minimumCode: 0,
+  maximumCode: 251,
+  nodataCode: 255,
+};
 const PRODUCER: BundleProducer = { id: "shachen", version: "0.3.0" };
 
 function gunParameter(number: number): BundleParameter {
@@ -101,7 +124,10 @@ const TRUE_GUN_IDS = ["truer", "trueg", "trueb"] as const;
 const TRUE_PRODUCER: BundleProducer = { id: "xue", version: "1" };
 const TRUE_IDENTITY = { family: "truecolor" as const, level: null, vector: false };
 
-function trueGunVariables(order: readonly number[] = [7, 8, 9], producer: BundleProducer = TRUE_PRODUCER): BundleVariable[] {
+function trueGunVariables(
+  order: readonly number[] = [7, 8, 9],
+  producer: BundleProducer = TRUE_PRODUCER,
+): BundleVariable[] {
   return order.map((number, at) => ({
     numericId: at + 1,
     id: TRUE_GUN_IDS[number - 7]!,
@@ -118,7 +144,10 @@ function trueGunVariables(order: readonly number[] = [7, 8, 9], producer: Bundle
  * has its own night side now, and this build has no chart for it. */
 const NIGHT_GUN_IDS = ["nightr", "nightg", "nightb"] as const;
 
-function nightGunVariables(order: readonly number[] = [10, 11, 12], producer: BundleProducer = TRUE_PRODUCER): BundleVariable[] {
+function nightGunVariables(
+  order: readonly number[] = [10, 11, 12],
+  producer: BundleProducer = TRUE_PRODUCER,
+): BundleVariable[] {
   return order.map((number, at) => ({
     numericId: at + 1,
     id: NIGHT_GUN_IDS[number - 10]!,
@@ -138,7 +167,10 @@ const CONFIDENCE_IDENTITY = { family: "dustcf" as const, level: null, vector: fa
 const ZHOUYE_IDENTITY = { family: "zhouye" as const, level: null, vector: false };
 const CONFIDENCE_NUMBERS = { dustcf: 4, zhouye: 6 } as const;
 type ConfidenceId = keyof typeof CONFIDENCE_NUMBERS;
-const CONFIDENCE_LABELS: Record<ConfidenceId, string> = { dustcf: "DEBRA dust confidence", zhouye: "ZHOUYE dust confidence" };
+const CONFIDENCE_LABELS: Record<ConfidenceId, string> = {
+  dustcf: "DEBRA dust confidence",
+  zhouye: "ZHOUYE dust confidence",
+};
 
 /** A confidence's variable; `null` for a producer leaves the block off. */
 function confidenceVariable(producer: BundleProducer | null = PRODUCER, id: ConfidenceId = "dustcf"): BundleVariable {
@@ -177,13 +209,23 @@ describe("the satellite registry", () => {
         expect(entry.quality).toEqual(GUN_QUANTIZATION);
         expect(entry.compact).toEqual(GUN_QUANTIZATION);
       } else if (entry.unit === "K") {
-        expect(entry.parameter).toMatchObject({ discipline: 0, parameterCategory: 4, parameterNumber: 4, typeOfFirstFixedSurface: 8 });
+        expect(entry.parameter).toMatchObject({
+          discipline: 0,
+          parameterCategory: 4,
+          parameterNumber: 4,
+          typeOfFirstFixedSurface: 8,
+        });
         expect(entry.band?.himawari).toBeDefined();
       } else {
         // A visible band: the satellite-image albedo parameter with the
         // band beside it; fetched for the true colour picture, published
         // by no source, charted by nothing here.
-        expect(entry.parameter).toMatchObject({ discipline: 3, parameterCategory: 0, parameterNumber: 1, typeOfFirstFixedSurface: 8 });
+        expect(entry.parameter).toMatchObject({
+          discipline: 3,
+          parameterCategory: 0,
+          parameterNumber: 1,
+          typeOfFirstFixedSurface: 8,
+        });
         expect(entry.unit).toBe("1");
         expect(entry.band?.himawari).toBeDefined();
         expect(variableSpec(id)).toBeNull();
@@ -255,17 +297,31 @@ describe("the satellite registry", () => {
     const himawari = band!.himawari as BundleBand;
     // Brightness temperature at the top of the atmosphere is one parameter
     // for every infrared band; the band's wave number says which channel.
-    expect(parameter).toMatchObject({ discipline: 0, parameterCategory: 4, parameterNumber: 4, typeOfFirstFixedSurface: 8 });
+    expect(parameter).toMatchObject({
+      discipline: 0,
+      parameterCategory: 4,
+      parameterNumber: 4,
+      typeOfFirstFixedSurface: 8,
+    });
     expect(identityForParameter(parameter, himawari)).toEqual({ family: "ir104", level: null, vector: false });
     expect(identityForParameter(parameter)).toBeNull();
     // GOES-19's ABI channel 13 is centred at 10.35 µm: the same chart.
-    const abi: BundleBand = { ...himawari, satelliteNumber: 273, instrumentType: 617, scaledValueOfCentralWaveNumber: 96618 };
+    const abi: BundleBand = {
+      ...himawari,
+      satelliteNumber: 273,
+      instrumentType: 617,
+      scaledValueOfCentralWaveNumber: 96618,
+    };
     expect(identityForParameter(parameter, abi)).toEqual({ family: "ir104", level: null, vector: false });
     // A water vapour band (6.2 µm) is not this channel, and renders
     // generically until it ships with a chart of its own.
     const wv: BundleBand = { ...himawari, scaledValueOfCentralWaveNumber: 160182 };
     expect(identityForParameter(parameter, wv)).toBeNull();
-    expect(identifyBundle([bundleVariable("ir104")])?.identity).toEqual({ family: "ir104", level: null, vector: false });
+    expect(identifyBundle([bundleVariable("ir104")])?.identity).toEqual({
+      family: "ir104",
+      level: null,
+      vector: false,
+    });
     expect(identifyBundle([bundleVariable("ir104", wv)])).toBeNull();
     expect(identityForBundleId("ir104")).toEqual({ family: "ir104", level: null, vector: false });
     expect(registeredBundleId({ family: "ir104", level: null, vector: false })).toBe("ir104");
@@ -277,7 +333,13 @@ describe("the satellite registry", () => {
     expect(identityForParameter(parameter, himawari)).toEqual({ family: "ir039", level: null, vector: false });
     // ABI channel 7 at 3.90 µm and FCI's IR3.8 at 3.80 µm are the same chart.
     for (const wavenumber of [256410, 263158]) {
-      expect(identityForParameter(parameter, { ...himawari, scaleFactorOfCentralWaveNumber: 0, scaledValueOfCentralWaveNumber: wavenumber })).toEqual({
+      expect(
+        identityForParameter(parameter, {
+          ...himawari,
+          scaleFactorOfCentralWaveNumber: 0,
+          scaledValueOfCentralWaveNumber: wavenumber,
+        }),
+      ).toEqual({
         family: "ir039",
         level: null,
         vector: false,
@@ -387,7 +449,9 @@ describe("the Dust RGB composite", () => {
     expect(identityForProducedTriple(gunVariables().map(({ producer: _, ...rest }) => rest))).toBeNull();
     expect(identityForParameter(gunParameter(1))).toBeNull();
     // The version is not part of the identity.
-    expect(identityForProducedTriple(gunVariables([1, 2, 3], { id: "shachen", version: "9.9.9" }))).toEqual(DUST_IDENTITY);
+    expect(identityForProducedTriple(gunVariables([1, 2, 3], { id: "shachen", version: "9.9.9" }))).toEqual(
+      DUST_IDENTITY,
+    );
     // A gun on another surface is another thing.
     const mixed = gunVariables();
     mixed[2] = { ...mixed[2]!, parameter: { ...mixed[2]!.parameter!, typeOfFirstFixedSurface: 1 } };
@@ -528,7 +592,9 @@ describe("the DEBRA dust confidence", () => {
     expect(identityForProducedScalar(confidenceVariable())).toEqual(CONFIDENCE_IDENTITY);
     expect(isCompositeIdentity(CONFIDENCE_IDENTITY)).toBe(false);
     // The version is not part of the identity.
-    expect(identityForProducedScalar(confidenceVariable({ id: "shachen", version: "9.9.9" }))).toEqual(CONFIDENCE_IDENTITY);
+    expect(identityForProducedScalar(confidenceVariable({ id: "shachen", version: "9.9.9" }))).toEqual(
+      CONFIDENCE_IDENTITY,
+    );
     // Local numbers mean nothing under another producer, and nothing
     // without one: a local-range parameter on its own is unknown, and the
     // WMO table has no row for it either.
@@ -553,7 +619,11 @@ describe("the DEBRA dust confidence", () => {
     expect(registeredBundleId(CONFIDENCE_IDENTITY)).toBe("dustcf");
     expect(identityForBundleId("dustcf")).toEqual(CONFIDENCE_IDENTITY);
     // The other one-variable bundles still read off the WMO table.
-    expect(identifyBundle([bundleVariable("ir104")])?.identity).toEqual({ family: "ir104", level: null, vector: false });
+    expect(identifyBundle([bundleVariable("ir104")])?.identity).toEqual({
+      family: "ir104",
+      level: null,
+      vector: false,
+    });
   });
 
   it("is parsed with its producer by the metadata validator", () => {
@@ -623,7 +693,9 @@ describe("the ZHOUYE dust confidence", () => {
     // a product of its own and not a replacement.
     expect(identityForProducedScalar(zhouye())).toEqual(ZHOUYE_IDENTITY);
     expect(isCompositeIdentity(ZHOUYE_IDENTITY)).toBe(false);
-    expect(identityForProducedScalar(confidenceVariable({ id: "shachen", version: "9.9.9" }, "zhouye"))).toEqual(ZHOUYE_IDENTITY);
+    expect(identityForProducedScalar(confidenceVariable({ id: "shachen", version: "9.9.9" }, "zhouye"))).toEqual(
+      ZHOUYE_IDENTITY,
+    );
     expect(identityForProducedScalar(confidenceVariable({ id: "other", version: "1" }, "zhouye"))).toBeNull();
     expect(identityForProducedScalar(confidenceVariable(null, "zhouye"))).toBeNull();
     expect(identityForParameter(gunParameter(6))).toBeNull();

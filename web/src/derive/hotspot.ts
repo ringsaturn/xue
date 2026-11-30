@@ -136,7 +136,8 @@ export function hotspots(
       }
       delta[cell] = bt39 - bt104;
       const floor = isDay ? thresholds.candidateDay : thresholds.candidateNight;
-      if (bt39 > floor && bt39 - bt104 > thresholds.candidateDelta && !(isDay && glint?.[cell] === 1)) candidate[cell] = 1;
+      if (bt39 > floor && bt39 - bt104 > thresholds.candidateDelta && !(isDay && glint?.[cell] === 1))
+        candidate[cell] = 1;
       const absolute = isDay ? thresholds.absoluteDay : thresholds.absoluteNight;
       if (bt39 > absolute) hot[cell] = 1;
       // A cell hot outright is not background for its neighbours: a fire

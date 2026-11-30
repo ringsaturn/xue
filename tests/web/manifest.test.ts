@@ -38,7 +38,12 @@ import {
 } from "../../web/src/data/manifest";
 import { identifyBundle, identityForBundleId } from "../../web/src/data/identity";
 import { buildPalette, buildWindSpeedPalette, decodeLinear, decodeLog } from "../../web/src/render/palettes";
-import type { BundleVariable, LogQuantization, VariantDescriptor, ZarrStoreDescriptor } from "../../web/src/data/manifest";
+import type {
+  BundleVariable,
+  LogQuantization,
+  VariantDescriptor,
+  ZarrStoreDescriptor,
+} from "../../web/src/data/manifest";
 
 function videoMetadataFixture() {
   return JSON.stringify({
@@ -320,7 +325,9 @@ describe("validateManifest", () => {
     delete bundle.crc32;
     delete bundle.video;
     bundle.zarr = zarrFixture();
-    bundle.variants = [{ width: 720, height: 361, bandwidth: 2_400_000, zarr: zarrFixture("gfs.2026081506/tmp2m.half.zarr") }];
+    bundle.variants = [
+      { width: 720, height: 361, bandwidth: 2_400_000, zarr: zarrFixture("gfs.2026081506/tmp2m.half.zarr") },
+    ];
     const manifest = validateManifest(storeOnly);
     expect(manifest.bundles[0]!.path).toBeUndefined();
     expect(containerOf(manifest.bundles[0]!)).toBeNull();
@@ -386,7 +393,9 @@ describe("validateManifest", () => {
     tmp2m!.zarr = store("gfs.2026081506/bundles.zarr", 1_000);
     (tmp2m!.variants as Record<string, unknown>[])[0]!.zarr = store("gfs.2026081506/bundles.half.zarr", 300);
     prate!.zarr = store("gfs.2026081506/bundles.zarr", 2_000);
-    prate!.variants = [{ width: 720, height: 361, bandwidth: 1_000_000, zarr: store("gfs.2026081506/bundles.half.zarr", 600) }];
+    prate!.variants = [
+      { width: 720, height: 361, bandwidth: 1_000_000, zarr: store("gfs.2026081506/bundles.half.zarr", 600) },
+    ];
     const manifest = validateManifest(shared);
     expect(manifest.bundles.map((bundle) => zarrSegments(bundle.zarr!)[0]!.path)).toEqual([
       "gfs.2026081506/bundles.zarr",
@@ -486,7 +495,10 @@ describe("validateManifest", () => {
       byteLength,
       crc32: "760cef95",
     });
-    const segmented = (a: number, b: number) => ({ byteLength: a + b, segments: [segment("202610120200", a), segment("202610120300", b)] });
+    const segmented = (a: number, b: number) => ({
+      byteLength: a + b,
+      segments: [segment("202610120200", a), segment("202610120300", b)],
+    });
     const shared = manifestFixture();
     const [tmp2m, prate] = shared.bundles as unknown as Record<string, unknown>[];
     tmp2m!.zarr = segmented(10, 20);
@@ -501,7 +513,9 @@ describe("validateManifest", () => {
     // A one-bundle segment is still named once in the whole manifest.
     const own = (byteLength: number) => ({
       byteLength,
-      segments: [{ path: "../../himawari.segments/202610120200/1a2b3c4d/ir104.half.zarr", byteLength, crc32: "760cef95" }],
+      segments: [
+        { path: "../../himawari.segments/202610120200/1a2b3c4d/ir104.half.zarr", byteLength, crc32: "760cef95" },
+      ],
     });
     const notShared = manifestFixture();
     (notShared.bundles[0] as unknown as Record<string, unknown>).zarr = own(10);
@@ -531,10 +545,22 @@ describe("validateManifest", () => {
       [(store) => ({ ...store, crc32: "760cef95" }), "no path or crc32"],
       [(store) => ({ ...store, segments: [] }), "segments must have at least 1 items"],
       [(store) => ({ ...store, byteLength: 31 }), "sum"],
-      [(store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "a/../b/ir104.zarr" }], byteLength: 10 }), "segments[0].path is malformed"],
-      [(store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "../../../x/ir104.zarr" }], byteLength: 10 }), "segments[0].path is malformed"],
-      [(store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "/x/ir104.zarr" }], byteLength: 10 }), "segments[0].path is malformed"],
-      [(store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "../../x/ir104.xue" }], byteLength: 10 }), "segments[0].path is malformed"],
+      [
+        (store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "a/../b/ir104.zarr" }], byteLength: 10 }),
+        "segments[0].path is malformed",
+      ],
+      [
+        (store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "../../../x/ir104.zarr" }], byteLength: 10 }),
+        "segments[0].path is malformed",
+      ],
+      [
+        (store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "/x/ir104.zarr" }], byteLength: 10 }),
+        "segments[0].path is malformed",
+      ],
+      [
+        (store) => ({ ...store, segments: [{ ...store.segments[0]!, path: "../../x/ir104.xue" }], byteLength: 10 }),
+        "segments[0].path is malformed",
+      ],
       [(store) => ({ ...store, segments: [store.segments[0]!, store.segments[0]!], byteLength: 20 }), "duplicate"],
       [(store) => ({ ...store, segments: [{ ...store.segments[0]!, crc32: "dead" }], byteLength: 10 }), "crc32"],
     ];
@@ -649,7 +675,11 @@ describe("pickBundleVariant", () => {
     it("keeps the view's choice when a frame of it fits", () => {
       // A full GFS plane is 1.04 M cells: under the desktop budget.
       expect(
-        pickBundleVariant([half], 1607, false, "auto", 360, { cells: 2_500_000, fullGrid: { width: 1440, height: 721 }, visibleShare: 1 }),
+        pickBundleVariant([half], 1607, false, "auto", 360, {
+          cells: 2_500_000,
+          fullGrid: { width: 1440, height: 721 },
+          visibleShare: 1,
+        }),
       ).toBeNull();
       expect(pickBundleVariant(ladder, midway, false, "auto", 120, budget(2_500_000))).toEqual(diskQuarter);
     });
@@ -666,7 +696,13 @@ describe("pickBundleVariant", () => {
 
     it("takes the smallest rung when nothing fits", () => {
       expect(pickBundleVariant(ladder, zoomedOut, false, "auto", 120, budget(100_000))).toEqual(diskEighth);
-      expect(pickBundleVariant([half], 1607, false, "auto", 360, { cells: 1, fullGrid: { width: 1440, height: 721 }, visibleShare: 1 })).toEqual(half);
+      expect(
+        pickBundleVariant([half], 1607, false, "auto", 360, {
+          cells: 1,
+          fullGrid: { width: 1440, height: 721 },
+          visibleShare: 1,
+        }),
+      ).toEqual(half);
     });
 
     it("leaves a pinned preference alone", () => {
@@ -743,7 +779,9 @@ describe("overlayResolutionPreference", () => {
     const coarseHalf = { ...variantFixture(), width: 180, height: 91 };
     const fineHalf = variantFixture();
     expect(pickBundleVariant([coarseHalf], 512, false, overlayResolutionPreference("auto", degree))).toBeNull();
-    expect(pickBundleVariant([fineHalf], 4000, false, overlayResolutionPreference("auto", quarterDegree))).toEqual(fineHalf);
+    expect(pickBundleVariant([fineHalf], 4000, false, overlayResolutionPreference("auto", quarterDegree))).toEqual(
+      fineHalf,
+    );
   });
 });
 
@@ -796,12 +834,16 @@ describe("settleBundleVariant", () => {
     // share, so at a share of 0.27 (2.43 M, under 2.5 M) a coarse session
     // does not step up, and at 0.22 (1.98 M, under the tightened 2.0 M) it
     // does.
-    expect(settleBundleVariant(diskHalf, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.27))).toBe(diskHalf);
+    expect(settleBundleVariant(diskHalf, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.27))).toBe(
+      diskHalf,
+    );
     expect(settleBundleVariant(diskHalf, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.22))).toBeNull();
     // And a full session over 0.29 of the disk (2.61 M, over 2.5 M but
     // under the loosened 3 M) holds, over 0.34 (3.06 M) steps down.
     expect(settleBundleVariant(null, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.29))).toBeNull();
-    expect(settleBundleVariant(null, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.34))).toEqual(diskHalf);
+    expect(settleBundleVariant(null, ladder, columns(5), false, "auto", 120, budget(2_500_000, 0.34))).toEqual(
+      diskHalf,
+    );
   });
 
   it("never moves a pinned or constrained session", () => {
@@ -816,9 +858,23 @@ describe("settleBundleVariant", () => {
 
 describe("visibleGridShare", () => {
   // The global 0.25° grid, 1440 × 721 from 180°W and 90°N.
-  const global = { width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25 };
+  const global = {
+    width: 1440,
+    height: 721,
+    firstLongitude: -180,
+    firstLatitude: 90,
+    longitudeStep: 0.25,
+    latitudeStep: -0.25,
+  };
   // The Himawari disk: 120° from 80.7°E across the antimeridian, 60°N to 60°S.
-  const disk = { width: 3000, height: 3000, firstLongitude: 80.7, firstLatitude: 60, longitudeStep: 0.04, latitudeStep: -0.04 };
+  const disk = {
+    width: 3000,
+    height: 3000,
+    firstLongitude: 80.7,
+    firstLatitude: 60,
+    longitudeStep: 0.04,
+    latitudeStep: -0.04,
+  };
 
   it("is the product of the longitude and latitude overlaps over the grid's extent", () => {
     // A grid's extent is its cells' (`width × step`, as `tiles.ts` places
@@ -844,7 +900,10 @@ describe("visibleGridShare", () => {
     expect(visibleGridShare(global, { west: -540, east: 180, south: -85, north: 85 })).toBeCloseTo(170 / 180.25, 10);
     // A wide view meets the grid from both ends at once: 80.7° to 100° on
     // one side, 190° to 200.7° on the other.
-    expect(visibleGridShare(disk, { west: -170, east: 100, south: -60, north: 60 })).toBeCloseTo((19.3 + 10.7) / 120, 10);
+    expect(visibleGridShare(disk, { west: -170, east: 100, south: -60, north: 60 })).toBeCloseTo(
+      (19.3 + 10.7) / 120,
+      10,
+    );
   });
 
   it("is zero where the view misses the grid and clamped to one", () => {
@@ -895,7 +954,24 @@ describe("dataset kinds", () => {
     expect(isObservationModel("mrms")).toBe(true);
     expect(isObservationModel("jma")).toBe(true);
     expect(isObservationModel("cwa")).toBe(true);
-    for (const model of ["gfs", "sflux", "ecmwf", "ifs", "aifs", "ifshres", "cfs", "hrrr", "rrfs", "woofnam", "iconeu", "arpege", "cmageps", "gefsaero", "cmadust", "silam"] as const)
+    for (const model of [
+      "gfs",
+      "sflux",
+      "ecmwf",
+      "ifs",
+      "aifs",
+      "ifshres",
+      "cfs",
+      "hrrr",
+      "rrfs",
+      "woofnam",
+      "iconeu",
+      "arpege",
+      "cmageps",
+      "gefsaero",
+      "cmadust",
+      "silam",
+    ] as const)
       expect(isObservationModel(model)).toBe(false);
   });
 
@@ -918,9 +994,41 @@ describe("dataset kinds", () => {
     // last of the switch order, then the mosaic — a view over the imagers
     // with no feed of its own — and NASA GIBS's daily imagery, read from
     // GIBS itself, close it.
-    expect(FORECAST_MODEL_IDS).toEqual(["gfs", "sflux", "ecmwf", "ifs", "aifs", "ifshres", "cfs", "hrrr", "rrfs", "woofnam", "iconeu", "arpege", "cmageps", "gefsaero", "cmadust", "silam", "mrms", "mrms3d", "jma", "hkonowcast", "cwa", "cma", "himawari", "himawarijp", "goeseast", "goeswest", "meteosat", "aurora", "geo", "gibs"]);
+    expect(FORECAST_MODEL_IDS).toEqual([
+      "gfs",
+      "sflux",
+      "ecmwf",
+      "ifs",
+      "aifs",
+      "ifshres",
+      "cfs",
+      "hrrr",
+      "rrfs",
+      "woofnam",
+      "iconeu",
+      "arpege",
+      "cmageps",
+      "gefsaero",
+      "cmadust",
+      "silam",
+      "mrms",
+      "mrms3d",
+      "jma",
+      "hkonowcast",
+      "cwa",
+      "cma",
+      "himawari",
+      "himawarijp",
+      "goeseast",
+      "goeswest",
+      "meteosat",
+      "aurora",
+      "geo",
+      "gibs",
+    ]);
     for (const model of FORECAST_MODEL_IDS) {
-      if (FORECAST_MODELS[model].mosaic || FORECAST_MODELS[model].imagery) expect(FORECAST_MODELS[model].latestFilename).toBeUndefined();
+      if (FORECAST_MODELS[model].mosaic || FORECAST_MODELS[model].imagery)
+        expect(FORECAST_MODELS[model].latestFilename).toBeUndefined();
       else expect(FORECAST_MODELS[model].latestFilename).toBeDefined();
       expect(isCaseOnlyModel(model)).toBe(false);
     }
@@ -1161,7 +1269,9 @@ describe("dataset kinds", () => {
     };
     expect(validateManifest(mrms, "mrms").bundles).toHaveLength(2);
     expect(validateManifest({ ...mrms, bundles: [mrms.bundles[0]!] }, "mrms").bundles).toHaveLength(1);
-    expect(() => validateManifest({ ...mrms, bundles: [mrms.bundles[1]!] }, "mrms")).toThrow(/no bundle for variable cref/);
+    expect(() => validateManifest({ ...mrms, bundles: [mrms.bundles[1]!] }, "mrms")).toThrow(
+      /no bundle for variable cref/,
+    );
     // The two mosaics are not interchangeable.
     expect(() => validateManifest(mrms, "cma")).toThrow();
     expect(FORECAST_MODELS.mrms.region).toEqual([-130, 20, -60, 55]);
@@ -1256,7 +1366,11 @@ describe("dataset kinds", () => {
         { variable: "upstream", ...store("upstream") },
       ],
     };
-    expect(validateManifest(flood, "efas").bundles.map((bundle) => bundle.variable)).toEqual(["disrp", "dis06", "upstream"]);
+    expect(validateManifest(flood, "efas").bundles.map((bundle) => bundle.variable)).toEqual([
+      "disrp",
+      "dis06",
+      "upstream",
+    ]);
     const classesOnly = { ...flood, bundles: [flood.bundles[0]!] };
     expect(() => validateManifest(classesOnly, "efas")).toThrow(/no bundle for variable dis06/);
     expect(validateManifest(classesOnly, "efas", { requireCoreVariables: false }).bundles).toHaveLength(1);
@@ -1265,7 +1379,9 @@ describe("dataset kinds", () => {
     // The two runs are not interchangeable, and each product is its own.
     expect(() => validateManifest(flood, "efaswb")).toThrow();
     expect(() => validateManifest(balance, "efas")).toThrow();
-    expect(() => validateManifest({ ...flood, product: "water_balance" }, "efas")).toThrow(/unsupported manifest product/);
+    expect(() => validateManifest({ ...flood, product: "water_balance" }, "efas")).toThrow(
+      /unsupported manifest product/,
+    );
     // The whole grid and the full axis pass the bundle metadata validator:
     // it has no size ceiling, and twenty frames fit the u16 offsets.
     const whole = parseBundleMetadata(
@@ -1298,7 +1414,17 @@ describe("dataset kinds", () => {
               scaledValueOfFirstFixedSurface: null,
               typeOfStatisticalProcessing: 0,
             },
-            quantization: { type: "log1p", trace: 0.1, scale: 10, maximum: 100000, minimumCode: 1, maximumCode: 253, zeroCode: 0, overflowCode: 254, nodataCode: 255 },
+            quantization: {
+              type: "log1p",
+              trace: 0.1,
+              scale: 10,
+              maximum: 100000,
+              minimumCode: 1,
+              maximumCode: 253,
+              zeroCode: 0,
+              overflowCode: 254,
+              nodataCode: 255,
+            },
           },
         ],
       }),
@@ -1334,7 +1460,9 @@ describe("dataset kinds", () => {
     };
     expect(validateManifest(reanalysis, "era5").bundles).toHaveLength(4);
     expect(() => validateManifest(reanalysis, "gfs")).toThrow();
-    expect(() => validateManifest({ ...reanalysis, product: "pgrb2.0p25" }, "era5")).toThrow(/unsupported manifest product/);
+    expect(() => validateManifest({ ...reanalysis, product: "pgrb2.0p25" }, "era5")).toThrow(
+      /unsupported manifest product/,
+    );
   });
 
   it("knows CAMS as an aerosol analysis reached through its cases alone", () => {
@@ -1431,14 +1559,12 @@ describe("dataset kinds", () => {
       bundles: [{ variable: "refl3d", path: "refl3d.xue", byteLength: 1, crc32: "00000000" }],
     };
     expect(validateManifest(volume, "mrms3d").bundles.map((bundle) => bundle.variable)).toEqual(["refl3d"]);
-    expect(() => validateManifest({ ...volume, bundles: [{ ...volume.bundles[0]!, variable: "cref" }] }, "mrms3d")).toThrow(
-      /no bundle for variable refl3d/,
-    );
+    expect(() =>
+      validateManifest({ ...volume, bundles: [{ ...volume.bundles[0]!, variable: "cref" }] }, "mrms3d"),
+    ).toThrow(/no bundle for variable refl3d/);
     // The composite mosaic and the volume are not interchangeable.
     expect(() => validateManifest(volume, "mrms")).toThrow();
-    expect(() =>
-      validateManifest({ ...volume, model: "NOAA-MRMS", product: "conus-cref" }, "mrms3d"),
-    ).toThrow();
+    expect(() => validateManifest({ ...volume, model: "NOAA-MRMS", product: "conus-cref" }, "mrms3d")).toThrow();
     const pointer = {
       schemaVersion: 1,
       model: "NOAA-MRMS3D",
@@ -1488,7 +1614,8 @@ describe("dataset kinds", () => {
     const withoutReflectivity = { ...radar, bundles: [{ ...radar.bundles[0]!, variable: "prate" }] };
     expect(() => validateManifest(withoutReflectivity, "cma")).toThrow(/no bundle for variable cref/);
     expect(() => validateManifest(withoutReflectivity, "cma", { requireCoreVariables: false })).not.toThrow();
-    for (const model of ["gfs", "sflux", "ecmwf", "hrrr"] as const) expect(FORECAST_MODELS[model].coreBundles).toBeUndefined();
+    for (const model of ["gfs", "sflux", "ecmwf", "hrrr"] as const)
+      expect(FORECAST_MODELS[model].coreBundles).toBeUndefined();
     expect(FORECAST_MODELS.mrms.coreBundles).toEqual(["cref"]);
   });
 });
@@ -1563,7 +1690,14 @@ describe("parseBundleMetadata", () => {
       variables: [
         {
           ...v3Metadata.variables[0],
-          quantization: { type: "linear", offset: -90, scale: 0.1, minimumCode: 0, maximumCode: 1500, nodataCode: 65535 },
+          quantization: {
+            type: "linear",
+            offset: -90,
+            scale: 0.1,
+            minimumCode: 0,
+            maximumCode: 1500,
+            nodataCode: 65535,
+          },
         },
       ],
     };
@@ -1574,7 +1708,14 @@ describe("parseBundleMetadata", () => {
       variables: [
         {
           ...series.variables[0],
-          quantization: { type: "linear", offset: 0, scale: 0.01, minimumCode: 0, maximumCode: 65500, nodataCode: 65535 },
+          quantization: {
+            type: "linear",
+            offset: 0,
+            scale: 0.01,
+            minimumCode: 0,
+            maximumCode: 65500,
+            nodataCode: 65535,
+          },
         },
       ],
     };
@@ -1590,11 +1731,18 @@ describe("parseBundleMetadata", () => {
     ] as const) {
       const broken = {
         ...v3Metadata,
-        variables: [{ ...v3Metadata.variables[0], quantization: { ...v3Metadata.variables[0]!.quantization, [key]: code } }],
+        variables: [
+          { ...v3Metadata.variables[0], quantization: { ...v3Metadata.variables[0]!.quantization, [key]: code } },
+        ],
       };
       expect(() => parseBundleMetadata(JSON.stringify(broken)), `${key} ${code}`).toThrow();
       // The hand check holds the versions no schema covers to it too.
-      const legacy = { ...metadata, variables: [{ ...metadata.variables[0], quantization: { ...metadata.variables[0]!.quantization, [key]: code } }] };
+      const legacy = {
+        ...metadata,
+        variables: [
+          { ...metadata.variables[0], quantization: { ...metadata.variables[0]!.quantization, [key]: code } },
+        ],
+      };
       expect(() => parseBundleMetadata(JSON.stringify(legacy)), `v1 ${key} ${code}`).toThrow(/quantization/);
     }
   });
@@ -1706,7 +1854,16 @@ describe("parseBundleMetadata", () => {
       ...v3Metadata,
       model: "NOAA-MRMS3D",
       product: "conus-refl3d",
-      grid: { ...v3Metadata.grid, width: 1400, height: 700, firstLongitude: -130, firstLatitude: 55, longitudeStep: 0.05, latitudeStep: -0.05, wrapLongitude: false },
+      grid: {
+        ...v3Metadata.grid,
+        width: 1400,
+        height: 700,
+        firstLongitude: -130,
+        firstLatitude: 55,
+        longitudeStep: 0.05,
+        latitudeStep: -0.05,
+        wrapLongitude: false,
+      },
       time: { unitSeconds: 600, firstFrameOffset: 0, frameCount: 4, frameOffsets: [0, 1, 2, 4] },
       variables: levels.map((metres, index) => ({
         numericId: index + 1,
@@ -1741,9 +1898,7 @@ describe("parseBundleMetadata", () => {
   it("ties the parameter block to schema version 3", () => {
     // Required at 3, forbidden below, and the version is the lowest able to
     // express the metadata — a v3 file with a uniform axis is still v3.
-    expect(() =>
-      parseBundleMetadata(JSON.stringify({ ...v3Metadata, variables: metadata.variables })),
-    ).toThrow();
+    expect(() => parseBundleMetadata(JSON.stringify({ ...v3Metadata, variables: metadata.variables }))).toThrow();
     expect(() => parseBundleMetadata(JSON.stringify({ ...v3Metadata, schemaVersion: 1 }))).toThrow();
     expect(() => parseBundleMetadata(JSON.stringify({ ...v3Metadata, schemaVersion: 2 }))).toThrow();
     const mixedV3 = {
@@ -1822,23 +1977,17 @@ describe("parseBundleMetadata", () => {
 
   it("rejects unsupported schema versions and broken time axes", () => {
     expect(() => parseBundleMetadata(JSON.stringify({ ...metadata, schemaVersion: 4 }))).toThrow();
-    expect(() =>
-      parseBundleMetadata(JSON.stringify({ ...metadata, time: { frameCount: 0 } })),
-    ).toThrow();
+    expect(() => parseBundleMetadata(JSON.stringify({ ...metadata, time: { frameCount: 0 } }))).toThrow();
     // Every axis has exactly one encoding: a uniform stepHours axis must not
     // declare schemaVersion 2, an hours axis must not declare schemaVersion 1.
     expect(() => parseBundleMetadata(JSON.stringify({ ...metadata, schemaVersion: 2 }))).toThrow();
     expect(() => parseBundleMetadata(JSON.stringify({ ...mixedMetadata, schemaVersion: 1 }))).toThrow();
     // Declaring both stepHours and hours, or neither.
     expect(() =>
-      parseBundleMetadata(
-        JSON.stringify({ ...mixedMetadata, time: { ...mixedMetadata.time, stepHours: 1 } }),
-      ),
+      parseBundleMetadata(JSON.stringify({ ...mixedMetadata, time: { ...mixedMetadata.time, stepHours: 1 } })),
     ).toThrow();
     expect(() =>
-      parseBundleMetadata(
-        JSON.stringify({ ...mixedMetadata, time: { firstForecastHour: 0, frameCount: 6 } }),
-      ),
+      parseBundleMetadata(JSON.stringify({ ...mixedMetadata, time: { firstForecastHour: 0, frameCount: 6 } })),
     ).toThrow();
     // A uniform hours array, a non-increasing axis, a length mismatch, a
     // wrong first element, and an hour beyond the u16 payload range.
@@ -1958,11 +2107,22 @@ describe("borrowBundles", () => {
       {
         variable: "hgt500",
         zarr: { path: "bundles.zarr/hgt500", byteLength: 1, crc32: "00000000" },
-        variants: [{ width: 720, height: 361, bandwidth: 1, zarr: { path: "half.zarr/hgt500", byteLength: 1, crc32: "00000000" } }],
+        variants: [
+          {
+            width: 720,
+            height: 361,
+            bandwidth: 1,
+            zarr: { path: "half.zarr/hgt500", byteLength: 1, crc32: "00000000" },
+          },
+        ],
       },
     ],
   } as unknown as ForecastManifest;
-  const own = { ...lender, model: "GFS-SFLUX", bundles: [{ variable: "tmp2m", zarr: { path: "mine", byteLength: 1, crc32: "00000000" } }] } as unknown as ForecastManifest;
+  const own = {
+    ...lender,
+    model: "GFS-SFLUX",
+    bundles: [{ variable: "tmp2m", zarr: { path: "mine", byteLength: 1, crc32: "00000000" } }],
+  } as unknown as ForecastManifest;
   const url = "https://example.test/xue/gfs.2026110506/manifest.json?v=2026110506";
 
   it("lists what is wanted at the lender's absolute paths and keeps the owner's own", () => {
@@ -1970,8 +2130,12 @@ describe("borrowBundles", () => {
     expect(merged.bundles.map((bundle) => bundle.variable)).toEqual(["tmp2m", "hgt500"]);
     expect((merged.bundles[0]!.zarr as { path: string }).path).toBe("mine");
     const borrowed = merged.bundles[1]!;
-    expect((borrowed.zarr as { path: string }).path).toBe("https://example.test/xue/gfs.2026110506/bundles.zarr/hgt500");
-    expect((borrowed.variants![0]!.zarr as { path: string }).path).toBe("https://example.test/xue/gfs.2026110506/half.zarr/hgt500");
+    expect((borrowed.zarr as { path: string }).path).toBe(
+      "https://example.test/xue/gfs.2026110506/bundles.zarr/hgt500",
+    );
+    expect((borrowed.variants![0]!.zarr as { path: string }).path).toBe(
+      "https://example.test/xue/gfs.2026110506/half.zarr/hgt500",
+    );
   });
 
   it("leaves out what is not wanted and does not touch its inputs", () => {
@@ -1982,7 +2146,12 @@ describe("borrowBundles", () => {
 
   it("lends its column store for the borrowed bundles, at its absolute path, and keeps the owner's", () => {
     const columns = { path: "columns.zarr", byteLength: 1, crc32: "0000abcd" };
-    const merged = borrowBundles({ ...own, columns: { ...columns, crc32: "0000beef" } }, { ...lender, columns }, url, () => true);
+    const merged = borrowBundles(
+      { ...own, columns: { ...columns, crc32: "0000beef" } },
+      { ...lender, columns },
+      url,
+      () => true,
+    );
     expect(merged.columns).toEqual({ ...columns, crc32: "0000beef" });
     expect(merged.borrowed).toEqual({
       bundles: ["hgt500"],
@@ -2004,7 +2173,9 @@ describe("a manifest republished with its column store", () => {
     expect(adoptColumns(live(), next)).toEqual(live({ columns }));
     expect(sameColumns(live(), next)).toBe(false);
     // Replaced, dropped, or the very same under another crc of the document.
-    expect(adoptColumns(live({ columns }), live({ columns: { ...columns, crc32: "0000beef" } }))!.columns!.crc32).toBe("0000beef");
+    expect(adoptColumns(live({ columns }), live({ columns: { ...columns, crc32: "0000beef" } }))!.columns!.crc32).toBe(
+      "0000beef",
+    );
     expect(adoptColumns(live({ columns }), live())).toEqual(live());
     expect(sameColumns(live({ columns }), live({ columns: { ...columns } }))).toBe(true);
   });
@@ -2021,7 +2192,11 @@ describe("a manifest republished with its column store", () => {
   });
 
   it("keeps what the run borrows, and compares the run's own", () => {
-    const lender = { ...live(), bundles: [{ variable: "hgt500", zarr: zarrFixture("bundles.zarr") }], columns } as unknown as ForecastManifest;
+    const lender = {
+      ...live(),
+      bundles: [{ variable: "hgt500", zarr: zarrFixture("bundles.zarr") }],
+      columns,
+    } as unknown as ForecastManifest;
     const merged = borrowBundles(live(), lender, "https://example.test/xue/gfs.2026081506/manifest.json", () => true);
     const adopted = adoptColumns(merged, live({ columns: { ...columns, crc32: "0000beef" } }))!;
     expect(adopted.bundles).toEqual(merged.bundles);
@@ -2066,7 +2241,12 @@ describe("fetchRunManifest", () => {
     for (const answer of [
       (url: URL) => (url.pathname.endsWith("latest.json") ? pointer("2026081512") : manifestFixture()),
       (url: URL) => (url.pathname.endsWith("latest.json") ? null : manifestFixture()),
-      (url: URL) => (url.pathname.endsWith("latest.json") ? pointer("2026081506") : url.searchParams.get("v") === "0000beef" ? null : manifestFixture()),
+      (url: URL) =>
+        url.pathname.endsWith("latest.json")
+          ? pointer("2026081506")
+          : url.searchParams.get("v") === "0000beef"
+            ? null
+            : manifestFixture(),
     ]) {
       serve(answer);
       expect((await fetchIt()).manifestUrl).toBe("https://example.test/xue/gfs.2026081506/manifest.json?v=2026081506");

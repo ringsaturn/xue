@@ -7,7 +7,9 @@ import { parseView } from "../../web/src/app/viewstate";
 /** The control the shell loads, as it was told things. */
 const control = vi.hoisted(() => ({ calls: [] as unknown[][], made: 0, throws: false, seen: null as unknown }));
 
-vi.mock("../../web/src/features/crosssection/source", () => ({ createSectionSource: (deps: unknown) => ({ of: deps }) }));
+vi.mock("../../web/src/features/crosssection/source", () => ({
+  createSectionSource: (deps: unknown) => ({ of: deps }),
+}));
 vi.mock("../../web/src/features/crosssection/control", () => ({
   createCrossSection: (deps: { manifest: unknown; source: unknown }) => {
     control.made += 1;
@@ -27,7 +29,12 @@ vi.mock("../../web/src/features/crosssection/control", () => ({
 }));
 
 function setup(search = "", overrides: Partial<Pick<CrossSectionShellDeps, "dataBackend">> = {}) {
-  const { view } = parseView(search, { field: "prate", lines: null, particles: true, setupLayers: { inflow: true, front: true } });
+  const { view } = parseView(search, {
+    field: "prate",
+    lines: null,
+    particles: true,
+    setupLayers: { inflow: true, front: true },
+  });
   const page = { manifest: { columns: {} } as ForecastManifest | null, inCase: false };
   const deps: CrossSectionShellDeps = {
     map: {} as CrossSectionShellDeps["map"],
@@ -108,7 +115,14 @@ describe("the cross-section's shell", () => {
   it("loads the rest as the tool is taken up, and hands the line over", async () => {
     const { shell } = setup();
     shell.runOpened();
-    expect(shell.preview([0, 0], [10, 0])).toEqual({ path: [[0, 0], [10, 0]], label: "", valid: true });
+    expect(shell.preview([0, 0], [10, 0])).toEqual({
+      path: [
+        [0, 0],
+        [10, 0],
+      ],
+      label: "",
+      valid: true,
+    });
     expect(shell.preview([0, 0], null).valid).toBe(false);
     shell.armed();
     shell.drew([0, 0], [10, 0]);

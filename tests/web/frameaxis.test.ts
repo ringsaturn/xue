@@ -43,14 +43,26 @@ describe("frame axis", () => {
   });
 
   it("reads a forecast frame by its hour, with minutes on a sub-hourly axis", () => {
-    const hourly = axis({ unitSeconds: 3600, firstFrameOffset: 0, frameCount: 60, frameStep: 1 } as BundleMetadata["time"]);
+    const hourly = axis({
+      unitSeconds: 3600,
+      firstFrameOffset: 0,
+      frameCount: 60,
+      frameStep: 1,
+    } as BundleMetadata["time"]);
     expect(hourly.formatLead(58)).toBe("F058");
-    const tenMinute = axis({ unitSeconds: 600, firstFrameOffset: 0, frameCount: 12, frameStep: 1 } as BundleMetadata["time"]);
+    const tenMinute = axis({
+      unitSeconds: 600,
+      firstFrameOffset: 0,
+      frameCount: 12,
+      frameStep: 1,
+    } as BundleMetadata["time"]);
     expect(tenMinute.formatLead(7)).toBe("F001:10");
   });
 
   it("is static with one frame", () => {
-    expect(axis({ firstForecastHour: 0, stepHours: 1, frameCount: 1 } as BundleMetadata["time"]).isStaticAxis()).toBe(true);
+    expect(axis({ firstForecastHour: 0, stepHours: 1, frameCount: 1 } as BundleMetadata["time"]).isStaticAxis()).toBe(
+      true,
+    );
   });
 });
 

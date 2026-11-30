@@ -19,7 +19,14 @@ function gridOf(block: Record<string, unknown>): SectionGrid {
 }
 
 /** The GFS quarter degree grid. */
-const GLOBAL = gridOf({ width: 1440, height: 721, firstLongitude: -180, firstLatitude: 90, longitudeStep: 0.25, latitudeStep: -0.25 });
+const GLOBAL = gridOf({
+  width: 1440,
+  height: 721,
+  firstLongitude: -180,
+  firstLatitude: 90,
+  longitudeStep: 0.25,
+  latitudeStep: -0.25,
+});
 const GAUSSIAN = gridOf({
   width: 192,
   height: 96,
@@ -34,7 +41,12 @@ const BEIJING: LonLat = [116.4, 39.9];
 const TOKYO: LonLat = [139.7, 35.7];
 
 /** The sum a point makes of a field given by the cells' coordinates. */
-function blend(plan: SectionPlan, grid: SectionGrid, point: number, field: (lon: number, lat: number) => number): number {
+function blend(
+  plan: SectionPlan,
+  grid: SectionGrid,
+  point: number,
+  field: (lon: number, lat: number) => number,
+): number {
   let sum = 0;
   for (let corner = point * 4; corner < point * 4 + 4; corner += 1) {
     const cell = plan.corners[corner]!;
@@ -50,8 +62,14 @@ function expectSampled(plan: SectionPlan, grid: SectionGrid): void {
   for (const [index, { lon, lat }] of plan.points.entries()) {
     expect(blend(plan, grid, index, () => 1)).toBeCloseTo(1, 5);
     expect(blend(plan, grid, index, (_, value) => value)).toBeCloseTo(lat, 4);
-    expect(blend(plan, grid, index, (value) => Math.sin((value * Math.PI) / 180))).toBeCloseTo(Math.sin((lon * Math.PI) / 180), 3);
-    expect(blend(plan, grid, index, (value) => Math.cos((value * Math.PI) / 180))).toBeCloseTo(Math.cos((lon * Math.PI) / 180), 3);
+    expect(blend(plan, grid, index, (value) => Math.sin((value * Math.PI) / 180))).toBeCloseTo(
+      Math.sin((lon * Math.PI) / 180),
+      3,
+    );
+    expect(blend(plan, grid, index, (value) => Math.cos((value * Math.PI) / 180))).toBeCloseTo(
+      Math.cos((lon * Math.PI) / 180),
+      3,
+    );
   }
 }
 
@@ -81,7 +99,10 @@ describe("a section's plan", () => {
     expect(plan.corners).toHaveLength(plan.points.length * 4);
     expectSampled(plan, GLOBAL);
     // No cell is listed twice.
-    const keys = Array.from({ length: plan.cells.length / 2 }, (_, cell) => plan.cells[cell * 2]! * 1440 + plan.cells[cell * 2 + 1]!);
+    const keys = Array.from(
+      { length: plan.cells.length / 2 },
+      (_, cell) => plan.cells[cell * 2]! * 1440 + plan.cells[cell * 2 + 1]!,
+    );
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -134,7 +155,9 @@ describe("a section's plan", () => {
     expect(highest).toBeGreaterThan(90 - 0.125);
     expect(highest).toBeLessThanOrEqual(90);
     // Up one meridian and down the one opposite.
-    expect(new Set(plan.points.map(({ lon }) => Math.round(Math.cos(((lon - 10) * Math.PI) / 180))))).toEqual(new Set([1, -1]));
+    expect(new Set(plan.points.map(({ lon }) => Math.round(Math.cos(((lon - 10) * Math.PI) / 180))))).toEqual(
+      new Set([1, -1]),
+    );
     expect(Math.max(...plan.cells.filter((_, index) => index % 2 === 0))).toBe(40);
     for (const { bearing } of plan.points) expect(Number.isFinite(bearing)).toBe(true);
     expect(Math.cos(plan.points[0]!.bearing)).toBeCloseTo(1, 9);
@@ -154,7 +177,15 @@ describe("a section's plan", () => {
   });
 
   it("gives a point off the grid no weight", () => {
-    const cropped = gridOf({ width: 80, height: 80, firstLongitude: 110, firstLatitude: 50, longitudeStep: 0.25, latitudeStep: -0.25, wrapLongitude: false });
+    const cropped = gridOf({
+      width: 80,
+      height: 80,
+      firstLongitude: 110,
+      firstLatitude: 50,
+      longitudeStep: 0.25,
+      latitudeStep: -0.25,
+      wrapLongitude: false,
+    });
     const plan = planSection({ a: BEIJING, b: TOKYO }, cropped);
     expect(blend(plan, cropped, 0, () => 1)).toBeCloseTo(1, 5);
     expect([...plan.weights.slice(-4)]).toEqual([0, 0, 0, 0]);
@@ -170,10 +201,22 @@ describe("the limit on a line", () => {
 
   it("cuts a longer one on its own great circle, as near the limit as it can", () => {
     for (const [a, b] of [
-      [[100, 20], [150, 55]],
-      [[0, 80], [170, 75]],
-      [[170, 10], [-120, 40]],
-      [[0, 0], [170, 5]],
+      [
+        [100, 20],
+        [150, 55],
+      ],
+      [
+        [0, 80],
+        [170, 75],
+      ],
+      [
+        [170, 10],
+        [-120, 40],
+      ],
+      [
+        [0, 0],
+        [170, 5],
+      ],
     ] as [LonLat, LonLat][]) {
       const cut = clampLine({ a, b }, GLOBAL);
       expect(cut.clamped).toBe(true);

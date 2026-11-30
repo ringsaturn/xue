@@ -263,7 +263,11 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
   return shader;
 }
 
-function link(gl: WebGL2RenderingContext, fragment: string, names: string[]): { program: WebGLProgram; uniforms: Uniforms } {
+function link(
+  gl: WebGL2RenderingContext,
+  fragment: string,
+  names: string[],
+): { program: WebGLProgram; uniforms: Uniforms } {
   const program = gl.createProgram();
   if (!program) throw new Error("could not create a program");
   const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);

@@ -39,16 +39,70 @@ export const GIBS_PLATFORM_GLYPH: Readonly<Record<string, string>> = {
 export const GIBS_MAX_LEVEL = 9;
 
 export const GIBS_LAYERS: readonly GibsLayer[] = [
-  { id: "snpp", layer: "VIIRS_SNPP_CorrectedReflectance_TrueColor", code: "S-NPP", falseColor: false, platform: "snpp" },
-  { id: "noaa20", layer: "VIIRS_NOAA20_CorrectedReflectance_TrueColor", code: "NOAA-20", falseColor: false, platform: "noaa20" },
-  { id: "noaa21", layer: "VIIRS_NOAA21_CorrectedReflectance_TrueColor", code: "NOAA-21", falseColor: false, platform: "noaa21" },
-  { id: "terra", layer: "MODIS_Terra_CorrectedReflectance_TrueColor", code: "TERRA", falseColor: false, platform: "terra" },
+  {
+    id: "snpp",
+    layer: "VIIRS_SNPP_CorrectedReflectance_TrueColor",
+    code: "S-NPP",
+    falseColor: false,
+    platform: "snpp",
+  },
+  {
+    id: "noaa20",
+    layer: "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+    code: "NOAA-20",
+    falseColor: false,
+    platform: "noaa20",
+  },
+  {
+    id: "noaa21",
+    layer: "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
+    code: "NOAA-21",
+    falseColor: false,
+    platform: "noaa21",
+  },
+  {
+    id: "terra",
+    layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
+    code: "TERRA",
+    falseColor: false,
+    platform: "terra",
+  },
   { id: "aqua", layer: "MODIS_Aqua_CorrectedReflectance_TrueColor", code: "AQUA", falseColor: false, platform: "aqua" },
-  { id: "snpp-fc", layer: "VIIRS_SNPP_CorrectedReflectance_BandsM11-I2-I1", code: "S-NPP", falseColor: true, platform: "snpp" },
-  { id: "noaa20-fc", layer: "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1", code: "NOAA-20", falseColor: true, platform: "noaa20" },
-  { id: "noaa21-fc", layer: "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1", code: "NOAA-21", falseColor: true, platform: "noaa21" },
-  { id: "terra-721", layer: "MODIS_Terra_CorrectedReflectance_Bands721", code: "TERRA", falseColor: true, platform: "terra" },
-  { id: "aqua-721", layer: "MODIS_Aqua_CorrectedReflectance_Bands721", code: "AQUA", falseColor: true, platform: "aqua" },
+  {
+    id: "snpp-fc",
+    layer: "VIIRS_SNPP_CorrectedReflectance_BandsM11-I2-I1",
+    code: "S-NPP",
+    falseColor: true,
+    platform: "snpp",
+  },
+  {
+    id: "noaa20-fc",
+    layer: "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1",
+    code: "NOAA-20",
+    falseColor: true,
+    platform: "noaa20",
+  },
+  {
+    id: "noaa21-fc",
+    layer: "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1",
+    code: "NOAA-21",
+    falseColor: true,
+    platform: "noaa21",
+  },
+  {
+    id: "terra-721",
+    layer: "MODIS_Terra_CorrectedReflectance_Bands721",
+    code: "TERRA",
+    falseColor: true,
+    platform: "terra",
+  },
+  {
+    id: "aqua-721",
+    layer: "MODIS_Aqua_CorrectedReflectance_Bands721",
+    code: "AQUA",
+    falseColor: true,
+    platform: "aqua",
+  },
 ];
 
 export const GIBS_ATTRIBUTION = "NASA GIBS / Worldview";

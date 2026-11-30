@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { FORECAST_MODELS, isCaseOnlyModel, isObservationModel, modelDefaultVariable } from "../../web/src/data/manifest";
+import {
+  FORECAST_MODELS,
+  isCaseOnlyModel,
+  isObservationModel,
+  modelDefaultVariable,
+} from "../../web/src/data/manifest";
 import { REGISTRY } from "../../web/src/data/registry";
 import { parseModelFromSearch } from "../../web/src/app/urlstate";
 

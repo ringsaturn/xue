@@ -157,7 +157,9 @@ export function matchZone(query: string, zones: readonly string[]): string | nul
   const exact = lower.indexOf(wanted);
   if (exact >= 0) return zones[exact]!;
   if (wanted === "utc" || wanted === "gmt") return zones.includes("UTC") ? "UTC" : null;
-  const city = lower.flatMap((zone, index) => (zone.slice(zone.lastIndexOf("/") + 1) === wanted ? [zones[index]!] : []));
+  const city = lower.flatMap((zone, index) =>
+    zone.slice(zone.lastIndexOf("/") + 1) === wanted ? [zones[index]!] : [],
+  );
   if (city.length === 1) return city[0]!;
   const partial = lower.flatMap((zone, index) => (zone.includes(wanted) ? [zones[index]!] : []));
   return partial.length === 1 ? partial[0]! : null;

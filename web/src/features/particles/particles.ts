@@ -447,7 +447,7 @@ function isLinear(quantization: BundleVariable["quantization"]): quantization is
 export function gridSpawnWindow(grid: GeoGrid): [number, number, number, number] {
   if (grid.projection) {
     const box = gridMapFor(grid).bounds();
-    return [(((box.west + 180) / 360) % 1 + 1) % 1, (box.east - box.west) / 360, box.north, box.south];
+    return [((((box.west + 180) / 360) % 1) + 1) % 1, (box.east - box.west) / 360, box.north, box.south];
   }
   return spawnWindow(
     grid.firstLongitude,
@@ -479,7 +479,7 @@ export function spawnWindow(
   const north = Math.min(90, Math.max(firstLatitude, lastLatitude));
   const south = Math.max(-90, Math.min(firstLatitude, lastLatitude));
   if (wraps) return [0, 1, north, south];
-  const x = (((firstLongitude + 180) / 360) % 1 + 1) % 1;
+  const x = ((((firstLongitude + 180) / 360) % 1) + 1) % 1;
   return [x, ((width - 1) * longitudeStep) / 360, north, south];
 }
 
@@ -600,7 +600,10 @@ export class WindParticleLayer implements CustomLayerInterface {
    * Clears any uploaded planes — the caller re-feeds them for the new grid.
    * `components` names the u/v pair inside the metadata; the 10 m wind's by
    * default. */
-  configureGrid(metadata: BundleMetadata, components: readonly [DataVariableId, DataVariableId] = [WIND_COMPONENT_IDS[0]!, WIND_COMPONENT_IDS[1]!]): void {
+  configureGrid(
+    metadata: BundleMetadata,
+    components: readonly [DataVariableId, DataVariableId] = [WIND_COMPONENT_IDS[0]!, WIND_COMPONENT_IDS[1]!],
+  ): void {
     const grid = geoGrid(metadata);
     this.width = grid.width;
     this.height = grid.height;
@@ -684,12 +687,36 @@ export class WindParticleLayer implements CustomLayerInterface {
     // Float positions where the GPU can render to them: a 16-bit position is
     // 600 m on the ground, a step a particle at a valley's zoom never makes.
     this.floatState = gl.getExtension("EXT_color_buffer_float") !== null;
-    this.updateProgram = this.createProgram(gl, QUAD_VERTEX_SHADER, withDefines(UPDATE_FRAGMENT_SHADER, this.stateDefines()), [
-      "u_particles", "u_wind", "u_wind_offset", "u_wind_scale", "u_first", "u_step", "u_grid_cone", "u_size", "u_wrap", "u_spawn",
-      "u_rand_seed", "u_speed_factor", "u_elapsed", "u_drop_rate", "u_drop_rate_bump", "u_max_speed",
-      "u_screen_spawn", "u_seeds", "u_forward", "u_plane", "u_reseed", "u_globe",
-      ...DOMAIN_UNIFORM_NAMES,
-    ]);
+    this.updateProgram = this.createProgram(
+      gl,
+      QUAD_VERTEX_SHADER,
+      withDefines(UPDATE_FRAGMENT_SHADER, this.stateDefines()),
+      [
+        "u_particles",
+        "u_wind",
+        "u_wind_offset",
+        "u_wind_scale",
+        "u_first",
+        "u_step",
+        "u_grid_cone",
+        "u_size",
+        "u_wrap",
+        "u_spawn",
+        "u_rand_seed",
+        "u_speed_factor",
+        "u_elapsed",
+        "u_drop_rate",
+        "u_drop_rate_bump",
+        "u_max_speed",
+        "u_screen_spawn",
+        "u_seeds",
+        "u_forward",
+        "u_plane",
+        "u_reseed",
+        "u_globe",
+        ...DOMAIN_UNIFORM_NAMES,
+      ],
+    );
     this.drawPrograms.clear();
     this.fadeProgram = this.createProgram(gl, QUAD_VERTEX_SHADER, FADE_FRAGMENT_SHADER, ["u_screen", "u_fade"]);
     this.screenProgram = this.createProgram(gl, QUAD_VERTEX_SHADER, SCREEN_FRAGMENT_SHADER, ["u_screen", "u_opacity"]);
@@ -790,10 +817,25 @@ export class WindParticleLayer implements CustomLayerInterface {
       withDefines(drawVertexShader(projectionPrelude(args)), defines),
       DRAW_FRAGMENT_SHADER,
       [
-        "u_particles", "u_wind", "u_wind_offset", "u_wind_scale", "u_first", "u_step", "u_grid_cone", "u_size", "u_wrap",
-        "u_particles_res", "u_point_size", "u_max_speed", "u_palette",
-        "u_ink", "u_monochrome", "u_depth_ref", ...DOMAIN_UNIFORM_NAMES,
-        ...PROJECTION_UNIFORM_NAMES, ...TERRAIN_UNIFORM_NAMES,
+        "u_particles",
+        "u_wind",
+        "u_wind_offset",
+        "u_wind_scale",
+        "u_first",
+        "u_step",
+        "u_grid_cone",
+        "u_size",
+        "u_wrap",
+        "u_particles_res",
+        "u_point_size",
+        "u_max_speed",
+        "u_palette",
+        "u_ink",
+        "u_monochrome",
+        "u_depth_ref",
+        ...DOMAIN_UNIFORM_NAMES,
+        ...PROJECTION_UNIFORM_NAMES,
+        ...TERRAIN_UNIFORM_NAMES,
       ],
       { a_index: INDEX_ATTRIBUTE },
     );
@@ -836,7 +878,12 @@ export class WindParticleLayer implements CustomLayerInterface {
     return this.floatState ? ["XUE_FLOAT_STATE"] : [];
   }
 
-  private createFloatTexture(gl: WebGL2RenderingContext, width: number, height: number, data: Float32Array): WebGLTexture {
+  private createFloatTexture(
+    gl: WebGL2RenderingContext,
+    width: number,
+    height: number,
+    data: Float32Array,
+  ): WebGLTexture {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -917,14 +964,25 @@ export class WindParticleLayer implements CustomLayerInterface {
     gl.viewport(0, 0, width, height);
   }
 
-  private bindWindUniforms(gl: WebGL2RenderingContext, info: ProgramInfo, particleUnit: number, windUnit: number): void {
+  private bindWindUniforms(
+    gl: WebGL2RenderingContext,
+    info: ProgramInfo,
+    particleUnit: number,
+    windUnit: number,
+  ): void {
     gl.uniform1i(info.uniforms.u_particles!, particleUnit);
     gl.uniform1i(info.uniforms.u_wind!, windUnit);
     gl.uniform2f(info.uniforms.u_wind_offset!, this.windOffset[0], this.windOffset[1]);
     gl.uniform2f(info.uniforms.u_wind_scale!, this.windScale[0], this.windScale[1]);
     gl.uniform2f(info.uniforms.u_first!, this.form.first[0], this.form.first[1]);
     gl.uniform2f(info.uniforms.u_step!, this.form.step[0], this.form.step[1]);
-    gl.uniform4f(info.uniforms.u_grid_cone!, this.form.cone[0], this.form.cone[1], this.form.cone[2], this.form.cone[3]);
+    gl.uniform4f(
+      info.uniforms.u_grid_cone!,
+      this.form.cone[0],
+      this.form.cone[1],
+      this.form.cone[2],
+      this.form.cone[3],
+    );
     gl.uniform2f(info.uniforms.u_size!, this.width, this.height);
     gl.uniform1f(info.uniforms.u_wrap!, this.wraps ? 1 : 0);
     setDomainUniforms(gl, info.uniforms, this.domain);
@@ -934,7 +992,13 @@ export class WindParticleLayer implements CustomLayerInterface {
     gl.uniform1f(info.uniforms.u_max_speed!, this.maxSpeed);
   }
 
-  private drawQuadTexture(gl: WebGL2RenderingContext, info: ProgramInfo, texture: WebGLTexture, value: number, valueName: string): void {
+  private drawQuadTexture(
+    gl: WebGL2RenderingContext,
+    info: ProgramInfo,
+    texture: WebGLTexture,
+    value: number,
+    valueName: string,
+  ): void {
     gl.useProgram(info.program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -1139,7 +1203,10 @@ export class WindParticleLayer implements CustomLayerInterface {
       gl.bindTexture(gl.TEXTURE_2D, this.windTexture);
       this.bindWindUniforms(gl, update, 0, 1);
       gl.uniform1f(update.uniforms.u_rand_seed!, Math.random());
-      gl.uniform1f(update.uniforms.u_speed_factor!, this.options.speedFactor * this.pace * zoomPace(this.map.getZoom()));
+      gl.uniform1f(
+        update.uniforms.u_speed_factor!,
+        this.options.speedFactor * this.pace * zoomPace(this.map.getZoom()),
+      );
       const seeding = this.screenSeeding(input);
       gl.uniform1f(update.uniforms.u_screen_spawn!, seeding ? 1 : 0);
       gl.uniform1f(update.uniforms.u_globe!, isGlobe(input) ? 1 : 0);

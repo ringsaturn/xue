@@ -21,9 +21,11 @@ export const ne: Record<MessageKey, string> = {
   pageTitleModelMosaic: "{model} प्रत्यक्ष भू-उपग्रह मोजाइक",
   pageTitleModelImagery: "{model} दैनिक चित्र नक्सा",
   metaModelForecast: "{name}: सबैभन्दा नयाँ रन एनिमेटेड पूर्वानुमान नक्सामा, {where}। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
-  metaModelObservation: "{name}: पछिल्ला अवलोकन एनिमेटेड नक्सामा, {where}, हरेक {minutes} मिनेटमा एक फ्रेम। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
+  metaModelObservation:
+    "{name}: पछिल्ला अवलोकन एनिमेटेड नक्सामा, {where}, हरेक {minutes} मिनेटमा एक फ्रेम। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
   metaModelNowcast: "{name}: पछिल्लो नाउकास्ट एनिमेटेड नक्सामा, {where}, आउने समयका फ्रेमसहित। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
-  metaModelMosaic: "{members} एउटै उपग्रह चित्रमा, हरेक डिस्क सबैभन्दा राम्रो देखिने देशान्तरमा काटिएको, एनिमेटेड। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
+  metaModelMosaic:
+    "{members} एउटै उपग्रह चित्रमा, हरेक डिस्क सबैभन्दा राम्रो देखिने देशान्तरमा काटिएको, एनिमेटेड। तहहरू: {layers}। ब्राउजरमै निःशुल्क।",
   metaModelImagery: "{name}: अन्तरक्रियात्मक नक्सामा दैनिक उपग्रह चित्र, {where}, UTC दिनको एक चित्र। ब्राउजरमै निःशुल्क।",
   metaWorldwide: "विश्वभर",
   apiConsoleTitle: "API कन्सोल",
@@ -223,12 +225,14 @@ export const ne: Record<MessageKey, string> = {
   creditsArpege: "पूर्वानुमान डेटा: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0",
   creditsCmaGeps: "समूह पूर्वानुमान: CMA GRAPES GEPS 0.25°, मध्यिका र औसत, WMO WIS2 मार्फत",
   creditsCnmaps: "चीनका चेतावनी क्षेत्रका सीमा: cnmaps-data (MIT) मार्फत Amap रूपरेखा, xue द्वारा GCJ-02 → WGS84",
-  creditsSwic: "चीनका मौसम चेतावनी: WMO Severe Weather Information Centre मार्फत CMA वेधशालाहरूका CAP चेतावनी; यसमा धेरैजसो प्रादेशिक वेधशाला र केही प्रान्त समावेश छैनन्",
+  creditsSwic:
+    "चीनका मौसम चेतावनी: WMO Severe Weather Information Centre मार्फत CMA वेधशालाहरूका CAP चेतावनी; यसमा धेरैजसो प्रादेशिक वेधशाला र केही प्रान्त समावेश छैनन्",
   creditsHkoWarnings: "हङकङका मौसम चेतावनी: DATA.GOV.HK मार्फत Hong Kong Observatory",
   creditsSilam: "वायु गुणस्तर पूर्वानुमान: FMI SILAM v6.1 विश्वव्यापी 0.2°, CC BY 4.0",
   creditsCfs: "मौसमी पूर्वानुमान: CFSv2, 9 महिना, हरेक 6 घण्टा",
   creditsEcmwf: "परिमार्जित ECMWF डेटा समावेश, CC BY 4.0",
-  creditsIfsHres: "ECMWF को IFS बाट रूपान्तरित, CC BY 4.0 अन्तर्गत; Open-Meteo मार्फत; IFS HRES ~9 km, 0.1° मा पुनर्नमूना गरिएको",
+  creditsIfsHres:
+    "ECMWF को IFS बाट रूपान्तरित, CC BY 4.0 अन्तर्गत; Open-Meteo मार्फत; IFS HRES ~9 km, 0.1° मा पुनर्नमूना गरिएको",
   creditsMrms: "रडार अवलोकन: MRMS, संयुक्त राज्य अमेरिकाको मुख्य भूभाग",
   creditsNexrad: "एकल स्टेसन रडार: आधार परावर्तकता र वेग, संयुक्त राज्य अमेरिका",
   creditsJma: "रडार वर्षा: JMA नाउकास्ट, जापान (पुनर्ग्रिड गरिएको)",
@@ -236,12 +240,14 @@ export const ne: Record<MessageKey, string> = {
   creditsCwa: "रडार कम्पोजिट: CWA परावर्तकता मोज़ेक, ताइवान",
   creditsHimawari: "भू-उपग्रह चित्र: Himawari-9 AHI, JMA, NOAA Open Data मा (पुनःप्रक्षेपित)",
   creditsGoes: "भू-उपग्रह चित्र: GOES-19 East र GOES-18 West ABI, NOAA NESDIS, NOAA Open Data मा (पुनःप्रक्षेपित)",
-  creditsMeteosat: "भू-उपग्रह चित्र: contains modified EUMETSAT Meteosat data {year}; Meteosat-12 FCI, प्रतिघण्टा, CC-BY-4.0 (पुनःप्रक्षेपित)",
+  creditsMeteosat:
+    "भू-उपग्रह चित्र: contains modified EUMETSAT Meteosat data {year}; Meteosat-12 FCI, प्रतिघण्टा, CC-BY-4.0 (पुनःप्रक्षेपित)",
   creditsAurora: "अन्तरिक्ष मौसम: अरोरा सम्भावना, NOAA SWPC OVATION मोडेल",
   creditsEfas: "नदी बहाव: Copernicus EMS EFAS v5, युरोप 1′; केस मात्र",
   creditsEra5: "पुनर्विश्लेषण: Copernicus C3S ERA5 (ECMWF), विश्वव्यापी 0.25°, प्रतिघण्टा, CC-BY-4.0; केस मात्र",
   creditsCams: "एरोसोल विश्लेषण: Copernicus CAMS (ECMWF), विश्वव्यापी 0.4°, हरेक 3 घण्टा, CC-BY-4.0; केस मात्र",
-  creditsSounding: "रेडियोसोन्ड साउन्डिङ: WIS2 मार्फत GTS TEMP, राष्ट्रिय मौसम सेवाहरू; फ्रान्स: Météo-France खुला डेटा (Licence Ouverte 2.0)",
+  creditsSounding:
+    "रेडियोसोन्ड साउन्डिङ: WIS2 मार्फत GTS TEMP, राष्ट्रिय मौसम सेवाहरू; फ्रान्स: Météo-France खुला डेटा (Licence Ouverte 2.0)",
   creditsAirport: "विमानस्थल METAR र TAF: NOAA/NWS AWC मार्फत विश्वका मौसम सेवाहरू",
   creditsFirms: "सक्रिय आगलागी: LANCE FIRMS NRT, VIIRS 375 m र MODIS, NASA ESDIS",
   creditsGibs: "दैनिक चित्र: MODIS र VIIRS सुधारिएको परावर्तन, NASA ESDIS",
@@ -249,7 +255,8 @@ export const ne: Record<MessageKey, string> = {
   creditsBasemap: "आधार नक्सा: © OpenStreetMap योगदानकर्ताहरू",
   creditsTerrain: "भू-बनोट: © Mapterhorn, उचाइ मोडेलका स्रोतहरू",
   creditsPeaks: "हिमशिखरका नाम र उचाइ: CC0",
-  creditsTimezones: "पिन गरिएका बिन्दु र केसहरूको समय क्षेत्र: © OpenStreetMap योगदानकर्ता, timezone-boundary-builder, tzf-dist, tzf-rs र tzf-wasm मार्फत (ODbL)",
+  creditsTimezones:
+    "पिन गरिएका बिन्दु र केसहरूको समय क्षेत्र: © OpenStreetMap योगदानकर्ता, timezone-boundary-builder, tzf-dist, tzf-rs र tzf-wasm मार्फत (ODbL)",
   creditsDocs: "विशिष्टता, विकासकर्ता टिप्पणी र Rust API (अङ्ग्रेजीमा)",
   creditsCode: "स्रोत कोड: ringsaturn/xue",
   creditsLicences: "समावेश गरिएका सफ्टवेयर र डेटाका इजाजतपत्र",
@@ -347,7 +354,8 @@ export const ne: Record<MessageKey, string> = {
   viewResetPitchAria: "झुकाव हटाउनुहोस्",
   viewBoxAria: "आँधीको नजिकबाट दृश्य: त्यसमाथि बाकस तान्नुहोस्",
   viewSectionAria: "ठाडो खण्ड: रेखा तान्नुहोस्",
-  viewDistanceAria: "दूरी नाप्नुहोस्: बिन्दुहरूमा क्लिक गर्नुहोस्, सक्न अन्तिममा फेरि क्लिक गर्नुहोस्; 3D भू-बनोटमा उचाइ प्रोफाइलका लागि अन्तिम बिन्दुमा अर्को पटक क्लिक गर्नुहोस्",
+  viewDistanceAria:
+    "दूरी नाप्नुहोस्: बिन्दुहरूमा क्लिक गर्नुहोस्, सक्न अन्तिममा फेरि क्लिक गर्नुहोस्; 3D भू-बनोटमा उचाइ प्रोफाइलका लागि अन्तिम बिन्दुमा अर्को पटक क्लिक गर्नुहोस्",
   viewAreaAria: "क्षेत्रफल नाप्नुहोस्: कुनाहरूमा क्लिक गर्नुहोस्, सक्न पहिलो वा अन्तिममा फेरि क्लिक गर्नुहोस्",
   measureSurface: "जमिनमाथि {length} · ↑{climb} ↓{descent}",
   measureStraight: "सीधा रेखा {length}",
@@ -667,15 +675,20 @@ export const ne: Record<MessageKey, string> = {
   tcHistorySeasonsAria: "मौसम",
   tcHistoryBasinsAria: "बेसिन",
   tcHistoryAll: "सबै",
-  tcHistorySeasonHint: "नक्सामा यस मौसमका {count} चक्रवातका मार्ग छन्। नाम हेर्न मार्गमा पोइन्टर राख्नुहोस्; चक्रवात खोल्न मार्ग वा पङ्क्ति थिच्नुहोस्।",
+  tcHistorySeasonHint:
+    "नक्सामा यस मौसमका {count} चक्रवातका मार्ग छन्। नाम हेर्न मार्गमा पोइन्टर राख्नुहोस्; चक्रवात खोल्न मार्ग वा पङ्क्ति थिच्नुहोस्।",
   tcHistorySeasonBack: "{season} का सबै मार्ग",
   tcHistoryEmpty: "यस मौसम र बेसिनमा पूर्वानुमानसहितको कुनै आँधी छैन",
   tcHistoryStormAria: "{name} खोल्नुहोस्",
-  tcHistorySouthernNote: "दक्षिणी गोलार्धको मौसम जुलाईदेखि जुनसम्म चल्छ र सकिने वर्षको नाममा राखिन्छ: {season} को मौसम {from} देखि {to} सम्म हो।",
-  tcHistoryEarlyNote: "आधुनिक भू-उपग्रह युगअघि (IBTrACS मा 1980) मार्ग र तीव्रता कम निश्चित छन्। यस मौसममा हावाको गति नभएका आँधी: {count} मध्ये {missing}।",
-  tcHistoryDuplicateNote: "IBTrACS ले 1950 अघिका केही आँधी मिलान नभएको चेतावनी दिन्छ, त्यसैले एउटै आँधी धेरै पटक देखिन सक्छ र संख्या बढी हुन्छ।",
+  tcHistorySouthernNote:
+    "दक्षिणी गोलार्धको मौसम जुलाईदेखि जुनसम्म चल्छ र सकिने वर्षको नाममा राखिन्छ: {season} को मौसम {from} देखि {to} सम्म हो।",
+  tcHistoryEarlyNote:
+    "आधुनिक भू-उपग्रह युगअघि (IBTrACS मा 1980) मार्ग र तीव्रता कम निश्चित छन्। यस मौसममा हावाको गति नभएका आँधी: {count} मध्ये {missing}।",
+  tcHistoryDuplicateNote:
+    "IBTrACS ले 1950 अघिका केही आँधी मिलान नभएको चेतावनी दिन्छ, त्यसैले एउटै आँधी धेरै पटक देखिन सक्छ र संख्या बढी हुन्छ।",
   tcPageTitle: "विगतको उष्णकटिबन्धीय चक्रवात",
-  tcPageMetaDescription: "विगतको एउटा उष्णकटिबन्धीय चक्रवात: केन्द्रहरूका उत्कृष्ट मार्ग, त्यसका लागि गरिएका सबै अभिलेखित पूर्वानुमान, र हरेकले कति चुक्यो।",
+  tcPageMetaDescription:
+    "विगतको एउटा उष्णकटिबन्धीय चक्रवात: केन्द्रहरूका उत्कृष्ट मार्ग, त्यसका लागि गरिएका सबै अभिलेखित पूर्वानुमान, र हरेकले कति चुक्यो।",
   tcPageLoading: "आँधी लोड हुँदै",
   tcPageMissing: "{id} नामको अभिलेखित आँधी छैन",
   tcPageFailed: "आँधी लोड हुन सकेन: {message}",
@@ -690,11 +703,13 @@ export const ne: Record<MessageKey, string> = {
   tcPageErrorsMean: "आँधीभरिको औसत",
   tcPageErrorsThis: "नक्सामा भएको पूर्वानुमान",
   tcPageErrorsNone: "यस आँधीको कुनै पूर्वानुमान अहिलेसम्म यो उत्कृष्ट मार्गसँग प्रमाणित गरिएको छैन",
-  tcPageNote: "सिनोप्टिक घण्टाहरूमा उत्कृष्ट मार्गसम्मको दूरी, प्रणाली उष्णकटिबन्धीय वा उपोष्णकटिबन्धीय चक्रवात रहेसम्म मात्र गनिन्छ; समूह पूर्वानुमानलाई यसको औसतले मूल्याङ्कन गरिन्छ। आधिकारिक पूर्वानुमानलाई उही घण्टामा सुरु भएका मोडेलसँग राखिएको छ, जुन आधिकारिक पूर्वानुमान लेखिएपछि सकिएका थिए।",
+  tcPageNote:
+    "सिनोप्टिक घण्टाहरूमा उत्कृष्ट मार्गसम्मको दूरी, प्रणाली उष्णकटिबन्धीय वा उपोष्णकटिबन्धीय चक्रवात रहेसम्म मात्र गनिन्छ; समूह पूर्वानुमानलाई यसको औसतले मूल्याङ्कन गरिन्छ। आधिकारिक पूर्वानुमानलाई उही घण्टामा सुरु भएका मोडेलसँग राखिएको छ, जुन आधिकारिक पूर्वानुमान लेखिएपछि सकिएका थिए।",
   tcPageId: "ATCF id",
   tcPageArchiveId: "अभिलेख id",
   tcPageSourcesHeading: "डेटा स्रोतहरू",
-  tcPageCuratedNote: "CURATED मार्ग कुनै संस्थाको उत्कृष्ट मार्ग होइन: यो तलका स्रोतहरूबाट यस अभिलेखका लागि पुनर्निर्माण गरिएको हो। तिनले नमापेका कुरा खाली छोडिएका छन्।",
+  tcPageCuratedNote:
+    "CURATED मार्ग कुनै संस्थाको उत्कृष्ट मार्ग होइन: यो तलका स्रोतहरूबाट यस अभिलेखका लागि पुनर्निर्माण गरिएको हो। तिनले नमापेका कुरा खाली छोडिएका छन्।",
   tcPageUsePosition: "स्थिति",
   tcPageUsePressure: "वायुचाप",
   tcPageUseWind: "हावा",
@@ -891,8 +906,7 @@ export const ne: Record<MessageKey, string> = {
     "दायाँतिरका बार्बहरू हावा आउने दिशातर्फ देखाउँछन्: लामो बार्ब {full}, छोटो {half}, झण्डा {flag}। हावा उचाइसँगै कसरी बदलिन्छ हेर्न तलबाट माथितिर पढ्नुहोस्।",
 
   soundingColumnLevels: "{count} तह र भुइँ",
-  soundingSayColumn:
-    "{top} सम्म {count} तहको मोडेल प्रोफाइल: पातलो बादलका तह र इन्भर्सन देखिँदैनन्",
+  soundingSayColumn: "{top} सम्म {count} तहको मोडेल प्रोफाइल: पातलो बादलका तह र इन्भर्सन देखिँदैनन्",
   soundingIndexModelOutput: "{name}, मोडेलको नतिजा",
 
   compareLink: "तुलना",
@@ -926,19 +940,24 @@ export const ne: Record<MessageKey, string> = {
   compareHours: "घण्टा",
   compareNow: "अहिले",
   compareCells: "हरेक मान बिन्दुको सबैभन्दा नजिकको मोडेलकै ग्रिड सेलको हो, कहिल्यै इन्टरपोलेसन होइन; समय तपाईंको क्षेत्रमा देखाइन्छ।",
-  metricsMetaDescription: "हरेक Xue पूर्वानुमान रन कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोबाट मापन गरिएको: चक्र समयपछिको ढिलाइ, छुटेका चक्र, र ERCOT day-ahead बन्द हुँदा के प्रत्यक्ष थियो।",
+  metricsMetaDescription:
+    "हरेक Xue पूर्वानुमान रन कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोबाट मापन गरिएको: चक्र समयपछिको ढिलाइ, छुटेका चक्र, र ERCOT day-ahead बन्द हुँदा के प्रत्यक्ष थियो।",
   metricsHeading: "रन आगमन",
   metricsEyebrow: "मापन गरिएको",
-  metricsIntro: "हरेक पूर्वानुमान रन यस साइटमा कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोका आफ्नै अभिलेखबाट पढिएको: प्रत्यक्ष पोइन्टर लेखिएको क्षण, र त्यो मोडेलको चक्र समयभन्दा कति पछि थियो।",
+  metricsIntro:
+    "हरेक पूर्वानुमान रन यस साइटमा कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोका आफ्नै अभिलेखबाट पढिएको: प्रत्यक्ष पोइन्टर लेखिएको क्षण, र त्यो मोडेलको चक्र समयभन्दा कति पछि थियो।",
   metricsNotSla: "यी मापन हुन्, सेवा स्तर होइनन्: Xue ले उपलब्धताको कुनै प्रतिबद्धता गर्दैन।",
   metricsGenerated: "{time} मा बनेको, पछिल्ला {days} दिन",
   metricsLoading: "मापन पढ्दै…",
   metricsEmpty: "अहिलेसम्म कुनै मापन छैन। यी प्रकाशन वर्कफ्लोबाट हरेक छ घण्टामा बन्छन्; अर्को बिल्डपछि फेरि हेर्नुहोस्।",
   metricsFailed: "मापन पढ्न सकिएन: {message}",
   metricsSourcesHeading: "स्रोतअनुसार",
-  metricsLatencyNote: "ढिलाइ चक्र समयदेखि रन प्रत्यक्ष भएको क्षणसम्म गनिन्छ, त्यसैले यसमा मोडेलको आफ्नै उत्पादन समय पनि पर्छ। सबै समय UTC मा छन्।",
-  metricsTimelineNote: "हरेक पट्टी अवधि हो: प्रत्यक्ष भएको हरेक चक्रका लागि एउटा बार, त्यसको चक्र समयमा, उचाइ स्रोतकै सबैभन्दा लामो ढिलाइको तुलनामा; रेखामुनिको चिह्न कहिल्यै नआएको चक्र हो।",
-  metricsTypicalNote: "* सामान्य अपस्ट्रिम: मोडेलको आफ्नै डेटा चक्र समयपछि प्रायः कहिले पूरा हुन्छ भन्ने अनुभवजन्य मान, मापन होइन। नभएको ठाउँमा खाली।",
+  metricsLatencyNote:
+    "ढिलाइ चक्र समयदेखि रन प्रत्यक्ष भएको क्षणसम्म गनिन्छ, त्यसैले यसमा मोडेलको आफ्नै उत्पादन समय पनि पर्छ। सबै समय UTC मा छन्।",
+  metricsTimelineNote:
+    "हरेक पट्टी अवधि हो: प्रत्यक्ष भएको हरेक चक्रका लागि एउटा बार, त्यसको चक्र समयमा, उचाइ स्रोतकै सबैभन्दा लामो ढिलाइको तुलनामा; रेखामुनिको चिह्न कहिल्यै नआएको चक्र हो।",
+  metricsTypicalNote:
+    "* सामान्य अपस्ट्रिम: मोडेलको आफ्नै डेटा चक्र समयपछि प्रायः कहिले पूरा हुन्छ भन्ने अनुभवजन्य मान, मापन होइन। नभएको ठाउँमा खाली।",
   metricsTimelineAria: "अवधिभर {model} को आगमन",
   metricsCadence: "हरेक {hours} घण्टा",
   metricsLatest: "पछिल्लो रन",
@@ -957,7 +976,8 @@ export const ne: Record<MessageKey, string> = {
   metricsOutcomeFailed: "असफल",
   metricsBacklog: "{count} वर्कफ्लो रन अझै पढिएका छैनन्; अर्को बिल्डले पढ्नेछ।",
   metricsDeadlinesHeading: "समयसीमामा",
-  metricsDeadlineIntro: "हरेक स्थानीय दिनका लागि, समयसीमामा पहिले नै प्रत्यक्ष भएको पछिल्लो रन, र त्यस बेला त्यसको चक्र कति पुरानो थियो।",
+  metricsDeadlineIntro:
+    "हरेक स्थानीय दिनका लागि, समयसीमामा पहिले नै प्रत्यक्ष भएको पछिल्लो रन, र त्यस बेला त्यसको चक्र कति पुरानो थियो।",
   metricsSource: "स्रोत",
   metricsCommonest: "प्रायः",
   metricsNoneLive: "छैन",

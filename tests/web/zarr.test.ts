@@ -65,11 +65,17 @@ let wasm: Wasm;
 /** The fixtures are generated (and gitignored); a run of this file on a
  * fresh checkout builds them the way the Playwright global setup does. */
 function ensureFixtures(): void {
-  if (existsSync(`${FIXTURE_ROOT}/tmp2m.delta.zarr/zarr.json`) && existsSync(`${FIXTURE_ROOT}/bundles.half.zarr/zarr.json`)) return;
+  if (
+    existsSync(`${FIXTURE_ROOT}/tmp2m.delta.zarr/zarr.json`) &&
+    existsSync(`${FIXTURE_ROOT}/bundles.half.zarr/zarr.json`)
+  )
+    return;
   const python = process.env.PYTHON || ".venv/bin/python";
   const result = spawnSync(python, ["tests/prepare_web_fixture.py"], { cwd: REPOSITORY_ROOT, encoding: "utf8" });
   if (result.status !== 0) {
-    throw new Error(`fixture generation failed (${python}): ${result.error?.message ?? result.stderr ?? result.stdout}`);
+    throw new Error(
+      `fixture generation failed (${python}): ${result.error?.message ?? result.stderr ?? result.stdout}`,
+    );
   }
 }
 
@@ -135,7 +141,11 @@ function buildIndex(entries: ({ offset: number; length: number } | null)[]): Uin
     view.setBigUint64(position * INDEX_ENTRY_BYTES, offset, true);
     view.setBigUint64(position * INDEX_ENTRY_BYTES + 8, length, true);
   });
-  view.setUint32(entries.length * INDEX_ENTRY_BYTES, crc32c(bytes.subarray(0, entries.length * INDEX_ENTRY_BYTES)), true);
+  view.setUint32(
+    entries.length * INDEX_ENTRY_BYTES,
+    crc32c(bytes.subarray(0, entries.length * INDEX_ENTRY_BYTES)),
+    true,
+  );
   return bytes;
 }
 
@@ -187,21 +197,47 @@ describe("coalesceRanges", () => {
   });
 
   it("merges across a gap up to the threshold and not beyond", () => {
-    const near = coalesceRanges([{ offset: 0, length: 10 }, { offset: 20, length: 10 }], 10);
+    const near = coalesceRanges(
+      [
+        { offset: 0, length: 10 },
+        { offset: 20, length: 10 },
+      ],
+      10,
+    );
     expect(near).toHaveLength(1);
     expect(near[0]).toMatchObject({ offset: 0, length: 30 });
-    const far = coalesceRanges([{ offset: 0, length: 10 }, { offset: 21, length: 10 }], 10);
+    const far = coalesceRanges(
+      [
+        { offset: 0, length: 10 },
+        { offset: 21, length: 10 },
+      ],
+      10,
+    );
     expect(far).toHaveLength(2);
   });
 
   it("merges overlapping ranges", () => {
-    expect(coalesceRanges([{ offset: 0, length: 100 }, { offset: 50, length: 100 }], 0)).toEqual([
-      { offset: 0, length: 150, members: [0, 1] },
-    ]);
+    expect(
+      coalesceRanges(
+        [
+          { offset: 0, length: 100 },
+          { offset: 50, length: 100 },
+        ],
+        0,
+      ),
+    ).toEqual([{ offset: 0, length: 150, members: [0, 1] }]);
   });
 
   it("is switched off by a negative gap", () => {
-    expect(coalesceRanges([{ offset: 0, length: 10 }, { offset: 10, length: 10 }], -1)).toHaveLength(2);
+    expect(
+      coalesceRanges(
+        [
+          { offset: 0, length: 10 },
+          { offset: 10, length: 10 },
+        ],
+        -1,
+      ),
+    ).toHaveLength(2);
   });
 });
 
@@ -295,7 +331,10 @@ function shardingConfiguration(document: Record<string, unknown>): Record<string
 function locate(reader: ZarrArrayReader, timeChunk: number): { shard: number; position: number } {
   const shard = reader.shardOf(timeChunk);
   if (!reader.hasShardIndex(shard)) {
-    reader.setShardIndex(shard, buildIndex(Array.from({ length: reader.chunksPerShard }, (_, position) => ({ offset: position, length: 1 }))));
+    reader.setShardIndex(
+      shard,
+      buildIndex(Array.from({ length: reader.chunksPerShard }, (_, position) => ({ offset: position, length: 1 }))),
+    );
   }
   return { shard, position: reader.chunkRange(timeChunk, 0)![0]! };
 }
@@ -335,19 +374,34 @@ describe("readArray", () => {
   it("reads a store cut one shard per time chunk, and refuses a shard of partial time chunks", () => {
     const legacy = readArray(
       wasm,
-      arrayMetadata((document) => ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [6, 80, 144])),
+      arrayMetadata(
+        (document) =>
+          ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
+            6, 80, 144,
+          ]),
+      ),
     );
     expect(legacy.layout).toMatchObject({ shardFrames: 6, shardCount: 21, chunksPerShard: 45 });
     expect(locate(legacy.reader, 20)).toEqual({ shard: 20, position: 0 });
     const two = readArray(
       wasm,
-      arrayMetadata((document) => ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [12, 80, 144])),
+      arrayMetadata(
+        (document) =>
+          ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
+            12, 80, 144,
+          ]),
+      ),
     );
     expect(two.layout).toMatchObject({ shardFrames: 12, shardCount: 11, chunksPerShard: 90 });
     expect(locate(two.reader, 7)).toEqual({ shard: 3, position: 45 });
     expect(() =>
       arrayLayout(
-        arrayMetadata((document) => ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [9, 80, 144])),
+        arrayMetadata(
+          (document) =>
+            ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
+              9, 80, 144,
+            ]),
+        ),
       ),
     ).toThrow(/whole time chunks/);
   });
@@ -377,7 +431,13 @@ describe("readArray", () => {
 
   it("reads a uint16 series array, plain and through the delta chain", () => {
     const plain = readArray(wasm, uint16ArrayMetadata());
-    expect(plain.layout).toMatchObject({ dataType: "uint16", fillValue: 65535, delta: false, timeChunk: 121, timeChunks: 1 });
+    expect(plain.layout).toMatchObject({
+      dataType: "uint16",
+      fillValue: 65535,
+      delta: false,
+      timeChunk: 121,
+      timeChunks: 1,
+    });
     const delta = arrayLayout(
       uint16ArrayMetadata((document) => {
         shardingConfiguration(document).codecs = [
@@ -398,7 +458,8 @@ describe("readArray", () => {
 
   it("rejects a malformed uint16 array", () => {
     const variable = (document: Record<string, unknown>) =>
-      ((document.attributes as { xue: { variable: { quantization: Record<string, unknown> } } }).xue.variable.quantization);
+      (document.attributes as { xue: { variable: { quantization: Record<string, unknown> } } }).xue.variable
+        .quantization;
     for (const [why, override] of [
       // The fill must be the codebook's no-data code.
       ["a fill that is not the no-data code", (document: Record<string, unknown>) => (document.fill_value = 255)],
@@ -406,11 +467,15 @@ describe("readArray", () => {
       [
         "big-endian codes",
         (document: Record<string, unknown>) =>
-          (shardingConfiguration(document).codecs = [{ name: "bytes", configuration: { endian: "big" } }, { name: "zstd" }]),
+          (shardingConfiguration(document).codecs = [
+            { name: "bytes", configuration: { endian: "big" } },
+            { name: "zstd" },
+          ]),
       ],
       [
         "a bytes codec that names no endian",
-        (document: Record<string, unknown>) => (shardingConfiguration(document).codecs = [{ name: "bytes" }, { name: "zstd" }]),
+        (document: Record<string, unknown>) =>
+          (shardingConfiguration(document).codecs = [{ name: "bytes" }, { name: "zstd" }]),
       ],
       // No code key past the type's range.
       ["a code key past 65535", (document: Record<string, unknown>) => (variable(document).maximumCode = 65536)],
@@ -441,7 +506,9 @@ describe("readArray", () => {
       [{ name: "bytes" }, { name: "blosc" }],
       [{ name: "xue.delta", configuration: { axis: 1 } }, { name: "bytes" }, { name: "zstd" }],
     ]) {
-      expect(() => arrayLayout(arrayMetadata((document) => (shardingConfiguration(document).codecs = chain)))).toThrow();
+      expect(() =>
+        arrayLayout(arrayMetadata((document) => (shardingConfiguration(document).codecs = chain))),
+      ).toThrow();
     }
   });
 
@@ -454,7 +521,12 @@ describe("readArray", () => {
     ).toThrow(/index location/);
     expect(() =>
       arrayLayout(
-        arrayMetadata((document) => ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [126, 73, 144])),
+        arrayMetadata(
+          (document) =>
+            ((document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
+              126, 73, 144,
+            ]),
+        ),
       ),
     ).toThrow(/whole tiles/);
   });
@@ -471,8 +543,15 @@ function sharedGroup(store = "bundles.zarr"): Record<string, any> {
 function profileOneGroup(bundle: string, store = "bundles.zarr"): Record<string, any> {
   const shared = sharedGroup(store);
   const xue = shared.attributes.xue_bundles[bundle];
-  const ids = new Set<string>([...xue.variables.map((variable: { id: string }) => variable.id), "time", "latitude", "longitude"]);
-  const metadata = Object.fromEntries(Object.entries(shared.consolidated_metadata.metadata).filter(([name]) => ids.has(name)));
+  const ids = new Set<string>([
+    ...xue.variables.map((variable: { id: string }) => variable.id),
+    "time",
+    "latitude",
+    "longitude",
+  ]);
+  const metadata = Object.fromEntries(
+    Object.entries(shared.consolidated_metadata.metadata).filter(([name]) => ids.has(name)),
+  );
   return {
     zarr_format: 3,
     node_type: "group",
@@ -487,7 +566,9 @@ function bundlesNaming(store: string): string[] {
     bundles: { variable: string; zarr?: { path?: string }; variants?: { zarr?: { path?: string } }[] }[];
   };
   return manifest.bundles
-    .filter((bundle) => [bundle.zarr, ...(bundle.variants ?? []).map((variant) => variant.zarr)].some((zarr) => zarr?.path === store))
+    .filter((bundle) =>
+      [bundle.zarr, ...(bundle.variants ?? []).map((variant) => variant.zarr)].some((zarr) => zarr?.path === store),
+    )
     .map((bundle) => bundle.variable);
 }
 
@@ -506,13 +587,18 @@ describe("readGroup", () => {
       expect(group.metadata).toEqual(parseBundleMetadata(JSON.stringify(document.attributes.xue_bundles[bundle])));
     }
     expect(readGroup(wasm, text, "tmp2m").metadata.variables.map((variable) => variable.id)).toEqual(["tmp2m"]);
-    expect(readGroup(wasm, text, "wind10m").metadata.variables.map((variable) => variable.id)).toEqual(["ugrd10m", "vgrd10m"]);
+    expect(readGroup(wasm, text, "wind10m").metadata.variables.map((variable) => variable.id)).toEqual([
+      "ugrd10m",
+      "vgrd10m",
+    ]);
     // The consolidated block repeats every bundle's arrays and the shared
     // coordinates, so a generic client opens the store with no listing.
     for (const name of ["tmp2m", "prate", "ugrd10m", "vgrd10m", "time", "latitude", "longitude"]) {
       expect(Object.keys(document.consolidated_metadata.metadata)).toContain(name);
     }
-    expect(Object.keys(sharedGroup("bundles.half.zarr").attributes.xue_bundles)).toEqual(bundlesNaming("bundles.half.zarr"));
+    expect(Object.keys(sharedGroup("bundles.half.zarr").attributes.xue_bundles)).toEqual(
+      bundlesNaming("bundles.half.zarr"),
+    );
   });
 
   it("refuses a shared store opened without a bundle, or for one it does not hold", () => {
@@ -569,15 +655,23 @@ describe("readGroup", () => {
   });
 
   it("rejects a group without the block, or with a broken one", () => {
-    expect(() => readGroup(wasm, JSON.stringify({ zarr_format: 3, node_type: "group", attributes: {} }))).toThrow(/xue/);
+    expect(() => readGroup(wasm, JSON.stringify({ zarr_format: 3, node_type: "group", attributes: {} }))).toThrow(
+      /xue/,
+    );
     expect(() =>
       readGroup(
         wasm,
-        JSON.stringify({ zarr_format: 3, node_type: "group", attributes: { xue: { schemaVersion: 9 }, xue_profile: 1 } }),
+        JSON.stringify({
+          zarr_format: 3,
+          node_type: "group",
+          attributes: { xue: { schemaVersion: 9 }, xue_profile: 1 },
+        }),
       ),
     ).toThrow();
     // A profile-1 reader's refusal of the shared group is its missing block.
-    expect(() => readGroup(wasm, JSON.stringify({ zarr_format: 3, node_type: "group", attributes: { xue_profile: 1 } }))).toThrow(/xue/);
+    expect(() =>
+      readGroup(wasm, JSON.stringify({ zarr_format: 3, node_type: "group", attributes: { xue_profile: 1 } })),
+    ).toThrow(/xue/);
   });
 
   it("ignores the whole-store index an earlier store declares", () => {
@@ -605,8 +699,12 @@ describe("a shared store's arrays", () => {
 
   it("declare no bundle on an array written without one", () => {
     expect(arrayLayout(arrayMetadata()).bundle).toBeNull();
-    expect(arrayLayout(arrayMetadata((document) => (document.attributes = { xue: { predictor: "raw" } }))).bundle).toBeNull();
-    expect(() => arrayLayout(arrayMetadata((document) => (document.attributes = { xue: { bundle: 7 } })))).toThrow(/bundle/);
+    expect(
+      arrayLayout(arrayMetadata((document) => (document.attributes = { xue: { predictor: "raw" } }))).bundle,
+    ).toBeNull();
+    expect(() => arrayLayout(arrayMetadata((document) => (document.attributes = { xue: { bundle: 7 } })))).toThrow(
+      /bundle/,
+    );
   });
 });
 
@@ -616,7 +714,11 @@ describe("zarrInitMessage", () => {
     const manifestUrl = "https://example.test/data/gfs.2026081506/manifest.json?v=1";
     const tmp2m = zarrInitMessage(store, "tmp2m", manifestUrl, "a");
     const prate = zarrInitMessage(store, "prate", manifestUrl, "b");
-    expect(tmp2m).toMatchObject({ bundle: "tmp2m", url: "https://example.test/data/gfs.2026081506/bundles.zarr", crc32: "0badf00d" });
+    expect(tmp2m).toMatchObject({
+      bundle: "tmp2m",
+      url: "https://example.test/data/gfs.2026081506/bundles.zarr",
+      crc32: "0badf00d",
+    });
     expect(prate.bundle).toBe("prate");
     expect(prate.url).toBe(tmp2m.url);
   });
@@ -654,7 +756,10 @@ describe("ZarrStore", () => {
 
   it("leaves ranges apart beyond the gap, and separate turns separate", async () => {
     const { store, log } = openStore("bundles.zarr", 4);
-    await Promise.all([store.getRange("zarr.json", { offset: 0, length: 4 }), store.getRange("zarr.json", { offset: 9, length: 4 })]);
+    await Promise.all([
+      store.getRange("zarr.json", { offset: 0, length: 4 }),
+      store.getRange("zarr.json", { offset: 9, length: 4 }),
+    ]);
     expect(log.requests).toBe(2);
     await store.getRange("zarr.json", { offset: 0, length: 4 });
     await store.getRange("zarr.json", { offset: 4, length: 4 });
@@ -735,7 +840,11 @@ describe("ZarrStore", () => {
       }
       return served(url, init);
     };
-    const store = new ZarrStore("local://bundles.zarr", "deadbeef", { fetch: stalling, retryDelays: [0, 0], stallMs: 20 });
+    const store = new ZarrStore("local://bundles.zarr", "deadbeef", {
+      fetch: stalling,
+      retryDelays: [0, 0],
+      stallMs: 20,
+    });
     expect(Buffer.from(await store.get("zarr.json"))).toEqual(whole);
     // The quiet one was told to stop; the caller made one request.
     expect(signals).toHaveLength(2);
@@ -805,7 +914,10 @@ describe("ZarrStore", () => {
 
   it("in whole-object mode fetches each object once and cuts every range from it", async () => {
     const log = newFetchLog();
-    const store = new ZarrStore("local://bundles.zarr", "deadbeef", { fetch: localFetch(FIXTURE_ROOT, log), ranges: false });
+    const store = new ZarrStore("local://bundles.zarr", "deadbeef", {
+      fetch: localFetch(FIXTURE_ROOT, log),
+      ranges: false,
+    });
     expect(store.streams).toBe(false);
     const whole = readFileSync(`${FIXTURE_ROOT}/bundles.zarr/zarr.json`);
     const [a, b] = await Promise.all([
@@ -852,7 +964,13 @@ function profileOneFetch(bundle: string, log: ReturnType<typeof newFetchLog> = n
 
 /** Open `bundleId` out of `storeName` against the container `bundleFile`;
  * `profile: 1` serves the store in its one-bundle form. */
-async function open(storeName: string, bundleId: string, bundleFile: string, gap?: number, profile: 1 | 2 = 2): Promise<Opened> {
+async function open(
+  storeName: string,
+  bundleId: string,
+  bundleFile: string,
+  gap?: number,
+  profile: 1 | 2 = 2,
+): Promise<Opened> {
   const log = newFetchLog();
   const fetch = profile === 1 ? profileOneFetch(bundleId, log) : localFetch(FIXTURE_ROOT, log);
   const store = new ZarrStore(`local://${storeName}`, "deadbeef", { fetch, gap });
@@ -861,10 +979,17 @@ async function open(storeName: string, bundleId: string, bundleFile: string, gap
   return { session, bundle, log };
 }
 
-function region(plane: Uint8Array, width: number, rect: { row: number; column: number; height: number; width: number }): Uint8Array {
+function region(
+  plane: Uint8Array,
+  width: number,
+  rect: { row: number; column: number; height: number; width: number },
+): Uint8Array {
   const out = new Uint8Array(rect.height * rect.width);
   for (let row = 0; row < rect.height; row += 1) {
-    out.set(plane.subarray((rect.row + row) * width + rect.column, (rect.row + row) * width + rect.column + rect.width), row * rect.width);
+    out.set(
+      plane.subarray((rect.row + row) * width + rect.column, (rect.row + row) * width + rect.column + rect.width),
+      row * rect.width,
+    );
   }
   return out;
 }
@@ -891,11 +1016,18 @@ function codeBin(variable: BundleVariable, code: number): [number, number] | nul
 /** The same quantity read through a series store's 16-bit codebook and the
  * container's 8-bit one, both quantized from one float: no data in both or
  * neither, and otherwise within the two books' half steps of each other. */
-function expectSameReading(wide: BundleVariable, wideCode: number, narrow: BundleVariable, narrowCode: number, where: string): void {
+function expectSameReading(
+  wide: BundleVariable,
+  wideCode: number,
+  narrow: BundleVariable,
+  narrowCode: number,
+  where: string,
+): void {
   const wideValue = decodeValue(wide, wideCode);
   const narrowValue = decodeValue(narrow, narrowCode);
   expect(wideValue === null, `${where}: no data in one book only`).toBe(narrowValue === null);
-  if (wideValue === null || wideCode === wide.quantization.minimumCode || wideCode >= wide.quantization.maximumCode) return;
+  if (wideValue === null || wideCode === wide.quantization.minimumCode || wideCode >= wide.quantization.maximumCode)
+    return;
   const bin = codeBin(narrow, narrowCode);
   if (bin === null) return;
   const half = wide.quantization.type === "linear" ? wide.quantization.scale / 2 : 0;
@@ -1031,7 +1163,13 @@ describe("ZarrSession", () => {
           expect(series).toBeInstanceOf(Uint16Array);
           expect(series.length).toBe(codes.length);
           for (const [frame, code] of codes.entries()) {
-            expectSameReading(wide, series[frame]!, narrow, code, `${storeName} ${wide.id} (${column}, ${row}) frame ${frame}`);
+            expectSameReading(
+              wide,
+              series[frame]!,
+              narrow,
+              code,
+              `${storeName} ${wide.id} (${column}, ${row}) frame ${frame}`,
+            );
           }
         }
       }
@@ -1105,7 +1243,10 @@ describe("ZarrSession", () => {
 
   it("assembles the same frames and series over whole objects, one GET per shard", async () => {
     const log = newFetchLog();
-    const store = new ZarrStore("local://bundles.zarr", "deadbeef", { fetch: localFetch(FIXTURE_ROOT, log), ranges: false });
+    const store = new ZarrStore("local://bundles.zarr", "deadbeef", {
+      fetch: localFetch(FIXTURE_ROOT, log),
+      ranges: false,
+    });
     const session = await ZarrSession.open(store, wasm, { bundle: "tmp2m", payloadBudgetBytes: 64 * 1024 * 1024 });
     expect(session.payloadBudgetBytes).toBe(64 * 1024 * 1024);
     const bundle = new wasm.WasmBundle(readFileSync(`${FIXTURE_ROOT}/tmp2m.xue`));
@@ -1124,7 +1265,12 @@ describe("ZarrSession", () => {
   it("decodes only the tiles asked for, with the same coverage the container gives", async () => {
     const { session, bundle } = await open("bundles.zarr", "tmp2m", "tmp2m.xue");
     const metadata = parseBundleMetadata(session.metadataJson);
-    const rects = viewportTileRects(metadata, { tileWidth: 16, tileHeight: 16, columns: 9, rows: 5 }, { west: -60, east: 30, south: -10, north: 40 }, 0);
+    const rects = viewportTileRects(
+      metadata,
+      { tileWidth: 16, tileHeight: 16, columns: 9, rows: 5 },
+      { west: -60, east: 30, south: -10, north: 40 },
+      0,
+    );
     expect(rects).not.toBeNull();
     const plane = await session.decodeFrame(1, 9, rects);
     const reference = bundle.decodeFrame(1, 9);
@@ -1165,7 +1311,11 @@ describe("ZarrSession", () => {
   /** Edit the index in place and reseal its CRC-32C. */
   function resealed(bytes: Uint8Array<ArrayBuffer>, edit: (index: Uint8Array) => void): Uint8Array<ArrayBuffer> {
     edit(bytes);
-    new DataView(bytes.buffer, bytes.byteOffset).setUint32(bytes.byteLength - 4, crc32c(bytes.subarray(0, bytes.byteLength - 4)), true);
+    new DataView(bytes.buffer, bytes.byteOffset).setUint32(
+      bytes.byteLength - 4,
+      crc32c(bytes.subarray(0, bytes.byteLength - 4)),
+      true,
+    );
     return bytes;
   }
 
@@ -1238,10 +1388,14 @@ describe("ZarrSession", () => {
   function legacyFetch(log: ReturnType<typeof newFetchLog>): FetchLike {
     const base = localFetch(FIXTURE_ROOT, log);
     const shard = readFileSync(`${FIXTURE_ROOT}/bundles.zarr/tmp2m/c/0/0/0`);
-    const index = indexEntries(wasm.parseShardIndex(new Uint8Array(shard.subarray(shard.byteLength - TMP2M_INDEX_BYTES)), 21 * 45));
+    const index = indexEntries(
+      wasm.parseShardIndex(new Uint8Array(shard.subarray(shard.byteLength - TMP2M_INDEX_BYTES)), 21 * 45),
+    );
     const shards = new Map<number, Buffer>();
     for (let timeChunk = 0; timeChunk < 21; timeChunk += 1) {
-      const payloads = index.slice(timeChunk * 45, (timeChunk + 1) * 45).map((entry) => shard.subarray(entry!.offset, entry!.offset + entry!.length));
+      const payloads = index
+        .slice(timeChunk * 45, (timeChunk + 1) * 45)
+        .map((entry) => shard.subarray(entry!.offset, entry!.offset + entry!.length));
       const table = new Uint8Array(indexLength(45));
       const view = new DataView(table.buffer);
       let cursor = 0;
@@ -1322,7 +1476,8 @@ describe("ZarrSession", () => {
 /** A segment's metadata document: the fixture bundle's, its frames at
  * `offsets` ten-minute steps from `runTime`, everything else held fixed. */
 function segmentMetadata(runTime: string, offsets: number[], label?: string): string {
-  const document = JSON.parse(readFileSync(`${FIXTURE_ROOT}/bundles.zarr/zarr.json`, "utf8")).attributes.xue_bundles.tmp2m;
+  const document = JSON.parse(readFileSync(`${FIXTURE_ROOT}/bundles.zarr/zarr.json`, "utf8")).attributes.xue_bundles
+    .tmp2m;
   document.runTime = runTime;
   document.time = canonicalTimeBlock(offsets.map((offset) => offset * 600)).block;
   if (label !== undefined) document.variables[0].label = label;
@@ -1331,9 +1486,24 @@ function segmentMetadata(runTime: string, offsets: number[], label?: string): st
 
 describe("canonicalTimeBlock", () => {
   it("writes the coarsest unit and the uniform or listed offsets", () => {
-    expect(canonicalTimeBlock([0, 600, 1200]).block).toEqual({ unitSeconds: 600, firstFrameOffset: 0, frameCount: 3, frameStep: 1 });
-    expect(canonicalTimeBlock([0, 3600, 7200]).block).toEqual({ unitSeconds: 3600, firstFrameOffset: 0, frameCount: 3, frameStep: 1 });
-    expect(canonicalTimeBlock([0]).block).toEqual({ unitSeconds: 3600, firstFrameOffset: 0, frameCount: 1, frameStep: 1 });
+    expect(canonicalTimeBlock([0, 600, 1200]).block).toEqual({
+      unitSeconds: 600,
+      firstFrameOffset: 0,
+      frameCount: 3,
+      frameStep: 1,
+    });
+    expect(canonicalTimeBlock([0, 3600, 7200]).block).toEqual({
+      unitSeconds: 3600,
+      firstFrameOffset: 0,
+      frameCount: 3,
+      frameStep: 1,
+    });
+    expect(canonicalTimeBlock([0]).block).toEqual({
+      unitSeconds: 3600,
+      firstFrameOffset: 0,
+      frameCount: 1,
+      frameStep: 1,
+    });
     const gap = canonicalTimeBlock([0, 600, 1800, 2400]);
     expect(gap.block).toEqual({ unitSeconds: 600, firstFrameOffset: 0, frameCount: 4, frameOffsets: [0, 1, 3, 4] });
     expect(Object.keys(gap.block)).toEqual(["unitSeconds", "firstFrameOffset", "frameCount", "frameOffsets"]);
@@ -1348,9 +1518,17 @@ describe("mergeSegmentMetadata", () => {
     ]);
     const document = JSON.parse(merged.metadataJson);
     expect(document.runTime).toBe("2026-10-12T02:00:00Z");
-    expect(document.time).toEqual({ unitSeconds: 600, firstFrameOffset: 0, frameCount: 9, frameOffsets: [0, 1, 2, 3, 4, 5, 6, 8, 9] });
+    expect(document.time).toEqual({
+      unitSeconds: 600,
+      firstFrameOffset: 0,
+      frameCount: 9,
+      frameOffsets: [0, 1, 2, 3, 4, 5, 6, 8, 9],
+    });
     expect(Object.keys(document)).toEqual(Object.keys(JSON.parse(segmentMetadata("2026-10-12T02:00:00Z", [0, 1]))));
-    expect(merged.offsets).toEqual([[0, 1, 2, 3, 4, 5], [6, 8, 9]]);
+    expect(merged.offsets).toEqual([
+      [0, 1, 2, 3, 4, 5],
+      [6, 8, 9],
+    ]);
     // The joined axis is a bundle axis like any other.
     expect(parseBundleMetadata(merged.metadataJson).time.frameCount).toBe(9);
   });
@@ -1360,16 +1538,27 @@ describe("mergeSegmentMetadata", () => {
       segmentMetadata("2026-10-12T00:00:00Z", [0, 1]),
       segmentMetadata("2026-10-12T00:20:00Z", [0]),
     ]);
-    expect(JSON.parse(merged.metadataJson).time).toEqual({ unitSeconds: 600, firstFrameOffset: 0, frameCount: 3, frameStep: 1 });
+    expect(JSON.parse(merged.metadataJson).time).toEqual({
+      unitSeconds: 600,
+      firstFrameOffset: 0,
+      frameCount: 3,
+      frameStep: 1,
+    });
     expect(merged.offsets).toEqual([[0, 1], [2]]);
   });
 
   it("refuses segments that are not one bundle or not in time order", () => {
     expect(() =>
-      mergeSegmentMetadata([segmentMetadata("2026-10-12T02:00:00Z", [0, 1]), segmentMetadata("2026-10-12T03:00:00Z", [0, 1], "other")]),
+      mergeSegmentMetadata([
+        segmentMetadata("2026-10-12T02:00:00Z", [0, 1]),
+        segmentMetadata("2026-10-12T03:00:00Z", [0, 1], "other"),
+      ]),
     ).toThrow(/one bundle/);
     expect(() =>
-      mergeSegmentMetadata([segmentMetadata("2026-10-12T03:00:00Z", [0, 1]), segmentMetadata("2026-10-12T02:00:00Z", [0, 1])]),
+      mergeSegmentMetadata([
+        segmentMetadata("2026-10-12T03:00:00Z", [0, 1]),
+        segmentMetadata("2026-10-12T02:00:00Z", [0, 1]),
+      ]),
     ).toThrow(/time order/);
     // Overlapping: the second segment's first frame is the first's last.
     expect(() =>
@@ -1418,7 +1607,9 @@ describe("SegmentedZarrSession", () => {
     expect(session.frameResident(1, 4, null)).toBe(false);
     for (const offset of [0, 7, 120]) {
       expect(Buffer.from(await session.decodeFrame(1, offset))).toEqual(Buffer.from(bundle.decodeFrame(1, offset)));
-      expect(Buffer.from(await session.decodeFrame(1, offset + 121))).toEqual(Buffer.from(bundle.decodeFrame(1, offset)));
+      expect(Buffer.from(await session.decodeFrame(1, offset + 121))).toEqual(
+        Buffer.from(bundle.decodeFrame(1, offset)),
+      );
     }
     const series = await session.decodeSeries(1, 37, 20);
     const one = [...bundle.decodeSeries(1, 37, 20)];
@@ -1430,9 +1621,14 @@ describe("SegmentedZarrSession", () => {
     const session = await SegmentedZarrSession.open([shiftedStore(0), shiftedStore(121)], wasm, { bundle: "wind10m" });
     const bundle = new wasm.WasmBundle(readFileSync(`${FIXTURE_ROOT}/wind10m.xue`));
     expect(session.numericIds).toEqual([1, 2]);
-    expect(parseBundleMetadata(session.metadataJson).variables.map((variable) => variable.id)).toEqual(["ugrd10m", "vgrd10m"]);
+    expect(parseBundleMetadata(session.metadataJson).variables.map((variable) => variable.id)).toEqual([
+      "ugrd10m",
+      "vgrd10m",
+    ]);
     for (const variable of [1, 2]) {
-      expect(Buffer.from(await session.decodeFrame(variable, 7 + 121))).toEqual(Buffer.from(bundle.decodeFrame(variable, 7)));
+      expect(Buffer.from(await session.decodeFrame(variable, 7 + 121))).toEqual(
+        Buffer.from(bundle.decodeFrame(variable, 7)),
+      );
     }
     await expect(SegmentedZarrSession.open([shiftedStore(0), shiftedStore(121)], wasm)).rejects.toThrow(/bundle id/);
   });
@@ -1476,7 +1672,9 @@ describe("SegmentedZarrSession", () => {
   });
 
   it("refuses segments that overlap in time", async () => {
-    await expect(SegmentedZarrSession.open([shiftedStore(0), shiftedStore(100)], wasm, TMP2M)).rejects.toThrow(/time order/);
+    await expect(SegmentedZarrSession.open([shiftedStore(0), shiftedStore(100)], wasm, TMP2M)).rejects.toThrow(
+      /time order/,
+    );
   });
 });
 
@@ -1500,7 +1698,10 @@ interface SeriesStoreOptions {
 
 /** The fixture container's `tmp2m` metadata, the map's 8-bit book in it. */
 function containerMetadata(): Record<string, any> {
-  return JSON.parse(new wasm.WasmBundle(readFileSync(`${FIXTURE_ROOT}/tmp2m.xue`)).metadataJson()) as Record<string, any>;
+  return JSON.parse(new wasm.WasmBundle(readFileSync(`${FIXTURE_ROOT}/tmp2m.xue`)).metadataJson()) as Record<
+    string,
+    any
+  >;
 }
 
 /** Write a one-bundle series store of the fixture's `tmp2m` to a directory
@@ -1517,7 +1718,9 @@ function seriesStore(options: SeriesStoreOptions): ZarrStore {
   const array = options.wide
     ? uint16ArrayMetadata(() => {}, options.delta)
     : arrayMetadata((document) => {
-        (document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [121, 80, 144];
+        (document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
+          121, 80, 144,
+        ];
         const sharding = shardingConfiguration(document);
         sharding.chunk_shape = [SERIES_FRAMES, SERIES_BLOCK, SERIES_BLOCK];
         sharding.codecs = [
@@ -1561,14 +1764,21 @@ function seriesStore(options: SeriesStoreOptions): ZarrStore {
 /** A series of tmp2m codes in the 16-bit book: 1234 (33.4 °C) and its
  * neighbours, with no data on frame 5 and code 0 on frame 6, a step down
  * that wraps the delta's modulus. */
-const WIDE_CODES = Array.from({ length: SERIES_FRAMES }, (_, frame) => (frame === 5 ? 65535 : frame === 6 ? 0 : 1234 + (frame % 7)));
+const WIDE_CODES = Array.from({ length: SERIES_FRAMES }, (_, frame) =>
+  frame === 5 ? 65535 : frame === 6 ? 0 : 1234 + (frame % 7),
+);
 /** The same in the map's book, for a uint8 store as published so far. */
 const NARROW_CODES = Array.from({ length: SERIES_FRAMES }, (_, frame) => (frame === 5 ? 255 : 186 + (frame % 7)));
 
 /** The centre of `SERIES_CELL` on the fixture's grid, which a pin there
  * reads. */
 function seriesCellCentre(metadata: ReturnType<typeof parseBundleMetadata>): { longitude: number; latitude: number } {
-  const grid = metadata.grid as unknown as { firstLongitude: number; firstLatitude: number; longitudeStep: number; latitudeStep: number };
+  const grid = metadata.grid as unknown as {
+    firstLongitude: number;
+    firstLatitude: number;
+    longitudeStep: number;
+    latitudeStep: number;
+  };
   return {
     longitude: grid.firstLongitude + SERIES_CELL.column * grid.longitudeStep,
     latitude: grid.firstLatitude + SERIES_CELL.row * grid.latitudeStep,
@@ -1580,7 +1790,9 @@ describe("a series store", () => {
     const chain = delta ? "through the delta chain" : "under [bytes, zstd]";
 
     it(`reads a uint16 series ${chain} through the store's own 16-bit codebook`, async () => {
-      const session = await ZarrSession.open(seriesStore({ wide: true, delta, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+      const session = await ZarrSession.open(seriesStore({ wide: true, delta, codes: WIDE_CODES }), wasm, {
+        bundle: "tmp2m",
+      });
       const series = await session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row);
       expect(series).toBeInstanceOf(Uint16Array);
       expect([...series]).toEqual(WIDE_CODES);
@@ -1596,7 +1808,9 @@ describe("a series store", () => {
     });
 
     it(`still reads a uint8 series store ${chain}`, async () => {
-      const session = await ZarrSession.open(seriesStore({ wide: false, delta, codes: NARROW_CODES }), wasm, { bundle: "tmp2m" });
+      const session = await ZarrSession.open(seriesStore({ wide: false, delta, codes: NARROW_CODES }), wasm, {
+        bundle: "tmp2m",
+      });
       const series = await session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row);
       expect(series).toBeInstanceOf(Uint16Array);
       expect([...series]).toEqual(NARROW_CODES);
@@ -1608,7 +1822,9 @@ describe("a series store", () => {
   }
 
   it("draws no frame out of a uint16 array", async () => {
-    const session = await ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+    const session = await ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES }), wasm, {
+      bundle: "tmp2m",
+    });
     await expect(session.decodeFrame(1, 0)).rejects.toThrow();
   });
 
@@ -1616,11 +1832,18 @@ describe("a series store", () => {
     const narrow = containerMetadata().variables[0].quantization as Record<string, unknown>;
     // 16-bit codes under the map's book, and 8-bit ones under the series book.
     await expect(
-      ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES, groupQuantization: narrow }), wasm, { bundle: "tmp2m" }),
+      ZarrSession.open(seriesStore({ wide: true, delta: false, codes: WIDE_CODES, groupQuantization: narrow }), wasm, {
+        bundle: "tmp2m",
+      }),
     ).rejects.toThrow(/codebook/);
     await expect(
       ZarrSession.open(
-        seriesStore({ wide: false, delta: false, codes: NARROW_CODES, groupQuantization: { ...TMP2M_SERIES_QUANTIZATION } }),
+        seriesStore({
+          wide: false,
+          delta: false,
+          codes: NARROW_CODES,
+          groupQuantization: { ...TMP2M_SERIES_QUANTIZATION },
+        }),
         wasm,
         { bundle: "tmp2m" },
       ),
@@ -1628,7 +1851,9 @@ describe("a series store", () => {
   });
 
   it("gives a pin the 16-bit reading, and no data where the code is 65535", async () => {
-    const session = await ZarrSession.open(seriesStore({ wide: true, delta: true, codes: WIDE_CODES }), wasm, { bundle: "tmp2m" });
+    const session = await ZarrSession.open(seriesStore({ wide: true, delta: true, codes: WIDE_CODES }), wasm, {
+      bundle: "tmp2m",
+    });
     const metadata = parseBundleMetadata(session.metadataJson);
     const offsets = [...session.frameOffsets];
     // What the worker posts, a Uint16Array's buffer, read back as the panel

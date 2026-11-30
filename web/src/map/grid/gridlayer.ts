@@ -224,7 +224,15 @@ function extent(frame: Frame, rect: Rect, steps: number, centralLon: number | nu
 /** One straight frame line from `from` to `to` along the other axis, cut to
  * the rect, as [lon, lat] runs. Crossings are found by bisection, so a line
  * ends exactly on its cell's edge. */
-function trace(frame: Frame, rect: Rect, vertical: boolean, value: number, from: number, to: number, segments: number): [number, number][][] {
+function trace(
+  frame: Frame,
+  rect: Rect,
+  vertical: boolean,
+  value: number,
+  from: number,
+  to: number,
+  segments: number,
+): [number, number][][] {
   const at = (t: number) => (vertical ? frame.inverse(value, t) : frame.inverse(t, value));
   const runs: [number, number][][] = [];
   let run: [number, number][] | null = null;
@@ -265,8 +273,19 @@ function line(coordinates: [number, number][], kind: Kind, rank: Rank): Feature<
   return { type: "Feature", geometry: { type: "LineString", coordinates }, properties: { kind, rank } };
 }
 
-function label(lon: number, lat: number, text: string, kind: Kind, rank: Rank, anchor: Anchor): Feature<Point, LabelProps> {
-  return { type: "Feature", geometry: { type: "Point", coordinates: [wrapLongitude(lon), lat] }, properties: { kind, rank, label: text, anchor } };
+function label(
+  lon: number,
+  lat: number,
+  text: string,
+  kind: Kind,
+  rank: Rank,
+  anchor: Anchor,
+): Feature<Point, LabelProps> {
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [wrapLongitude(lon), lat] },
+    properties: { kind, rank, label: text, anchor },
+  };
 }
 
 /** A run of points from a to b at most `step` degrees apart, so a long
@@ -274,11 +293,34 @@ function label(lon: number, lat: number, text: string, kind: Kind, rank: Rank, a
 function densify(a: [number, number], b: [number, number], step: number): [number, number][] {
   const count = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / step));
   const out: [number, number][] = [];
-  for (let i = 0; i <= count; i += 1) out.push([a[0] + ((b[0] - a[0]) * i) / count, a[1] + ((b[1] - a[1]) * i) / count]);
+  for (let i = 0; i <= count; i += 1)
+    out.push([a[0] + ((b[0] - a[0]) * i) / count, a[1] + ((b[1] - a[1]) * i) / count]);
   return out;
 }
 
-const BAND_EDGES = [-80, -72, -64, -56, -48, -40, -32, -24, -16, -8, 0, 8, 16, 24, 32, 40, 48, 56, 64, 72, UTM_NORTH_LIMIT];
+const BAND_EDGES = [
+  -80,
+  -72,
+  -64,
+  -56,
+  -48,
+  -40,
+  -32,
+  -24,
+  -16,
+  -8,
+  0,
+  8,
+  16,
+  24,
+  32,
+  40,
+  48,
+  56,
+  64,
+  72,
+  UTM_NORTH_LIMIT,
+];
 
 function zoneBoundaries(view: GridView, kind: Kind, out: GridFeature[]): void {
   for (const lat of BAND_EDGES) {
@@ -356,11 +398,21 @@ function utmLineFeatures(view: GridView, style: UtmStyle): GridFeature[] {
       // UTM has no square names to carry the zone, so it keeps it at every
       // zoom.
       if (kind === "utm" && z >= GZD_LABEL_MIN_ZOOM) {
-        out.push(label(middle[0], middle[1], zoneName(cell), kind, 0, style.beside && z < SQUARE_PREFIX_MIN_ZOOM ? "below" : "center"));
+        out.push(
+          label(
+            middle[0],
+            middle[1],
+            zoneName(cell),
+            kind,
+            0,
+            style.beside && z < SQUARE_PREFIX_MIN_ZOOM ? "below" : "center",
+          ),
+        );
       }
       if (z >= SQUARE_MIN_ZOOM) {
         const frame = frameOf(cell);
-        const box = cell.zone === 0 ? extent(frame, rect, 48, null) : extent(frame, rect, 16, centralMeridian(cell.zone));
+        const box =
+          cell.zone === 0 ? extent(frame, rect, 48, null) : extent(frame, rect, 16, centralMeridian(cell.zone));
         visible.push({ cell, rect, frame, box });
       }
     }
@@ -408,7 +460,8 @@ function utmLineFeatures(view: GridView, style: UtmStyle): GridFeature[] {
 
 function squareLabels(visible: Visible[], zoom: number, out: GridFeature[]): void {
   let count = 0;
-  for (const { box } of visible) count += Math.ceil((box[2] - box[0]) / 100_000 + 1) * Math.ceil((box[3] - box[1]) / 100_000 + 1);
+  for (const { box } of visible)
+    count += Math.ceil((box[2] - box[0]) / 100_000 + 1) * Math.ceil((box[3] - box[1]) / 100_000 + 1);
   if (count > MAX_LABELS) return;
   for (const { cell, rect, frame, box } of visible) {
     for (let x = Math.floor(box[0] / 100_000) * 100_000; x < box[2]; x += 100_000) {
@@ -422,7 +475,16 @@ function squareLabels(visible: Visible[], zoom: number, out: GridFeature[]): voi
         if (lon === null) continue;
         const square = cell.zone === 0 ? upsSquareId(cell.north > 0, cx, cy) : utmSquareId(cell.zone, cx, cy);
         if (square === null) continue;
-        out.push(label(lon, point.lat, zoom >= SQUARE_PREFIX_MIN_ZOOM ? `${cell.name} ${square}` : square, "mgrs", 1, "center"));
+        out.push(
+          label(
+            lon,
+            point.lat,
+            zoom >= SQUARE_PREFIX_MIN_ZOOM ? `${cell.name} ${square}` : square,
+            "mgrs",
+            1,
+            "center",
+          ),
+        );
       }
     }
   }
@@ -460,7 +522,10 @@ function crossings(
         let dLon = point.lon - previous.point.lon;
         if (dLon > 180) dLon -= 360;
         if (dLon < -180) dLon += 360;
-        emit({ lat: previous.point.lat + (point.lat - previous.point.lat) * t, lon: previous.point.lon + dLon * t }, k * step);
+        emit(
+          { lat: previous.point.lat + (point.lat - previous.point.lat) * t, lon: previous.point.lon + dLon * t },
+          k * step,
+        );
       }
     }
     previous = here === null ? null : { point, ...here };
@@ -474,11 +539,17 @@ function kilometres(value: number): string {
 }
 
 function edgeLabels(view: GridView, level: Level, out: GridFeature[]): void {
-  crossings(view.edges.bottom, (p) => mgrsAxisAt(p, true), level.step, (p, v) =>
-    out.push(label(p.lon, p.lat, kilometres(v), "mgrs", level.rank, "bottom")),
+  crossings(
+    view.edges.bottom,
+    (p) => mgrsAxisAt(p, true),
+    level.step,
+    (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "mgrs", level.rank, "bottom")),
   );
-  crossings(view.edges.left, (p) => mgrsAxisAt(p, false), level.step, (p, v) =>
-    out.push(label(p.lon, p.lat, kilometres(v), "mgrs", level.rank, "left")),
+  crossings(
+    view.edges.left,
+    (p) => mgrsAxisAt(p, false),
+    level.step,
+    (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "mgrs", level.rank, "left")),
   );
 }
 
@@ -487,11 +558,17 @@ function edgeLabels(view: GridView, level: Level, out: GridFeature[]): void {
  * MGRS's. */
 function utmEdgeLabels(view: GridView, level: Level, beside: boolean, out: GridFeature[]): void {
   const km = (value: number) => String(Math.round(value / 1000));
-  crossings(beside ? view.edges.top : view.edges.bottom, (p) => mgrsAxisAt(p, true), level.step, (p, v) =>
-    out.push(label(p.lon, p.lat, km(v), "utm", level.rank, beside ? "top" : "bottom")),
+  crossings(
+    beside ? view.edges.top : view.edges.bottom,
+    (p) => mgrsAxisAt(p, true),
+    level.step,
+    (p, v) => out.push(label(p.lon, p.lat, km(v), "utm", level.rank, beside ? "top" : "bottom")),
   );
-  crossings(beside ? view.edges.right : view.edges.left, (p) => mgrsAxisAt(p, false), level.step, (p, v) =>
-    out.push(label(p.lon, p.lat, km(v), "utm", level.rank, beside ? "right" : "left")),
+  crossings(
+    beside ? view.edges.right : view.edges.left,
+    (p) => mgrsAxisAt(p, false),
+    level.step,
+    (p, v) => out.push(label(p.lon, p.lat, km(v), "utm", level.rank, beside ? "right" : "left")),
   );
 }
 
@@ -518,11 +595,17 @@ export function garsFeatures(view: GridView): GridFeature[] {
   const north = Math.min(90, view.north);
   if (south >= north) return out;
   const levels = GARS_LEVELS.filter(
-    (level) => level.rank === 1 || (level.rank === 2 && z >= GARS_QUADRANT_MIN_ZOOM) || (level.rank === 3 && z >= GARS_KEYPAD_MIN_ZOOM),
+    (level) =>
+      level.rank === 1 ||
+      (level.rank === 2 && z >= GARS_QUADRANT_MIN_ZOOM) ||
+      (level.rank === 3 && z >= GARS_KEYPAD_MIN_ZOOM),
   );
   // Lines are counted in whole minutes from 90°S and 180°W, so a 5′ line
   // lands on the minute and the coarser lines are skipped exactly.
-  const minuteSpan = (lo: number, hi: number, minutes: number): [number, number] => [Math.ceil((lo * 60) / minutes - EPS), Math.floor((hi * 60) / minutes + EPS)];
+  const minuteSpan = (lo: number, hi: number, minutes: number): [number, number] => [
+    Math.ceil((lo * 60) / minutes - EPS),
+    Math.floor((hi * 60) / minutes + EPS),
+  ];
   let drawn: GarsLevel | null = null;
   for (const [at, level] of levels.entries()) {
     const coarser = levels[at - 1]?.minutes ?? null;
@@ -537,7 +620,8 @@ export function garsFeatures(view: GridView): GridFeature[] {
       if (coarser !== null && minute % coarser === 0) continue;
       const lat = minute / 60 - 90;
       if (Math.abs(lat) >= 90 - EPS) continue;
-      for (const [west, east] of view.ranges) out.push(line(densify([west, lat], [east, lat], along), "gars", level.rank));
+      for (const [west, east] of view.ranges)
+        out.push(line(densify([west, lat], [east, lat], along), "gars", level.rank));
     }
     for (const [west, east] of view.ranges) {
       const [j0, j1] = minuteSpan(west + 180, east + 180, level.minutes);
@@ -578,7 +662,8 @@ function garsLabels(view: GridView, south: number, north: number, finest: GarsLe
     }
   };
   const ranges = view.ranges;
-  const shown = (lat: number, lon: number) => lat >= south && lat <= north && ranges.some(([w, e]) => lon >= w && lon <= e);
+  const shown = (lat: number, lon: number) =>
+    lat >= south && lat <= north && ranges.some(([w, e]) => lon >= w && lon <= e);
   each(30, (west, cellSouth, size) => {
     const name = toGars(cellSouth + size / 2, west + size / 2, 30);
     if (name === null) return;
@@ -673,8 +758,18 @@ export function bngFeatures(view: GridView): GridFeature[] {
     };
     const step = drawn.step;
     const rank = drawn.rank;
-    crossings(view.edges.bottom, (p) => axis(p, true), step, (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "bng", rank, "bottom")));
-    crossings(view.edges.left, (p) => axis(p, false), step, (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "bng", rank, "left")));
+    crossings(
+      view.edges.bottom,
+      (p) => axis(p, true),
+      step,
+      (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "bng", rank, "bottom")),
+    );
+    crossings(
+      view.edges.left,
+      (p) => axis(p, false),
+      step,
+      (p, v) => out.push(label(p.lon, p.lat, kilometres(v), "bng", rank, "left")),
+    );
   }
   return out;
 }
@@ -683,7 +778,14 @@ export function bngFeatures(view: GridView): GridFeature[] {
  * there, each in the middle of the square's part inside `box`. */
 function bngSquareLabels(box: [number, number, number, number], zoom: number, out: GridFeature[]): void {
   if (zoom < GZD_LABEL_MIN_ZOOM) return;
-  const name = (minX: number, minY: number, maxX: number, maxY: number, text: (x: number, y: number) => string | null, rank: Rank) => {
+  const name = (
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    text: (x: number, y: number) => string | null,
+    rank: Rank,
+  ) => {
     const x0 = Math.max(minX, box[0]);
     const x1 = Math.min(maxX, box[2]);
     const y0 = Math.max(minY, box[1]);
@@ -706,7 +808,8 @@ function bngSquareLabels(box: [number, number, number, number], zoom: number, ou
   }
   if (Math.ceil((box[2] - box[0]) / 100_000 + 1) * Math.ceil((box[3] - box[1]) / 100_000 + 1) > MAX_LABELS) return;
   for (let x = Math.floor(box[0] / 100_000) * 100_000; x < box[2]; x += 100_000) {
-    for (let y = Math.floor(box[1] / 100_000) * 100_000; y < box[3]; y += 100_000) name(x, y, x + 100_000, y + 100_000, bngSquareId, 1);
+    for (let y = Math.floor(box[1] / 100_000) * 100_000; y < box[3]; y += 100_000)
+      name(x, y, x + 100_000, y + 100_000, bngSquareId, 1);
   }
 }
 
@@ -764,10 +867,12 @@ export function graticuleFeatures(view: GridView): GridFeature[] {
     const [west0, east0] = view.ranges[0] ?? [-180, 180];
     const lon0 = Math.round((west0 + east0) / 2 / step) * step;
     for (const [west, east] of view.ranges) {
-      for (let k = Math.ceil(west / step); k * step < east - EPS; k += 1) out.push(label(k * step, lat0, formatGraticule(k * step, false, step), "latlon", 1, "bottom"));
+      for (let k = Math.ceil(west / step); k * step < east - EPS; k += 1)
+        out.push(label(k * step, lat0, formatGraticule(k * step, false, step), "latlon", 1, "bottom"));
     }
     for (let k = Math.ceil(south / step); k * step <= north + EPS; k += 1) {
-      if (Math.abs(k * step) < 90 - EPS) out.push(label(lon0, k * step, formatGraticule(k * step, true, step), "latlon", 1, "left"));
+      if (Math.abs(k * step) < 90 - EPS)
+        out.push(label(lon0, k * step, formatGraticule(k * step, true, step), "latlon", 1, "left"));
     }
     return out;
   }
@@ -945,7 +1050,13 @@ export class CoordinateGrid {
     else {
       const w = wrapLongitude(west);
       const e = w + (east - west);
-      ranges = e > 180 ? [[w, 180], [-180, e - 360]] : [[w, e]];
+      ranges =
+        e > 180
+          ? [
+              [w, 180],
+              [-180, e - 360],
+            ]
+          : [[w, e]];
     }
     const container = map.getContainer();
     const width = container.clientWidth;
@@ -987,7 +1098,12 @@ export class CoordinateGrid {
         id: GRID_CASING_LAYER,
         type: "line",
         source: GRID_SOURCE,
-        filter: ["all", isLine, ["match", ["get", "kind"], ["mgrs", "utm", "bng"], true, false], ["<=", ["get", "rank"], 1]],
+        filter: [
+          "all",
+          isLine,
+          ["match", ["get", "kind"], ["mgrs", "utm", "bng"], true, false],
+          ["<=", ["get", "rank"], 1],
+        ],
         layout: { "line-join": "round" },
         paint: { "line-color": ink.casing, "line-width": ["match", ["get", "rank"], 0, 3.6, 3], "line-blur": 0.6 },
       },
@@ -1002,8 +1118,18 @@ export class CoordinateGrid {
         layout: { "line-join": "round" },
         paint: {
           "line-color": kindColor(ink),
-          "line-width": ["case", ["==", ["get", "kind"], "latlon"], 0.8, ["match", ["get", "rank"], 0, 1.6, 1, 1.2, 2, 1, 0.8]],
-          "line-opacity": ["case", ["==", ["get", "kind"], "latlon"], 0.85, ["match", ["get", "rank"], 0, 1, 1, 0.95, 2, 0.85, 0.75]],
+          "line-width": [
+            "case",
+            ["==", ["get", "kind"], "latlon"],
+            0.8,
+            ["match", ["get", "rank"], 0, 1.6, 1, 1.2, 2, 1, 0.8],
+          ],
+          "line-opacity": [
+            "case",
+            ["==", ["get", "kind"], "latlon"],
+            0.85,
+            ["match", ["get", "rank"], 0, 1, 1, 0.95, 2, 0.85, 0.75],
+          ],
         },
       },
       before,
@@ -1022,17 +1148,27 @@ export class CoordinateGrid {
           "text-offset": [
             "match",
             ["get", "anchor"],
-            "below", ["literal", [0, 0.8]],
-            "bottom", ["literal", [0, -0.2]],
-            "top", ["literal", [0, 0.2]],
-            "left", ["literal", [0.3, 0]],
-            "right", ["literal", [-0.3, 0]],
+            "below",
+            ["literal", [0, 0.8]],
+            "bottom",
+            ["literal", [0, -0.2]],
+            "top",
+            ["literal", [0, 0.2]],
+            "left",
+            ["literal", [0.3, 0]],
+            "right",
+            ["literal", [-0.3, 0]],
             ["literal", [0, 0]],
           ],
           "text-letter-spacing": 0.04,
           "text-padding": 2,
         },
-        paint: { "text-color": kindColor(ink), "text-halo-color": ink.halo, "text-halo-width": 1.5, "text-halo-blur": 0.5 },
+        paint: {
+          "text-color": kindColor(ink),
+          "text-halo-color": ink.halo,
+          "text-halo-width": 1.5,
+          "text-halo-blur": 0.5,
+        },
       },
       before,
     );

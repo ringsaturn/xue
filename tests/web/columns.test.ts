@@ -50,7 +50,10 @@ async function open(
 }
 
 /** Lets a test hold the answers to the requests it picks. */
-function gate(served: FetchLike, held: (url: string) => boolean): { fetch: FetchLike; release: () => void; urls: string[] } {
+function gate(
+  served: FetchLike,
+  held: (url: string) => boolean,
+): { fetch: FetchLike; release: () => void; urls: string[] } {
   const waiting: (() => void)[] = [];
   const urls: string[] = [];
   return {
@@ -145,7 +148,9 @@ describe("a column store session", () => {
   it("fails a read the origin does not answer, and asks afresh the next time", async () => {
     const served = localFetch(ROOT);
     let down = false;
-    const session = await open({ fetch: (url, init) => (down ? Promise.reject(new TypeError("Failed to fetch")) : served(url, init)) });
+    const session = await open({
+      fetch: (url, init) => (down ? Promise.reject(new TypeError("Failed to fetch")) : served(url, init)),
+    });
     const { row, column } = expected.cells[0]!;
     down = true;
     await expect(session.read(ARRAYS[0]!, row, column)).rejects.toThrow(/Failed to fetch/);
@@ -165,7 +170,8 @@ describe("a column store session", () => {
     const session = await open({ fetch: corrupt });
     const { row, column } = expected.cells[0]!;
     await expect(session.read(ARRAYS[0]!, row, column)).rejects.toThrow(/CRC-32C/);
-    const map: FetchLike = async () => new Response(JSON.stringify({ zarr_format: 3, node_type: "group", attributes: {} }));
+    const map: FetchLike = async () =>
+      new Response(JSON.stringify({ zarr_format: 3, node_type: "group", attributes: {} }));
     await expect(open({ fetch: map })).rejects.toThrow();
   });
 
@@ -200,11 +206,17 @@ describe("a column store session", () => {
 });
 
 /** Cells over the whole fixture, in no order, in every kind of block. */
-const SCATTERED = Uint32Array.from(Array.from({ length: 60 }, (_, index) => [(index * 37) % 100, (index * 17) % 41]).flat());
+const SCATTERED = Uint32Array.from(
+  Array.from({ length: 60 }, (_, index) => [(index * 37) % 100, (index * 17) % 41]).flat(),
+);
 
 describe("the cells of a section", () => {
   /** Every cell's codes, put together from the batches they came in. */
-  async function readAll(session: ColumnSession, array: string, cells: Uint32Array): Promise<{ codes: number[][]; batches: number }> {
+  async function readAll(
+    session: ColumnSession,
+    array: string,
+    cells: Uint32Array,
+  ): Promise<{ codes: number[][]; batches: number }> {
     const codes: number[][] = [];
     let batches = 0;
     const whole = await session.readCells(array, cells, (indices, batch) => {
@@ -310,7 +322,9 @@ describe("the cells of a section", () => {
     await expect(session.readCells(ARRAYS[0]!, SCATTERED, () => {})).rejects.toThrow(/Failed to fetch/);
     down = false;
     expect(await session.readCells(ARRAYS[0]!, SCATTERED, () => {})).toBe(true);
-    await expect(session.readCells(ARRAYS[0]!, Uint32Array.from([0, 0, 100, 0]), () => {})).rejects.toThrow(/outside the grid/);
+    await expect(session.readCells(ARRAYS[0]!, Uint32Array.from([0, 0, 100, 0]), () => {})).rejects.toThrow(
+      /outside the grid/,
+    );
     await expect(session.readCells(ARRAYS[0]!, Uint32Array.from([0]), () => {})).rejects.toThrow(/pairs/);
   });
 
@@ -331,7 +345,11 @@ describe("the bundles of a store", () => {
     const session = await open();
     const bundles = columnBundles(session.blockJson);
     const block = JSON.parse(session.blockJson) as {
-      arrays: { id: string; levels?: number[]; members: { bundle: string; variable: { id: string; quantization: unknown } }[] }[];
+      arrays: {
+        id: string;
+        levels?: number[];
+        members: { bundle: string; variable: { id: string; quantization: unknown } }[];
+      }[];
     };
     expect(bundles.size).toBeGreaterThan(0);
     const cell = expected.cells[0]!;

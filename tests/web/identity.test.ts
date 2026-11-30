@@ -54,7 +54,11 @@ describe("identityForParameter", () => {
     expect(identityForParameter(parameter(0, 0, 0, 100, 85_000))).toEqual({ family: "tmp", level: 850, vector: false });
     expect(identityForParameter(parameter(0, 0, 0, 103, 2))).toEqual({ family: "tmp", level: null, vector: false });
     expect(identityForParameter(parameter(0, 1, 1, 100, 70_000))).toEqual({ family: "rh", level: 700, vector: false });
-    expect(identityForParameter(parameter(0, 1, 0, 100, 85_000))).toEqual({ family: "spfh", level: 850, vector: false });
+    expect(identityForParameter(parameter(0, 1, 0, 100, 85_000))).toEqual({
+      family: "spfh",
+      level: 850,
+      vector: false,
+    });
     expect(identityForParameter(parameter(0, 1, 7, 1, 0))).toEqual({ family: "prate", level: null, vector: false });
     expect(identityForParameter(parameter(0, 4, 192, 1, 0))).toEqual({ family: "dswrf", level: null, vector: false });
     expect(identityForParameter(parameter(0, 16, 5, 10, null))).toEqual({ family: "cref", level: null, vector: false });
@@ -257,17 +261,11 @@ describe("identityForBundleId", () => {
       ["pwat", [variable(1, "pwat", parameter(0, 1, 3, 200, null))]],
       [
         "wind100m",
-        [
-          variable(1, "ugrd100m", parameter(0, 2, 2, 103, 100)),
-          variable(2, "vgrd100m", parameter(0, 2, 3, 103, 100)),
-        ],
+        [variable(1, "ugrd100m", parameter(0, 2, 2, 103, 100)), variable(2, "vgrd100m", parameter(0, 2, 3, 103, 100))],
       ],
       [
         "wind80m",
-        [
-          variable(1, "ugrd80m", parameter(0, 2, 2, 103, 80)),
-          variable(2, "vgrd80m", parameter(0, 2, 3, 103, 80)),
-        ],
+        [variable(1, "ugrd80m", parameter(0, 2, 2, 103, 80)), variable(2, "vgrd80m", parameter(0, 2, 3, 103, 80))],
       ],
     ];
     for (const [id, variables] of cases) {
@@ -300,7 +298,11 @@ describe("registeredBundleId", () => {
 describe("cloud water", () => {
   it("is the clw chart on an altitude above mean sea level, whatever the altitude", () => {
     expect(identityForParameter(parameter(0, 1, 22, 102, 1250))).toEqual({ family: "clw", level: null, vector: false });
-    expect(identityForParameter(parameter(0, 1, 22, 102, 12000))).toEqual({ family: "clw", level: null, vector: false });
+    expect(identityForParameter(parameter(0, 1, 22, 102, 12000))).toEqual({
+      family: "clw",
+      level: null,
+      vector: false,
+    });
     // On a pressure surface or the ground it is nothing this build charts.
     expect(identityForParameter(parameter(0, 1, 22, 100, 85000))).toBeNull();
     expect(identityForParameter(parameter(0, 1, 22, 1, null))).toBeNull();

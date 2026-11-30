@@ -78,10 +78,21 @@ describe("the language in the path", () => {
 
   it("knows the shell's pages from the storm and airport pages", () => {
     const ids = new Set(["hrrr"]);
-    for (const path of ["/", "/showcase", "/showcase/ida-2021", "/compare", "/metrics", "/typhoon", "/workbench", "/api", "/hrrr"]) {
+    for (const path of [
+      "/",
+      "/showcase",
+      "/showcase/ida-2021",
+      "/compare",
+      "/metrics",
+      "/typhoon",
+      "/workbench",
+      "/api",
+      "/hrrr",
+    ]) {
       expect(isShellPath(path, ids), path).toBe(true);
     }
-    for (const path of ["/tc/", "/airports/rjtt", "/llms.txt", "/gfs", "/showcase/a/b"]) expect(isShellPath(path, ids), path).toBe(false);
+    for (const path of ["/tc/", "/airports/rjtt", "/llms.txt", "/gfs", "/showcase/a/b"])
+      expect(isShellPath(path, ids), path).toBe(false);
     expect(caseFromPath("/showcase/ida-2021")).toBe("ida-2021");
     expect(caseFromPath("/showcase/IDA")).toBeNull();
   });
@@ -118,7 +129,12 @@ describe("the language chooser", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** Run the chooser on `path` for a reader, returning where it sends them. */
-  function choose(path: string, languages: string[], stored: string | null = null, userAgent = "Mozilla/5.0"): string | null {
+  function choose(
+    path: string,
+    languages: string[],
+    stored: string | null = null,
+    userAgent = "Mozilla/5.0",
+  ): string | null {
     const url = new URL(path, SITE_ORIGIN);
     let target: string | null = null;
     const location = {
@@ -180,7 +196,7 @@ describe("a page's copy in a language", () => {
   });
 
   it("is canonical to itself with the whole hreflang set, and only English chooses", () => {
-    const withChooser = INDEX_HTML.replace("<head>", '<head>\n    <script data-locale-chooser>x()</script>');
+    const withChooser = INDEX_HTML.replace("<head>", "<head>\n    <script data-locale-chooser>x()</script>");
     const html = writeHead(withChooser, { path: "/hrrr", locale: "ko" });
     expect(html).toContain(`<link rel="canonical" href="${SITE_ORIGIN}/ko/hrrr" />`);
     expect(html).toContain(`<meta property="og:url" content="${SITE_ORIGIN}/ko/hrrr" />`);
@@ -196,7 +212,9 @@ describe("a page's copy in a language", () => {
     expect(pageFileName("ja", "/")).toBe("ja/index.html");
     expect(pageFileName("zh-Hant", "/showcase/x")).toBe("zh-hant/showcase/x.html");
     const built = Object.fromEntries(
-      ["index.html", "showcase.html", "compare.html", "metrics.html", "typhoon.html", "workbench.html", "api.html"].map((name) => [name, page(name)]),
+      ["index.html", "showcase.html", "compare.html", "metrics.html", "typhoon.html", "workbench.html", "api.html"].map(
+        (name) => [name, page(name)],
+      ),
     );
     const site = buildSitePages({ built, models: [{ id: "hrrr" }], cases: [GUADALUPE], catalogDay: "2026-10-28" });
     // Home, one dataset, the list, one case, five other pages.
@@ -271,13 +289,18 @@ describe("a case's page", () => {
     expect(html).toContain("<title>2025 年 7 月瓜达卢佩河山洪 · Xue</title>");
     expect(html).toContain('<meta name="description" content="雷暴在得克萨斯山地停滞。" />');
     expect(html).toContain(`<link rel="canonical" href="${SITE_ORIGIN}/zh/showcase/guadalupe-2025" />`);
-    expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/showcase/guadalupe-2025" />`);
+    expect(html).toContain(
+      `<link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/showcase/guadalupe-2025" />`,
+    );
     expect(html).toContain('<html lang="zh-CN" data-case-opening=""');
     const graphs = [...html.matchAll(/<script type="application\/ld\+json">(\{"@context[\s\S]*?)<\/script>/g)].map(
       (match) => JSON.parse(match[1]!) as Record<string, unknown>,
     );
     expect(graphs.map((graph) => graph["@type"])).toEqual(["BreadcrumbList", "Dataset"]);
-    expect(graphs[1]).toMatchObject({ url: `${SITE_ORIGIN}/zh/showcase/guadalupe-2025`, temporalCoverage: "2025-07-04T00:00:00Z/2025-07-04T18:00:00Z" });
+    expect(graphs[1]).toMatchObject({
+      url: `${SITE_ORIGIN}/zh/showcase/guadalupe-2025`,
+      temporalCoverage: "2025-07-04T00:00:00Z/2025-07-04T18:00:00Z",
+    });
   });
 
   it("names the case's producers and licence, and its own dataset over the map", () => {
@@ -295,7 +318,9 @@ describe("a case's page", () => {
     expect(html).toContain('<div class="case-banner" id="case-banner">');
     expect(html).toContain('<h2 id="case-title">Guadalupe River flash flood, July 2025 (ja)</h2>');
     expect(html).toContain('<p id="case-summary">Thunderstorms stalled over the Texas Hill Country. (ja)</p>');
-    expect(html).toMatch(/<ul class="case-markers" id="case-markers" data-i18n-aria[^>]*><li><button type="button" data-kind="place">/);
+    expect(html).toMatch(
+      /<ul class="case-markers" id="case-markers" data-i18n-aria[^>]*><li><button type="button" data-kind="place">/,
+    );
     expect(html).toMatch(/<nav class="case-parts" id="case-parts" hidden[^>]*><\/nav>/);
     // The no-script note says what the map would.
     expect(html).toContain("USGS 08165500, Guadalupe River at Hunt. (ja)");
@@ -312,7 +337,11 @@ describe("a case's page", () => {
 
 describe("the case list", () => {
   it("carries the cards of the listed cases and their ItemList", () => {
-    const html = renderShowcaseList(absolutizeUrls(SHOWCASE_HTML), CASES.filter((row) => row.id !== "haze-day"), "ja");
+    const html = renderShowcaseList(
+      absolutizeUrls(SHOWCASE_HTML),
+      CASES.filter((row) => row.id !== "haze-day"),
+      "ja",
+    );
     expect(html.match(/<li class="showcase-card">/g)).toHaveLength(2);
     expect(html).toContain('<a href="/ja/showcase/guadalupe-2025"');
     expect(html).toMatch(/<p id="showcase-status"[^>]* hidden>/);

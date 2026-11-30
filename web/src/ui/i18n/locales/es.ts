@@ -16,11 +16,16 @@ export const es: Record<MessageKey, string> = {
   pageTitleModelNowcast: "{model}: mapas de predicción inmediata en directo",
   pageTitleModelMosaic: "{model}: mosaico satelital en directo",
   pageTitleModelImagery: "{model}: mapa de imágenes diarias",
-  metaModelForecast: "{name}: la última pasada en mapas de pronóstico animados, {where}. Capas: {layers}. Gratis, en el navegador.",
-  metaModelObservation: "{name}: las últimas observaciones en un mapa animado, {where}, una imagen cada {minutes} minutos. Capas: {layers}. Gratis, en el navegador.",
-  metaModelNowcast: "{name}: la última predicción inmediata en un mapa animado, {where}, con imágenes por venir. Capas: {layers}. Gratis, en el navegador.",
-  metaModelMosaic: "{members} en una sola imagen de satélite, cada disco recortado a las longitudes que mejor ve, animada. Capas: {layers}. Gratis, en el navegador.",
-  metaModelImagery: "{name}: imágenes de satélite diarias en un mapa interactivo, {where}, una por día UTC. Gratis, en el navegador.",
+  metaModelForecast:
+    "{name}: la última pasada en mapas de pronóstico animados, {where}. Capas: {layers}. Gratis, en el navegador.",
+  metaModelObservation:
+    "{name}: las últimas observaciones en un mapa animado, {where}, una imagen cada {minutes} minutos. Capas: {layers}. Gratis, en el navegador.",
+  metaModelNowcast:
+    "{name}: la última predicción inmediata en un mapa animado, {where}, con imágenes por venir. Capas: {layers}. Gratis, en el navegador.",
+  metaModelMosaic:
+    "{members} en una sola imagen de satélite, cada disco recortado a las longitudes que mejor ve, animada. Capas: {layers}. Gratis, en el navegador.",
+  metaModelImagery:
+    "{name}: imágenes de satélite diarias en un mapa interactivo, {where}, una por día UTC. Gratis, en el navegador.",
   metaWorldwide: "todo el mundo",
   apiConsoleTitle: "Consola de la API",
   mapAria: "Mapa global de predicción de temperatura y precipitación",
@@ -195,19 +200,23 @@ export const es: Record<MessageKey, string> = {
   creditsGfs: "Datos de predicción: GFS 0.25° y sflux",
   creditsHrrr: "Datos de predicción: HRRR 3 km, EE. UU. contiguos",
   creditsRrfs: "Datos de predicción: RRFS 3 km con humo y polvo, EE. UU. contiguos",
-  creditsWoofNam: "Datos de predicción: WOOF-NAM 12 km, Norteamérica; CC BY 4.0, no es una predicción oficial de la NOAA",
+  creditsWoofNam:
+    "Datos de predicción: WOOF-NAM 12 km, Norteamérica; CC BY 4.0, no es una predicción oficial de la NOAA",
   creditsGefsAero: "Pronóstico de aerosoles: GEFS-Aerosols 0,25°, AOD y partículas en superficie",
   creditsCmaDust: "Pronóstico de polvo: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0,15° sobre Asia, vía WMO WIS2",
   creditsIconEu: "Datos de pronóstico: DWD ICON-EU 0,0625° sobre Europa, CC BY 4.0",
   creditsArpege: "Datos de pronóstico: Météo-France ARPEGE 0,25°, Licence Ouverte 2.0",
   creditsCmaGeps: "Pronóstico por conjuntos: CMA GRAPES GEPS 0,25°, mediana y media, vía WMO WIS2",
-  creditsCnmaps: "Límites de las zonas de aviso en China: contornos de Amap vía cnmaps-data (MIT), convertidos de GCJ-02 a WGS84 por xue",
-  creditsSwic: "Avisos meteorológicos en China: avisos CAP de los observatorios de la CMA vía el Severe Weather Information Centre de la OMM, sin la mayoría de los observatorios provinciales ni algunas provincias",
+  creditsCnmaps:
+    "Límites de las zonas de aviso en China: contornos de Amap vía cnmaps-data (MIT), convertidos de GCJ-02 a WGS84 por xue",
+  creditsSwic:
+    "Avisos meteorológicos en China: avisos CAP de los observatorios de la CMA vía el Severe Weather Information Centre de la OMM, sin la mayoría de los observatorios provinciales ni algunas provincias",
   creditsHkoWarnings: "Avisos meteorológicos en Hong Kong: Hong Kong Observatory vía DATA.GOV.HK",
   creditsSilam: "Pronóstico de calidad del aire: FMI SILAM v6.1 global 0,2°, CC BY 4.0",
   creditsCfs: "Predicción estacional: CFSv2, 9 meses, cada 6 horas",
   creditsEcmwf: "Contiene datos ECMWF modificados, CC BY 4.0",
-  creditsIfsHres: "Adaptado del IFS de ECMWF por ECMWF, bajo licencia CC BY 4.0; vía Open-Meteo; IFS HRES ~9 km, remuestreado a 0,1°",
+  creditsIfsHres:
+    "Adaptado del IFS de ECMWF por ECMWF, bajo licencia CC BY 4.0; vía Open-Meteo; IFS HRES ~9 km, remuestreado a 0,1°",
   creditsMrms: "Observaciones de radar: MRMS, EE. UU. contiguos",
   creditsNexrad: "Radar individual: reflectividad y velocidad radial, EE. UU.",
   creditsJma: "Precipitación radar: nowcast JMA, Japón (remallado)",
@@ -215,8 +224,10 @@ export const es: Record<MessageKey, string> = {
   creditsCwa: "Compuesto radar: mosaico de reflectividad de la CWA, Taiwán",
   creditsHimawari: "Imágenes de satélite: Himawari-9 AHI, JMA, vía NOAA Open Data (reproyectado)",
   creditsGoes: "Imágenes de satélite: GOES-19 Este y GOES-18 Oeste ABI, NOAA NESDIS, vía NOAA Open Data (reproyectado)",
-  creditsMeteosat: "Imágenes de satélite: contiene datos Meteosat de EUMETSAT modificados {year}; Meteosat-12 FCI, ciclo horario, CC-BY-4.0 (reproyectado)",
-  creditsSounding: "Radiosondeos: TEMP GTS vía WIS2, servicios meteorológicos nacionales; Francia: datos abiertos de Météo-France (Licence Ouverte 2.0)",
+  creditsMeteosat:
+    "Imágenes de satélite: contiene datos Meteosat de EUMETSAT modificados {year}; Meteosat-12 FCI, ciclo horario, CC-BY-4.0 (reproyectado)",
+  creditsSounding:
+    "Radiosondeos: TEMP GTS vía WIS2, servicios meteorológicos nacionales; Francia: datos abiertos de Météo-France (Licence Ouverte 2.0)",
   creditsAirport: "METAR y TAF de aeropuertos: servicios meteorológicos vía NOAA/NWS AWC",
   creditsFirms: "Incendios activos: LANCE FIRMS NRT, VIIRS 375 m y MODIS, NASA ESDIS",
   creditsGibs: "Imágenes diarias: reflectancia corregida MODIS y VIIRS, NASA ESDIS",
@@ -224,7 +235,8 @@ export const es: Record<MessageKey, string> = {
   creditsBasemap: "Mapa base: © colaboradores de OpenStreetMap",
   creditsTerrain: "Relieve del terreno: © Mapterhorn, fuentes de datos de elevación",
   creditsPeaks: "Nombres y altitudes de cumbres: CC0",
-  creditsTimezones: "Zonas horarias de puntos fijados y casos: © colaboradores de OpenStreetMap vía timezone-boundary-builder, tzf-dist, tzf-rs y tzf-wasm (ODbL)",
+  creditsTimezones:
+    "Zonas horarias de puntos fijados y casos: © colaboradores de OpenStreetMap vía timezone-boundary-builder, tzf-dist, tzf-rs y tzf-wasm (ODbL)",
   creditsDocs: "Especificaciones, notas para desarrolladores y API de Rust (en inglés)",
   creditsCode: "Código fuente: ringsaturn/xue",
   creditsLicences: "Licencias del software y los datos incluidos",
@@ -296,7 +308,8 @@ export const es: Record<MessageKey, string> = {
   settingsLanguage: "Idioma",
   settingsZone: "Zona horaria",
   zoneAuto: "Auto",
-  zoneAutoHint: "La zona del dispositivo, o la del propio evento en un caso de estudio; la del punto fijado mientras haya uno",
+  zoneAutoHint:
+    "La zona del dispositivo, o la del propio evento en un caso de estudio; la del punto fijado mientras haya uno",
   zoneLocal: "Local",
   zoneOther: "Otra zona",
   settingsUnits: "Unidades",
@@ -322,7 +335,8 @@ export const es: Record<MessageKey, string> = {
   viewResetPitchAria: "Restablecer inclinación",
   viewBoxAria: "Primer plano de la tormenta: arrastra un recuadro",
   viewSectionAria: "Corte vertical: arrastra una línea",
-  viewDistanceAria: "Medir distancia: haz clic en los puntos y otra vez en el último para terminar; con relieve 3D, otra vez en el extremo para el perfil de elevación",
+  viewDistanceAria:
+    "Medir distancia: haz clic en los puntos y otra vez en el último para terminar; con relieve 3D, otra vez en el extremo para el perfil de elevación",
   viewAreaAria: "Medir área: haz clic en los vértices y otra vez en el primero o el último para terminar",
   measureSurface: "Sobre el terreno {length} · ↑{climb} ↓{descent}",
   measureStraight: "Línea recta {length}",
@@ -353,7 +367,8 @@ export const es: Record<MessageKey, string> = {
   sectionCrossNote: "positivo hacia el lector",
   sectionTerrainNote: "Relieve del modelo ({step})",
   wbTitle: "Mesa de trabajo",
-  wbMetaDescription: "Una predicción en detalle, a lo largo de una línea o en un punto: el corte vertical, el sondeo y la evolución en un mismo eje de presión.",
+  wbMetaDescription:
+    "Una predicción en detalle, a lo largo de una línea o en un punto: el corte vertical, el sondeo y la evolución en un mismo eje de presión.",
   wbNotes: "Sobre este perfil",
   wbProfileAria: "Diagrama de sondeo del lugar y la hora elegidos",
   wbWhere: "Dónde",
@@ -633,19 +648,25 @@ export const es: Record<MessageKey, string> = {
   tcBest: "Mejor trayectoria",
   tcOptionsAria: "Opciones de ciclones",
   tcHistoryHeading: "Ciclones tropicales pasados",
-  tcHistoryIntro: "Las tormentas del archivo: las trayectorias finales de los centros y, cuando están archivados, cada pronóstico emitido y cuánto se desvió.",
+  tcHistoryIntro:
+    "Las tormentas del archivo: las trayectorias finales de los centros y, cuando están archivados, cada pronóstico emitido y cuánto se desvió.",
   tcHistorySeasonsAria: "Temporada",
   tcHistoryBasinsAria: "Cuenca",
   tcHistoryAll: "Todas",
-  tcHistorySeasonHint: "{count} ciclones de la temporada en el mapa. Señale una trayectoria para ver su nombre; pulse una trayectoria o una fila para abrir el ciclón.",
+  tcHistorySeasonHint:
+    "{count} ciclones de la temporada en el mapa. Señale una trayectoria para ver su nombre; pulse una trayectoria o una fila para abrir el ciclón.",
   tcHistorySeasonBack: "Todas las trayectorias de {season}",
   tcHistoryEmpty: "No hay tormentas con pronósticos en esta temporada y cuenca",
   tcHistoryStormAria: "Abrir {name}",
-  tcHistorySouthernNote: "Las temporadas del hemisferio sur van de julio a junio y llevan el año en que terminan: la temporada {season} va de {from} a {to}.",
-  tcHistoryEarlyNote: "Antes de la era moderna de los satélites (1980 en IBTrACS), las trayectorias y las intensidades son menos seguras. Tormentas sin velocidad del viento esta temporada: {missing} de {count}.",
-  tcHistoryDuplicateNote: "IBTrACS advierte que algunas tormentas anteriores a 1950 no se emparejaron bien: una misma tormenta puede aparecer varias veces y el total resulta alto.",
+  tcHistorySouthernNote:
+    "Las temporadas del hemisferio sur van de julio a junio y llevan el año en que terminan: la temporada {season} va de {from} a {to}.",
+  tcHistoryEarlyNote:
+    "Antes de la era moderna de los satélites (1980 en IBTrACS), las trayectorias y las intensidades son menos seguras. Tormentas sin velocidad del viento esta temporada: {missing} de {count}.",
+  tcHistoryDuplicateNote:
+    "IBTrACS advierte que algunas tormentas anteriores a 1950 no se emparejaron bien: una misma tormenta puede aparecer varias veces y el total resulta alto.",
   tcPageTitle: "Ciclón tropical pasado",
-  tcPageMetaDescription: "Un ciclón tropical pasado: las trayectorias finales de los centros, cada pronóstico archivado para él y cuánto se desvió cada uno.",
+  tcPageMetaDescription:
+    "Un ciclón tropical pasado: las trayectorias finales de los centros, cada pronóstico archivado para él y cuánto se desvió cada uno.",
   tcPageLoading: "Cargando tormenta",
   tcPageMissing: "No hay ninguna tormenta archivada llamada {id}",
   tcPageFailed: "No se pudo cargar la tormenta: {message}",
@@ -660,11 +681,13 @@ export const es: Record<MessageKey, string> = {
   tcPageErrorsMean: "Media de la tormenta",
   tcPageErrorsThis: "El pronóstico del mapa",
   tcPageErrorsNone: "Ningún pronóstico de esta tormenta se ha verificado aún frente a esta trayectoria final",
-  tcPageNote: "Distancia a la trayectoria final en las horas sinópticas, contada solo mientras el sistema es un ciclón tropical o subtropical; un conjunto se evalúa por su media. Los pronósticos oficiales se comparan con modelos iniciados a la misma hora, que terminaron después de emitirse el pronóstico oficial.",
+  tcPageNote:
+    "Distancia a la trayectoria final en las horas sinópticas, contada solo mientras el sistema es un ciclón tropical o subtropical; un conjunto se evalúa por su media. Los pronósticos oficiales se comparan con modelos iniciados a la misma hora, que terminaron después de emitirse el pronóstico oficial.",
   tcPageId: "Código ATCF",
   tcPageArchiveId: "ID de archivo",
   tcPageSourcesHeading: "Fuentes de datos",
-  tcPageCuratedNote: "La trayectoria CURATED no es la mejor trayectoria de ningún organismo: se reconstruyó para este archivo a partir de las fuentes siguientes. Lo que no miden queda vacío.",
+  tcPageCuratedNote:
+    "La trayectoria CURATED no es la mejor trayectoria de ningún organismo: se reconstruyó para este archivo a partir de las fuentes siguientes. Lo que no miden queda vacío.",
   tcPageUsePosition: "Posición",
   tcPageUsePressure: "Presión",
   tcPageUseWind: "Viento",
@@ -808,21 +831,18 @@ export const es: Record<MessageKey, string> = {
   soundingParcel: "Parcela",
   soundingParcelMixed: "media de los 100 hPa inferiores",
   soundingParcelSurface: "aire de superficie",
-  soundingGapNote:
-    "El modelo está a {gap} del sondeo: parte de la diferencia es la evolución del tiempo",
+  soundingGapNote: "El modelo está a {gap} del sondeo: parte de la diferencia es la evolución del tiempo",
   soundingMoistLayer: "capa húmeda (T − Td ≤ {spread})",
   soundingInversion: "inversión",
   soundingDryAdiabat: "adiabáticas secas",
   soundingMoistAdiabat: "adiabáticas húmedas",
   soundingMixingRatio: "razón de mezcla",
-  soundingBarbKey:
-    "Las barbas apuntan hacia el viento: larga {full}, corta {half}, banderín {flag}",
+  soundingBarbKey: "Las barbas apuntan hacia el viento: larga {full}, corta {half}, banderín {flag}",
 
   soundingSayMoist: "Húmedo de {from} a {to}: probables nubes",
   soundingSayMoistSurface: "Húmedo desde el suelo hasta {to}: probables niebla o nubes bajas",
   soundingSayDry: "Seco en toda la columna: ninguna capa a menos de {spread} de la saturación",
-  soundingSayInversionSurface:
-    "Inversión en superficie hasta {to}, {strength} más cálida en su parte superior",
+  soundingSayInversionSurface: "Inversión en superficie hasta {to}, {strength} más cálida en su parte superior",
   soundingSayInversion: "Inversión de {from} a {to}, {strength} más cálida en su parte superior",
   soundingSayFreezing: "Nivel de congelación a {height}",
   soundingSayFrozen: "Bajo cero en el suelo",
@@ -900,20 +920,27 @@ export const es: Record<MessageKey, string> = {
   compareNoAirport: "Ningún aeropuerto a menos de 40 km",
   compareHours: "Horas",
   compareNow: "ahora",
-  compareCells: "Cada valor es la celda de la malla del propio modelo más cercana al punto, nunca una interpolación; las horas se muestran en tu zona horaria.",
-  metricsMetaDescription: "Cuándo se publicó cada pasada de pronóstico de Xue, medido en los flujos de publicación: latencia tras la hora de inicio, ciclos que faltan y qué estaba publicado al cierre del mercado diario de ERCOT.",
+  compareCells:
+    "Cada valor es la celda de la malla del propio modelo más cercana al punto, nunca una interpolación; las horas se muestran en tu zona horaria.",
+  metricsMetaDescription:
+    "Cuándo se publicó cada pasada de pronóstico de Xue, medido en los flujos de publicación: latencia tras la hora de inicio, ciclos que faltan y qué estaba publicado al cierre del mercado diario de ERCOT.",
   metricsHeading: "Llegada de pasadas",
   metricsEyebrow: "medido",
-  metricsIntro: "Cuándo se publicó cada pasada de pronóstico en este sitio, según los propios registros de los flujos de publicación: el momento en que se escribió el puntero en vivo y cuánto después de la hora de inicio del modelo fue.",
+  metricsIntro:
+    "Cuándo se publicó cada pasada de pronóstico en este sitio, según los propios registros de los flujos de publicación: el momento en que se escribió el puntero en vivo y cuánto después de la hora de inicio del modelo fue.",
   metricsNotSla: "Son mediciones, no un nivel de servicio: Xue no asume ningún compromiso de disponibilidad.",
   metricsGenerated: "Generado {time}, últimos {days} días",
   metricsLoading: "Leyendo métricas…",
-  metricsEmpty: "Aún no hay métricas. Se generan cada seis horas a partir de los flujos de publicación; vuelva después de la próxima generación.",
+  metricsEmpty:
+    "Aún no hay métricas. Se generan cada seis horas a partir de los flujos de publicación; vuelva después de la próxima generación.",
   metricsFailed: "No se pudieron leer las métricas: {message}",
   metricsSourcesHeading: "Por fuente",
-  metricsLatencyNote: "La latencia va de la hora de inicio al momento en que la pasada se publicó, así que incluye el tiempo de producción del propio modelo. Todas las horas en UTC.",
-  metricsTimelineNote: "Cada franja es la ventana: una barra por ciclo publicado, en su hora de inicio, con la latencia como altura frente a la más larga de la fuente; una marca bajo la línea es un ciclo que nunca llegó.",
-  metricsTypicalNote: "* Típico aguas arriba: un valor de experiencia de cuándo suelen estar completos los datos del modelo tras su hora de inicio, no una medición. En blanco donde no lo hay.",
+  metricsLatencyNote:
+    "La latencia va de la hora de inicio al momento en que la pasada se publicó, así que incluye el tiempo de producción del propio modelo. Todas las horas en UTC.",
+  metricsTimelineNote:
+    "Cada franja es la ventana: una barra por ciclo publicado, en su hora de inicio, con la latencia como altura frente a la más larga de la fuente; una marca bajo la línea es un ciclo que nunca llegó.",
+  metricsTypicalNote:
+    "* Típico aguas arriba: un valor de experiencia de cuándo suelen estar completos los datos del modelo tras su hora de inicio, no una medición. En blanco donde no lo hay.",
   metricsTimelineAria: "Llegadas de {model} en la ventana",
   metricsCadence: "cada {hours} h",
   metricsLatest: "Última pasada",
@@ -932,7 +959,8 @@ export const es: Record<MessageKey, string> = {
   metricsOutcomeFailed: "fallida",
   metricsBacklog: "{count} ejecuciones del flujo aún sin leer; la próxima generación las lee.",
   metricsDeadlinesHeading: "Al cierre",
-  metricsDeadlineIntro: "Para cada día local, la pasada más reciente ya publicada al cierre y la antigüedad de su ciclo en ese momento.",
+  metricsDeadlineIntro:
+    "Para cada día local, la pasada más reciente ya publicada al cierre y la antigüedad de su ciclo en ese momento.",
   metricsSource: "Fuente",
   metricsCommonest: "Habitual",
   metricsNoneLive: "ninguna",

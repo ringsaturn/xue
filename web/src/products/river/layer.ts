@@ -267,9 +267,20 @@ const UNIFORM_NAMES = [
   "u_floor",
   "u_ramp",
   "u_by_ramp",
-  "u_by_field", "u_field_a", "u_field_b", "u_field_palette",
-  "u_field_grid", "u_field_size", "u_field_cover", "u_field_wrap", "u_field_mix",
-  "u_field_cone", "u_grid_table", "u_grid_table_box", "u_grid_table_cone", "u_field_band",
+  "u_by_field",
+  "u_field_a",
+  "u_field_b",
+  "u_field_palette",
+  "u_field_grid",
+  "u_field_size",
+  "u_field_cover",
+  "u_field_wrap",
+  "u_field_mix",
+  "u_field_cone",
+  "u_grid_table",
+  "u_grid_table_box",
+  "u_grid_table_cone",
+  "u_field_band",
   ...DOMAIN_UNIFORM_NAMES,
   ...PROJECTION_UNIFORM_NAMES,
   ...TERRAIN_UNIFORM_NAMES,
@@ -639,10 +650,16 @@ export class RiverLayer implements CustomLayerInterface {
       gl.uniform4f(u.u_field_grid!, ...field.form.first, ...field.form.step);
       gl.uniform4f(u.u_field_cone!, ...field.form.cone);
       gl.uniform1i(u.u_grid_table!, 7);
-      gl.uniform4f(u.u_grid_table_cone!, ...(field.table?.cone ?? [0, 0, 0, 0] as const));
-      gl.uniform4f(u.u_grid_table_box!, ...(field.table?.box ?? [0, 0, 0, 0] as const));
+      gl.uniform4f(u.u_grid_table_cone!, ...(field.table?.cone ?? ([0, 0, 0, 0] as const)));
+      gl.uniform4f(u.u_grid_table_box!, ...(field.table?.box ?? ([0, 0, 0, 0] as const)));
       gl.uniform2f(u.u_field_size!, field.size[0], field.size[1]);
-      gl.uniform4f(u.u_field_cover!, field.coverage.uStart, field.coverage.uEnd, field.coverage.vStart, field.coverage.vEnd);
+      gl.uniform4f(
+        u.u_field_cover!,
+        field.coverage.uStart,
+        field.coverage.uEnd,
+        field.coverage.vStart,
+        field.coverage.vEnd,
+      );
       gl.uniform1i(u.u_field_wrap!, field.wraps ? 1 : 0);
       gl.uniform1f(u.u_field_mix!, field.mix);
       setDomainUniforms(gl, u, field.domain);

@@ -30,27 +30,86 @@ export type Box = [[number, number], [number, number]];
  * Mexico is the Atlantic's north of 17°N, the coast south of it the
  * eastern Pacific's. */
 export const BASIN_REGIONS: Record<string, readonly Box[]> = {
-  WP: [[[100, 0], [180, 60]]],
-  CP: [[[180, 0], [220, 60]]],
-  EP: [[[220, 0], [262, 40]], [[262, 0], [276, 17]]],
-  AL: [[[276, 0], [360, 65]], [[262, 17], [276, 65]]],
-  IO: [[[40, 0], [100, 32]]],
-  SH: [[[30, -50], [240, 0]]],
+  WP: [
+    [
+      [100, 0],
+      [180, 60],
+    ],
+  ],
+  CP: [
+    [
+      [180, 0],
+      [220, 60],
+    ],
+  ],
+  EP: [
+    [
+      [220, 0],
+      [262, 40],
+    ],
+    [
+      [262, 0],
+      [276, 17],
+    ],
+  ],
+  AL: [
+    [
+      [276, 0],
+      [360, 65],
+    ],
+    [
+      [262, 17],
+      [276, 65],
+    ],
+  ],
+  IO: [
+    [
+      [40, 0],
+      [100, 32],
+    ],
+  ],
+  SH: [
+    [
+      [30, -50],
+      [240, 0],
+    ],
+  ],
 };
 
 /** The map's frame for a basin, fixed so that switching seasons keeps the
  * view; tracks leaving it are cut at its edge. */
 export const BASIN_VIEWS: Record<string, Box> = {
-  WP: [[98, -2], [182, 50]],
-  CP: [[172, 0], [228, 36]],
-  EP: [[202, 0], [282, 36]],
-  AL: [[258, 6], [352, 56]],
-  IO: [[40, -6], [100, 31]],
-  SH: [[30, -44], [240, 2]],
+  WP: [
+    [98, -2],
+    [182, 50],
+  ],
+  CP: [
+    [172, 0],
+    [228, 36],
+  ],
+  EP: [
+    [202, 0],
+    [282, 36],
+  ],
+  AL: [
+    [258, 6],
+    [352, 56],
+  ],
+  IO: [
+    [40, -6],
+    [100, 31],
+  ],
+  SH: [
+    [30, -44],
+    [240, 2],
+  ],
 };
 
 /** Every basin: the Pacific-centred band the season's tracks live in. */
-export const SEASON_VIEW: Box = [[25, -45], [375, 60]];
+export const SEASON_VIEW: Box = [
+  [25, -45],
+  [375, 60],
+];
 
 const inBox = (lon: number, lat: number, [[west, south], [east, north]]: Box) =>
   lon >= west && lon <= east && lat >= south && lat <= north;
@@ -105,7 +164,13 @@ export function seasonFeatures(tracks: readonly SeasonTrack[]): GeoJSON.FeatureC
       features.push({
         type: "Feature",
         properties: { id: track.id, basin: track.basin, cls, peak: track.peak },
-        geometry: { type: "LineString", coordinates: [[lon, lat], [nextLon, nextLat]] },
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [lon, lat],
+            [nextLon, nextLat],
+          ],
+        },
       });
     }
   }
@@ -137,10 +202,20 @@ export class SeasonLayers {
   ensure(before?: string): boolean {
     if (this.map.getSource(SOURCE)) return false;
     this.map.addSource(SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    const lines: LineLayerSpecification["layout"] = { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "peak"] };
+    const lines: LineLayerSpecification["layout"] = {
+      "line-cap": "round",
+      "line-join": "round",
+      "line-sort-key": ["get", "peak"],
+    };
     this.map.addLayer({ id: HALO, type: "line", source: SOURCE, layout: lines, paint: { "line-width": 3 } }, before);
     this.map.addLayer(
-      { id: SEASON_TRACK_LAYER, type: "line", source: SOURCE, layout: lines, paint: { "line-color": classColor, "line-width": 1.6 } },
+      {
+        id: SEASON_TRACK_LAYER,
+        type: "line",
+        source: SOURCE,
+        layout: lines,
+        paint: { "line-color": classColor, "line-width": 1.6 },
+      },
       before,
     );
     this.map.addLayer(
@@ -177,7 +252,10 @@ export class SeasonLayers {
     this.map.setPaintProperty(HALO, "line-color", faded ? "rgba(0,0,0,0)" : halo);
     this.map.setPaintProperty(SEASON_TRACK_LAYER, "line-color", faded ? fadedInk : classColor);
     this.map.setPaintProperty(SEASON_TRACK_LAYER, "line-width", faded ? 0.8 : 1.6);
-    const hover = state.hover !== null && state.hover !== state.selected && (state.visible === null || state.visible.includes(state.hover));
+    const hover =
+      state.hover !== null &&
+      state.hover !== state.selected &&
+      (state.visible === null || state.visible.includes(state.hover));
     this.map.setFilter(HOVER, ["==", ["get", "id"], hover ? state.hover! : ""]);
   }
 }

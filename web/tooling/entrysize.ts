@@ -65,7 +65,11 @@ export interface EntrySize {
 
 /** The sizes of what `page` (a path under `dist`) loads first. Gzip at the
  * default level, near what a CDN serves. */
-export function measurePage(dist: string, page: string, read: (path: string) => Uint8Array = (path) => readFileSync(path)): EntrySize {
+export function measurePage(
+  dist: string,
+  page: string,
+  read: (path: string) => Uint8Array = (path) => readFileSync(path),
+): EntrySize {
   const urls = entryScripts(new TextDecoder().decode(read(join(dist, page))));
   if (urls.length === 0) throw new Error(`${page}: no module entry script`);
   const files = urls.map((url) => {
@@ -104,7 +108,8 @@ const kib = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 /** The table for one page, and the line that says how it stands. */
 export function report(size: EntrySize, budget: number): string {
   const width = Math.max(4, ...size.files.map((file) => file.url.length));
-  const row = (name: string, raw: string, gzip: string): string => `${name.padEnd(width)}  ${raw.padStart(12)}  ${gzip.padStart(12)}`;
+  const row = (name: string, raw: string, gzip: string): string =>
+    `${name.padEnd(width)}  ${raw.padStart(12)}  ${gzip.padStart(12)}`;
   const lines = [
     `${size.page}: entry + ${size.files.length - 1} modulepreload`,
     row("file", "raw", "gzip"),
@@ -117,7 +122,11 @@ export function report(size: EntrySize, budget: number): string {
 
 /** Measure every page the budget names: whether all are within it, and
  * the numbers as a Markdown table. */
-export function check(dist: string, budget: SizeBudget, log: (text: string) => void = console.log): { ok: boolean; summary: string } {
+export function check(
+  dist: string,
+  budget: SizeBudget,
+  log: (text: string) => void = console.log,
+): { ok: boolean; summary: string } {
   let ok = true;
   const summary: string[] = ["| page | files | raw | gzip | budget |", "|---|---:|---:|---:|---:|"];
   for (const page of budget.pages) {
@@ -132,7 +141,9 @@ export function check(dist: string, budget: SizeBudget, log: (text: string) => v
     log(report(size, budget.gzipBytes));
     log("");
     if (size.gzip > budget.gzipBytes) ok = false;
-    summary.push(`| ${page} | ${size.files.length} | ${size.raw} (${kib(size.raw)}) | ${size.gzip} (${kib(size.gzip)}) | ${budget.gzipBytes} (${kib(budget.gzipBytes)}) |`);
+    summary.push(
+      `| ${page} | ${size.files.length} | ${size.raw} (${kib(size.raw)}) | ${size.gzip} (${kib(size.gzip)}) | ${budget.gzipBytes} (${kib(budget.gzipBytes)}) |`,
+    );
   }
   return { ok, summary: `### First-load JS\n\n${summary.join("\n")}\n` };
 }

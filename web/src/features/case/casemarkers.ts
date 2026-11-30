@@ -12,12 +12,7 @@
  * tests can read them without a map. */
 
 import type { Feature, FeatureCollection, Point } from "geojson";
-import type {
-  ExpressionSpecification,
-  GeoJSONSource,
-  Map as MaplibreMap,
-  SymbolLayerSpecification,
-} from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap, SymbolLayerSpecification } from "maplibre-gl";
 
 import { element } from "../../ui/dom";
 import { formatPointDegrees } from "../../ui/format";
@@ -201,7 +196,8 @@ export class CaseMarkerLayers {
     for (const kind of ["place", "event"] as const) {
       if (!this.map.hasImage(ICONS[kind])) this.map.addImage(ICONS[kind], markerIcon(kind, pixelRatio), { pixelRatio });
     }
-    if (!this.map.getSource(SOURCE)) this.map.addSource(SOURCE, { type: "geojson", data: markerFeatures([], this.locale) });
+    if (!this.map.getSource(SOURCE))
+      this.map.addSource(SOURCE, { type: "geojson", data: markerFeatures([], this.locale) });
     // On top of everything: a marker is the case's own annotation.
     if (!this.map.getLayer(CASE_MARKER_LAYER)) this.map.addLayer(layerSpec(this.time, this.darkGround));
     this.added = true;
@@ -252,7 +248,11 @@ export function buildMarkerCard(
   }
 
   root.append(
-    element("div", "station-card-position", `${formatPointDegrees(marker.lat, "NS")} ${formatPointDegrees(marker.lon, "EW")}`),
+    element(
+      "div",
+      "station-card-position",
+      `${formatPointDegrees(marker.lat, "NS")} ${formatPointDegrees(marker.lon, "EW")}`,
+    ),
   );
   return root;
 }

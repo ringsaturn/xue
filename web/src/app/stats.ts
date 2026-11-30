@@ -13,7 +13,12 @@ import type { PageState } from "./pagestate";
  * getters), and the decode and cache counters. */
 export interface StatsDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "currentRun" | "metadata" | "playbackFps" | "selectedModelId">>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      "activeFrameIndex" | "activeSession" | "currentRun" | "metadata" | "playbackFps" | "selectedModelId"
+    >
+  >;
   readonly neededGridWidth: () => number;
   readonly planeCacheBudgetBytes: () => number;
   readonly prefetchWindowFrames: () => number;
@@ -34,7 +39,7 @@ export interface StatsDeps {
   readonly lastDecodeMs: number | null;
   readonly DECODE_GRAPH_WINDOW_MS: number;
   readonly DECODE_GRAPH_BUCKET_MS: number;
-  readonly decodeEvents: { at: number; bytes: number; ms: number; }[];
+  readonly decodeEvents: { at: number; bytes: number; ms: number }[];
   readonly decodeRateBytesPerSec: () => number;
   readonly reducedMotion: MediaQueryList;
   readonly frameCount: () => number;
@@ -233,7 +238,11 @@ export function createStats(deps: StatsDeps) {
       `dataset: ${deps.page.currentRun ? `${deps.page.selectedModelId}.${deps.page.currentRun}` : "--"}`,
       `variable: ${session ? `${session.id} (${session.variable.unit})` : "--"}`,
       `format: ${session ? formatReadout(session) : "--"}`,
-      `lines: ${overlaySlots().map((slot) => `${slot.session!.id} (${formatReadout(slot.session!)})`).join(", ") || "--"}`,
+      `lines: ${
+        overlaySlots()
+          .map((slot) => `${slot.session!.id} (${formatReadout(slot.session!)})`)
+          .join(", ") || "--"
+      }`,
       `grid: ${session ? `${session.metadata.grid.width} × ${session.metadata.grid.height}` : "--"}`,
       `time: ${time ? `${time.frameCount}F · first ${time.firstForecastHour}h · ${time.stepHours !== undefined ? `step ${time.stepHours}h` : "mixed step"}` : "--"}`,
       `frame: ${deps.page.activeFrameIndex === null ? "--" : formatLead(deps.page.activeFrameIndex)} · ${deps.page.playbackFps} fps`,

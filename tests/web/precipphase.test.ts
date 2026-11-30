@@ -55,7 +55,15 @@ const RATE: BundleVariable = {
 };
 
 function grid(width: number, height: number): RegularGrid {
-  return { width, height, firstLongitude: 100, firstLatitude: 40, longitudeStep: 0.25, latitudeStep: -0.25, wraps: false };
+  return {
+    width,
+    height,
+    firstLongitude: 100,
+    firstLatitude: 40,
+    longitudeStep: 0.25,
+    latitudeStep: -0.25,
+    wraps: false,
+  };
 }
 
 function plane(variable: BundleVariable, width: number, height: number, codes: number[]): PhasePlane {

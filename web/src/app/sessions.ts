@@ -36,10 +36,23 @@ import {
 import type { DecodeChannel, PointSession, VariableSession } from "./session";
 import { buildVapourFluxPalette, buildWaveFieldPalette, buildWindFieldPalette } from "../render/palettes";
 import { supportsRangeRequests } from "../data/rangeprobe";
-import { coverageBox, parseTileGeometry, WHOLE_PLANE_COVERAGE, type CoverageBox, type TileGeometry, type TileRect } from "../render/tiles";
+import {
+  coverageBox,
+  parseTileGeometry,
+  WHOLE_PLANE_COVERAGE,
+  type CoverageBox,
+  type TileGeometry,
+  type TileRect,
+} from "../render/tiles";
 import type { DataBackend } from "./urlstate";
 import { VOLUME_BUNDLE_LEVELS, volumeLevels } from "../features/volume/levels";
-import { openZarrHubChannel, spawnZarrWorker, zarrInitMessage, zarrProbeUrl, zarrStoreFor } from "../decode/zarr/channel";
+import {
+  openZarrHubChannel,
+  spawnZarrWorker,
+  zarrInitMessage,
+  zarrProbeUrl,
+  zarrStoreFor,
+} from "../decode/zarr/channel";
 import type { PageState } from "./pagestate";
 
 /** Who a session is opened for: the primary layer, an overlay slot, or the
@@ -472,7 +485,8 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       // series form, so `?backend=xue` keeps the map path.
       const seriesStore = role === "probe" && deps.dataBackend !== "xue" ? descriptor.series : undefined;
       const store = seriesStore ?? zarrStoreFor(deps.dataBackend, descriptor, variant);
-      const storeStreams = store !== undefined && runUrl ? await supportsRangeRequests(zarrProbeUrl(store, runUrl)) : false;
+      const storeStreams =
+        store !== undefined && runUrl ? await supportsRangeRequests(zarrProbeUrl(store, runUrl)) : false;
       if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
       if (store !== undefined && runUrl && (storeStreams || !container)) {
         if (!storeStreams && role === "probe") {
@@ -482,7 +496,14 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         // A layer decodes planes and has a worker to itself; a pin's
         // session reads one cell's series and shares one of a few.
         channel = role === "probe" ? openZarrHubChannel() : spawnZarrWorker();
-        initMessage = zarrInitMessage(store, descriptor.variable, runUrl, variableKey, storeStreams, deps.zarrPayloadBudgetBytes());
+        initMessage = zarrInitMessage(
+          store,
+          descriptor.variable,
+          runUrl,
+          variableKey,
+          storeStreams,
+          deps.zarrPayloadBudgetBytes(),
+        );
         downloadedBytes = 0;
         format = "Zarr";
         totalBytes = store.byteLength;
@@ -574,7 +595,11 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       const sessionVariables = volume?.variables ?? derived?.variables ?? fallbackVariables(variableId, bundleMetadata);
       const volumeParameter = volume?.variables[0]?.parameter;
       const identity: VariableIdentity | null = volume
-        ? ((volumeParameter ? identityForParameter(volumeParameter) : null) ?? { family: "cref", level: null, vector: false })
+        ? ((volumeParameter ? identityForParameter(volumeParameter) : null) ?? {
+            family: "cref",
+            level: null,
+            vector: false,
+          })
         : (derived?.identity ?? null);
       warnOnIdentityMismatch(variableId, identity);
       const session: VariableSession = {
@@ -798,7 +823,8 @@ export function windVectorField(session: VariableSession): VectorField | null {
  * published is, and a picture has no meaning without all three. */
 export function compositeField(session: VariableSession): CompositeField | null {
   const [r, g, b] = session.variables;
-  if (r?.quantization.type !== "linear" || g?.quantization.type !== "linear" || b?.quantization.type !== "linear") return null;
+  if (r?.quantization.type !== "linear" || g?.quantization.type !== "linear" || b?.quantization.type !== "linear")
+    return null;
   return {
     offset: [r.quantization.offset, g.quantization.offset, b.quantization.offset],
     scale: [r.quantization.scale, g.quantization.scale, b.quantization.scale],

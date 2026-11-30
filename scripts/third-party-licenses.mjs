@@ -72,7 +72,9 @@ function check() {
  * the upstream text kept in scripts/licenses/<name, / as __>.txt. */
 function licenceText(name, dir) {
   const files = existsSync(dir)
-    ? readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice|ofl)/i.test(f)).sort()
+    ? readdirSync(dir)
+        .filter((f) => /^(licen[cs]e|copying|notice|ofl)/i.test(f))
+        .sort()
     : [];
   if (files.length) return files.map((f) => readFileSync(join(dir, f), "utf8").trim()).join("\n\n");
   const vendored = join(ROOT, "scripts/licenses", `${name.replace("/", "__")}.txt`);
@@ -169,7 +171,12 @@ async function collect() {
   const sections = [
     { id: "data", title: "Data", note: "Compiled into the viewer's time-zone lookup.", entries: [TZ_DATA] },
     { id: "fonts", title: "Fonts", note: "Self-hosted, unmodified as their foundry releases them.", entries: fonts },
-    { id: "javascript", title: "JavaScript packages", note: "Bundled into the viewer (package-lock.json, not dev).", entries: js },
+    {
+      id: "javascript",
+      title: "JavaScript packages",
+      note: "Bundled into the viewer (package-lock.json, not dev).",
+      entries: js,
+    },
     {
       id: "decoder",
       title: "Rust crates · wasm decoder",
@@ -201,7 +208,9 @@ function renderText(sections) {
   for (const section of sections) {
     parts.push(`${RULE}\n${section.title}\n${section.note}\n${RULE}`);
     for (const entry of section.entries ?? []) {
-      parts.push(`${entry.name}${entry.version ? ` ${entry.version}` : ""} (${entry.licence})\n${"-".repeat(80)}\n${entry.text}\n`);
+      parts.push(
+        `${entry.name}${entry.version ? ` ${entry.version}` : ""} (${entry.licence})\n${"-".repeat(80)}\n${entry.text}\n`,
+      );
     }
     for (const group of section.groups ?? []) {
       for (const variant of group.texts) {
@@ -217,21 +226,19 @@ const escape = (value) =>
 
 /** Bare URLs in a licence text become links; everything else is text. */
 const linkify = (text) =>
-  escape(text).replace(/https?:\/\/[^\s)&<>"]+[^\s)&<>".,;:]/g, (url) => `<a href="${url}" rel="noreferrer">${url}</a>`);
+  escape(text).replace(
+    /https?:\/\/[^\s)&<>"]+[^\s)&<>".,;:]/g,
+    (url) => `<a href="${url}" rel="noreferrer">${url}</a>`,
+  );
 
 function count(section) {
-  return section.entries
-    ? section.entries.length
-    : new Set(section.groups.flatMap((group) => group.crates)).size;
+  return section.entries ? section.entries.length : new Set(section.groups.flatMap((group) => group.crates)).size;
 }
 
 function renderHtml(sections) {
   const stats = [
     ["JavaScript packages", count(sections.find((s) => s.id === "javascript"))],
-    [
-      "Rust crates",
-      new Set(sections.filter((s) => s.groups).flatMap((s) => s.groups.flatMap((g) => g.crates))).size,
-    ],
+    ["Rust crates", new Set(sections.filter((s) => s.groups).flatMap((s) => s.groups.flatMap((g) => g.crates))).size],
     ["Fonts", count(sections.find((s) => s.id === "fonts"))],
     ["Databases", count(sections.find((s) => s.id === "data"))],
   ];

@@ -15,7 +15,12 @@
  */
 
 import type { DataBackend } from "../../app/urlstate";
-import { zarrSegments, type VariableBundleDescriptor, type VariantDescriptor, type ZarrDescriptor } from "../../data/manifest";
+import {
+  zarrSegments,
+  type VariableBundleDescriptor,
+  type VariantDescriptor,
+  type ZarrDescriptor,
+} from "../../data/manifest";
 import type { DecodeChannel } from "../../app/session";
 import type {
   ColumnWorkerRequest,
@@ -132,7 +137,11 @@ class HubChannel implements DecodeChannel {
   postMessage(message: unknown, transfer: Transferable[] = []): void {
     if (this.closed) return;
     this.hub.worker.postMessage(
-      { kind: "message", channel: this.id, message: message as ZarrWorkerRequest | ColumnWorkerRequest } satisfies ZarrHubRequest,
+      {
+        kind: "message",
+        channel: this.id,
+        message: message as ZarrWorkerRequest | ColumnWorkerRequest,
+      } satisfies ZarrHubRequest,
       transfer,
     );
   }

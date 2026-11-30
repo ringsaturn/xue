@@ -49,7 +49,13 @@ export interface Layout {
 
 /** `bar` is the bar's own height, which wraps where the window is narrow. A
  * phone has no choice of size. */
-export function workbenchLayout(width: number, height: number, hasLine: boolean, bar: number = ROWS.bar, size: MapSize = "charts"): Layout {
+export function workbenchLayout(
+  width: number,
+  height: number,
+  hasLine: boolean,
+  bar: number = ROWS.bar,
+  size: MapSize = "charts",
+): Layout {
   const arrangement: Arrangement = width < PHONE ? "phone" : hasLine && width < WIDE ? "one" : "both";
   const fixed = ROWS.header + bar + ROWS.head + 2 * ROWS.gutter + ROWS.readout + ROWS.axis;
   const free = height - fixed;

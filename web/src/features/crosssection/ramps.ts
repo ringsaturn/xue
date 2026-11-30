@@ -110,17 +110,20 @@ function colorAt(stops: readonly Stop[], value: number): Rgb {
   const [from, low] = stops[upper - 1]!;
   const [to, high] = stops[upper]!;
   const weight = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return [0, 1, 2].map((channel) => Math.round(low[channel]! + weight * (high[channel]! - low[channel]!))) as unknown as Rgb;
+  return [0, 1, 2].map((channel) =>
+    Math.round(low[channel]! + weight * (high[channel]! - low[channel]!)),
+  ) as unknown as Rgb;
 }
 
 /** Paper up to a fresh breeze, then the surface ramp at twice its speeds: the
  * jet is the subject. */
 function windStops(): Stop[] {
   const site = windFieldStops();
-  const at = (speed: number): Rgb => colorAt(
-    site.map(([value, r, g, b]): Stop => [value, [r, g, b]]),
-    speed,
-  );
+  const at = (speed: number): Rgb =>
+    colorAt(
+      site.map(([value, r, g, b]): Stop => [value, [r, g, b]]),
+      speed,
+    );
   return [
     [0, [236, 234, 226]],
     [10, [206, 216, 222]],

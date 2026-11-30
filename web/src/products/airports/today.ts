@@ -7,7 +7,9 @@ import type { Metar } from "../stations/schema";
 /** The calendar day an instant falls on in a zone, `YYYY-MM-DD`. */
 export function localDay(timeMs: number, zone: string): string {
   // en-CA writes the ISO order.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(timeMs);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    timeMs,
+  );
 }
 
 export interface DayExtremes {

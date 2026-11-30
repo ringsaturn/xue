@@ -32,7 +32,12 @@ const BNG_MAX_DIGITS = 4;
  * `latlon` (the caller formats degrees itself) and wherever the format
  * cannot name the point (the National Grid outside Great Britain), where
  * the caller falls back to degrees. */
-export function formatCoordinate(format: CoordinateFormat, lat: number, lon: number, resolutionMetres: number): string | null {
+export function formatCoordinate(
+  format: CoordinateFormat,
+  lat: number,
+  lon: number,
+  resolutionMetres: number,
+): string | null {
   switch (format) {
     case "latlon":
       return null;

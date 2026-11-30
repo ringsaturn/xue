@@ -32,20 +32,13 @@ export function fetchTcIndex(baseUrl: string): Promise<LoadedTcIndex | null> {
   return loadPointerIndex(baseUrl, TC_POINTER_FILENAME, validateTcPointer, validateTcIndex, "tc");
 }
 
-export async function fetchTcStorm(
-  loaded: LoadedTcIndex,
-  entry: TcIndexEntry,
-): Promise<TcStorm> {
+export async function fetchTcStorm(loaded: LoadedTcIndex, entry: TcIndexEntry): Promise<TcStorm> {
   const url = new URL(entry.path, loaded.indexUrl);
   url.searchParams.set("v", entry.crc32);
   const response = await fetchImmutable(url);
-  if (!response.ok)
-    throw new Error(`tc storm request failed: ${response.status}`);
+  if (!response.ok) throw new Error(`tc storm request failed: ${response.status}`);
   const storm = validateTcStorm(await response.json());
-  if (storm.id !== entry.id)
-    throw new Error(
-      `tc storm file ${entry.path} names ${storm.id}, not ${entry.id}`,
-    );
+  if (storm.id !== entry.id) throw new Error(`tc storm file ${entry.path} names ${storm.id}, not ${entry.id}`);
   return storm;
 }
 
@@ -69,26 +62,15 @@ const DEGREES = 180 / Math.PI;
 const RADIANS = Math.PI / 180;
 
 /** The point `km` along `bearing` (degrees clockwise from north). */
-export function destination(
-  lat: number,
-  lon: number,
-  bearing: number,
-  km: number,
-): LonLat {
+export function destination(lat: number, lon: number, bearing: number, km: number): LonLat {
   const delta = km / EARTH_RADIUS_KM;
   const phi = lat * RADIANS;
   const lambda = lon * RADIANS;
   const theta = bearing * RADIANS;
-  const sinPhi =
-    Math.sin(phi) * Math.cos(delta) +
-    Math.cos(phi) * Math.sin(delta) * Math.cos(theta);
+  const sinPhi = Math.sin(phi) * Math.cos(delta) + Math.cos(phi) * Math.sin(delta) * Math.cos(theta);
   const phi2 = Math.asin(sinPhi);
   const lambda2 =
-    lambda +
-    Math.atan2(
-      Math.sin(theta) * Math.sin(delta) * Math.cos(phi),
-      Math.cos(delta) - Math.sin(phi) * sinPhi,
-    );
+    lambda + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(phi), Math.cos(delta) - Math.sin(phi) * sinPhi);
   return [lambda2 * DEGREES, phi2 * DEGREES];
 }
 
@@ -133,20 +115,12 @@ export interface TrackPosition {
   fraction: number;
 }
 
-function mix(
-  a: number | null,
-  b: number | null,
-  fraction: number,
-): number | null {
+function mix(a: number | null, b: number | null, fraction: number): number | null {
   if (a === null || b === null) return fraction < 0.5 ? a : b;
   return a + (b - a) * fraction;
 }
 
-function mixRadii(
-  a: TcRadii | null,
-  b: TcRadii | null,
-  fraction: number,
-): TcRadii | null {
+function mixRadii(a: TcRadii | null, b: TcRadii | null, fraction: number): TcRadii | null {
   if (a === null || b === null) return fraction < 0.5 ? a : b;
   const result: TcRadii = {};
   for (const threshold of ["34", "50", "64"] as const) {
@@ -157,9 +131,7 @@ function mixRadii(
       if (kept) result[threshold] = kept;
       continue;
     }
-    result[threshold] = from.map((value, index) =>
-      mix(value, to[index] ?? null, fraction),
-    );
+    result[threshold] = from.map((value, index) => mix(value, to[index] ?? null, fraction));
   }
   return result;
 }
@@ -167,18 +139,14 @@ function mixRadii(
 /** Where a track is at `time` (ms since epoch): the linear interpolation
  * between its bracketing points, the longitude unwrapped across the
  * antimeridian. Null outside the track's span. */
-export function positionAt(
-  points: readonly TcPoint[],
-  time: number,
-): TrackPosition | null {
+export function positionAt(points: readonly TcPoint[], time: number): TrackPosition | null {
   if (points.length === 0) return null;
   const first = pointTime(points[0]!);
   if (time < first) return null;
   const last = pointTime(points[points.length - 1]!);
   if (time > last) return null;
   let index = 0;
-  while (index + 1 < points.length && pointTime(points[index + 1]!) <= time)
-    index += 1;
+  while (index + 1 < points.length && pointTime(points[index + 1]!) <= time) index += 1;
   const a = points[index]!;
   if (index + 1 >= points.length) {
     return {
@@ -214,11 +182,7 @@ export function positionAt(
  * 90–180, 180–270, 270–360) at their own radii, sampled every 10°, joined
  * through the centre where a quadrant is missing or zero. Null when no
  * quadrant has a radius. */
-export function radiiRing(
-  lat: number,
-  lon: number,
-  quadrants: readonly (number | null)[],
-): LonLat[] | null {
+export function radiiRing(lat: number, lon: number, quadrants: readonly (number | null)[]): LonLat[] | null {
   if (!quadrants.some((radius) => radius !== null && radius > 0)) return null;
   const ring: LonLat[] = [];
   for (let quadrant = 0; quadrant < 4; quadrant += 1) {
@@ -242,9 +206,7 @@ export function forecastLine(points: readonly TcPoint[]): LonLat[] {
 
 /** The lines of every member of an ensemble that has more than one point,
  * plus the mean when the source published one. */
-export function ensembleLines(
-  ensemble: TcEnsemble,
-): { member: number; line: LonLat[] }[] {
+export function ensembleLines(ensemble: TcEnsemble): { member: number; line: LonLat[] }[] {
   return ensembleMembers(ensemble)
     .filter((track) => track.lat.length > 1)
     .map((track) => ({
@@ -255,14 +217,11 @@ export function ensembleLines(
 
 /** The deterministic tracks of a storm's models — a model's own track, or
  * an ensemble's mean when it has one. */
-export function modelTracks(
-  storm: TcStorm,
-): { model: string; forecast: TcForecast; fromEnsemble: boolean }[] {
+export function modelTracks(storm: TcStorm): { model: string; forecast: TcForecast; fromEnsemble: boolean }[] {
   const result = [];
   for (const [model, value] of Object.entries(storm.models)) {
     if (isTcEnsemble(value)) {
-      if (value.mean)
-        result.push({ model, forecast: value.mean, fromEnsemble: true });
+      if (value.mean) result.push({ model, forecast: value.mean, fromEnsemble: true });
     } else {
       result.push({ model, forecast: value, fromEnsemble: false });
     }
@@ -271,9 +230,7 @@ export function modelTracks(
 }
 
 /** The valid-time span the storm's lines cover, for framing it. */
-export function stormBounds(
-  storm: TcStorm,
-): [number, number, number, number] | null {
+export function stormBounds(storm: TcStorm): [number, number, number, number] | null {
   let west = Infinity;
   let south = Infinity;
   let east = -Infinity;

@@ -16,7 +16,15 @@ import { clampLine, planSection, validateLine } from "../../features/crosssectio
 import { sectionPosition } from "../../features/crosssection/panel";
 import { linePreview } from "../../features/crosssection/preview";
 import { SectionError, createSectionSource, type SectionRead } from "../../features/crosssection/source";
-import type { LonLat, SectionDrawn, SectionFill, SectionLine, SectionPlan, SectionStore, SectionUnavailable } from "../../features/crosssection/types";
+import type {
+  LonLat,
+  SectionDrawn,
+  SectionFill,
+  SectionLine,
+  SectionPlan,
+  SectionStore,
+  SectionUnavailable,
+} from "../../features/crosssection/types";
 import { element } from "../../ui/dom";
 import { guardContextLoss } from "../../render/glguard";
 import { intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
@@ -27,7 +35,16 @@ import { supportsRangeRequests } from "../../data/rangeprobe";
 import { dataBaseUrl } from "../../site/site";
 import { altitude, windText } from "../../products/sounding/summary";
 import { isDark, onThemeChange } from "../../ui/theme";
-import { displayZone, formatCompactStamp, formatDayMark, formatClockStamp, onDisplayZoneChange, setPinnedZone, zoneAt, zoneOffsetLabel } from "../../ui/timezone";
+import {
+  displayZone,
+  formatCompactStamp,
+  formatDayMark,
+  formatClockStamp,
+  onDisplayZoneChange,
+  setPinnedZone,
+  zoneAt,
+  zoneOffsetLabel,
+} from "../../ui/timezone";
 import { formatPrecipitation, formatPressure, formatTemperature, formatWind, onUnitsChange } from "../../ui/units";
 import { formatLinkTime, linkPoint, sectionLine } from "../../app/urlstate";
 import { openZarrHubChannel } from "../../decode/zarr/channel";
@@ -44,7 +61,18 @@ import { planPoint } from "./plan";
 import { ProfileView, profileReading } from "./profile";
 import { WorkbenchRenderer } from "./renderer";
 import { createRun, type WorkbenchRun } from "./run";
-import { FILLS, WORKBENCH_MODELS, defaultState, nearestFrame, nearestLevel, parseState, probeOnLine, searchForState, stepLevel, type WorkbenchState } from "./state";
+import {
+  FILLS,
+  WORKBENCH_MODELS,
+  defaultState,
+  nearestFrame,
+  nearestLevel,
+  parseState,
+  probeOnLine,
+  searchForState,
+  stepLevel,
+  type WorkbenchState,
+} from "./state";
 
 /** Compressed chunks kept, for lines that share blocks with the last ones. */
 const HELD_BYTES = 64 << 20;
@@ -60,9 +88,7 @@ const PLAY_RETRY_MS = 50;
 /** A frame the map has not read in this long is passed by all the same. */
 const PLAY_WAIT_MS = 3000;
 
-type Status =
-  | { kind: "opening" | "reading" | "ready" | "failed" }
-  | { kind: "none"; reason: SectionUnavailable };
+type Status = { kind: "opening" | "reading" | "ready" | "failed" } | { kind: "none"; reason: SectionUnavailable };
 
 export function mountWorkbench(root: HTMLElement): void {
   const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -243,7 +269,10 @@ export function mountWorkbench(root: HTMLElement): void {
         return;
       }
       const [lon, lat] = state.point!;
-      state = { ...state, point: linkPoint([lon + east * KEY_DEGREES, Math.max(-90, Math.min(90, lat + north * KEY_DEGREES))]) };
+      state = {
+        ...state,
+        point: linkPoint([lon + east * KEY_DEGREES, Math.max(-90, Math.min(90, lat + north * KEY_DEGREES))]),
+      };
       locator.show(null, state.point, false);
       history.soon(() => begin(false));
     },
@@ -380,7 +409,13 @@ export function mountWorkbench(root: HTMLElement): void {
     render();
   }
 
-  function column(name: Shown): { root: HTMLElement; title: HTMLElement; held: HTMLElement; note: HTMLElement; chart: HTMLElement } {
+  function column(name: Shown): {
+    root: HTMLElement;
+    title: HTMLElement;
+    held: HTMLElement;
+    note: HTMLElement;
+    chart: HTMLElement;
+  } {
     const section = element("section", `wb-column wb-column-${name}`);
     const head = element("div", "wb-head");
     const title = element("b", "wb-head-title");
@@ -553,7 +588,8 @@ export function mountWorkbench(root: HTMLElement): void {
       opened = await source.open();
       if (sequence !== generation) return;
       const held = sectionArrays(opened);
-      if (!GROUND_ARRAYS.every((id) => held.has(id))) throw new SectionError("model", "the store lacks the arrays of a section");
+      if (!GROUND_ARRAYS.every((id) => held.has(id)))
+        throw new SectionError("model", "the store lacks the arrays of a section");
       if (state.line) {
         const cut = clampLine(state.line, opened);
         if (cut.clamped) {
@@ -703,10 +739,10 @@ export function mountWorkbench(root: HTMLElement): void {
       locator.setField(null, null);
       return;
     }
-    locator.setField(
-      { store, run: current, fill: state.fill, level: state.level, lead, barbs: switches.barbs },
-      [`${state.level} hPa ${fillLabel(mapFill(state.fill))}`, `${store.model} · F${String(Math.round(lead / HOUR)).padStart(3, "0")} · ${t("wbMapIsotherms")}`],
-    );
+    locator.setField({ store, run: current, fill: state.fill, level: state.level, lead, barbs: switches.barbs }, [
+      `${state.level} hPa ${fillLabel(mapFill(state.fill))}`,
+      `${store.model} · F${String(Math.round(lead / HOUR)).padStart(3, "0")} · ${t("wbMapIsotherms")}`,
+    ]);
   }
 
   function draw(): void {
@@ -805,14 +841,20 @@ export function mountWorkbench(root: HTMLElement): void {
       extraTimer = null;
       const controller = new AbortController();
       extraRead = controller;
-      for (const [name, bundle] of [["gust", "gust"], ["rain", "prate"]] as const) {
+      for (const [name, bundle] of [
+        ["gust", "gust"],
+        ["rain", "prate"],
+      ] as const) {
         if (publishedOf(loaded, [bundle]).length === 0) continue;
         readPointSeries(loaded, bundle, at.lon, at.lat, controller.signal)
           .then((series) => {
             if (controller.signal.aborted || !series) return;
             const values = seriesValues(series);
             const byTime = new Map(series.validTimesMs.map((time, index) => [time, values[index] ?? null]));
-            extra = { ...extra, [name]: Float32Array.from(leads, (_, index) => byTime.get(timeOf(index)) ?? Number.NaN) };
+            extra = {
+              ...extra,
+              [name]: Float32Array.from(leads, (_, index) => byTime.get(timeOf(index)) ?? Number.NaN),
+            };
             showLanes("through", shownLanes.through);
             renderProfile();
           })
@@ -874,8 +916,10 @@ export function mountWorkbench(root: HTMLElement): void {
     if (status.kind === "none") said.push(unavailable(status.reason));
     else if (status.kind === "opening") said.push(t("wbOpening", { model: FORECAST_MODELS[state.model].label }));
     else if (status.kind === "failed") said.push(t("sectionFailed"));
-    else if (status.kind === "reading") said.push(t("sectionLoading", { percent: Math.min(99, Math.floor(complete * 100)) }));
-    if (state.line && state.line === clamped && plan) said.push(t("sectionClamped", { length: formatDistance(plan.length) }));
+    else if (status.kind === "reading")
+      said.push(t("sectionLoading", { percent: Math.min(99, Math.floor(complete * 100)) }));
+    if (state.line && state.line === clamped && plan)
+      said.push(t("sectionClamped", { length: formatDistance(plan.length) }));
     if (outside && plan) said.push(t("wbTimeOutside"));
     if (taken && current) said.push(t("wbRunReplaced", { run: runName(current.manifest.runTime) }));
     if (newer) said.push(t("wbNewRun", { run: runName(newer.manifest.runTime) }));
@@ -891,7 +935,11 @@ export function mountWorkbench(root: HTMLElement): void {
     copy.textContent = t(copied ? "wbLinkCopied" : "wbCopyLink");
     const params = new URLSearchParams();
     // The map of this line or point, at the time here.
-    if (state.line) params.set("section", [state.line.a[1], state.line.a[0], state.line.b[1], state.line.b[0]].map((value) => value.toFixed(2)).join(","));
+    if (state.line)
+      params.set(
+        "section",
+        [state.line.a[1], state.line.a[0], state.line.b[1], state.line.b[0]].map((value) => value.toFixed(2)).join(","),
+      );
     else if (state.point) params.set("point", `${state.point[1].toFixed(2)},${state.point[0].toFixed(2)}`);
     if (plan) params.set("time", formatLinkTime(timeOf(frame)));
     openMap.href = `${shellPath(`/${state.model}`)}?${params.toString().replaceAll("%2C", ",")}`;
@@ -908,7 +956,12 @@ export function mountWorkbench(root: HTMLElement): void {
           ? [position(point), alongText(point)]
           : [sectionPosition(state.point!, 2), t("wbCell", { place: position(0) })]
         : [state.point ? sectionPosition(state.point, 2) : "", ""],
-      when: plan ? [`${formatDayMark(time, displayZone, intlLocale)} ${formatClockStamp(time, displayZone)}`, `F${String(lead).padStart(3, "0")} · ${zoneOffsetLabel(displayZone, time)}`] : ["", ""],
+      when: plan
+        ? [
+            `${formatDayMark(time, displayZone, intlLocale)} ${formatClockStamp(time, displayZone)}`,
+            `F${String(lead).padStart(3, "0")} · ${zoneOffsetLabel(displayZone, time)}`,
+          ]
+        : ["", ""],
       level: [`${state.level} hPa`, height !== undefined && Number.isFinite(height) ? altitude(height) : ""],
       fill: state.fill,
       hasLine: state.line !== null,
@@ -946,20 +999,32 @@ export function mountWorkbench(root: HTMLElement): void {
     through.held.textContent = plan ? position(point) : "";
     through.note.textContent = "";
     middle.title.textContent = t("wbHere");
-    middle.held.textContent = hover === null ? "" : hover.plane === "along" ? position(at.point) : stamp((store?.runTime ?? 0) + at.lead * 1000);
+    middle.held.textContent =
+      hover === null
+        ? ""
+        : hover.plane === "along"
+          ? position(at.point)
+          : stamp((store?.runTime ?? 0) + at.lead * 1000);
     middle.held.dataset.coordinate = hover?.plane === "along" ? "where" : "when";
-    middle.note.textContent = plan ? `${FORECAST_MODELS[state.model].label} · ${state.line ? t("wbBlended") : t("wbCell", { place: position(0) })}` : "";
+    middle.note.textContent = plan
+      ? `${FORECAST_MODELS[state.model].label} · ${state.line ? t("wbBlended") : t("wbCell", { place: position(0) })}`
+      : "";
     profile.root.dataset.hover = hover === null ? "" : hover.plane === "along" ? "where" : "when";
   }
 
   function renderProfile(): void {
     const { column: read, reading } = shownPlace;
     profile.show(read && profileReading(read), state.top, layout.plot);
-    const known = (value: number | undefined, text: (value: number) => string): string => (value !== undefined && Number.isFinite(value) ? text(value) : "--");
+    const known = (value: number | undefined, text: (value: number) => string): string =>
+      value !== undefined && Number.isFinite(value) ? text(value) : "--";
     if (!reading) readout.textContent = "";
-    else if (reading.belowGround) readout.textContent = `${Math.round(reading.pressure)} hPa · ${t("sectionBelowGround", { pressure: `${Math.round(reading.surfacePressure)} hPa` })}`;
+    else if (reading.belowGround)
+      readout.textContent = `${Math.round(reading.pressure)} hPa · ${t("sectionBelowGround", { pressure: `${Math.round(reading.surfacePressure)} hPa` })}`;
     else {
-      const wind = Number.isFinite(reading.windDirection) && Number.isFinite(reading.windSpeed) ? windText(reading.windDirection, reading.windSpeed) : "--";
+      const wind =
+        Number.isFinite(reading.windDirection) && Number.isFinite(reading.windSpeed)
+          ? windText(reading.windDirection, reading.windSpeed)
+          : "--";
       readout.textContent = [
         `${Math.round(reading.pressure)} hPa`,
         `T ${known(reading.temperature, (value) => formatTemperature(value))}`,
@@ -969,15 +1034,23 @@ export function mountWorkbench(root: HTMLElement): void {
       ].join(" · ");
     }
     const surface = read?.surface;
-    const value = (number: number | null | undefined, text: (value: number) => string): string => (number === null || number === undefined ? "--" : text(number));
+    const value = (number: number | null | undefined, text: (value: number) => string): string =>
+      number === null || number === undefined ? "--" : text(number);
     const speed = surface && surface.u !== null && surface.v !== null ? Math.hypot(surface.u, surface.v) : null;
     // They are read at the probe, and not at a place along the line under the
     // mouse.
     const index = hover?.plane === "along" ? -1 : hover?.plane === "through" ? hover.index : frame;
-    const extraAt = (values: ArrayLike<number> | null, text: (value: number) => string): string => known(values?.[index], text);
+    const extraAt = (values: ArrayLike<number> | null, text: (value: number) => string): string =>
+      known(values?.[index], text);
     const rows: [string, string][] = [
-      [t("wbLaneTemperature"), `${value(surface?.t, (number) => formatTemperature(number))} · ${value(surface?.td, (number) => formatTemperature(number))}`],
-      [t("wbLaneWind"), `${value(speed, (number) => formatWind(number))} · ${extraAt(extra.gust, (number) => formatWind(number))}`],
+      [
+        t("wbLaneTemperature"),
+        `${value(surface?.t, (number) => formatTemperature(number))} · ${value(surface?.td, (number) => formatTemperature(number))}`,
+      ],
+      [
+        t("wbLaneWind"),
+        `${value(speed, (number) => formatWind(number))} · ${extraAt(extra.gust, (number) => formatWind(number))}`,
+      ],
       [t("wbLanePressure"), value(surface?.prmsl, (number) => formatPressure(number, 0))],
       [t("wbLaneRain"), extraAt(extra.rain, (number) => `${formatPrecipitation(number)}/h`)],
     ];
@@ -999,8 +1072,18 @@ export function mountWorkbench(root: HTMLElement): void {
     const throughAxis = plan && leads.length > 0 ? timeAxis(leads, state.span) : null;
     const axes: Record<Plane, typeof alongAxis> = { along: alongAxis, through: throughAxis };
     const marks = {
-      along: { index: point, level: state.level, hover: alongHover, hoverLabel: alongHover === null || !plan ? "" : formatDistance(plan.points[alongHover]?.along ?? 0) },
-      through: { index: frame, level: state.level, hover: throughHover, hoverLabel: throughHover === null ? "" : stamp(timeOf(throughHover)) },
+      along: {
+        index: point,
+        level: state.level,
+        hover: alongHover,
+        hoverLabel: alongHover === null || !plan ? "" : formatDistance(plan.points[alongHover]?.along ?? 0),
+      },
+      through: {
+        index: frame,
+        level: state.level,
+        hover: throughHover,
+        hoverLabel: throughHover === null ? "" : stamp(timeOf(throughHover)),
+      },
     };
     for (const plane of ["along", "through"] as const) {
       const { pad, lanes } = planes[plane];
@@ -1053,8 +1136,17 @@ export function mountWorkbench(root: HTMLElement): void {
 
   function relayout(): void {
     // The header is taller by the status bar's inset where the page runs under it.
-    const inset = Math.max(0, (root.querySelector<HTMLElement>(".wb-header")?.offsetHeight ?? ROWS.header) - ROWS.header);
-    layout = workbenchLayout(window.innerWidth, window.innerHeight - inset, state.line !== null, bar.root.offsetHeight || ROWS.bar, mapSize);
+    const inset = Math.max(
+      0,
+      (root.querySelector<HTMLElement>(".wb-header")?.offsetHeight ?? ROWS.header) - ROWS.header,
+    );
+    layout = workbenchLayout(
+      window.innerWidth,
+      window.innerHeight - inset,
+      state.line !== null,
+      bar.root.offsetHeight || ROWS.bar,
+      mapSize,
+    );
     root.style.setProperty("--wb-locator", `${layout.locator}px`);
     root.style.setProperty("--wb-plot", `${layout.plot}px`);
     root.style.setProperty("--wb-gutter", `${ROWS.gutter}px`);
@@ -1085,8 +1177,7 @@ export function mountWorkbench(root: HTMLElement): void {
     else if (run.newer) {
       taken = false;
       run.take();
-    }
-    else if (run.current) begin(false);
+    } else if (run.current) begin(false);
     else void run.retry();
   });
   copy.addEventListener("click", () => {
@@ -1103,7 +1194,8 @@ export function mountWorkbench(root: HTMLElement): void {
     );
   });
   window.addEventListener("resize", relayout);
-  for (const subscribe of [onLocaleChange, onUnitsChange, onMapPrefsChange, onThemeChange, onDisplayZoneChange]) subscribe(refresh);
+  for (const subscribe of [onLocaleChange, onUnitsChange, onMapPrefsChange, onThemeChange, onDisplayZoneChange])
+    subscribe(refresh);
 
   relayout();
   if (!locator.open()) locator.root.append(element("p", "wb-no-map", t("wbNoMap")));

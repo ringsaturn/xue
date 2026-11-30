@@ -456,7 +456,12 @@ describe("drawSkewT", () => {
         if ((name === "moveTo" || name === "lineTo") && typeof args[0] === "number" && typeof args[1] === "number") {
           points.push([args[0], args[1]]);
         }
-        if (name === "fillText" && typeof args[0] === "string" && typeof args[1] === "number" && typeof args[2] === "number") {
+        if (
+          name === "fillText" &&
+          typeof args[0] === "string" &&
+          typeof args[1] === "number" &&
+          typeof args[2] === "number"
+        ) {
           texts.push([args[0], args[1], args[2]]);
         }
       };
@@ -571,7 +576,8 @@ describe("drawSkewT", () => {
     // Silent levels across more than a quarter of the pressure are a hole,
     // and each of the two traces starts again above it; the same two levels
     // with nothing filed between them are simply an ascent's spacing.
-    const moves = (stub: ReturnType<typeof stubContext>): number => stub.calls.filter((call) => call === "moveTo").length;
+    const moves = (stub: ReturnType<typeof stubContext>): number =>
+      stub.calls.filter((call) => call === "moveTo").length;
     const whole = points([
       { p: 1000, t: 20, td: 10 },
       { p: 700, t: 0, td: -6 },

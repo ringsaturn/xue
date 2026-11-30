@@ -228,16 +228,21 @@ export function volumeOverField(view: Pick<ViewState, "field" | "volume">): Fore
  * `search` kept as it was. `type` names the primary; `lines` the surface
  * over a filled field and nothing when the lines are the view; the
  * overlays and marks only where they differ from their defaults. */
-export function searchForView(view: ViewState, search: string, context: ViewContext, fallback: ForecastBundleId): string {
+export function searchForView(
+  view: ViewState,
+  search: string,
+  context: ViewContext,
+  fallback: ForecastBundleId,
+): string {
   const primary = compositionPrimary({ fill: view.field, lines: view.lines }, fallback);
-  const base =
-    context.caseId !== null
-      ? searchForCaseVariable(primary, search)
-      : searchForVariable(primary, search);
+  const base = context.caseId !== null ? searchForCaseVariable(primary, search) : searchForVariable(primary, search);
   const withLines = searchWithLines(base, view.field !== null ? view.lines : null);
   const setup = setupInView(view);
   const withSetup = searchWithSetup(withLines, setup, view.flow, view.lines);
-  const withAccumulation = searchWithAccumulation(withSetup, view.field === "prate" && !setup ? view.accumulation : null);
+  const withAccumulation = searchWithAccumulation(
+    withSetup,
+    view.field === "prate" && !setup ? view.accumulation : null,
+  );
   const withVolume = searchWithVolume(withAccumulation, volumeOverField(view));
   const withParticles = searchWithParticles(withVolume, view.particles || !context.particlesChosen);
   const withPhase = searchWithPhase(withParticles, view.phase);

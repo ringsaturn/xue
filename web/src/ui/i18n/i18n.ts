@@ -91,9 +91,9 @@ const DEFINITIONS: Record<Locale, LocaleDefinition> = {
 };
 
 /** What the picker lists, in order. */
-export const LOCALES: readonly { code: Locale; endonym: string }[] = (
-  Object.keys(DEFINITIONS) as Locale[]
-).map((code) => ({ code, endonym: DEFINITIONS[code].endonym }));
+export const LOCALES: readonly { code: Locale; endonym: string }[] = (Object.keys(DEFINITIONS) as Locale[]).map(
+  (code) => ({ code, endonym: DEFINITIONS[code].endonym }),
+);
 
 /** The `<html lang>` tag of any of the thirteen — what the picker stamps on each
  * row so a screen reader reads each endonym in its own language. */
@@ -175,7 +175,8 @@ const DATASET_PATH_IDS: ReadonlySet<string> = new Set(FORECAST_MODEL_IDS);
  * and a case stays `?case=<id>` on the page. */
 export const LANGUAGE_PATHS: boolean =
   typeof document !== "undefined" &&
-  (splitLocalePath(window.location.pathname).prefixed || document.querySelector("script[data-locale-chooser]") !== null);
+  (splitLocalePath(window.location.pathname).prefixed ||
+    document.querySelector("script[data-locale-chooser]") !== null);
 
 /** The locale of a page with no language in its address. */
 function chosenLocale(): Locale {
@@ -202,7 +203,9 @@ function detectLocale(): Locale {
   // moves to the path it belongs at before anything reads the address. A
   // storm or airport page has languages of its own and is left alone.
   const { path } = splitLocalePath(window.location.pathname);
-  const moved = isShellPath(path, DATASET_PATH_IDS) ? legacyLocaleLocation(window.location.pathname, window.location.search) : null;
+  const moved = isShellPath(path, DATASET_PATH_IDS)
+    ? legacyLocaleLocation(window.location.pathname, window.location.search)
+    : null;
   if (moved !== null) window.history.replaceState(null, "", `${moved}${window.location.hash}`);
   return splitLocalePath(window.location.pathname).locale;
 }

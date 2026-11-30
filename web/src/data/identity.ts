@@ -1,4 +1,12 @@
-import type { BundleAerosol, BundleBand, BundleEnsemble, BundleParameter, BundleProducer, BundleVariable, KnownBundleId } from "./manifest";
+import type {
+  BundleAerosol,
+  BundleBand,
+  BundleEnsemble,
+  BundleParameter,
+  BundleProducer,
+  BundleVariable,
+  KnownBundleId,
+} from "./manifest";
 import { REGISTRY } from "./registry";
 import { SPREAD_FAMILIES, SPREAD_KEY, chartsAsQuantity, statisticKey, statisticProbability } from "./statistics";
 import { isobaricChartFamily, specForIdentity, variableSpec } from "./variables";
@@ -130,15 +138,7 @@ export type ChartFamily =
  * same quantity at four depths, told apart by the fixed surface's value
  * rather than an isobaric level, so the layer is in the family and
  * `level` stays the hectopascals it is everywhere else. */
-export type SoilChartFamily =
-  | "tsoil1"
-  | "tsoil2"
-  | "tsoil3"
-  | "tsoil4"
-  | "soilw1"
-  | "soilw2"
-  | "soilw3"
-  | "soilw4";
+export type SoilChartFamily = "tsoil1" | "tsoil2" | "tsoil3" | "tsoil4" | "soilw1" | "soilw2" | "soilw3" | "soilw4";
 
 export interface VariableIdentity {
   family: ChartFamily;
@@ -186,7 +186,9 @@ export function sameChart(a: VariableIdentity | null, b: VariableIdentity | null
   if (a === null || b === null) return a === b;
   if (a.family !== b.family || a.level !== b.level || a.vector !== b.vector) return false;
   if (a.statistic === b.statistic) return true;
-  return a.statistic === undefined ? chartsAsQuantity(b.statistic) : b.statistic === undefined && chartsAsQuantity(a.statistic);
+  return a.statistic === undefined
+    ? chartsAsQuantity(b.statistic)
+    : b.statistic === undefined && chartsAsQuantity(a.statistic);
 }
 
 /** The registered probability fields: a parameter on a precipitation
@@ -295,7 +297,10 @@ function isAtSurfaceOf(parameter: BundleParameter, id: RegistryVariableId): bool
  * published, and the second and third would be other fields. */
 function isFirstSwell(parameter: BundleParameter): boolean {
   const swell = registered("swhgt");
-  return parameter.typeOfFirstFixedSurface === swell.typeOfFirstFixedSurface && surfaceValue(parameter) === surfaceValue(swell);
+  return (
+    parameter.typeOfFirstFixedSurface === swell.typeOfFirstFixedSurface &&
+    surfaceValue(parameter) === surfaceValue(swell)
+  );
 }
 
 /**
@@ -325,7 +330,8 @@ export function identityForParameter(
   aerosol?: BundleAerosol,
   ensemble?: BundleEnsemble,
 ): VariableIdentity | null {
-  if (ensemble !== undefined) return identityForEnsemble(identityForParameter(parameter, band, aerosol), parameter, ensemble);
+  if (ensemble !== undefined)
+    return identityForEnsemble(identityForParameter(parameter, band, aerosol), parameter, ensemble);
   const surface = parameter.typeOfFirstFixedSurface;
   const level = isobaricLevel(parameter);
   const value = surfaceValue(parameter);
@@ -346,7 +352,8 @@ export function identityForParameter(
   if (isOnSurfaceOf(parameter, "orog")) return scalar("orog", null);
   // The geopotential (0,3,4) is no registered variable's own block, only
   // an input spelling of the orography, so it stays written out here.
-  if (isTriple(parameter, 0, 3, 4) && surface === registered("orog").typeOfFirstFixedSurface) return scalar("orog", null);
+  if (isTriple(parameter, 0, 3, 4) && surface === registered("orog").typeOfFirstFixedSurface)
+    return scalar("orog", null);
   if (isOnSurfaceOf(parameter, "prmsl")) return scalar("hgt", null);
   if (isQuantityOf(parameter, "tmp2m")) {
     if (level !== null) return scalar("tmp", level);
@@ -482,7 +489,11 @@ function aerosolField(parameter: BundleParameter, aerosol: BundleAerosol | undef
  * theirs; the wind sea's and the first swell's vectors are the same
  * construction on the next local numbers, the swell's on its partition's
  * surface. */
-const VECTOR_PAIRS: readonly { family: ChartFamily; u: readonly [number, number, number]; v: readonly [number, number, number] }[] = [
+const VECTOR_PAIRS: readonly {
+  family: ChartFamily;
+  u: readonly [number, number, number];
+  v: readonly [number, number, number];
+}[] = [
   { family: "wind", u: tripleOf("ugrd10m"), v: tripleOf("vgrd10m") },
   { family: "qflux", u: tripleOf("uqflx850"), v: tripleOf("vqflx850") },
   { family: "wave", u: tripleOf("uwave"), v: tripleOf("vwave") },
@@ -549,7 +560,13 @@ const COLUMN_LEVELLED: readonly (readonly [ColumnQuantity, RegistryVariableId])[
 /** The quantity of one member of a column store's array, by its GRIB2
  * parameter and never by a name; null for one that only shares the parameter
  * (a statistic, a channel, an aerosol, a producer's own), and for any other. */
-export function columnQuantity({ parameter, band, aerosol, ensemble, producer }: BundleVariable): ColumnQuantity | null {
+export function columnQuantity({
+  parameter,
+  band,
+  aerosol,
+  ensemble,
+  producer,
+}: BundleVariable): ColumnQuantity | null {
   if (!parameter || band || aerosol || ensemble || producer) return null;
   if (isobaricLevel(parameter) !== null) {
     return COLUMN_LEVELLED.find(([, id]) => isQuantityOf(parameter, id))?.[0] ?? null;
@@ -610,10 +627,7 @@ const COMPOSITE_TRIPLES: readonly {
   discipline: number;
   category: number;
   guns: readonly [number, number, number];
-}[] = [
-  compositeOf("dustrgb"),
-  compositeOf("truecolor"),
-];
+}[] = [compositeOf("dustrgb"), compositeOf("truecolor")];
 
 /** Whether a parameter is in a local-use category, where only a producer
  * can say what it is. */
@@ -639,12 +653,7 @@ const PRODUCED_SCALARS: readonly {
   discipline: number;
   category: number;
   number: number;
-}[] = [
-  producedScalarOf("dustcf"),
-  producedScalarOf("zhouye"),
-  producedScalarOf("disrp"),
-  producedScalarOf("upstream"),
-];
+}[] = [producedScalarOf("dustcf"), producedScalarOf("zhouye"), producedScalarOf("disrp"), producedScalarOf("upstream")];
 
 /**
  * The identity of a one-variable bundle whose variable is a produced
@@ -654,7 +663,10 @@ const PRODUCED_SCALARS: readonly {
  * function's to answer (`identityForParameter`), and the producer's
  * version is not part of the identity.
  */
-export function identityForProducedScalar(variable: { parameter?: BundleParameter; producer?: BundleProducer }): VariableIdentity | null {
+export function identityForProducedScalar(variable: {
+  parameter?: BundleParameter;
+  producer?: BundleProducer;
+}): VariableIdentity | null {
   const { parameter, producer } = variable;
   if (!parameter || !producer || !isLocalUse(parameter)) return null;
   for (const entry of PRODUCED_SCALARS) {

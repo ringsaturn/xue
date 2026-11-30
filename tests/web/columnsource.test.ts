@@ -150,7 +150,9 @@ const WIDE_TMP2M: LinearQuantization = {
  * store: its member carries the sixteen-bit codebook. */
 function wideBlock(): string {
   const entry = registryEntries(["tmp2m"]).tmp2m!;
-  return block({ arrays: [{ id: "tmp2m", members: [{ bundle: "tmp2m", variable: registryVariable("tmp2m", entry, WIDE_TMP2M) }] }] });
+  return block({
+    arrays: [{ id: "tmp2m", members: [{ bundle: "tmp2m", variable: registryVariable("tmp2m", entry, WIDE_TMP2M) }] }],
+  });
 }
 
 describe("the bundles a block describes", () => {
@@ -215,7 +217,9 @@ describe("the column source", () => {
       ["tmp", 2, 4],
     ]);
     channels[0]!.emit({ type: "column", requestId: channels[0]!.reads[0]!.requestId, buffer: COLUMN.slice().buffer });
-    expect(replies.map(({ session, reply }) => [session.id, reply.column, reply.row, [...new Uint16Array(reply.buffer)]])).toEqual([
+    expect(
+      replies.map(({ session, reply }) => [session.id, reply.column, reply.row, [...new Uint16Array(reply.buffer)]]),
+    ).toEqual([
       ["tmp850", 3, 2, [1, 3, 5]],
       ["tmp500", 3, 2, [2, 4, 6]],
     ]);
@@ -283,7 +287,11 @@ describe("the column source", () => {
 
   it("serves nothing, at once, without a store, before a run and on the container path", () => {
     const { columns: _, ...bare } = manifest();
-    for (const overrides of [{ manifest: bare as ForecastManifest }, { manifest: null }, { dataBackend: "xue" as const }]) {
+    for (const overrides of [
+      { manifest: bare as ForecastManifest },
+      { manifest: null },
+      { dataBackend: "xue" as const },
+    ]) {
       const { source, channels } = harness(overrides);
       expect(source.awaiting("tmp850")).toBe(false);
       expect(channels).toHaveLength(0);

@@ -77,7 +77,15 @@ interface Words {
   title: (kind: string, local: string, issued: string, year: number) => string;
   /** The page's opening paragraph, from the facts. */
   summary: (facts: SummaryFacts) => string;
-  facts: { id: string; basin: string; life: string; peak: string; pressure: string; forecasts: string; sources: string };
+  facts: {
+    id: string;
+    basin: string;
+    life: string;
+    peak: string;
+    pressure: string;
+    forecasts: string;
+    sources: string;
+  };
   open: string;
   track: string;
   trackNote: string;
@@ -112,11 +120,20 @@ const date = (iso: string) => iso.slice(0, 10);
 export const WORDS: Record<PageLang, Words> = {
   en: {
     storm: { WP: "Typhoon", hurricane: "Hurricane", cyclone: "Cyclone" },
-    basins: { WP: "western North Pacific", EP: "eastern North Pacific", CP: "central North Pacific", AL: "North Atlantic", IO: "North Indian Ocean", SH: "Southern Hemisphere" },
+    basins: {
+      WP: "western North Pacific",
+      EP: "eastern North Pacific",
+      CP: "central North Pacific",
+      AL: "North Atlantic",
+      IO: "North Indian Ocean",
+      SH: "Southern Hemisphere",
+    },
     archive: "Past tropical cyclones",
-    archiveIntro: "Every numbered tropical cyclone since 2023: the warning centres' best tracks, each archived forecast made for it, and how far each one missed.",
+    archiveIntro:
+      "Every numbered tropical cyclone since 2023: the warning centres' best tracks, each archived forecast made for it, and how far each one missed.",
     season: (season) => `${season} tropical cyclone season`,
-    seasonIntro: (season, storms) => `${storms} numbered storms of the ${season} season, by basin, with their best tracks and forecast verification.`,
+    seasonIntro: (season, storms) =>
+      `${storms} numbered storms of the ${season} season, by basin, with their best tracks and forecast verification.`,
     home: "Xue",
     title: (kind, local, _issued, year) => `${kind} ${local} (${year}): track, intensity and forecast verification`,
     summary: (f) =>
@@ -125,13 +142,29 @@ export const WORDS: Record<PageLang, Words> = {
       (f.pmin !== null ? ` with a minimum pressure of ${f.pmin} hPa` : "") +
       `. ${f.forecasts} archived forecasts from ${f.sources.join(", ") || "no source"} are verified against its best track` +
       (f.best48 ? `; at 48 hours the closest was ${f.best48.source}, ${f.best48.km} km off on average.` : "."),
-    facts: { id: "ATCF ID", basin: "Basin", life: "Tracked", peak: "Peak wind", pressure: "Minimum pressure", forecasts: "Archived forecasts", sources: "Sources" },
+    facts: {
+      id: "ATCF ID",
+      basin: "Basin",
+      life: "Tracked",
+      peak: "Peak wind",
+      pressure: "Minimum pressure",
+      forecasts: "Archived forecasts",
+      sources: "Sources",
+    },
     open: "Open the interactive storm map",
     track: "Best track",
-    trackNote: "Six-hourly positions of the US best track (JTWC / NHC, one-minute winds); grades on the Saffir–Simpson scale.",
-    columns: { time: "Time (UTC)", position: "Position", wind: "Wind (kt)", pressure: "Pressure (hPa)", grade: "Grade" },
+    trackNote:
+      "Six-hourly positions of the US best track (JTWC / NHC, one-minute winds); grades on the Saffir–Simpson scale.",
+    columns: {
+      time: "Time (UTC)",
+      position: "Position",
+      wind: "Wind (kt)",
+      pressure: "Pressure (hPa)",
+      grade: "Grade",
+    },
     verification: "Forecast track error (km)",
-    verificationNote: "Mean great-circle distance to the best track at each lead time, counted while the system was a tropical or subtropical cyclone; the number of cases is in brackets.",
+    verificationNote:
+      "Mean great-circle distance to the best track at each lead time, counted while the system was a tropical or subtropical cyclone; the number of cases is in brackets.",
     source: "Source",
     noVerification: "No forecast of this storm has been verified yet.",
     unnamed: "Unnamed",
@@ -154,7 +187,15 @@ export const WORDS: Record<PageLang, Words> = {
       (f.pmin !== null ? `，最低气压 ${f.pmin} 百帕` : "") +
       `。存档中来自 ${f.sources.join("、") || "—"} 的 ${f.forecasts} 次预报已与最佳路径比对` +
       (f.best48 ? `；48 小时预报中 ${f.best48.source} 最接近，平均偏差 ${f.best48.km} 公里。` : "。"),
-    facts: { id: "ATCF 编号", basin: "海域", life: "活动时间", peak: "最大风速", pressure: "最低气压", forecasts: "存档预报", sources: "来源" },
+    facts: {
+      id: "ATCF 编号",
+      basin: "海域",
+      life: "活动时间",
+      peak: "最大风速",
+      pressure: "最低气压",
+      forecasts: "存档预报",
+      sources: "来源",
+    },
     open: "打开交互式台风地图",
     track: "最佳路径",
     trackNote: "美国最佳路径（JTWC / NHC，1 分钟平均风速）每 6 小时的位置；等级按萨菲尔–辛普森分级。",
@@ -183,7 +224,15 @@ export const WORDS: Record<PageLang, Words> = {
       (f.pmin !== null ? `，最低氣壓 ${f.pmin} 百帕` : "") +
       `。存檔中來自 ${f.sources.join("、") || "—"} 的 ${f.forecasts} 次預報已與最佳路徑比對` +
       (f.best48 ? `；48 小時預報中 ${f.best48.source} 最接近，平均偏差 ${f.best48.km} 公里。` : "。"),
-    facts: { id: "ATCF 編號", basin: "海域", life: "活動時間", peak: "最大風速", pressure: "最低氣壓", forecasts: "存檔預報", sources: "來源" },
+    facts: {
+      id: "ATCF 編號",
+      basin: "海域",
+      life: "活動時間",
+      peak: "最大風速",
+      pressure: "最低氣壓",
+      forecasts: "存檔預報",
+      sources: "來源",
+    },
     open: "開啟互動式颱風地圖",
     track: "最佳路徑",
     trackNote: "美國最佳路徑（JTWC / NHC，1 分鐘平均風速）每 6 小時的位置；等級按薩菲爾–辛普森分級。",
@@ -201,9 +250,11 @@ export const WORDS: Record<PageLang, Words> = {
     storm: { WP: "台風", hurricane: "ハリケーン", cyclone: "サイクロン" },
     basins: { WP: "北西太平洋", EP: "北東太平洋", CP: "北中部太平洋", AL: "北大西洋", IO: "北インド洋", SH: "南半球" },
     archive: "過去の熱帯低気圧",
-    archiveIntro: "2023年以降の番号付きの熱帯低気圧すべて：各予報センターのベストトラック、その嵐に出された予報、それぞれのずれ。",
+    archiveIntro:
+      "2023年以降の番号付きの熱帯低気圧すべて：各予報センターのベストトラック、その嵐に出された予報、それぞれのずれ。",
     season: (season) => `${season}年の熱帯低気圧シーズン`,
-    seasonIntro: (season, storms) => `${season}年シーズンの番号付きの嵐 ${storms} 個を海域別に、ベストトラックと予報検証とともに掲載。`,
+    seasonIntro: (season, storms) =>
+      `${season}年シーズンの番号付きの嵐 ${storms} 個を海域別に、ベストトラックと予報検証とともに掲載。`,
     home: "Xue",
     title: (kind, local, issued, year) => `${kind}${local}（${issued}、${year}年）の進路・強度・予報検証`,
     summary: (f) =>
@@ -211,14 +262,25 @@ export const WORDS: Record<PageLang, Words> = {
       (f.peakKt !== null ? `、最大風速は ${f.peakKt} ノット${f.peakClass ? `（${f.peakClass}）` : ""}` : "") +
       (f.pmin !== null ? `、最低気圧は ${f.pmin} hPa` : "") +
       `に達しました。${f.sources.join("・") || "—"} によるアーカイブ済み予報 ${f.forecasts} 件をベストトラックと照合しています` +
-      (f.best48 ? `。48時間予報で最も近かったのは ${f.best48.source} で、平均のずれは ${f.best48.km} km でした。` : "。"),
-    facts: { id: "ATCF 番号", basin: "海域", life: "追跡期間", peak: "最大風速", pressure: "最低気圧", forecasts: "アーカイブ予報", sources: "予報元" },
+      (f.best48
+        ? `。48時間予報で最も近かったのは ${f.best48.source} で、平均のずれは ${f.best48.km} km でした。`
+        : "。"),
+    facts: {
+      id: "ATCF 番号",
+      basin: "海域",
+      life: "追跡期間",
+      peak: "最大風速",
+      pressure: "最低気圧",
+      forecasts: "アーカイブ予報",
+      sources: "予報元",
+    },
     open: "インタラクティブな台風マップを開く",
     track: "ベストトラック",
     trackNote: "米国ベストトラック（JTWC / NHC、1分間平均風速）の6時間ごとの位置。階級はサファ・シンプソン・スケール。",
     columns: { time: "時刻（UTC）", position: "位置", wind: "風速（ノット）", pressure: "気圧（hPa）", grade: "階級" },
     verification: "予報進路誤差（km）",
-    verificationNote: "各予報時間におけるベストトラックとの平均大円距離。熱帯または亜熱帯低気圧である間のみを数えます。括弧内は事例数。",
+    verificationNote:
+      "各予報時間におけるベストトラックとの平均大円距離。熱帯または亜熱帯低気圧である間のみを数えます。括弧内は事例数。",
     source: "予報元",
     noVerification: "この嵐の予報はまだ検証されていません。",
     unnamed: "名前なし",
@@ -230,9 +292,11 @@ export const WORDS: Record<PageLang, Words> = {
     storm: { WP: "태풍", hurricane: "허리케인", cyclone: "사이클론" },
     basins: { WP: "북서태평양", EP: "북동태평양", CP: "북중태평양", AL: "북대서양", IO: "북인도양", SH: "남반구" },
     archive: "지난 열대저기압",
-    archiveIntro: "2023년 이후 번호가 붙은 모든 열대저기압: 각 예보 센터의 베스트 트랙, 그 폭풍에 대해 나온 모든 예보, 그리고 각각 얼마나 빗나갔는지.",
+    archiveIntro:
+      "2023년 이후 번호가 붙은 모든 열대저기압: 각 예보 센터의 베스트 트랙, 그 폭풍에 대해 나온 모든 예보, 그리고 각각 얼마나 빗나갔는지.",
     season: (season) => `${season}년 열대저기압 시즌`,
-    seasonIntro: (season, storms) => `${season}년 시즌의 번호가 붙은 폭풍 ${storms}개를 해역별로, 베스트 트랙과 예보 검증과 함께.`,
+    seasonIntro: (season, storms) =>
+      `${season}년 시즌의 번호가 붙은 폭풍 ${storms}개를 해역별로, 베스트 트랙과 예보 검증과 함께.`,
     home: "Xue",
     title: (kind, local, issued, year) => `${kind} ${local}(${issued}, ${year}) 진로·강도·예보 검증`,
     summary: (f) =>
@@ -240,14 +304,25 @@ export const WORDS: Record<PageLang, Words> = {
       (f.peakKt !== null ? ` 최대 풍속은 ${f.peakKt}노트${f.peakClass ? `(${f.peakClass})` : ""}` : "") +
       (f.pmin !== null ? `, 최저 기압은 ${f.pmin} hPa` : "") +
       `였습니다. ${f.sources.join(", ") || "—"}의 예보 ${f.forecasts}건을 베스트 트랙과 대조했습니다` +
-      (f.best48 ? `. 48시간 예보에서 가장 가까웠던 것은 ${f.best48.source}로 평균 ${f.best48.km} km 빗나갔습니다.` : "."),
-    facts: { id: "ATCF 번호", basin: "해역", life: "추적 기간", peak: "최대 풍속", pressure: "최저 기압", forecasts: "보관된 예보", sources: "출처" },
+      (f.best48
+        ? `. 48시간 예보에서 가장 가까웠던 것은 ${f.best48.source}로 평균 ${f.best48.km} km 빗나갔습니다.`
+        : "."),
+    facts: {
+      id: "ATCF 번호",
+      basin: "해역",
+      life: "추적 기간",
+      peak: "최대 풍속",
+      pressure: "최저 기압",
+      forecasts: "보관된 예보",
+      sources: "출처",
+    },
     open: "인터랙티브 태풍 지도 열기",
     track: "베스트 트랙",
     trackNote: "미국 베스트 트랙(JTWC / NHC, 1분 평균풍)의 6시간 간격 위치. 등급은 사피어-심프슨 척도.",
     columns: { time: "시각(UTC)", position: "위치", wind: "풍속(노트)", pressure: "기압(hPa)", grade: "등급" },
     verification: "예보 진로 오차(km)",
-    verificationNote: "각 예보 시간에서 베스트 트랙까지의 평균 대원 거리로, 열대 또는 아열대 저기압이었던 동안만 셉니다. 괄호 안은 사례 수.",
+    verificationNote:
+      "각 예보 시간에서 베스트 트랙까지의 평균 대원 거리로, 열대 또는 아열대 저기압이었던 동안만 셉니다. 괄호 안은 사례 수.",
     source: "출처",
     noVerification: "이 폭풍의 예보는 아직 검증되지 않았습니다.",
     unnamed: "이름 없음",
@@ -305,7 +380,9 @@ function localName(storm: { name: string | null; basin: string; id: string }, la
 }
 
 function titleCase(name: string): string {
-  return name.toLowerCase().replace(/(^|[-\s])([a-z])/g, (_, separator: string, letter: string) => separator + letter.toUpperCase());
+  return name
+    .toLowerCase()
+    .replace(/(^|[-\s])([a-z])/g, (_, separator: string, letter: string) => separator + letter.toUpperCase());
 }
 
 function escapeHtml(value: string): string {
@@ -325,7 +402,9 @@ export function synopticTrack(best: BestRecord | null): TcPoint[] {
 }
 
 /** Mean track error by source and lead against one truth (`usa` first). */
-export function verification(truths: Record<string, Record<string, ErrorColumns>> | null): Map<string, Map<number, { km: number; n: number }>> {
+export function verification(
+  truths: Record<string, Record<string, ErrorColumns>> | null,
+): Map<string, Map<number, { km: number; n: number }>> {
   const result = new Map<string, Map<number, { km: number; n: number }>>();
   const truth = truths?.usa ?? Object.values(truths ?? {})[0];
   for (const [source, columns] of Object.entries(truth ?? {})) {
@@ -337,7 +416,11 @@ export function verification(truths: Record<string, Record<string, ErrorColumns>
       sum.n += 1;
       sums.set(lead, sum);
     });
-    if (sums.size) result.set(source, new Map([...sums].map(([lead, sum]) => [lead, { km: Math.round(sum.total / sum.n), n: sum.n }])));
+    if (sums.size)
+      result.set(
+        source,
+        new Map([...sums].map(([lead, sum]) => [lead, { km: Math.round(sum.total / sum.n), n: sum.n }])),
+      );
   }
   return result;
 }
@@ -405,7 +488,8 @@ export function summaryFacts(storm: StormData, lang: PageLang): SummaryFacts {
   let best48: SummaryFacts["best48"] = null;
   for (const [source, leads] of scores) {
     const cell = leads.get(48);
-    if (cell && cell.n >= 3 && (!best48 || cell.km < best48.km)) best48 = { source: SOURCE_CODES[source] ?? source, km: cell.km };
+    if (cell && cell.n >= 3 && (!best48 || cell.km < best48.km))
+      best48 = { source: SOURCE_CODES[source] ?? source, km: cell.km };
   }
   return {
     kind: stormKind(storm.entry.basin, words),
@@ -418,7 +502,9 @@ export function summaryFacts(storm: StormData, lang: PageLang): SummaryFacts {
     peakClass: peak === null || peak === undefined ? null : (sshsClass(peak)?.code ?? null),
     pmin: pressures.length ? Math.round(Math.min(...pressures)) : null,
     forecasts: storm.forecasts,
-    sources: SOURCE_ORDER.filter((source) => storm.entry.sources.includes(source)).map((source) => SOURCE_CODES[source]!),
+    sources: SOURCE_ORDER.filter((source) => storm.entry.sources.includes(source)).map(
+      (source) => SOURCE_CODES[source]!,
+    ),
     best48,
   };
 }
@@ -447,7 +533,7 @@ export function trackSvg(track: readonly TcPoint[], title: string): string {
   const x = (lon: number) => ((lon - west) * squash * scale).toFixed(1);
   const y = (lat: number) => ((north - lat) * yScale).toFixed(1);
   const lines: string[] = [];
-  const step = (east - west) > 40 ? 10 : 5;
+  const step = east - west > 40 ? 10 : 5;
   for (let lon = Math.ceil(west / step) * step; lon <= east; lon += step)
     lines.push(`<line x1="${x(lon)}" y1="0" x2="${x(lon)}" y2="${height}"/>`);
   for (let lat = Math.ceil(south / step) * step; lat <= north; lat += step)
@@ -456,9 +542,13 @@ export function trackSvg(track: readonly TcPoint[], title: string): string {
     const color = sshsClass(point.vmax)?.color ?? "#9a9a9a";
     return `<line x1="${x(xs[index]!)}" y1="${y(ys[index]!)}" x2="${x(xs[index + 1]!)}" y2="${y(ys[index + 1]!)}" stroke="${color}"/>`;
   });
-  const dots = track.map((point, index) => `<circle cx="${x(xs[index]!)}" cy="${y(ys[index]!)}" r="2.2" fill="${sshsClass(point.vmax)?.color ?? "#9a9a9a"}"/>`);
+  const dots = track.map(
+    (point, index) =>
+      `<circle cx="${x(xs[index]!)}" cy="${y(ys[index]!)}" r="2.2" fill="${sshsClass(point.vmax)?.color ?? "#9a9a9a"}"/>`,
+  );
   const legend = SSHS_CLASSES.map(
-    (item, index) => `<g transform="translate(${8 + index * 44},${height - 14})"><rect width="14" height="6" rx="3" fill="${item.color}"/><text x="18" y="6">${item.code}</text></g>`,
+    (item, index) =>
+      `<g transform="translate(${8 + index * 44},${height - 14})"><rect width="14" height="6" rx="3" fill="${item.color}"/><text x="18" y="6">${item.code}</text></g>`,
   );
   return `<svg class="tc-track" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(title)}"><g class="grid">${lines.join("")}</g><g class="path" stroke-width="3" stroke-linecap="round">${segments.join("")}</g><g>${dots.join("")}</g><g class="legend">${legend.join("")}</g></svg>`;
 }
@@ -479,7 +569,12 @@ function jsonLd(value: unknown): string {
 }
 
 /** Who makes the pages and the data, as the home page's graph names them. */
-const CREATOR = { "@type": "Person", "@id": "https://github.com/ringsaturn#person", name: "Han Xiao", url: "https://github.com/ringsaturn" };
+const CREATOR = {
+  "@type": "Person",
+  "@id": "https://github.com/ringsaturn#person",
+  name: "Han Xiao",
+  url: "https://github.com/ringsaturn",
+};
 const DATA_LICENSE = "https://github.com/ringsaturn/xue#data-and-licensing";
 
 /** The track's extent as a schema.org `GeoShape` box ("south west north
@@ -498,7 +593,14 @@ export function trackBox(track: readonly TcPoint[]): string | null {
 
 /** The storm's record as a schema.org `Dataset`: its best track and the
  * verification of the archived forecasts, over the days it was tracked. */
-export function stormDataset(storm: StormData, facts: SummaryFacts, own: string, title: string, summary: string, lang: PageLang): Record<string, unknown> {
+export function stormDataset(
+  storm: StormData,
+  facts: SummaryFacts,
+  own: string,
+  title: string,
+  summary: string,
+  lang: PageLang,
+): Record<string, unknown> {
   const track = synopticTrack(storm.best);
   const box = trackBox(track);
   const day = lastDay(storm);
@@ -511,13 +613,32 @@ export function stormDataset(storm: StormData, facts: SummaryFacts, own: string,
     url: own,
     inLanguage: PAGE_LANGS.find((item) => item.code === lang)!.htmlLang,
     identifier: storm.entry.sid ? [storm.entry.id, storm.entry.sid] : storm.entry.id,
-    keywords: [kindAndName(lang, facts.kind, facts.name), storm.entry.id, facts.basin, "tropical cyclone", "best track", "forecast verification"],
+    keywords: [
+      kindAndName(lang, facts.kind, facts.name),
+      storm.entry.id,
+      facts.basin,
+      "tropical cyclone",
+      "best track",
+      "forecast verification",
+    ],
     ...(facts.first && facts.last ? { temporalCoverage: `${date(facts.first)}/${date(facts.last)}` } : {}),
     ...(box ? { spatialCoverage: { "@type": "Place", geo: { "@type": "GeoShape", box } } } : {}),
-    variableMeasured: ["storm centre position", "maximum sustained wind", "minimum central pressure", "forecast track error"],
+    variableMeasured: [
+      "storm centre position",
+      "maximum sustained wind",
+      "minimum central pressure",
+      "forecast track error",
+    ],
     isBasedOn: [
-      { "@type": "CreativeWork", name: "IBTrACS, the International Best Track Archive for Climate Stewardship (NOAA NCEI)", url: "https://www.ncei.noaa.gov/products/international-best-track-archive" },
-      ...facts.sources.map((source) => ({ "@type": "CreativeWork", name: `${source} archived tropical cyclone forecasts` })),
+      {
+        "@type": "CreativeWork",
+        name: "IBTrACS, the International Best Track Archive for Climate Stewardship (NOAA NCEI)",
+        url: "https://www.ncei.noaa.gov/products/international-best-track-archive",
+      },
+      ...facts.sources.map((source) => ({
+        "@type": "CreativeWork",
+        name: `${source} archived tropical cyclone forecasts`,
+      })),
     ],
     creator: CREATOR,
     license: DATA_LICENSE,
@@ -527,7 +648,14 @@ export function stormDataset(storm: StormData, facts: SummaryFacts, own: string,
 }
 
 function imageObject(url: string, caption: string): Record<string, unknown> {
-  return { "@type": "ImageObject", contentUrl: url, url, width: STORM_IMAGE_WIDTH, height: STORM_IMAGE_HEIGHT, caption };
+  return {
+    "@type": "ImageObject",
+    contentUrl: url,
+    url,
+    width: STORM_IMAGE_WIDTH,
+    height: STORM_IMAGE_HEIGHT,
+    caption,
+  };
 }
 
 /** A list page's entries as a schema.org `ItemList`. */
@@ -535,7 +663,12 @@ function itemList(items: readonly { name: string; path: string }[]): Record<stri
   return {
     "@type": "ItemList",
     numberOfItems: items.length,
-    itemListElement: items.map((item, index) => ({ "@type": "ListItem", position: index + 1, name: item.name, url: SITE_ORIGIN + item.path })),
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: SITE_ORIGIN + item.path,
+    })),
   };
 }
 
@@ -595,7 +728,9 @@ function head(shell: PageShell): string {
     isPartOf: { "@type": "WebSite", "@id": `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: SITE_NAME },
     ...shell.page,
   };
-  const graph = (shell.graph ?? []).map((node) => `\n    <script type="application/ld+json">${jsonLd(node)}</script>`).join("");
+  const graph = (shell.graph ?? [])
+    .map((node) => `\n    <script type="application/ld+json">${jsonLd(node)}</script>`)
+    .join("");
   return `<!doctype html>
 <html lang="${spec.htmlLang}">
   <head>
@@ -612,7 +747,9 @@ function head(shell: PageShell): string {
     <meta property="og:title" content="${escapeHtml(shell.title)}">
     <meta property="og:description" content="${escapeHtml(shell.description)}">
     <meta property="og:image" content="${shell.image ?? `${SITE_ORIGIN}/og-image.jpg`}">${
-      shell.image ? `\n    <meta property="og:image:width" content="${STORM_IMAGE_WIDTH}">\n    <meta property="og:image:height" content="${STORM_IMAGE_HEIGHT}">` : ""
+      shell.image
+        ? `\n    <meta property="og:image:width" content="${STORM_IMAGE_WIDTH}">\n    <meta property="og:image:height" content="${STORM_IMAGE_HEIGHT}">`
+        : ""
     }
     <meta property="og:locale" content="${spec.ogLocale}">
     ${ogAlternates}
@@ -665,7 +802,9 @@ function frame(shell: PageShell): string {
   const words = WORDS[shell.lang];
   const crumbs = shell.crumbs
     .map((crumb, index) =>
-      index === shell.crumbs.length - 1 ? `<span>${escapeHtml(crumb.name)}</span>` : `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`,
+      index === shell.crumbs.length - 1
+        ? `<span>${escapeHtml(crumb.name)}</span>`
+        : `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`,
     )
     .join(" › ");
   const switcher = PAGE_LANGS.map((item) =>
@@ -695,7 +834,10 @@ function frame(shell: PageShell): string {
 }
 
 function allPaths(kind: "archive" | "season" | "storm", season?: number, slug?: string): Record<PageLang, string> {
-  return Object.fromEntries(PAGE_LANGS.map((item) => [item.code, pagePath(item.code, kind, season, slug)])) as Record<PageLang, string>;
+  return Object.fromEntries(PAGE_LANGS.map((item) => [item.code, pagePath(item.code, kind, season, slug)])) as Record<
+    PageLang,
+    string
+  >;
 }
 
 function formatPosition(point: TcPoint): string {
@@ -718,7 +860,12 @@ export function renderStormPage(storm: StormData, lang: PageLang): { path: strin
     [words.facts.id, storm.entry.id],
     [words.facts.basin, facts.basin],
     [words.facts.life, facts.first ? `${date(facts.first)} → ${date(facts.last)} (${words.days(facts.days)})` : "—"],
-    [words.facts.peak, facts.peakKt !== null ? `${facts.peakKt} kt · ${Math.round(facts.peakKt * KNOT)} m/s${facts.peakClass ? ` · ${facts.peakClass}` : ""}` : "—"],
+    [
+      words.facts.peak,
+      facts.peakKt !== null
+        ? `${facts.peakKt} kt · ${Math.round(facts.peakKt * KNOT)} m/s${facts.peakClass ? ` · ${facts.peakClass}` : ""}`
+        : "—",
+    ],
     [words.facts.pressure, facts.pmin !== null ? `${facts.pmin} hPa` : "—"],
     [words.facts.forecasts, String(facts.forecasts)],
     [words.facts.sources, facts.sources.join(" · ") || "—"],
@@ -732,7 +879,9 @@ export function renderStormPage(storm: StormData, lang: PageLang): { path: strin
     })
     .join("");
   const scores = verification(storm.errors);
-  const sources = SOURCE_ORDER.filter((source) => scores.has(source)).concat([...scores.keys()].filter((source) => !SOURCE_ORDER.includes(source)));
+  const sources = SOURCE_ORDER.filter((source) => scores.has(source)).concat(
+    [...scores.keys()].filter((source) => !SOURCE_ORDER.includes(source)),
+  );
   const scoreTable = sources.length
     ? `<table><thead><tr><th>${words.source}</th>${LEADS.map((lead) => `<th>${lead} h</th>`).join("")}</tr></thead><tbody>${sources
         .map(
@@ -771,12 +920,21 @@ export function renderStormPage(storm: StormData, lang: PageLang): { path: strin
       ],
       body,
       page: {
-        about: { "@type": "Thing", name: `${kindAndName(lang, facts.kind, facts.name)} (${storm.season})`, identifier: storm.entry.id },
+        about: {
+          "@type": "Thing",
+          name: `${kindAndName(lang, facts.kind, facts.name)} (${storm.season})`,
+          identifier: storm.entry.id,
+        },
         mainEntity: { "@id": `${own}#data` },
         ...(day ? { dateModified: day } : {}),
         ...(storm.images ? { primaryImageOfPage: imageObject(storm.images.card, title) } : {}),
       },
-      graph: [{ ...stormDataset(storm, facts, own, title, summary, lang), ...(storm.images ? { image: imageObject(storm.images.card, title) } : {}) }],
+      graph: [
+        {
+          ...stormDataset(storm, facts, own, title, summary, lang),
+          ...(storm.images ? { image: imageObject(storm.images.card, title) } : {}),
+        },
+      ],
       ...(storm.images ? { image: storm.images.card } : {}),
     }),
   };
@@ -801,7 +959,10 @@ export function renderSeasonPage(
         const facts = summaryFacts(storm, lang);
         const span = facts.first ? `${date(facts.first).slice(5)} → ${date(facts.last).slice(5)}` : "";
         const peak = facts.peakKt !== null ? `${facts.peakKt} kt${facts.peakClass ? ` ${facts.peakClass}` : ""}` : "";
-        listed.push({ name: kindAndName(lang, facts.kind, facts.name), path: pagePath(lang, "storm", season, stormSlug(storm.entry)) });
+        listed.push({
+          name: kindAndName(lang, facts.kind, facts.name),
+          path: pagePath(lang, "storm", season, stormSlug(storm.entry)),
+        });
         return `<li><a href="${pagePath(lang, "storm", season, stormSlug(storm.entry))}"><span class="code">${storm.entry.id.slice(0, 4)}</span> <span class="name">${escapeHtml(facts.name)}</span> <span class="meta">${span} · ${peak}</span></a></li>`;
       })
       .join("");
@@ -833,12 +994,18 @@ export function renderSeasonPage(
   };
 }
 
-export function renderArchivePage(seasons: readonly { season: number; storms: number }[], lang: PageLang): { path: string; html: string } {
+export function renderArchivePage(
+  seasons: readonly { season: number; storms: number }[],
+  lang: PageLang,
+): { path: string; html: string } {
   const words = WORDS[lang];
   const paths = allPaths("archive");
   const items = [...seasons]
     .sort((a, b) => b.season - a.season)
-    .map((item) => `<li><a href="${pagePath(lang, "season", item.season)}"><span class="name">${escapeHtml(words.season(item.season))}</span> <span class="meta">${item.storms} ${words.storms}</span></a></li>`)
+    .map(
+      (item) =>
+        `<li><a href="${pagePath(lang, "season", item.season)}"><span class="name">${escapeHtml(words.season(item.season))}</span> <span class="meta">${item.storms} ${words.storms}</span></a></li>`,
+    )
     .join("");
   return {
     path: paths[lang],
@@ -855,7 +1022,9 @@ export function renderArchivePage(seasons: readonly { season: number; storms: nu
       pageType: "CollectionPage",
       page: {
         mainEntity: itemList(
-          [...seasons].sort((a, b) => b.season - a.season).map((item) => ({ name: words.season(item.season), path: pagePath(lang, "season", item.season) })),
+          [...seasons]
+            .sort((a, b) => b.season - a.season)
+            .map((item) => ({ name: words.season(item.season), path: pagePath(lang, "season", item.season) })),
         ),
       },
     }),
@@ -995,7 +1164,10 @@ function latestDay(storms: readonly StormData[]): string | null {
 }
 
 /** Every page in every language, and the stylesheet they share. */
-export function buildStormSite(storms: readonly StormData[], seasonPictures: ReadonlyMap<number, StormImages> = new Map()): StormSite {
+export function buildStormSite(
+  storms: readonly StormData[],
+  seasonPictures: ReadonlyMap<number, StormImages> = new Map(),
+): StormSite {
   const files: StormSite["files"] = [{ fileName: "tc/pages.css", source: PAGES_CSS }];
   const urls: string[] = [];
   const lastmod: Record<string, string> = {};
@@ -1008,7 +1180,10 @@ export function buildStormSite(storms: readonly StormData[], seasonPictures: Rea
   const seasons = [...new Set(storms.map((storm) => storm.season))].sort((a, b) => a - b);
   for (const lang of PAGE_LANGS.map((item) => item.code)) {
     add(
-      renderArchivePage(seasons.map((season) => ({ season, storms: storms.filter((storm) => storm.season === season).length })), lang),
+      renderArchivePage(
+        seasons.map((season) => ({ season, storms: storms.filter((storm) => storm.season === season).length })),
+        lang,
+      ),
       latestDay(storms),
     );
     for (const season of seasons) {

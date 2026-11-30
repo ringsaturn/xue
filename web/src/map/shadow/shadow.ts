@@ -115,8 +115,7 @@ export function refraction(elevationDeg: number): number {
     const inv = 1 / te;
     const inv2 = inv * inv;
     seconds = inv * (58.1 + inv2 * (-0.07 + inv2 * 0.000086));
-  }
-  else if (e > -0.575) seconds = 1735 + e * (-518.2 + e * (103.4 + e * (-12.79 + e * 0.711)));
+  } else if (e > -0.575) seconds = 1735 + e * (-518.2 + e * (103.4 + e * (-12.79 + e * 0.711)));
   else seconds = -20.772 / te;
   return seconds / 3600;
 }

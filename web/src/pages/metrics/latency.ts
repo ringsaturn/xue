@@ -78,7 +78,12 @@ function readDeadline(value: unknown): Deadline | null {
   for (const day of value.days) {
     if (!isRecord(day) || typeof day.date !== "string" || typeof day.cutoff !== "string") continue;
     const run = typeof day.run === "string" ? day.run : null;
-    days.push({ date: day.date, cutoff: day.cutoff, run, ...(run && finite(day.ageHours) ? { ageHours: day.ageHours } : {}) });
+    days.push({
+      date: day.date,
+      cutoff: day.cutoff,
+      run,
+      ...(run && finite(day.ageHours) ? { ageHours: day.ageHours } : {}),
+    });
   }
   return {
     id: value.id,
@@ -316,7 +321,11 @@ export function commonestCycle(days: readonly DeadlineDay[]): CommonestCycle | n
   }
   let best: [string, { count: number; latest: string }] | null = null;
   for (const item of counts) {
-    if (!best || item[1].count > best[1].count || (item[1].count === best[1].count && item[1].latest > best[1].latest)) {
+    if (
+      !best ||
+      item[1].count > best[1].count ||
+      (item[1].count === best[1].count && item[1].latest > best[1].latest)
+    ) {
       best = item;
     }
   }
@@ -336,7 +345,10 @@ export interface DeadlineGroup {
 /** The deadlines across sources, one group per deadline id: each source
  * carries its own copy of the deadline's definition, and the page draws
  * one table per deadline with a row per source. Sources follow `order`. */
-export function groupDeadlines(sources: Readonly<Record<string, SourceMetrics>>, order: readonly string[]): DeadlineGroup[] {
+export function groupDeadlines(
+  sources: Readonly<Record<string, SourceMetrics>>,
+  order: readonly string[],
+): DeadlineGroup[] {
   const groups = new Map<string, DeadlineGroup>();
   for (const id of order) {
     const source = sources[id];

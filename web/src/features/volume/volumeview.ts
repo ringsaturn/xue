@@ -28,12 +28,20 @@ import type { RegularGrid } from "../../data/gridmap";
 
 /** What this reads off the page, at call time. */
 export interface VolumeViewDeps {
-  readonly crossSection: Pick<ReturnType<typeof createCrossSectionShell>, "active" | "armed" | "clear" | "drew" | "offered" | "preview">;
+  readonly crossSection: Pick<
+    ReturnType<typeof createCrossSectionShell>,
+    "active" | "armed" | "clear" | "drew" | "offered" | "preview"
+  >;
   readonly decodeQueue: Pick<ReturnType<typeof createDecodeQueue>, "request">;
   readonly frameLeadSeconds: (index: number) => number;
   readonly map: MaplibreMap;
   readonly measureTool: Pick<MeasureTool, "arm"> | null;
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "manifest" | "ready" | "requestedFrameIndex">>;
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      "activeFrameIndex" | "activeSession" | "initializeSequence" | "manifest" | "ready" | "requestedFrameIndex"
+    >
+  >;
   readonly planeCache: Pick<ReturnType<typeof createPlaneCache>, "get" | "refresh" | "sendPrefetchWindow">;
   readonly refreshViewportTiles: () => void;
   readonly scheduleRetier: () => void;
@@ -127,7 +135,8 @@ export function createVolumeView(deps: VolumeViewDeps) {
     const frame = volumeOverlayFrame(session, index);
     if (!frame) return;
     for (const [position, key] of frame.keys.entries()) {
-      if (deps.planeCache.get(key)?.tiles !== null) deps.decodeQueue.request(session, session.variables[position]!, frame.offset);
+      if (deps.planeCache.get(key)?.tiles !== null)
+        deps.decodeQueue.request(session, session.variables[position]!, frame.offset);
     }
   }
 
@@ -167,7 +176,12 @@ export function createVolumeView(deps: VolumeViewDeps) {
    * over a volume and the cross-section's elsewhere. */
   function pressDragTool(button: "box" | "section"): void {
     const kind: VolumeToolKind = button === "section" && !deps.page.activeSession?.volume ? "cross" : button;
-    deps.volumeState.tool ??= new VolumeTool(deps.map, finishVolumeDrag, () => syncVolumeTools(), deps.crossSection.preview);
+    deps.volumeState.tool ??= new VolumeTool(
+      deps.map,
+      finishVolumeDrag,
+      () => syncVolumeTools(),
+      deps.crossSection.preview,
+    );
     if (kind === "box" && deps.volumeState.focus) {
       deps.volumeState.tool.arm(null);
       setVolumeFocus(null);
@@ -239,7 +253,9 @@ export function createVolumeView(deps: VolumeViewDeps) {
       boxAvailable: volume,
       sectionAvailable: volume || deps.crossSection.offered,
       box: deps.volumeState.focus !== null || deps.volumeState.tool?.armed === "box",
-      section: volume ? deps.volumeState.section !== null || deps.volumeState.tool?.armed === "section" : deps.crossSection.active || deps.volumeState.tool?.armed === "cross",
+      section: volume
+        ? deps.volumeState.section !== null || deps.volumeState.tool?.armed === "section"
+        : deps.crossSection.active || deps.volumeState.tool?.armed === "cross",
     });
   }
 
@@ -273,7 +289,10 @@ export function createVolumeView(deps: VolumeViewDeps) {
     });
     void layerModule.then((module) => {
       if (!module) return;
-      deps.volumeState.layer ??= new module.VolumeLayer((message) => deps.showError(message), parseVerticalExaggerationFromSearch(window.location.search));
+      deps.volumeState.layer ??= new module.VolumeLayer(
+        (message) => deps.showError(message),
+        parseVerticalExaggerationFromSearch(window.location.search),
+      );
       use(add(deps.volumeState.layer), true);
     });
   }
@@ -292,7 +311,8 @@ export function createVolumeView(deps: VolumeViewDeps) {
    * itself a volume, or when the run does not ship the one named (which then
    * leaves the view, so the address bar stops naming it). */
   function applyVolumeOverlay(): void {
-    if (deps.view.volume !== null && deps.page.manifest && !hasBundle(deps.page.manifest, deps.view.volume)) deps.view.volume = null;
+    if (deps.view.volume !== null && deps.page.manifest && !hasBundle(deps.page.manifest, deps.view.volume))
+      deps.view.volume = null;
     const wanted = volumeOverField(deps.view);
     if (wanted === null) {
       detachVolumeOverlay();
@@ -309,7 +329,8 @@ export function createVolumeView(deps: VolumeViewDeps) {
     }
     detachVolumeOverlay();
     const sequence = deps.page.initializeSequence;
-    deps.sessionRegistry.load(wanted, sequence, "overlay")
+    deps.sessionRegistry
+      .load(wanted, sequence, "overlay")
       .then((session) => {
         if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
         if (volumeOverField(deps.view) !== wanted || !session.volume) return;
@@ -376,7 +397,10 @@ export function createVolumeView(deps: VolumeViewDeps) {
   function syncVolumeTile(): void {
     const field = deps.view.field;
     deps.volumeTile.hidden = shippedVolume() === null || field === null || VOLUME_BUNDLE_LEVELS.has(field);
-    deps.volumeTile.setAttribute("aria-pressed", String(!deps.volumeTile.hidden && volumeOverField(deps.view) !== null));
+    deps.volumeTile.setAttribute(
+      "aria-pressed",
+      String(!deps.volumeTile.hidden && volumeOverField(deps.view) !== null),
+    );
   }
 
   /** Flip the volume over the field. */

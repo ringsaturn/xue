@@ -23,7 +23,9 @@ async function routeRun(page: Page, model: string, pointer: string): Promise<str
     if (/grid|projection/i.test(error.message)) errors.push(error.message);
   });
   await page.route(`**/data/${pointer}*`, (route) => route.fulfill({ json: fixtureJson(`${root}${pointer}`) }));
-  await page.route(`**/data/${model}.*/manifest.json*`, (route) => route.fulfill({ json: fixtureJson(`${root}manifest.json`) }));
+  await page.route(`**/data/${model}.*/manifest.json*`, (route) =>
+    route.fulfill({ json: fixtureJson(`${root}manifest.json`) }),
+  );
   await routeStores(page, `**/data/${model}.*/*.zarr/**`, fixturePath(root));
   return errors;
 }

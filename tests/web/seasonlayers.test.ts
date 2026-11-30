@@ -1,14 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { BASIN_REGIONS, BASIN_VIEWS, seasonFeatures, seasonTracks, trackInBasin } from "../../web/src/products/tc/seasonlayers";
+import {
+  BASIN_REGIONS,
+  BASIN_VIEWS,
+  seasonFeatures,
+  seasonTracks,
+  trackInBasin,
+} from "../../web/src/products/tc/seasonlayers";
 
 const OVERVIEW = {
   season: 2026,
   storms: [
     // Across the antimeridian, westward: 178°E → 179°W → 176°W.
-    { id: "SH012026", track: [[1780, -150, 1], [-1790, -160, 3], [-1760, -170, 2]] as [number, number, number][] },
+    {
+      id: "SH012026",
+      track: [
+        [1780, -150, 1],
+        [-1790, -160, 3],
+        [-1760, -170, 2],
+      ] as [number, number, number][],
+    },
     // The Atlantic, east of 20°W: put on the Pacific-centred side.
-    { id: "AL012026", track: [[-600, 150, 0], [-650, 200, -1]] as [number, number, number][] },
+    {
+      id: "AL012026",
+      track: [
+        [-600, 150, 0],
+        [-650, 200, -1],
+      ] as [number, number, number][],
+    },
     { id: "WP012026", track: [] as [number, number, number][] },
   ],
 };
@@ -39,9 +58,23 @@ describe("a season's tracks", () => {
     // NOLO (EP152026): from 108.5°W across the antimeridian to 144.9°E.
     const nolo = seasonTracks({
       season: 2026,
-      storms: [{ id: "EP152026", track: [[-1085, 105, 0], [-1500, 150, 2], [1790, 200, 1], [1449, 324, 0]] }],
+      storms: [
+        {
+          id: "EP152026",
+          track: [
+            [-1085, 105, 0],
+            [-1500, 150, 2],
+            [1790, 200, 1],
+            [1449, 324, 0],
+          ],
+        },
+      ],
     })[0]!;
-    expect(["WP", "CP", "EP", "AL", "IO", "SH"].filter((basin) => trackInBasin(nolo, basin))).toEqual(["WP", "CP", "EP"]);
+    expect(["WP", "CP", "EP", "AL", "IO", "SH"].filter((basin) => trackInBasin(nolo, basin))).toEqual([
+      "WP",
+      "CP",
+      "EP",
+    ]);
     expect(seasonTracks(null)).toEqual([]);
   });
 

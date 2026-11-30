@@ -45,7 +45,13 @@ import {
 } from "../src/site/modelpage";
 import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/data/modelpaths";
 import { alternateUrls, pageUrl } from "../src/site/pagemeta";
-import { caseParts, listedCases, localizedText, type ShowcaseCase, type ShowcaseMarker } from "../src/features/case/showcase-catalog";
+import {
+  caseParts,
+  listedCases,
+  localizedText,
+  type ShowcaseCase,
+  type ShowcaseMarker,
+} from "../src/features/case/showcase-catalog";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import {
   caseFromPath,
@@ -67,7 +73,9 @@ import { archivePagePath, isStaticPagePath, pagePrefix } from "../src/products/t
 /** A message in `locale`, its `{name}` parameters filled; null when one
  * stays unfilled (a unit the shell fills at run time). */
 function say(locale: Locale, key: MessageKey, params: Record<string, string | number> = {}): string {
-  return localeMessages(locale)[key].replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
+  return localeMessages(locale)[key].replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
 }
 
 function escapeHtml(value: string): string {
@@ -94,7 +102,8 @@ export function shortDescription(summary: string, limit = 200): string {
 export function replaceOnce(html: string, pattern: RegExp, replace: (match: string) => string, what: string): string {
   const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
   const matches = html.match(new RegExp(pattern.source, flags));
-  if (!matches || matches.length !== 1) throw new Error(`site pages: expected one ${what}, found ${matches?.length ?? 0}`);
+  if (!matches || matches.length !== 1)
+    throw new Error(`site pages: expected one ${what}, found ${matches?.length ?? 0}`);
   return html.replace(new RegExp(pattern.source, pattern.flags.replace("g", "")), replace);
 }
 
@@ -126,10 +135,13 @@ export function translateMarkup(html: string, locale: Locale): string {
     return text.includes("{") ? null : text;
   };
   let out = html.replace(/<html lang="[^"]*"/, `<html lang="${localeHtmlLang(locale)}"`);
-  out = out.replace(/(<([a-z][a-z0-9]*)\b[^>]*\sdata-i18n="([A-Za-z0-9]+)"[^>]*>)([^<]*)(<\/\2>)/g, (match, open: string, _tag, key: string, _text, close: string) => {
-    const text = words(key);
-    return text === null ? match : `${open}${escapeHtml(text)}${close}`;
-  });
+  out = out.replace(
+    /(<([a-z][a-z0-9]*)\b[^>]*\sdata-i18n="([A-Za-z0-9]+)"[^>]*>)([^<]*)(<\/\2>)/g,
+    (match, open: string, _tag, key: string, _text, close: string) => {
+      const text = words(key);
+      return text === null ? match : `${open}${escapeHtml(text)}${close}`;
+    },
+  );
   out = out.replace(/<[a-z][a-z0-9]*\b[^>]*\sdata-i18n-aria="([A-Za-z0-9]+)"[^>]*>/g, (tag, key: string) => {
     const text = words(key);
     return text === null ? tag : setAttribute(tag, "aria-label", text);
@@ -191,7 +203,12 @@ export function writeHead(html: string, head: Head): string {
   const own = pageUrl(head.path, head.locale);
   const indexed = /<link rel="canonical" href="[^"]*" \/>/.test(html);
   let out = indexed
-    ? replaceOnce(html, /<link rel="canonical" href="[^"]*" \/>/, () => `<link rel="canonical" href="${escapeHtml(own)}" />`, "canonical link")
+    ? replaceOnce(
+        html,
+        /<link rel="canonical" href="[^"]*" \/>/,
+        () => `<link rel="canonical" href="${escapeHtml(own)}" />`,
+        "canonical link",
+      )
     : html;
   out = out.replace(/\n[ \t]*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, "");
   const alternates = (indexed ? alternateUrls(head.path) : [])
@@ -202,14 +219,21 @@ export function writeHead(html: string, head: Head): string {
   if (!indexed) {
     // No social card either.
   } else if (/<meta property="og:locale"[^>]*>/.test(out)) {
-    out = out.replace(/<meta property="og:locale"[^>]*>/, (tag) => setAttribute(tag, "content", localeOgLocale(head.locale)));
+    out = out.replace(/<meta property="og:locale"[^>]*>/, (tag) =>
+      setAttribute(tag, "content", localeOgLocale(head.locale)),
+    );
   } else {
-    out = out.replace(/(<meta property="og:type"[^>]*>)/, `$1\n    <meta property="og:locale" content="${localeOgLocale(head.locale)}" />`);
+    out = out.replace(
+      /(<meta property="og:type"[^>]*>)/,
+      `$1\n    <meta property="og:locale" content="${localeOgLocale(head.locale)}" />`,
+    );
   }
   if (head.title !== undefined) {
     const title = head.title;
     out = replaceOnce(out, /<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`, "title");
-    out = out.replace(/<meta (?:property="og:title"|name="twitter:title")[^>]*>/g, (tag) => setAttribute(tag, "content", title));
+    out = out.replace(/<meta (?:property="og:title"|name="twitter:title")[^>]*>/g, (tag) =>
+      setAttribute(tag, "content", title),
+    );
   }
   if (head.description !== undefined) {
     out = setMeta(out, "name", "description", head.description);
@@ -255,7 +279,12 @@ function localizedPage(builtHtml: string, locale: Locale, path: string, titleKey
   }
   // The home leads with the site's name, as its English markup does.
   const words = titleKey === null ? null : say(locale, titleKey);
-  const title = locale === "en" || words === null ? undefined : path === "/" ? `${SITE_NAME} · ${words}` : `${words} · ${SITE_NAME}`;
+  const title =
+    locale === "en" || words === null
+      ? undefined
+      : path === "/"
+        ? `${SITE_NAME} · ${words}`
+        : `${words} · ${SITE_NAME}`;
   return writeHead(html, { path, locale, ...(title === undefined ? {} : { title }) });
 }
 
@@ -278,7 +307,8 @@ function writeGraph(html: string, nodes: readonly Record<string, unknown>[]): st
       const graph = document["@graph"];
       if (!Array.isArray(graph)) throw new Error("dataset page: index.html's JSON-LD has no @graph");
       for (const needed of [PERSON_ID, SITE_DATASET_ID]) {
-        if (!graph.some((node) => node["@id"] === needed)) throw new Error(`dataset page: index.html's JSON-LD has no ${needed}`);
+        if (!graph.some((node) => node["@id"] === needed))
+          throw new Error(`dataset page: index.html's JSON-LD has no ${needed}`);
       }
       document["@graph"] = [...graph.filter((node) => !HOME_NODE_TYPES.has(node["@type"])), ...nodes];
       // `<` inside a script would end it early in a hostile string; none of
@@ -294,10 +324,21 @@ function writeGraph(html: string, nodes: readonly Record<string, unknown>[]): st
  * by its label, the dataset's own line. The shell writes both again once
  * the run is open, and they stand when it never is. */
 function writeTitleBlock(html: string, id: ForecastModelId, variable: string, locale: Locale): string {
-  let out = replaceOnce(html, /<span id="model-eyebrow">[^<]*<\/span>/, () => `<span id="model-eyebrow">${escapeHtml(modelEyebrowText(id))}</span>`, "#model-eyebrow");
+  let out = replaceOnce(
+    html,
+    /<span id="model-eyebrow">[^<]*<\/span>/,
+    () => `<span id="model-eyebrow">${escapeHtml(modelEyebrowText(id))}</span>`,
+    "#model-eyebrow",
+  );
   // Daily imagery has no field of its own to name.
   const label = FORECAST_MODELS[id].imagery ? FORECAST_MODELS[id].label : fieldLabel(variable, locale);
-  if (label !== null) out = replaceOnce(out, /<span id="variable-title">[^<]*<\/span>/, () => `<span id="variable-title">${escapeHtml(label)}</span>`, "#variable-title");
+  if (label !== null)
+    out = replaceOnce(
+      out,
+      /<span id="variable-title">[^<]*<\/span>/,
+      () => `<span id="variable-title">${escapeHtml(label)}</span>`,
+      "#variable-title",
+    );
   return replaceOnce(
     out,
     /<span id="variable-code" class="title-code">[^<]*<\/span>/,
@@ -309,8 +350,10 @@ function writeTitleBlock(html: string, id: ForecastModelId, variable: string, lo
 /** The dataset sheet's row of the dataset on screen, marked; none on a
  * case, which the sheet does not open on. */
 function markCurrentDataset(html: string, id: ForecastModelId | null): string {
-  return html.replace(/<a data-model="([a-z0-9]+)" href="([^"]*)"(?: aria-current="true")?>/g, (_row, own: string, href: string) =>
-    `<a data-model="${own}" href="${href}"${own === id ? ' aria-current="true"' : ""}>`,
+  return html.replace(
+    /<a data-model="([a-z0-9]+)" href="([^"]*)"(?: aria-current="true")?>/g,
+    (_row, own: string, href: string) =>
+      `<a data-model="${own}" href="${href}"${own === id ? ' aria-current="true"' : ""}>`,
   );
 }
 
@@ -319,16 +362,33 @@ const NOSCRIPT_NOTE = /<noscript>\s*<div class="noscript-note">[\s\S]*?<\/noscri
 /** The datasets the sheet offers, in its order: a dataset kept off the sheet
  * is not linked from the others' pages either. */
 function sheetDatasets(html: string, ids: readonly ForecastModelId[]): ForecastModelId[] {
-  return [...html.matchAll(/<a data-model="([a-z0-9]+)"/g)].map((row) => row[1] as ForecastModelId).filter((id) => ids.includes(id));
+  return [...html.matchAll(/<a data-model="([a-z0-9]+)"/g)]
+    .map((row) => row[1] as ForecastModelId)
+    .filter((id) => ids.includes(id));
 }
 
 /** The no-script note of a dataset's page: what it is, who makes it, and
  * the site's other datasets and pages. */
-function modelNoscript(head: ModelPageHead, ids: readonly ForecastModelId[], own: ForecastModelId, provenance: DatasetProvenance | undefined, locale: Locale): string {
+function modelNoscript(
+  head: ModelPageHead,
+  ids: readonly ForecastModelId[],
+  own: ForecastModelId,
+  provenance: DatasetProvenance | undefined,
+  locale: Locale,
+): string {
   const link = (path: string, text: string) => `<a href="${escapeHtml(path)}">${escapeHtml(text)}</a>`;
-  const producers = (provenance?.producers ?? []).map(({ name, url }) => (url === undefined ? escapeHtml(name) : `<a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(name)}</a>`)).join(" · ");
-  const licenses = (provenance?.licenses ?? []).map((url) => `<a href="${escapeHtml(url)}" rel="license noopener">${escapeHtml(url)}</a>`).join(" · ");
-  const datasets = ids.filter((id) => id !== own).map((id) => link(localizedPath(locale, `/${id}`), FORECAST_MODELS[id].label)).join(" · ");
+  const producers = (provenance?.producers ?? [])
+    .map(({ name, url }) =>
+      url === undefined ? escapeHtml(name) : `<a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(name)}</a>`,
+    )
+    .join(" · ");
+  const licenses = (provenance?.licenses ?? [])
+    .map((url) => `<a href="${escapeHtml(url)}" rel="license noopener">${escapeHtml(url)}</a>`)
+    .join(" · ");
+  const datasets = ids
+    .filter((id) => id !== own)
+    .map((id) => link(localizedPath(locale, `/${id}`), FORECAST_MODELS[id].label))
+    .join(" · ");
   const pages = [
     link(localizedPath(locale, SHOWCASE_PATH), say(locale, "showcaseHeading")),
     link(airportIndexPath(locale), say(locale, "airportIndexHeading")),
@@ -364,8 +424,18 @@ export function renderModelPage(
   let html = locale === "en" ? indexHtml : translateMarkup(indexHtml, locale);
   html = writeTitleBlock(html, id, modelDefaultVariable(id, "prate"), locale);
   html = markCurrentDataset(html, id);
-  html = replaceOnce(html, NOSCRIPT_NOTE, () => modelNoscript(head, sheetDatasets(indexHtml, ids), id, provenance, locale), "noscript note");
-  html = writeHead(html, { path: head.path, locale, title: `${head.title} · ${SITE_NAME}`, description: head.description });
+  html = replaceOnce(
+    html,
+    NOSCRIPT_NOTE,
+    () => modelNoscript(head, sheetDatasets(indexHtml, ids), id, provenance, locale),
+    "noscript note",
+  );
+  html = writeHead(html, {
+    path: head.path,
+    locale,
+    title: `${head.title} · ${SITE_NAME}`,
+    description: head.description,
+  });
   return writeGraph(html, [head.dataset]);
 }
 
@@ -404,7 +474,10 @@ function caseFacts(row: ShowcaseCase, locale: Locale): [string, string][] {
   return [
     ...(row.eventTime ? [[say(locale, "showcaseEventLabel"), formatUtcHour(row.eventTime)] as [string, string]] : []),
     [say(locale, observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(row.runTime)],
-    [say(locale, observations ? "showcaseSpanLabel" : "showcaseRangeLabel"), say(locale, "showcaseHours", { count: row.forecastHours })],
+    [
+      say(locale, observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
+      say(locale, "showcaseHours", { count: row.forecastHours }),
+    ],
     [say(locale, "showcaseRegionLabel"), formatRegion(row.bbox)],
     [say(locale, "showcaseGridLabel"), `${row.grid.width}×${row.grid.height}`],
     [say(locale, "showcaseSizeLabel"), formatBytes(row.byteLength)],
@@ -413,7 +486,10 @@ function caseFacts(row: ShowcaseCase, locale: Locale): [string, string][] {
 
 function definitions(rows: readonly (readonly [string, string])[], wide: ReadonlySet<number> = new Set()): string {
   return rows
-    .map(([label, value], index) => `<div${wide.has(index) ? ' class="is-wide"' : ""}><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`)
+    .map(
+      ([label, value], index) =>
+        `<div${wide.has(index) ? ' class="is-wide"' : ""}><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`,
+    )
     .join("");
 }
 
@@ -450,8 +526,18 @@ function fillElement(html: string, id: string, inner: string, show: boolean): st
  * summary, the region, the markers' buttons and the event's parts, so the
  * page reads as the case before the catalog loads; the shell writes the
  * same elements again from the catalog. */
-function prerenderCasePanel(html: string, row: ShowcaseCase, parts: readonly { case: string; label: Record<string, string> }[] | null, locale: Locale): string {
-  let out = replaceOnce(openingAsCase(html), /<div class="case-banner" id="case-banner" hidden>/, () => '<div class="case-banner" id="case-banner">', "case banner");
+function prerenderCasePanel(
+  html: string,
+  row: ShowcaseCase,
+  parts: readonly { case: string; label: Record<string, string> }[] | null,
+  locale: Locale,
+): string {
+  let out = replaceOnce(
+    openingAsCase(html),
+    /<div class="case-banner" id="case-banner" hidden>/,
+    () => '<div class="case-banner" id="case-banner">',
+    "case banner",
+  );
   out = fillElement(out, "case-title", escapeHtml(localizedText(row.title, locale)), false);
   out = fillElement(out, "case-summary", escapeHtml(localizedText(row.summary, locale)), false);
   out = fillElement(out, "case-region", escapeHtml(formatRegion(row.bbox)), false);
@@ -490,12 +576,19 @@ function openingAsCase(html: string): string {
 
 /** The no-script note of a case's page: what the case is, its facts and its
  * markers in words — what the map shows once it runs. */
-function caseNoscript(row: ShowcaseCase, parts: readonly { case: string; label: Record<string, string> }[] | null, locale: Locale): string {
+function caseNoscript(
+  row: ShowcaseCase,
+  parts: readonly { case: string; label: Record<string, string> }[] | null,
+  locale: Locale,
+): string {
   const facts = caseFacts(row, locale);
   const markers = (row.markers ?? []).map((marker) => markerText(marker, row, locale)).join("");
   const partLinks = (parts ?? [])
     .filter((part) => part.case !== row.id)
-    .map((part) => `<a href="${escapeHtml(localizedPath(locale, casePathname(part.case)))}">${escapeHtml(localizedText(part.label, locale))}</a>`)
+    .map(
+      (part) =>
+        `<a href="${escapeHtml(localizedPath(locale, casePathname(part.case)))}">${escapeHtml(localizedText(part.label, locale))}</a>`,
+    )
     .join(" · ");
   return `<noscript>
       <div class="noscript-note">
@@ -541,7 +634,12 @@ export function renderCasePage(
       { name: SITE_NAME, path: "/" },
       { name: say(locale, "showcaseLink"), path: SHOWCASE_PATH },
       { name: title, path },
-    ].map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: pageUrl(crumb.path, locale) })),
+    ].map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: pageUrl(crumb.path, locale),
+    })),
   };
   const dataset = {
     "@context": "https://schema.org",
@@ -607,7 +705,10 @@ export function renderShowcaseList(showcaseHtml: string, cases: readonly Showcas
       description: localizedText(row.summary, locale),
     })),
   };
-  return html.replace(/<\/head>/, `  <script type="application/ld+json" id="showcase-cases">${scriptJson(list)}</script>\n  </head>`);
+  return html.replace(
+    /<\/head>/,
+    `  <script type="application/ld+json" id="showcase-cases">${scriptJson(list)}</script>\n  </head>`,
+  );
 }
 
 // --- the whole site ---------------------------------------------------------------------
@@ -664,10 +765,17 @@ export function buildSitePages({ built, models, provenanceOf, cases, catalogDay 
   // A case's page changes with the catalog and with the build.
   const revised = catalogDay !== null && catalogDay > PAGES_REVISED ? catalogDay : PAGES_REVISED;
   add("/", (locale) => localizedPage(index, locale, "/", "pageTitleHome"));
-  for (const { id, provenance } of models) add(`/${id}`, (locale) => renderModelPage(index, id, provenance, locale, modelIds), PAGES_REVISED);
+  for (const { id, provenance } of models)
+    add(`/${id}`, (locale) => renderModelPage(index, id, provenance, locale, modelIds), PAGES_REVISED);
   add(SHOWCASE_PATH, (locale) => renderShowcaseList(showcase, listed, locale), revised);
-  for (const row of cases) add(casePathname(row.id), (locale) => renderCasePage(index, row, cases, locale, provenanceOf?.(row.modelId)), revised);
-  for (const { file, path, title } of SHELL_PAGE_FILES) add(path, (locale) => localizedPage(page(file), locale, path, title));
+  for (const row of cases)
+    add(
+      casePathname(row.id),
+      (locale) => renderCasePage(index, row, cases, locale, provenanceOf?.(row.modelId)),
+      revised,
+    );
+  for (const { file, path, title } of SHELL_PAGE_FILES)
+    add(path, (locale) => localizedPage(page(file), locale, path, title));
   return { files, urls, lastmod };
 }
 
@@ -689,7 +797,10 @@ export function languageChooser(): Plugin {
       handler(html) {
         // A page without the shell's charset line (the skew-T dev page) is
         // a tool with no languages of its own.
-        return html.replace(/<meta charset="UTF-8" \/>/, (charset) => `${charset}\n    <script data-locale-chooser>${LANGUAGE_CHOOSER}</script>`);
+        return html.replace(
+          /<meta charset="UTF-8" \/>/,
+          (charset) => `${charset}\n    <script data-locale-chooser>${LANGUAGE_CHOOSER}</script>`,
+        );
       },
     },
   };
@@ -699,7 +810,8 @@ export function languageChooser(): Plugin {
  * Pages serves it, or null for a path the servers answer themselves. */
 export function sitePathTarget(pathname: string, modelIds: ReadonlySet<string>, built: boolean): string | null {
   const { locale, path, prefixed } = splitLocalePath(pathname);
-  const viewer = path === "/" || path === "/index.html" || caseFromPath(path) !== null || modelFromPathname(path, modelIds) !== null;
+  const viewer =
+    path === "/" || path === "/index.html" || caseFromPath(path) !== null || modelFromPathname(path, modelIds) !== null;
   const shellPage = SHELL_PAGES.includes(path);
   if (!viewer && !shellPage) return null;
   if (!prefixed && (path === "/" || path === "/index.html")) return null;
@@ -721,7 +833,8 @@ export function sitePathRewrite(modelIds: readonly string[]): Plugin {
         let target = sitePathTarget(url.pathname, ids, built);
         if (target !== null && outDir !== null) {
           const file = normalize(join(outDir, target));
-          if (!existsSync(file) || !statSync(file).isFile()) target = caseFromPath(splitLocalePath(url.pathname).path) !== null ? "/index.html" : target;
+          if (!existsSync(file) || !statSync(file).isFile())
+            target = caseFromPath(splitLocalePath(url.pathname).path) !== null ? "/index.html" : target;
         }
         if (target !== null) req.url = `${target}${url.search}`;
       }

@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { identityForParameter } from "../../web/src/data/identity";
 import { aerosolChart, familyMembers, familyOf } from "../../web/src/data/levels";
-import { FORECAST_MODELS, KNOWN_BUNDLE_IDS, SMOKE_DUST_IDS, type BundleAerosol, type BundleParameter } from "../../web/src/data/manifest";
+import {
+  FORECAST_MODELS,
+  KNOWN_BUNDLE_IDS,
+  SMOKE_DUST_IDS,
+  type BundleAerosol,
+  type BundleParameter,
+} from "../../web/src/data/manifest";
 import { REGISTRY } from "../../web/src/data/registry";
 
 type Entry = { parameter: BundleParameter; aerosol?: BundleAerosol };

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { gridMesh, mercatorYUnclamped, SKIRT_OFFSET, skirtedTileMesh, withDefines, worldRowAt } from "../../web/src/render/projection";
+import {
+  gridMesh,
+  mercatorYUnclamped,
+  SKIRT_OFFSET,
+  skirtedTileMesh,
+  withDefines,
+  worldRowAt,
+} from "../../web/src/render/projection";
 import { parseSceneFromSearch, searchWithScene, DEFAULT_TERRAIN_EXAGGERATION } from "../../web/src/app/urlstate";
 
 describe("gridMesh", () => {
@@ -56,8 +63,18 @@ describe("withDefines", () => {
 describe("scene URL state", () => {
   it("defaults to a flat plane", () => {
     expect(parseSceneFromSearch("")).toEqual({ globe: false, terrain: null, shadow: false, contours: false });
-    expect(parseSceneFromSearch("?projection=mercator&terrain=off")).toEqual({ globe: false, terrain: null, shadow: false, contours: false });
-    expect(parseSceneFromSearch("?terrain=banana")).toEqual({ globe: false, terrain: null, shadow: false, contours: false });
+    expect(parseSceneFromSearch("?projection=mercator&terrain=off")).toEqual({
+      globe: false,
+      terrain: null,
+      shadow: false,
+      contours: false,
+    });
+    expect(parseSceneFromSearch("?terrain=banana")).toEqual({
+      globe: false,
+      terrain: null,
+      shadow: false,
+      contours: false,
+    });
   });
 
   it("reads the globe and the relief", () => {
@@ -73,11 +90,30 @@ describe("scene URL state", () => {
   });
 
   it("writes only what differs from the default and round-trips", () => {
-    expect(searchWithScene("?model=gfs", { globe: false, terrain: null, shadow: false, contours: false })).toBe("?model=gfs");
-    expect(searchWithScene("?model=gfs&projection=globe&terrain=on", { globe: false, terrain: null, shadow: false, contours: false })).toBe("?model=gfs");
-    const on = searchWithScene("?model=gfs", { globe: true, terrain: DEFAULT_TERRAIN_EXAGGERATION, shadow: false, contours: false });
+    expect(searchWithScene("?model=gfs", { globe: false, terrain: null, shadow: false, contours: false })).toBe(
+      "?model=gfs",
+    );
+    expect(
+      searchWithScene("?model=gfs&projection=globe&terrain=on", {
+        globe: false,
+        terrain: null,
+        shadow: false,
+        contours: false,
+      }),
+    ).toBe("?model=gfs");
+    const on = searchWithScene("?model=gfs", {
+      globe: true,
+      terrain: DEFAULT_TERRAIN_EXAGGERATION,
+      shadow: false,
+      contours: false,
+    });
     expect(on).toBe("?model=gfs&projection=globe&terrain=on");
-    expect(parseSceneFromSearch(on)).toEqual({ globe: true, terrain: DEFAULT_TERRAIN_EXAGGERATION, shadow: false, contours: false });
+    expect(parseSceneFromSearch(on)).toEqual({
+      globe: true,
+      terrain: DEFAULT_TERRAIN_EXAGGERATION,
+      shadow: false,
+      contours: false,
+    });
     expect(searchWithScene("", { globe: false, terrain: 2.6, shadow: false, contours: false })).toBe("?terrain=2.6");
   });
 });

@@ -101,7 +101,10 @@ export function sectionStore(blockJson: string, blockShape: readonly number[]): 
         }),
       );
     } catch (error) {
-      console.warn(`column store: ${array.id} left out of the section:`, error instanceof Error ? error.message : error);
+      console.warn(
+        `column store: ${array.id} left out of the section:`,
+        error instanceof Error ? error.message : error,
+      );
       continue;
     }
     const unit = axisUnitSeconds(metadata.time);
@@ -223,7 +226,12 @@ export function createSectionSource(deps: SectionSourceDeps) {
   }
 
   /** Open a store's channel and read its group. */
-  function begin(descriptor: ZarrStoreDescriptor, manifest: ForecastManifest, manifestUrl: string, key: string): OpenRun {
+  function begin(
+    descriptor: ZarrStoreDescriptor,
+    manifest: ForecastManifest,
+    manifestUrl: string,
+    key: string,
+  ): OpenRun {
     const channel = deps.openChannel();
     let described!: (store: SectionStore) => void;
     const ready = new Promise<SectionStore>((resolve) => {
@@ -262,7 +270,8 @@ export function createSectionSource(deps: SectionSourceDeps) {
         });
         const [store] = await Promise.race([Promise.all([ready, ranges]), stopped]);
         if (run !== current) throw aborted("the run ended");
-        if (store.runTime !== Date.parse(manifest.runTime)) throw new SectionError("failed", "the column store is another run's");
+        if (store.runTime !== Date.parse(manifest.runTime))
+          throw new SectionError("failed", "the column store is another run's");
         run.store = store;
         return store;
       } catch (error) {
@@ -351,7 +360,12 @@ export function createSectionSource(deps: SectionSourceDeps) {
       run.read = read;
       heard(run, read);
       for (const [requestId, array] of read.requests) {
-        run.channel.postMessage({ type: "cells", requestId, array: array.id, cells: plan.cells } satisfies ColumnCellsMessage);
+        run.channel.postMessage({
+          type: "cells",
+          requestId,
+          array: array.id,
+          cells: plan.cells,
+        } satisfies ColumnCellsMessage);
       }
       return {
         done,

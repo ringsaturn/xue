@@ -52,7 +52,13 @@ describe("distance", () => {
   });
 
   it("sums a path", () => {
-    expect(pathLength([[0, 0], [0, 1], [0, 3]])).toBeCloseTo(331725.8699, 1);
+    expect(
+      pathLength([
+        [0, 0],
+        [0, 1],
+        [0, 3],
+      ]),
+    ).toBeCloseTo(331725.8699, 1);
     expect(pathLength([[0, 0]])).toBe(0);
   });
 });
@@ -60,19 +66,30 @@ describe("distance", () => {
 describe("straight line", () => {
   it("is the horizontal distance with the rise for a short step", () => {
     const run = distance([138.7, 35.3], [138.73, 35.36]);
-    const chord = straightLineDistance({ lon: 138.7, lat: 35.3, height: 500 }, { lon: 138.73, lat: 35.36, height: 3776 });
+    const chord = straightLineDistance(
+      { lon: 138.7, lat: 35.3, height: 500 },
+      { lon: 138.73, lat: 35.36, height: 3776 },
+    );
     expect(chord).toBeGreaterThan(Math.hypot(run, 3276) - 5);
     expect(chord).toBeLessThan(Math.hypot(run, 3276) + 5);
   });
 
   it("runs under the curve between far points", () => {
-    expect(straightLineDistance({ lon: 0, lat: 0, height: 0 }, { lon: 90, lat: 0, height: 0 })).toBeCloseTo(6378137 * Math.SQRT2, 0);
+    expect(straightLineDistance({ lon: 0, lat: 0, height: 0 }, { lon: 90, lat: 0, height: 0 })).toBeCloseTo(
+      6378137 * Math.SQRT2,
+      0,
+    );
   });
 });
 
 describe("ground profile", () => {
   it("adds each step's rise to its run, and sums the climb and the descent", () => {
-    const samples: LonLat[] = [[0, 0], [0, 0.001], [0, 0.002], [0, 0.003]];
+    const samples: LonLat[] = [
+      [0, 0],
+      [0, 0.001],
+      [0, 0.002],
+      [0, 0.003],
+    ];
     const profile = profileFromHeights(samples, [0, 30, 10, 10], 110);
     const runs = [1, 2, 3].map((i) => distance(samples[i - 1]!, samples[i]!));
     expect(profile.surface).toBeCloseTo(Math.hypot(runs[0]!, 30) + Math.hypot(runs[1]!, 20) + runs[2]!, 6);
@@ -99,7 +116,11 @@ describe("ground profile", () => {
   });
 
   it("reads a hole in the DEM as level ground, and no straight line without both ends", () => {
-    const samples: LonLat[] = [[0, 0], [0, 0.001], [0, 0.002]];
+    const samples: LonLat[] = [
+      [0, 0],
+      [0, 0.001],
+      [0, 0.002],
+    ];
     const profile = profileFromHeights(samples, [100, null, 100], 110);
     expect(profile.surface).toBeCloseTo(pathLength(samples), 6);
     expect(profile.climb).toBe(0);
@@ -107,12 +128,18 @@ describe("ground profile", () => {
   });
 
   it("samples a short line at the DEM's finest pixel and a long one coarser", () => {
-    const short = profilePlan([[138.7, 35.3], [138.73, 35.36]]);
+    const short = profilePlan([
+      [138.7, 35.3],
+      [138.73, 35.36],
+    ]);
     expect(short.zoom).toBe(12);
     expect(short.resolution).toBeLessThan(30);
     expect(short.samples[0]).toEqual([138.7, 35.3]);
     expect(short.samples[short.samples.length - 1]).toEqual([138.73, 35.36]);
-    const long = profilePlan([[139.767, 35.681], [135.502, 34.694]]);
+    const long = profilePlan([
+      [139.767, 35.681],
+      [135.502, 34.694],
+    ]);
     expect(long.zoom).toBeLessThan(12);
     expect(long.samples.length).toBeLessThanOrEqual(4001);
     expect(long.resolution).toBeGreaterThan(short.resolution);
@@ -127,7 +154,10 @@ describe("great circles", () => {
   });
 
   it("keeps a short edge as its two ends", () => {
-    expect(greatCircle([0, 0], [0.1, 0.1])).toEqual([[0, 0], [0.1, 0.1]]);
+    expect(greatCircle([0, 0], [0.1, 0.1])).toEqual([
+      [0, 0],
+      [0.1, 0.1],
+    ]);
   });
 
   it("steps a long edge with continuous longitudes and its ends exact", () => {
@@ -150,13 +180,25 @@ describe("great circles", () => {
   });
 
   it("closes a ring back to its first point", () => {
-    const ring = densify([[0, 0], [0.1, 0], [0.1, 0.1]], true);
+    const ring = densify(
+      [
+        [0, 0],
+        [0.1, 0],
+        [0.1, 0.1],
+      ],
+      true,
+    );
     expect(ring[0]).toEqual(ring[ring.length - 1]);
   });
 });
 
 describe("ringArea", () => {
-  const square: LonLat[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const square: LonLat[] = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
   // R² Δλ (sin φ₂ − sin φ₁) for the cell between parallels, on the
   // authalic sphere.
   const cell = AUTHALIC_RADIUS ** 2 * (Math.PI / 180) * Math.sin(Math.PI / 180);
@@ -172,12 +214,22 @@ describe("ringArea", () => {
   });
 
   it("reads a cell straddling the antimeridian as one degree wide", () => {
-    const across: LonLat[] = [[179.5, 0], [180.5, 0], [180.5, 1], [179.5, 1]];
+    const across: LonLat[] = [
+      [179.5, 0],
+      [180.5, 0],
+      [180.5, 1],
+      [179.5, 1],
+    ];
     expect(Math.abs(ringArea(across) / cell - 1)).toBeLessThan(0.005);
   });
 
   it("is nothing under three points", () => {
-    expect(ringArea([[0, 0], [1, 1]])).toBe(0);
+    expect(
+      ringArea([
+        [0, 0],
+        [1, 1],
+      ]),
+    ).toBe(0);
   });
 });
 
@@ -206,17 +258,49 @@ describe("measureFeatures", () => {
   });
 
   it("labels a distance's running total at each vertex past the first and at the pointer", () => {
-    const drawn = measureFeatures("distance", [[0, 0], [0, 1]], [0, 3]);
+    const drawn = measureFeatures(
+      "distance",
+      [
+        [0, 0],
+        [0, 1],
+      ],
+      [0, 3],
+    );
     expect(roles(drawn)).toEqual(["edge", "vertex", "vertex", "label", "label"]);
-    expect(labels(drawn)).toEqual([formatDistance(distance([0, 0], [0, 1])), formatDistance(pathLength([[0, 0], [0, 1], [0, 3]]))]);
+    expect(labels(drawn)).toEqual([
+      formatDistance(distance([0, 0], [0, 1])),
+      formatDistance(
+        pathLength([
+          [0, 0],
+          [0, 1],
+          [0, 3],
+        ]),
+      ),
+    ]);
   });
 
   it("fills an area and labels it once", () => {
-    const drawn = measureFeatures("area", [[0, 0], [1, 0], [1, 1]], null);
+    const drawn = measureFeatures(
+      "area",
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+      null,
+    );
     expect(roles(drawn)).toEqual(["edge", "fill", "vertex", "vertex", "vertex", "label"]);
     const ring = drawn.features[0]!.geometry as unknown as { coordinates: LonLat[] };
     expect(ring.coordinates[0]).toEqual(ring.coordinates[ring.coordinates.length - 1]);
-    expect(labels(drawn)).toEqual([formatArea(ringArea([[0, 0], [1, 0], [1, 1]]))]);
+    expect(labels(drawn)).toEqual([
+      formatArea(
+        ringArea([
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ]),
+      ),
+    ]);
   });
 
   it("draws an area of two points as its edge only", () => {

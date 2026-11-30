@@ -116,9 +116,25 @@ describe("fillHeights", () => {
     const reported = column([ground, { p: 850, t: 5, z: 1500 }, { p: 700, t: -5 }]);
     expect(fillHeights(reported, 100)).toBe(false);
     expect(reported.z[2]).toBeNaN();
-    expect(fillHeights(column([{ p: 98, t: -60 }, { p: 70, t: -58 }]), 100)).toBe(false);
+    expect(
+      fillHeights(
+        column([
+          { p: 98, t: -60 },
+          { p: 70, t: -58 },
+        ]),
+        100,
+      ),
+    ).toBe(false);
     expect(fillHeights(column([ground, { p: 850, t: 5 }]), null)).toBe(false);
-    expect(fillHeights(column([{ p: 1000, sig: SIG.surface }, { p: 850, t: 5 }]), 100)).toBe(false);
+    expect(
+      fillHeights(
+        column([
+          { p: 1000, sig: SIG.surface },
+          { p: 850, t: 5 },
+        ]),
+        100,
+      ),
+    ).toBe(false);
     expect(fillHeights(column([]), 100)).toBe(false);
   });
 

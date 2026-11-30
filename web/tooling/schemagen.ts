@@ -144,12 +144,19 @@ class Generator {
     if (types.filter((type) => type !== "null").length > 1)
       throw new Error(`${this.name}: ${at} allows two non-null types; use anyOf`);
     const children: [string, unknown][] = [];
-    for (const [key, value] of Object.entries((node.properties as Schema | undefined) ?? {})) children.push([`${at}/properties/${key}`, value]);
-    for (const [key, value] of Object.entries((node.$defs as Schema | undefined) ?? {})) children.push([`${at}/$defs/${key}`, value]);
-    if (typeof node.additionalProperties === "object") children.push([`${at}/additionalProperties`, node.additionalProperties]);
+    for (const [key, value] of Object.entries((node.properties as Schema | undefined) ?? {}))
+      children.push([`${at}/properties/${key}`, value]);
+    for (const [key, value] of Object.entries((node.$defs as Schema | undefined) ?? {}))
+      children.push([`${at}/$defs/${key}`, value]);
+    if (typeof node.additionalProperties === "object")
+      children.push([`${at}/additionalProperties`, node.additionalProperties]);
     if (node.items !== undefined && node.items !== false) children.push([`${at}/items`, node.items]);
-    ((node.prefixItems as unknown[] | undefined) ?? []).forEach((value, index) => children.push([`${at}/prefixItems/${index}`, value]));
-    ((node.anyOf as unknown[] | undefined) ?? []).forEach((value, index) => children.push([`${at}/anyOf/${index}`, value]));
+    ((node.prefixItems as unknown[] | undefined) ?? []).forEach((value, index) =>
+      children.push([`${at}/prefixItems/${index}`, value]),
+    );
+    ((node.anyOf as unknown[] | undefined) ?? []).forEach((value, index) =>
+      children.push([`${at}/anyOf/${index}`, value]),
+    );
     for (const [where, child] of children) this.audit(child, where);
   }
 
@@ -196,7 +203,9 @@ class Generator {
     if (Array.isArray(schema.enum)) return schema.enum.map(literal).join(" | ");
     // anyOf narrows a node that has a type of its own; alone, it is a union.
     if (Array.isArray(schema.anyOf) && this.types(schema).length === 0)
-      return [...new Set((schema.anyOf as Schema[]).map((branch) => this.type(branch)))].map((branch) => `(${branch})`).join(" | ");
+      return [...new Set((schema.anyOf as Schema[]).map((branch) => this.type(branch)))]
+        .map((branch) => `(${branch})`)
+        .join(" | ");
     const types = this.types(schema);
     if (types.length === 0) return "unknown";
     return types.map((type) => this.single(schema, type)).join(" | ");
@@ -222,7 +231,8 @@ class Generator {
 
   private arrayType(schema: Schema): string {
     const prefix = (schema.prefixItems as Schema[] | undefined) ?? [];
-    const rest = schema.items === undefined ? "unknown" : schema.items === false ? null : this.type(schema.items as Schema);
+    const rest =
+      schema.items === undefined ? "unknown" : schema.items === false ? null : this.type(schema.items as Schema);
     if (prefix.length === 0) return `${rest && rest.includes(" ") ? `(${rest})` : rest}[]`;
     const minimum = typeof schema.minItems === "number" ? schema.minItems : 0;
     const parts = prefix.map((item, index) => `${this.type(item)}${index < minimum ? "" : "?"}`);
@@ -234,9 +244,11 @@ class Generator {
     const properties = (schema.properties as Record<string, Schema> | undefined) ?? {};
     const required = new Set((schema.required as string[] | undefined) ?? []);
     const fields = Object.entries(properties).map(
-      ([key, value]) => `${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : literal(key)}${required.has(key) ? "" : "?"}: ${this.type(value)}`,
+      ([key, value]) =>
+        `${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : literal(key)}${required.has(key) ? "" : "?"}: ${this.type(value)}`,
     );
-    const extra = typeof schema.additionalProperties === "object" ? this.type(schema.additionalProperties as Schema) : null;
+    const extra =
+      typeof schema.additionalProperties === "object" ? this.type(schema.additionalProperties as Schema) : null;
     if (fields.length === 0) return extra === null ? "Record<string, unknown>" : `Record<string, ${extra}>`;
     const known = `{ ${fields.join("; ")} }`;
     return extra === null ? known : `${known} & Record<string, ${extra}>`;
@@ -315,7 +327,9 @@ class Generator {
         );
         break;
       case "array": {
-        out.push(`${indent}${this.call("isList", [v, at, this.number(schema.minItems), this.number(schema.maxItems)])};`);
+        out.push(
+          `${indent}${this.call("isList", [v, at, this.number(schema.minItems), this.number(schema.maxItems)])};`,
+        );
         const prefix = (schema.prefixItems as Schema[] | undefined) ?? [];
         const minimum = typeof schema.minItems === "number" ? schema.minItems : 0;
         prefix.forEach((item, index) => {
@@ -335,7 +349,9 @@ class Generator {
           const value = this.fresh("v");
           out.push(`${indent}for (let ${position} = ${prefix.length}; ${position} < ${v}.length; ${position}++) {`);
           out.push(`${indent}  const ${value}: unknown = ${v}[${position}];`);
-          out.push(...this.check(schema.items as Schema, value, `${this.label(at, "[")} + ${position} + "]"`, `${indent}  `));
+          out.push(
+            ...this.check(schema.items as Schema, value, `${this.label(at, "[")} + ${position} + "]"`, `${indent}  `),
+          );
           out.push(`${indent}}`);
         }
         break;
@@ -372,7 +388,14 @@ class Generator {
           const known = Object.keys(properties);
           out.push(`${indent}for (const [${key}, ${value}] of Object.entries(${v})) {`);
           if (known.length > 0) out.push(`${indent}  if ((${literal(known)} as string[]).includes(${key})) continue;`);
-          out.push(...this.check(schema.additionalProperties as Schema, value, `${this.label(at, ".")} + ${key}`, `${indent}  `));
+          out.push(
+            ...this.check(
+              schema.additionalProperties as Schema,
+              value,
+              `${this.label(at, ".")} + ${key}`,
+              `${indent}  `,
+            ),
+          );
           out.push(`${indent}}`);
         }
         break;
@@ -406,7 +429,8 @@ class Generator {
       out.push(`import { ${items.join(", ")} } from "./${module}";`);
     }
     if (this.patterns.size > 0) out.push("");
-    for (const [patternSource, name] of this.patterns) out.push(`const ${name} = new RegExp(${literal(patternSource)}, "u");`);
+    for (const [patternSource, name] of this.patterns)
+      out.push(`const ${name} = new RegExp(${literal(patternSource)}, "u");`);
     out.push(...body);
     return `${out.join("\n")}\n`;
   }
@@ -419,7 +443,10 @@ export function generate(schemaDirectory: string): Map<string, string> {
     .filter((name) => name.endsWith(SCHEMA_SUFFIX))
     .sort();
   const schemas = new Map<string, Schema>(
-    names.map((file) => [file.slice(0, -SCHEMA_SUFFIX.length), JSON.parse(readFileSync(join(schemaDirectory, file), "utf8")) as Schema]),
+    names.map((file) => [
+      file.slice(0, -SCHEMA_SUFFIX.length),
+      JSON.parse(readFileSync(join(schemaDirectory, file), "utf8")) as Schema,
+    ]),
   );
   for (const [name, schema] of schemas)
     modules.set(`${name}.ts`, new Generator(name, schema, schemas).module(`docs/schemas/${name}${SCHEMA_SUFFIX}`));
@@ -432,7 +459,8 @@ export const GENERATED_DIRECTORY = "web/src/schema/generated";
 
 /** Rewrites every module from the schemas, both under `root`. */
 export function write(root: string): void {
-  for (const [file, text] of generate(join(root, SCHEMA_DIRECTORY))) writeFileSync(join(root, GENERATED_DIRECTORY, file), text);
+  for (const [file, text] of generate(join(root, SCHEMA_DIRECTORY)))
+    writeFileSync(join(root, GENERATED_DIRECTORY, file), text);
 }
 
 // Run as a script (`node web/tooling/schemagen.ts`), not when imported.
