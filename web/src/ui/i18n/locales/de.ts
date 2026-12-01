@@ -205,6 +205,7 @@ export const de: Record<MessageKey, string> = {
   creditsCmaDust: "Staubvorhersage: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0,15° über Asien, über WMO WIS2",
   creditsIconEu: "Vorhersagedaten: DWD ICON-EU 0,0625° über Europa, CC BY 4.0",
   creditsArpege: "Vorhersagedaten: Météo-France ARPEGE 0,25°, Licence Ouverte 2.0",
+  creditsGsm: "Vorhersagedaten: Japan Meteorological Agency GSM 1,25°, über GISC Tokyo (WMO)",
   creditsCmaGeps: "Ensemblevorhersage: CMA GRAPES GEPS 0,25°, Median und Mittel, über WMO WIS2",
   creditsCnmaps:
     "Warngebietsgrenzen in China: Amap-Umrisse über cnmaps-data (MIT), von xue von GCJ-02 nach WGS84 umgerechnet",

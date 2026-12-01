@@ -95,6 +95,7 @@ const MODEL_EYEBROW: Record<ForecastModelId, string> = {
   woofnam: "RECAST / WOOF-NAM NORTH AMERICA (12 KM)",
   iconeu: "DWD / ICON-EU EUROPE (0.0625°)",
   arpege: "MÉTÉO-FRANCE / ARPEGE (0.25°)",
+  gsm: "JMA / GSM (1.25°)",
   cmageps: "CMA / GRAPES GEPS ENSEMBLE (0.25°)",
   woof: "RECAST / WOOF WRF-ARW NEST FUJI",
   efas: "COPERNICUS EMS / EFAS v5 HRES (1′)",

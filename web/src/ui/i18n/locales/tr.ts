@@ -208,6 +208,7 @@ export const tr: Record<MessageKey, string> = {
   creditsCmaDust: "Toz tahmini: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0,15°, Asya, WMO WIS2 üzerinden",
   creditsIconEu: "Tahmin verisi: DWD ICON-EU 0,0625°, Avrupa, CC BY 4.0",
   creditsArpege: "Tahmin verisi: Météo-France ARPEGE 0,25°, Licence Ouverte 2.0",
+  creditsGsm: "Tahmin verisi: Japonya Meteoroloji Ajansı GSM 1,25°, GISC Tokyo (WMO) üzerinden",
   creditsCmaGeps: "Topluluk tahmini: CMA GRAPES GEPS 0,25°, medyan ve ortalama, WMO WIS2 üzerinden",
   creditsCnmaps:
     "Çin'de uyarı bölgesi sınırları: cnmaps-data (MIT) üzerinden Amap sınırları, xue tarafından GCJ-02'den WGS84'e dönüştürüldü",

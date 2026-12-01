@@ -200,6 +200,7 @@ export const zhHant: Record<MessageKey, string> = {
   creditsCmaDust: "沙塵預報：CMA-CW v1.0/DUST（WMO SDS-WAS 亞洲中心）0.15°，亞洲區域，經 WMO WIS2",
   creditsIconEu: "預報資料：DWD ICON-EU 0.0625°，歐洲區域，CC BY 4.0",
   creditsArpege: "預報資料：Météo-France ARPEGE 0.25°，Licence Ouverte 2.0",
+  creditsGsm: "預報資料：日本氣象廳 GSM 1.25°，經 GISC 東京（WMO）",
   creditsCmaGeps: "系集預報：中國氣象局 GRAPES GEPS 0.25°，中位數與平均，經 WMO WIS2",
   creditsCnmaps: "中國預警區域邊界：高德地圖邊界，經 cnmaps-data（MIT），由 xue 從 GCJ-02 轉為 WGS84",
   creditsSwic: "中國氣象預警：氣象台的 CAP 預警，經 WMO 惡劣天氣信息中心；不含大部分省級氣象台，部分省份缺失",

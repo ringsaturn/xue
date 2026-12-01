@@ -131,6 +131,7 @@
               "NOAA CFSv2 seasonal runs on the coupled model's 0.9375° grid, 6-hourly out to 39 weeks from the 00Z and 12Z cycles",
               "DWD ICON-EU 0.0625° runs over Europe, hourly to 78 h and 3-hourly to 120 h",
               "Météo-France ARPEGE 0.25° global runs, hourly to 48 h and 3-hourly to 102 h",
+              "JMA GSM 1.25° global runs as JMA exchanges them through WMO (sea-level pressure, 2 m temperature, 10 m wind and twelve pressure levels), 6-hourly to 132 h and 12-hourly to 264 h, via GISC Tokyo",
               "CMA GRAPES GEPS 0.25° global ensemble runs as ensemble statistics (median or mean, quartiles, spread, 24-hour precipitation probabilities), 6-hourly to 360 h, via WMO WIS2",
               "CMA-CW v1.0/DUST 0.15° sand and dust runs over East and Central Asia from the WMO SDS-WAS Asian Center, hourly to 72 h and 3-hourly to 168 h",
               "2 m temperature, precipitation rate, 10 m wind with particle animation, downward shortwave radiation",
@@ -159,7 +160,7 @@
             "@type": "Dataset",
             "@id": "https://xue.ringsaturn.me/#data",
             "name": "Xue live forecast bundles",
-            "description": "The current NOAA GFS, GFS surface-flux, ECMWF IFS, ECMWF AIFS, ECMWF IFS HRES 0.1°, NOAA HRRR, DWD ICON-EU and Météo-France ARPEGE runs, ensemble statistics of the CMA GRAPES GEPS global ensemble, the CMA-CW dust forecast over Asia, the last three to four hours of the NOAA MRMS radar mosaic, the last two to three hours of the JMA precipitation nowcast over Japan, the newest Hong Kong Observatory rainfall nowcast over Hong Kong and the Pearl River Delta (four half-hourly frames, 30 to 120 minutes ahead), the last five to six hours of Himawari-9, GOES-19 and GOES-18 infrared imagery, Dust RGB and true colour composites over the three geostationary disks, and the last day of hourly Meteosat-12 imagery and Dust RGB over the 0° disk (which the viewer also shows as one geostationary mosaic, each disk clipped to the longitudes it sees least obliquely, at /geo), the last twelve hours of the NOAA SWPC OVATION aurora visibility probability on a 1° global grid, each a rolling window rebuilt every few minutes, converted into Zarr v3 stores: 8-bit quantized planes on the native grid with temporal residual prediction and Zstandard compression, one shard per variable, streamable by HTTP range request. Only the newest run per source is kept.",
+            "description": "The current NOAA GFS, GFS surface-flux, ECMWF IFS, ECMWF AIFS, ECMWF IFS HRES 0.1°, NOAA HRRR, DWD ICON-EU, Météo-France ARPEGE and JMA GSM runs, ensemble statistics of the CMA GRAPES GEPS global ensemble, the CMA-CW dust forecast over Asia, the last three to four hours of the NOAA MRMS radar mosaic, the last two to three hours of the JMA precipitation nowcast over Japan, the newest Hong Kong Observatory rainfall nowcast over Hong Kong and the Pearl River Delta (four half-hourly frames, 30 to 120 minutes ahead), the last five to six hours of Himawari-9, GOES-19 and GOES-18 infrared imagery, Dust RGB and true colour composites over the three geostationary disks, and the last day of hourly Meteosat-12 imagery and Dust RGB over the 0° disk (which the viewer also shows as one geostationary mosaic, each disk clipped to the longitudes it sees least obliquely, at /geo), the last twelve hours of the NOAA SWPC OVATION aurora visibility probability on a 1° global grid, each a rolling window rebuilt every few minutes, converted into Zarr v3 stores: 8-bit quantized planes on the native grid with temporal residual prediction and Zstandard compression, one shard per variable, streamable by HTTP range request. Only the newest run per source is kept.",
             "url": "https://dataset.ringsaturn.me/xue/",
             "license": "https://github.com/ringsaturn/xue#data-and-licensing",
             "isAccessibleForFree": true,
@@ -189,6 +190,7 @@
               { "@type": "CreativeWork", "identifier": "silam", "name": "FMI SILAM global air quality 0.2°", "url": "https://silam.fmi.fi/", "license": "https://creativecommons.org/licenses/by/4.0/" },
               { "@type": "CreativeWork", "identifier": "iconeu", "name": "DWD ICON-EU 0.0625°", "url": "https://opendata.dwd.de/", "license": "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html" },
               { "@type": "CreativeWork", "identifier": "arpege", "name": "Météo-France ARPEGE 0.25°", "url": "https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/", "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/" },
+              { "@type": "CreativeWork", "identifier": "gsm", "name": "JMA GSM 1.25°", "url": "https://www.wis-jma.go.jp/cms/", "license": "https://www.wis-jma.go.jp/cms/gisc_tokyo/terms_and_conditions.html" },
               { "@type": "CreativeWork", "identifier": "cmageps", "name": "CMA GRAPES GEPS ensemble products 0.25°", "url": "https://www.cma.gov.cn/en/", "license": "https://library.wmo.int/idurl/4/58009" },
               { "@type": "CreativeWork", "identifier": "cwa", "name": "CWA radar composite over Taiwan", "url": "https://opendata.cwa.gov.tw/dataset/observation/O-A0059-001", "license": "https://data.gov.tw/license" },
               { "@type": "CreativeWork", "identifier": "sounding", "name": "Radiosonde soundings (WIS2)", "url": "https://wis2.wmo.int/", "license": ["https://library.wmo.int/idurl/4/58009", "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"] },
@@ -235,6 +237,7 @@
               { "@type": "DataDownload", "name": "CFSv2 seasonal live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-cfs.json" },
               { "@type": "DataDownload", "name": "DWD ICON-EU live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-iconeu.json" },
               { "@type": "DataDownload", "name": "Météo-France ARPEGE live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-arpege.json" },
+              { "@type": "DataDownload", "name": "JMA GSM live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-gsm.json" },
               { "@type": "DataDownload", "name": "CMA GRAPES GEPS ensemble live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-cmageps.json" },
               { "@type": "DataDownload", "name": "GEFS-Aerosols live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-gefsaero.json" },
               { "@type": "DataDownload", "name": "CMA-CW-DUST live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-cmadust.json" },
@@ -1073,6 +1076,11 @@
               <small>Météo-France 0.25°</small>
               <span class="model-check" aria-hidden="true"></span>
             </a>
+            <a data-model="gsm" href="/gsm">
+              <span class="model-name">GSM</span>
+              <small>JMA 1.25°</small>
+              <span class="model-check" aria-hidden="true"></span>
+            </a>
             <a data-model="cmageps" href="/cmageps">
               <span class="model-name">CMA-GEPS</span>
               <small>CMA ensemble 0.25°</small>
@@ -1299,6 +1307,7 @@
           <span class="source-credit" data-credit-model="ifshres">Adapted from <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noreferrer">ECMWF IFS</a> by ECMWF, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, via <a href="https://open-meteo.com" target="_blank" rel="noreferrer">Open-Meteo</a>;</span>
           <span class="source-credit" data-credit-model="iconeu">Source: <a href="https://opendata.dwd.de/" target="_blank" rel="noreferrer">Deutscher Wetterdienst</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, quantized);</span>
           <span class="source-credit" data-credit-model="arpege">Source: <a href="https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/" target="_blank" rel="noreferrer">Météo-France</a> (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noreferrer">Licence Ouverte 2.0</a>, quantized);</span>
+          <span class="source-credit" data-credit-model="gsm">Source: <a href="https://www.jma.go.jp/jma/indexe.html" target="_blank" rel="noreferrer">Japan Meteorological Agency</a> GSM via <a href="https://www.wis-jma.go.jp/cms/" target="_blank" rel="noreferrer">GISC Tokyo</a> (quantized);</span>
           <span class="source-credit" data-credit-model="cma">Radar: <a href="https://www.nmc.cn" target="_blank" rel="noreferrer">CMA</a>;</span>
           <span class="source-credit" data-credit-model="cmageps">Ensemble forecast: <a href="https://www.cma.gov.cn" target="_blank" rel="noreferrer">China Meteorological Administration (CMA)</a> GRAPES GEPS median and mean via <a href="https://wis2.wmo.int/" target="_blank" rel="noreferrer">WMO WIS2</a>;</span>
           <span class="source-credit" data-credit-model="cmadust">Dust forecast: <a href="https://www.cma.gov.cn" target="_blank" rel="noreferrer">CMA</a> CMA-CW-DUST via <a href="https://wis2.wmo.int/" target="_blank" rel="noreferrer">WMO WIS2</a>;</span>
@@ -1405,6 +1414,13 @@
               <a href="https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/" target="_blank" rel="noreferrer">
                 <span class="credits-name">Météo-France ARPEGE</span>
                 <small data-i18n="creditsArpege">Forecast data: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0</small>
+                <span class="credits-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://www.wis-jma.go.jp/cms/" target="_blank" rel="noreferrer">
+                <span class="credits-name">JMA GSM</span>
+                <small data-i18n="creditsGsm">Forecast data: Japan Meteorological Agency GSM 1.25°, via GISC Tokyo (WMO)</small>
                 <span class="credits-arrow" aria-hidden="true">↗</span>
               </a>
             </li>

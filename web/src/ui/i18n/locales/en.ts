@@ -387,6 +387,7 @@ export const en = {
   creditsCmaDust: "Dust forecast: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0.15° over Asia, via WMO WIS2",
   creditsIconEu: "Forecast data: DWD ICON-EU 0.0625° over Europe, CC BY 4.0",
   creditsArpege: "Forecast data: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0",
+  creditsGsm: "Forecast data: Japan Meteorological Agency GSM 1.25°, via GISC Tokyo (WMO)",
   creditsCmaGeps: "Ensemble forecast: CMA GRAPES GEPS 0.25°, median and mean, via WMO WIS2",
   /** The `cma-areas` boundaries the China and Hong Kong warnings are drawn
    * by (docs/alerts.md §9.4): whose outlines they are; cnmaps-data and

@@ -205,6 +205,7 @@ export const ko: Record<MessageKey, string> = {
   creditsCmaDust: "황사 예보: CMA-CW v1.0/DUST(WMO SDS-WAS 아시아 센터) 0.15°, 아시아, WMO WIS2 경유",
   creditsIconEu: "예보 자료: DWD ICON-EU 0.0625°, 유럽, CC BY 4.0",
   creditsArpege: "예보 자료: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0",
+  creditsGsm: "예보 자료: 일본 기상청 GSM 1.25°, GISC 도쿄(WMO) 경유",
   creditsCmaGeps: "앙상블 예보: 중국기상국 GRAPES GEPS 0.25°, 중앙값과 평균, WMO WIS2 경유",
   creditsCnmaps: "중국 특보 구역 경계: 가오더 지도(Amap) 경계, cnmaps-data(MIT) 경유, xue가 GCJ-02에서 WGS84로 변환",
   creditsSwic:
