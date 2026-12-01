@@ -504,6 +504,50 @@
         }
       ]
     },
+    "gsm": {
+      "title": "JMA GSM 1.25°",
+      "description": "The Japan Meteorological Agency's Global Spectral Model (GSM) on the 1.25° grid JMA exchanges through the WMO Information System, six-hourly to 132 hours and twelve-hourly to 264, from the 00Z and 12Z cycles; only the newest is kept. The geopotential height, temperature and wind on twelve isobaric surfaces from 1000 to 100 hPa, the relative humidity and the vertical velocity from 1000 to 300 hPa, the mean sea level pressure, the 2 m temperature and the 10 m wind. Obtained from the open data directory of GISC Tokyo, where JMA serves this low-resolution product as essential data under the WMO data policy, free and unrestricted. Source: Japan Meteorological Agency (JMA), via GISC Tokyo; the published bundles are a quantized derivative.",
+      "license": "other",
+      "providers": [
+        {
+          "name": "Japan Meteorological Agency",
+          "description": "The Global Spectral Model, JMA's operational global deterministic forecast.",
+          "roles": [
+            "producer",
+            "licensor"
+          ],
+          "url": "https://www.jma.go.jp/jma/indexe.html"
+        },
+        {
+          "name": "Xue",
+          "roles": [
+            "processor",
+            "host"
+          ],
+          "url": "https://github.com/ringsaturn/xue"
+        }
+      ],
+      "links": [
+        {
+          "rel": "license",
+          "href": "https://www.wis-jma.go.jp/cms/gisc_tokyo/terms_and_conditions.html",
+          "type": "text/html",
+          "title": "GISC Tokyo terms and conditions: essential data and the low-resolution GSM products are open to the public"
+        },
+        {
+          "rel": "license",
+          "href": "https://library.wmo.int/idurl/4/58009",
+          "type": "text/html",
+          "title": "WMO Unified Data Policy (Resolution 1, Cg-Ext(2021)): core data, free and unrestricted"
+        },
+        {
+          "rel": "describedby",
+          "href": "https://www.jma.go.jp/jma/jma-eng/jma-center/nwp/outline2025-nwp/pdf/outline2025_04.pdf",
+          "type": "application/pdf",
+          "title": "Outline of the operational numerical weather prediction at JMA: products and dissemination"
+        }
+      ]
+    },
     "cmageps": {
       "title": "CMA GRAPES GEPS ensemble products 0.25°",
       "description": "The China Meteorological Administration's global ensemble CMA GRAPES GEPS v1.3 (30 perturbed members and the control) on its 0.25° grid, six-hourly to 360 hours from the 00Z and 12Z cycles; only the newest is kept. CMA exchanges ensemble products, not members, so every field here is a statistic of the 31 members, not a forecast any one of them made, and its metadata says which. The centre: the ensemble mean of the 500 hPa geopotential height and the mean sea level pressure, and the ensemble median (50th percentile) of the 2 m and 850 hPa temperature, the precipitation (the median of the total over the six hours ending at each frame, published as its mean rate), the 10 m wind gust, the total cloud cover and the CAPE. Beside it: the 25th and 75th percentiles of each median field, the spread of the height and the pressure, and the probabilities of more than 1, 5, 10, 25, 50 and 100 mm of precipitation in the 24 hours ending at each frame, from the 24th hour. A median field is smoother than any member, and a precipitation median is drier than the mean wherever only some members rain. Obtained through the WMO Information System (WIS2) global caches, where it is exchanged as core data under the WMO Unified Data Policy, free and unrestricted. Source: China Meteorological Administration (CMA), via WMO WIS2; the published bundles are a quantized derivative.",
