@@ -86,6 +86,12 @@ _XUE_PROVIDER = {
 # (`xuebuild/pointproduct.py`). They are the root catalog's other children.
 POINT_PRODUCTS = ("sounding", "airport", "synop", "tc", "nexrad", "fire", "aq", "alerts")
 
+# The point products the root catalog names: those a scheduled pipeline
+# publishes. `nexrad` has none (the shell reads the public Level III bucket
+# itself, `docs/nexrad.md`), so its Collection is never on the bucket and a
+# child naming it would be a dead link.
+CATALOGUED_POINT_PRODUCTS = tuple(product for product in POINT_PRODUCTS if product != "nexrad")
+
 NDJSON_MEDIA_TYPE = "application/x-ndjson"
 
 
@@ -1414,8 +1420,7 @@ def root_catalog() -> dict[str, Any]:
             "Zarr v3 stores (docs/zarr-profile.md: every bundle of one resolution tier of a run in one "
             "bundles.zarr store) for playback in a browser and reading with xarray, "
             "beside four point products in plain JSON — radiosonde soundings, airport reports, surface "
-            "station observations and tropical cyclone tracks — and single-site radar sweeps as polar Zarr "
-            "stores. One Collection per source or product, whose Item is the newest "
+            "station observations and tropical cyclone tracks. One Collection per source or product, whose Item is the newest "
             "run or issue; the showcase Collection keeps historical cases. "
             "No registration: a program reading these files is asked to send a User-Agent that names "
             "itself and a way to reach its author. Contact and problem reports: "
@@ -1440,7 +1445,7 @@ def root_catalog() -> dict[str, Any]:
                     "type": STAC_JSON_MEDIA_TYPE,
                     "title": _point_product_prose(product)["title"],
                 }
-                for product in POINT_PRODUCTS
+                for product in CATALOGUED_POINT_PRODUCTS
             ),
             {
                 "rel": "child",
