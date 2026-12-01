@@ -239,6 +239,7 @@ def shell_document() -> dict[str, Any]:
         "registrySchema": whole["registrySchema"],
         "isobaricLevels": list(tables.ISOBARIC_LEVELS_HPA),
         "catLevels": list(tables.CAT_LEVELS_HPA),
+        "stratosphereLevels": list(tables.STRATOSPHERE_LEVELS_HPA),
         "families": {
             "surface": list(quantize.SURFACE_VARIABLE_IDS),
             "ocean": list(tables.OCEAN_VARIABLE_IDS + tables.WAVE_PARTITION_IDS),

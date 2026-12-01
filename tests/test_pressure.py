@@ -142,7 +142,10 @@ class CodebookTests(unittest.TestCase):
         miss, which on the other levels sits about 250 m under an ordinary
         year's minimum. 800, 750, 650, 550, 450 and 350 hPa are measured
         over 22 such analyses, two every July-August and January-February
-        of 2021-2026, with 300 to 400 m left below."""
+        of 2021-2026, with 300 to 400 m left below. 70, 50, 30 and 20 hPa,
+        which GFS is not read on, are measured over the 34 steps of one JMA
+        GSM cycle (2026-11-30 00Z), with 800 m or more left below for the
+        Antarctic winter vortex it does not meet."""
         envelope = {
             "prmsl": (902.3, 1104.0),
             "hgt1000": (-807.0, 667.0),
@@ -166,6 +169,10 @@ class CodebookTests(unittest.TestCase):
             "hgt200": (10156.0, 12643.0),
             "hgt150": (12006.0, 14557.0),
             "hgt100": (14297.0, 16985.0),
+            "hgt70": (17300.0, 18781.0),
+            "hgt50": (19464.0, 20889.0),
+            "hgt30": (22416.0, 24349.0),
+            "hgt20": (24693.0, 27132.0),
         }
         self.assertEqual(sorted(envelope), sorted(PRESSURE_VARIABLE_IDS))
         for variable_id, (low, high) in envelope.items():

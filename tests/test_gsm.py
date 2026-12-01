@@ -13,7 +13,7 @@ sign-and-magnitude.
 cell window from 110°E to 148.75°E and 55°N to 26.25°N (Japan, Korea, north
 and east China and the sea east of Japan) of the analysis and the first step
 of the 2026-11-30 00Z cycle, every record the source fetches in source
-order: sixty-eight at each.
+order: eighty-five at each.
 """
 
 from __future__ import annotations
@@ -99,17 +99,25 @@ def _multi_field(messages: list[bytes]) -> bytes:
 
 class SourceRegistryTests(unittest.TestCase):
     def test_the_published_set(self) -> None:
-        self.assertEqual(GSM_LEVELS_HPA, (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100))
+        self.assertEqual(GSM_LEVELS_HPA, (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20))
         self.assertEqual(GSM_HUMIDITY_LEVELS_HPA, GSM_LEVELS_HPA[:8])
         bundles = published_bundle_ids(GSM)
-        self.assertEqual(bundles[:2], ("tmp2m", "prmsl"))
+        self.assertEqual(bundles[:3], ("tmp2m", "prmsl", "rh2m"))
         self.assertIn("hgt500", bundles)
         self.assertIn("tmp850", bundles)
         self.assertIn("vvel700", bundles)
         self.assertIn("wind250", bundles)
         self.assertNotIn("rh250", bundles)
         self.assertNotIn("prate", bundles)
-        self.assertEqual(len(GSM.input_variable_ids), 68)
+        # The stratosphere: the height, the temperature and the wind on 70
+        # to 20 hPa, and nothing on 10 hPa (sources.py).
+        for level in (70, 50, 30, 20):
+            for bundle_id in (f"hgt{level}", f"tmp{level}", f"wind{level}"):
+                self.assertIn(bundle_id, bundles)
+        for bundle_id in ("hgt10", "tmp10", "wind10", "rh70", "vvel70"):
+            self.assertNotIn(bundle_id, bundles)
+        self.assertEqual(bundles[-1], "wind20")
+        self.assertEqual(len(GSM.input_variable_ids), 85)
         self.assertEqual(GSM.core_bundle_ids, ("tmp2m",))
         self.assertFalse(GSM.accumulated_precipitation)
 
@@ -178,7 +186,7 @@ class FetchTests(unittest.TestCase):
         package.parent.mkdir(parents=True)
         package.write_bytes(_multi_field(_fields(FIXTURE_FRAMES[0]) + _fields(FIXTURE_FRAMES[1])))
         fields = fetch._gsm_fields_path(RUN, (0, 132), scratch)
-        self.assertEqual(grib2.split_fields(package, fields), 136)
+        self.assertEqual(grib2.split_fields(package, fields), 170)
         for hour, path in zip((0, 6), FIXTURE_FRAMES):
             self.assertEqual(fetch._download_gsm_payload(RUN, hour, GSM, scratch), path.read_bytes(), hour)
         with self.assertRaises(DownloadError):
@@ -229,8 +237,8 @@ class MatcherTests(unittest.TestCase):
     def test_the_header_index_finds_every_input_in_source_order(self) -> None:
         for path in FIXTURE_FRAMES:
             frames = grib2.inspect_grib_fast(path, GSM.input_variable_ids)
-            self.assertEqual(len(frames), 68, path.name)
-            self.assertEqual([frames[variable_id].band for variable_id in GSM.input_variable_ids], list(range(1, 69)))
+            self.assertEqual(len(frames), 85, path.name)
+            self.assertEqual([frames[variable_id].band for variable_id in GSM.input_variable_ids], list(range(1, 86)))
 
     def test_an_isobaric_surface_in_hectopascals_scaled_by_minus_two(self) -> None:
         # JMA's own encoding of 500 hPa: 500 with the scale factor octet
@@ -285,12 +293,27 @@ class ConversionTests(unittest.TestCase):
         self.assertGreater(float(heights.min()), 4800.0)
         self.assertLess(float(heights.max()), 6000.0)
 
+    def test_the_stratosphere_and_the_2_m_humidity_are_plausible(self) -> None:
+        # Inside each codebook and what the window holds in late November:
+        # 20 hPa over Japan near 26 km and between -35 and -60 °C.
+        for bundle_id, low, high in (("hgt20", 25000.0, 27500.0), ("tmp20", -80.0, -20.0), ("rh2m", 0.0, 100.0)):
+            codebook = quantize.PROFILES["quality"][bundle_id]
+            values = codebook.decode(stored_bundle(self.output, bundle_id).decode_plane(1, 0))
+            with self.subTest(bundle=bundle_id):
+                self.assertGreater(float(values.min()), max(low, codebook.minimum) - 1e-9)
+                self.assertLess(float(values.max()), min(high, codebook.maximum) + 1e-9)
+
 
 class NativeParityTests(ParityCase, unittest.TestCase):
     """The same two frames through both encoders, byte for byte."""
 
     reference = REFERENCE
-    expect = (store_path("gsm.2026113000", "hgt500"), store_path("gsm.2026113000", "wind850", "ugrd850"))
+    expect = (
+        store_path("gsm.2026113000", "hgt500"),
+        store_path("gsm.2026113000", "wind850", "ugrd850"),
+        store_path("gsm.2026113000", "rh2m"),
+        store_path("gsm.2026113000", "wind20", "ugrd20"),
+    )
 
 
 if __name__ == "__main__":

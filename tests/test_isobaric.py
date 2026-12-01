@@ -31,6 +31,7 @@ from xuebuild.variables import (
     ISOBARIC_FAMILIES,
     ISOBARIC_LEVELS_HPA,
     STANDARD_GRAVITY,
+    STRATOSPHERE_LEVELS_HPA,
     isobaric_family_levels,
     isobaric_variable,
     isobaric_variable_id,
@@ -63,8 +64,18 @@ class RegistryTests(unittest.TestCase):
             ISOBARIC_LEVELS_HPA,
             (1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100),
         )
-        self.assertEqual(isobaric_family_levels("tmp"), ISOBARIC_LEVELS_HPA)
+        self.assertEqual(isobaric_family_levels("rh"), ISOBARIC_LEVELS_HPA)
         self.assertEqual(isobaric_family_levels("cat"), (300, 250, 200))
+        # The height, the temperature and the wind go on into the
+        # stratosphere, short of 10 hPa, whose pascals GDAL spells the way
+        # the 1000 hPa matcher reads hectopascals.
+        self.assertEqual(STRATOSPHERE_LEVELS_HPA, (70, 50, 30, 20))
+        for family in ("hgt", "tmp", "ugrd", "vgrd"):
+            self.assertEqual(isobaric_family_levels(family), ISOBARIC_LEVELS_HPA + STRATOSPHERE_LEVELS_HPA)
+        self.assertEqual(vector_input_ids("wind20"), ("ugrd20", "vgrd20"))
+        self.assertIsNone(isobaric_variable("tmp10"))
+        self.assertIsNone(isobaric_variable("rh70"))
+        self.assertIsNone(isobaric_variable("spfh50"))
         self.assertIsNone(isobaric_variable("cat850"))
         self.assertIsNone(isobaric_variable("tmp2m"))
         self.assertIsNone(isobaric_variable("prmsl"))
@@ -94,8 +105,8 @@ class VectorBundleTests(unittest.TestCase):
     def test_gfs_and_ecmwf_publish_the_same_upper_air_set(self) -> None:
         gfs = source_spec("gfs")
         published = published_bundle_ids(gfs)
-        # The height, temperature, humidity and wind on every registered
-        # surface — the mandatory levels of a radiosonde ascent, the
+        # The height, temperature, humidity and wind on every surface from
+        # 1000 to 100 hPa — the mandatory levels of a radiosonde ascent, the
         # boundary layer's 975, 950 and 900 hPa and the rest of every 50 hPa
         # up to 100, so the model column the skew-T lays over a sounding
         # meets the sonde at each and its dew point reaches the tropical

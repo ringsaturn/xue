@@ -500,7 +500,16 @@ first about 3.6 h. The precipitation is the run total under the WMO 0/1/8
 (statistical process 1, template 4.8), which GDAL names `APCP<hours>`:
 neither `tp`'s match rule nor `apcp`'s (`APCP01` to `APCP12`, an interval)
 takes it, so it is not read and the source's core is `tmp2m` alone.
-Reading it needs a match rule, which is Rust work and a release. The grid
+Reading it needs a match rule, which is Rust work and a release. The
+height, temperature and wind are read up to 20 hPa (the registry's
+`STRATOSPHERE_LEVELS_HPA`) but not on 10 hPa: GDAL reports that surface's
+pascals as `1000-ISBL`, the short name the `isobaric` rule also accepts as
+1000 hPa written in hectopascals, so every 1000 hPa variable would match
+two bands in the GDAL reference pass, which both encoders run. The relative
+vorticity (0/2/12 on 925, 700, 500 and 250 hPa) is not registered: a step
+fine enough for it in s⁻¹ is under 10⁻⁴, which the two encoders spell
+differently in a codebook (`1e-05` against `1e-5`), and no unit rule scales
+it to 10⁻⁵ s⁻¹; both need encoder work and a release. The grid
 is small (41,760 cells a plane), so there is no ladder; a 48 × 29 tile cuts
 it into 30. `tests/test_gsm.py`.
 

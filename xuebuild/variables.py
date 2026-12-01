@@ -1155,6 +1155,22 @@ VARIABLES: dict[str, VariableSpec] = {
         grib2_level_value=2.0,
         gdal_unit="C",
     ),
+    # 2 m relative humidity, 0/1/1 on the 2 m surface: the isobaric
+    # humidity's identity and unit rule on the 2 m temperature's surface.
+    "rh2m": VariableSpec(
+        id="rh2m",
+        conversion=rules.PERCENT,
+        label="2 meter relative humidity",
+        output_unit="%",
+        value_range=(0, 100),
+        grib_element="RH",
+        index_field=":RH:2 m above ground:",
+        grib2_category=1,
+        grib2_number=1,
+        grib2_level_type=103,
+        grib2_level_value=2.0,
+        gdal_unit="%",
+    ),
     # NCEP's apparent temperature (heat index above 26.7 °C, wind chill below
     # 10 °C, the air temperature between), 0/0/21 on the 2 m surface. A
     # record of its own rather than a derivation, so it is GFS-only.
@@ -2324,7 +2340,13 @@ ISOBARIC_LEVELS_HPA: tuple[int, ...] = (
     150,
     100,
 )
-HEIGHT_LEVELS_HPA = ISOBARIC_LEVELS_HPA
+# The stratospheric surfaces above them, registered for the height, the
+# temperature and the wind alone, the fields JMA's GSM exchanges there.
+# 10 hPa is left out: GDAL reports it as ``1000-ISBL``, the short name the
+# 1000 hPa matcher accepts as hectopascals, so a frame carrying both
+# surfaces would give every 1000 hPa variable two bands.
+STRATOSPHERE_LEVELS_HPA: tuple[int, ...] = (70, 50, 30, 20)
+HEIGHT_LEVELS_HPA = ISOBARIC_LEVELS_HPA + STRATOSPHERE_LEVELS_HPA
 
 # The id prefixes of the isobaric families.
 ISOBARIC_FAMILIES: tuple[str, ...] = (
@@ -2346,12 +2368,16 @@ ISOBARIC_FAMILIES: tuple[str, ...] = (
 # its own, and is registered on the jet levels only: 300, 250 and 200 hPa,
 # where an aircraft at cruise meets it.
 CAT_LEVELS_HPA: tuple[int, ...] = (300, 250, 200)
-_FAMILY_LEVELS_HPA: dict[str, tuple[int, ...]] = {"cat": CAT_LEVELS_HPA}
+_FAMILY_LEVELS_HPA: dict[str, tuple[int, ...]] = {
+    "cat": CAT_LEVELS_HPA,
+    **{family: HEIGHT_LEVELS_HPA for family in ("hgt", "tmp", "ugrd", "vgrd")},
+}
 
 
 def isobaric_family_levels(family: str) -> tuple[int, ...]:
-    """The surfaces one isobaric family is registered on, in the order of
-    :data:`ISOBARIC_LEVELS_HPA` (descending pressure, from the ground up)."""
+    """The surfaces one isobaric family is registered on, in descending
+    pressure (from the ground up): :data:`ISOBARIC_LEVELS_HPA`, followed by
+    :data:`STRATOSPHERE_LEVELS_HPA` for the families that reach them."""
     return _FAMILY_LEVELS_HPA.get(family, ISOBARIC_LEVELS_HPA)
 
 
@@ -2398,6 +2424,10 @@ _HEIGHT_VALUE_RANGES: dict[int, tuple[float, float]] = {
     200: (10086, 13134),
     150: (11377.5, 15187.5),
     100: (13732.5, 17542.5),
+    70: (16494, 19542),
+    50: (18534, 21582),
+    30: (21232.5, 25042.5),
+    20: (23250, 28330),
 }
 # Temperature coverage per level: the low end holds the Antarctic winter at
 # every level, the high end the extrapolated below-ground temperatures the
@@ -2424,6 +2454,10 @@ _TEMPERATURE_VALUE_RANGES: dict[int, tuple[int, int]] = {
     200: (-100, -10),
     150: (-105, -25),
     100: (-110, -25),
+    70: (-110, -20),
+    50: (-105, -10),
+    30: (-100, 0),
+    20: (-100, 5),
 }
 # Specific humidity coverage per level, in g/kg: the saturated tropical
 # boundary layer at the bottom, a fraction of a gram at the top.

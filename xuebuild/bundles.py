@@ -42,6 +42,7 @@ from .variables import (
     WIND_WAVE_VECTOR_COMPONENT_IDS,
     ZHOUYE_BUNDLE_ID,
     ZHOUYE_COMPONENT_IDS,
+    isobaric_family_levels,
     isobaric_variable,
 )
 
@@ -199,9 +200,11 @@ BUNDLES: dict[str, BundleSpec] = {
         BundleSpec(WIND_BUNDLE_ID, "vector", members=WIND_COMPONENT_IDS),
         BundleSpec(WIND_80M_BUNDLE_ID, "vector", members=WIND_80M_COMPONENT_IDS),
         BundleSpec(WIND_100M_BUNDLE_ID, "vector", members=WIND_100M_COMPONENT_IDS),
+        # The isobaric wind on every surface its components are registered
+        # on, the stratospheric ones included.
         *(
             BundleSpec(f"wind{level}", "vector", members=(f"ugrd{level}", f"vgrd{level}"))
-            for level in ISOBARIC_LEVELS_HPA
+            for level in isobaric_family_levels("ugrd")
         ),
         # A vapour flux pair is derived from the specific humidity and both
         # wind components on its surface.
