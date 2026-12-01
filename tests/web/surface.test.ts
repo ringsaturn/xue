@@ -41,8 +41,9 @@ describe("the surface diagnostic registry", () => {
       expect(KNOWN_BUNDLE_IDS).toContain(id);
       expect(isVectorBundle(id)).toBe(false);
       // Single layers with no family and no level row — except the cloud
-      // covers, which the level row picks among as one family.
-      expect(familyOf(id)).toBe(id.endsWith("cdc") ? "cloud" : null);
+      // covers, which the level row picks among as one family, and the 2 m
+      // humidity, the humidity family's surface member.
+      expect(familyOf(id)).toBe(id.endsWith("cdc") ? "cloud" : id === "rh2m" ? "rh" : null);
     }
   });
 
