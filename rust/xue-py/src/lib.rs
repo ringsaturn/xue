@@ -390,7 +390,12 @@ fn validate_build(
 ) -> PyResult<()> {
     let registry = Registry::parse(registry)
         .map_err(|error| UnsupportedRegistry::new_err(error.to_string()))?;
-    let options = ConvertOptions { model, profile, bundle_ids, ..ConvertOptions::default() };
+    let options = ConvertOptions {
+        model,
+        profile,
+        bundle_ids,
+        ..ConvertOptions::default()
+    };
     native_validate_build(&options, &registry)
         .map(|_| ())
         .map_err(|error| UnsupportedRegistry::new_err(error.to_string()))
@@ -642,7 +647,10 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Bundle>()?;
     module.add_function(wrap_pyfunction!(convert_bin, module)?)?;
     module.add_function(wrap_pyfunction!(validate_build, module)?)?;
-    module.add("UnsupportedRegistry", module.py().get_type::<UnsupportedRegistry>())?;
+    module.add(
+        "UnsupportedRegistry",
+        module.py().get_type::<UnsupportedRegistry>(),
+    )?;
     module.add_function(wrap_pyfunction!(quantize, module)?)?;
     module.add_function(wrap_pyfunction!(encode_residual, module)?)?;
     module.add_function(wrap_pyfunction!(decimate, module)?)?;

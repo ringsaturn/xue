@@ -2548,7 +2548,10 @@ mod validate_tests {
     use crate::encode::registry::Registry;
 
     fn options(model: &str) -> ConvertOptions {
-        ConvertOptions { model: model.into(), ..ConvertOptions::default() }
+        ConvertOptions {
+            model: model.into(),
+            ..ConvertOptions::default()
+        }
     }
 
     /// The document alone answers: a known source with every bundle it
@@ -2565,13 +2568,26 @@ mod validate_tests {
         };
         assert!(validate_build(&every, &registry).is_ok());
 
-        let refusal = |options: &ConvertOptions| validate_build(options, &registry).unwrap_err().to_string();
-        assert_eq!(refusal(&options("nosuchmodel")), "unsupported model: nosuchmodel");
-        let profile = ConvertOptions { profile: "nosuchprofile".into(), ..options("gfs") };
+        let refusal =
+            |options: &ConvertOptions| validate_build(options, &registry).unwrap_err().to_string();
+        assert_eq!(
+            refusal(&options("nosuchmodel")),
+            "unsupported model: nosuchmodel"
+        );
+        let profile = ConvertOptions {
+            profile: "nosuchprofile".into(),
+            ..options("gfs")
+        };
         assert_eq!(refusal(&profile), "unknown profile: nosuchprofile");
-        let bundles = ConvertOptions { bundle_ids: Some(vec!["nosuchbundle".into()]), ..options("gfs") };
+        let bundles = ConvertOptions {
+            bundle_ids: Some(vec!["nosuchbundle".into()]),
+            ..options("gfs")
+        };
         assert!(refusal(&bundles).starts_with("GFS publishes "));
-        let none = ConvertOptions { bundle_ids: Some(Vec::new()), ..options("gfs") };
+        let none = ConvertOptions {
+            bundle_ids: Some(Vec::new()),
+            ..options("gfs")
+        };
         assert!(refusal(&none).starts_with("GFS publishes "));
     }
 }
