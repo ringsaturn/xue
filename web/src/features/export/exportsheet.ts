@@ -449,6 +449,12 @@ export function createExportSheet(deps: ExportSheetDeps) {
     const frames = exportFrames();
     setExportRunning(true);
     const name = kind.fileName(variableCode.textContent ?? "", frameValidTime(frames[0]!));
+    // A label placed anew fades in over the map's fade duration (300 ms), and
+    // every picture of a loop places the contour labels anew: captured
+    // mid-fade they flicker from picture to picture. The file has its own
+    // clock, so its labels are placed at full strength.
+    const fadeDuration = map._fadeDuration;
+    map._fadeDuration = 0;
     try {
       const blob = await kind.run(gifHost, frames, (progress) => showExportProgress(kind, progress), controller.signal);
       await kind.deliver(blob, name);
@@ -458,6 +464,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
         exportFailed = true;
       }
     } finally {
+      map._fadeDuration = fadeDuration;
       loopExport = null;
       setExportRunning(false);
       exportTrigger.classList.toggle("is-failed", exportFailed);
