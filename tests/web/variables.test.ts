@@ -25,10 +25,10 @@ function railTileIds(): string[] {
 /** Fields with a row but no written tile: the field sheet lists them under
  * OTHER, and the rail writes a generic tile for one while it is on screen
  * (`railtiles.ts`). */
-const GENERIC_TILE_IDS: readonly string[] = ["rh2m"];
+const GENERIC_TILE_IDS: readonly string[] = [];
 /** Families with no written tile, reached the same way; the level row
  * picks among their surfaces under the generic tile. */
-const GENERIC_TILE_FAMILIES: readonly string[] = ["relv"];
+const GENERIC_TILE_FAMILIES: readonly string[] = [];
 
 describe("the variable table", () => {
   it("has one row per registered id, in a fixed order", () => {
@@ -127,6 +127,13 @@ describe("the variable table", () => {
     expect(variableSpec("pwat")!.group).toBe("moisture");
     expect(variableSpec("ptype")!.group).toBe("moisture");
     expect(variableSpec("cin")!.group).toBe("dynamics");
+    // GSM's 2 m humidity rides the humidity tile, as the 2 m temperature
+    // rides the temperature's; its vorticity has a family tile of its own.
+    expect(railTileIds()).not.toContain("rh2m");
+    expect(familyOf("rh2m")).toBe("rh");
+    expect(variableSpec("rh2m")!.group).toBe("moisture");
+    expect(railTileIds()).toContain("relv500");
+    expect(variableSpec("relv500")!.group).toBe("dynamics");
     expect(variableSpec("hpbl")!.group).toBe("dynamics");
     // The 100 m wind has no tile of its own: it is a member of the wind
     // family, behind the wind tile.

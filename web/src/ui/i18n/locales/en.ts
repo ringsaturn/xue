@@ -107,6 +107,7 @@ export const en = {
   varFeelsLike: "2M",
   varOmega: "VERT",
   varThetaE: "EQUIV",
+  varVorticity: "REL",
   /** Clear-air turbulence names its quantity, EDR, in every Latin-script
    * locale (the instrument word, like CAT beside it); CJK glosses the code. */
   varCat: "EDR",
@@ -199,6 +200,7 @@ export const en = {
   glyphAptmp2m: "A",
   glyphVvel: "ω",
   glyphThetae: "θ",
+  glyphRelv: "ζ",
   // ε is the eddy dissipation rate's own symbol in every script.
   glyphCat: "ε",
   // The precipitation setup's two derived layers: M for moist, F for front.
@@ -241,6 +243,7 @@ export const en = {
   tipPop: "Precipitation probability",
   tipOmega: "Vertical velocity",
   tipThetaE: "Equivalent potential temperature",
+  tipVorticity: "Relative vorticity",
   tipCat: "Clear-air turbulence",
   /** Sea ice and the waves are family tiles; the skin temperature reuses
    * its data-card label. */
