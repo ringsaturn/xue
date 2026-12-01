@@ -733,12 +733,13 @@ class SourceLadderTests(unittest.TestCase):
                 self.assertIsInstance(factors, tuple)
                 # The WOOF nest is under 5000 cells a plane, an EFAS case
                 # a box of a few thousand, a CMA-CW/DUST plane a quarter
-                # of a GFS one, the HKO nowcast 124 × 121 cells and the CWA
-                # radar 921 × 881 rebuilt every ten minutes: they publish no
-                # reduced tier; every other grid has at least the half.
+                # of a GFS one, the HKO nowcast 124 × 121 cells, the CWA
+                # radar 921 × 881 rebuilt every ten minutes and the GSM's
+                # 1.25° plane 288 × 145: they publish no reduced tier; every
+                # other grid has at least the half.
                 self.assertEqual(
                     bool(factors),
-                    source_id not in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa"),
+                    source_id not in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa", "gsm"),
                     "a source publishes at least the half tier",
                 )
                 self.assertEqual(list(factors), sorted(set(factors)), "ascending, no repeats")
@@ -763,7 +764,7 @@ class SourceLadderTests(unittest.TestCase):
                     (2, 4)
                     if source_id in satellites | {"ifshres", "ifs"}
                     else ()
-                    if source_id in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa")
+                    if source_id in ("woof", "efas", "efaswb", "era5", "cams", "cmadust", "hkonowcast", "cwa", "gsm")
                     else (2,)
                 )
                 self.assertEqual(factors, expected)
