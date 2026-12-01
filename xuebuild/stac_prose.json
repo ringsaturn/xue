@@ -1702,7 +1702,7 @@
     },
     "alerts": {
       "title": "Weather warnings",
-      "description": "The weather warnings in force, as a snapshot every five minutes: one row per warning in the index with a common category and a 1–5 level beside the issuing service's own event and level, and per service one NDJSON file holding every warning's full text in every language the service publishes it in, its area codes and its polygon where the service draws one. Area codes resolve against versioned boundary sets published once per upstream release. The services are the US National Weather Service, the Japan Meteorological Agency, Environment and Climate Change Canada, Europe's national services through EUMETNET – MeteoAlarm, China's meteorological observatories through the WMO Severe Weather Information Centre, and the Hong Kong Observatory. Only the newest snapshot is published; it is not an official warning service, and the issuing service's own channels take precedence. Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.",
+      "description": "The weather warnings in force, as a snapshot every five minutes: one row per warning in the index with a common category and a 1–5 level beside the issuing service's own event and level, and per service one NDJSON file holding every warning's full text in every language the service publishes it in, its area codes and its polygon where the service draws one. Area codes resolve against versioned boundary sets published once per upstream release. The services are the US National Weather Service, the Japan Meteorological Agency, Environment and Climate Change Canada, Europe's national services through EUMETNET – MeteoAlarm, China's meteorological observatories through the WMO Severe Weather Information Centre, the Hong Kong Observatory, and Taiwan's Central Weather Administration. Only the newest snapshot is published; it is not an official warning service, and the issuing service's own channels take precedence. Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.",
       "license": "other",
       "keywords": [
         "weather",
@@ -1714,7 +1714,8 @@
         "eccc",
         "meteoalarm",
         "cma",
-        "hko"
+        "hko",
+        "cwa"
       ],
       "providers": [
         {
@@ -1778,6 +1779,15 @@
             "licensor"
           ],
           "url": "https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm"
+        },
+        {
+          "name": "Central Weather Administration",
+          "description": "The weather and typhoon warnings of Taiwan's Central Weather Administration (中央氣象署), the CAP files of its open data bucket, Chinese texts kept verbatim. Reused under the Open Government Data License, Taiwan 1.0, with the agency named. The area boundaries: 界線：內政部國土測繪中心「鄉鎮市區界線」（政府資料開放授權條款第 1 版）；縣市合併與切片 by xue.",
+          "roles": [
+            "producer",
+            "licensor"
+          ],
+          "url": "https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html"
         },
         {
           "name": "Xue",
@@ -1854,6 +1864,12 @@
           "href": "https://data.gov.hk/en/terms-and-conditions",
           "type": "text/html",
           "title": "DATA.GOV.HK terms and conditions of use: source and ownership acknowledged (the HKO warnings)"
+        },
+        {
+          "rel": "license",
+          "href": "https://data.gov.tw/license",
+          "type": "text/html",
+          "title": "Open Government Data License, Taiwan 1.0: the source named (the CWA warnings and the MOI town boundaries of tw-areas)"
         }
       ]
     }

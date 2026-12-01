@@ -329,5 +329,21 @@
    "WTMW": {"level": 3, "category": "tsunami"}
   },
   "defaultLevel": 2
+ },
+ "cwa": {
+  "colourByName": {"黃色": "yellow", "橙色": "orange", "紅色": "red", "紫色": "purple"},
+  "levelByColour": {"yellow": 2, "orange": 3, "red": 4, "purple": 4},
+  "levelBySeverity": {"Minor": 2, "Moderate": 2, "Severe": 3, "Extreme": 4},
+  "defaultLevel": 2,
+  "categoryByEvent": {
+   "降雨": "rain",
+   "強風": "wind",
+   "颱風": "wind",
+   "雷雨": "thunderstorm",
+   "大雷雨": "thunderstorm",
+   "高溫": "heat",
+   "低溫": "cold",
+   "濃霧": "fog"
+  }
  }
 }

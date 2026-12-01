@@ -786,8 +786,8 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
 
 - Weather warnings are a JSON product under the same root, every five
   minutes (schema 1, `docs/alerts.md`): every warning US NWS, JMA, ECCC,
-  MeteoAlarm, China's CMA (through WMO SWIC) and the Hong Kong Observatory
-  have in force, each filed under one of sixteen categories and a common
+  MeteoAlarm, China's CMA (through WMO SWIC), the Hong Kong Observatory and
+  Taiwan's Central Weather Administration have in force, each filed under one of sixteen categories and a common
   level 1–5 (5 is JMA's 特別警報 alone), with the service's own event
   name, code and level kept verbatim. The mutable pointer
   `latest-alerts.json` names `alerts/YYYY/MM/DD/alerts.<round>/index.json`,

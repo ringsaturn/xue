@@ -400,7 +400,7 @@ class SchemaTest(unittest.TestCase):
         ]
         self.assertEqual(
             [index["networks"] for index in indexes],
-            [["jma", "nws"], ["cma", "eccc", "hko", "jma", "meteoalarm", "nws"]],
+            [["jma", "nws"], ["cma", "cwa", "eccc", "hko", "jma", "meteoalarm", "nws"]],
         )
         self.assertEqual([index["columns"] for index in indexes], [list(archive.ROW_FIELDS)] * 2)
         for path, index in zip(self.paths(f"{ALERTS_ARCHIVE}/[0-9]*/[0-9]*/index.json"), indexes):
