@@ -162,19 +162,19 @@ class FetchTests(unittest.TestCase):
             )
         )
         frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[1], ARPEGE.input_variable_ids, optional_ids=("orog",))
-        records = fetch._arpege_records(RUN, 1, ARPEGE, ("gust", "tmp2m"), package)
+        records = fetch._package_records(RUN, 1, ARPEGE, ("gust", "tmp2m"), package)
         for variable_id, record in zip(("gust", "tmp2m"), records):
             offset, length = spans[frames[variable_id].band]
             self.assertEqual(record, step[offset : offset + length], variable_id)
-        (analysis,) = fetch._arpege_records(RUN, 0, ARPEGE, ("tmp2m",), package)
+        (analysis,) = fetch._package_records(RUN, 0, ARPEGE, ("tmp2m",), package)
         first_offset, first_length = grib2.message_spans(FIXTURE_FRAMES[0])[0]
         self.assertEqual(analysis, FIXTURE_FRAMES[0].read_bytes()[first_offset : first_offset + first_length])
         with self.assertRaises(DownloadError):
-            fetch._arpege_records(RUN, 0, ARPEGE, ("gust",), package)
+            fetch._package_records(RUN, 0, ARPEGE, ("gust",), package)
         doubled = scratch / "doubled.grib2"
         doubled.write_bytes(step + step)
         with self.assertRaises(DownloadError):
-            fetch._arpege_records(RUN, 1, ARPEGE, ("tmp2m",), doubled)
+            fetch._package_records(RUN, 1, ARPEGE, ("tmp2m",), doubled)
 
     @unittest.skipUnless(shutil.which("grib_set"), "eccodes CLI")
     def test_the_analysis_frame_takes_a_zero_total(self) -> None:

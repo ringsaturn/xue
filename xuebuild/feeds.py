@@ -243,6 +243,36 @@ class MeteoFranceArpege(FrameFeed):
         return fetch._download_arpege_payload(run, forecast_hour, spec, destination, input_ids)
 
 
+class JmaGisc(FrameFeed):
+    """JMA's WMO-exchanged GSM on GISC Tokyo's open directory: two whole
+    multi-step objects a cycle, downloaded before the frames are cut out of
+    them."""
+
+    def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
+        return fetch.gsm_package_url(run, fetch.gsm_package(forecast_hour))
+
+    def is_complete(
+        self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
+    ) -> bool:
+        return fetch._gsm_run_is_complete(spec, run, hours, exists)
+
+    def prepare(
+        self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
+    ) -> None:
+        missing = [
+            hour
+            for hour in forecast_hours
+            if force or not (destination / f"{spec.id}.{run.id}.f{hour:03d}.grib2").exists()
+        ]
+        if missing:
+            fetch._fetch_gsm_packages(run, missing, destination, force=force)
+
+    def frame_payload(
+        self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
+    ) -> bytes:
+        return fetch._download_gsm_payload(run, forecast_hour, spec, destination, input_ids)
+
+
 class CmaGeps(FrameFeed):
     """CMA GRAPES GEPS's ensemble product files off two WIS2 caches
     (:mod:`xuebuild.cmageps`): one file per lead time with no index, whose
@@ -569,6 +599,7 @@ FEEDS: dict[str, Fetcher] = {
     "ecmwf-open-data": EcmwfOpenData(),
     "dwd-icon-eu": DwdIconEu(),
     "meteofrance-arpege": MeteoFranceArpege(),
+    "jma-gisc": JmaGisc(),
     "cmageps": CmaGeps(),
     "open-meteo": OpenMeteo(),
     "cmadust": CmaDust(),
