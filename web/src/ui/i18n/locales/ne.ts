@@ -223,6 +223,7 @@ export const ne: Record<MessageKey, string> = {
   creditsCmaDust: "धूलो पूर्वानुमान: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0.15°, एसिया, WMO WIS2 मार्फत",
   creditsIconEu: "पूर्वानुमान डेटा: DWD ICON-EU 0.0625°, युरोप, CC BY 4.0",
   creditsArpege: "पूर्वानुमान डेटा: Météo-France ARPEGE 0.25°, Licence Ouverte 2.0",
+  creditsGsm: "पूर्वानुमान डेटा: जापान मौसम विज्ञान एजेन्सी GSM 1.25°, GISC टोकियो (WMO) मार्फत",
   creditsCmaGeps: "समूह पूर्वानुमान: CMA GRAPES GEPS 0.25°, मध्यिका र औसत, WMO WIS2 मार्फत",
   creditsCnmaps: "चीनका चेतावनी क्षेत्रका सीमा: cnmaps-data (MIT) मार्फत Amap रूपरेखा, xue द्वारा GCJ-02 → WGS84",
   creditsSwic:

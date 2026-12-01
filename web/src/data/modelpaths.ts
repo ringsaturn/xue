@@ -36,6 +36,7 @@ export const FORECAST_MODEL_IDS: readonly ForecastModelId[] = [
   "woofnam",
   "iconeu",
   "arpege",
+  "gsm",
   "cmageps",
   "gefsaero",
   "cmadust",
@@ -80,6 +81,8 @@ export const MODEL_ALIASES: Readonly<Record<string, ForecastModelId>> = {
   iconeu: "iconeu",
   "icon-eu": "iconeu",
   arpege: "arpege",
+  gsm: "gsm",
+  "jma-gsm": "gsm",
   cmageps: "cmageps",
   "cma-geps": "cmageps",
   // The WOOF nest is cases only; its spellings are known so a link naming

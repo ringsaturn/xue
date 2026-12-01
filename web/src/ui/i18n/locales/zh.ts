@@ -200,6 +200,7 @@ export const zh: Record<MessageKey, string> = {
   creditsCmaDust: "沙尘预报：CMA-CW v1.0/DUST（WMO SDS-WAS 亚洲中心）0.15°，亚洲区域，经 WMO WIS2",
   creditsIconEu: "预报数据：DWD ICON-EU 0.0625°，欧洲区域，CC BY 4.0",
   creditsArpege: "预报数据：Météo-France ARPEGE 0.25°，Licence Ouverte 2.0",
+  creditsGsm: "预报数据：日本气象厅 GSM 1.25°，经 GISC 东京（WMO）",
   creditsCmaGeps: "集合预报：中国气象局 GRAPES GEPS 0.25°，中位数与平均，经 WMO WIS2",
   creditsCnmaps: "中国预警区域边界：高德地图边界，经 cnmaps-data（MIT），由 xue 从 GCJ-02 转为 WGS84",
   creditsSwic: "中国气象预警：气象台的 CAP 预警，经 WMO 恶劣天气信息中心；不含大部分省级气象台，部分省份缺失",

@@ -197,6 +197,9 @@ export const TYPICAL_UPSTREAM_MINUTES: Readonly<Record<string, number>> = {
   aifs: 330,
   iconeu: 215,
   arpege: 240,
+  // The first object at about 3.6 h, the second (144 to 264 h) at 6.4 h
+  // (2026-11-30, the 00Z and 12Z objects' Last-Modified).
+  gsm: 385,
 };
 
 /** Source ids in display order: those `known` lists in its order, then any

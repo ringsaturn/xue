@@ -967,6 +967,7 @@ describe("dataset kinds", () => {
       "woofnam",
       "iconeu",
       "arpege",
+      "gsm",
       "cmageps",
       "gefsaero",
       "cmadust",
@@ -1007,6 +1008,7 @@ describe("dataset kinds", () => {
       "woofnam",
       "iconeu",
       "arpege",
+      "gsm",
       "cmageps",
       "gefsaero",
       "cmadust",
@@ -1047,6 +1049,11 @@ describe("dataset kinds", () => {
     expect(FORECAST_MODELS.iconeu.domain).toBeUndefined();
     expect(FORECAST_MODELS.arpege.region).toBeUndefined();
     for (const model of ["iconeu", "arpege"] as const) expect(FORECAST_MODELS[model].coreBundles).toBeUndefined();
+    // JMA's GSM ships no precipitation yet: the temperature alone is its
+    // core, and the rail carries the synoptic charts beside the surface.
+    expect(FORECAST_MODELS.gsm.region).toBeUndefined();
+    expect(FORECAST_MODELS.gsm.coreBundles).toEqual(["tmp2m"]);
+    expect(FORECAST_MODELS.gsm.railCore).toEqual(["tmp2m", "wind10m", "prmsl", "hgt500"]);
     // CMA's ensemble centre is global and ships the forecast core, but no
     // wind components: the gust stands where the wind does elsewhere.
     expect(FORECAST_MODELS.cmageps.region).toBeUndefined();

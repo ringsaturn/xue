@@ -190,6 +190,14 @@ const MODEL_CHARTS: { [Id in RegistrySourceId]: ModelChart } & { [Id in ShellVie
   // Météo-France ARPEGE, the global model on its 0.25° grid: hourly to F048,
   // three-hourly to F102.
   arpege: {},
+  // JMA GSM, the global spectral model on the 1.25° grid JMA exchanges
+  // through WMO: six-hourly to F132, twelve-hourly to F264, from the 00Z
+  // and 12Z cycles. No precipitation yet, so the rail's core is the surface
+  // pair and the synoptic charts: the sea-level pressure and the 500 hPa
+  // height.
+  gsm: {
+    railCore: ["tmp2m", "wind10m", "prmsl", "hgt500"],
+  },
   // CMA GRAPES GEPS, the China Meteorological Administration's global
   // ensemble, as WMO WIS2 carries it: no member, but the ensemble's
   // statistics — the median under each quantity's own id (the mean for the

@@ -201,6 +201,7 @@ export const ja: Record<MessageKey, string> = {
   creditsCmaDust: "ダスト予報：CMA-CW v1.0/DUST（WMO SDS-WAS アジアセンター）0.15°、アジア域、WMO WIS2 経由",
   creditsIconEu: "予報データ：DWD ICON-EU 0.0625°、ヨーロッパ域、CC BY 4.0",
   creditsArpege: "予報データ：Météo-France ARPEGE 0.25°、Licence Ouverte 2.0",
+  creditsGsm: "予報データ：気象庁 GSM 1.25°、GISC 東京（WMO）経由",
   creditsCmaGeps: "アンサンブル予報：中国気象局 GRAPES GEPS 0.25°、中央値と平均、WMO WIS2 経由",
   creditsCnmaps:
     "中国の警報区域の境界：高徳地図（Amap）の境界、cnmaps-data（MIT）経由、xue が GCJ-02 から WGS84 に変換",

@@ -235,6 +235,7 @@ export const ar: Record<MessageKey, string> = {
   creditsCmaDust: "توقعات الغبار: CMA-CW v1.0/DUST (WMO SDS-WAS Asian Center) 0.15° فوق آسيا، عبر WMO WIS2",
   creditsIconEu: "بيانات التوقعات: DWD ICON-EU 0.0625° فوق أوروبا، CC BY 4.0",
   creditsArpege: "بيانات التوقعات: Météo-France ARPEGE 0.25°، Licence Ouverte 2.0",
+  creditsGsm: "بيانات التوقعات: وكالة الأرصاد الجوية اليابانية GSM 1.25°، عبر GISC طوكيو (WMO)",
   creditsCmaGeps: "تنبؤ المجموعات: CMA GRAPES GEPS 0.25°، الوسيط والمتوسط، عبر WMO WIS2",
   creditsCnmaps: "حدود مناطق الإنذار في الصين: حدود Amap عبر cnmaps-data (MIT)، والتحويل GCJ-02 → WGS84 من xue",
   creditsSwic:
