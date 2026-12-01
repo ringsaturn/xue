@@ -95,7 +95,7 @@ describe("parseVariableFromSearch", () => {
     // The shell is not the registry of what exists: a run may publish a
     // bundle this build has never heard of, and a link to it has to open.
     // main.ts falls back to the default when the manifest does not ship it.
-    expect(parseVariableFromSearch("?model=gfs&type=vorticity")).toBe("vorticity");
+    expect(parseVariableFromSearch("?model=gfs&type=helicity")).toBe("helicity");
     expect(parseVariableFromSearch("?type=CAPE")).toBe("cape");
     expect(parseVariableFromSearch("?type=gust10m")).toBe("gust10m");
     // A well-formed unknown name is still not a pressure surface.
