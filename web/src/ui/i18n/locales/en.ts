@@ -399,6 +399,13 @@ export const en = {
   creditsSwic:
     "Weather warnings in China: CMA observatories' CAP warnings via the WMO Severe Weather Information Centre, which lacks most provincial observatories and some provinces",
   creditsHkoWarnings: "Weather warnings in Hong Kong: Hong Kong Observatory via DATA.GOV.HK",
+  /** Taiwan's warnings from the CWA's open data bucket (docs/alerts.md
+   * §10.7); the agency is named as its licence asks. */
+  creditsCwaWarnings: "Weather warnings in Taiwan: Central Weather Administration CAP warnings, OGDL-Taiwan 1.0",
+  /** The `tw-areas` boundaries the Taiwan warnings are drawn by
+   * (docs/alerts.md §9.5). */
+  creditsMoiTowns:
+    "Warning area boundaries in Taiwan: MOI township boundaries (NLSC), OGDL-Taiwan 1.0, counties merged and tiled by xue",
   /** FMI's global air-quality model; the model name stays as written. */
   creditsSilam: "Air-quality forecast: FMI SILAM v6.1 global 0.2°, CC BY 4.0",
   /** The seasonal run: one forecast nine months deep, so the strip under

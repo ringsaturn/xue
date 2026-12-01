@@ -212,6 +212,9 @@ export const pt: Record<MessageKey, string> = {
   creditsSwic:
     "Avisos meteorológicos na China: avisos CAP dos observatórios da CMA via Severe Weather Information Centre da OMM, sem a maioria dos observatórios provinciais nem algumas províncias",
   creditsHkoWarnings: "Avisos meteorológicos em Hong Kong: Hong Kong Observatory via DATA.GOV.HK",
+  creditsCwaWarnings: "Avisos meteorológicos em Taiwan: avisos CAP da Central Weather Administration, OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "Limites das áreas de aviso em Taiwan: limites municipais do Ministério do Interior (NLSC), OGDL-Taiwan 1.0, condados fundidos e em blocos por xue",
   creditsSilam: "Previsão da qualidade do ar: FMI SILAM v6.1 global 0,2°, CC BY 4.0",
   creditsCfs: "Previsão sazonal: CFSv2, 9 meses, de 6 em 6 horas",
   creditsEcmwf: "Contém dados ECMWF modificados, CC BY 4.0",

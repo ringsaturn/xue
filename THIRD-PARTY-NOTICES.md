@@ -125,7 +125,7 @@ link names them.
 | `nexrad` | Single-site weather radar (NEXRAD Level III) | NOAA / NWS Radar Operations Center | `other` |
 | `fire` | Active fires (NASA FIRMS) | NASA FIRMS / LANCE | `other` |
 | `aq` | Air-quality stations | AirNow (U.S. EPA) and the reporting agencies, Environmental Protection Department, HKSAR Government | `other` |
-| `alerts` | Weather warnings | US National Weather Service, Japan Meteorological Agency, Environment and Climate Change Canada, EUMETNET – MeteoAlarm, China Meteorological Administration, Hong Kong Observatory | `other` |
+| `alerts` | Weather warnings | US National Weather Service, Japan Meteorological Agency, Environment and Climate Change Canada, EUMETNET – MeteoAlarm, China Meteorological Administration, Hong Kong Observatory, Central Weather Administration | `other` |
 
 ### Attribution wording
 
@@ -245,10 +245,13 @@ The other sources:
   and Climate Change Canada under the Open Government Licence – Canada,
   the national services through EUMETNET MeteoAlarm, the China
   Meteorological Administration through the WMO Severe Weather
-  Information Centre, the Hong Kong Observatory). Area outlines come from
-  DWD (CC BY 4.0), IGN ADMIN EXPRESS (Licence Ouverte 2.0) and, in China,
-  Amap outlines packaged by [cnmaps-data](https://github.com/cnmaps/cnmaps-data)
-  and moved from GCJ-02 onto WGS84 by Xue.
+  Information Centre, the Hong Kong Observatory, Taiwan's Central Weather
+  Administration under the Open Government Data License, Taiwan 1.0).
+  Area outlines come from DWD (CC BY 4.0), IGN ADMIN EXPRESS (Licence
+  Ouverte 2.0), in China Amap outlines packaged by
+  [cnmaps-data](https://github.com/cnmaps/cnmaps-data) and moved from
+  GCJ-02 onto WGS84 by Xue, and in Taiwan the Ministry of the Interior's
+  township boundaries (NLSC, Open Government Data License, Taiwan 1.0).
 
 Every point product also carries the credit of its network on each
 record (`attribution`, `license`), and every STAC Collection the link to

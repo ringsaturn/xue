@@ -241,6 +241,9 @@ export const ar: Record<MessageKey, string> = {
   creditsSwic:
     "إنذارات الطقس في الصين: إنذارات CAP من مراصد CMA عبر مركز معلومات الطقس القاسي التابع للمنظمة WMO، ويفتقر إلى معظم مراصد المقاطعات وبعض المقاطعات",
   creditsHkoWarnings: "إنذارات الطقس في هونغ كونغ: مرصد هونغ كونغ عبر DATA.GOV.HK",
+  creditsCwaWarnings: "إنذارات الطقس في تايوان: إنذارات CAP من Central Weather Administration، OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "حدود مناطق الإنذار في تايوان: حدود البلدات من وزارة الداخلية (NLSC)، OGDL-Taiwan 1.0، دمج المقاطعات والتقسيم إلى بلاطات من xue",
   creditsSilam: "توقعات جودة الهواء: FMI SILAM v6.1 عالمي 0.2°، CC BY 4.0",
   creditsCfs: "توقعات موسمية: CFSv2، مدى 9 أشهر، كل 6 ساعات",
   creditsEcmwf: "يتضمن بيانات معدّلة من ECMWF، CC BY 4.0",

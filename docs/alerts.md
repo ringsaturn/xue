@@ -111,13 +111,13 @@ repeats in this order (`categories`):
 and given one **level**, an integer 1 … 5 on a scale every network maps
 onto:
 
-| level | meaning | NWS | JMA | ECCC | MeteoAlarm | CMA | HKO |
-|---|---|---|---|---|---|---|---|
-| 1 | statement, information | Statement, Outlook, Message, Forecast | — | statement (no colour) | — | — | special announcement |
-| 2 | advisory, be aware | Advisory, Watch | 注意報 (レベル２) | yellow; advisory or watch (no colour) | yellow | blue, yellow | amber rain, yellow fire, signals 1 and 3, the other warnings |
-| 3 | warning | Warning | 警報 (レベル３) | orange; warning (no colour) | orange | orange | red rain, red fire, signal 8, landslip, tsunami |
-| 4 | danger | Warning with CAP severity Extreme | 危険警報 (レベル４) | red | red | red | black rain, signals 9 and 10 |
-| 5 | exceptional | — | 特別警報 (レベル５) | — | — | — | — |
+| level | meaning | NWS | JMA | ECCC | MeteoAlarm | CMA | HKO | CWA |
+|---|---|---|---|---|---|---|---|---|
+| 1 | statement, information | Statement, Outlook, Message, Forecast | — | statement (no colour) | — | — | special announcement | — |
+| 2 | advisory, be aware | Advisory, Watch | 注意報 (レベル２) | yellow; advisory or watch (no colour) | yellow | blue, yellow | amber rain, yellow fire, signals 1 and 3, the other warnings | yellow; Minor or Moderate (no colour) |
+| 3 | warning | Warning | 警報 (レベル３) | orange; warning (no colour) | orange | orange | red rain, red fire, signal 8, landslip, tsunami | orange; Severe (no colour) |
+| 4 | danger | Warning with CAP severity Extreme | 危険警報 (レベル４) | red | red | red | black rain, signals 9 and 10 | red, purple; Extreme (no colour) |
+| 5 | exceptional | — | 特別警報 (レベル５) | — | — | — | — | — |
 
 Level 5 is JMA's 特別警報 alone: no other network has a tier above its
 danger level, and folding it into 4 would lose the distinction the agency
@@ -357,6 +357,36 @@ By the warning's code, its signal or colour where it has several:
 
 Any other code is `other` at level 2.
 
+### 3.7 CWA
+
+Level by the tier's colour, CAP parameter `alert_color` (the 燈號 of the
+strong wind, low and high temperature warnings; 大雨, 豪雨, 大豪雨 and
+超大豪雨 for rain), else by CAP `severity`:
+
+| `alert_color` | colour | level |
+|---|---|---|
+| 黃色 | yellow | 2 |
+| 橙色 | orange | 3 |
+| 紅色 | red | 4 |
+| 紫色 | purple | 4 |
+
+Without a colour: `Minor` and `Moderate` 2, `Severe` 3, `Extreme` 4, and
+any other severity 2. Red and purple share level 4, as CMA's red does:
+the colour stays in `native.colour`.
+
+Category by CAP `event`:
+
+| category | CWA events |
+|---|---|
+| `rain` | 降雨 |
+| `wind` | 強風, 颱風 |
+| `thunderstorm` | 雷雨, 大雷雨 |
+| `heat` | 高溫 |
+| `cold` | 低溫 |
+| `fog` | 濃霧 |
+
+Any other event is `other`.
+
 ## 4. Identity
 
 An alert is `<network>:<the network's own identifier>`: the CAP
@@ -365,8 +395,11 @@ identifier for NWS (`nws:urn:oid:2.49.0.1.840.0.…`) and MeteoAlarm
 ECCC (`eccc:<CAP identifier>_<region>`), the CAP identifier for CMA
 (`cma:12011541600000_20261111192247`), `jma:<office>-<kind>` for
 JMA, whose map has no per-alert identifier (`jma:130000-10` is Tokyo's
-レベル２大雨注意報), and `hko:<code>-<issue time>` for HKO, whose API has
-none either (`hko:WRAINR-20261101T000200Z`). The network id is lowercase,
+レベル２大雨注意報), `hko:<code>-<issue time>` for HKO, whose API has
+none either (`hko:WRAINR-20261101T000200Z`), and the CAP identifier for
+CWA (`cwa:CWA-Weather_strong-wind_202612010432001`), with `/<colour>` after
+it for each block of a message that holds several
+(`cwa:CWA-Weather_heat_202610241424001/orange`). The network id is lowercase,
 `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`; the rest is the upstream's identifier
 unchanged and may itself contain `:`. The id is the key everywhere: the
 index's rows are sorted by it, each network file's lines are sorted by
@@ -425,14 +458,15 @@ This section says what the fields mean and the rules across them.
 
 - `issued` is the round, `generated` when the build ran.
 - `networks[]` is one entry per network that has a file this round
-  (§7), in the publisher's order (nws, jma, eccc, meteoalarm, cma, hko): its id and display
+  (§7), in the publisher's order (nws, jma, eccc, meteoalarm, cma, hko, cwa): its id and display
   `name`; the `attribution` a display must show, the `license` the
   network's data is reused under, `licenseUrl`, the page stating those
   terms (optional), and the network's `url`; `latest`, the
   upstream's own time of the state the file holds (NWS `updated`, JMA
   `latestControlDatetime`, ECCC `timeStamp`, MeteoAlarm the newest `sent`
   of any message its feeds listed, CMA the SWIC listing's `lastUpdated`,
-  HKO the newest `updateTime`; on a carry-over, the previous
+  HKO the newest `updateTime`, CWA the newest `sent` of any CAP file
+  the bucket holds; on a carry-over, the previous
   round's); `file`, the network file's name (always `<id>.jsonl`), length
   and CRC32 — an empty file when nothing is in force; and `areas`, the
   boundary set the network's area codes resolve against (§9), or `null`.
@@ -463,7 +497,7 @@ This section says what the fields mean and the rules across them.
   `network` is the index into `networks[]`, and the id's prefix is that
   network's id. `event` is the network's event name in its primary
   language (English for NWS, ECCC and HKO, Japanese for JMA, Chinese for
-  CMA) — the line's
+  CMA and CWA) — the line's
   `native.event`. `sent` is when the network issued the alert's current
   message; `onset` when the hazard begins and `expires` when the alert
   stops being in force, ISO 8601 UTC, or `null` where the network states
@@ -559,7 +593,8 @@ round's `networks[]`. `reason` is the first of these that holds:
 - `cancelled` — the network withdrew it in so many words this round: an
   NWS `Cancel` message referencing it, a JMA kind whose status is 解除, an
   ECCC feature whose status is `ended` or `cancelled`, an HKO entry whose
-  action is `CANCEL`;
+  action is `CANCEL`, a CWA `Cancel` message naming it (or the message
+  it updated);
 - `gone` — anything else: it is simply no longer listed (a JMA kind
   raised to another code, the network dropped it without a word).
 
@@ -615,14 +650,16 @@ the order they were fetched: NWS `active.json`; JMA `map_time.json`, then
 `map.json` when it was fetched; ECCC every page in turn; a MeteoAlarm
 country its feed; CMA the listing, then each CAP file read in the
 listing's order; HKO `warnsum` then `warningInfo`, each in English,
-Traditional and Simplified Chinese. A reader holding
+Traditional and Simplified Chinese; CWA the bucket listing, then each CAP
+file in name order. A reader holding
 the upstream answer can tell whether a round was built from it.
 `reports` is how many upstream
 records the source held (features, JMA office reports); `skipped` how
 many of them were not published — a test or a cancel message, an ended
 ECCC feature, a JMA report from an office or a kind code the tables do
 not know, an expired or green MeteoAlarm message, an expired CMA
-message, an HKO entry cancelled or expired. A network's own fields are described in its section.
+message, an HKO entry cancelled or expired, a CWA file whose message is
+expired or a `Cancel`. A network's own fields are described in its section.
 
 ## 9. Geometry and boundary sets
 
@@ -665,7 +702,7 @@ like the tiles. The build reads it from the raw directory's
 `?v=<crc32>` when it is missing there; a build that cannot have it (an
 offline build without it, the origin down) leaves the boxes of the rows
 that need it null and publishes anyway. How a network's codes resolve
-against the layers is in its section (§9.1, §9.2, §9.3).
+against the layers is in its section (§9.1 – §9.5).
 
 Sets are built by hand, not by the five-minute build:
 
@@ -864,6 +901,47 @@ Terms. Wherever the set or a map drawn from it is shown it carries
 xue". The outlines are a commercial map provider's, packaged by
 cnmaps-data under its MIT licence without a licence from the provider for
 redistribution; they are boundaries to place warnings by.
+
+### 9.5 `tw-areas`
+
+Taiwan's counties and special municipalities, each feature's `id` its
+five-digit code (`65000` 新北市, `10013` 屏東縣, `09020` 金門縣), and its
+townships and districts by their eight digits (`65000260` 貢寮區,
+`10013040` 恆春鎮): the Ministry of the Interior's town boundaries
+(鄉鎮市區界線, TWD97 longitude and latitude), release `1120317`
+(2023-03-17), as the National Land Surveying and Mapping Center serves
+them (<https://data.gov.tw/dataset/7441>; the zip from
+`https://maps.nlsc.gov.tw/download/鄉鎮市區界線(TWD97經緯度).zip`, whose
+`TOWN_MOI_1120317.shp` the tool reads). The county release the same
+portal lists is served from TGOS, which answered 403 to a download on
+2026-12-01; the towns carry `COUNTYCODE`, so the counties are dissolved
+from them instead (`ogr2ogr -dialect sqlite`, `ST_Union` by code), the
+same outlines without the town borders inside:
+
+```sh
+xue alerts-areas --set tw-areas --source <the unzipped release> \
+  --version 20261201 --output web/public/data/alerts-areas
+```
+
+| layer | codes | features |
+|---|---|---|
+| `county` | `COUNTYCODE`, five digits | 22 |
+| `town` | `TOWNCODE`, eight digits | 368 |
+
+all zooms 0–11. TWD97 is realised on ITRF and taken as WGS84, as GDAL
+does: no shift. The release draws 高雄市旗津區 with the islands of the
+South China Sea it administers, so 高雄市's box and 旗津區's reach 10°N.
+
+`tw-areas.20261201.pmtiles`: 1 270 219 bytes, CRC32 `2826bd6a`;
+`tw-areas.20261201.bbox.json`: 18 168 bytes, CRC32 `2637e6e0`. Views:
+Taiwan z5 (`114,10,125,27`) 14 247 bytes, z7 (`118,21.5,122.5,26.5`)
+22 419; Taipei at z11 (`121.4,24.9,121.7,25.2`) 108 253.
+
+Terms. The boundaries are government open data under the Open Government
+Data License, Taiwan, version 1.0 (政府資料開放授權條款－第1版,
+<https://data.gov.tw/license>), which asks that the source be named.
+Wherever the set or a map drawn from it is shown it carries
+"界線：內政部國土測繪中心「鄉鎮市區界線」（政府資料開放授權條款第 1 版）；縣市合併與切片 by xue".
 
 ## 10. Networks
 
@@ -1237,6 +1315,73 @@ Terms. DATA.GOV.HK terms and conditions of use
 ownership acknowledged. `license` `DATA.GOV.HK`, `licenseUrl` the terms
 page, attribution `Hong Kong Observatory, HKSAR Government (DATA.GOV.HK)`,
 url `https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm`.
+
+### 10.7 `cwa` — Central Weather Administration
+
+The weather warnings (天氣特報: rain, strong wind, low and high
+temperature, dense fog …) and typhoon warnings Taiwan's Central Weather
+Administration has issued, from its open data bucket. `cwa-warning`
+lists `https://cwaopendata.s3.ap-northeast-1.amazonaws.com/?list-type=2&prefix=Warning/`
+(an anonymous S3 `ListObjectsV2`, saved as `cwa/listing.xml`) and fetches
+every `Warning/W-C<4 digits>-<3 digits>.cap` it names into `cwa/cap/`,
+about ten files of a few kilobytes; any one failing fails the source. The
+bucket keeps one file per warning product (`W-C0033-003` rain,
+`W-C0033-006` strong wind, `W-C0034-001` typhoon …), the product's latest
+message, overwritten in place by the next: most are an expired message or
+a `Cancel`. The REST interface of the same open data platform
+(`opendata.cwa.gov.tw/api/…`) needs a member's key; the bucket does not.
+
+Reading:
+
+- A message whose `status` is not `Actual` is skipped. A `Cancel` is not
+  in force: the alerts its `references` name, and its own identifier,
+  end as `cancelled` (each with every colour suffix, so a message of
+  several blocks is lifted whole). Any other message names the messages
+  it updates in `references` (`sender,identifier,sent` triples, newest
+  first); that is its `replaces`.
+- Each `info` block in force (its `expires` after the round) is a line.
+  All blocks are in `zh-TW`; a message holds several when the warning
+  has several tiers at once (the heat information's orange and yellow
+  towns), and each block is then `cwa:<identifier>/<colour>`, its colour
+  from `alert_color` (or its position, `/2`, without one), with
+  `replaces` naming the same colour of the messages it references.
+- `event` and `native.event`: the block's `event` (`強風`). `native`:
+  `code` the `eventCode` value of the `profile:CAP-TWP:Event:1.0` scheme
+  (`strongWind`); `level` the `severity_level` parameter
+  (`強風黃色燈號`), else CAP `severity`; `colour` the tier's colour
+  (`yellow`, `orange`, `red`, `purple`, §3.7) or `null`; CAP `severity`,
+  `urgency`, `certainty` and `msgType`; `geocodes`, every geocode as
+  given, `<valueName>:<value>`.
+- `sent` the message's `sent`; `onset` `onset`, else `effective`;
+  `expires` `expires`.
+- `texts`: `zh-TW`, with `headline`, `description`, `instruction` and
+  `area` (the `areaDesc`s, `; `-joined).
+- `areas`: each geocode as the `tw-areas` code (§9.5) it is drawn by.
+  `Taiwan_Geocode_103` names a special municipality by two digits (`65` →
+  `65000`), any other county by its five, and a town by seven: a
+  municipality's district is its two digits, `0`, the district's two and
+  `00` (`6502600` → `65000260`), another county's town is the county's five
+  and the town's two (`1001304` → `10013040`). `Taiwan_Geocode_112`, in
+  typhoon warnings, is the eight-digit town code, a county's ending
+  `000` (`10017000` → `10017`). A geocode of another form is kept in
+  `native.geocodes` and drawn by nothing. `geometry` is `null`: the
+  messages carry no polygon.
+- `url`: the block's `web`, the CWA's page for the warning, else the
+  warnings overview; `sender`: `senderName` (`中央氣象署`).
+
+`latest` is the newest `sent` of any CAP file the bucket holds, in force
+or not.
+
+The same messages reach the National Science and Technology Center for
+Disaster Reduction's CAP feed (`https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx`,
+which also carries other agencies' alerts and earthquakes); the bucket is
+read because it is the issuing agency's own.
+
+Terms. Open Government Data License, Taiwan, version 1.0
+(<https://data.gov.tw/license>), with the CWA named as the source.
+`license` `OGDL-Taiwan-1.0`, `licenseUrl` that page, attribution
+`中央氣象署 (Central Weather Administration, Taiwan) open data`, url
+`https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html`.
 
 ## 11. Validation
 

@@ -215,6 +215,9 @@ export const tr: Record<MessageKey, string> = {
   creditsSwic:
     "Çin'de hava durumu uyarıları: CMA gözlemevlerinin CAP uyarıları, WMO Severe Weather Information Centre üzerinden; çoğu il gözlemevi ve bazı iller dahil değil",
   creditsHkoWarnings: "Hong Kong'da hava durumu uyarıları: Hong Kong Observatory, DATA.GOV.HK üzerinden",
+  creditsCwaWarnings: "Tayvan'da hava durumu uyarıları: Central Weather Administration CAP uyarıları, OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "Tayvan'da uyarı bölgesi sınırları: İçişleri Bakanlığı ilçe sınırları (NLSC), OGDL-Taiwan 1.0, ilçeler xue tarafından birleştirildi ve karolandı",
   creditsSilam: "Hava kalitesi tahmini: FMI SILAM v6.1 küresel 0,2°, CC BY 4.0",
   creditsCfs: "Mevsimlik tahmin: CFSv2, 9 ay, 6 saatte bir",
   creditsEcmwf: "Değiştirilmiş ECMWF verisi içerir, CC BY 4.0",

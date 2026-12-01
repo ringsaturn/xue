@@ -1,4 +1,4 @@
-"""The alerts product (``xuebuild/alerts``): the six adapters on the
+"""The alerts product (``xuebuild/alerts``): the seven adapters on the
 fetched fixture and on constructed input, the category and level tables,
 polygon rounding, the snapshot with its ``ended[]`` and carry-over,
 the validators on malformed input, and two consecutive rounds held to a
@@ -20,11 +20,11 @@ import numpy as np
 from tests import jsonschemas
 from tests.prepare_alerts_golden import FIXTURES, ROUNDS, build_rounds, pretty
 from xuebuild.airport.fetch import SourceStatus
-from xuebuild.alerts import archive, areas, cma, cnmaps, eccc, hko, jma, meteoalarm, nws
+from xuebuild.alerts import archive, areas, cma, cnmaps, cwa, eccc, hko, jma, meteoalarm, nws
 from xuebuild.alerts.boxes import area_box, load_boxes
 from xuebuild.alerts.build import _union, build_product, load_previous_index
 from xuebuild.alerts.geometry import bbox, normalize
-from xuebuild.alerts.networks import CMA_AREAS, JMA_CLASS20, METEOALARM_AREAS, NETWORKS, NWS_ZONES
+from xuebuild.alerts.networks import CMA_AREAS, JMA_CLASS20, METEOALARM_AREAS, NETWORKS, NWS_ZONES, TW_AREAS
 from xuebuild.alerts.schema import (
     CATEGORIES,
     ROW_FIELDS,
@@ -44,6 +44,9 @@ from xuebuild.alerts.schema import (
 from xuebuild.alerts.tables import (
     cma_category,
     cma_level,
+    cwa_category,
+    cwa_colour,
+    cwa_level,
     eccc_category,
     eccc_level,
     hko_category,
@@ -291,11 +294,11 @@ class BuildTest(unittest.TestCase):
     def test_ended_reasons(self) -> None:
         scratch, output = built()
         with scratch:
-            # MeteoAlarm's, CMA's and HKO's ends are held in their own tests.
+            # MeteoAlarm's, CMA's, HKO's and CWA's ends are held in their own tests.
             rows = [
                 row
                 for row in index_of(output, SECOND)["ended"]
-                if not row[0].startswith(("meteoalarm:", "cma:", "hko:"))
+                if not row[0].startswith(("meteoalarm:", "cma:", "hko:", "cwa:"))
             ]
         ended = {row[0].split(":", 1)[0] + ":" + row[2] for row in rows}
         reasons = {row[0]: row[2] for row in rows}
@@ -342,6 +345,7 @@ class BuildTest(unittest.TestCase):
             index["networks"][3]["areas"]["path"], areas_path("meteoalarm-areas", METEOALARM_AREAS.version)
         )
         self.assertEqual(index["networks"][3]["attribution"], "EUMETNET – MeteoAlarm")
+        self.assertEqual(index["networks"][6]["areas"]["path"], areas_path("tw-areas", TW_AREAS.version))
         self.assertEqual(index["categories"], list(CATEGORIES))
 
     def test_a_round_is_byte_identical_when_rebuilt(self) -> None:
@@ -789,6 +793,102 @@ class HkoTest(unittest.TestCase):
         )
 
 
+class CwaTest(unittest.TestCase):
+    def read(self, moment: datetime) -> tuple[SourceStatus, object]:
+        status = SourceStatus(cwa.SOURCE, True, file=f"alerts.{moment:%Y%m%d%H%M}/cwa")
+        return status, cwa.read(FIXTURES, moment, {cwa.SOURCE: status})
+
+    def test_geocodes_become_the_boundary_set_codes(self) -> None:
+        cases = {
+            ("Taiwan_Geocode_103", "65"): "65000",  # 新北市
+            ("Taiwan_Geocode_103", "10017"): "10017",  # 基隆市
+            ("Taiwan_Geocode_103", "09020"): "09020",  # 金門縣
+            ("Taiwan_Geocode_103", "6502600"): "65000260",  # 新北市貢寮區
+            ("Taiwan_Geocode_103", "6703700"): "67000370",  # 臺南市, its 37th district
+            ("Taiwan_Geocode_103", "1001304"): "10013040",  # 屏東縣恆春鎮
+            ("Taiwan_Geocode_112", "10017000"): "10017",
+            ("Taiwan_Geocode_112", "63000000"): "63000",
+            ("Taiwan_Geocode_112", "65000260"): "65000260",
+        }
+        for (scheme, value), code in cases.items():
+            self.assertEqual(cwa.area_code(scheme, value), code, value)
+        for scheme, value in (
+            ("Taiwan_Geocode_103", "12"),
+            ("Taiwan_Geocode_103", "6512345"),
+            ("Taiwan_Geocode_103", "650260"),
+            ("Taiwan_Geocode_112", "6500026"),
+            ("Other", "65"),
+            ("Taiwan_Geocode_103", None),
+        ):
+            self.assertIsNone(cwa.area_code(scheme, value), value)
+
+    def test_levels_by_colour_then_severity(self) -> None:
+        self.assertEqual([cwa_level(name, "Minor") for name in ("黃色", "橙色", "紅色", "紫色")], [2, 3, 4, 4])
+        self.assertEqual(
+            [cwa_level(None, severity) for severity in ("Minor", "Moderate", "Severe", "Extreme")], [2, 2, 3, 4]
+        )
+        self.assertEqual(cwa_level(None, None), 2)
+        self.assertEqual(cwa_colour("橙色"), "orange")
+        self.assertIsNone(cwa_colour(None))
+        self.assertEqual(
+            [cwa_category(event) for event in ("強風", "颱風", "降雨", "低溫", "濃霧")],
+            ["wind", "wind", "rain", "cold", "fog"],
+        )
+        self.assertEqual(cwa_category("新事件"), "other")
+
+    def test_a_message_of_several_blocks_is_a_line_per_colour(self) -> None:
+        status, result = self.read(FIRST)
+        by_id = {line["id"]: line for line in result.alerts}
+        self.assertEqual(
+            sorted(by_id),
+            [
+                "cwa:CWA-Weather_dense-fog_202611010551001",
+                "cwa:CWA-Weather_heat_202611010730001/orange",
+                "cwa:CWA-Weather_heat_202611010730001/yellow",
+                "cwa:CWA-Weather_strong-wind_202611010430001",
+            ],
+        )
+        orange = by_id["cwa:CWA-Weather_heat_202611010730001/orange"]
+        self.assertEqual((orange["level"], orange["category"], orange["native"]["colour"]), (3, "heat", "orange"))
+        self.assertEqual(orange["areas"], ["10014050", "10014030"])
+        self.assertEqual(orange["replaces"], ["cwa:CWA-Weather_heat_202610311715001/orange"])
+        self.assertEqual(by_id["cwa:CWA-Weather_heat_202611010730001/yellow"]["level"], 2)
+        wind = by_id["cwa:CWA-Weather_strong-wind_202611010430001"]
+        self.assertEqual(wind["areas"], ["65000260", "65000100", "10013040", "10013240"])
+        self.assertEqual(wind["native"]["geocodes"][0], "Taiwan_Geocode_103:6502600")
+        self.assertEqual(wind["texts"]["zh-TW"]["headline"], "陸上強風特報(黃色燈號)")
+        self.assertEqual(wind["url"], "https://www.cwa.gov.tw/V8/C/P/Warning/W25.html")
+        self.assertEqual(by_id["cwa:CWA-Weather_dense-fog_202611010551001"]["areas"], ["65000"])
+        for line in result.alerts:
+            validate_alert_line(line, "cwa")
+        # The listing's JSON file is not read; the rain warning's Cancel is not in force.
+        self.assertEqual((status.detail["reports"], status.detail["skipped"]), (4, 1))
+        self.assertEqual(result.latest, datetime(2026, 10, 31, 23, 30, 57, tzinfo=UTC))
+        boxes = load_boxes(TW_AREAS, FIXTURES, None)
+        assert boxes is not None
+        self.assertIsNotNone(area_box(wind["areas"], TW_AREAS.layers, boxes))
+
+    def test_an_update_replaces_and_a_cancel_lifts_every_block(self) -> None:
+        _, result = self.read(SECOND)
+        self.assertEqual([line["id"] for line in result.alerts], ["cwa:CWA-Weather_strong-wind_202611010804001"])
+        self.assertIn("cwa:CWA-Weather_heat_202611010730001/orange", result.cancelled)
+        self.assertIn("cwa:CWA-Weather_heat_202611010730001/yellow", result.cancelled)
+        index = json.loads((EXPECTED / round_directory(SECOND) / "index.json").read_text(encoding="utf-8"))
+        ended = {row[0]: row[2:] for row in index["ended"] if row[0].startswith("cwa:")}
+        self.assertEqual(
+            ended,
+            {
+                "cwa:CWA-Weather_dense-fog_202611010551001": ["expired"],
+                "cwa:CWA-Weather_heat_202611010730001/orange": ["cancelled"],
+                "cwa:CWA-Weather_heat_202611010730001/yellow": ["cancelled"],
+                "cwa:CWA-Weather_strong-wind_202611010430001": [
+                    "replaced",
+                    "cwa:CWA-Weather_strong-wind_202611010804001",
+                ],
+            },
+        )
+
+
 class ArchiveTest(unittest.TestCase):
     def archived(self, archive_root: Path) -> tuple[dict, dict, list[dict]]:
         scratch, output = built()
@@ -900,6 +1000,13 @@ class AreasTest(unittest.TestCase):
         lon, lat = cnmaps.gcj_to_wgs(np.array([116.403963]), np.array([39.915119]))
         self.assertAlmostEqual(float(lon[0]), 116.39772, places=4)
         self.assertAlmostEqual(float(lat[0]), 39.91372, places=4)
+
+    def test_tw_codes_from_the_moi_attributes(self) -> None:
+        self.assertEqual(tuple(layer.name for layer in areas.SETS["tw-areas"].layers), TW_AREAS.layers)
+        self.assertEqual(areas._tw_county_code({"COUNTYCODE": "65000"}), "65000")
+        self.assertEqual(areas._tw_town_code({"TOWNCODE": "65000260"}), "65000260")
+        self.assertIsNone(areas._tw_county_code({"COUNTYCODE": "65"}))
+        self.assertIsNone(areas._tw_town_code({"TOWNCODE": None}))
 
     def test_the_cnmaps_release_becomes_three_layers_with_aliases(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:

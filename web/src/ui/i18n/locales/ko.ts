@@ -211,6 +211,9 @@ export const ko: Record<MessageKey, string> = {
   creditsSwic:
     "중국 기상특보: 기상대의 CAP 특보, WMO 위험기상정보센터(SWIC) 경유. 성급 기상대 대부분과 일부 성은 포함되지 않음",
   creditsHkoWarnings: "홍콩 기상특보: 홍콩 천문대, DATA.GOV.HK 경유",
+  creditsCwaWarnings: "대만 기상특보: 중앙기상서 CAP 특보, OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "대만 특보 구역 경계: 내정부 향진시구 경계(국토측회중심), OGDL-Taiwan 1.0, 현·시 병합과 타일화는 xue",
   creditsSilam: "대기질 예보: FMI SILAM v6.1 전 지구 0.2°, CC BY 4.0",
   creditsCfs: "계절 예보: CFSv2, 9개월, 6시간 간격",
   creditsEcmwf: "수정된 ECMWF 자료 포함, CC BY 4.0",

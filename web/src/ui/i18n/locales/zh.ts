@@ -205,6 +205,9 @@ export const zh: Record<MessageKey, string> = {
   creditsCnmaps: "中国预警区域边界：高德地图边界，经 cnmaps-data（MIT），由 xue 从 GCJ-02 转为 WGS84",
   creditsSwic: "中国气象预警：气象台的 CAP 预警，经 WMO 恶劣天气信息中心；不含大部分省级气象台，部分省份缺失",
   creditsHkoWarnings: "香港天气警告：香港天文台，经 DATA.GOV.HK",
+  creditsCwaWarnings: "台湾天气预警：中央气象署 CAP 预警，政府资料开放授权条款第 1 版",
+  creditsMoiTowns:
+    "台湾预警区域边界：内政部乡镇市区界线（国土测绘中心），政府资料开放授权条款第 1 版，由 xue 合并县市并切片",
   creditsSilam: "空气质量预报：FMI SILAM v6.1 全球 0.2°，CC BY 4.0",
   creditsCfs: "季节预报：CFSv2，9 个月，6 小时间隔",
   creditsEcmwf: "含经修改的 ECMWF 数据，CC BY 4.0",

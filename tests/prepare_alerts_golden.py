@@ -54,8 +54,18 @@ rounds:
   monsoon signal. Round two: the rainstorm raised to red (a new alert,
   the amber one ``gone``), the thunderstorm warning still listed but
   expired and the monsoon signal cancelled.
+- ``cwa/`` — the bucket listing of ``Warning/`` (a JSON file the adapter
+  ignores and four CAP files) and the CAP files, recorded on 2026-12-01
+  with times moved onto the rounds and areas cut. Round one: the strong
+  wind warning (yellow, by town codes), the heat information in two
+  blocks (orange and yellow towns), a dense fog warning expiring at 00:03
+  UTC and a ``Cancel`` of a rain warning from the week before. Round two: an
+  ``Update`` of the wind warning under a made-up identifier that
+  references it (``replaced``), a ``Cancel`` of the heat information
+  (both blocks ``cancelled``) and the fog warning still listed but
+  expired.
 
-``alerts-areas/`` holds the four boundary sets' box files exactly as
+``alerts-areas/`` holds the five boundary sets' box files exactly as
 published (the CRC32s ``xuebuild/alerts/networks.py`` pins), where a
 build's raw directory caches them, so the area-coded rows get their boxes
 offline.

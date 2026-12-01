@@ -208,6 +208,9 @@ export const ja: Record<MessageKey, string> = {
   creditsSwic:
     "中国の気象警報：気象台の CAP 警報、WMO 悪天情報センター（SWIC）経由。省級気象台の大半と一部の省は含まれない",
   creditsHkoWarnings: "香港の気象警報：香港天文台、DATA.GOV.HK 経由",
+  creditsCwaWarnings: "台湾の気象警報：中央気象署の CAP 警報、OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "台湾の警報区域境界：内政部の郷鎮市区界（国土測絵中心）、OGDL-Taiwan 1.0、県市の結合とタイル化は xue",
   creditsSilam: "大気質予報：FMI SILAM v6.1 全球 0.2°、CC BY 4.0",
   creditsCfs: "季節予報：CFSv2、9 か月、6 時間間隔",
   creditsEcmwf: "改変した ECMWF データを含む（CC BY 4.0）",

@@ -60,6 +60,14 @@
    "fetched": "2026-11-01T00:11:50Z",
    "url": "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en",
    "file": "alerts.202611010005/hko"
+  },
+  {
+   "id": "cwa-warning",
+   "ok": true,
+   "fetched": "2026-11-01T00:11:51Z",
+   "url": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/?list-type=2&prefix=Warning/",
+   "file": "alerts.202611010005/cwa",
+   "files": 4
   }
  ]
 }
