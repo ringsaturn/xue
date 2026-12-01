@@ -28,11 +28,11 @@ pointers:
 
 | Path | STAC object | Mutable | Written by |
 |---|---|---|---|
-| `catalog.json` | the root Catalog: one `child` per source with a live feed, one per point product, one for the showcase | yes (a pure function of the registry) | every publish, `showcase catalog` |
+| `catalog.json` | the root Catalog: one `child` per source with a live feed, one per point product a pipeline publishes (all but `nexrad`), one for the showcase | yes (a pure function of the registry) | every publish, `showcase catalog` |
 | `<source>/collection.json` | one Collection per source (`gfs`, `ecmwf`, `ifs`, `aifs`, `sflux`, `hrrr`, `mrms`, `jma`, `cma`), the STAC face of the live pointer | yes | `build-bin` (whole run), `assemble-run` |
 | `<source>/item.json` | the live Item: the run's Item relocated to a path that never changes | yes, replaced by every publish | same |
 | `<source>.<run>/item.json` | one Item per published run, beside its manifest | rewritten in place by a top-up, like the manifest | `build-bin` (whole run), `assemble-run` |
-| `<product>/collection.json` | one Collection per point product (`sounding`, `airport`, `synop`, `tc`, `nexrad`, `fire`, `aq`, `alerts`), the STAC face of its live pointer | yes | the product's build, `xue stac --product` |
+| `<product>/collection.json` | one Collection per point product (`sounding`, `airport`, `synop`, `tc`, `nexrad`, `fire`, `aq`, `alerts`), the STAC face of its live pointer; `nexrad` has no scheduled pipeline (the shell reads the public bucket), so its Collection is written only by a hand build and the root catalog does not name it | yes | the product's build, `xue stac --product` |
 | `<product>/item.json` | the live Item: the newest issue's Item relocated to a path that never changes | yes, replaced by every issue | same |
 | `<product>.<issue>/item.json` | one Item per issue, beside its `index.json` | no | same |
 | `showcase/collection.json` | the Collection of the historical cases | yes | `showcase build` / `refresh` / `catalog` |

@@ -555,7 +555,7 @@ class CollectionAndCatalogTests(unittest.TestCase):
         self.assertEqual(
             children,
             [f"{source.id}/collection.json" for source in SOURCES.values() if source.live]
-            + [f"{product}/collection.json" for product in stac.POINT_PRODUCTS]
+            + [f"{product}/collection.json" for product in stac.CATALOGUED_POINT_PRODUCTS]
             + ["showcase/collection.json"],
         )
         self.assertEqual(stac.root_catalog(), catalog, "a pure function of the registry")
@@ -1126,13 +1126,12 @@ class PointProductTests(unittest.TestCase):
     def test_the_catalog_lists_every_product(self) -> None:
         children = [link["href"] for link in stac.root_catalog()["links"] if link["rel"] == "child"]
         self.assertEqual(
-            children[-9:],
+            children[-8:],
             [
                 "sounding/collection.json",
                 "airport/collection.json",
                 "synop/collection.json",
                 "tc/collection.json",
-                "nexrad/collection.json",
                 "fire/collection.json",
                 "aq/collection.json",
                 "alerts/collection.json",
