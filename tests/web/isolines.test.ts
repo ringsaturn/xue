@@ -230,4 +230,27 @@ describe("computeLabels", () => {
     expect(highs[0]!.value).toBeGreaterThanOrEqual(1020);
     expect(highs[0]!.value).toBeLessThanOrEqual(1022);
   });
+
+  it("traces a picture between two frames on the field swept between them", () => {
+    // A ramp rising 4 hPa from one frame to the next: half way, the lines
+    // are those of the ramp risen by 2, as the shader draws them.
+    const offset = 970.5;
+    const ramp = (rise: number) => planeOf(GRID, (_column, row) => 1000 + row + rise - offset);
+    const request = {
+      grid: GRID,
+      window: { column0: 0, row0: 0, columns: 36, rows: 19 },
+      coverage: WHOLE_PLANE_COVERAGE,
+      stride: 1,
+      smoothingCells: 0,
+      offset,
+      scale: 1,
+      interval: 4,
+      centerRadiusDegrees: 30,
+      prominence: 2,
+    };
+    const swept = computeLabels(ramp(0), request, { plane: ramp(4), weight: 0.5 });
+    expect(swept).toEqual(computeLabels(ramp(2), request));
+    expect(swept).not.toEqual(computeLabels(ramp(0), request));
+    expect(computeLabels(ramp(0), request, { plane: ramp(4), weight: 0 })).toEqual(computeLabels(ramp(0), request));
+  });
 });
