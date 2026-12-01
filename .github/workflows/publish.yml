@@ -3,7 +3,8 @@ name: publish run
 # Reusable publishing pipeline, one call per source. Callers
 # (publish-gfs.yml, publish-sflux.yml, publish-ecmwf.yml, publish-ifs.yml, publish-aifs.yml,
 # publish-ifshres.yml, publish-hrrr.yml, publish-rrfs.yml, publish-woofnam.yml, publish-gefsaero.yml, publish-cmadust.yml,
-# publish-silam.yml, publish-cfs.yml, publish-iconeu.yml, publish-arpege.yml, publish-cmageps.yml) own the schedule
+# publish-silam.yml, publish-cfs.yml, publish-iconeu.yml, publish-arpege.yml, publish-gsm.yml,
+# publish-cmageps.yml) own the schedule
 # and the manual dispatch; this file owns the work, fanned out over five
 # jobs:
 #
@@ -61,7 +62,7 @@ on:
   workflow_call:
     inputs:
       model:
-        description: "Forecast source: gfs, sflux, ecmwf, ifs, aifs, ifshres, hrrr, rrfs, woofnam, gefsaero, cmadust, silam, cfs, iconeu, arpege or cmageps"
+        description: "Forecast source: gfs, sflux, ecmwf, ifs, aifs, ifshres, hrrr, rrfs, woofnam, gefsaero, cmadust, silam, cfs, iconeu, arpege, gsm or cmageps"
         required: true
         type: string
       run:
@@ -166,7 +167,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$MODEL" in
-            gfs|sflux|ecmwf|ifs|aifs|ifshres|hrrr|rrfs|woofnam|gefsaero|cmadust|silam|cfs|iconeu|arpege|cmageps) ;;
+            gfs|sflux|ecmwf|ifs|aifs|ifshres|hrrr|rrfs|woofnam|gefsaero|cmadust|silam|cfs|iconeu|arpege|gsm|cmageps) ;;
             *) echo "::error::unknown source: $MODEL"; exit 1 ;;
           esac
           case "$PROFILE" in

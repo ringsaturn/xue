@@ -1,0 +1,69 @@
+name: publish gsm
+
+# JMA GSM (1.25°, global), six-hourly to F132 and twelve-hourly to F264 from
+# the 00Z and 12Z cycles, as JMA exchanges it through WMO on GISC Tokyo's
+# open directory: two GRIB2 objects per cycle, about 210 MB, each one message
+# of thousands of fields, which every build job downloads whole and splits
+# before cutting its frames. The pipeline lives in the reusable publish.yml;
+# this file only owns the schedule and the manual knobs.
+
+on:
+  schedule:
+    # The first object (to F132) lands about three and a half hours after
+    # the cycle, the second (F144 to F264) about six and a half (2026-11-30
+    # 00Z: 03:35Z and 06:22Z off the directory listing); a run needs both.
+    # `--run latest` walks back over the cycle grid, so a late cycle is
+    # skipped rather than half-published.
+    - cron: "45 6,18 * * *"
+    # A second idempotent pass for a late object. publish.yml exits early
+    # when the first pass already made the run live.
+    - cron: "15 8,20 * * *"
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Cycle to publish: latest or YYYYMMDDHH"
+        type: string
+        default: latest
+      profile:
+        description: "Quantization/compression profile"
+        type: choice
+        options: [balanced, quality, compact]
+        default: balanced
+      keep:
+        description: "Published runs to keep on R2 (1 = live run only)"
+        type: string
+        default: "1"
+      force:
+        description: "Rebuild even when R2 already serves this run"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Build and report what pruning would delete, but write nothing to R2"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # A dry run writes nothing to R2, so it takes a group of its own and
+  # never queues the live job or is queued behind it.
+  group: ${{ inputs.dry_run && format('publish-gsm-dry-{0}', github.run_id) || 'publish-gsm' }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Scheduled runs on forks would publish into a bucket they cannot reach.
+    if: github.event_name != 'schedule' || github.repository == 'ringsaturn/xue'
+    uses: ./.github/workflows/publish.yml
+    with:
+      model: gsm
+      run: ${{ inputs.run || 'latest' }}
+      profile: ${{ inputs.profile || 'balanced' }}
+      keep: ${{ inputs.keep || '1' }}
+      force: ${{ inputs.force || false }}
+      dry_run: ${{ inputs.dry_run || false }}
+      # Every job downloads the whole objects (the records it needs are
+      # spread through both), so few jobs.
+      max_jobs: 2
+    secrets: inherit
