@@ -99,10 +99,10 @@ describe("parseVariableFromSearch", () => {
     expect(parseVariableFromSearch("?type=CAPE")).toBe("cape");
     expect(parseVariableFromSearch("?type=gust10m")).toBe("gust10m");
     // A well-formed unknown name is still not a pressure surface.
-    expect(parseLinesFromSearch("?lines=vorticity")).toBeNull();
+    expect(parseLinesFromSearch("?lines=helicity")).toBeNull();
     // Round-trips under its own name, since it has no canonical alias.
-    expect(searchForVariable("vorticity", "")).toBe("?type=vorticity");
-    expect(parseVariableFromSearch(searchForVariable("vorticity", ""))).toBe("vorticity");
+    expect(searchForVariable("helicity", "")).toBe("?type=helicity");
+    expect(parseVariableFromSearch(searchForVariable("helicity", ""))).toBe("helicity");
   });
 
   it("falls back to null on unknown model, a malformed type, or no params", () => {
