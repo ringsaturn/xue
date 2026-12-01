@@ -98,10 +98,16 @@ jobs:
           gdalinfo --version
           bufr_dump -V
 
+      # The reference encoder compresses through the standard library's
+      # compression.zstd, whose libzstd comes with the interpreter build;
+      # the wheel's comes with zstd-sys in rust/Cargo.lock. The parity tests
+      # compare bytes only when the two agree and skip otherwise, so the
+      # interpreter is pinned to a patch that carries the wheel's libzstd
+      # (3.14.9: 1.5.7; 3.14.10 moved to 1.6.0). Move both together.
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          python-version: "3.14"
+          python-version: "3.14.9"
 
       # The satellite group carries shachen (the Dust RGB producer the
       # himawari, GOES and Meteosat fetch tests run) and hdf5plugin (the
