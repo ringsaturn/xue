@@ -48,6 +48,8 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
   let last: Traced | null = null;
   let lastAt = 0;
   let shown = false;
+  /** Exports waiting for the trace under way (and any queued behind it). */
+  let waiters: (() => void)[] = [];
 
   function ensureWorker(): Worker {
     if (!worker) {
@@ -115,6 +117,20 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
     send(traced);
   }
 
+  /** Resolves once no trace is under way or queued: the labels on the map
+   * are the frame's on screen. The thickness steps from frame to frame
+   * rather than sweeping, so an export only has to wait for its trace. */
+  function settled(): Promise<void> {
+    if (!inFlight && pending === null) return Promise.resolve();
+    return new Promise((resolve) => waiters.push(resolve));
+  }
+
+  function release(): void {
+    const done = waiters;
+    waiters = [];
+    for (const resolve of done) resolve();
+  }
+
   /** The plane on screen, traced again — after a pan, a zoom, or a stop. */
   function refresh(): void {
     if (last) schedule(last, true);
@@ -125,6 +141,7 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
     last = null;
     requestId += 1;
     inFlight = false;
+    release();
     if (shown) {
       (map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(empty());
       shown = false;
@@ -176,7 +193,8 @@ export function createThicknessLabels(deps: ThicknessLabelsDeps) {
     const next = pending;
     pending = null;
     if (next && next !== last) schedule(next, !deps.page.playing);
+    if (!inFlight && pending === null) release();
   }
 
-  return { schedule, refresh, clear, applyInk };
+  return { schedule, refresh, clear, applyInk, settled };
 }
