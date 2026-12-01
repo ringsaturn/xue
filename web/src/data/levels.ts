@@ -138,7 +138,7 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
     glossKey: "varPressureField",
   },
   tmp: { id: "tmp", kind: "scalar", surface: "tmp2m", code: "TEMP", surfaceCode: "2M", glossKey: "varTemp" },
-  rh: { id: "rh", kind: "scalar", surface: null, code: "RH", surfaceCode: "", glossKey: "varHumidity" },
+  rh: { id: "rh", kind: "scalar", surface: "rh2m", code: "RH", surfaceCode: "2M", glossKey: "varHumidity" },
   // Registered on both encoders and fetched by GFS as the vapour flux's
   // input, but no source publishes it, so the shell writes no tile.
   spfh: { id: "spfh", kind: "scalar", surface: null, code: "SPFH", surfaceCode: "", glossKey: null },
@@ -178,16 +178,14 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
     levels: CAT_LEVELS.map((level) => ({ id: `cat${level}` as ForecastBundleId, code: String(level) })),
   },
   // The relative vorticity lists its surfaces too: GSM publishes it on
-  // four (manifest.ts `RELV_LEVELS`) and nothing derives it elsewhere. No
-  // tile is written for it: the rail's generic tile stands for it while it
-  // is on screen, and the field sheet lists it.
+  // four (manifest.ts `RELV_LEVELS`) and nothing derives it elsewhere.
   relv: {
     id: "relv",
     kind: "scalar",
     surface: null,
     code: "VORT",
     surfaceCode: "",
-    glossKey: null,
+    glossKey: "varVorticity",
     levels: RELV_LEVELS.map((level) => ({ id: `relv${level}` as ForecastBundleId, code: String(level) })),
   },
   // Cloud cover: the total heads the family and the three layers are its
@@ -1034,6 +1032,7 @@ export function familyLabel(id: ForecastBundleId): string {
   if (family === "pop") return probabilityLabel(id);
   if (level === null) {
     if (id === "tmp2m") return t("varLabelTmp2m");
+    if (id === "rh2m") return t("varLabelRh2m");
     if (id === "wind10m") return t("varLabelWind10m");
     if (id === "wind80m") return t("varLabelWind80m");
     if (id === "wind100m") return t("varLabelWind100m");

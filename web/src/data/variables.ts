@@ -469,11 +469,13 @@ function buildSpecs(): readonly VariableSpec[] {
       meteogramCode: "DPT",
       showcaseCode: "DEWPT",
     }),
-    // The 2 m relative humidity is a moisture wash like the isobaric
-    // humidity, on its ramp and the slate under it.
+    // The 2 m relative humidity is the humidity family's surface member, as
+    // the 2 m temperature is the temperature's: a moisture wash on the
+    // isobaric humidity's ramp and the slate under it.
     surface({
       id: "rh2m",
       chart: "rh2m",
+      family: "rh",
       group: "moisture",
       code: "RH 2M",
       title: ["Surface", "Humidity"],

@@ -445,12 +445,23 @@ describe("the surfaces above 100 hPa", () => {
   });
 });
 
+describe("the 2 m relative humidity", () => {
+  it("is the humidity family's surface member, first on the level row", () => {
+    expect(familyOf("rh2m")).toBe("rh");
+    expect(familyLevels("rh")[0]).toBe("rh2m");
+    expect(familyLevels("rh")).toContain("rh850");
+    expect(bundleLevel("rh2m")).toBeNull();
+    expect(levelCode("rh2m")).toBe("2M");
+    expect(familyLabel("rh2m")).toBe("2 m relative humidity");
+  });
+});
+
 describe("the relative vorticity", () => {
   it("is a family of its four surfaces and no others", () => {
     expect(RELV_LEVELS).toEqual([925, 700, 500, 250]);
     expect(familyLevels("relv")).toEqual(["relv925", "relv700", "relv500", "relv250"]);
     expect(familyVariants("relv")).toEqual([]);
-    expect(FAMILIES.relv.glossKey).toBeNull();
+    expect(FAMILIES.relv.glossKey).toBe("varVorticity");
     expect(familyOf("relv500")).toBe("relv");
     expect(familyOf("relv850")).toBeNull();
     expect(bundleLevel("relv250")).toBe(250);
