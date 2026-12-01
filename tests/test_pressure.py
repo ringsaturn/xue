@@ -213,10 +213,20 @@ class RecordMatchingTests(unittest.TestCase):
         # Both spellings of the surface: pascals, which is what GRIB2 stores
         # and GDAL reports, and hectopascals, which is how the level is
         # written in an .idx phrase and in human-facing descriptions.
+        # `1000-ISBL` is both 10 hPa in pascals and 1000 hPa in hectopascals:
+        # the spellings cannot tell them apart, so that band carries the
+        # assembled template GDAL writes beside it (type 100, the pressure
+        # in pascals), which the matcher reads first.
         for level in HEIGHT_LEVELS_HPA:
             variable_id = height_variable_id(level)
             for short_name in (f"{level}-ISBL", f"{level * 100}-ISBL"):
                 metadata = {"GRIB_ELEMENT": "HGT", "GRIB_SHORT_NAME": short_name}
+                if short_name == "1000-ISBL":
+                    metadata |= {
+                        "GRIB_DISCIPLINE": "0(Meteorological)",
+                        "GRIB_PDS_PDTN": "0",
+                        "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": f"3 5 2 0 81 0 0 1 0 100 0 {level * 100} 255 -127 -2147483647",
+                    }
                 with self.subTest(level=level, short_name=short_name):
                     self.assertTrue(_band_matches(variable_id, metadata, ""))
                     for other in HEIGHT_LEVELS_HPA:

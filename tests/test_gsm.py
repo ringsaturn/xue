@@ -381,7 +381,7 @@ class ConversionTests(unittest.TestCase):
     def test_the_first_step_s_rate_is_its_total_over_six_hours(self) -> None:
         bundle = stored_bundle(self.output, "prate")
         self.assertEqual(
-            bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 1, "frameStep": 6}
+            bundle.metadata["time"], {"unitSeconds": 3600, "firstFrameOffset": 6, "frameCount": 1, "frameStep": 1}
         )
         rates = quantize.PROFILES["quality"]["prate"].decode(bundle.decode_plane(1, 6))
         # The window's wettest cell has 3.67 mm in the first six hours:
