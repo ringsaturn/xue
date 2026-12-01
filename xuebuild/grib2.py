@@ -349,6 +349,84 @@ def message_spans(path: Path) -> list[tuple[int, int]]:
     return spans
 
 
+def split_fields(path: Path, output: Path) -> int:
+    """Rewrite a GRIB2 file whose messages carry several fields each into
+    one message per field, in field order, and return the field count.
+
+    GRIB2 lets one message repeat sections 2 to 7 (sections 4 to 7 per
+    field, 2 and 3 whenever they change): JMA writes a whole GSM step range
+    as one message of thousands of fields. Every reader downstream, and the
+    record cut in :mod:`xuebuild.fetch`, takes a message as one field, so
+    each field becomes a message of its own: the indicator with the new
+    length, the identification section, the local use and grid sections in
+    force for it, its sections 4 to 7, and the end marker. A bitmap
+    indicator of 254 (the previous bitmap applies) is replaced by that
+    bitmap, so every message stands alone. A file of single-field messages
+    comes out unchanged."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise ConversionError(f"cannot read GRIB input {path}: {exc}") from exc
+    fields: list[bytes] = []
+    offset = 0
+    while offset < len(data):
+        indicator = data[offset : offset + 16]
+        if len(indicator) < 16 or indicator[:4] != b"GRIB" or indicator[7] != 2:
+            raise ConversionError(f"no GRIB2 message at offset {offset} in {path}")
+        total_length = struct.unpack_from(">Q", indicator, 8)[0]
+        end = offset + total_length
+        if total_length < 16 + 4 or end > len(data) or data[end - 4 : end] != b"7777":
+            raise ConversionError(f"GRIB2 message length is out of bounds at offset {offset} in {path}")
+        sections: dict[int, bytes] = {}
+        bitmap: bytes | None = None
+        position = offset + 16
+        while position < end - 4:
+            if position + 5 > end - 4:
+                raise ConversionError(f"GRIB2 section header is truncated at offset {position} in {path}")
+            section_length, number = struct.unpack_from(">IB", data, position)
+            if section_length < 5 or position + section_length > end - 4:
+                raise ConversionError(f"GRIB2 section length is out of bounds at offset {position} in {path}")
+            section = data[position : position + section_length]
+            position += section_length
+            if number == 6:
+                if section_length < 6:
+                    raise ConversionError(f"GRIB2 bitmap section is too short in {path}")
+                if section[5] == 254:
+                    if bitmap is None:
+                        raise ConversionError(f"GRIB2 field reuses a bitmap none precedes in {path}")
+                    section = bitmap
+                elif section[5] == 0:
+                    bitmap = section
+            if number in (2, 3):
+                # A new grid or local section replaces the one in force.
+                sections[number] = section
+                continue
+            sections[number] = section
+            if number == 7:
+                missing = [required for required in (1, 3, 4, 5, 6) if required not in sections]
+                if missing:
+                    raise ConversionError(f"GRIB2 field lacks section {missing[0]} in {path}")
+                body = b"".join(sections[key] for key in (1, 2, 3, 4, 5, 6, 7) if key in sections)
+                length = 16 + len(body) + 4
+                fields.append(indicator[:8] + struct.pack(">Q", length) + body + b"7777")
+                for key in (4, 5, 6, 7):
+                    sections.pop(key)
+            elif number not in (1, 4, 5, 6):
+                raise ConversionError(f"GRIB2 section {number} is unknown in {path}")
+        if position != end - 4:
+            raise ConversionError(f"GRIB2 message sections overrun its length in {path}")
+        if not fields or sections.keys() & {4, 5, 6}:
+            raise ConversionError(f"GRIB2 message ends inside a field in {path}")
+        offset = end
+    try:
+        with output.open("wb") as handle:
+            for field in fields:
+                handle.write(field)
+    except OSError as exc:
+        raise ConversionError(f"cannot write {output}: {exc}") from exc
+    return len(fields)
+
+
 def message_head(head: bytes, source: str) -> tuple[int, MessageInfo]:
     """The total length and the identity of the GRIB2 message whose first
     bytes are ``head`` — enough of it to reach the product definition

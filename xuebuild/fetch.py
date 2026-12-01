@@ -153,6 +153,15 @@ ARPEGE_PACKAGE_DIRNAME = "SP1"
 # of a message on the regular latitude/longitude grid.
 ARPEGE_STATIC_PACKAGE = "SP2"
 ARPEGE_HEAD_BYTES = 512
+# GISC Tokyo's open directory of JMA's WMO-exchanged products. It answers
+# HEAD with the length and keeps the last five days. Override with
+# XUE_JMA_GISC_BASE_URL.
+JMA_GISC_BASE_URL = os.environ.get("XUE_JMA_GISC_BASE_URL", "https://www.wis-jma.go.jp/d/o/RJTD").rstrip("/")
+# The two objects a GSM 1.25° cycle is cut into, bounds inclusive in hours,
+# with the ``FDddhh-ddhh`` (days and hours) range their names carry. The
+# second exists for the 00Z and 12Z cycles alone.
+GSM_PACKAGES: tuple[tuple[int, int], ...] = ((0, 132), (144, 264))
+GSM_PACKAGE_DIRNAME = "packages"
 MRMS_FETCH_FILENAME = "fetch.json"
 # What a built window holds, written beside its manifest by `build-bin` for
 # an observation source (`xuebuild.cli`), from the fetch record below.
@@ -322,6 +331,30 @@ def arpege_package_url(run: GfsRun, package: tuple[int, int], kind: str = ARPEGE
     package ``kind`` (``SP1``, or ``SP2`` for the terrain)."""
     stamp = run.time.strftime("%Y-%m-%dT%H:%M:%SZ")
     return f"{METEOFRANCE_BASE_URL}/pnt/{stamp}/arpege/025/{kind}/{arpege_package_name(run, package, kind)}"
+
+
+def gsm_package(forecast_hour: int) -> tuple[int, int]:
+    """The step range of the GSM object that carries one forecast hour."""
+    for first, last in GSM_PACKAGES:
+        if first <= forecast_hour <= last:
+            return first, last
+    raise DownloadError(f"GSM publishes no step {forecast_hour}")
+
+
+def gsm_package_name(run: GfsRun, package: tuple[int, int]) -> str:
+    first, last = package
+    stamp = run.time.strftime("%Y%m%d%H%M%S")
+    span = f"FD{first // 24:02d}{first % 24:02d}-{last // 24:02d}{last % 24:02d}"
+    return f"W_jp-JMA-tokyo,MODEL,JMA+gsm+gpv,C_RJTD_{stamp}_GSM_GPV_Rgl_Gll1p25deg_L-all_{span}_grib2.bin"
+
+
+def gsm_package_url(run: GfsRun, package: tuple[int, int]) -> str:
+    """The GSM 1.25° global object of one step range on GISC Tokyo."""
+    return (
+        f"{JMA_GISC_BASE_URL}/GRIB/Global_Spectral_Model/Latitude_Longitude/1.25_1.25/"
+        f"90.0_-90.0_0.0_358.75/Upper_air_layers/{run.time:%Y%m%d}/{run.time:%H%M%S}/"
+        f"{gsm_package_name(run, package)}"
+    )
 
 
 def wave_object_url(run: GfsRun, forecast_hour: int) -> str:
@@ -2183,6 +2216,13 @@ def _arpege_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: C
     return all(exists(url) for url in urls)
 
 
+def _gsm_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: Callable[[str], bool]) -> bool:
+    # Each object appears whole once written: every one the axis reaches
+    # must be there.
+    packages = dict.fromkeys(gsm_package(hour) for hour in spec.forecast_hours(hours))
+    return all(exists(gsm_package_url(run, package)) for package in packages)
+
+
 def _ecmwf_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: Callable[[str], bool]) -> bool:
     # Both ends of every object a frame touches, on one mirror: the wave
     # stream lands on its own schedule, and so does each part of a split
@@ -2550,18 +2590,24 @@ def _download_icon_eu_payload(
 
 
 def _download_arpege_package(run: GfsRun, package: tuple[int, int], destination: Path, *, force: bool) -> Path:
-    """One ARPEGE package on disk, streamed to a ``.part`` file and renamed
-    once its length is the object's: a package is a few hundred megabytes,
-    every field of a range of steps, with no index to read a record by."""
+    """One ARPEGE package on disk."""
     url = arpege_package_url(run, package)
     path = destination / ARPEGE_PACKAGE_DIRNAME / arpege_package_name(run, package)
+    return _download_package(url, path, "ARPEGE", force=force)
+
+
+def _download_package(url: str, path: Path, label: str, *, force: bool) -> Path:
+    """One multi-field package object on disk, streamed to a ``.part`` file
+    and renamed once its length is the object's: a package is a hundred
+    megabytes or more, every field of a range of steps, with no index to
+    read a record by."""
     expected = remote_length(url)
     if expected is None:
-        raise DownloadError(f"ARPEGE package is not on the bucket: {url}")
+        raise DownloadError(f"{label} package is not on the server: {url}")
     if path.exists() and not force and path.stat().st_size == expected:
-        LOG.info("reusing ARPEGE package %s", path)
+        LOG.info("reusing %s package %s", label, path)
         return path
-    LOG.info("downloading ARPEGE package %s (%d MB)", url, expected // 1_000_000)
+    LOG.info("downloading %s package %s (%d MB)", label, url, expected // 1_000_000)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".part")
     response = _request(url, timeout=120)
@@ -2572,12 +2618,12 @@ def _download_arpege_package(run: GfsRun, package: tuple[int, int], destination:
     if temporary.stat().st_size != expected:
         size = temporary.stat().st_size
         temporary.unlink()
-        raise DownloadError(f"ARPEGE package {url} arrived {size} bytes long, not {expected}")
+        raise DownloadError(f"{label} package {url} arrived {size} bytes long, not {expected}")
     temporary.replace(path)
     return path
 
 
-def _arpege_records(
+def _package_records(
     run: GfsRun, forecast_hour: int, spec: SourceSpec, variable_ids: tuple[str, ...], package: Path
 ) -> list[bytes]:
     """The records of ``variable_ids`` valid at one step, cut out of the
@@ -2655,11 +2701,11 @@ def _download_arpege_payload(
     accumulated = {"tp"} if forecast_hour == 0 and spec.accumulated_precipitation else set()
     static = {variable_id for variable_id in wanted if VARIABLES[variable_id].static}
     present = tuple(variable_id for variable_id in wanted if variable_id not in accumulated | static)
-    by_id = dict(zip(present, _arpege_records(run, forecast_hour, spec, present, package))) if present else {}
+    by_id = dict(zip(present, _package_records(run, forecast_hour, spec, present, package))) if present else {}
     for variable_id in static:
         by_id[variable_id] = _arpege_static_record(run, variable_id)
     for variable_id in accumulated & set(wanted):
-        (first_step,) = _arpege_records(run, 1, spec, (variable_id,), package)
+        (first_step,) = _package_records(run, 1, spec, (variable_id,), package)
         with tempfile.TemporaryDirectory(prefix="xue-arpege-") as scratch:
             source = Path(scratch) / "step.grib2"
             zeroed = Path(scratch) / "analysis.grib2"
@@ -2677,6 +2723,57 @@ def _fetch_arpege_packages(run: GfsRun, forecast_hours: list[int], destination: 
     packages = list(dict.fromkeys(arpege_package(hour) for hour in forecast_hours))
     with ThreadPoolExecutor(max_workers=len(packages)) as executor:
         list(executor.map(lambda package: _download_arpege_package(run, package, destination, force=force), packages))
+
+
+def _gsm_package_path(run: GfsRun, package: tuple[int, int], destination: Path) -> Path:
+    return destination / GSM_PACKAGE_DIRNAME / gsm_package_name(run, package)
+
+
+def _gsm_fields_path(run: GfsRun, package: tuple[int, int], destination: Path) -> Path:
+    """The package rewritten one message per field
+    (:func:`~xuebuild.grib2.split_fields`), which the frames are cut from."""
+    path = _gsm_package_path(run, package, destination)
+    return path.with_name(path.name + ".fields.grib2")
+
+
+def _fetch_gsm_package(run: GfsRun, package: tuple[int, int], destination: Path, *, force: bool) -> None:
+    from . import grib2
+
+    path = _gsm_package_path(run, package, destination)
+    fields = _gsm_fields_path(run, package, destination)
+    _download_package(gsm_package_url(run, package), path, "GSM", force=force)
+    if fields.exists() and not force and fields.stat().st_mtime >= path.stat().st_mtime:
+        return
+    temporary = fields.with_suffix(".part")
+    try:
+        count = grib2.split_fields(path, temporary)
+    except ConversionError as exc:
+        raise DownloadError(f"could not split the GSM package {path.name}: {exc}") from exc
+    temporary.replace(fields)
+    LOG.info("split GSM package %s into %d fields", path.name, count)
+
+
+def _fetch_gsm_packages(run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool) -> None:
+    """Every GSM object the frames to cut reach, downloaded side by side
+    and split one message per field: JMA writes each as a single message
+    of thousands of fields."""
+    packages = list(dict.fromkeys(gsm_package(hour) for hour in forecast_hours))
+    with ThreadPoolExecutor(max_workers=len(packages)) as executor:
+        list(executor.map(lambda package: _fetch_gsm_package(run, package, destination, force=force), packages))
+
+
+def _download_gsm_payload(
+    run: GfsRun,
+    forecast_hour: int,
+    spec: SourceSpec,
+    destination: Path,
+    input_ids: tuple[str, ...] | None = None,
+) -> bytes:
+    """One GSM frame from the objects :func:`_fetch_gsm_packages` left in
+    ``destination``, in the source's input order."""
+    wanted = _frame_variable_ids(spec, forecast_hour, input_ids)
+    fields = _gsm_fields_path(run, gsm_package(forecast_hour), destination)
+    return b"".join(_package_records(run, forecast_hour, spec, wanted, fields))
 
 
 def fetch_frame(

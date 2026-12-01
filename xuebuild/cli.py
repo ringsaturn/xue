@@ -175,6 +175,8 @@ def _model_argument(parser: argparse.ArgumentParser, *, fetched_only: bool = Tru
             "thirty-nine weeks; 00Z and 12Z), "
             "iconeu, DWD ICON-EU over Europe at 0.0625 degree (hourly to 78, 3-hourly to 120), "
             "arpege, Meteo-France ARPEGE at 0.25 degree (hourly to 48, 3-hourly to 102), "
+            "gsm, JMA GSM at 1.25 degree (6-hourly to 132, 12-hourly to 264; 00Z and 12Z, "
+            "from GISC Tokyo: no precipitation), "
             "cmageps, the CMA GRAPES GEPS ensemble's centre, quartiles, spreads and precipitation probabilities at 0.25 degree (6-hourly to 360; "
             "00Z and 12Z, from the WMO WIS2 global caches), "
             "NOAA MRMS, the radar mosaic over the contiguous US (an observation every "

@@ -735,6 +735,13 @@ CFS_PGB_IDS: tuple[str, ...] = (
 )
 
 
+# The isobaric surfaces JMA's 1.25° GSM carries that the registry has, from
+# the ground up (the objects go on to 70, 50, 30, 20 and 10 hPa), and the
+# ones it carries the relative humidity and the vertical velocity on.
+GSM_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100)
+GSM_HUMIDITY_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300)
+
+
 SOURCES: dict[str, SourceSpec] = {
     "gfs": SourceSpec(
         id="gfs",
@@ -2233,6 +2240,62 @@ SOURCES: dict[str, SourceSpec] = {
         statistical_processes=(("prate", 0), ("gust", 2)),
         bundle_scalar_ids=("tmp2m", "prate", "prmsl", "gust", "tcdc", "orog"),
         bundle_vector_ids=("wind10m",),
+    ),
+    # JMA GSM, the Japan Meteorological Agency's global spectral model, as
+    # WMO exchanges it: the 1.25° grid (288 x 145, 0°E to 358.75°E and pole
+    # to pole) GISC Tokyo serves on its open directory with no registration
+    # — the low-resolution product the WMO data policy makes essential. A
+    # cycle is two multi-field GRIB2 objects, simple packed: 0 to 132 hours
+    # six-hourly (about 140 MB, from every cycle) and 144 to 264 hours
+    # twelve-hourly (about 70 MB, from the 00Z and 12Z cycles alone), which
+    # the fetch downloads whole and cuts one frame per step out of by the
+    # records' GRIB2 identities, the ARPEGE way. Only the 00Z and 12Z cycles
+    # are read, so every published run reaches 264 hours. The objects carry
+    # the height, temperature and wind on seventeen isobaric surfaces from
+    # 1000 to 10 hPa, the relative humidity and the vertical velocity from
+    # 1000 to 300 hPa, the sea-level pressure, the 2 m temperature and
+    # humidity, the 10 m wind and the run-total precipitation; read here are
+    # the twelve surfaces from 1000 to 100 hPa the registry carries, and the
+    # surface fields it knows. The precipitation is the run total under the
+    # WMO 0/1/8 (GDAL's ``APCP<hours>``), which no registered match rule
+    # takes as a run total yet, so the source publishes no rate and its core
+    # is the temperature alone.
+    "gsm": SourceSpec(
+        id="gsm",
+        feed="jma-gisc",
+        manifest_model="GSM",
+        product="gsm-gpv-1p25",
+        latest_filename="latest-gsm.json",
+        # Six-hourly through 132 hours, twelve-hourly to 264: 34 frames.
+        steps=((132, 6), (264, 12)),
+        input_variable_ids=(
+            "tmp2m",
+            "ugrd10m",
+            "vgrd10m",
+            "prmsl",
+            *(f"hgt{level}" for level in GSM_LEVELS_HPA),
+            *(f"tmp{level}" for level in GSM_LEVELS_HPA),
+            *(f"rh{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+            *(f"vvel{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+            *(f"{component}{level}" for level in GSM_LEVELS_HPA for component in ("ugrd", "vgrd")),
+        ),
+        accumulated_precipitation=False,
+        bundle_scalar_ids=(
+            "tmp2m",
+            "prmsl",
+            *(f"hgt{level}" for level in GSM_LEVELS_HPA),
+            *(f"tmp{level}" for level in GSM_LEVELS_HPA),
+            *(f"rh{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+            *(f"vvel{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+        ),
+        bundle_vector_ids=("wind10m", *(f"wind{level}" for level in GSM_LEVELS_HPA)),
+        core_bundle_ids=("tmp2m",),
+        production_grid=(288, 145),
+        # 48 x 29 cells is 60° x 36.25°: 6 x 5 = 30 tiles with no clipped
+        # edge. A whole plane is 41,760 cells, so there is no ladder.
+        tile=(48, 29),
+        variant_factors=(),
+        cycle_hours=12,
     ),
     # CMA GRAPES GEPS v1.3, the China Meteorological Administration's
     # global ensemble (30 perturbed members and the control), as WMO WIS2
