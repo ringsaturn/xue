@@ -129,7 +129,7 @@ impl Dataset {
         (unsafe { GDALGetRasterCount(self.handle) }).max(0) as usize
     }
 
-    /// The geotransform as `gdalinfo -json` reports it ([`as_gdalinfo_json`]),
+    /// The geotransform as `gdalinfo -json` reports it (`as_gdalinfo_json`),
     /// not the doubles GDAL holds: the reference encoder reads its grid out
     /// of that text, and this is what both the native grid and the wheel's
     /// `gdal_info` ([`info_json`]) are built from.
