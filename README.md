@@ -12,7 +12,7 @@
 
 Documentation: <https://xue.ringsaturn.me/docs/>.
 
-- Forecasts from GFS, ECMWF IFS and AIFS, HRRR, ICON-EU, ARPEGE, the CMA GRAPES GEPS
+- Forecasts from GFS, ECMWF IFS and AIFS, HRRR, ICON-EU, ARPEGE, JMA GSM, the CMA GRAPES GEPS
   ensemble (median, quartiles, spread, precipitation probabilities) and CFSv2: temperature,
   precipitation, wind particles, isobars, upper-air charts, clear-air
   turbulence; skew-T soundings and point meteograms anywhere.
@@ -56,6 +56,7 @@ is no longer published and every decoder still reads it.
 | [WOOF-NAM by Recast](https://xue.ringsaturn.me/woofnam) (`woofnam`) | 12 km Lambert North America · hourly to F84; not a NOAA forecast | <a href="https://dataset.ringsaturn.me/xue/latest-woofnam.json"><img alt="the newest woofnam run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-woofnam.json&query=%24.runTime&label=&color=a06bb8&style=flat-square&cacheSeconds=600" width="170"></a> |
 | [DWD ICON-EU](https://xue.ringsaturn.me/iconeu) (`iconeu`) | 0.0625° Europe · hourly to F78, 3-hourly to F120 | <a href="https://dataset.ringsaturn.me/xue/latest-iconeu.json"><img alt="the newest iconeu run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-iconeu.json&query=%24.runTime&label=&color=5a6b8c&style=flat-square&cacheSeconds=600" width="170"></a> |
 | [Météo-France ARPEGE](https://xue.ringsaturn.me/arpege) (`arpege`) | 0.25° global · hourly to F48, 3-hourly to F102 | <a href="https://dataset.ringsaturn.me/xue/latest-arpege.json"><img alt="the newest arpege run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-arpege.json&query=%24.runTime&label=&color=3d5a98&style=flat-square&cacheSeconds=600" width="170"></a> |
+| [JMA GSM](https://xue.ringsaturn.me/gsm) (`gsm`) | 1.25° global · 6-hourly to F132, 12-hourly to F264; 00Z/12Z | <a href="https://dataset.ringsaturn.me/xue/latest-gsm.json"><img alt="the newest gsm run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-gsm.json&query=%24.runTime&label=&color=c0392b&style=flat-square&cacheSeconds=600" width="170"></a> |
 | [CMA GRAPES GEPS ensemble](https://xue.ringsaturn.me/cmageps) (`cmageps`) | 0.25° global · 6-hourly to F360; 00Z/12Z | <a href="https://dataset.ringsaturn.me/xue/latest-cmageps.json"><img alt="the newest cmageps run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-cmageps.json&query=%24.runTime&label=&color=b5523b&style=flat-square&cacheSeconds=600" width="170"></a> |
 | Recast WOOF-WRF (`woof`) | 0.005° (500 m) nest over Mount Fuji · hourly from F1 | showcase cases only, no live run |
 | [NOAA GEFS-Aerosols](https://xue.ringsaturn.me/gefsaero) (`gefsaero`) | 0.25° global · 3-hourly to F120 | <a href="https://dataset.ringsaturn.me/xue/latest-gefsaero.json"><img alt="the newest gefsaero run" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdataset.ringsaturn.me%2Fxue%2Flatest-gefsaero.json&query=%24.runTime&label=&color=8a6d3b&style=flat-square&cacheSeconds=600" width="170"></a> |
@@ -92,7 +93,7 @@ driver. Some sources need more (eccodes, om2nc, credentials); see
 uv sync                   # creates .venv with NumPy and the xuepy wheel
 make check                # verifies tool versions
 make mvp                  # builds the latest GFS run and the frontend
-make mvp MODEL=ecmwf      # or another forecast: ifs, aifs, ifshres, sflux, hrrr, rrfs, woofnam, gefsaero, cmadust, silam, cfs, iconeu, arpege, cmageps
+make mvp MODEL=ecmwf      # or another forecast: ifs, aifs, ifshres, sflux, hrrr, rrfs, woofnam, gefsaero, cmadust, silam, cfs, iconeu, arpege, gsm, cmageps
 make serve                # serves the result on 127.0.0.1
 ```
 

@@ -2,12 +2,12 @@
 
 > Xue (雪, "snow") is an open-source, static-site viewer of weather
 > forecasts. It plays whole NOAA GFS, ECMWF IFS, ECMWF AIFS, ECMWF IFS HRES,
-> NOAA HRRR, NOAA RRFS, WOOF-NAM by Recast, NOAA GEFS-Aerosols, NCEP CFSv2, DWD ICON-EU and Météo-France
-> ARPEGE runs and the centre of the CMA GRAPES GEPS ensemble — 2 m temperature, precipitation rate, 10 m and upper-air wind, sea
+> NOAA HRRR, NOAA RRFS, WOOF-NAM by Recast, NOAA GEFS-Aerosols, NCEP CFSv2, DWD ICON-EU, Météo-France
+> ARPEGE and JMA GSM runs and the centre of the CMA GRAPES GEPS ensemble — 2 m temperature, precipitation rate, 10 m and upper-air wind, sea
 > level pressure, isobaric geopotential height, temperature, humidity and
 > water vapour flux, aerosol optical depth and particulate matter, out to
 > 240 hours (360 for AIFS, IFS HRES and CMA GRAPES GEPS, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for
-> GEFS-Aerosols and ICON-EU, 102 for ARPEGE, 6552 — thirty-nine weeks —
+> GEFS-Aerosols and ICON-EU, 102 for ARPEGE, 264 for GSM, 6552 — thirty-nine weeks —
 > for CFSv2) — as
 > smooth animations over a
 > MapLibre basemap, decoding per-variable Zarr v3 stores laid out for
@@ -22,7 +22,7 @@ Facts worth getting right:
 
 - Live sources, one shell (the ids are the viewer paths, `/<id>`, and the `--model` values).
   Forecasts: `gfs`, `sflux`, `ecmwf`, `ifs`, `aifs`, `ifshres`, `hrrr`, `rrfs`,
-  `woofnam`, `gefsaero`, `cmadust`, `silam`, `cfs`, `iconeu`, `arpege`, `cmageps`. Observations:
+  `woofnam`, `gefsaero`, `cmadust`, `silam`, `cfs`, `iconeu`, `arpege`, `gsm`, `cmageps`. Observations:
   `mrms`, `jma`, `hkonowcast`, `cwa`, `aurora` and the satellites `himawari`, `himawarijp`,
   `goeseast`, `goeswest`, `meteosat`. Cases only (no live pointer, no place
   in the model switch): `mrms3d`, `woof`, `efas`, `efaswb`, `era5`, `cams`.
@@ -150,7 +150,12 @@ Facts worth getting right:
   `tmp2m`, `prate`, `prmsl`, `gust`, `tcdc` and the vector pair `wind10m`,
   six each; `prate` is de-accumulated from the run total and, like `gust`
   (the maximum over the step, or the hour on ARPEGE, ending at the frame),
-  has no analysis frame. CMA GRAPES GEPS (`cmageps`): the ensemble's
+  has no analysis frame. JMA GSM (`gsm`), on the 1.25° grid JMA
+  exchanges through WMO, six-hourly to F132 and twelve-hourly to F264 from
+  the 00Z and 12Z cycles: `tmp2m`, `prmsl`, the vector pair `wind10m`, and
+  `hgt`, `tmp` and the `wind` pair on 1000, 925, 850, 700, 600, 500, 400,
+  300, 250, 200, 150 and 100 hPa, `rh` and `vvel` on the eight from 1000 to
+  300 hPa; no precipitation. CMA GRAPES GEPS (`cmageps`): the ensemble's
   centre, not a member — `hgt500` and `prmsl` are the ensemble mean (the
   only statistic CMA exchanges of them), `tmp2m`, `tmp850`, `prate`,
   `gust` (the 10 m instantaneous gust), `tcdc` and `cape` the ensemble
