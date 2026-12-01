@@ -531,6 +531,7 @@ export const ne: Record<MessageKey, string> = {
   varLabelCin: "संवहन अवरोध",
   varLabelVis: "दृश्यता",
   varLabelDpt2m: "2 m शीत बिन्दु",
+  varLabelRh2m: "2 m सापेक्ष आर्द्रता",
   varLabelAptmp2m: "2 m अनुभूत तापक्रम",
   varLabelLcdc: "तल्लो बादल आवरण",
   varLabelMcdc: "मध्य बादल आवरण",

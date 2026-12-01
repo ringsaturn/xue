@@ -17,7 +17,7 @@ import {
 import { setupInView, type ViewState } from "../app/viewstate";
 import type { LambertDomain } from "../data/domain";
 import { gridMapFor } from "../data/gridmap";
-import { familyLevels, offeredMembers } from "../data/levels";
+import { setupFlowMembers } from "../data/levels";
 import {
   type BundleMetadata,
   type BundleVariable,
@@ -235,17 +235,18 @@ export function createDerived(deps: DerivedDeps) {
    * flux surfaces, then the wind's, each one it ships of those offered, and
    * the one they run on. */
   function setupFlows(run: ForecastManifest): ForecastBundleId[] {
-    return offeredMembers([...familyLevels("qflux"), ...familyLevels("wind")], setupFlow()).filter((id) =>
-      hasBundle(run, id),
-    );
+    return setupFlowMembers(setupFlow()).filter((id) => hasBundle(run, id));
   }
 
   /** The flow the setup's particles run on: the view's, where the run ships
-   * it, else the default. */
+   * it and it is a flow the setup offers (`?flow=wind30` is not), else the
+   * default. */
   function setupFlow(): ForecastBundleId {
     const run = deps.page.manifest;
     const chosen = view.flow;
-    return chosen !== null && run !== null && hasBundle(run, chosen) ? chosen : SETUP_DEFAULT_FLOW;
+    return chosen !== null && run !== null && hasBundle(run, chosen) && setupFlowMembers(chosen).includes(chosen)
+      ? chosen
+      : SETUP_DEFAULT_FLOW;
   }
 
   /** The bundles each fire layer is computed from, the first being the grid

@@ -130,6 +130,13 @@ describe("modelProfileBundles", () => {
     expect(modelProfileBundles(["cref", "somethingnew", "tmp"])).toEqual([]);
   });
 
+  it("stops at the chart's top, leaving out the surfaces above 100 hPa", () => {
+    // GSM ships the temperature, height and wind on 70 to 20 hPa too.
+    const ids = ["tmp100", "wind100", "tmp70", "wind70", "tmp20", "wind20", "hgt50"];
+    expect(modelProfileBundles(ids).map((bundle) => bundle.id)).toEqual(["tmp100", "wind100"]);
+    expect(modelProfileLevels(ids)).toEqual([100]);
+  });
+
   it("names each level once, deepest first", () => {
     expect(modelProfileLevels(["tmp850", "rh850", "wind850", "tmp500", "rh500"])).toEqual([850, 500]);
   });

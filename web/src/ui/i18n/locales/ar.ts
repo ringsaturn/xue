@@ -543,6 +543,7 @@ export const ar: Record<MessageKey, string> = {
   varLabelCin: "كبح الحمل (CIN)",
   varLabelVis: "مدى الرؤية",
   varLabelDpt2m: "نقطة الندى عند 2 m",
+  varLabelRh2m: "الرطوبة النسبية عند 2 m",
   varLabelAptmp2m: "درجة الحرارة المحسوسة عند 2 m",
   varLabelLcdc: "الغطاء السحابي المنخفض",
   varLabelMcdc: "الغطاء السحابي المتوسط",

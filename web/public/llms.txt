@@ -382,7 +382,8 @@ prefix; a crawler stays.
   `radar` (composite reflectivity: the radar cases, and the HRRR forecast), the GFS
   and HRRR surface diagnostics `gust`, `cloud`
   (`lowcloud` / `midcloud` / `highcloud` for the layers), `cape`,
-  `visibility`, `dewpoint`, `feelslike`, the GFS ocean set `sst` (the
+  `visibility`, `dewpoint`, `feelslike`, `rh2m` (the 2 m relative
+  humidity; `humidity2m`), the GFS ocean set `sst` (the
   skin temperature, `tmpsfc`), `seaice` (`icec`; `icethickness` for
   `icetk`), `waves` (the `wave` vector — height as the fill, direction as
   particles; `waveheight` for the scalar `htsgw`, `waveperiod` for
@@ -397,7 +398,8 @@ prefix; a crawler stays.
   `sanddust`, `duststorm`), the EFAS `returnperiod` (`disrp`, `floodclass`,
   `rp`), `discharge` (`dis06`, `dis`, `riverdischarge`, `streamflow`) and
   `upstream` (`upstreamarea`, `uparea`, `catchment`), or a bundle name such as `tmp850`,
-  `rh700`, `wind850`, `qflux850`, `hgt500`, `vvel700`, `thetae850`; `t850`,
+  `rh700`, `wind850`, `qflux850`, `hgt500`, `vvel700`, `thetae850` (and,
+  on GSM, `tmp50`, `wind30`, `hgt20` above 100 hPa); `t850`,
   `z500`, `humidity700`, `vapour850`, `omega700`, `subtropicalhigh`
   (= `hgt500`) are accepted spellings.
 - `?lines=` — a contour overlay from the pressure family over any filled

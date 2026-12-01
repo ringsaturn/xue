@@ -171,6 +171,11 @@ describe("which runs can be a profile of their own", () => {
     expect(modelColumnSurfaceIds(full)).toEqual(["tmp2m", "dpt2m", "prmsl", "orog", "wind10m", "cape"]);
   });
 
+  it("reads no surface above 100 hPa into the column", () => {
+    const above = [70, 50, 30, 20].flatMap((level) => [`tmp${level}`, `wind${level}`, `hgt${level}`]);
+    expect(modelColumnBundles([...full, ...above])).toEqual(modelColumnBundles(full));
+  });
+
   it("still takes one whose upper levels carry no humidity", () => {
     const dryTop = full.filter((id) => id !== "rh250" && id !== "rh200");
     expect(modelColumnPossible(dryTop)).toBe(true);

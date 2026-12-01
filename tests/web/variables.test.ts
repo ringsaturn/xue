@@ -22,6 +22,11 @@ function railTileIds(): string[] {
   return [...section![0].matchAll(/data-variable="([a-z0-9]+)"/g)].map((match) => match[1]!);
 }
 
+/** Fields with a row but no written tile: the field sheet lists them under
+ * OTHER, and the rail writes a generic tile for one while it is on screen
+ * (`railtiles.ts`). */
+const GENERIC_TILE_IDS: readonly string[] = ["rh2m"];
+
 describe("the variable table", () => {
   it("has one row per registered id, in a fixed order", () => {
     const ids = variableIds();
@@ -96,10 +101,15 @@ describe("the variable table", () => {
         statisticBase(id) !== null ||
         // Specific humidity is registered, shipped by no source, and has
         // no tile (levels.ts).
-        spec.family === "spfh";
+        spec.family === "spfh" ||
+        GENERIC_TILE_IDS.includes(id);
       expect(reachable, `${id} is reachable from no tile`).toBe(true);
     }
     expect(FAMILIES.spfh.glossKey).toBeNull();
+    for (const id of GENERIC_TILE_IDS) {
+      expect(tiles).not.toContain(id);
+      expect(variableSpec(id)!.family).toBeNull();
+    }
   });
 
   it("tiles the new GFS fields under their own sheet groups", () => {

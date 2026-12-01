@@ -56,6 +56,7 @@ describe("the surface diagnostic registry", () => {
     expect(scalarLegendRange(identityForBundleId("vis")!)).toEqual([0, 25]);
     expect(scalarLegendRange(identityForBundleId("dpt2m")!)).toEqual([-30, 30]);
     expect(scalarLegendRange(identityForBundleId("aptmp2m")!)).toEqual([-50, 50]);
+    expect(scalarLegendRange(identityForBundleId("rh2m")!)).toEqual([0, 100]);
     expect(scalarLegendRange(identityForBundleId("pwat")!)).toEqual([0, PWAT_CHART_MAX]);
     expect(scalarLegendRange(identityForBundleId("hpbl")!)).toEqual([0, PBL_CHART_MAX]);
     expect(scalarLegendRange(identityForBundleId("ptype")!)).toBeNull();
@@ -179,6 +180,17 @@ describe("the surface diagnostic registry", () => {
     expect(at(25)[3]).toBe(0);
     // Alpha falls monotonically as visibility improves.
     for (let code = 1; code <= 100; code += 1) expect(vis[code * 4 + 3]).toBeLessThanOrEqual(vis[(code - 1) * 4 + 3]!);
+  });
+
+  it("reads the 2 m humidity on the isobaric humidity's ramp", () => {
+    const surface = buildPalette(bundleVariable("rh2m"));
+    // The same codebook as the isobaric humidity's, so the same code is the
+    // same colour on both.
+    const upper = buildPalette(bundleVariable("rh2m"), { family: "rh", level: 850, vector: false });
+    expect([...surface.subarray(0, 201 * 4)]).toEqual([...upper.subarray(0, 201 * 4)]);
+    expect(variableSpec("rh2m")!.group).toBe("moisture");
+    expect(variableSpec("rh2m")!.ground).toBe("slate");
+    expect(variableSpec("rh2m")!.legend()).toEqual(["100", "80", "60", "40", "20", "0"]);
   });
 
   it("reads the dew point as moisture and the apparent temperature as a temperature", () => {

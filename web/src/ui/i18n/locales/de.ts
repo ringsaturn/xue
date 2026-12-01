@@ -508,6 +508,7 @@ export const de: Record<MessageKey, string> = {
   varLabelCin: "Konvektive Hemmung",
   varLabelVis: "Sichtweite",
   varLabelDpt2m: "Taupunkt in 2 m",
+  varLabelRh2m: "Relative Feuchte in 2 m",
   varLabelAptmp2m: "Gefühlte Temperatur in 2 m",
   varLabelLcdc: "Tiefe Bewölkung",
   varLabelMcdc: "Mittlere Bewölkung",

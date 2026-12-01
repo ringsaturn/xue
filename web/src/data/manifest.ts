@@ -655,16 +655,37 @@ export type IsobaricLevel = (typeof ISOBARIC_LEVELS)[number];
 export const CAT_LEVELS = REGISTRY.catLevels satisfies readonly IsobaricLevel[];
 export type CatLevel = (typeof CAT_LEVELS)[number];
 
+/** The surfaces above 100 hPa, from the ground up, that some families are
+ * registered on and some sources publish (the registry's
+ * `STRATOSPHERE_LEVELS_HPA`). Unlike `ISOBARIC_LEVELS` they are not every
+ * family's: which family has them is the registry's to say
+ * (`registeredLevels`). */
+export const STRATOSPHERE_LEVELS = REGISTRY.stratosphereLevels;
+export type StratosphereLevel = (typeof STRATOSPHERE_LEVELS)[number];
+
+/** Any isobaric surface a family can be registered on. */
+export type PressureLevel = IsobaricLevel | StratosphereLevel;
+
+/** The isobaric surfaces one family is registered on, from the ground up:
+ * every one of `ISOBARIC_LEVELS`, then those of `STRATOSPHERE_LEVELS` the
+ * registry holds the family's variable or bundle on (`hgt70`, `wind70`). */
+export function registeredLevels(family: string): readonly PressureLevel[] {
+  const above = STRATOSPHERE_LEVELS.filter(
+    (level) => `${family}${level}` in REGISTRY.variables || `${family}${level}` in REGISTRY.bundles,
+  );
+  return above.length === 0 ? ISOBARIC_LEVELS : [...ISOBARIC_LEVELS, ...above];
+}
+
 /** The pressure family: mean sea level pressure and geopotential height on
  * the isobaric surfaces. What the viewer draws from them is contours; see
  * pressure.ts. */
-export type PressureBundleId = "prmsl" | `hgt${IsobaricLevel}`;
+export type PressureBundleId = "prmsl" | `hgt${PressureLevel}`;
 
 /** The filled isobaric scalars: temperature, relative humidity, specific
  * humidity, vertical velocity and θe on the same surfaces, and the
  * clear-air turbulence on the jet levels (levels.ts). */
 export type IsobaricScalarBundleId =
-  | `tmp${IsobaricLevel}`
+  | `tmp${PressureLevel}`
   | `rh${IsobaricLevel}`
   | `spfh${IsobaricLevel}`
   | `vvel${IsobaricLevel}`
@@ -868,6 +889,11 @@ function perLevel<Prefix extends string>(prefix: Prefix): `${Prefix}${IsobaricLe
   return ISOBARIC_LEVELS.map((level) => `${prefix}${level}` as `${Prefix}${IsobaricLevel}`);
 }
 
+/** `perLevel` for a family the registry also has above 100 hPa. */
+function perRegisteredLevel<Prefix extends "hgt" | "tmp" | "wind">(prefix: Prefix): `${Prefix}${PressureLevel}`[] {
+  return registeredLevels(prefix).map((level) => `${prefix}${level}` as `${Prefix}${PressureLevel}`);
+}
+
 /** Every bundle id this shell has chart knowledge about, in the rail's
  * order (every scalar, then every vector — the order the encoders write).
  * This is what the layer rail and the level row are built from — *not* a
@@ -891,8 +917,8 @@ export const KNOWN_BUNDLE_IDS: readonly KnownBundleId[] = [
   ...HYDROLOGY_IDS,
   ...ENSEMBLE_IDS,
   "prmsl",
-  ...perLevel("hgt"),
-  ...perLevel("tmp"),
+  ...perRegisteredLevel("hgt"),
+  ...perRegisteredLevel("tmp"),
   ...perLevel("rh"),
   ...perLevel("spfh"),
   ...perLevel("vvel"),
@@ -901,7 +927,7 @@ export const KNOWN_BUNDLE_IDS: readonly KnownBundleId[] = [
   "wind10m",
   "wind80m",
   "wind100m",
-  ...perLevel("wind"),
+  ...perRegisteredLevel("wind"),
   ...perLevel("qflux"),
   "wave",
   "windwave",

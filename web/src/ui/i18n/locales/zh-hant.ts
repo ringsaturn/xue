@@ -498,6 +498,7 @@ export const zhHant: Record<MessageKey, string> = {
   varLabelCin: "對流抑制",
   varLabelVis: "能見度",
   varLabelDpt2m: "2 米露點",
+  varLabelRh2m: "2 米相對濕度",
   varLabelAptmp2m: "2 米體感溫度",
   varLabelLcdc: "低雲量",
   varLabelMcdc: "中雲量",

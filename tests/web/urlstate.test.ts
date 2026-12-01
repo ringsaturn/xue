@@ -137,6 +137,11 @@ describe("the fields' own ?type= spellings", () => {
     // The isobaric surface, like every `<family><level>`: the 100 m pair
     // is spelled with its unit only.
     ["?type=wind100", "wind100"],
+    ["?type=rh2m", "rh2m"],
+    ["?type=humidity2m", "rh2m"],
+    // Above 100 hPa, where GSM publishes the height, temperature and wind.
+    ["?type=t50", "tmp50"],
+    ["?type=wind30", "wind30"],
     // Ocean.
     ["?type=sst", "tmpsfc"],
     ["?type=SkinTemp", "tmpsfc"],
