@@ -216,19 +216,10 @@ pub fn store_dimensions(
 
 // -- grid --------------------------------------------------------------------
 
-/// The grid, from the geotransform GDAL holds — the doubles themselves, not
-/// a printed rounding of them.
-///
-/// The reference encoder reads the same doubles: `xuebuild.gdal.dataset_info`
-/// inspects through the wheel's `gdal_info` (`gdalio::info_json`) whenever
-/// the wheel is installed, and the `gdalinfo -json` it falls back to without
-/// one prints the geotransform at a precision that has changed between GDAL
-/// releases (16 significant digits in 3.8, every digit later). Rounding here
-/// to imitate one of those texts once held the two encoders byte-comparable
-/// on the rounded side; it now put the native grid an ulp off the reference
-/// on any origin the rounding touched — a regional crop of the GFS-Wave
-/// grid, whose step is a hair over 0.25° — while the clean 0.25° origins
-/// every published grid has never noticed either way.
+/// The grid, from the geotransform as `gdalinfo -json` prints it
+/// ([`Dataset::geo_transform`]): the reference encoder reads its grid out of
+/// that text, whose rounding moves a noisy step such as the CWA radar's
+/// 0.0125° by an ulp that no snap below takes back.
 ///
 /// A file on a map projection describes its grid in projected metres. A source
 /// declares which it reads (`SourceSpec::grid_relative_winds`), so a file of the

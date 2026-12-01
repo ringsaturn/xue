@@ -423,16 +423,16 @@ exact bytes `tests/prepare_bin_fixture.py` produced with the Python encoder.
 
 Four places needed care to reach that:
 
-- The geotransform is the doubles GDAL holds, on both sides. The Python
-  encoder inspects through the wheel's `gdal_info` whenever the wheel is
-  installed, which reports the geotransform at full precision; the
-  `gdalinfo -json` it falls back to without one prints it at a precision
-  that has changed between GDAL releases (16 significant digits in 3.8,
-  every digit later). The native encoder used to round to 16 digits to
-  imitate that text, which put it an ulp off the reference on any origin
-  the rounding touched (a regional crop of the GFS-Wave grid, whose step is
-  slightly over 0.25°), so it now reads the doubles as they are;
-  `tests/test_native.py` holds the two together on such a crop.
+- The geotransform is what `gdalinfo -json` prints, on both sides. GDAL
+  writes each coefficient in fixed notation with sixteen decimals, then its
+  `intelliround` cuts a trailing `00000x` or `99999x` as binary noise (the
+  same code in 3.8 and 3.13), so a netCDF axis's 0.012500000000000292 reads
+  as 0.0125. The native encoder reads the doubles through the C API and
+  passes them through the same formatting (`gdalio::as_gdalinfo_json`),
+  which is also what the wheel's `gdal_info` reports, so the Python encoder
+  sees one geotransform whichever GDAL it inspects through. A grid the snaps
+  in `grid.rs` clean (whole thousandths or arc-minutes, a global width)
+  never noticed the difference; the CWA radar's 0.0125° grid does.
 - `flate2` links stock libz, not `zlib-rs`. `zlib-rs` is a port of zlib-ng,
   whose deflate output differs from the zlib CPython uses, which would
   change every poster payload.

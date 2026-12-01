@@ -129,6 +129,10 @@ impl Dataset {
         (unsafe { GDALGetRasterCount(self.handle) }).max(0) as usize
     }
 
+    /// The geotransform as `gdalinfo -json` reports it ([`as_gdalinfo_json`]),
+    /// not the doubles GDAL holds: the reference encoder reads its grid out
+    /// of that text, and this is what both the native grid and the wheel's
+    /// `gdal_info` ([`info_json`]) are built from.
     pub fn geo_transform(&self) -> Result<[f64; 6]> {
         let mut transform = [0f64; 6];
         let status = unsafe { GDALGetGeoTransform(self.handle, transform.as_mut_ptr()) };
@@ -138,7 +142,7 @@ impl Dataset {
                 last_error()
             )));
         }
-        Ok(transform)
+        Ok(transform.map(as_gdalinfo_json))
     }
 
     /// The dataset's coordinate system as WKT2, the text `gdalinfo -json`
@@ -323,6 +327,95 @@ pub fn info_json(name: &Path) -> Result<serde_json::Value> {
     Ok(serde_json::Value::Object(info))
 }
 
+/// One geotransform coefficient as `gdalinfo -json` prints it, read back.
+///
+/// `gdalinfo` writes each coefficient with
+/// `json_object_new_double_with_precision(value, 16)`, whose serializer is
+/// `OGRFormatDouble` in fixed notation (3.8 and 3.13 alike): sixteen
+/// decimals, then GDAL's `intelliround`, which takes a trailing `00000x` or
+/// `99999x` for binary noise and cuts it, then trailing zeros dropped. A
+/// netCDF axis GDAL turns into a geotransform carries exactly such noise
+/// (the CWA radar's 0.0125° step arrives as 0.012500000000000292), the
+/// reference sees the cleaned text, and no snap in `grid.rs` cleans a step
+/// that is neither whole thousandths nor whole arc-minutes, so the native
+/// grid reads the same text. Rust's `{:.16}` rounds the exact binary value
+/// half to even, as glibc's `%.16f` does.
+pub(crate) fn as_gdalinfo_json(value: f64) -> f64 {
+    // gdalinfo prints these with %.17g/%.18g, which round-trips exactly.
+    if !value.is_finite() || value.abs() > 1e50 {
+        return value;
+    }
+    let mut text = format!("{value:.16}");
+    intelliround(&mut text);
+    text.parse().unwrap_or(value)
+}
+
+/// GDAL's `intelliround` (`ogr/ogrutils.cpp`), on the fixed-notation text of
+/// [`as_gdalinfo_json`], whose sixteen decimals always leave the last nine
+/// characters digits. The trailing zeros it leaves change no value, so they
+/// are not dropped.
+fn intelliround(text: &mut String) {
+    let s = text.as_bytes();
+    let len = s.len();
+    if len <= 10 {
+        return;
+    }
+    let Some(dot) = text.find('.') else {
+        return;
+    };
+    // GDAL's count is one short of the digits before the point.
+    let before = dot - 1 - usize::from(s[0] == b'-');
+    // Five of `digit` just before the last character; or two of them eight
+    // and nine from the end, with the five after those also `digit` unless
+    // enough digits before the point vouch for them (GDAL's own rule).
+    let short_run = |digit: u8| (2..=6).all(|k| s[len - k] == digit);
+    let long_run = |digit: u8, bound: usize| {
+        dot < len - bound
+            && (3..=7).all(|k| before > k || s[len - k] == digit)
+            && s[len - 8] == digit
+            && s[len - 9] == digit
+    };
+    if short_run(b'0') {
+        text.truncate(len - 1);
+    } else if long_run(b'0', 8) {
+        text.truncate(len - 8);
+    } else if short_run(b'9') {
+        text.truncate(len - 6);
+        round_up_last_digit(text);
+    } else if long_run(b'9', 9) {
+        text.truncate(len - 9);
+        round_up_last_digit(text);
+    }
+}
+
+/// GDAL's `roundup`: one more in the last digit, carrying through nines.
+fn round_up_last_digit(text: &mut String) {
+    let negative = text.starts_with('-');
+    let mut digits: Vec<u8> = text.bytes().skip(usize::from(negative)).collect();
+    let mut carried = true;
+    for digit in digits.iter_mut().rev() {
+        if *digit == b'.' {
+            continue;
+        }
+        if *digit == b'9' {
+            *digit = b'0';
+        } else {
+            *digit += 1;
+            carried = false;
+            break;
+        }
+    }
+    if carried {
+        digits.insert(0, b'1');
+    }
+    let digits = String::from_utf8(digits).expect("ASCII digits");
+    *text = if negative {
+        format!("-{digits}")
+    } else {
+        digits
+    };
+}
+
 /// A metadata domain as a JSON object with its keys in GDAL's own order.
 ///
 /// `HashMap` iteration order is arbitrary, and the metadata block ends up in
@@ -356,4 +449,43 @@ fn string_list(list: *mut *mut std::ffi::c_char) -> HashMap<String, String> {
         index += 1;
     }
     items
+}
+
+#[cfg(test)]
+mod tests {
+    use super::as_gdalinfo_json;
+
+    /// Doubles GDAL holds and what `gdalinfo -json` (3.13.3, the same
+    /// formatting as 3.8) printed for each, read back.
+    #[test]
+    fn a_coefficient_reads_as_gdalinfo_prints_it() {
+        let cases = [
+            // The CWA radar series: GDAL's geotransform from its netCDF axes.
+            (0.012500000000000292, 0.0125),
+            (-0.012500000000000018, -0.0125),
+            (25.991950000000003, 25.99195),
+            (122.60185, 122.60185),
+            // A trailing 00000x and 99999x, one decimal from the point too.
+            (40.300000000000004, 40.3),
+            (31.999999999999996, 32.0),
+            (0.9999999999999999, 1.0),
+            (-0.9999999999999999, -1.0),
+            (0.00999999371069204, 0.009999993710692),
+            // The longer runs that count digits before the point.
+            (-84128361028.39314, -84128361028.39314),
+            (343187.2543801, 343187.2543801),
+            // Noise-free or genuinely fine: left as GDAL holds them (the
+            // GFS-Wave grid's origin and step, a hair over 0.25°).
+            (117.87501299367088, 117.87501299367088),
+            (0.2500000126582278, 0.2500000126582278),
+            (12345.000000011, 12345.000000011),
+            (99999.99999999999, 99999.99999999999),
+            (0.0, 0.0),
+            (1e60, 1e60),
+        ];
+        for (held, printed) in cases {
+            assert_eq!(as_gdalinfo_json(held), printed, "{held:?}");
+        }
+        assert!(as_gdalinfo_json(-0.0).is_sign_negative());
+    }
 }
