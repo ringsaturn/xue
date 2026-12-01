@@ -4639,19 +4639,21 @@ html[lang="ja"] .rail-glyph {
   justify-content: flex-end;
 }
 
+/* One ink and no halo: the line sits on whatever field is drawn, and a
+   muted word or a pale halo is what reads worst on a saturated fill. The
+   ink is the map's, white where the layer's ground is dark. */
 .source-line {
   max-width: calc(50vw - var(--capsule-width) / 2 - 86px);
-  color: var(--map-ink-muted);
+  color: var(--map-ink);
   font-family: var(--font-ui);
   font-size: var(--fs-1);
   font-weight: 400;
   line-height: 1.5;
   text-align: right;
-  text-shadow: var(--label-shadow);
 }
 
 .source-line a {
-  color: var(--map-ink);
+  color: inherit;
   text-decoration: none;
 }
 
