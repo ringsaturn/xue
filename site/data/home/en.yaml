@@ -67,12 +67,13 @@ capabilities:
         type: code
         title: Python
         aria_label: Opening a GFS field from the STAC catalog with xarray
-        lines:
-          - { class: k, text: "import pystac, xarray as xr" }
-          - { text: "cat = pystac.Catalog.from_file(" }
-          - { class: s, text: '    "https://dataset.ringsaturn.me/xue/catalog.json")' }
-          - { text: 'run = next(cat.get_child("gfs").get_items())' }
-          - { text: 'ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href())' }
+        lang: python
+        code: |
+          import pystac, xarray as xr
+          cat = pystac.Catalog.from_file(
+              "https://dataset.ringsaturn.me/xue/catalog.json")
+          run = next(cat.get_child("gfs").get_items())
+          ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href())
     - ref: 02 / API
       title: Point API
       url: spec/api/
@@ -85,10 +86,11 @@ capabilities:
         type: code
         title: curl
         aria_label: Requesting GFS 2 m temperature and 10 m wind at Tokyo
-        lines:
-          - { class: p, prefix: "$ ", text: 'curl "https://xue-api.ringsaturn.me/v1/point?source=gfs\' }
-          - { class: s, text: '&lat=35.7&lon=139.7&variables=tmp2m,wind10m"' }
-          - { class: c, prefix: "# ", text: 'run, cell, times, and values per variable' }
+        lang: bash
+        code: |
+          $ curl "https://xue-api.ringsaturn.me/v1/point?source=gfs\
+          &lat=35.7&lon=139.7&variables=tmp2m,wind10m"
+          # run, cell, times, and values per variable
     - ref: 03 / DECODERS
       title: Decoders and building on Xue
       url: dev/building-on-xue/
@@ -100,9 +102,10 @@ capabilities:
         type: code
         title: install
         aria_label: Installing the Python and Rust decoders
-        lines:
-          - { class: p, prefix: "$ ", text: pip install xuepy }
-          - { class: p, prefix: "$ ", text: cargo add xue }
+        lang: console
+        code: |
+          $ pip install xuepy
+          $ cargo add xue
 
 cards:
   title: Documentation
