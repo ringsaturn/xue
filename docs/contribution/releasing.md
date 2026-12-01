@@ -40,7 +40,11 @@ already installed (see "Why the floor tracks the current release").
    change there, or merge it in. `test.yml` runs on `release/**`, and its
    Python job builds the wheel from the tree (`make encoder-py`) instead of
    installing PyPI's, so native parity is checked against the code being
-   released.
+   released. Byte parity needs both encoders on one libzstd: the job pins
+   the interpreter to a CPython patch whose `compression.zstd` carries the
+   `zstd-sys` version in `rust/Cargo.lock`, and on a release branch
+   (`XUE_REQUIRE_PARITY`) a parity test that finds two versions fails
+   rather than skips. Moving either libzstd means moving the other.
 2. **Release commit** on the branch, `chore: release 0.N.0`: bump `version`
    in `rust/xue/Cargo.toml` and `rust/xue-py/Cargo.toml`, and refresh
    `rust/Cargo.lock`. Nothing else goes in this commit.

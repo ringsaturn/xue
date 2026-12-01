@@ -135,7 +135,12 @@ jobs:
       # step above built from this tree with PyPI's, which is exactly the
       # stale wheel a release branch must not test against. The preceding
       # `uv sync` already made the environment current.
+      # On a release branch the wheel is this tree's, so a parity test that
+      # cannot compare bytes is a broken check, not a skip: two libzstd
+      # versions fail the run there (tests/_support.py).
       - name: Run Python tests
+        env:
+          XUE_REQUIRE_PARITY: ${{ (startsWith(github.ref_name, 'release/') || startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/')) && '1' || '' }}
         run: uv run --no-sync python -m unittest discover -s tests -p 'test_*.py' -v
 
   rust:

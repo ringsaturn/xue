@@ -177,17 +177,23 @@ def require_native_wide_series(
 
 
 def require_comparable_compression(case: unittest.TestCase, reference: dict, subject: dict) -> None:
-    """Skip unless both encoders ran the same libzstd.
+    """Skip unless both encoders ran the same libzstd; on a release branch
+    (``XUE_REQUIRE_PARITY``), fail instead.
 
     Everything downstream of a compressed payload — the bundles, their CRC32s,
     the manifest that records them, the pointer that CRCs the manifest — is
     only comparable when the two ran the same libzstd.
     """
     if reference["zstdVersion"] != subject["zstdVersion"]:
-        case.skipTest(
+        reason = (
             f"libzstd differs: the reference has {reference['zstdVersion']}, "
             f"{native.DISTRIBUTION} carries {subject['zstdVersion']}"
         )
+        # A release branch builds the wheel from its own tree, so there the
+        # comparison is the point of the run (test.yml sets this).
+        if os.environ.get("XUE_REQUIRE_PARITY"):
+            case.fail(reason)
+        case.skipTest(reason)
 
 
 def tree_listing(root: Path) -> list[str]:
