@@ -471,9 +471,24 @@ export interface LabelResult {
 }
 
 /** The whole job, from a plane to geometry in degrees. */
-export function computeLabels(plane: Uint8Array, request: LabelRequest): LabelResult {
+/** The next frame's plane and how far toward it a label trace is swept. */
+export interface LabelBlend {
+  plane: Uint8Array;
+  weight: number;
+}
+
+export function computeLabels(plane: Uint8Array, request: LabelRequest, toward?: LabelBlend): LabelResult {
   const { grid, stride } = request;
   const field = reduceField(plane, grid, request.window, request.coverage, stride, request.domain);
+  if (toward && toward.weight > 0) {
+    // The same sweep the lines take on the GPU (`u_mix`), on the block means:
+    // a label traced between two frames sits on the line drawn there.
+    const next = reduceField(toward.plane, grid, request.window, request.coverage, stride, request.domain);
+    const { values } = field;
+    for (let index = 0; index < values.length; index += 1) {
+      values[index] = values[index]! + (next.values[index]! - values[index]!) * toward.weight;
+    }
+  }
   smoothField(field, request.smoothingCells / stride);
   // Contours are found on codes, so the interval is expressed in codes; the
   // codebook puts every contour on an exact code offset, which is `phase`.

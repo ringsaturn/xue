@@ -216,6 +216,22 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     slot.layer.setBlend(planesA, planesB, weight, sessionCoverage(session, planeA.tiles));
   }
 
+  /** The lines' planes for a frame and the next, from the cache, as the lines
+   * slot is blending them; null while the frame's is not decoded, and no
+   * next one past the last frame or before it lands. */
+  function linesFrames(index: number, next: number): { frame: DecodedFrame; next: DecodedFrame | null } | null {
+    const slot = deps.linesSlot;
+    const session = slot.session;
+    if (!session || slot.displayedReal !== session.id) return null;
+    const offsetA = deps.slotOffsetForFrame(slot, index);
+    if (offsetA === null) return null;
+    const frame = deps.planeCache.get(cacheKey(session, session.variable, offsetA));
+    if (!frame) return null;
+    const offsetB = deps.slotOffsetForFrame(slot, next);
+    const upcoming = offsetB === null ? undefined : deps.planeCache.get(cacheKey(session, session.variable, offsetB));
+    return { frame, next: upcoming && sameTileRects(frame.tiles, upcoming.tiles) ? upcoming : null };
+  }
+
   /** Reconfigure a slot's layer for its session's own bundle grid (poster
    * grid, full grid, and variant grids all differ) before showing a real
    * plane of that session. */
@@ -555,6 +571,7 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
 
   return {
     blendFrames,
+    linesFrames,
     ensureSlotGrid,
     cachedFrame,
     forgetPacked,

@@ -124,6 +124,9 @@ export function createContourLabels(deps: ContourLabelsDeps) {
   let labelsLastPlane: DecodedFrame | null = null;
   let labelsLastAt = 0;
   let labelsShown = false;
+  /** An export waiting for its trace: settled by the answer to that request
+   * or any newer one. */
+  let labelsWaiter: { requestId: number; resolve: () => void } | null = null;
 
   function ensureLabelsWorker(): Worker {
     if (!labelsWorker) {
@@ -223,6 +226,8 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     // Anything still being traced is for a session that is gone.
     labelsRequestId += 1;
     labelsInFlight = false;
+    labelsWaiter?.resolve();
+    labelsWaiter = null;
     if (labelsShown) {
       (map.getSource(LABEL_SOURCE) as GeoJSONSource | undefined)?.setData(emptyLabels());
       labelsShown = false;
@@ -256,17 +261,38 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     if (frame) scheduleLabels(frame, true);
   }
 
-  function sendLabels(frame: DecodedFrame): void {
+  /** Trace the labels for one exported picture now, `weight` of the way from
+   * `frame` toward `next` as the lines are drawn, and resolve once they are
+   * on the map's source. Playback throttles its traces and only traces whole
+   * frames, so labels there hold between steps; a file shows every picture
+   * at its own instant, and a label left on the last frame's line while the
+   * line sweeps on reads as a jump at every step. */
+  function traceLabelsNow(frame: DecodedFrame, next: DecodedFrame | null, weight: number): Promise<void> {
+    // Whatever the throttle held back is older than this picture.
+    labelsPending = null;
+    const toward = next && weight > 0 ? { frame: next, weight } : null;
+    const requestId = sendLabels(frame, toward);
+    if (requestId === null) return Promise.resolve();
+    labelsWaiter?.resolve();
+    return new Promise((resolve) => {
+      labelsWaiter = { requestId, resolve };
+    });
+  }
+
+  function sendLabels(
+    frame: DecodedFrame,
+    toward: { frame: DecodedFrame; weight: number } | null = null,
+  ): number | null {
     const session = slots.lines.session;
-    if (!session) return;
+    if (!session) return null;
     const grid = geoGrid(session.metadata);
     // The labels are traced from the same smoothed field the shader draws,
     // so they read the width off the session's own grid too.
     const style = contourStyleFor(session.variable, session.identity, false, gridMapFor(grid).nominalStepDegrees());
     const level = pressureLevelForIdentity(session.identity);
-    if (!style || !level || !ensureLabelLayers()) return;
+    if (!style || !level || !ensureLabelLayers()) return null;
     const window = viewportCellWindow(map, grid);
-    if (!window) return;
+    if (!window) return null;
     const request: LabelRequest = {
       grid,
       window,
@@ -287,7 +313,14 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     // The cache keeps the plane; the worker gets its own copy to read.
     const copy = frame.plane.slice();
     const message: LabelsWorkerRequest = { requestId: labelsRequestId, buffer: copy.buffer, request };
-    ensureLabelsWorker().postMessage(message, [copy.buffer]);
+    const transfer = [copy.buffer];
+    if (toward && toward.frame.plane.length === frame.plane.length) {
+      const next = toward.frame.plane.slice();
+      message.toward = { buffer: next.buffer, weight: toward.weight };
+      transfer.push(next.buffer);
+    }
+    ensureLabelsWorker().postMessage(message, transfer);
+    return labelsRequestId;
   }
 
   function handleLabels(response: LabelsWorkerResponse): void {
@@ -316,6 +349,10 @@ export function createContourLabels(deps: ContourLabelsDeps) {
       source.setData({ type: "FeatureCollection", features });
       labelsShown = true;
     }
+    if (labelsWaiter && response.requestId >= labelsWaiter.requestId) {
+      labelsWaiter.resolve();
+      labelsWaiter = null;
+    }
     // A frame that arrived during the trace, unless it is the one just done.
     const pending = labelsPending;
     labelsPending = null;
@@ -326,6 +363,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     applyLabelInk,
     refreshLabels,
     scheduleLabels,
+    traceLabelsNow,
     clearLabels,
   };
 }

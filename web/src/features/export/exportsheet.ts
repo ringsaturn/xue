@@ -83,6 +83,7 @@ export interface ExportSheetDeps {
   readonly formatLead: (index: number) => string;
   readonly stopPlayback: () => void;
   readonly blendFrames: (index: number, next: number, weight: number) => boolean;
+  readonly traceExportLabels: (index: number, weight: number) => Promise<void>;
   readonly startPlayback: () => void;
   readonly trySelectFrame: (index: number) => boolean;
 }
@@ -140,6 +141,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     formatLead,
     stopPlayback,
     blendFrames,
+    traceExportLabels,
     startPlayback,
     trySelectFrame,
   } = deps;
@@ -151,6 +153,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     map,
     show: (index) => trySelectFrame(index),
     blend: (index, weight) => index + 1 < frameCount() && blendFrames(index, index + 1, weight),
+    settleLabels: traceExportLabels,
     caption: (index) => ({
       title: variableTitle.textContent ?? "",
       code: variableCode.textContent ?? "",

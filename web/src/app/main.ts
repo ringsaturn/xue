@@ -1785,10 +1785,21 @@ const exportSheetControl = createExportSheet({
   formatLead,
   stopPlayback,
   blendFrames,
+  traceExportLabels,
   startPlayback,
   trySelectFrame,
 });
 const { setLoopExportEnabled, attachExportSheet } = exportSheetControl;
+
+/** The contour labels for one exported picture, traced where the lines are
+ * drawn `weight` of the way from frame `index` toward the next; resolves
+ * once they are on the map, or at once when no lines are labelled. */
+function traceExportLabels(index: number, weight: number): Promise<void> {
+  const next = index + 1 < frameCount() ? index + 1 : index;
+  const pair = frameSelection.linesFrames(index, next);
+  if (!pair) return Promise.resolve();
+  return contourLabelsControl.traceLabelsNow(pair.frame, pair.next, weight);
+}
 
 /** Set the primary field, the overlays and the volume `weight` of the way
  * from frame `index` toward `next`; whether the primary's pair was there to

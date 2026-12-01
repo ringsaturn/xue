@@ -13,6 +13,9 @@ export interface LabelsWorkerRequest {
   requestId: number;
   buffer: ArrayBuffer;
   request: LabelRequest;
+  /** The next frame's plane and the sweep toward it, for a picture an export
+   * takes between two frames. */
+  toward?: { buffer: ArrayBuffer; weight: number };
 }
 
 export interface LabelsWorkerResponse {
@@ -21,8 +24,9 @@ export interface LabelsWorkerResponse {
 }
 
 self.onmessage = (event: MessageEvent<LabelsWorkerRequest>) => {
-  const { requestId, buffer, request } = event.data;
-  const result = computeLabels(new Uint8Array(buffer), request);
+  const { requestId, buffer, request, toward } = event.data;
+  const blend = toward ? { plane: new Uint8Array(toward.buffer), weight: toward.weight } : undefined;
+  const result = computeLabels(new Uint8Array(buffer), request, blend);
   const response: LabelsWorkerResponse = { requestId, result };
   (self as unknown as DedicatedWorkerGlobalScope).postMessage(response);
 };

@@ -23,6 +23,9 @@ const FRAME_TIMEOUT_MS = 30_000;
  * a new day, the fire marks' features for a new hour) before it is taken
  * as it stands. */
 const SOURCES_TIMEOUT_MS = 10_000;
+/** How long a picture waits on its contour labels' trace before it is
+ * taken with the labels it has. */
+const LABELS_TIMEOUT_MS = 5_000;
 
 export interface GifCaption {
   /** The variable's name, `Precipitation Rate`. */
@@ -50,6 +53,11 @@ export interface GifHost {
    * decoded (the picture then holds, as it does on screen). Exports that
    * sample between frames use it; the GIF never does. */
   blend?(index: number, weight: number): boolean;
+  /** Trace the contour labels for the picture about to be taken, `weight` of
+   * the way toward the next frame, and resolve once they are on the map:
+   * the lines sweep with the picture, and labels left on the frame before
+   * would jump at every step. */
+  settleLabels?(index: number, weight: number): Promise<void>;
   /** The size the MP4 is cut to (`mp4export.ts`); 1080p when absent. */
   mp4Size?(): Mp4SizeId;
   /** Put the animated marks (the wind particles) on a fixed step per
@@ -269,6 +277,9 @@ export async function captureFrame(
     await frameShown(host, index + 1, signal, target.kind);
     await frameShown(host, index, signal, target.kind);
     host.blend(index, weight);
+  }
+  if (host.settleLabels) {
+    await Promise.race([host.settleLabels(index, weight), sleep(LABELS_TIMEOUT_MS)]);
   }
   await sourcesSettled(host.map, signal, target.kind);
   host.stepMotion?.();
