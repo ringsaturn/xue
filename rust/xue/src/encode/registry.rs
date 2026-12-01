@@ -1328,7 +1328,7 @@ mod tests {
             "hrrr"
         );
         assert!(registry.source("nothing").is_err());
-        assert_eq!(registry.sources().count(), 33);
+        assert_eq!(registry.sources().count(), 34);
         assert_eq!(registry.variables().count(), 391);
     }
 
