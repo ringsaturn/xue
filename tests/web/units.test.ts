@@ -137,6 +137,9 @@ describe("conversions", () => {
     expect(displayUnit("km")).toBe("mi");
     expect(displayUnit("dBZ")).toBe("dBZ");
     expect(displayUnit("1")).toBe("");
+    // A vorticity reads in the unit its charts are drawn in, whatever the choice.
+    expect(displayUnit("10⁻⁵ s⁻¹")).toBe("10⁻⁵ s⁻¹");
+    expect(displayValue("10⁻⁵ s⁻¹", 12)).toBe(12);
     expect(unitConverts("°C")).toBe(true);
   });
 

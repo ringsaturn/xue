@@ -8,6 +8,7 @@ import {
   ISOBARIC_LEVELS,
   type IsobaricLevel,
   type PressureLevel,
+  RELV_LEVELS,
   registeredEnsemble,
   registeredLevels,
   STRATOSPHERE_LEVELS,
@@ -52,6 +53,7 @@ export type IsobaricFamily =
   | "vvel"
   | "thetae"
   | "cat"
+  | "relv"
   | "cloud"
   | "ice"
   | "wave"
@@ -72,6 +74,7 @@ export const ISOBARIC_FAMILIES: readonly IsobaricFamily[] = [
   "vvel",
   "thetae",
   "cat",
+  "relv",
   "cloud",
   "ice",
   "wave",
@@ -173,6 +176,19 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
     surfaceCode: "",
     glossKey: "varCat",
     levels: CAT_LEVELS.map((level) => ({ id: `cat${level}` as ForecastBundleId, code: String(level) })),
+  },
+  // The relative vorticity lists its surfaces too: GSM publishes it on
+  // four (manifest.ts `RELV_LEVELS`) and nothing derives it elsewhere. No
+  // tile is written for it: the rail's generic tile stands for it while it
+  // is on screen, and the field sheet lists it.
+  relv: {
+    id: "relv",
+    kind: "scalar",
+    surface: null,
+    code: "VORT",
+    surfaceCode: "",
+    glossKey: null,
+    levels: RELV_LEVELS.map((level) => ({ id: `relv${level}` as ForecastBundleId, code: String(level) })),
   },
   // Cloud cover: the total heads the family and the three layers are its
   // levels, so one rail tile and the level row serve all four.
@@ -414,10 +430,11 @@ export function familyOf(id: ForecastBundleId): IsobaricFamily | null {
  * member and for anything outside the families. The same naming convention
  * `familyOf` reads, with the same standing. */
 export function bundleLevel(id: ForecastBundleId): PressureLevel | null {
-  const match = /^(hgt|tmp|rh|spfh|wind|qflux|vvel|thetae|cat)(\d+)$/.exec(id);
+  const match = /^(hgt|tmp|rh|spfh|wind|qflux|vvel|thetae|cat|relv)(\d+)$/.exec(id);
   if (!match) return null;
   const level = Number(match[2]);
-  const levels: readonly number[] = match[1] === "cat" ? CAT_LEVELS : registeredLevels(match[1]!);
+  const levels: readonly number[] =
+    match[1] === "cat" ? CAT_LEVELS : match[1] === "relv" ? RELV_LEVELS : registeredLevels(match[1]!);
   return levels.includes(level) ? (level as PressureLevel) : null;
 }
 
@@ -565,8 +582,19 @@ export function isobaricRange(family: ChartFamily, level: number | null): readon
     return linearCodebookRange(`${family}${level}` as RegistryVariableId);
   }
   if (family === "cat" && isCatLevel(level)) return linearCodebookRange(`cat${level}`);
+  if (family === "relv" && isRelvLevel(level)) return linearCodebookRange(`relv${level}`);
   return null;
 }
+
+function isRelvLevel(level: number | null): level is (typeof RELV_LEVELS)[number] {
+  return level !== null && (RELV_LEVELS as readonly number[]).includes(level);
+}
+
+/** The relative vorticity's chart span, in 10⁻⁵ s⁻¹: ±30, where a synoptic
+ * trough or a frontal shear line reads; a typhoon core passes 90, and the
+ * codebook's ±127 keeps it distinct in a probe while the ramp holds its
+ * last colour. The same on every surface. */
+export const VORTICITY_CHART_MAX = 30;
 
 /** The clear-air turbulence codebook's top, in m^(2/3) s⁻¹ (0.005 a code
  * over 127 codes, the same on every jet level). EDR in the free atmosphere
@@ -656,6 +684,9 @@ const UPPER_TEMPERATURE_DOMAINS: Partial<Record<PressureLevel, readonly [number,
   50: [-90, -30],
   30: [-85, -25],
   20: [-80, -20],
+  // 10 hPa spans more: the winter vortex near -85 and the summer pole
+  // near -15, so the window is seventy degrees wide.
+  10: [-85, -15],
 };
 
 /** `level` is the isobaric surface in hPa, or null for the 2 m member, which
@@ -824,6 +855,7 @@ export function scalarLegendRange(identity: VariableIdentity): readonly [number,
   if (family === "thetae" && isRegisteredLevel(level)) return thetaEPaletteDomain(level);
   if (family === "vvel" && isRegisteredLevel(level)) return [-OMEGA_PALETTE_MAX, OMEGA_PALETTE_MAX];
   if (family === "cat") return [0, CAT_CODEBOOK_MAX];
+  if (family === "relv") return [-VORTICITY_CHART_MAX, VORTICITY_CHART_MAX];
   if (family === "gust") return [0, GUST_SPEED_MAX];
   if (family === "tcdc" || family === "lcdc" || family === "mcdc" || family === "hcdc") return [0, 100];
   if (family === "cape") return [0, CAPE_CHART_MAX];
@@ -1022,6 +1054,7 @@ export function familyLabel(id: ForecastBundleId): string {
     vvel: "varLabelVvelAtLevel",
     thetae: "varLabelThetaeAtLevel",
     cat: "varLabelCatAtLevel",
+    relv: "varLabelRelvAtLevel",
     cloud: "varLabelTcdc",
     ice: "varLabelIcec",
     wave: "varLabelHtsgw",
@@ -1088,6 +1121,7 @@ export function isobaricCode(id: ForecastBundleId): string {
     vvel: "OMEGA",
     thetae: "THETAE",
     cat: "CAT",
+    relv: "VORT",
     cloud: "CLOUD",
     ice: "ICE",
     wave: "WAVE",
@@ -1167,6 +1201,7 @@ export function isobaricLegend(identity: VariableIdentity): string[] | null {
   // The turbulence's legend is a key of intensity classes, not ticks
   // (`variables.ts`); these back the probe and any caller that wants a bar.
   if (family === "cat") return rangeLegend([0, 0.5], 0.1);
+  if (family === "relv") return rangeLegend([-VORTICITY_CHART_MAX, VORTICITY_CHART_MAX], 10);
   if (family === "tmp" && isRegisteredLevelOf("tmp", level)) return rangeLegend(temperatureLegendRange(level), 5);
   if (family === "rh" && isRegisteredLevel(level)) return rangeLegend([0, 100], 20);
   if (family === "spfh" && isRegisteredLevel(level)) {
@@ -1198,4 +1233,5 @@ export const ISOBARIC_FILL_IDS: readonly ForecastBundleId[] = [
     registeredLevels(family).map((level) => `${family}${level}` as ForecastBundleId),
   ),
   ...CAT_LEVELS.map((level) => `cat${level}` as ForecastBundleId),
+  ...RELV_LEVELS.map((level) => `relv${level}` as ForecastBundleId),
 ];

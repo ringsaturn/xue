@@ -592,6 +592,7 @@ export const ne: Record<MessageKey, string> = {
   varLabelWindAtLevel: "{level} hPa हावा",
   varLabelQfluxAtLevel: "{level} hPa जलवाष्प फ्लक्स",
   varLabelVvelAtLevel: "{level} hPa ठाडो वेग",
+  varLabelRelvAtLevel: "{level} hPa सापेक्ष भोर्टिसिटी",
   varLabelThetaeAtLevel: "{level} hPa समतुल्य सम्भाव्य तापक्रम",
   varLabelCatAtLevel: "{level} hPa सफा आकाशको टर्बुलेन्स (EDR)",
   legendSubtropicalHigh: "588 रेखा",

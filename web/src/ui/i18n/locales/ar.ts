@@ -604,6 +604,7 @@ export const ar: Record<MessageKey, string> = {
   varLabelWindAtLevel: "الرياح عند {level} hPa",
   varLabelQfluxAtLevel: "تدفق بخار الماء عند {level} hPa",
   varLabelVvelAtLevel: "السرعة الرأسية عند {level} hPa",
+  varLabelRelvAtLevel: "الدوامية النسبية عند {level} hPa",
   varLabelThetaeAtLevel: "درجة الحرارة الكامنة المكافئة عند {level} hPa",
   varLabelCatAtLevel: "اضطراب الهواء الصافي عند {level} hPa (EDR)",
   legendSubtropicalHigh: "خط 588",

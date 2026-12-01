@@ -45,6 +45,7 @@ import {
   ENSEMBLE_IDS,
   type KnownBundleId,
   type PressureLevel,
+  RELV_LEVELS,
   registeredEnsemble,
   registeredLevels,
 } from "./manifest";
@@ -877,6 +878,18 @@ function buildSpecs(): readonly VariableSpec[] {
       levels: CAT_LEVELS,
       legendKey: catKey,
       urlAliases: { 250: ["turbulence", "cat", "edr"] },
+    }),
+    // The relative vorticity on GSM's four surfaces: a diverging wash about
+    // zero, so the still air is the map and the slate keeps it legible.
+    // 500 hPa takes the plain word, the level a vorticity chart is read on.
+    ...isobaric({
+      family: "relv",
+      group: "dynamics",
+      word: "Vorticity",
+      showcaseWord: "VORT",
+      ground: "slate",
+      levels: RELV_LEVELS,
+      urlAliases: { 500: ["vorticity", "relv", "vort"] },
     }),
     // Radiation and visibility. Clear air is the map, and the reduced-
     // visibility ramp comes in translucent, on the slate; the radiation has

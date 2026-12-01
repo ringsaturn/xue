@@ -564,6 +564,7 @@ export const ja: Record<MessageKey, string> = {
   varLabelWindAtLevel: "{level} hPa 風",
   varLabelQfluxAtLevel: "{level} hPa 水蒸気フラックス",
   varLabelVvelAtLevel: "{level} hPa 鉛直速度",
+  varLabelRelvAtLevel: "{level} hPa 相対渦度",
   varLabelThetaeAtLevel: "{level} hPa 相当温位",
   varLabelCatAtLevel: "{level} hPa 晴天乱気流（EDR）",
   legendSubtropicalHigh: "588 線",

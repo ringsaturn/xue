@@ -401,9 +401,10 @@ prefix; a crawler stays.
   `rp`), `discharge` (`dis06`, `dis`, `riverdischarge`, `streamflow`) and
   `upstream` (`upstreamarea`, `uparea`, `catchment`), or a bundle name such as `tmp850`,
   `rh700`, `wind850`, `qflux850`, `hgt500`, `vvel700`, `thetae850` (and,
-  on GSM, `tmp50`, `wind30`, `hgt20` above 100 hPa); `t850`,
-  `z500`, `humidity700`, `vapour850`, `omega700`, `subtropicalhigh`
-  (= `hgt500`) are accepted spellings.
+  on GSM, `tmp50`, `wind30`, `hgt10` above 100 hPa, and the relative
+  vorticity `relv925`, `relv700`, `relv500`, `relv250`); `t850`,
+  `z500`, `humidity700`, `vapour850`, `omega700`, `vort700`, `subtropicalhigh`
+  (= `hgt500`) and `vorticity` (= `relv500`) are accepted spellings.
 - `?lines=` — a contour overlay from the pressure family over any filled
   layer: `pressure` (sea level) or `hgt850|hgt700|hgt500|hgt250`.
 - `?thickness=1000-500` — the 1000–500 hPa thickness as red lines over the

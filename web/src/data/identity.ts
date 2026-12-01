@@ -30,8 +30,9 @@ import { isobaricChartFamily, specForIdentity, variableSpec } from "./variables"
  * exactly the ids those files can carry and nothing more.
  */
 
-/** The chart families. Those up to `cat` are registered on isobaric
- * surfaces (the clear-air turbulence on the three jet levels only) and some
+/** The chart families. Those up to `relv` are registered on isobaric
+ * surfaces (the clear-air turbulence on the three jet levels only, the
+ * relative vorticity on four) and some
  * of them also have a near-surface member; the rest are single
  * layers (precipitation, radiation, reflectivity, the surface diagnostics:
  * gust, the four cloud covers, CAPE, visibility, dew point, apparent
@@ -69,6 +70,7 @@ export type ChartFamily =
   | "vvel"
   | "thetae"
   | "cat"
+  | "relv"
   | "prate"
   | "dswrf"
   | "cref"
@@ -376,6 +378,7 @@ export function identityForParameter(
   }
   if (isQuantityOf(parameter, "thetae850") && level !== null) return scalar("thetae", level);
   if (isQuantityOf(parameter, "cat300") && level !== null) return scalar("cat", level);
+  if (isQuantityOf(parameter, "relv500") && level !== null) return scalar("relv", level);
   if (isAtSurfaceOf(parameter, "dpt2m")) return scalar("dpt2m", null);
   if (isAtSurfaceOf(parameter, "rh2m")) return scalar("rh2m", null);
   if (isAtSurfaceOf(parameter, "aptmp2m")) return scalar("aptmp2m", null);

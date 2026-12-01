@@ -572,6 +572,7 @@ export const tr: Record<MessageKey, string> = {
   varLabelWindAtLevel: "{level} hPa rüzgarı",
   varLabelQfluxAtLevel: "{level} hPa su buharı akısı",
   varLabelVvelAtLevel: "{level} hPa düşey hızı",
+  varLabelRelvAtLevel: "{level} hPa göreli girdaplılık",
   varLabelThetaeAtLevel: "{level} hPa eşdeğer potansiyel sıcaklığı",
   varLabelCatAtLevel: "{level} hPa açık hava türbülansı (EDR)",
   legendSubtropicalHigh: "588 çizgisi",

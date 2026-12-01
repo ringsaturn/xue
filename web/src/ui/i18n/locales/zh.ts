@@ -559,6 +559,7 @@ export const zh: Record<MessageKey, string> = {
   varLabelWindAtLevel: "{level} 百帕风",
   varLabelQfluxAtLevel: "{level} 百帕水汽通量",
   varLabelVvelAtLevel: "{level} 百帕垂直速度",
+  varLabelRelvAtLevel: "{level} 百帕相对涡度",
   varLabelThetaeAtLevel: "{level} 百帕假相当位温",
   varLabelCatAtLevel: "{level} 百帕晴空湍流（EDR）",
   legendSubtropicalHigh: "588 线",

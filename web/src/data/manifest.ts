@@ -192,11 +192,10 @@ const MODEL_CHARTS: { [Id in RegistrySourceId]: ModelChart } & { [Id in ShellVie
   arpege: {},
   // JMA GSM, the global spectral model on the 1.25° grid JMA exchanges
   // through WMO: six-hourly to F132, twelve-hourly to F264, from the 00Z
-  // and 12Z cycles. No precipitation yet, so the rail's core is the surface
-  // pair and the synoptic charts: the sea-level pressure and the 500 hPa
-  // height.
+  // and 12Z cycles. The rail's core is the forecast trio and the synoptic
+  // charts: the sea-level pressure and the 500 hPa height.
   gsm: {
-    railCore: ["tmp2m", "wind10m", "prmsl", "hgt500"],
+    railCore: ["tmp2m", "prate", "wind10m", "prmsl", "hgt500"],
   },
   // CMA GRAPES GEPS, the China Meteorological Administration's global
   // ensemble, as WMO WIS2 carries it: no member, but the ensemble's
@@ -655,6 +654,11 @@ export type IsobaricLevel = (typeof ISOBARIC_LEVELS)[number];
 export const CAT_LEVELS = REGISTRY.catLevels satisfies readonly IsobaricLevel[];
 export type CatLevel = (typeof CAT_LEVELS)[number];
 
+/** The surfaces the relative vorticity is published on, from the ground
+ * up (xuebuild/variables.py registers it on these four). */
+export const RELV_LEVELS = REGISTRY.relvLevels satisfies readonly IsobaricLevel[];
+export type RelvLevel = (typeof RELV_LEVELS)[number];
+
 /** The surfaces above 100 hPa, from the ground up, that some families are
  * registered on and some sources publish (the registry's
  * `STRATOSPHERE_LEVELS_HPA`). Unlike `ISOBARIC_LEVELS` they are not every
@@ -690,7 +694,8 @@ export type IsobaricScalarBundleId =
   | `spfh${IsobaricLevel}`
   | `vvel${IsobaricLevel}`
   | `thetae${IsobaricLevel}`
-  | `cat${CatLevel}`;
+  | `cat${CatLevel}`
+  | `relv${RelvLevel}`;
 
 /** The two-variable bundles: a u/v pair the viewer draws as a magnitude field
  * with optional particles — the 10 m wind, the 100 m wind (the turbine hub
@@ -924,6 +929,7 @@ export const KNOWN_BUNDLE_IDS: readonly KnownBundleId[] = [
   ...perLevel("vvel"),
   ...perLevel("thetae"),
   ...CAT_LEVELS.map((level) => `cat${level}` as const),
+  ...RELV_LEVELS.map((level) => `relv${level}` as const),
   "wind10m",
   "wind80m",
   "wind100m",

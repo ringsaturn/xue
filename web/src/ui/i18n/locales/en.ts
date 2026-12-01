@@ -932,6 +932,7 @@ export const en = {
   varLabelWindAtLevel: "{level} hPa wind",
   varLabelQfluxAtLevel: "{level} hPa water vapour flux",
   varLabelVvelAtLevel: "{level} hPa vertical velocity",
+  varLabelRelvAtLevel: "{level} hPa relative vorticity",
   varLabelThetaeAtLevel: "{level} hPa equivalent potential temperature",
   varLabelCatAtLevel: "{level} hPa clear-air turbulence (EDR)",
   // The 5880 gpm contour, "588" on a Chinese chart — the line the western

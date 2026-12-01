@@ -341,7 +341,8 @@ unions. It carries every published variable's `unit`, `parameter`,
 `producer`, `aerosol`, `ensemble` and `quality` codebook; every bundle's `kind` and
 `members`; each source's label (`manifestModel`), `product`,
 `latestFilename`, `observation`, `coreBundleIds` and `cadenceSeconds`;
-and, from the same tables, the isobaric and turbulence levels, the family
+and, from the same tables, the isobaric, turbulence, stratosphere and
+relative vorticity levels, the family
 lists the shell's rail groups by, the pressure family's contour intervals
 and the tropical cyclone registry (`xuebuild/tc/registry.py`). It is not
 a published artifact either, and it is held to the tables by the same test

@@ -572,6 +572,7 @@ export const ru: Record<MessageKey, string> = {
   varLabelWindAtLevel: "Ветер {level} гПа",
   varLabelQfluxAtLevel: "Поток водяного пара {level} гПа",
   varLabelVvelAtLevel: "Вертикальная скорость на {level} гПа",
+  varLabelRelvAtLevel: "Относительный вихрь на {level} гПа",
   varLabelThetaeAtLevel: "Эквивалентно-потенциальная температура на {level} гПа",
   varLabelCatAtLevel: "Турбулентность ясного неба на {level} гПа (EDR)",
   legendSubtropicalHigh: "изогипса 588",

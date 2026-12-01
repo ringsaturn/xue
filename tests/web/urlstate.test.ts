@@ -142,6 +142,10 @@ describe("the fields' own ?type= spellings", () => {
     // Above 100 hPa, where GSM publishes the height, temperature and wind.
     ["?type=t50", "tmp50"],
     ["?type=wind30", "wind30"],
+    ["?type=wind10", "wind10"],
+    ["?type=vorticity", "relv500"],
+    ["?type=vort700", "relv700"],
+    ["?type=vorticity250", "relv250"],
     // Ocean.
     ["?type=sst", "tmpsfc"],
     ["?type=SkinTemp", "tmpsfc"],

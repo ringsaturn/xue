@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { identityForBundleId, registeredBundleId } from "../../web/src/data/identity";
-import { FAMILIES, familyMembers, familyOf, UNTILED_BUNDLE_IDS } from "../../web/src/data/levels";
+import { FAMILIES, familyMembers, familyOf, type IsobaricFamily, UNTILED_BUNDLE_IDS } from "../../web/src/data/levels";
 import { KNOWN_BUNDLE_IDS } from "../../web/src/data/manifest";
 import { FIELD_GROUPS, specForIdentity, statisticBase, variableIds, variableSpec } from "../../web/src/data/variables";
 
@@ -26,6 +26,9 @@ function railTileIds(): string[] {
  * OTHER, and the rail writes a generic tile for one while it is on screen
  * (`railtiles.ts`). */
 const GENERIC_TILE_IDS: readonly string[] = ["rh2m"];
+/** Families with no written tile, reached the same way; the level row
+ * picks among their surfaces under the generic tile. */
+const GENERIC_TILE_FAMILIES: readonly string[] = ["relv"];
 
 describe("the variable table", () => {
   it("has one row per registered id, in a fixed order", () => {
@@ -102,7 +105,8 @@ describe("the variable table", () => {
         // Specific humidity is registered, shipped by no source, and has
         // no tile (levels.ts).
         spec.family === "spfh" ||
-        GENERIC_TILE_IDS.includes(id);
+        GENERIC_TILE_IDS.includes(id) ||
+        (spec.family !== null && GENERIC_TILE_FAMILIES.includes(spec.family));
       expect(reachable, `${id} is reachable from no tile`).toBe(true);
     }
     expect(FAMILIES.spfh.glossKey).toBeNull();
@@ -110,6 +114,7 @@ describe("the variable table", () => {
       expect(tiles).not.toContain(id);
       expect(variableSpec(id)!.family).toBeNull();
     }
+    for (const family of GENERIC_TILE_FAMILIES) expect(tileFamilies.has(family as IsobaricFamily)).toBe(false);
   });
 
   it("tiles the new GFS fields under their own sheet groups", () => {

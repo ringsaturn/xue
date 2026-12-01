@@ -26,6 +26,7 @@ import {
   temperaturePaletteDomain,
   thetaEPaletteDomain,
   VISIBILITY_CHART_MAX,
+  VORTICITY_CHART_MAX,
   WAVE_HEIGHT_CHART_MAX,
   WAVE_PERIOD_CHART_MAX,
 } from "../data/levels";
@@ -582,6 +583,26 @@ const OMEGA_STOPS: Stop[] = [
   [1.0, 200, 125, 60, 225],
   [1.5, 170, 90, 45, 240],
   [OMEGA_PALETTE_MAX, 130, 60, 35, 250],
+];
+
+// Relative vorticity, a diverging ramp about zero in 10⁻⁵ s⁻¹, coloured the
+// way JMA's charts are: cyclonic (positive in the northern hemisphere) in
+// warm colours deepening to crimson, anticyclonic in blues deepening to
+// navy. Nothing within ±2, where a field is mostly noise, so the map and
+// the lines over it read through; the ramp saturates at ±30 and a typhoon
+// core's 90 holds the last colour.
+const VORTICITY_STOPS: Stop[] = [
+  [-VORTICITY_CHART_MAX, 35, 55, 145, 240],
+  [-20, 55, 105, 185, 220],
+  [-10, 115, 165, 215, 175],
+  [-4, 175, 205, 232, 80],
+  [-2, 205, 222, 240, 0],
+  [0, 230, 230, 230, 0],
+  [2, 246, 226, 200, 0],
+  [4, 245, 200, 150, 80],
+  [10, 240, 150, 90, 180],
+  [20, 215, 70, 50, 225],
+  [VORTICITY_CHART_MAX, 150, 20, 45, 245],
 ];
 
 // Equivalent potential temperature in fractions of the level's hundred-kelvin
@@ -1149,6 +1170,7 @@ function stopsFor(variable: BundleVariable, identity: VariableIdentity | null): 
   if (family === "aptmp2m") return TEMPERATURE_STOPS;
   if (family === "vvel") return OMEGA_STOPS;
   if (family === "cat") return catStops();
+  if (family === "relv") return VORTICITY_STOPS;
   if (family === "thetae") return remapStops(THETA_E_UNIT_STOPS, [0, 1], thetaEPaletteDomain(level));
   // The skin temperature is a temperature: the 2 m ramp, so the sea
   // surface reads in the same colours as the air over it.

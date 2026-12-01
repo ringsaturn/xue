@@ -571,6 +571,7 @@ export const es: Record<MessageKey, string> = {
   varLabelWindAtLevel: "Viento de {level} hPa",
   varLabelQfluxAtLevel: "Flujo de vapor de agua de {level} hPa",
   varLabelVvelAtLevel: "Velocidad vertical a {level} hPa",
+  varLabelRelvAtLevel: "Vorticidad relativa a {level} hPa",
   varLabelThetaeAtLevel: "Temperatura potencial equivalente a {level} hPa",
   varLabelCatAtLevel: "Turbulencia en aire claro a {level} hPa (EDR)",
   legendSubtropicalHigh: "línea 588",

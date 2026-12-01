@@ -567,6 +567,7 @@ export const ko: Record<MessageKey, string> = {
   varLabelWindAtLevel: "{level} hPa 바람",
   varLabelQfluxAtLevel: "{level} hPa 수증기 플럭스",
   varLabelVvelAtLevel: "{level} hPa 연직 속도",
+  varLabelRelvAtLevel: "{level} hPa 상대 소용돌이도",
   varLabelThetaeAtLevel: "{level} hPa 상당온위",
   varLabelCatAtLevel: "{level} hPa 청천난류(EDR)",
   legendSubtropicalHigh: "588 선",

@@ -58,7 +58,8 @@ function typeAliases(): Record<string, ForecastBundleId> {
 
 /** The family an isobaric spelling names: the id's own prefix, plus the
  * spellings a chart reader types — `t850`, `z500`, `humidity700`, `q850`,
- * `vapor850` / `vapour850` / `moisture850`, `turbulence250` / `edr250`. */
+ * `vapor850` / `vapour850` / `moisture850`, `turbulence250` / `edr250`,
+ * `vort500` / `vorticity500`. */
 const FAMILY_ALIASES: Record<string, string> = {
   hgt: "hgt",
   z: "hgt",
@@ -83,6 +84,9 @@ const FAMILY_ALIASES: Record<string, string> = {
   cat: "cat",
   turbulence: "cat",
   edr: "cat",
+  relv: "relv",
+  vort: "relv",
+  vorticity: "relv",
 };
 
 /** `<family alias><level>` resolved by rule rather than by an enumerated

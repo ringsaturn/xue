@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { identityForBundleId } from "../../web/src/data/identity";
+import { identityForBundleId, identityForParameter } from "../../web/src/data/identity";
 import {
   bundleLevel,
   FAMILIES,
@@ -15,11 +15,13 @@ import {
   isobaricRange,
   levelCode,
   offeredMembers,
+  scalarLegendRange,
   setupFlowMembers,
   TROPOSPHERE_TOP_HPA,
   temperatureLegendRange,
   temperaturePaletteDomain,
   thetaEPaletteDomain,
+  VORTICITY_CHART_MAX,
   vectorMaxMagnitude,
 } from "../../web/src/data/levels";
 import type { BundleVariable } from "../../web/src/data/manifest";
@@ -29,6 +31,7 @@ import {
   isVectorBundle,
   KNOWN_BUNDLE_IDS,
   type LinearQuantization,
+  RELV_LEVELS,
   registeredLevels,
   STRATOSPHERE_LEVELS,
   VECTOR_BUNDLES,
@@ -150,6 +153,7 @@ describe("the isobaric family registry", () => {
       "tmp50",
       "tmp30",
       "tmp20",
+      "tmp10",
     ]);
     expect(familyVariants("tmp")).toEqual([]);
     expect(levelCode("lcdc")).toBe("LOW");
@@ -254,6 +258,8 @@ describe("the isobaric family registry", () => {
     expect(vectorMaxMagnitude("wind", 50)).toBe(vectorMaxMagnitude("wind", 100));
     expect(vectorMaxMagnitude("wind", 30)).toBe(vectorMaxMagnitude("wind", 250));
     expect(vectorMaxMagnitude("wind", 20)).toBe(vectorMaxMagnitude("wind", 250));
+    // 10 hPa's polar night jet reaches about 90 m/s: inside the same 100.
+    expect(vectorMaxMagnitude("wind", 10)).toBe(100);
     // The vapour flux is not registered there, so takes no level's ceiling.
     expect(vectorMaxMagnitude("qflux", 30)).toBe(50);
     expect(vectorMaxMagnitude("qflux", 850)).toBe(50);
@@ -299,6 +305,7 @@ describe("the isobaric family registry", () => {
       "wind50",
       "wind30",
       "wind20",
+      "wind10",
     ]);
     // After the near-surface members, the registry's isobaric surfaces in
     // its order: the near-surface members are hand-written, the levels are
@@ -333,7 +340,7 @@ describe("the isobaric family registry", () => {
 
 describe("the surfaces above 100 hPa", () => {
   it("are the registry's, on the families it has there and no others", () => {
-    expect(STRATOSPHERE_LEVELS).toEqual([70, 50, 30, 20]);
+    expect(STRATOSPHERE_LEVELS).toEqual([70, 50, 30, 20, 10]);
     for (const family of ["hgt", "tmp", "wind"]) {
       expect(registeredLevels(family)).toEqual([...ISOBARIC_LEVELS, ...STRATOSPHERE_LEVELS]);
     }
@@ -356,7 +363,13 @@ describe("the surfaces above 100 hPa", () => {
     expect(levelCode("hgt70")).toBe("70");
     expect(isobaricCode("tmp50")).toBe("TMP 50MB");
     expect(familyLabel("tmp50")).toBe("50 hPa temperature");
-    for (const id of ["tmp70", "tmp20", "wind50", "hgt30"]) expect(KNOWN_BUNDLE_IDS).toContain(id);
+    for (const id of ["tmp70", "tmp20", "wind50", "hgt30", "tmp10", "wind10", "hgt10"])
+      expect(KNOWN_BUNDLE_IDS).toContain(id);
+    // The 10 hPa wind is the surface's; the 10 m wind keeps its unit.
+    expect(bundleLevel("wind10")).toBe(10);
+    expect(bundleLevel("wind10m")).toBeNull();
+    expect(levelCode("wind10")).toBe("10");
+    expect(levelCode("wind10m")).toBe("10M");
   });
 
   it("are on the level row only for a run that ships them", () => {
@@ -364,18 +377,18 @@ describe("the surfaces above 100 hPa", () => {
     // ships, of those the pickers offer.
     const row = (family: "tmp" | "wind", published: (id: string) => boolean) =>
       offeredMembers(familyLevels(family, published).filter(published), null);
-    const gfs = (id: string) => !/^(tmp|wind)(70|50|30|20)$/.test(id);
+    const gfs = (id: string) => !/^(tmp|wind)(70|50|30|20|10)$/.test(id);
     const gsm = (id: string) =>
       ["tmp2m", "wind10m"].includes(id) ||
-      /^(tmp|wind)(1000|925|850|700|500|300|250|200|150|100|70|50|30|20)$/.test(id);
+      /^(tmp|wind)(1000|925|850|700|500|300|250|200|150|100|70|50|30|20|10)$/.test(id);
     expect(row("tmp", gfs).at(-1)).toBe("tmp100");
     expect(row("tmp", gfs).some((id) => (bundleLevel(id) ?? 1000) < 100)).toBe(false);
-    expect(row("tmp", gsm).slice(-5)).toEqual(["tmp100", "tmp70", "tmp50", "tmp30", "tmp20"]);
-    expect(row("wind", gsm).slice(-4)).toEqual(["wind70", "wind50", "wind30", "wind20"]);
+    expect(row("tmp", gsm).slice(-6)).toEqual(["tmp100", "tmp70", "tmp50", "tmp30", "tmp20", "tmp10"]);
+    expect(row("wind", gsm).slice(-5)).toEqual(["wind70", "wind50", "wind30", "wind20", "wind10"]);
     // The lines: the heights above 100 hPa are chart surfaces like the rest.
     const heights = offeredMembers(PRESSURE_BUNDLE_IDS, null);
-    expect(heights.slice(-4)).toEqual(["hgt70", "hgt50", "hgt30", "hgt20"]);
-    for (const id of ["hgt70", "hgt50", "hgt30", "hgt20"]) {
+    expect(heights.slice(-5)).toEqual(["hgt70", "hgt50", "hgt30", "hgt20", "hgt10"]);
+    for (const id of ["hgt70", "hgt50", "hgt30", "hgt20", "hgt10"]) {
       expect(isPressureBundle(id)).toBe(true);
       expect(PRESSURE_LEVELS[id as "hgt70"].levelHpa).toBe(Number(id.slice(3)));
     }
@@ -386,7 +399,7 @@ describe("the surfaces above 100 hPa", () => {
     const flows = setupFlowMembers(null);
     expect(flows[0]).toBe("qflux1000");
     expect(flows).toContain("wind100");
-    for (const id of ["wind70", "wind50", "wind30", "wind20"]) {
+    for (const id of ["wind70", "wind50", "wind30", "wind20", "wind10"]) {
       expect(flows).not.toContain(id);
       // Not even as the flow on screen, opened by URL.
       expect(setupFlowMembers(id)).not.toContain(id);
@@ -398,7 +411,9 @@ describe("the surfaces above 100 hPa", () => {
   it("paint the temperature over a stratospheric window the codebook holds", () => {
     for (const level of STRATOSPHERE_LEVELS) {
       const [low, high] = temperaturePaletteDomain(level);
-      expect(high - low).toBe(60);
+      // Sixty degrees, and seventy at 10 hPa, where the summer pole is
+      // warmer and the winter vortex as cold as below.
+      expect(high - low).toBe(level === 10 ? 70 : 60);
       expect(low).toBeGreaterThanOrEqual(-90);
       expect(high).toBeLessThanOrEqual(-10);
       const [min, max] = isobaricRange("tmp", level)!;
@@ -407,6 +422,9 @@ describe("the surfaces above 100 hPa", () => {
       expect(temperatureLegendRange(level)).toEqual([low, high]);
     }
     expect(isobaricLegend(identityForBundleId("tmp50")!)).toEqual(["-30", "-40", "-55", "-65", "-80", "-90"]);
+    // 10 hPa: the analysis that registered it read -87 to -13 °C.
+    expect(temperaturePaletteDomain(10)).toEqual([-85, -15]);
+    expect(isobaricLegend(identityForBundleId("tmp10")!)).toEqual(["-15", "-30", "-45", "-55", "-70", "-85"]);
     // No family but the registered ones has a chart there.
     expect(isobaricRange("rh", 50)).toBeNull();
   });
@@ -420,8 +438,73 @@ describe("the surfaces above 100 hPa", () => {
     expect(temperature.title).toEqual(["30 hPa", "Temperature"]);
     expect(temperature.legend()).toHaveLength(6);
     expect(variableSpec("wind20")!.legend()[0]).toBe("100");
+    expect(variableSpec("wind10")!.legend()[0]).toBe("100");
+    expect(variableSpec("hgt10")!.title).toEqual(["10 hPa", "Height"]);
     expect(variableSpec("wind70")!.legend()[0]).toBe("80");
     expect(variableSpec("rh70")).toBeNull();
+  });
+});
+
+describe("the relative vorticity", () => {
+  it("is a family of its four surfaces and no others", () => {
+    expect(RELV_LEVELS).toEqual([925, 700, 500, 250]);
+    expect(familyLevels("relv")).toEqual(["relv925", "relv700", "relv500", "relv250"]);
+    expect(familyVariants("relv")).toEqual([]);
+    expect(FAMILIES.relv.glossKey).toBeNull();
+    expect(familyOf("relv500")).toBe("relv");
+    expect(familyOf("relv850")).toBeNull();
+    expect(bundleLevel("relv250")).toBe(250);
+    expect(bundleLevel("relv850")).toBeNull();
+    expect(levelCode("relv700")).toBe("700");
+    expect(isobaricCode("relv500")).toBe("VORT 500MB");
+    expect(familyLabel("relv500")).toBe("500 hPa relative vorticity");
+    // All four are on the level row.
+    expect(offeredMembers(familyLevels("relv"), null)).toEqual(familyLevels("relv"));
+    for (const id of familyLevels("relv")) expect(KNOWN_BUNDLE_IDS).toContain(id);
+  });
+
+  it("is told by its parameter block, on its surfaces", () => {
+    const relv500 = REGISTRY_DOCUMENT.variables.relv500!.parameter;
+    expect(identityForParameter(relv500)).toEqual({ family: "relv", level: 500, vector: false });
+    expect(identityForBundleId("relv925")).toEqual({ family: "relv", level: 925, vector: false });
+    const spec = variableSpec("relv500")!;
+    expect(spec.group).toBe("dynamics");
+    expect(spec.ground).toBe("slate");
+    expect(spec.title).toEqual(["500 hPa", "Vorticity"]);
+    expect(spec.urlAliases).toEqual(["vorticity", "relv", "vort"]);
+  });
+
+  it("reads a legend of ±30 inside its codebook", () => {
+    expect(VORTICITY_CHART_MAX).toBe(30);
+    expect(isobaricRange("relv", 500)).toEqual([-127, 127]);
+    expect(isobaricRange("relv", 850)).toBeNull();
+    expect(scalarLegendRange({ family: "relv", level: 500, vector: false })).toEqual([-30, 30]);
+    expect(isobaricLegend(identityForBundleId("relv500")!)).toEqual(["30", "20", "10", "-10", "-20", "-30"]);
+  });
+
+  it("paints cyclonic warm and anticyclonic blue about a clear zero", () => {
+    const entry = registry.relv500!;
+    const palette = buildPalette({
+      numericId: 1,
+      id: "relv500",
+      label: "",
+      unit: entry.unit,
+      quantization: entry.quality,
+    });
+    const { offset, scale } = entry.quality;
+    const code = (value: number) => Math.round((value - offset) / scale);
+    const rgba = (value: number) => [...palette.subarray(code(value) * 4, code(value) * 4 + 4)];
+    // Zero is exactly code 127, and nothing there.
+    expect(code(0)).toBe(127);
+    expect(rgba(0)[3]).toBe(0);
+    expect(rgba(1)[3]).toBe(0);
+    const [r20, , b20] = rgba(20);
+    expect(r20!).toBeGreaterThan(b20!);
+    const [rMinus20, , bMinus20] = rgba(-20);
+    expect(bMinus20!).toBeGreaterThan(rMinus20!);
+    // A typhoon core's 92 holds the ramp's last colour.
+    expect(rgba(92)).toEqual(rgba(VORTICITY_CHART_MAX));
+    expect(rgba(-92)).toEqual(rgba(-VORTICITY_CHART_MAX));
   });
 });
 

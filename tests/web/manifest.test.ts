@@ -1053,7 +1053,7 @@ describe("dataset kinds", () => {
     // the synoptic charts beside the surface.
     expect(FORECAST_MODELS.gsm.region).toBeUndefined();
     expect(FORECAST_MODELS.gsm.coreBundles).toBeUndefined();
-    expect(FORECAST_MODELS.gsm.railCore).toEqual(["tmp2m", "wind10m", "prmsl", "hgt500"]);
+    expect(FORECAST_MODELS.gsm.railCore).toEqual(["tmp2m", "prate", "wind10m", "prmsl", "hgt500"]);
     // CMA's ensemble centre is global and ships the forecast core, but no
     // wind components: the gust stands where the wind does elsewhere.
     expect(FORECAST_MODELS.cmageps.region).toBeUndefined();

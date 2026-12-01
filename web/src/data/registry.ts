@@ -5,6 +5,7 @@ export const REGISTRY = {
   "isobaricLevels": [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100],
   "catLevels": [300, 250, 200],
   "stratosphereLevels": [70, 50, 30, 20, 10],
+  "relvLevels": [925, 700, 500, 250],
   "families": {
     "surface": ["gust", "tcdc", "cape", "cin", "vis", "dpt2m", "rh2m", "aptmp2m", "lcdc", "mcdc", "hcdc", "pwat", "hpbl", "ptype", "cpofp", "fzlvl"],
     "ocean": ["tmpsfc", "icec", "icetk", "htsgw", "perpw", "dirpw", "wvhgt", "wvper", "wvdir", "swhgt", "swper", "swdir"],
