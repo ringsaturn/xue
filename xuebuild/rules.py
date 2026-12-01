@@ -44,6 +44,7 @@ CONVERSION_RULES = frozenset(
         "degrees-true",
         "geopotential-to-metres",
         "mass-density-to-micrograms",
+        "per-second-to-1e-5",
         "code-table",
     }
 )
@@ -127,6 +128,7 @@ CLOUD_COVER = Conversion("cloud-cover")
 DEGREES_TRUE = Conversion("degrees-true")
 GEOPOTENTIAL_TO_METRES = Conversion("geopotential-to-metres")
 MASS_DENSITY_TO_MICROGRAMS = Conversion("mass-density-to-micrograms")
+PER_SECOND_TO_1E_5 = Conversion("per-second-to-1e-5")
 
 # The identity rules, named by what GDAL spells the quantity in. A list is
 # every spelling the GRIB driver, eccodes or udunits has been seen to use
@@ -188,6 +190,10 @@ _DEGREES_TRUE = ("degreetrue", "degtrue", "degrees", "degree", "deg", "degreestr
 _GEOPOTENTIAL_METRES = ("gpm", "m")
 _GEOPOTENTIAL = ("m2/s2", "m2s-2")
 _MASS_DENSITY = ("kg/m^3", "kg/m3", "kgm^-3", "kgm-3")
+# A per-second quantity (the relative vorticity), published in 10⁻⁵ s⁻¹, the
+# unit a vorticity chart is read in: GDAL spells it ``[1/s]``, eccodes
+# ``s**-1``.
+_PER_SECOND = ("1/s", "/s", "s-1", "s^-1")
 
 _ACCEPTED: dict[str, tuple[str, ...]] = {
     "celsius": tuple(_TEMPERATURE_SPELLINGS),
@@ -202,6 +208,7 @@ _ACCEPTED: dict[str, tuple[str, ...]] = {
     "degrees-true": _DEGREES_TRUE,
     "geopotential-to-metres": _GEOPOTENTIAL_METRES + _GEOPOTENTIAL,
     "mass-density-to-micrograms": _MASS_DENSITY,
+    "per-second-to-1e-5": _PER_SECOND,
 }
 
 # What a refusal calls the quantity.
@@ -218,6 +225,7 @@ _NOUNS: dict[str, str] = {
     "degrees-true": "direction",
     "geopotential-to-metres": "geopotential height",
     "mass-density-to-micrograms": "mass density",
+    "per-second-to-1e-5": "per-second",
     "code-table": "code table",
 }
 
@@ -307,6 +315,8 @@ def _scaled(conversion: Conversion, unit: str) -> bool:
         return compact in _GEOPOTENTIAL
     if rule == "mass-density-to-micrograms":
         return compact in _MASS_DENSITY
+    if rule == "per-second-to-1e-5":
+        return compact in _PER_SECOND
     return False
 
 
@@ -340,6 +350,8 @@ def expression(conversion: Conversion, unit: str) -> str:
         return "A*100"
     if rule == "mass-density-to-micrograms":
         return "A*1000000000"
+    if rule == "per-second-to-1e-5":
+        return "A*100000"
     assert rule == "geopotential-to-metres"
     return f"A/{STANDARD_GRAVITY:g}"
 
@@ -380,6 +392,8 @@ def convert(conversion: Conversion, unit: str, values: np.ndarray) -> np.ndarray
         values *= 100.0
     elif rule == "mass-density-to-micrograms":
         values *= 1e9
+    elif rule == "per-second-to-1e-5":
+        values *= 1e5
     else:
         assert rule == "geopotential-to-metres"
         values /= STANDARD_GRAVITY

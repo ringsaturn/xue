@@ -226,6 +226,33 @@ def _is_mean_sea_level(rule: GdalRule, spec: VariableSpec, metadata: dict[str, s
     return _short_name(metadata) == "0-MSL" or "mean sea level" in _searchable(metadata, description)
 
 
+#: The product definition templates whose assembled values carry the
+#: first fixed surface at indices 9-11, as template 4.0 does: 4.0 itself,
+#: 4.1 (an ensemble member) and their statistical forms 4.8 and 4.11.
+_FIRST_SURFACE_TEMPLATES = frozenset(("0", "1", "8", "11"))
+_ISOBARIC_SURFACE = 100
+
+
+def _isobaric_pascals(metadata: dict[str, str]) -> int | None:
+    """The pressure of the band's isobaric surface in whole pascals, read
+    off the assembled template; None where the driver did not assemble one
+    of the 4.0 layout, the first surface is not isobaric, or its value is
+    missing or not a whole number of pascals. Integer arithmetic, so JMA's
+    500 with the scale factor -2 is exactly 50000."""
+    if metadata.get("GRIB_PDS_PDTN") not in _FIRST_SURFACE_TEMPLATES:
+        return None
+    values, _discipline = _assembled(metadata)
+    if len(values) < 12 or values[9] != _ISOBARIC_SURFACE:
+        return None
+    scale, scaled_value = values[10], values[11]
+    if scaled_value < 0 or abs(scale) > 9:
+        return None
+    if scale <= 0:
+        return scaled_value * 10**-scale
+    divisor = 10**scale
+    return scaled_value // divisor if scaled_value % divisor == 0 else None
+
+
 def _is_isobaric(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], description: str) -> bool:
     """The element on one isobaric surface.
 
@@ -236,10 +263,19 @@ def _is_isobaric(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], d
     in every human-facing description — so a driver reporting ``850-ISBL``
     still matches. Whichever unit, it must name *this* level: a matcher that
     let 500 also match 1000 (or 50000 Pa also match 100000) would silently
-    pick the wrong plane."""
+    pick the wrong plane.
+
+    The short name alone is ambiguous at one pair: 10 hPa is ``1000-ISBL``
+    in pascals, which is 1000 hPa spelled in hectopascals. Where the driver
+    assembled the template, the surface is read off it instead (type 100,
+    the scaled value in pascals), and only where it did not do the
+    spellings decide."""
     if _element(metadata) != rule.element:
         return False
     assert rule.hpa is not None
+    pascals = _isobaric_pascals(metadata)
+    if pascals is not None:
+        return pascals == rule.hpa * 100
     if _short_name(metadata) in {f"{rule.hpa}-ISBL", f"{rule.hpa * 100}-ISBL"}:
         return True
     searchable = " ".join([metadata.get("GRIB_COMMENT", ""), metadata.get("GRIB_LEVEL", ""), description])

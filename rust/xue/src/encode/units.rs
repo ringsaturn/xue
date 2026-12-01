@@ -123,6 +123,9 @@ const DEGREES_TRUE: [&str; 6] = [
 const GEOPOTENTIAL_METRES: [&str; 2] = ["gpm", "m"];
 const GEOPOTENTIAL: [&str; 2] = ["m2/s2", "m2s-2"];
 const MASS_DENSITY: [&str; 4] = ["kg/m^3", "kg/m3", "kgm^-3", "kgm-3"];
+// A per-second quantity (the relative vorticity), published in 10⁻⁵ s⁻¹, the
+// unit a vorticity chart is read in: GDAL spells it `[1/s]`, eccodes `s**-1`.
+const PER_SECOND: [&str; 4] = ["1/s", "/s", "s-1", "s^-1"];
 
 /// What a refusal calls the quantity. Mirrors `rules._NOUNS`.
 fn noun(rule: &Conversion) -> Option<&'static str> {
@@ -140,6 +143,7 @@ fn noun(rule: &Conversion) -> Option<&'static str> {
         Conversion::DegreesTrue => "direction",
         Conversion::GeopotentialToMetres => "geopotential height",
         Conversion::MassDensityToMicrograms => "mass density",
+        Conversion::PerSecondTo1e5 => "per-second",
         Conversion::CodeTable { .. } => "code table",
     })
 }
@@ -180,6 +184,7 @@ impl Conversion {
                 .copied()
                 .collect(),
             Self::MassDensityToMicrograms => MASS_DENSITY.to_vec(),
+            Self::PerSecondTo1e5 => PER_SECOND.to_vec(),
         })
     }
 
@@ -228,6 +233,7 @@ impl Conversion {
             Self::CloudCover => within(&CLOUD_FRACTION),
             Self::GeopotentialToMetres => within(&GEOPOTENTIAL),
             Self::MassDensityToMicrograms => within(&MASS_DENSITY),
+            Self::PerSecondTo1e5 => within(&PER_SECOND),
             _ => false,
         }
     }
@@ -260,6 +266,7 @@ impl Conversion {
             Self::ProportionToPercent | Self::CloudCover => "A*100".to_string(),
             Self::GeopotentialToMetres => format!("A/{STANDARD_GRAVITY}"),
             Self::MassDensityToMicrograms => "A*1000000000".to_string(),
+            Self::PerSecondTo1e5 => "A*100000".to_string(),
             _ => unreachable!("a rule that scales is one of the above"),
         })
     }
@@ -317,6 +324,7 @@ impl Conversion {
                 .iter_mut()
                 .for_each(|value| *value /= STANDARD_GRAVITY),
             Self::MassDensityToMicrograms => values.iter_mut().for_each(|value| *value *= 1e9),
+            Self::PerSecondTo1e5 => values.iter_mut().for_each(|value| *value *= 1e5),
             _ => unreachable!("a rule that scales is one of the above"),
         }
         Ok(())
@@ -417,6 +425,12 @@ mod tests {
             converted(&Conversion::MassDensityToMicrograms, "kg/(m^3)", &[2.5e-8]),
             [2.5e-8 * 1e9]
         );
+        // The relative vorticity: GDAL's `[1/s]`, eccodes' `s**-1`.
+        let vorticity = Conversion::PerSecondTo1e5;
+        assert_eq!(expression(&vorticity, "[1/s]"), "A*100000");
+        assert_eq!(expression(&vorticity, "s**-1"), "A*100000");
+        refused(&vorticity, "1/h");
+        assert_eq!(converted(&vorticity, "1/s", &[-3.2e-4]), [-3.2e-4 * 1e5]);
         assert_eq!(
             expression(&Conversion::PascalToHectopascal, "[Pa]"),
             "A/100"

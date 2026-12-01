@@ -41,6 +41,7 @@ CONVERSION_RULES = {
     "degrees-true",
     "geopotential-to-metres",
     "mass-density-to-micrograms",
+    "per-second-to-1e-5",
     "code-table",
 }
 MATCH_RULES = {

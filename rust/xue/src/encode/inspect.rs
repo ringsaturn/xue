@@ -40,13 +40,21 @@ pub fn raster_expression(spec: &VariableSpec, unit: &str) -> Result<String> {
 /// too — that is how the level is spelled in an `.idx` phrase and in every
 /// human-facing description. Whichever unit, it must name *this* level: a
 /// matcher that let 500 also match 1000 (or 50000 Pa also match 100000) would
-/// silently pick the wrong plane. Mirrors `_is_isobaric_record`.
+/// silently pick the wrong plane.
+///
+/// The short name alone is ambiguous at one pair: 10 hPa is `1000-ISBL` in
+/// pascals, which is 1000 hPa spelled in hectopascals. Where the driver
+/// assembled the template, the surface is read off it instead, and only
+/// where it did not do the spellings decide. Mirrors `_is_isobaric`.
 fn is_isobaric_record(band: &BandInfo, element: &str, level_hpa: u32) -> bool {
     if band.item("GRIB_ELEMENT").to_uppercase() != element {
         return false;
     }
-    let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
     let level_pa = level_hpa * 100;
+    if let Some(pascals) = isobaric_pascals(band) {
+        return pascals == i64::from(level_pa);
+    }
+    let short_name = band.item("GRIB_SHORT_NAME").to_uppercase();
     if short_name == format!("{level_hpa}-ISBL") || short_name == format!("{level_pa}-ISBL") {
         return true;
     }
@@ -61,6 +69,38 @@ fn is_isobaric_record(band: &BandInfo, element: &str, level_hpa: u32) -> bool {
     ))
     .expect("valid regex")
     .is_match(&text)
+}
+
+/// The product definition templates whose assembled values carry the first
+/// fixed surface at indices 9-11, as template 4.0 does: 4.0, 4.1 (an
+/// ensemble member) and their statistical forms 4.8 and 4.11.
+const FIRST_SURFACE_TEMPLATES: [&str; 4] = ["0", "1", "8", "11"];
+const ISOBARIC_SURFACE: i64 = 100;
+
+/// The pressure of the band's isobaric surface in whole pascals, read off
+/// the assembled template; `None` where the driver did not assemble one of
+/// the 4.0 layout, the first surface is not isobaric, or its value is
+/// missing or not a whole number of pascals. Integer arithmetic, so JMA's
+/// 500 with the scale factor -2 is exactly 50000. Mirrors
+/// `_isobaric_pascals`.
+fn isobaric_pascals(band: &BandInfo) -> Option<i64> {
+    if !FIRST_SURFACE_TEMPLATES.contains(&band.item("GRIB_PDS_PDTN")) {
+        return None;
+    }
+    discipline(band)?;
+    let values = assembled_values(band);
+    if values.len() < 12 || values[9] != ISOBARIC_SURFACE {
+        return None;
+    }
+    let (scale, scaled_value) = (values[10], values[11]);
+    if scaled_value < 0 || scale.abs() > 9 {
+        return None;
+    }
+    if scale <= 0 {
+        return Some(scaled_value * 10i64.pow((-scale) as u32));
+    }
+    let divisor = 10i64.pow(scale as u32);
+    (scaled_value % divisor == 0).then(|| scaled_value / divisor)
 }
 
 /// The short name, comment, level and description joined — what every
@@ -1098,6 +1138,37 @@ mod tests {
             &band(
                 &[("GRIB_ELEMENT", "RH"), ("GRIB_SHORT_NAME", "100000-ISBL")],
                 "1000[Pa] ISBL"
+            )
+        ));
+        // 10 hPa is `1000-ISBL` in pascals: the assembled template, where
+        // there is one, tells it from 1000 hPa (JMA writes both in
+        // hectopascals with the scale factor -2).
+        let jma = |short_name: &str, value: &str| {
+            band(
+                &[
+                    ("GRIB_ELEMENT", "HGT"),
+                    ("GRIB_SHORT_NAME", short_name),
+                    ("GRIB_DISCIPLINE", "0(Meteorological)"),
+                    ("GRIB_PDS_PDTN", "0"),
+                    (
+                        "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES",
+                        &format!("3 5 2 2 255 2 30 1 0 100 -2 {value} 255 -127 -2147483647"),
+                    ),
+                ],
+                "",
+            )
+        };
+        assert!(matches("hgt10", &jma("1000-ISBL", "10")));
+        assert!(!matches("hgt1000", &jma("1000-ISBL", "10")));
+        assert!(matches("hgt1000", &jma("100000-ISBL", "1000")));
+        assert!(!matches("hgt10", &jma("100000-ISBL", "1000")));
+        assert!(matches("hgt500", &jma("50000-ISBL", "500")));
+        // Without the template, the spellings decide as before.
+        assert!(matches(
+            "hgt1000",
+            &band(
+                &[("GRIB_ELEMENT", "HGT"), ("GRIB_SHORT_NAME", "1000-ISBL")],
+                ""
             )
         ));
         // total-precipitation: ECMWF's local triple and AIFS's TPRATE.

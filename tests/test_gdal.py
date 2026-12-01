@@ -92,6 +92,31 @@ class IsobaricRuleTests(unittest.TestCase):
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="HGT"), '150000[Pa] ISBL="Isobaric surface"'))
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="TMP", GRIB_SHORT_NAME="50000-ISBL"), ""))
 
+    def test_the_assembled_surface_tells_10_hpa_from_1000(self) -> None:
+        # GDAL spells 10 hPa 1000-ISBL, 1000 hPa's short name in
+        # hectopascals; the template (JMA's hectopascals with the scale
+        # factor -2) carries the real pressure.
+        def jma(short_name: str, value: int) -> dict[str, str]:
+            return band(
+                GRIB_ELEMENT="HGT",
+                GRIB_SHORT_NAME=short_name,
+                GRIB_DISCIPLINE="0(Meteorological)",
+                GRIB_PDS_PDTN="0",
+                GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES=f"3 5 2 2 255 2 30 1 0 100 -2 {value} 255 -127 -2147483647",
+            )
+
+        ten, thousand = jma("1000-ISBL", 10), jma("100000-ISBL", 1000)
+        self.assertTrue(_band_matches("hgt10", ten, '1000[Pa] ISBL="Isobaric surface"'))
+        self.assertFalse(_band_matches("hgt1000", ten, '1000[Pa] ISBL="Isobaric surface"'))
+        self.assertTrue(_band_matches("hgt1000", thousand, '100000[Pa] ISBL="Isobaric surface"'))
+        self.assertFalse(_band_matches("hgt10", thousand, '100000[Pa] ISBL="Isobaric surface"'))
+        self.assertTrue(_band_matches("hgt500", jma("50000-ISBL", 500), ""))
+        # Pascals at scale 0, as NCEP writes them.
+        ncep = {**thousand, "GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES": "3 5 2 0 96 0 0 1 0 100 0 100000 255 0 0"}
+        self.assertTrue(_band_matches("hgt1000", ncep, ""))
+        # Without an assembled template of the 4.0 layout, the spellings decide.
+        self.assertTrue(_band_matches("hgt1000", band(GRIB_ELEMENT="HGT", GRIB_SHORT_NAME="1000-ISBL"), ""))
+
 
 class CloudLayerRuleTests(unittest.TestCase):
     def test_the_element_on_its_layer_or_named_as_the_layer(self) -> None:

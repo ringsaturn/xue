@@ -102,6 +102,7 @@ compaction: lower-cased, whitespace and `*()[]` removed, `²` written `^2`.
 | `degrees-true` | `degreetrue`, `degtrue`, `degrees`, `degree`, `deg`, `degreestrue` | value mod 360 |
 | `geopotential-to-metres` | `gpm`, `m`; `m2/s2`, `m2s-2` (compacted further: `^` dropped too) | identity; ÷ 9.80665 for the geopotential |
 | `mass-density-to-micrograms` | `kg/m^3`, `kg/m3`, `kgm^-3`, `kgm-3` | × 10⁹, kg/m³ to µg/m³ |
+| `per-second-to-1e-5` | `1/s`, `/s`, `s-1`, `s^-1` | × 10⁵, s⁻¹ to 10⁻⁵ s⁻¹ |
 | `code-table` | `1`, `-`, empty, the entry's `table`, any spelling containing it or `0=no` (after dropping `codetable`) | identity |
 
 A GRIB record is accepted under the listed spellings alone. A series
@@ -172,7 +173,7 @@ template.
 | `height` | `element`, `metres` | the element matches, and the short name is `<metres>-HTGL` or `<metres>-M-HTGL`, or the text matches `(^|[^0-9])<metres>(\.0+)?\s*m(eter)?s?\s+above\s+ground` |
 | `entire-atmosphere` | `element` | the element matches, and the short name is `0-EATM` or the text contains `entire atmosphere` |
 | `mean-sea-level` | `elements` | the element is one of `elements`, and the short name is `0-MSL` or the text contains `mean sea level` |
-| `isobaric` | `element`, `hpa` | the element matches, and the short name is `<hpa>-ISBL` or `<hpa×100>-ISBL`, or the text names this level as `<hpa> mb`/`hPa` or `<hpa×100> Pa` and no other |
+| `isobaric` | `element`, `hpa` | the element matches, and: where `GRIB_PDS_PDTN` is 0, 1, 8 or 11 and the assembled values (with `GRIB_DISCIPLINE`) give a first surface of type 100 with a value of whole pascals (the scaled value at index 11 times 10 to the minus the scale factor at index 10, a scale factor of at most 9 either way), that value is `<hpa×100>`; otherwise the short name is `<hpa>-ISBL` or `<hpa×100>-ISBL`, or the text names this level as `<hpa> mb`/`hPa` or `<hpa×100> Pa` and no other. The template decides first because GDAL spells 10 hPa `1000-ISBL`, 1000 hPa's short name in hectopascals |
 | `cloud-layer` | `element`, `shortName`, `phrases` | the element matches, and the short name is `shortName` or the text contains one of `phrases` |
 | `template` | — | `GRIB_PDS_PDTN` is 0 and the assembled values' parameter category and number, surface type and surface value equal the entry's `parameter` or one of its `alternates` (a `null` level value accepts any) |
 | `template-aerosol` | — | `GRIB_PDS_PDTN` is 48 and the assembled values equal the entry's `parameter` and `aerosol` blocks whole |
