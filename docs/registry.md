@@ -152,8 +152,9 @@ series-file variable). Each rule reads the band's `GRIB_ELEMENT`,
 template rules, `GRIB_PDS_PDTN`, `GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES` and
 `GRIB_DISCIPLINE`; the "text" is the short name, comment, level and
 description joined and lower-cased, except that `isobaric`, `phrase`,
-`local-parameter` and `total-precipitation` search the comment, level and
-description without the short name. Elements compare upper-cased; the
+`local-parameter`, `total-precipitation` and `accumulation-from-start`
+search the comment, level and description without the short name.
+`accumulation-from-start` also reads `GRIB_FORECAST_SECONDS`. Elements compare upper-cased; the
 `template-mrms` element compares as written.
 
 A band whose `GRIB_PDS_PDTN` is an ensemble template — 2, 12 (a derived
@@ -179,6 +180,7 @@ template.
 | `template-rank` | — | the element is `match.gribElement`, then as `template` against the entry's own identity, the surface value being the rank; without an assembled template, the short name is `<rank>-RESERVED(<surface type>)` |
 | `template-mrms` | — | the element is the entry's `mrmsProduct` up to its first `_`, the discipline is 209, and the assembled template 4.0 values equal the entry's discipline-209 alternate (or its own identity); without an assembled template, a surface of type 102 must spell `<value>-GPML` in the short name |
 | `total-precipitation` | — | the element is `unknown`, `tp`, `apcp` or `tprate`; the short name is `0-SFC` or the text contains `surface`; and the comment contains `cat 1, subcat 193` or the text `total precipitation` |
+| `accumulation-from-start` | — | the element is `APCP` followed by nothing or by digits (GDAL names an accumulation by its length in hours, `APCP06`, `APCP264`, and the empty interval `APCP`); `GRIB_PDS_PDTN` is 8; `GRIB_FORECAST_SECONDS`, for template 4.8 the interval's start, reads as 0 (a run total, where a window that starts later, the NAM's `APCP06` at 21600 s, is refused); and the short name is `0-SFC` or the text contains `ground or water surface` |
 | `local-parameter` | `category`, `number` | the element is `unknown`, the short name is `0-SFC` or the text contains `ground or water surface`, and the comment contains `cat <category>, subcat <number>` |
 | `phrase` | `element`, `phrases` | the element matches and the text contains one of `phrases` |
 | `geopotential-surface` | `elements` | the element is one of `elements`, the short name ends in `-SFC` or the text contains `ground or water surface`, and the text contains `geopotential` |

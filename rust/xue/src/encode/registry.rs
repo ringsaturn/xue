@@ -147,6 +147,7 @@ pub enum GdalRule {
     TemplateRank,
     TemplateMrms,
     TotalPrecipitation,
+    AccumulationFromStart,
     LocalParameter {
         category: u8,
         number: u8,

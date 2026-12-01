@@ -202,6 +202,31 @@ fn is_total_precipitation(band: &BandInfo) -> bool {
         && (comment.contains("cat 1, subcat 193") || text.contains("total precipitation"))
 }
 
+/// A precipitation total over an interval that begins at the run's start
+/// (JMA GSM's 0/1/8 accumulated from the analysis) on the ground surface:
+/// an element GDAL names by the interval's length (`APCP06`, `APCP264`;
+/// `APCP` for the empty interval at the analysis), template 4.8, and a
+/// forecast time (the interval's start, for 4.8) of 0 — which is what tells
+/// it from a window that starts later (the NAM's `APCP06` at 21600 s).
+/// Mirrors `_is_accumulation_from_start`.
+fn is_accumulation_from_start(band: &BandInfo) -> bool {
+    let element = band.item("GRIB_ELEMENT").to_uppercase();
+    let accumulation = element
+        .strip_prefix("APCP")
+        .is_some_and(|hours| hours.bytes().all(|byte| byte.is_ascii_digit()));
+    if !accumulation || band.item("GRIB_PDS_PDTN") != "8" {
+        return false;
+    }
+    let from_start = band
+        .item("GRIB_FORECAST_SECONDS")
+        .trim()
+        .parse::<f64>()
+        .is_ok_and(|seconds| seconds == 0.0);
+    from_start
+        && (band.item("GRIB_SHORT_NAME").to_uppercase() == "0-SFC"
+            || prose(band).contains("ground or water surface"))
+}
+
 /// A centre-local parameter on the ground surface GDAL's tables do not
 /// know (ECMWF's `tcc`, 0/6/192): GRIB_ELEMENT is "unknown" and the comment
 /// carries the raw triple. Mirrors `_is_ecmwf_total_cloud_cover`.
@@ -655,6 +680,7 @@ fn rule_matches(rule: &GdalRule, spec: &VariableSpec, band: &BandInfo) -> bool {
         GdalRule::TemplateRank => is_rank_record(band, spec),
         GdalRule::TemplateMrms => is_mrms_record(band, spec),
         GdalRule::TotalPrecipitation => is_total_precipitation(band),
+        GdalRule::AccumulationFromStart => is_accumulation_from_start(band),
         GdalRule::LocalParameter { category, number } => {
             is_local_parameter(band, *category, *number)
         }
@@ -1103,6 +1129,37 @@ mod tests {
                 ""
             )
         ));
+        // accumulation-from-start: JMA GSM's run total, the WMO 0/1/8
+        // accumulated from the analysis (template 4.8, forecast time 0).
+        let gsm = |element: &str, seconds: &str, template: &str, short_name: &str| {
+            band(
+                &[
+                    ("GRIB_ELEMENT", element),
+                    ("GRIB_SHORT_NAME", short_name),
+                    ("GRIB_UNIT", "[kg/(m^2)]"),
+                    ("GRIB_COMMENT", "06 hr Total precipitation [kg/(m^2)]"),
+                    ("GRIB_FORECAST_SECONDS", seconds),
+                    ("GRIB_PDS_PDTN", template),
+                ],
+                "",
+            )
+        };
+        assert!(matches("tp", &gsm("APCP06", "0", "8", "0-SFC")));
+        assert!(matches("tp", &gsm("APCP144", "0", "8", "0-SFC")));
+        // The zero record at the analysis: an empty interval, named APCP.
+        assert!(matches("tp", &gsm("APCP", "0", "8", "0-SFC")));
+        let mut prose_only = gsm("APCP06", "0", "8", "");
+        prose_only.description = "0[-] SFC=\"Ground or water surface\"".to_string();
+        assert!(matches("tp", &prose_only));
+        // The NAM's six hours into its twelve-hour window is a window total.
+        assert!(!matches("tp", &gsm("APCP06", "21600", "8", "0-SFC")));
+        assert!(!matches("tp", &gsm("APCP06", "", "8", "0-SFC")));
+        assert!(!matches("tp", &gsm("APCP06", "0", "0", "0-SFC")));
+        assert!(!matches("tp", &gsm("APCPN", "0", "8", "0-SFC")));
+        assert!(!matches("tp", &gsm("PRATE", "0", "8", "0-SFC")));
+        assert!(!matches("tp", &gsm("APCP06", "0", "8", "0-EATM")));
+        // An ensemble percentile of it is a template-ensemble record.
+        assert!(!matches("tp", &gsm("APCP06", "0", "10", "0-SFC")));
         // phrase: the most-unstable CAPE.
         assert!(matches(
             "cape",

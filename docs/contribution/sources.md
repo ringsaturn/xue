@@ -497,11 +497,16 @@ sign-and-magnitude, which the header index reads as such (GDAL does too).
 Only the 00/12Z cycles are published (`cycle_hours` 12), so every run
 reaches F264; the second object lands about 6.4 h after the cycle, the
 first about 3.6 h. The precipitation is the run total under the WMO 0/1/8
-(statistical process 1, template 4.8), which GDAL names `APCP<hours>`:
-neither `tp`'s match rule nor `apcp`'s (`APCP01` to `APCP12`, an interval)
-takes it, so it is not read and the source's core is `tmp2m` alone.
-Reading it needs a match rule, which is Rust work and a release. The
-height, temperature and wind are read up to 20 hPa (the registry's
+(statistical process 1, template 4.8, kg/m²), which GDAL names
+`APCP<hours>` (`APCP06` to `APCP264`): `apcp`'s rule (`APCP01` to
+`APCP12`) is for a window's total, so `tp` reads it through a rule of its
+own, `accumulation-from-start` (template 4.8 and a forecast time, the
+interval's start, of 0), and through a 0/1/8 alternate in the header
+index; the converter de-accumulates it into `prate` as it does ECMWF's.
+The objects carry no record at the analysis, so the fetch writes one the
+ARPEGE way but in pure Python (`grib2.zero_accumulation_at_analysis`: the
+first step's record with the interval emptied to end at the run time and
+the data packed as a constant 0 in no bits). The height, temperature and wind are read up to 20 hPa (the registry's
 `STRATOSPHERE_LEVELS_HPA`) but not on 10 hPa: GDAL reports that surface's
 pascals as `1000-ISBL`, the short name the `isobaric` rule also accepts as
 1000 hPa written in hectopascals, so every 1000 hPa variable would match

@@ -496,6 +496,29 @@ def _is_total_precipitation(rule: GdalRule, spec: VariableSpec, metadata: dict[s
     )
 
 
+_ACCUMULATION_ELEMENT = re.compile(r"APCP[0-9]*")
+
+
+def _is_accumulation_from_start(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], description: str) -> bool:
+    """A precipitation total over an interval that begins at the run's
+    start — a run total — on the ground surface: JMA's GSM writes its
+    precipitation so, the WMO 0/1/8 accumulated (template 4.8) from the
+    analysis to each step. GDAL names an accumulation by the interval's
+    length (``APCP06`` … ``APCP264``; ``APCP`` for the empty interval of
+    the zero record at the analysis) and reports, for template 4.8, the
+    interval's start as the forecast time: 0 is what tells a run total from
+    a total over a window that starts later (the NAM's ``APCP06`` at
+    21600 s), which the element alone does not."""
+    if not _ACCUMULATION_ELEMENT.fullmatch(_element(metadata)) or metadata.get("GRIB_PDS_PDTN") != "8":
+        return False
+    try:
+        start = float(metadata.get("GRIB_FORECAST_SECONDS", ""))
+    except ValueError:
+        return False
+    searchable = _searchable(metadata, description, short_name=False)
+    return start == 0 and (_short_name(metadata) == "0-SFC" or "ground or water surface" in searchable)
+
+
 def _is_local_parameter(rule: GdalRule, spec: VariableSpec, metadata: dict[str, str], description: str) -> bool:
     """A centre-local parameter on the ground surface GDAL's tables do not
     know (ECMWF ``tcc``, the ECMWF-local 0/6/192): GRIB_ELEMENT is
@@ -545,6 +568,7 @@ _MATCHERS: dict[str, Callable[[GdalRule, VariableSpec, dict[str, str], str], boo
     "template-rank": _is_template_rank,
     "template-mrms": _is_template_mrms,
     "total-precipitation": _is_total_precipitation,
+    "accumulation-from-start": _is_accumulation_from_start,
     "local-parameter": _is_local_parameter,
     "phrase": _is_phrase,
     "geopotential-surface": _is_geopotential_surface,

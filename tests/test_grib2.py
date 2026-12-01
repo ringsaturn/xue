@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import struct
 import tempfile
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 
+from tests._support import requires_gdalinfo
 from xuebuild import grib2
 from xuebuild.errors import ConversionError
-from xuebuild.gdal import inspect_grib_multi, raster_expression
+from xuebuild.gdal import _band_matches, _metadata, dataset_info, inspect_grib_multi, raster_expression
 from xuebuild.variables import variable_spec
 
 FIXTURE = Path(__file__).parent / "fixtures" / "gfs.2026081406.f000.crop.grib2"
@@ -270,6 +272,84 @@ class InspectGribFastTests(unittest.TestCase):
         self.assertEqual(set(frames), {"tmp2m"})
 
 
+def _run_total_record(hours: int = 6, *, template: int = 8, bitmap: int = 255) -> bytes:
+    """A 3 x 2 latitude/longitude record of JMA GSM's run total: 0/1/8
+    accumulated (template 4.8) from the 2026-11-30 00Z analysis to
+    ``hours``, the ground surface's value missing, simple packed at 8 bits."""
+    identification = struct.pack(">IBHHBBBHBBBBBBB", 21, 1, 34, 0, 2, 1, 1, 2026, 11, 30, 0, 0, 0, 0, 1)
+    grid = struct.pack(
+        ">IBBIBBHBBIBIBIIIIIiIBiIIIB",
+        72, 3, 0, 6, 0, 0, 0, 6, 255, 0xFFFFFFFF, 255, 0xFFFFFFFF, 255, 0xFFFFFFFF,
+        3, 2, 0, 0xFFFFFFFF, 90_000_000, 0, 48, 88_750_000, 2_500_000, 1_250_000, 1_250_000, 0,
+    )  # fmt: skip
+    product = struct.pack(
+        ">IBHHBBBBBHBBiBBIBBIHBBBBBBIBBBIBI",
+        58, 4, 0, template, 1, 8, 2, 2, 255, 2, 30, 1, 0, 1, 0xFF, 0xFFFFFFFF, 255, 0xFF, 0xFFFFFFFF,
+        2026, 11, 30, hours, 0, 0, 1, 0, 1, 2, 1, hours, 1, 0,
+    )  # fmt: skip
+    representation = struct.pack(">IBIHfhhBB", 21, 5, 6, 0, 0.0, 0, 0, 8, 0)
+    sections = [identification, grid, product, representation, struct.pack(">IBB", 6, 6, bitmap)]
+    sections.append(struct.pack(">IB", 11, 7) + bytes((0, 10, 20, 30, 40, 50)))
+    body = b"".join(sections)
+    return b"GRIB" + bytes((0, 0, 0, 2)) + struct.pack(">Q", 16 + len(body) + 4) + body + b"7777"
+
+
+class ZeroAccumulationTests(unittest.TestCase):
+    def test_the_analysis_record_is_an_empty_interval_of_zeros(self) -> None:
+        step = _run_total_record()
+        zero = grib2.zero_accumulation_at_analysis(step, "step")
+        self.assertEqual(struct.unpack_from(">Q", zero, 8)[0], len(zero))
+        self.assertEqual(zero[-4:], b"7777")
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "analysis.grib2"
+            path.write_bytes(zero)
+            (message,) = grib2.index_messages(path)
+            source = Path(scratch) / "step.grib2"
+            source.write_bytes(step)
+            (first,) = grib2.index_messages(source)
+        self.assertEqual(first.valid_time, datetime(2026, 11, 30, 6, tzinfo=UTC))
+        self.assertEqual(message.reference_time, datetime(2026, 11, 30, tzinfo=UTC))
+        self.assertEqual(message.valid_time, message.reference_time)
+        self.assertEqual(
+            (message.parameter_category, message.parameter_number, message.level_type, message.level_value),
+            (1, 8, 1, None),
+        )
+        self.assertEqual((message.template, message.statistical_process), (8, 1))
+        self.assertTrue(grib2.matches_variable(variable_spec("tp"), message))
+        self.assertTrue(grib2.matches_variable(variable_spec("tp"), first))
+        # The grid is the step's; the data, a constant 0 in no octets.
+        self.assertEqual(zero[16:109], step[16:109])
+        representation = zero[109 + 58 : 109 + 58 + 21]
+        self.assertEqual(struct.unpack(">IBIHfhhBB", representation), (21, 5, 6, 0, 0.0, 0, 0, 0, 0))
+        self.assertEqual(zero[-4 - 5 - 6 : -4], struct.pack(">IBB", 6, 6, 255) + struct.pack(">IB", 5, 7))
+        # Restamping the analysis record again changes nothing.
+        self.assertEqual(grib2.zero_accumulation_at_analysis(zero, "analysis"), zero)
+
+    @requires_gdalinfo
+    def test_gdal_reads_it_as_the_run_total_at_the_analysis(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "analysis.grib2"
+            path.write_bytes(grib2.zero_accumulation_at_analysis(_run_total_record(), "step"))
+            (band,) = dataset_info(path, description="inspect")["bands"]
+            metadata = _metadata(band)
+            self.assertEqual(metadata["GRIB_FORECAST_SECONDS"], "0")
+            self.assertEqual(metadata["GRIB_REF_TIME"], metadata["GRIB_VALID_TIME"])
+            self.assertTrue(_band_matches("tp", metadata, str(band.get("description", ""))))
+            self.assertEqual(grib2.inspect_grib_fast(path, ("tp",)), inspect_grib_multi(path, ("tp",)))
+
+    def test_only_a_standalone_template_4_8_record_is_restamped(self) -> None:
+        with self.assertRaises(ConversionError):
+            grib2.zero_accumulation_at_analysis(_run_total_record(template=0), "instantaneous")
+        with self.assertRaises(ConversionError):
+            grib2.zero_accumulation_at_analysis(_run_total_record(bitmap=254), "reused bitmap")
+        with self.assertRaises(ConversionError):
+            grib2.zero_accumulation_at_analysis(_run_total_record()[:-1], "truncated")
+        step = _run_total_record()
+        with self.assertRaises(ConversionError):
+            body = step[16:-4] * 2
+            grib2.zero_accumulation_at_analysis(step[:8] + struct.pack(">Q", len(body) + 20) + body + b"7777", "two")
+
+
 class MatcherTests(unittest.TestCase):
     def _message(self, **overrides) -> grib2.MessageInfo:
         base = dict(
@@ -297,6 +377,18 @@ class MatcherTests(unittest.TestCase):
         accumulation = self._message(parameter_number=193, level_value=None, statistical_process=1)
         self.assertTrue(grib2._matches(variable_spec("tp"), accumulation))
         self.assertFalse(grib2._matches(variable_spec("prate"), self._message(level_value=None)))
+
+    def test_the_run_total_alternate_needs_the_accumulation(self) -> None:
+        # JMA GSM's run total: the WMO 0/1/8 accumulated, the surface value
+        # missing (apcp's identity names 0, so apcp does not take it).
+        gsm = self._message(parameter_number=8, level_value=None, statistical_process=1, template=8)
+        self.assertTrue(grib2._matches(variable_spec("tp"), gsm))
+        self.assertEqual(grib2._matching_unit(variable_spec("tp"), gsm), "kg/(m^2)")
+        self.assertFalse(grib2._matches(variable_spec("apcp"), gsm))
+        self.assertFalse(grib2._matches(variable_spec("tp"), self._message(parameter_number=8, level_value=None)))
+        self.assertFalse(
+            grib2._matches(variable_spec("tp"), self._message(parameter_number=8, statistical_process=0, template=8))
+        )
 
     def test_alias_triple_matches_on_the_same_surface_only(self) -> None:
         # ECMWF msl: plain pressure (0/3/0) on the mean sea level surface is

@@ -427,6 +427,67 @@ def split_fields(path: Path, output: Path) -> int:
     return len(fields)
 
 
+def zero_accumulation_at_analysis(record: bytes, source: str) -> bytes:
+    """The single-field template 4.8 accumulation ``record`` restamped to
+    the analysis — the interval ending at the reference time and empty
+    (forecast time 0, one time range of length 0) — with every value zero:
+    the record a source that writes no run total at step 0 (JMA's GSM)
+    would have written, which the converter differences the first step
+    against. A run total at the run time is zero by definition.
+
+    The grid, the identity and the bitmap are the step's own. The data
+    become simple packing with a reference value of 0 and 0 bits per value
+    (a constant field, which GRIB2 encodes as no data octets at all), so the
+    record needs no packer. Pure byte surgery, the eccodes
+    ``grib_set -s endStep=0`` ARPEGE takes (:mod:`xuebuild.eccodescli`)
+    without eccodes. ``source`` names the record in errors."""
+    if len(record) < 16 + 4 or record[:4] != b"GRIB" or record[7] != 2:
+        raise ConversionError(f"no GRIB2 message in {source}")
+    total_length = struct.unpack_from(">Q", record, 8)[0]
+    if total_length != len(record) or record[-4:] != b"7777":
+        raise ConversionError(f"GRIB2 message length does not match its bytes in {source}")
+    sections: list[tuple[int, bytes]] = []
+    position = 16
+    while position < total_length - 4:
+        if position + 5 > total_length - 4:
+            raise ConversionError(f"GRIB2 section header is truncated in {source}")
+        section_length, number = struct.unpack_from(">IB", record, position)
+        if section_length < 5 or position + section_length > total_length - 4:
+            raise ConversionError(f"GRIB2 section length is out of bounds in {source}")
+        sections.append((number, record[position : position + section_length]))
+        position += section_length
+    numbers = [number for number, _ in sections]
+    if numbers not in ([1, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7]):
+        raise ConversionError(f"GRIB2 message is not one field in {source}")
+    by_number = dict(sections)
+    identification, product, representation, bitmap = (by_number[key] for key in (1, 4, 5, 6))
+    if len(identification) < 19:
+        raise ConversionError(f"GRIB2 identification section is too short in {source}")
+    template = struct.unpack_from(">H", product, 7)[0]
+    end, process, minimum_length = _STATISTICAL_TEMPLATES[8]
+    if template != 8 or len(product) < minimum_length + 11:
+        raise ConversionError(f"GRIB2 record is not a template 4.8 statistic in {source}")
+    if product[41] != 1:
+        raise ConversionError(f"GRIB2 record carries {product[41]} time ranges, not one, in {source}")
+    if len(representation) < 11 or bitmap[5] == 254:
+        raise ConversionError(f"GRIB2 record does not stand alone in {source}")
+    restamped = bytearray(product)
+    # Octets 19-22 (the forecast time, the interval's start), 35-41 (the
+    # interval's end: the reference time, octets 13-19 of section 1) and
+    # 50-53 (the one range's length).
+    struct.pack_into(">i", restamped, 18, 0)
+    restamped[end - 1 : end + 6] = identification[12:19]
+    struct.pack_into(">I", restamped, process + 2, 0)
+    # Template 5.0 with the step's value count: reference 0.0 (IEEE), binary
+    # and decimal scale 0, 0 bits per value, floating-point original values.
+    packing = struct.pack(">IBIHfhhBB", 21, 5, struct.unpack_from(">I", representation, 5)[0], 0, 0.0, 0, 0, 0, 0)
+    by_number[4] = bytes(restamped)
+    by_number[5] = packing
+    by_number[7] = struct.pack(">IB", 5, 7)
+    body = b"".join(by_number[number] for number in numbers)
+    return record[:8] + struct.pack(">Q", 16 + len(body) + 4) + body + b"7777"
+
+
 def message_head(head: bytes, source: str) -> tuple[int, MessageInfo]:
     """The total length and the identity of the GRIB2 message whose first
     bytes are ``head`` — enough of it to reach the product definition

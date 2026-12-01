@@ -2770,10 +2770,27 @@ def _download_gsm_payload(
     input_ids: tuple[str, ...] | None = None,
 ) -> bytes:
     """One GSM frame from the objects :func:`_fetch_gsm_packages` left in
-    ``destination``, in the source's input order."""
+    ``destination``, in the source's input order. The objects write no
+    precipitation total at the analysis; the run total there is zero by
+    definition, so the frame takes the first step's record restamped to the
+    analysis with every value zero
+    (:func:`~xuebuild.grib2.zero_accumulation_at_analysis`), the record the
+    converter differences the first step against."""
+    from . import grib2
+
     wanted = _frame_variable_ids(spec, forecast_hour, input_ids)
     fields = _gsm_fields_path(run, gsm_package(forecast_hour), destination)
-    return b"".join(_package_records(run, forecast_hour, spec, wanted, fields))
+    accumulated = {"tp"} & set(wanted) if forecast_hour == 0 and spec.accumulated_precipitation else set()
+    present = tuple(variable_id for variable_id in wanted if variable_id not in accumulated)
+    by_id = dict(zip(present, _package_records(run, forecast_hour, spec, present, fields)))
+    first_step = spec.steps[0][1]
+    for variable_id in accumulated:
+        (record,) = _package_records(run, first_step, spec, (variable_id,), fields)
+        try:
+            by_id[variable_id] = grib2.zero_accumulation_at_analysis(record, f"{fields.name} f{first_step:03d}")
+        except ConversionError as exc:
+            raise DownloadError(f"could not write the GSM {variable_id} analysis record: {exc}") from exc
+    return b"".join(by_id[variable_id] for variable_id in wanted)
 
 
 def fetch_frame(

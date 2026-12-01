@@ -348,6 +348,49 @@ class TotalPrecipitationRuleTests(unittest.TestCase):
         self.assertFalse(rule_matches(rule, spec, band(GRIB_ELEMENT="PRATE", GRIB_SHORT_NAME="0-SFC"), ""))
 
 
+class AccumulationFromStartRuleTests(unittest.TestCase):
+    # JMA GSM's run total as GDAL describes it: 0/1/8 accumulated
+    # (template 4.8) from the analysis, the surface value missing.
+    GSM = band(
+        GRIB_ELEMENT="APCP06",
+        GRIB_SHORT_NAME="0-SFC",
+        GRIB_UNIT="[kg/(m^2)]",
+        GRIB_COMMENT="06 hr Total precipitation [kg/(m^2)]",
+        GRIB_FORECAST_SECONDS="0",
+        GRIB_PDS_PDTN="8",
+    )
+
+    def test_a_total_from_the_run_start_on_the_ground_surface(self) -> None:
+        rule = rules.accumulation_from_start()
+        spec = variable_spec("tp")
+        self.assertTrue(rule_matches(rule, spec, self.GSM, ""))
+        self.assertTrue(rule_matches(rule, spec, {**self.GSM, "GRIB_ELEMENT": "APCP144"}, ""))
+        # The zero record at the analysis: an empty interval, named APCP.
+        self.assertTrue(
+            rule_matches(rule, spec, {**self.GSM, "GRIB_ELEMENT": "APCP", "GRIB_COMMENT": "Total precipitation"}, "")
+        )
+        self.assertTrue(
+            rule_matches(rule, spec, {**self.GSM, "GRIB_SHORT_NAME": ""}, '0[-] SFC="Ground or water surface"')
+        )
+        self.assertTrue(_band_matches("tp", self.GSM, ""))
+
+    def test_a_window_that_starts_later_and_other_records_are_refused(self) -> None:
+        rule = rules.accumulation_from_start()
+        spec = variable_spec("tp")
+        # The NAM's six hours into its twelve-hour window: a window total.
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_FORECAST_SECONDS": "21600"}, ""))
+        self.assertFalse(_band_matches("tp", {**self.GSM, "GRIB_FORECAST_SECONDS": "21600"}, ""))
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_FORECAST_SECONDS": ""}, ""))
+        # An instantaneous record, a rate, another surface, another element.
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_PDS_PDTN": "0"}, ""))
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_ELEMENT": "PRATE"}, ""))
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_ELEMENT": "APCPN"}, ""))
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_SHORT_NAME": "0-EATM"}, ""))
+        self.assertFalse(rule_matches(rule, spec, {**self.GSM, "GRIB_ELEMENT": "TPRATE"}, ""))
+        # An ensemble percentile of the same accumulation is a template-ensemble record.
+        self.assertFalse(_band_matches("tp", {**self.GSM, "GRIB_PDS_PDTN": "10"}, ""))
+
+
 class LocalParameterRuleTests(unittest.TestCase):
     def test_the_unknown_element_with_the_triple_in_its_comment(self) -> None:
         rule = rules.local_parameter(6, 192)

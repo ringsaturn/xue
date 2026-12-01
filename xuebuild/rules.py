@@ -61,6 +61,7 @@ MATCH_RULES = frozenset(
         "template-rank",
         "template-mrms",
         "total-precipitation",
+        "accumulation-from-start",
         "local-parameter",
         "phrase",
         "geopotential-surface",
@@ -702,6 +703,12 @@ def template_mrms() -> GdalRule:
 
 def total_precipitation() -> GdalRule:
     return GdalRule("total-precipitation")
+
+
+def accumulation_from_start() -> GdalRule:
+    """A precipitation accumulation over an interval that begins at the
+    run's start: a run total, by template 4.8 and the interval's start."""
+    return GdalRule("accumulation-from-start")
 
 
 def local_parameter(category: int, number: int) -> GdalRule:

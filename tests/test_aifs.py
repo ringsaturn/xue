@@ -193,7 +193,8 @@ class SourceRegistryTests(unittest.TestCase):
 class RegistryAlternateTests(unittest.TestCase):
     def test_the_five_aifs_encodings_are_alternates_of_the_gfs_identities(self) -> None:
         tp = variable_spec("tp")
-        (aifs_tp,) = tp.grib2_alternates
+        # The second is JMA GSM's 0/1/8 run total.
+        aifs_tp, _gsm_tp = tp.grib2_alternates
         self.assertEqual(
             (aifs_tp.triple, aifs_tp.level_type, aifs_tp.statistical, aifs_tp.gdal_unit),
             ((0, 1, 52), 1, 1, "kg/(m^2*s)"),

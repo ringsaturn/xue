@@ -56,6 +56,7 @@ MATCH_RULES = {
     "template-rank",
     "template-mrms",
     "total-precipitation",
+    "accumulation-from-start",
     "local-parameter",
     "phrase",
     "geopotential-surface",

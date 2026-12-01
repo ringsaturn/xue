@@ -258,11 +258,23 @@
             "levelValue": null,
             "statistical": 1,
             "gdalUnit": "kg/(m^2*s)"
+          },
+          {
+            "discipline": 0,
+            "category": 1,
+            "number": 8,
+            "levelType": 1,
+            "levelValue": null,
+            "statistical": 1,
+            "gdalUnit": "kg/(m^2)"
           }
         ],
         "gdal": [
           {
             "rule": "total-precipitation"
+          },
+          {
+            "rule": "accumulation-from-start"
           }
         ]
       }

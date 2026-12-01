@@ -450,11 +450,17 @@ VARIABLES: dict[str, VariableSpec] = {
     # the WMO 0/1/52 (which GDAL's tables call a rate, TPRATE, in
     # kg/(m^2*s)) as an accumulation in kg/m², a millimetre: the alternate
     # carries that unit so the converter leaves the values alone where the
-    # IFS record's metres are scaled up.
+    # IFS record's metres are scaled up. JMA's GSM writes it as the WMO
+    # 0/1/8 accumulated from the analysis, in kg/m² too — apcp's parameter
+    # and process, but over an interval from the run's start rather than a
+    # window's (``accumulation-from-start``). The header index does not
+    # read where an interval starts, so it would take an apcp record for tp
+    # (and, the surface value present, the other way round): no source
+    # reads both, and the converter holds the index to the GDAL rules.
     "tp": VariableSpec(
         id="tp",
         conversion=rules.PRECIPITATION_ACCUMULATION,
-        gdal_rules=(rules.total_precipitation(),),
+        gdal_rules=(rules.total_precipitation(), rules.accumulation_from_start()),
         label="Total precipitation",
         dwd_param="TOT_PREC",
         output_unit="m",
@@ -466,7 +472,10 @@ VARIABLES: dict[str, VariableSpec] = {
         grib2_number=193,
         grib2_level_type=1,
         grib2_statistical=1,
-        grib2_alternates=(RecordAlternate(0, 1, 52, 1, statistical=1, gdal_unit="kg/(m^2*s)"),),
+        grib2_alternates=(
+            RecordAlternate(0, 1, 52, 1, statistical=1, gdal_unit="kg/(m^2*s)"),
+            RecordAlternate(0, 1, 8, 1, statistical=1, gdal_unit="kg/(m^2)"),
+        ),
         gdal_unit="-",
     ),
     # Open-Meteo's ``precipitation`` is a third arrival shape: the total that
