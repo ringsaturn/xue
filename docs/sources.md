@@ -252,15 +252,16 @@ In the viewer: [`/gsm`](https://xue.ringsaturn.me/gsm).
 Agency's Global Spectral Model at the resolution JMA exchanges through WMO,
 from the open data directory of GISC Tokyo. A run is complete about 6.5 h
 after the cycle, when the second object (F144 to F264) lands. Published:
-`tmp2m`, `prmsl`, the 2 m relative humidity `rh2m`, the vector pair
-`wind10m`, and on sixteen isobaric surfaces (1000, 925, 850, 700, 600, 500,
-400, 300, 250, 200, 150, 100, 70, 50, 30 and 20 hPa) the geopotential
-height (`hgt<level>`), temperature (`tmp<level>`) and wind
+`tmp2m`, `prate`, `prmsl`, the 2 m relative humidity `rh2m`, the vector
+pair `wind10m`, and on seventeen isobaric surfaces (1000, 925, 850, 700,
+600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20 and 10 hPa) the
+geopotential height (`hgt<level>`), temperature (`tmp<level>`) and wind
 (`wind<level>`), with the relative humidity (`rh<level>`) and the vertical
-velocity (`vvel<level>`) on the eight from 1000 to 300 hPa. **No
-precipitation yet**: the objects carry the run total, which is not read,
-so the run's core is the temperature alone. The objects also carry
-10 hPa, the vorticity, divergence, stream function and velocity
+velocity (`vvel<level>`) on the eight from 1000 to 300 hPa and the
+relative vorticity (`relv<level>`, in 10⁻⁵ s⁻¹) on 925, 700, 500 and
+250 hPa. `prate` is de-accumulated from the run total, the mean rate over
+the six or twelve hours ending at the frame, and has no analysis frame.
+The objects also carry the divergence, stream function and velocity
 potential, none of them published. JMA's
 higher-resolution GSM products are not open and are not used. Data: Japan
 Meteorological Agency, via GISC Tokyo, essential data under the WMO data

@@ -28,6 +28,7 @@ from .variables import (
     ISOBARIC_LEVELS_HPA,
     OCEAN_VARIABLE_IDS,
     REFLECTIVITY_VARIABLE_IDS,
+    RELV_LEVELS_HPA,
     RIVER_VARIABLE_IDS,
     SATELLITE_INFRARED_IDS,
     SATELLITE_REFLECTANCE_IDS,
@@ -651,11 +652,15 @@ _PRESSURE_STEPS: dict[str, tuple[float, float]] = {
     # 690 m or more above its maximum for the summer pole and a sudden
     # warming. 70 and 50 hPa keep the 12 m step against 120; 30 hPa takes
     # 15 m for a 3810 m window, and 20 hPa 20 m against 160 for 5080 m, the
-    # spread between the two poles growing with height.
+    # spread between the two poles growing with height. 10 hPa spans 3420 m
+    # over the cycle (28567-31987 m): 25 m against 200 gives a 6350 m
+    # window, 1550 m under the minimum and 1370 m over the maximum, where
+    # 20 m would leave 600 m or less above it.
     "hgt70": (16494.0, 12.0),
     "hgt50": (18534.0, 12.0),
     "hgt30": (21232.5, 15.0),
     "hgt20": (23250.0, 20.0),
+    "hgt10": (27012.5, 25.0),
 }
 
 # The standard contour interval each level is drawn at, in the variable's own
@@ -688,6 +693,7 @@ CONTOUR_INTERVALS: dict[str, float] = {
     "hgt50": 120.0,
     "hgt30": 120.0,
     "hgt20": 160.0,
+    "hgt10": 200.0,
 }
 
 # Contours a level draws heavier than the rest, two shapes because the two
@@ -763,6 +769,7 @@ _ISOBARIC_TEMPERATURE_RANGES: dict[int, tuple[float, float]] = {
     50: (-105.0, -10.0),
     30: (-100.0, 0.0),
     20: (-100.0, 5.0),
+    10: (-100.0, 10.0),
 }
 # Specific humidity spans two orders of magnitude between the surface and the
 # upper troposphere, so its step follows the level: 0.2 g/kg where a saturated
@@ -821,6 +828,13 @@ COMPACT_HUMIDITY = TemperatureCodebook(minimum=0.0, maximum=100.0, step=1.0, nam
 # still far below what a colored field or a particle trace resolves.
 QUALITY_ISOBARIC_WIND = TemperatureCodebook(minimum=-127.0, maximum=127.0, step=1.0, name="isobaric wind")
 COMPACT_ISOBARIC_WIND = TemperatureCodebook(minimum=-127.0, maximum=127.0, step=2.0, name="isobaric wind")
+# Relative vorticity in 10⁻⁵ s⁻¹, symmetric so that 0 is a code of its own
+# (127) and a diverging palette centres on it: a synoptic trough or ridge is
+# ±5 to 30, and one GSM cycle on its 1.25° grid reaches ±92 at 925 hPa (a
+# tropical cyclone, the steepest terrain), so ±127 at a 1 unit step holds a
+# whole cycle without a clamp, and the compact profile doubles the step.
+QUALITY_VORTICITY = TemperatureCodebook(minimum=-127.0, maximum=127.0, step=1.0, name="relv")
+COMPACT_VORTICITY = TemperatureCodebook(minimum=-127.0, maximum=127.0, step=2.0, name="relv")
 # Water vapour flux components, q·V/g in g·cm⁻¹·hPa⁻¹·s⁻¹: strong transport
 # is 20–40, so ±63.5 at a 0.5 step — the 10 m wind's own numbers — covers
 # everything but a typhoon core, which clamps.
@@ -923,6 +937,8 @@ def _isobaric_codebooks(*, compact: bool) -> dict[str, TemperatureCodebook]:
             books[isobaric_variable_id(family, level)] = COMPACT_ISOBARIC_WIND if compact else QUALITY_ISOBARIC_WIND
     for level in CAT_LEVELS_HPA:
         books[isobaric_variable_id("cat", level)] = COMPACT_CAT if compact else QUALITY_CAT
+    for level in RELV_LEVELS_HPA:
+        books[isobaric_variable_id("relv", level)] = COMPACT_VORTICITY if compact else QUALITY_VORTICITY
     return books
 
 

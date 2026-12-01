@@ -288,9 +288,11 @@ before them untouched.
 `gsm.2026113000.f000.crop.grib2` and `gsm.2026113000.f006.crop.grib2` are a
 32 by 24 cell window of the analysis and the first step of the 2026-11-30
 00:00 UTC JMA GSM cycle on its 1.25° grid, 110°E to 148.75°E and 55°N to
-26.25°N, every record the source fetches in source order (eighty-five at
+26.25°N, every record the source fetches in source order (ninety-four at
 each), cut by the fetcher out of the cycle's `FD0000-0512` object after it
-split the object one message per field. GDAL reads the global grid from
+split the object one message per field; the analysis's precipitation is
+the zero record the fetch writes from the first step's (the object has
+none there), which GDAL's writer re-encodes. GDAL reads the global grid from
 180°W, hence the column offset; its writer re-encodes the surfaces, so the
 crops do not carry JMA's `0x82` scale octet (`tests/test_gsm.py` writes it
 into a record). Cut with:

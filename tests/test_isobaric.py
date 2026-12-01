@@ -26,6 +26,7 @@ from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError
 from xuebuild.gdal import _band_matches, raster_expression
 from xuebuild.quantize import ISOBARIC_VARIABLE_IDS, PROFILES
+from xuebuild.rules import convert
 from xuebuild.sources import ECMWF_ENSEMBLE_PRODUCT_IDS, source_spec
 from xuebuild.variables import (
     ISOBARIC_FAMILIES,
@@ -67,13 +68,14 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(isobaric_family_levels("rh"), ISOBARIC_LEVELS_HPA)
         self.assertEqual(isobaric_family_levels("cat"), (300, 250, 200))
         # The height, the temperature and the wind go on into the
-        # stratosphere, short of 10 hPa, whose pascals GDAL spells the way
-        # the 1000 hPa matcher reads hectopascals.
-        self.assertEqual(STRATOSPHERE_LEVELS_HPA, (70, 50, 30, 20))
+        # stratosphere, up to 10 hPa.
+        self.assertEqual(STRATOSPHERE_LEVELS_HPA, (70, 50, 30, 20, 10))
         for family in ("hgt", "tmp", "ugrd", "vgrd"):
             self.assertEqual(isobaric_family_levels(family), ISOBARIC_LEVELS_HPA + STRATOSPHERE_LEVELS_HPA)
         self.assertEqual(vector_input_ids("wind20"), ("ugrd20", "vgrd20"))
-        self.assertIsNone(isobaric_variable("tmp10"))
+        self.assertEqual(vector_input_ids("wind10"), ("ugrd10", "vgrd10"))
+        self.assertIsNotNone(isobaric_variable("tmp10"))
+        self.assertIsNone(isobaric_variable("rh10"))
         self.assertIsNone(isobaric_variable("rh70"))
         self.assertIsNone(isobaric_variable("spfh50"))
         self.assertIsNone(isobaric_variable("cat850"))
@@ -201,9 +203,23 @@ class MatcherTests(unittest.TestCase):
         self.assertEqual(
             raster_expression(variable_spec("ugrd850"), "[m/s]"), raster_expression(variable_spec("ugrd10m"), "[m/s]")
         )
-        for variable_id, unit in (("rh700", "kg/kg"), ("spfh850", "g/kg"), ("spfh850", "%")):
+        for variable_id, unit in (("rh700", "kg/kg"), ("spfh850", "g/kg"), ("spfh850", "%"), ("relv500", "1/h")):
             with self.assertRaises(ConversionError):
                 raster_expression(variable_spec(variable_id), unit)
+
+    def test_the_vorticity_is_published_in_hundred_thousandths_of_a_second(self) -> None:
+        # GDAL's [1/s] and eccodes' s**-1, times 10⁵, on a symmetric
+        # codebook whose code 127 is zero.
+        spec = variable_spec("relv500")
+        self.assertEqual((spec.grib2_category, spec.grib2_number, spec.output_unit), (2, 12, "10⁻⁵ s⁻¹"))
+        self.assertEqual(raster_expression(spec, "[1/s]"), "A*100000")
+        self.assertEqual(raster_expression(spec, "s**-1"), "A*100000")
+        values = convert(spec.conversion, "1/s", np.array([-3.2e-4, 0.0, 1.7e-4]))
+        np.testing.assert_array_equal(values, np.array([-3.2e-4, 0.0, 1.7e-4]) * 1e5)
+        codebook = PROFILES["quality"]["relv500"]
+        self.assertEqual(int(codebook.quantize(np.array([0.0]))[0]), 127)
+        self.assertEqual(isobaric_family_levels("relv"), (925, 700, 500, 250))
+        self.assertIsNone(isobaric_variable("relv850"))
 
 
 if __name__ == "__main__":

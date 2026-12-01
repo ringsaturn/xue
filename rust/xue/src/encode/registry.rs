@@ -87,6 +87,8 @@ pub enum Conversion {
     DegreesTrue,
     GeopotentialToMetres,
     MassDensityToMicrograms,
+    #[serde(rename = "per-second-to-1e-5")]
+    PerSecondTo1e5,
     CodeTable {
         table: String,
     },
@@ -1330,7 +1332,7 @@ mod tests {
         );
         assert!(registry.source("nothing").is_err());
         assert_eq!(registry.sources().count(), 34);
-        assert_eq!(registry.variables().count(), 408);
+        assert_eq!(registry.variables().count(), 416);
     }
 
     /// The ensemble keys of the document: a variable's own block, a

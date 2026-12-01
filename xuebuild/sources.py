@@ -736,11 +736,12 @@ CFS_PGB_IDS: tuple[str, ...] = (
 
 
 # The isobaric surfaces JMA's 1.25° GSM carries the height, temperature and
-# wind on that the registry has, from the ground up (the objects go on to
-# 10 hPa, which the registry leaves out), and the ones it carries the
-# relative humidity and the vertical velocity on.
-GSM_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20)
+# wind on, from the ground up to 10 hPa, the ones it carries the relative
+# humidity and the vertical velocity on, and the ones it carries the
+# relative vorticity on (the registry's own, ``RELV_LEVELS_HPA``).
+GSM_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20, 10)
 GSM_HUMIDITY_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300)
+GSM_VORTICITY_LEVELS_HPA: tuple[int, ...] = (925, 700, 500, 250)
 
 
 SOURCES: dict[str, SourceSpec] = {
@@ -2256,12 +2257,13 @@ SOURCES: dict[str, SourceSpec] = {
     # 1000 to 10 hPa, the relative humidity and the vertical velocity from
     # 1000 to 300 hPa, the relative vorticity on 925, 700, 500 and 250 hPa,
     # the sea-level pressure, the 2 m temperature and relative humidity, the
-    # 10 m wind and the run-total precipitation. Read here is everything but
-    # the 10 hPa surface and the vorticity, which the registry does not
-    # carry, and the precipitation: the run total under the WMO 0/1/8
-    # (GDAL's ``APCP<hours>``), which no registered match rule takes as a
-    # run total yet, so the source publishes no rate and its core is the
-    # temperature alone.
+    # 10 m wind and the run-total precipitation, and all of it is read. The
+    # precipitation is the run total under the WMO 0/1/8 (GDAL's
+    # ``APCP<hours>``), which ``tp`` takes by its interval starting at the
+    # run (``accumulation-from-start``) and the converter de-accumulates
+    # into the rate; the objects carry none at the analysis, so the fetch
+    # writes a zero record there (``grib2.zero_accumulation_at_analysis``),
+    # as for ARPEGE.
     "gsm": SourceSpec(
         id="gsm",
         feed="jma-gisc",
@@ -2272,6 +2274,7 @@ SOURCES: dict[str, SourceSpec] = {
         steps=((132, 6), (264, 12)),
         input_variable_ids=(
             "tmp2m",
+            "tp",
             "rh2m",
             "ugrd10m",
             "vgrd10m",
@@ -2280,20 +2283,23 @@ SOURCES: dict[str, SourceSpec] = {
             *(f"tmp{level}" for level in GSM_LEVELS_HPA),
             *(f"rh{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
             *(f"vvel{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+            *(f"relv{level}" for level in GSM_VORTICITY_LEVELS_HPA),
             *(f"{component}{level}" for level in GSM_LEVELS_HPA for component in ("ugrd", "vgrd")),
         ),
-        accumulated_precipitation=False,
+        accumulated_precipitation=True,
+        statistical_processes=(("prate", 0),),
         bundle_scalar_ids=(
             "tmp2m",
+            "prate",
             "prmsl",
             "rh2m",
             *(f"hgt{level}" for level in GSM_LEVELS_HPA),
             *(f"tmp{level}" for level in GSM_LEVELS_HPA),
             *(f"rh{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
             *(f"vvel{level}" for level in GSM_HUMIDITY_LEVELS_HPA),
+            *(f"relv{level}" for level in GSM_VORTICITY_LEVELS_HPA),
         ),
         bundle_vector_ids=("wind10m", *(f"wind{level}" for level in GSM_LEVELS_HPA)),
-        core_bundle_ids=("tmp2m",),
         production_grid=(288, 145),
         # 48 x 29 cells is 60° x 36.25°: 6 x 5 = 30 tiles with no clipped
         # edge. A whole plane is 41,760 cells, so there is no ladder.

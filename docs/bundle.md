@@ -241,6 +241,7 @@ recognize; anything else it can still decode.
 | `ugrd<level>` / `vgrd<level>` | 0 / 2 / 2, 0 / 2 / 3 | 100, `<level>` hPa in Pa | Wind components on the isobaric surface |
 | `uqflx<level>` / `vqflx<level>` | 0 / 1 / 250, 0 / 1 / 251 | 100, `<level>` hPa in Pa | Water vapour flux components, `q·V/g` in g·cm⁻¹·hPa⁻¹·s⁻¹; Xue-local parameter numbers |
 | `vvel<level>` | 0 / 2 / 8 | 100, `<level>` hPa in Pa | Vertical velocity ω in Pa/s on the isobaric surface |
+| `relv<level>` | 0 / 2 / 12 | 100, `<level>` hPa in Pa | Relative vorticity in 10⁻⁵ s⁻¹ (the record's s⁻¹ times 10⁵). Registered on 925, 700, 500 and 250 hPa only |
 | `thetae<level>` | 0 / 0 / 3 | 100, `<level>` hPa in Pa | Equivalent potential temperature in K, derived by the encoder (Bolton 1980) from the temperature and specific humidity on the surface; GRIB2's EPOT number |
 | `cat<level>` | 0 / 19 / 29 | 100, `<level>` hPa in Pa | Clear-air turbulence as an eddy dissipation rate in m^(2/3)/s: the Ellrod TI1 index (vertical wind shear times total deformation) derived by the encoder from the wind and height on the surface and the ones bracketing it, projected per source onto the climatological EDR distribution (below); GRIB2's CAT EDR number. Registered on 300, 250 and 200 hPa only |
 | `aod` | 0 / 20 / 102 | 10, no value | Aerosol optical thickness at 550 nm, total aerosol (GEFS-Aerosols), dimensionless. An aerosol product (template 4.48): the `aerosol` block beside the parameter (below) is part of the identity — type 62000, particles smaller than 20 µm, 545–565 nm — and tells it from the other six wavelengths and five species the same parameter carries in one file |
@@ -251,9 +252,11 @@ recognize; anything else it can still decode.
 
 The twenty-one registered isobaric surfaces are 1000, 975, 950, 925, 900,
 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150
-and 100 hPa, and every isobaric family but `cat` is registered on all
-twenty-one; which of them a source
-publishes is the source's own list. `cat` is registered on 300, 250 and 200 hPa: its vertical shear is
+and 100 hPa, and every isobaric family but `cat` and `relv` is registered on all
+twenty-one; `hgt`, `tmp`, `ugrd` and `vgrd` go on to the stratospheric
+70, 50, 30, 20 and 10 hPa. Which of them a source
+publishes is the source's own list. `relv` is registered on 925, 700, 500
+and 250 hPa. `cat` is registered on 300, 250 and 200 hPa: its vertical shear is
 taken across 250–300 hPa for `cat300`, 200–300 for `cat250` and 200–250 for
 `cat200`, the deformation on the surface itself.
 

@@ -28,7 +28,7 @@ reads it as `rust/xue/registry.json`, and the shell's mirror is
 | `cfs` | forecast (seasonal) | one object per variable per run | `tmp2m`, `prate` |
 | `iconeu` | forecast (regional) | DWD open data, one `.bz2` field per parameter and step | `tmp2m`, `prate` |
 | `arpege` | forecast | Météo-France packages, whole objects cut by identity | `tmp2m`, `prate` |
-| `gsm` | forecast | GISC Tokyo, whole multi-field messages split and cut by identity | `tmp2m` |
+| `gsm` | forecast | GISC Tokyo, whole multi-field messages split and cut by identity | `tmp2m`, `prate` |
 | `cmageps` | forecast (ensemble products) | WMO WIS2 caches, message heads walked by Range against the registry's `template-ensemble` rules | `tmp2m`, `prate` |
 | `ifshres` | series-file forecast | om2nc (Open-Meteo `.om`) | `tmp2m`, `prate` |
 | `woof` | series-file forecast, no feed (cases only) | `xue wrf-series` over a local WRF run | `tmp2m` |
@@ -506,15 +506,20 @@ index; the converter de-accumulates it into `prate` as it does ECMWF's.
 The objects carry no record at the analysis, so the fetch writes one the
 ARPEGE way but in pure Python (`grib2.zero_accumulation_at_analysis`: the
 first step's record with the interval emptied to end at the run time and
-the data packed as a constant 0 in no bits). The height, temperature and wind are read up to 20 hPa (the registry's
-`STRATOSPHERE_LEVELS_HPA`) but not on 10 hPa: GDAL reports that surface's
-pascals as `1000-ISBL`, the short name the `isobaric` rule also accepts as
-1000 hPa written in hectopascals, so every 1000 hPa variable would match
-two bands in the GDAL reference pass, which both encoders run. The relative
-vorticity (0/2/12 on 925, 700, 500 and 250 hPa) is not registered: a step
-fine enough for it in s⁻¹ is under 10⁻⁴, which the two encoders spell
-differently in a codebook (`1e-05` against `1e-5`), and no unit rule scales
-it to 10⁻⁵ s⁻¹; both need encoder work and a release. The grid
+the data packed as a constant 0 in no bits). The height, temperature and
+wind are read up to 10 hPa (the registry's `STRATOSPHERE_LEVELS_HPA`).
+GDAL reports that surface's pascals as `1000-ISBL`, the short name 1000 hPa
+takes in hectopascals, so the `isobaric` rule reads the surface off
+`GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES` (type 100 and the scaled value, in
+whole pascals) wherever the driver assembled a template of the 4.0 layout,
+and falls back to the short name and the prose only where it did not. The
+relative vorticity (`relv<level>`, 0/2/12 on 925, 700, 500 and 250 hPa,
+GDAL's `RELV` in `1/s`) is published in 10⁻⁵ s⁻¹ through a unit rule of its
+own, `per-second-to-1e-5`, rather than in s⁻¹: a codebook step fine enough
+in s⁻¹ is under 10⁻⁴, which `json.dumps` and the wheel's writer spell
+differently (`1e-05` against `1e-5`), and 10⁻⁵ s⁻¹ is the unit a vorticity
+chart is read in anyway. Its codebook is ±127 at a step of 1, zero at code
+127. The grid
 is small (41,760 cells a plane), so there is no ladder; a 48 × 29 tile cuts
 it into 30. `tests/test_gsm.py`.
 

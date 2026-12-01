@@ -9457,6 +9457,83 @@
         ]
       }
     },
+    "hgt10": {
+      "label": "10 hPa geopotential height",
+      "unit": "m",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 3,
+        "parameterNumber": 5,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 1000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 27012.5,
+          "scale": 25.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 27012.5,
+          "scale": 50.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 27012.5,
+          "scale": 25.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        27012.5,
+        33362.5
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "gpm",
+          "m"
+        ]
+      },
+      "match": {
+        "gribElement": "HGT",
+        "indexField": ":HGT:10 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "gh",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "gpm",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "HGT",
+            "hpa": 10
+          }
+        ]
+      }
+    },
     "tmp1000": {
       "label": "1000 hPa temperature",
       "unit": "°C",
@@ -11341,6 +11418,81 @@
             "rule": "isobaric",
             "element": "TMP",
             "hpa": 20
+          }
+        ]
+      }
+    },
+    "tmp10": {
+      "label": "10 hPa temperature",
+      "unit": "°C",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 1000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 220,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 110,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 220,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -100,
+        10
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "celsius"
+      },
+      "match": {
+        "gribElement": "TMP",
+        "indexField": ":TMP:10 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "t",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "C",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "TMP",
+            "hpa": 10
           }
         ]
       }
@@ -16608,6 +16760,88 @@
         ]
       }
     },
+    "ugrd10": {
+      "label": "10 hPa U wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 2,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 1000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "UGRD",
+        "indexField": ":UGRD:10 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "u",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "UGRD",
+            "hpa": 10
+          }
+        ]
+      }
+    },
     "vgrd1000": {
       "label": "1000 hPa V wind component",
       "unit": "m/s",
@@ -18654,6 +18888,88 @@
             "rule": "isobaric",
             "element": "VGRD",
             "hpa": 20
+          }
+        ]
+      }
+    },
+    "vgrd10": {
+      "label": "10 hPa V wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 3,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 1000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "VGRD",
+        "indexField": ":VGRD:10 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "v",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "VGRD",
+            "hpa": 10
           }
         ]
       }
@@ -24890,6 +25206,306 @@
         "aliases": [],
         "alternates": [],
         "gdal": []
+      }
+    },
+    "relv925": {
+      "label": "925 hPa relative vorticity",
+      "unit": "10⁻⁵ s⁻¹",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 12,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 92500
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "per-second-to-1e-5"
+      },
+      "match": {
+        "gribElement": "RELV",
+        "indexField": ":RELV:925 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "vo",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "1/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "RELV",
+            "hpa": 925
+          }
+        ]
+      }
+    },
+    "relv700": {
+      "label": "700 hPa relative vorticity",
+      "unit": "10⁻⁵ s⁻¹",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 12,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 70000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "per-second-to-1e-5"
+      },
+      "match": {
+        "gribElement": "RELV",
+        "indexField": ":RELV:700 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "vo",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "1/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "RELV",
+            "hpa": 700
+          }
+        ]
+      }
+    },
+    "relv500": {
+      "label": "500 hPa relative vorticity",
+      "unit": "10⁻⁵ s⁻¹",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 12,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 50000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "per-second-to-1e-5"
+      },
+      "match": {
+        "gribElement": "RELV",
+        "indexField": ":RELV:500 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "vo",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "1/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "RELV",
+            "hpa": 500
+          }
+        ]
+      }
+    },
+    "relv250": {
+      "label": "250 hPa relative vorticity",
+      "unit": "10⁻⁵ s⁻¹",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 12,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 25000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "per-second-to-1e-5"
+      },
+      "match": {
+        "gribElement": "RELV",
+        "indexField": ":RELV:250 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "vo",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "1/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "RELV",
+            "hpa": 250
+          }
+        ]
       }
     },
     "refl500": {
@@ -32850,6 +33466,13 @@
         ]
       }
     },
+    "wind10": {
+      "kind": "vector",
+      "members": [
+        "ugrd10",
+        "vgrd10"
+      ]
+    },
     "wind100": {
       "kind": "vector",
       "members": [
@@ -35565,6 +36188,7 @@
       ],
       "inputVariableIds": [
         "tmp2m",
+        "tp",
         "rh2m",
         "ugrd10m",
         "vgrd10m",
@@ -35585,6 +36209,7 @@
         "hgt50",
         "hgt30",
         "hgt20",
+        "hgt10",
         "tmp1000",
         "tmp925",
         "tmp850",
@@ -35601,6 +36226,7 @@
         "tmp50",
         "tmp30",
         "tmp20",
+        "tmp10",
         "rh1000",
         "rh925",
         "rh850",
@@ -35617,6 +36243,10 @@
         "vvel500",
         "vvel400",
         "vvel300",
+        "relv925",
+        "relv700",
+        "relv500",
+        "relv250",
         "ugrd1000",
         "vgrd1000",
         "ugrd925",
@@ -35648,9 +36278,11 @@
         "ugrd30",
         "vgrd30",
         "ugrd20",
-        "vgrd20"
+        "vgrd20",
+        "ugrd10",
+        "vgrd10"
       ],
-      "accumulatedPrecipitation": false,
+      "accumulatedPrecipitation": true,
       "companionFiles": [],
       "averagedPrecipitation": false,
       "intervalPrecipitation": false,
@@ -35659,7 +36291,12 @@
       "accumulationWindowHours": 12,
       "firstHour": 0,
       "optionalAtAnalysis": [],
-      "statisticalProcesses": [],
+      "statisticalProcesses": [
+        [
+          "prate",
+          0
+        ]
+      ],
       "bands": [],
       "ensembles": [],
       "intervalPrecipitationPairs": [],
@@ -35671,6 +36308,7 @@
       "region": null,
       "bundleScalarIds": [
         "tmp2m",
+        "prate",
         "prmsl",
         "rh2m",
         "hgt1000",
@@ -35689,6 +36327,7 @@
         "hgt50",
         "hgt30",
         "hgt20",
+        "hgt10",
         "tmp1000",
         "tmp925",
         "tmp850",
@@ -35705,6 +36344,7 @@
         "tmp50",
         "tmp30",
         "tmp20",
+        "tmp10",
         "rh1000",
         "rh925",
         "rh850",
@@ -35720,10 +36360,15 @@
         "vvel600",
         "vvel500",
         "vvel400",
-        "vvel300"
+        "vvel300",
+        "relv925",
+        "relv700",
+        "relv500",
+        "relv250"
       ],
       "coreBundleIds": [
-        "tmp2m"
+        "tmp2m",
+        "prate"
       ],
       "bundleVectorIds": [
         "wind10m",
@@ -35742,7 +36387,8 @@
         "wind70",
         "wind50",
         "wind30",
-        "wind20"
+        "wind20",
+        "wind10"
       ],
       "bundleCompositeIds": [],
       "bundleVolumeIds": [],

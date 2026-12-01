@@ -2351,10 +2351,10 @@ ISOBARIC_LEVELS_HPA: tuple[int, ...] = (
 )
 # The stratospheric surfaces above them, registered for the height, the
 # temperature and the wind alone, the fields JMA's GSM exchanges there.
-# 10 hPa is left out: GDAL reports it as ``1000-ISBL``, the short name the
-# 1000 hPa matcher accepts as hectopascals, so a frame carrying both
-# surfaces would give every 1000 hPa variable two bands.
-STRATOSPHERE_LEVELS_HPA: tuple[int, ...] = (70, 50, 30, 20)
+# GDAL spells 10 hPa ``1000-ISBL``, 1000 hPa's short name in hectopascals:
+# the isobaric matcher reads the surface off the assembled template, which
+# tells the two apart (``gdal._is_isobaric``).
+STRATOSPHERE_LEVELS_HPA: tuple[int, ...] = (70, 50, 30, 20, 10)
 HEIGHT_LEVELS_HPA = ISOBARIC_LEVELS_HPA + STRATOSPHERE_LEVELS_HPA
 
 # The id prefixes of the isobaric families.
@@ -2370,6 +2370,7 @@ ISOBARIC_FAMILIES: tuple[str, ...] = (
     "vvel",
     "thetae",
     "cat",
+    "relv",
 )
 
 # The surfaces a family is registered on where that is not all of them. The
@@ -2377,8 +2378,13 @@ ISOBARIC_FAMILIES: tuple[str, ...] = (
 # its own, and is registered on the jet levels only: 300, 250 and 200 hPa,
 # where an aircraft at cruise meets it.
 CAT_LEVELS_HPA: tuple[int, ...] = (300, 250, 200)
+# The relative vorticity is registered on the surfaces JMA's GSM exchanges
+# it on: the boundary layer's 925 hPa, 700, the 500 hPa trough chart's
+# own surface and the jet's 250.
+RELV_LEVELS_HPA: tuple[int, ...] = (925, 700, 500, 250)
 _FAMILY_LEVELS_HPA: dict[str, tuple[int, ...]] = {
     "cat": CAT_LEVELS_HPA,
+    "relv": RELV_LEVELS_HPA,
     **{family: HEIGHT_LEVELS_HPA for family in ("hgt", "tmp", "ugrd", "vgrd")},
 }
 
@@ -2437,6 +2443,7 @@ _HEIGHT_VALUE_RANGES: dict[int, tuple[float, float]] = {
     50: (18534, 21582),
     30: (21232.5, 25042.5),
     20: (23250, 28330),
+    10: (27012.5, 33362.5),
 }
 # Temperature coverage per level: the low end holds the Antarctic winter at
 # every level, the high end the extrapolated below-ground temperatures the
@@ -2467,6 +2474,7 @@ _TEMPERATURE_VALUE_RANGES: dict[int, tuple[int, int]] = {
     50: (-105, -10),
     30: (-100, 0),
     20: (-100, 5),
+    10: (-100, 10),
 }
 # Specific humidity coverage per level, in g/kg: the saturated tropical
 # boundary layer at the bottom, a fraction of a gram at the top.
@@ -2643,6 +2651,23 @@ def _isobaric_spec(family: str, level_hpa: int) -> VariableSpec:
             value_range=_THETA_E_VALUE_RANGES[level_hpa],
             grib2_category=0,
             grib2_number=3,
+            **common,
+        )
+    if family == "relv":
+        # The relative vorticity, ζ = ∂v/∂x − ∂u/∂y, 0/2/12, which GDAL
+        # names RELV in s⁻¹; published in 10⁻⁵ s⁻¹, the unit a vorticity
+        # chart is read in (positive is cyclonic in the northern hemisphere).
+        return VariableSpec(
+            label=f"{level_hpa} hPa relative vorticity",
+            output_unit="10⁻⁵ s⁻¹",
+            value_range=(-127, 127),
+            grib_element="RELV",
+            index_field=f":RELV:{level_hpa} mb:",
+            ecmwf_param="vo",
+            grib2_category=2,
+            grib2_number=12,
+            gdal_unit="1/s",
+            conversion=rules.PER_SECOND_TO_1E_5,
             **common,
         )
     if family == "cat":

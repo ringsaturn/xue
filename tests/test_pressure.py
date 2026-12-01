@@ -173,6 +173,7 @@ class CodebookTests(unittest.TestCase):
             "hgt50": (19464.0, 20889.0),
             "hgt30": (22416.0, 24349.0),
             "hgt20": (24693.0, 27132.0),
+            "hgt10": (28567.0, 31987.0),
         }
         self.assertEqual(sorted(envelope), sorted(PRESSURE_VARIABLE_IDS))
         for variable_id, (low, high) in envelope.items():
