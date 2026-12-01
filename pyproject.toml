@@ -20,7 +20,7 @@ dependencies = [
     # reference pipeline. The floor tracks the current release because the
     # wheel must implement every rule name this tree's registry document uses,
     # and refuses the document otherwise (docs/contribution/releasing.md).
-    "xuepy>=0.51,<0.52",
+    "xuepy>=0.52,<0.53",
 ]
 
 [project.scripts]
