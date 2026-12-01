@@ -79,13 +79,21 @@ def _sections(message: bytes) -> list[bytes]:
     return sections
 
 
+def _numbered(message: bytes) -> dict[int, bytes]:
+    """The sections of a single-field message by number: GDAL's writer adds
+    a local use section (2) between the identification and the grid."""
+    return {section[4]: section for section in _sections(message)}
+
+
 def _multi_field(messages: list[bytes]) -> bytes:
     """One GRIB2 message carrying the fields of ``messages`` (which share
-    their identification and grid sections), the way JMA writes a package."""
-    first = _sections(messages[0])
-    body = first[0] + first[1]
+    their identification, local use and grid sections), the way JMA writes
+    a package: those once, then sections 4 to 7 per field."""
+    first = _numbered(messages[0])
+    body = b"".join(first[number] for number in (1, 2, 3) if number in first)
     for message in messages:
-        body += b"".join(_sections(message)[2:])
+        sections = _numbered(message)
+        body += b"".join(sections[number] for number in (4, 5, 6, 7))
     return messages[0][:8] + struct.pack(">Q", 16 + len(body) + 4) + body + b"7777"
 
 
@@ -198,12 +206,12 @@ class SplitTests(unittest.TestCase):
 
     def test_a_reused_bitmap_is_written_out(self) -> None:
         message = _fields(FIXTURE_FRAMES[0])[0]
-        sections = _sections(message)
+        sections = _numbered(message)
         bitmap = struct.pack(">IBB", 6 + 3, 6, 0) + b"\xff\xff\xff"
         reused = struct.pack(">IBB", 6, 6, 254)
-        body = sections[0] + sections[1]
-        body += sections[2] + sections[3] + bitmap + sections[5]
-        body += sections[2] + sections[3] + reused + sections[5]
+        body = b"".join(sections[number] for number in (1, 2, 3) if number in sections)
+        body += sections[4] + sections[5] + bitmap + sections[7]
+        body += sections[4] + sections[5] + reused + sections[7]
         joined = message[:8] + struct.pack(">Q", 16 + len(body) + 4) + body + b"7777"
         first, second = self._split(joined)
         self.assertEqual(first, second)
@@ -228,7 +236,9 @@ class MatcherTests(unittest.TestCase):
         # JMA's own encoding of 500 hPa: 500 with the scale factor octet
         # 0x82, sign-and-magnitude -2.
         message = bytearray(_fields(FIXTURE_FRAMES[0])[GSM.input_variable_ids.index("hgt500")])
-        product = 16 + sum(len(section) for section in _sections(bytes(message))[:2])
+        sections = _sections(bytes(message))
+        numbers = [section[4] for section in sections]
+        product = 16 + sum(len(section) for section in sections[: numbers.index(4)])
         self.assertEqual(message[product + 4], 4)
         message[product + 23] = 0x82
         message[product + 24 : product + 28] = struct.pack(">I", 500)
@@ -271,7 +281,8 @@ class ConversionTests(unittest.TestCase):
     def test_the_500_hpa_height_is_plausible(self) -> None:
         bundle = stored_bundle(self.output, "hgt500")
         heights = quantize.PROFILES["quality"]["hgt500"].decode(bundle.decode_plane(1, 0))
-        self.assertGreater(float(heights.min()), 5000.0)
+        # The window's trough reaches below 4980 m at the analysis.
+        self.assertGreater(float(heights.min()), 4800.0)
         self.assertLess(float(heights.max()), 6000.0)
 
 
