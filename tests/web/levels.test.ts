@@ -462,6 +462,8 @@ describe("the relative vorticity", () => {
     expect(familyLevels("relv")).toEqual(["relv925", "relv700", "relv500", "relv250"]);
     expect(familyVariants("relv")).toEqual([]);
     expect(FAMILIES.relv.glossKey).toBe("varVorticity");
+    expect(FAMILIES.relv.opensOn).toBe("relv500");
+    expect(familyLevels("relv")).toContain(FAMILIES.relv.opensOn);
     expect(familyOf("relv500")).toBe("relv");
     expect(familyOf("relv850")).toBeNull();
     expect(bundleLevel("relv250")).toBe(250);
