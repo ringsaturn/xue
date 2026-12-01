@@ -18,14 +18,8 @@ name: publish alerts
 
 # The five-minute schedule runs on a host (scripts/alerts-host/,
 # docs/contribution/publishing.md): one writer per pointer, so this workflow
-# is the manual fallback and has no cron while the host's timer runs. The
-# half-hourly cron below stands in while the host is down (it stopped
-# publishing at 2026-11-29T17:37Z); remove it when the host's timer is
-# publishing again. Every half hour, not five minutes: frequent schedules
-# are throttled and skipped.
+# is the manual fallback and has no cron while the host's timer runs.
 on:
-  schedule:
-    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       round:
