@@ -126,6 +126,57 @@ def _adcode(properties: dict[str, Any]) -> str | None:
     return code if re.fullmatch(r"\d{6}", code) else None
 
 
+def _tw_county_code(properties: dict[str, Any]) -> str | None:
+    """A Taiwanese county or special municipality's five-digit code
+    (``65000`` 新北市, ``10013`` 屏東縣), the code a CWA line names a
+    whole county by (``docs/alerts.md`` §10.7)."""
+    code = _text(properties.get("COUNTYCODE"))
+    return code if re.fullmatch(r"\d{5}", code) else None
+
+
+def _tw_town_code(properties: dict[str, Any]) -> str | None:
+    """A township or district's eight-digit code (``65000260`` 貢寮區)."""
+    code = _text(properties.get("TOWNCODE"))
+    return code if re.fullmatch(r"\d{8}", code) else None
+
+
+TW_TOWN = re.compile(r"^TOWN_MOI_\d{7}$")
+"""The town boundary release's shapefile stem, its date in the ROC
+calendar (``TOWN_MOI_1120317``, 2023-03-17)."""
+
+
+def _tw_prepare(source: Path, scratch: Path) -> Path:
+    """The MOI town boundaries → ``<scratch>/tw/tw_town.geojson`` and
+    ``tw_county.geojson``, the counties dissolved from the towns (the
+    release has them as a separate download that the NLSC site does not
+    serve; the towns carry ``COUNTYCODE``), both in EPSG:4326. TWD97 is
+    tied to ITRF and taken as WGS84, as GDAL does."""
+    found = [path for path in sorted(source.rglob("*.shp")) if TW_TOWN.match(path.stem)]
+    if len(found) != 1:
+        raise AlertsProductError(
+            f"tw-areas: expected one TOWN_MOI_*.shp under {source}, found {[p.name for p in found]}"
+        )
+    shapefile = found[0]
+    directory = scratch / "tw"
+    directory.mkdir(parents=True, exist_ok=True)
+    common = ["ogr2ogr", "-f", "GeoJSON", "-t_srs", "EPSG:4326"]
+    _run([*common, "-select", "TOWNCODE", str(directory / "tw_town.geojson"), str(shapefile)])
+    _run(
+        [
+            *common,
+            "-dialect",
+            "sqlite",
+            "-sql",
+            f"SELECT COUNTYCODE, ST_Union(geometry) AS geometry FROM {shapefile.stem} GROUP BY COUNTYCODE",
+            "-nln",
+            "tw_county",
+            str(directory / "tw_county.geojson"),
+            str(shapefile),
+        ]
+    )
+    return directory
+
+
 FR_NUTS_PATH = Path(__file__).with_name("fr_nuts2013.json")
 
 
@@ -169,6 +220,17 @@ SETS: dict[str, AreaSet] = {
         source_srs="EPSG:4326",
         tippecanoe=TIPPECANOE,
         prepare=cnmaps.prepare,
+    ),
+    "tw-areas": AreaSet(
+        id="tw-areas",
+        layers=(
+            LayerSpec("county", re.compile(r"^tw_county$"), ("COUNTYCODE",), _tw_county_code),
+            LayerSpec("town", re.compile(r"^tw_town$"), ("TOWNCODE",), _tw_town_code),
+        ),
+        maxzoom=MAXZOOM,
+        source_srs="EPSG:4326",
+        tippecanoe=TIPPECANOE,
+        prepare=_tw_prepare,
     ),
     "meteoalarm-areas": AreaSet(
         id="meteoalarm-areas",

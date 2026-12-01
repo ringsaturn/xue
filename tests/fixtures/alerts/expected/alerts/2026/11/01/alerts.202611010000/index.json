@@ -152,17 +152,48 @@
      "crc32": "7f44b60f"
     }
    }
+  },
+  {
+   "id": "cwa",
+   "name": "Central Weather Administration",
+   "attribution": "中央氣象署 (Central Weather Administration, Taiwan) open data",
+   "license": "OGDL-Taiwan-1.0",
+   "licenseUrl": "https://data.gov.tw/license",
+   "url": "https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html",
+   "latest": "2026-10-31T23:30:57Z",
+   "file": {
+    "path": "cwa.jsonl",
+    "byteLength": 6565,
+    "crc32": "35e832d5"
+   },
+   "areas": {
+    "set": "tw-areas",
+    "version": "20261201",
+    "path": "../../../../../alerts-areas/tw-areas.20261201.pmtiles",
+    "byteLength": 1270219,
+    "crc32": "2826bd6a",
+    "layers": ["county", "town"],
+    "bbox": {
+     "path": "../../../../../alerts-areas/tw-areas.20261201.bbox.json",
+     "byteLength": 18168,
+     "crc32": "2637e6e0"
+    }
+   }
   }
  ],
  "categories": ["rain", "flood", "landslide", "wind", "thunderstorm", "snow-ice", "heat", "cold", "fog", "dust", "fire", "air", "coastal", "marine", "tsunami", "other"],
  "mapping": {
-  "tables": "9b05c0ee"
+  "tables": "99f6ed00"
  },
  "columns": ["id", "network", "category", "level", "event", "sent", "onset", "expires", "west", "south", "east", "north", "offset", "length"],
  "alerts": [
   ["cma:12011541600000_20261111192247", 4, "fog", 2, "大雾", "2026-10-31T23:20:00Z", "2026-10-31T23:20:00Z", "2026-11-01T11:20:00Z", 117.1402, 39.3452, 117.704, 39.8338, 0, 1946],
   ["cma:22012241600000_20261112094751", 4, "wind", 2, "大风", "2026-10-31T23:25:00Z", "2026-10-31T23:25:00Z", "2026-11-01T00:03:00Z", 124.5393, 43.8985, 125.7579, 44.9375, 1947, 3582],
   ["cma:33011041600000_20261110151408", 4, "cold", 2, "霜冻", "2026-10-31T23:30:00Z", "2026-10-31T23:30:00Z", "2026-11-01T23:30:00Z", 119.6762, 30.1613, 120.1458, 30.569, 5530, 2678],
+  ["cwa:CWA-Weather_dense-fog_202611010551001", 6, "fog", 2, "濃霧", "2026-10-31T21:51:17Z", "2026-10-31T21:47:00Z", "2026-11-01T00:03:00Z", 121.2826, 24.6731, 122.0076, 25.3004, 0, 925],
+  ["cwa:CWA-Weather_heat_202611010730001/orange", 6, "heat", 3, "高溫", "2026-10-31T23:30:57Z", "2026-10-31T23:28:00Z", "2026-11-01T09:00:00Z", 121.0855, 22.8885, 121.2256, 23.1225, 926, 1908],
+  ["cwa:CWA-Weather_heat_202611010730001/yellow", 6, "heat", 2, "高溫", "2026-10-31T23:30:57Z", "2026-10-31T23:28:00Z", "2026-11-01T09:00:00Z", 120.9865, 23.1441, 121.5268, 23.8174, 2835, 1944],
+  ["cwa:CWA-Weather_strong-wind_202611010430001", 6, "wind", 2, "強風", "2026-10-31T20:30:41Z", "2026-10-31T21:00:00Z", "2026-11-01T15:00:00Z", 120.6905, 21.7561, 122.0076, 25.2444, 4780, 1784],
   ["eccc:125386601972808215202610310502_fea1-2437", 2, "wind", 2, "wind warning", "2026-10-31T21:30:39Z", "2026-10-31T21:25:00Z", "2026-11-01T13:30:39Z", -141.0017, 60.2997, -137.252, 61.9997, 0, 4036],
   ["eccc:700460001437647014202610310502_fea1-2388", 2, "fog", 2, "fog advisory", "2026-10-31T23:13:24Z", "2026-10-31T23:09:00Z", "2026-11-01T00:04:00Z", -122.08, 51.0, -120.58, 52.0, 4037, 2839],
   ["hko:WMSGNL-20261031T220000Z", 5, "wind", 2, "Strong Monsoon Signal", "2026-10-31T22:00:00Z", "2026-10-31T22:00:00Z", null, 113.8348, 22.154, 114.4424, 22.562, 0, 887],
@@ -435,6 +466,16 @@
    "reports": 3,
    "skipped": 0,
    "sha256": "9e4271d46de0833bde2284c1da90e3e8953dd817ac51c04a5055b76e58251212"
+  },
+  {
+   "id": "cwa-warning",
+   "ok": true,
+   "fetched": "2026-11-01T00:01:41Z",
+   "url": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/?list-type=2&prefix=Warning/",
+   "files": 4,
+   "reports": 4,
+   "skipped": 1,
+   "sha256": "f22d610381643261764299229f2bbf7d982e9c24a62079800419af98be2213c5"
   }
  ],
  "builder": {

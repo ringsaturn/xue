@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from ..airport.fetch import SourceStatus
-from . import cma, eccc, hko, jma, meteoalarm, nws
+from . import cma, cwa, eccc, hko, jma, meteoalarm, nws
 from .alert import NetworkRead
 from .schema import areas_bbox_filename, areas_bbox_path, areas_path
 
@@ -145,6 +145,22 @@ administrative codes: the Amap outlines packaged by cnmaps-data (MIT,
 commit e2a1a346, 2026-04-02), GCJ-02 turned into WGS84 by xue
 (``docs/alerts.md`` §9.4)."""
 
+TW_AREAS = AreaSet(
+    set="tw-areas",
+    version="20261201",
+    byte_length=1270219,
+    crc32="2826bd6a",
+    layers=("county", "town"),
+    bbox_byte_length=18168,
+    bbox_crc32="2637e6e0",
+)
+"""Taiwan's counties and special municipalities by their five-digit
+codes and its townships and districts by their eight, from the MOI's
+town boundaries (鄉鎮市區界線, TWD97, release 1120317, via the National Land
+Surveying and Mapping Center), the counties dissolved from the towns;
+reused under the Open Government Data License, Taiwan 1.0
+(``docs/alerts.md`` §9.5)."""
+
 NWS = Network(
     id=nws.NETWORK,
     name="US National Weather Service",
@@ -234,10 +250,26 @@ HKO = Network(
     area_layers=lambda line: CMA_AREAS.layers,
 )
 
-NETWORKS: tuple[Network, ...] = (NWS, JMA, ECCC, METEOALARM, CMA, HKO)
+CWA = Network(
+    id=cwa.NETWORK,
+    name="Central Weather Administration",
+    attribution="中央氣象署 (Central Weather Administration, Taiwan) open data",
+    license="OGDL-Taiwan-1.0",
+    license_url="https://data.gov.tw/license",
+    url=cwa.PAGE,
+    sources=(cwa.SOURCE,),
+    fetch=cwa.fetch,
+    read=cwa.read,
+    areas=TW_AREAS,
+    area_layers=lambda line: TW_AREAS.layers,
+)
+"""The CWA's weather and typhoon warnings, the CAP files of its open data
+bucket (``docs/alerts.md`` §10.7)."""
+
+NETWORKS: tuple[Network, ...] = (NWS, JMA, ECCC, METEOALARM, CMA, HKO, CWA)
 
 AREA_SETS: dict[str, AreaSet] = {
-    area_set.set: area_set for area_set in (NWS_ZONES, JMA_CLASS20, METEOALARM_AREAS, CMA_AREAS)
+    area_set.set: area_set for area_set in (NWS_ZONES, JMA_CLASS20, METEOALARM_AREAS, CMA_AREAS, TW_AREAS)
 }
 
 

@@ -1,6 +1,6 @@
 """The category and level mappings, read from ``tables.json`` beside this
 module. They are data, not code: a new NWS event name, ECCC subject, JMA
-kind code, MeteoAlarm awareness type, CMA event or HKO warning code is a
+kind code, MeteoAlarm awareness type, CMA or CWA event or HKO warning code is a
 line in that file and a row
 in ``docs/alerts.md`` §3, and nothing else changes."""
 
@@ -20,7 +20,7 @@ TABLES_PATH = Path(__file__).with_name("tables.json")
 @cache
 def tables() -> dict[str, Any]:
     payload = json.loads(TABLES_PATH.read_text(encoding="utf-8"))
-    for network in ("nws", "jma", "eccc", "meteoalarm", "cma", "hko"):
+    for network in ("nws", "jma", "eccc", "meteoalarm", "cma", "hko", "cwa"):
         if network not in payload:
             raise AlertsProductError(f"tables.json has no {network} table")
     categories = (
@@ -30,6 +30,7 @@ def tables() -> dict[str, Any]:
         + list(payload["meteoalarm"]["categoryByAwarenessType"].values())
         + list(payload["cma"]["categoryByEvent"].values())
         + [code["category"] for code in payload["hko"]["codes"].values()]
+        + list(payload["cwa"]["categoryByEvent"].values())
     )
     unknown = sorted(set(categories) - set(CATEGORIES))
     if unknown:
@@ -45,6 +46,9 @@ def tables() -> dict[str, Any]:
         + [payload["cma"]["defaultLevel"]]
         + [code["level"] for code in payload["hko"]["codes"].values()]
         + [payload["hko"]["defaultLevel"]]
+        + list(payload["cwa"]["levelByColour"].values())
+        + list(payload["cwa"]["levelBySeverity"].values())
+        + [payload["cwa"]["defaultLevel"]]
     )
     if not set(levels) <= set(LEVELS):
         raise AlertsProductError("tables.json uses a level outside 1–5")
@@ -180,3 +184,34 @@ def hko_level(code: str) -> int:
     table = tables()["hko"]
     entry = table["codes"].get(code)
     return int(entry["level"] if entry else table["defaultLevel"])
+
+
+# --- cwa ---------------------------------------------------------------
+
+
+def cwa_colour(name: str | None) -> str | None:
+    """The tier's colour as CAP ``alert_color`` names it (``黃色``) →
+    ``yellow``; None for a message without one."""
+    return tables()["cwa"]["colourByName"].get((name or "").strip())
+
+
+def cwa_colours() -> tuple[str, ...]:
+    """Every colour :func:`cwa_colour` gives, the suffixes a block of a
+    message of several may carry."""
+    return tuple(tables()["cwa"]["colourByName"].values())
+
+
+def cwa_level(colour_name: str | None, severity: str | None) -> int:
+    """By the tier's colour where the message gives one (yellow 2, orange
+    3, red and purple 4), else by CAP severity (Minor and Moderate 2,
+    Severe 3, Extreme 4)."""
+    table = tables()["cwa"]
+    level = table["levelByColour"].get(cwa_colour(colour_name) or "")
+    if level is None:
+        level = table["levelBySeverity"].get(severity or "", table["defaultLevel"])
+    return int(level)
+
+
+def cwa_category(event: str | None) -> str:
+    """By the CAP ``event`` (``強風`` → ``wind``)."""
+    return tables()["cwa"]["categoryByEvent"].get((event or "").strip(), "other")

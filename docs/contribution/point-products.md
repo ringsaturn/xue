@@ -269,7 +269,8 @@ per frame and never gate the playhead; a showcase case hides them, and
   its issue time, and a second click on the same warnings closes it and
   pins the probe; JMA's card carries the
   boundary set's 出典 and 加工 lines and folds the survey notice, CMA's and
-  HKO's (both drawn by `cma-areas`) carry the Amap outline credit, and
+  HKO's (both drawn by `cma-areas`) carry the Amap outline credit, CWA's
+  the MOI town boundaries' credit, and
   MeteoAlarm's links its credit to meteoalarm.org and carries the
   disclaimer its terms require.
 - URL state: `?tc=<id>|off`, `?tcagency=`, `?tcmodel=`, `?tcmembers=`,

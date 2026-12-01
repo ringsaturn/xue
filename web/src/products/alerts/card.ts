@@ -97,6 +97,12 @@ const JMA_SURVEY_NOTICE =
 /** The `cma-areas` credit (docs/alerts.md §9.4): whose outlines they are. */
 export const CMA_SET_CREDIT = "边界：高德地图 (Amap), via cnmaps-data; GCJ-02 → WGS84 and tiling by xue";
 
+/** The `tw-areas` credit (docs/alerts.md §9.5): the MOI's township
+ * boundaries, reused under the Open Government Data License, Taiwan 1.0,
+ * which asks for the source and the licence to be named. */
+export const TW_SET_CREDIT =
+  "界線：內政部國土測繪中心「鄉鎮市區界線」（政府資料開放授權條款第 1 版）；縣市合併與切片 by xue";
+
 /** MeteoAlarm's terms (docs/alerts.md §10.4): the credit links to
  * meteoalarm.org, and every redistributor publishes this disclaimer. */
 const METEOALARM_URL = "https://meteoalarm.org/en/live/";
@@ -203,6 +209,8 @@ export function buildAlertsCard(
     if (network.areas?.set.startsWith("jma-") && drawnBySet) root.append(jmaSetCredit());
     if (network.areas?.set === "cma-areas" && drawnBySet)
       root.append(element("div", "station-card-credit alerts-card-set", CMA_SET_CREDIT));
+    if (network.areas?.set === "tw-areas" && drawnBySet)
+      root.append(element("div", "station-card-credit alerts-card-set", TW_SET_CREDIT));
   }
   root.append(element("div", "station-card-note alerts-card-hint", t("alertsClickAgain")));
   return root;
