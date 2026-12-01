@@ -213,6 +213,10 @@ export const ru: Record<MessageKey, string> = {
   creditsSwic:
     "Метеопредупреждения в Китае: CAP-предупреждения метеообсерваторий CMA через Severe Weather Information Centre ВМО, без большинства провинциальных обсерваторий и некоторых провинций",
   creditsHkoWarnings: "Метеопредупреждения в Гонконге: Hong Kong Observatory через DATA.GOV.HK",
+  creditsCwaWarnings:
+    "Метеопредупреждения на Тайване: CAP-предупреждения Central Weather Administration, OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "Границы зон предупреждений на Тайване: границы волостей МВД (NLSC), OGDL-Taiwan 1.0, уезды объединены и нарезаны на тайлы xue",
   creditsSilam: "Прогноз качества воздуха: FMI SILAM v6.1, глобально, 0,2°, CC BY 4.0",
   creditsCfs: "Сезонный прогноз: CFSv2, 9 месяцев, каждые 6 часов",
   creditsEcmwf: "Содержит изменённые данные ECMWF, CC BY 4.0",

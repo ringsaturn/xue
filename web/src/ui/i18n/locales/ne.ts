@@ -228,6 +228,9 @@ export const ne: Record<MessageKey, string> = {
   creditsSwic:
     "चीनका मौसम चेतावनी: WMO Severe Weather Information Centre मार्फत CMA वेधशालाहरूका CAP चेतावनी; यसमा धेरैजसो प्रादेशिक वेधशाला र केही प्रान्त समावेश छैनन्",
   creditsHkoWarnings: "हङकङका मौसम चेतावनी: DATA.GOV.HK मार्फत Hong Kong Observatory",
+  creditsCwaWarnings: "ताइवानका मौसम चेतावनी: Central Weather Administration का CAP चेतावनी, OGDL-Taiwan 1.0",
+  creditsMoiTowns:
+    "ताइवानका चेतावनी क्षेत्रका सीमा: गृह मन्त्रालयका टाउनसिप सीमा (NLSC), OGDL-Taiwan 1.0, xue द्वारा काउन्टी गाभिएको र टाइल गरिएको",
   creditsSilam: "वायु गुणस्तर पूर्वानुमान: FMI SILAM v6.1 विश्वव्यापी 0.2°, CC BY 4.0",
   creditsCfs: "मौसमी पूर्वानुमान: CFSv2, 9 महिना, हरेक 6 घण्टा",
   creditsEcmwf: "परिमार्जित ECMWF डेटा समावेश, CC BY 4.0",
