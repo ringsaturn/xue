@@ -243,6 +243,28 @@ UTC ones about 5 h. The same basic set as `iconeu`; the gust is the
 maximum over the hour ending at the frame. Data: Météo-France, Licence
 Ouverte / Etalab 2.0.
 
+### JMA GSM (`gsm`)
+
+In the viewer: [`/gsm`](https://xue.ringsaturn.me/gsm).
+
+1.25° global (288 × 145 cells, pole to pole), 6-hourly to F132 and
+12-hourly to F264 from the 00 / 12 UTC cycles: the Japan Meteorological
+Agency's Global Spectral Model at the resolution JMA exchanges through WMO,
+from the open data directory of GISC Tokyo. A run is complete about 6.5 h
+after the cycle, when the second object (F144 to F264) lands. Published:
+`tmp2m`, `prmsl`, the vector pair `wind10m`, and on twelve isobaric
+surfaces (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150 and
+100 hPa) the geopotential height (`hgt<level>`), temperature
+(`tmp<level>`) and wind (`wind<level>`), with the relative humidity
+(`rh<level>`) and the vertical velocity (`vvel<level>`) on the eight from
+1000 to 300 hPa. **No precipitation yet**: the objects carry the run total,
+which is not read, so the run's core is the temperature alone. The objects
+also carry 70 to 10 hPa, the 2 m humidity, the vorticity, divergence,
+stream function and velocity potential, none of them published. JMA's
+higher-resolution GSM products are not open and are not used. Data: Japan
+Meteorological Agency, via GISC Tokyo, essential data under the WMO data
+policy.
+
 ### CMA GRAPES GEPS ensemble products (`cmageps`)
 
 In the viewer: [`/cmageps`](https://xue.ringsaturn.me/cmageps).

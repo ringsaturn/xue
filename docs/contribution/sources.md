@@ -28,6 +28,7 @@ reads it as `rust/xue/registry.json`, and the shell's mirror is
 | `cfs` | forecast (seasonal) | one object per variable per run | `tmp2m`, `prate` |
 | `iconeu` | forecast (regional) | DWD open data, one `.bz2` field per parameter and step | `tmp2m`, `prate` |
 | `arpege` | forecast | Météo-France packages, whole objects cut by identity | `tmp2m`, `prate` |
+| `gsm` | forecast | GISC Tokyo, whole multi-field messages split and cut by identity | `tmp2m` |
 | `cmageps` | forecast (ensemble products) | WMO WIS2 caches, message heads walked by Range against the registry's `template-ensemble` rules | `tmp2m`, `prate` |
 | `ifshres` | series-file forecast | om2nc (Open-Meteo `.om`) | `tmp2m`, `prate` |
 | `woof` | series-file forecast, no feed (cases only) | `xue wrf-series` over a local WRF run | `tmp2m` |
@@ -96,7 +97,7 @@ nothing in the fetch tests a source id. A family is an upstream service and
 the shape of its objects: `noaa-gfs`, `noaa-sflux`,
 `noaa-gefs-aerosols` and `recast-woof-nam` share the `.idx` byte-range path
 under their own object names; `noaa-hrrr`, `noaa-rrfs`, `ecmwf-open-data` (`ecmwf`, `ifs`, `aifs`),
-`dwd-icon-eu`, `meteofrance-arpege` and `cmageps` are the other one-GRIB-per-hour
+`dwd-icon-eu`, `meteofrance-arpege`, `jma-gisc` and `cmageps` are the other one-GRIB-per-hour
 feeds (`FrameFeed`, whose frames `fetch_frame` writes); `noaa-cfs`,
 `open-meteo`, `cmadust` and `fmi-silam` fetch series; `noaa-mrms` (`mrms`, `mrms3d`),
 `jma-nowcast`, `hko-nowcast`, `cma-archive`, `ovation` and `satellite`
@@ -472,6 +473,36 @@ metres, as DWD's) is in no `SP1` package: the first `SP2` package
 walks that object's messages over Range, a 512-byte head each
 (`grib2.message_head`), and reads the one matching record whole; a run is
 complete only once that package is on the bucket too. `tests/test_arpege.py`.
+
+**gsm.** JMA's Global Spectral Model on the 1.25° grid JMA exchanges
+through WMO, from GISC Tokyo's open data directory
+(`XUE_JMA_GISC_BASE_URL`, `/d/o/RJTD/GRIB/Global_Spectral_Model/…`, no
+registration; the GISC terms make the low-resolution GSM products public
+and restrict only the high-resolution GSM service). The directory keeps
+five days and answers HEAD with the length. A cycle is two objects,
+`…_GSM_GPV_Rgl_Gll1p25deg_L-all_FD0000-0512_grib2.bin` (F0 to F132,
+six-hourly, about 140 MB, every cycle) and `…_FD0600-1100_grib2.bin`
+(F144 to F264, twelve-hourly, about 70 MB, the 00/12Z cycles alone), the
+`FDddhh` range in days and hours. Each object is **one GRIB2 message of
+thousands of fields** (sections 4 to 7 repeated, 2322 fields in the
+first), which `index_messages` and `message_spans` would read as one
+record, so after the ARPEGE-style download into `packages/` the fetch
+rewrites each object one message per field (`grib2.split_fields`: the
+indicator with the new length, section 1, the sections 2 and 3 in force,
+the field's 4 to 7, a reused bitmap written out) and cuts the frames out
+of that file with the ARPEGE cut (`fetch._package_records`). Simple
+packing, so no eccodes. JMA writes an isobaric surface as hectopascals
+with the scale factor -2, octet `0x82`: GRIB2's signed octets are
+sign-and-magnitude, which the header index reads as such (GDAL does too).
+Only the 00/12Z cycles are published (`cycle_hours` 12), so every run
+reaches F264; the second object lands about 6.4 h after the cycle, the
+first about 3.6 h. The precipitation is the run total under the WMO 0/1/8
+(statistical process 1, template 4.8), which GDAL names `APCP<hours>`:
+neither `tp`'s match rule nor `apcp`'s (`APCP01` to `APCP12`, an interval)
+takes it, so it is not read and the source's core is `tmp2m` alone.
+Reading it needs a match rule, which is Rust work and a release. The grid
+is small (41,760 cells a plane), so there is no ladder; a 48 × 29 tile cuts
+it into 30. `tests/test_gsm.py`.
 
 **cmageps.** CMA GRAPES GEPS v1.3, the China Meteorological
 Administration's global ensemble (30 perturbed members and the control), as
