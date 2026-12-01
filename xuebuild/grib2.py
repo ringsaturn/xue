@@ -117,8 +117,9 @@ def _parse_time(body: bytes, offset: int, path: Path) -> datetime:
 
 def _parse_limit(body: bytes, offset: int) -> tuple[int, int] | None:
     """One ``(scaleFactor, scaledValue)`` limit of an aerosol interval at
-    ``offset``, None when the value is the missing pattern."""
-    scale = struct.unpack_from(">b", body, offset)[0]
+    ``offset``, None when the value is the missing pattern. The scale factor
+    is sign-and-magnitude, as GRIB2 writes signed octets."""
+    scale = _sign_magnitude(body[offset])
     scaled_value = struct.unpack_from(">I", body, offset + 1)[0]
     return None if scaled_value == _MISSING_UINT32 else (scale, scaled_value)
 
@@ -212,7 +213,9 @@ def _parse_product(body: bytes, reference_time: datetime, path: Path) -> _Produc
         raise ConversionError(f"unsupported GRIB2 time unit {unit_code} in {path}")
     forecast_time = struct.unpack_from(">i", body, 18 + shift)[0]
     level_type = body[22 + shift]
-    scale = struct.unpack_from(">b", body, 23 + shift)[0]
+    # Sign-and-magnitude, as GRIB2 writes signed octets: JMA writes 1000 hPa
+    # as 1000 with the scale factor -2 (octet 0x82).
+    scale = _sign_magnitude(body[23 + shift])
     scaled_value = struct.unpack_from(">I", body, 24 + shift)[0]
     # A missing surface value is the scale octet's all-ones or the value's.
     missing_level = body[23 + shift] == 0xFF or scaled_value == _MISSING_UINT32
