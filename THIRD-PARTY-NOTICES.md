@@ -99,6 +99,7 @@ link names them.
 | `cfs` | NCEP CFSv2 seasonal | NOAA / NCEP | `other` |
 | `iconeu` | DWD ICON-EU 0.0625° | Deutscher Wetterdienst | `CC-BY-4.0` |
 | `arpege` | Météo-France ARPEGE 0.25° | Météo-France | `etalab-2.0` |
+| `gsm` | JMA GSM 1.25° | Japan Meteorological Agency | `other` |
 | `cmageps` | CMA GRAPES GEPS ensemble products 0.25° | China Meteorological Administration | `other` |
 | `woof` | Recast WOOF (WRF-ARW) nested run | NOAA / NCEP, Copernicus | `other` |
 | `efas` | Copernicus EFAS v5 HRES river discharge forecast | ECMWF / Copernicus Emergency Management Service | `other` |
@@ -156,6 +157,11 @@ The other sources:
 - ARPEGE (`arpege`): Source: Météo-France, the
   [data.gouv.fr ARPEGE 0.25° packages](https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/),
   under the Licence Ouverte / Etalab 2.0; quantized derivative.
+- GSM (`gsm`): Source: Japan Meteorological Agency (JMA), the Global
+  Spectral Model at the 1.25° resolution JMA exchanges through WMO, from
+  the open directory of [GISC Tokyo](https://www.wis-jma.go.jp/cms/), whose
+  [terms](https://www.wis-jma.go.jp/cms/gisc_tokyo/terms_and_conditions.html)
+  make it public as essential data; quantized derivative.
 - WOOF-NAM (`woofnam`): [WOOF-NAM by Recast](https://woof-nam.recastsystems.com/README.txt),
   licensed under CC BY 4.0; quantized derivative. Not an official forecast
   of NOAA or the National Weather Service.
