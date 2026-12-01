@@ -17,7 +17,7 @@ import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import type { LambertDomain } from "../data/domain";
 import { clipDomain, geoGrid, gridMapFor, type RegularGrid } from "../data/gridmap";
 import { identityForBundleId, registeredBundleId } from "../data/identity";
-import { bundleLevel, familyMembers, familyVariants, type IsobaricFamily } from "../data/levels";
+import { bundleLevel, FAMILIES, familyMembers, familyVariants, type IsobaricFamily } from "../data/levels";
 import {
   axisUnitSeconds,
   type BundleMetadata,
@@ -883,9 +883,10 @@ const riverCredit = required<HTMLElement>("river-credit");
 const contextCredit = required<HTMLElement>("context-credit");
 
 /** The member to open when a family's one rail tile is picked: whichever
- * level was last on screen, else the first the run publishes — the surface
- * member where the family has one (2 m temperature, 10 m wind, sea level
- * pressure), the lowest isobaric surface otherwise. */
+ * level was last on screen, else the one it opens on (`opensOn`), else the
+ * first the run publishes — the surface member where the family has one
+ * (2 m temperature, 10 m wind, sea level pressure), the lowest isobaric
+ * surface otherwise. */
 const lastFamilyMember = new Map<IsobaricFamily, ForecastBundleId>();
 /** The field last on screen, for the way back from the lines-alone view:
  * the level row's ALONE member and the rail's pressure switch both put it
@@ -900,6 +901,8 @@ function preferredFamilyMember(family: IsobaricFamily): ForecastBundleId {
     : familyMembers(family);
   const last = lastFamilyMember.get(family);
   if (last && available.includes(last)) return last;
+  const opensOn = FAMILIES[family].opensOn;
+  if (opensOn && available.includes(opensOn)) return opensOn;
   return available[0] ?? familyMembers(family)[0]!;
 }
 

@@ -116,6 +116,10 @@ interface FamilyInfo {
    * stand in for another: it is offered only while the run does not ship
    * the one it stands in for (`familyVariants`). */
   variants?: readonly FamilyMember[];
+  /** The member a family's tile opens before any has been on screen, where
+   * it is not the first the run publishes: the level its chart is read on
+   * (500 hPa for the vorticity, not the 925 hPa its row starts with). */
+  opensOn?: ForecastBundleId;
 }
 
 interface FamilyMember {
@@ -186,6 +190,7 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
     code: "VORT",
     surfaceCode: "",
     glossKey: "varVorticity",
+    opensOn: "relv500",
     levels: RELV_LEVELS.map((level) => ({ id: `relv${level}` as ForecastBundleId, code: String(level) })),
   },
   // Cloud cover: the total heads the family and the three layers are its
