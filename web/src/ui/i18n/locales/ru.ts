@@ -511,6 +511,7 @@ export const ru: Record<MessageKey, string> = {
   varLabelCin: "Конвективное торможение",
   varLabelVis: "Видимость",
   varLabelDpt2m: "Точка росы на 2 м",
+  varLabelRh2m: "Относительная влажность на 2 м",
   varLabelAptmp2m: "Ощущаемая температура на 2 м",
   varLabelLcdc: "Нижняя облачность",
   varLabelMcdc: "Средняя облачность",

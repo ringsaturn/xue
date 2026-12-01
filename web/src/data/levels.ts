@@ -1,5 +1,5 @@
 import { type MessageKey, t } from "../ui/i18n/i18n";
-import { linearCodebookOffset, linearCodebookRange, logCodebook } from "./codebooks";
+import { linearCodebookOffset, linearCodebookRange, logCodebook, type RegistryVariableId } from "./codebooks";
 import type { ChartFamily, VariableIdentity } from "./identity";
 import {
   CAT_LEVELS,
@@ -7,7 +7,10 @@ import {
   type ForecastBundleId,
   ISOBARIC_LEVELS,
   type IsobaricLevel,
+  type PressureLevel,
   registeredEnsemble,
+  registeredLevels,
+  STRATOSPHERE_LEVELS,
 } from "./manifest";
 import { type PRESSURE_BUNDLE_IDS, pressureLabel } from "./pressure";
 
@@ -139,10 +142,9 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
   // The wind family lists its surfaces outright: the 10 m wind heads it,
   // the 100 m pair (the turbine hub height, the same parameters on surface
   // 103 value 100) is the second near-surface member, then the isobaric
-  // surfaces from the ground up (`tests/web/levels.test.ts` holds them to
-  // the registry's). Listing them is what lets a family carry two
-  // near-surface members; the generated form (surface plus the isobaric
-  // levels) cannot.
+  // surfaces the registry has the wind on, from the ground up. Listing
+  // them is what lets a family carry two near-surface members; the
+  // generated form (surface plus the isobaric levels) cannot.
   wind: {
     id: "wind",
     kind: "vector",
@@ -154,27 +156,7 @@ export const FAMILIES: Record<IsobaricFamily, FamilyInfo> = {
       { id: "wind10m", code: "10M" },
       { id: "wind80m", code: "80M" },
       { id: "wind100m", code: "100M" },
-      { id: "wind1000", code: "1000" },
-      { id: "wind975", code: "975" },
-      { id: "wind950", code: "950" },
-      { id: "wind925", code: "925" },
-      { id: "wind900", code: "900" },
-      { id: "wind850", code: "850" },
-      { id: "wind800", code: "800" },
-      { id: "wind750", code: "750" },
-      { id: "wind700", code: "700" },
-      { id: "wind650", code: "650" },
-      { id: "wind600", code: "600" },
-      { id: "wind550", code: "550" },
-      { id: "wind500", code: "500" },
-      { id: "wind450", code: "450" },
-      { id: "wind400", code: "400" },
-      { id: "wind350", code: "350" },
-      { id: "wind300", code: "300" },
-      { id: "wind250", code: "250" },
-      { id: "wind200", code: "200" },
-      { id: "wind150", code: "150" },
-      { id: "wind100", code: "100" },
+      ...registeredLevels("wind").map((level) => ({ id: `wind${level}` as ForecastBundleId, code: String(level) })),
     ],
   },
   qflux: { id: "qflux", kind: "vector", surface: null, code: "QFLUX", surfaceCode: "", glossKey: "varVapourFlux" },
@@ -425,18 +407,18 @@ export function familyOf(id: ForecastBundleId): IsobaricFamily | null {
   // of the turbulence family, which exists on the jet levels only.
   const info = FAMILIES[prefix];
   if (info.levels || info.variants) return null;
-  return (ISOBARIC_LEVELS as readonly number[]).includes(Number(match[2])) ? prefix : null;
+  return (registeredLevels(prefix) as readonly number[]).includes(Number(match[2])) ? prefix : null;
 }
 
 /** The isobaric surface a bundle id names, in hPa, or null for a surface
  * member and for anything outside the families. The same naming convention
  * `familyOf` reads, with the same standing. */
-export function bundleLevel(id: ForecastBundleId): IsobaricLevel | null {
+export function bundleLevel(id: ForecastBundleId): PressureLevel | null {
   const match = /^(hgt|tmp|rh|spfh|wind|qflux|vvel|thetae|cat)(\d+)$/.exec(id);
   if (!match) return null;
   const level = Number(match[2]);
-  const levels: readonly number[] = match[1] === "cat" ? CAT_LEVELS : ISOBARIC_LEVELS;
-  return levels.includes(level) ? (level as IsobaricLevel) : null;
+  const levels: readonly number[] = match[1] === "cat" ? CAT_LEVELS : registeredLevels(match[1]!);
+  return levels.includes(level) ? (level as PressureLevel) : null;
 }
 
 /** The members a family lists outright: its levels and its variants. */
@@ -457,9 +439,13 @@ function offered(members: readonly FamilyMember[], published?: (id: ForecastBund
  * lines and the setup's flow) and the field sheet's chips. The registered
  * surfaces not among them are there for a pinned point's profile, which is
  * as good as its spacing; a map of one says little its neighbours' do not,
- * so they are opened by URL (`?type=tmp650`) and add no button. */
-const OFFERED_LEVELS: readonly IsobaricLevel[] = [
-  1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100,
+ * so they are opened by URL (`?type=tmp650`) and add no button. The
+ * surfaces above 100 hPa are each a chart of their own (the polar vortex
+ * at 50 or 30 hPa), and only a run that ships one gets its button, since
+ * the pickers list what the run publishes. */
+const OFFERED_LEVELS: readonly PressureLevel[] = [
+  ...([1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100] as const),
+  ...STRATOSPHERE_LEVELS,
 ];
 
 /** The members a picker lists: those on an offered surface or on none, and
@@ -472,6 +458,24 @@ export function offeredMembers<Id extends ForecastBundleId>(
   return members.filter((id) => {
     const level = bundleLevel(id);
     return id === shown || level === null || OFFERED_LEVELS.includes(level);
+  });
+}
+
+/** The highest surface every isobaric family is registered on, hPa (the
+ * top of `ISOBARIC_LEVELS`): above it are only the stratosphere surfaces
+ * some sources add for the height, temperature and wind. What is drawn
+ * about the troposphere — a model column, the precipitation setup's flow —
+ * stops here. */
+export const TROPOSPHERE_TOP_HPA: number = Math.min(...ISOBARIC_LEVELS);
+
+/** The surfaces the precipitation setup's particles can run on, of those
+ * the pickers offer (`offeredMembers`, `shown` the flow on screen): the
+ * vapour flux's, then the wind's, none above `TROPOSPHERE_TOP_HPA` — a
+ * 30 hPa wind carries no moisture to the rain under it. */
+export function setupFlowMembers(shown: ForecastBundleId | null): ForecastBundleId[] {
+  return offeredMembers([...familyLevels("qflux"), ...familyLevels("wind")], shown).filter((id) => {
+    const level = bundleLevel(id);
+    return level === null || level >= TROPOSPHERE_TOP_HPA;
   });
 }
 
@@ -488,7 +492,7 @@ export function familyLevels(
   if (info.levels) return offered(info.levels, published);
   if (info.variants) return info.surface ? [info.surface] : [];
   const levels: ForecastBundleId[] = info.surface ? [info.surface] : [];
-  for (const level of ISOBARIC_LEVELS) levels.push(`${family}${level}` as ForecastBundleId);
+  for (const level of registeredLevels(family)) levels.push(`${family}${level}` as ForecastBundleId);
   return levels;
 }
 
@@ -538,20 +542,27 @@ export function levelLabel(id: ForecastBundleId): string {
   return listed?.labelKey ? t(listed.labelKey) : levelCode(id);
 }
 
-/** True when a level is one of those the encoders register a family on.
- * Chart knowledge exists only there; a field on any other surface is drawn
- * generically from its own codebook. */
+/** True when a level is one of those the encoders register every isobaric
+ * family on. Chart knowledge exists only there; a field on any other
+ * surface is drawn generically from its own codebook. */
 function isRegisteredLevel(level: number | null): level is IsobaricLevel {
   return level !== null && (ISOBARIC_LEVELS as readonly number[]).includes(level);
+}
+
+/** True when the registry has this family on this surface, the surfaces
+ * above 100 hPa included (`registeredLevels`). */
+function isRegisteredLevelOf(family: string, level: number | null): level is PressureLevel {
+  return level !== null && (registeredLevels(family) as readonly number[]).includes(level);
 }
 
 /** Codebook coverage of one filled isobaric scalar, keyed by what the field
  * *is* rather than by what it is called. Null for a family or a surface the
  * encoders register nothing on. */
 export function isobaricRange(family: ChartFamily, level: number | null): readonly [number, number] | null {
-  if (!isRegisteredLevel(level)) return null;
+  if (!isRegisteredLevelOf(family, level)) return null;
   if (family === "tmp" || family === "rh" || family === "spfh" || family === "vvel" || family === "thetae") {
-    return linearCodebookRange(`${family}${level}`);
+    // Registered: `isRegisteredLevelOf` read the id off the registry.
+    return linearCodebookRange(`${family}${level}` as RegistryVariableId);
   }
   if (family === "cat" && isCatLevel(level)) return linearCodebookRange(`cat${level}`);
   return null;
@@ -623,7 +634,7 @@ export const OMEGA_PALETTE_MAX = 2.5;
  * decides rain from snow; higher up the whole troposphere is below freezing
  * and the same ramp would paint every surface one blue, so the ramp is laid
  * over the level's own sixty-degree window instead. */
-const UPPER_TEMPERATURE_DOMAINS: Partial<Record<IsobaricLevel, readonly [number, number]>> = {
+const UPPER_TEMPERATURE_DOMAINS: Partial<Record<PressureLevel, readonly [number, number]>> = {
   650: [-45, 15],
   600: [-50, 10],
   550: [-55, 5],
@@ -638,12 +649,19 @@ const UPPER_TEMPERATURE_DOMAINS: Partial<Record<IsobaricLevel, readonly [number,
   // winter near -90, the summer pole near -35.
   150: [-90, -30],
   100: [-90, -30],
+  // Higher up the tropical air warms with height and the winter vortex
+  // stays near -85, while a sudden warming lifts the polar air towards
+  // -20 by 20 hPa: the window climbs with it.
+  70: [-90, -30],
+  50: [-90, -30],
+  30: [-85, -25],
+  20: [-80, -20],
 };
 
 /** `level` is the isobaric surface in hPa, or null for the 2 m member, which
  * takes the absolute ramp. */
 export function temperaturePaletteDomain(level: number | null): readonly [number, number] {
-  return (isRegisteredLevel(level) ? UPPER_TEMPERATURE_DOMAINS[level] : undefined) ?? [-60, 50];
+  return (isRegisteredLevelOf("tmp", level) ? UPPER_TEMPERATURE_DOMAINS[level] : undefined) ?? [-60, 50];
 }
 
 /** The part of the ramp's domain the level's codebook can actually hold —
@@ -802,7 +820,7 @@ export function scalarLegendRange(identity: VariableIdentity): readonly [number,
   if (family === "pop") return [0, 100];
   if (family === "hgtsd") return [0, spreadChartMax(level)];
   if (family === "tmpsd") return [0, TEMPERATURE_SPREAD_CHART_MAX];
-  if (family === "tmp" && isRegisteredLevel(level)) return temperatureLegendRange(level);
+  if (family === "tmp" && isRegisteredLevelOf("tmp", level)) return temperatureLegendRange(level);
   if (family === "thetae" && isRegisteredLevel(level)) return thetaEPaletteDomain(level);
   if (family === "vvel" && isRegisteredLevel(level)) return [-OMEGA_PALETTE_MAX, OMEGA_PALETTE_MAX];
   if (family === "cat") return [0, CAT_CODEBOOK_MAX];
@@ -812,6 +830,7 @@ export function scalarLegendRange(identity: VariableIdentity): readonly [number,
   if (family === "cin") return CIN_CHART_RANGE;
   if (family === "vis") return [0, VISIBILITY_CHART_MAX];
   if (family === "dpt2m") return DEW_POINT_CHART_RANGE;
+  if (family === "rh2m") return [0, 100];
   if (family === "aptmp2m") return APPARENT_CHART_RANGE;
   if (family === "pwat") return [0, PWAT_CHART_MAX];
   if (family === "hpbl") return [0, PBL_CHART_MAX];
@@ -955,7 +974,8 @@ const APPARENT_CHART_RANGE: readonly [number, number] = [-50, 50];
 /** Ceiling of a vector field's magnitude palette: the 10 m wind's 40 m/s,
  * more for the isobaric winds by band of pressure — 60 in the lower
  * troposphere, 80 in the middle, 100 from 450 to 150 hPa where a jet core
- * passes 80, and 80 again at 100 hPa above the cores — the vapour flux's
+ * passes 80, 80 again from 100 to 50 hPa above the cores, and 100 at 30
+ * and 20 hPa, where the winter polar night jet passes 80 — the vapour flux's
  * own scale — strong transport is 20–40 g·cm⁻¹·hPa⁻¹·s⁻¹ — and the wave
  * vector's magnitude is the significant wave height, which reads to the
  * height's own chart ceiling. Keyed by the pair the field *is*; a surface
@@ -966,11 +986,12 @@ export function vectorMaxMagnitude(family: ChartFamily, level: number | null): n
   // The 100 m pair is a wind at hub height: the 10 m ramp's own ceiling, so
   // a speed is the same colour on both.
   if (family === "wind80m" || family === "wind100m") return 40;
-  if (!isRegisteredLevel(level)) return 40;
+  if (!isRegisteredLevelOf(family, level)) return 40;
   if (level >= 700) return 60;
   if (level >= 500) return 80;
   if (level >= 150) return 100;
-  return 80;
+  if (level >= 50) return 80;
+  return 100;
 }
 
 /** Human-facing name of one family member. */
@@ -1118,6 +1139,7 @@ export function isobaricLegend(identity: VariableIdentity): string[] | null {
   if (family === "cin") return rangeLegend(CIN_CHART_RANGE, 40);
   if (family === "vis") return rangeLegend([0, VISIBILITY_CHART_MAX], 5);
   if (family === "dpt2m") return rangeLegend(DEW_POINT_CHART_RANGE, 6);
+  if (family === "rh2m") return rangeLegend([0, 100], 20);
   if (family === "aptmp2m") return rangeLegend(APPARENT_CHART_RANGE, 10);
   if (family === "pwat") return rangeLegend([0, PWAT_CHART_MAX], 10);
   if (family === "hpbl") return rangeLegend([0, PBL_CHART_MAX], 500);
@@ -1145,7 +1167,7 @@ export function isobaricLegend(identity: VariableIdentity): string[] | null {
   // The turbulence's legend is a key of intensity classes, not ticks
   // (`variables.ts`); these back the probe and any caller that wants a bar.
   if (family === "cat") return rangeLegend([0, 0.5], 0.1);
-  if (family === "tmp" && isRegisteredLevel(level)) return rangeLegend(temperatureLegendRange(level), 5);
+  if (family === "tmp" && isRegisteredLevelOf("tmp", level)) return rangeLegend(temperatureLegendRange(level), 5);
   if (family === "rh" && isRegisteredLevel(level)) return rangeLegend([0, 100], 20);
   if (family === "spfh" && isRegisteredLevel(level)) {
     const max = linearCodebookRange(`spfh${level}`)[1];
@@ -1173,7 +1195,7 @@ export const TEMPERATURE_SPREAD_CHART_MAX = 5;
  * slot's and lives in pressure.ts. */
 export const ISOBARIC_FILL_IDS: readonly ForecastBundleId[] = [
   ...(["tmp", "rh", "spfh", "wind", "qflux", "vvel", "thetae"] as const).flatMap((family) =>
-    ISOBARIC_LEVELS.map((level) => `${family}${level}` as ForecastBundleId),
+    registeredLevels(family).map((level) => `${family}${level}` as ForecastBundleId),
   ),
   ...CAT_LEVELS.map((level) => `cat${level}` as ForecastBundleId),
 ];

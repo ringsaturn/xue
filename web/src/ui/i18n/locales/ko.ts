@@ -506,6 +506,7 @@ export const ko: Record<MessageKey, string> = {
   varLabelCin: "대류억제",
   varLabelVis: "시정",
   varLabelDpt2m: "2 m 이슬점",
+  varLabelRh2m: "2 m 상대습도",
   varLabelAptmp2m: "2 m 체감온도",
   varLabelLcdc: "하층운량",
   varLabelMcdc: "중층운량",

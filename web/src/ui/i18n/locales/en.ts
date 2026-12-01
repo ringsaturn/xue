@@ -851,6 +851,7 @@ export const en = {
   varLabelCin: "Convective inhibition",
   varLabelVis: "Visibility",
   varLabelDpt2m: "2 m dew point",
+  varLabelRh2m: "2 m relative humidity",
   varLabelAptmp2m: "2 m apparent temperature",
   varLabelLcdc: "Low cloud cover",
   varLabelMcdc: "Middle cloud cover",

@@ -511,6 +511,7 @@ export const tr: Record<MessageKey, string> = {
   varLabelCin: "Konvektif engelleme",
   varLabelVis: "Görüş mesafesi",
   varLabelDpt2m: "2 m çiy noktası",
+  varLabelRh2m: "2 m bağıl nem",
   varLabelAptmp2m: "2 m hissedilen sıcaklık",
   varLabelLcdc: "Alçak bulutluluk",
   varLabelMcdc: "Orta bulutluluk",

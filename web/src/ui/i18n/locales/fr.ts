@@ -509,6 +509,7 @@ export const fr: Record<MessageKey, string> = {
   varLabelCin: "Inhibition convective",
   varLabelVis: "Visibilité",
   varLabelDpt2m: "Point de rosée à 2 m",
+  varLabelRh2m: "Humidité relative à 2 m",
   varLabelAptmp2m: "Température ressentie à 2 m",
   varLabelLcdc: "Nébulosité basse",
   varLabelMcdc: "Nébulosité moyenne",

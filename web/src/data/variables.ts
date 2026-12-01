@@ -43,10 +43,10 @@ import {
   type BundleParameter,
   CAT_LEVELS,
   ENSEMBLE_IDS,
-  ISOBARIC_LEVELS,
-  type IsobaricLevel,
   type KnownBundleId,
+  type PressureLevel,
   registeredEnsemble,
+  registeredLevels,
 } from "./manifest";
 import {
   PRESSURE_BUNDLE_IDS,
@@ -118,7 +118,7 @@ export interface VariableSpec {
   id: KnownBundleId;
   /** What the field is; what the palette and the legend range key on. */
   chart: ChartFamily;
-  level: IsobaricLevel | null;
+  level: PressureLevel | null;
   vector: boolean;
   /** The ensemble statistic the field is (`statistics.ts`), null for a
    * quantity's own field — which is also what an ensemble's median or mean
@@ -311,15 +311,16 @@ interface IsobaricEntry {
   ground: GroundId;
   /** Spellings for particular levels, on top of the family rule
    * `urlstate.ts` resolves (`t850`, `z500`). */
-  urlAliases?: Partial<Record<IsobaricLevel, readonly string[]>>;
-  /** The surfaces the family is registered on; all of `ISOBARIC_LEVELS` when absent. */
-  levels?: readonly IsobaricLevel[];
+  urlAliases?: Partial<Record<PressureLevel, readonly string[]>>;
+  /** The surfaces the family is registered on; the registry's
+   * (`registeredLevels`) when absent. */
+  levels?: readonly PressureLevel[];
   /** A swatch key in place of the bar (`VariableSpec.legendKey`). */
   legendKey?: () => readonly LegendSwatch[];
 }
 
 function isobaric(entry: IsobaricEntry): VariableSpec[] {
-  return (entry.levels ?? ISOBARIC_LEVELS).map((level) => {
+  return (entry.levels ?? registeredLevels(entry.family)).map((level) => {
     const id = `${entry.family}${level}` as KnownBundleId;
     const identity: VariableIdentity = { family: entry.family, level, vector: entry.vector ?? false };
     return {
@@ -386,7 +387,7 @@ function soil(entry: {
  * field, so no group; the sea level pressure is the one meteogram reads. */
 function pressure(): VariableSpec[] {
   return PRESSURE_BUNDLE_IDS.map((id: PressureBundleId) => {
-    const level = PRESSURE_LEVELS[id].levelHpa as IsobaricLevel | null;
+    const level = PRESSURE_LEVELS[id].levelHpa as PressureLevel | null;
     return {
       id,
       chart: "hgt",
@@ -466,6 +467,21 @@ function buildSpecs(): readonly VariableSpec[] {
       urlAliases: ["dew", "td"],
       meteogramCode: "DPT",
       showcaseCode: "DEWPT",
+    }),
+    // The 2 m relative humidity is a moisture wash like the isobaric
+    // humidity, on its ramp and the slate under it.
+    surface({
+      id: "rh2m",
+      chart: "rh2m",
+      group: "moisture",
+      code: "RH 2M",
+      title: ["Surface", "Humidity"],
+      bufferTitle: "Humidity buffer",
+      labelKey: "varLabelRh2m",
+      ground: "slate",
+      urlName: "rh2m",
+      urlAliases: ["humidity2m"],
+      showcaseCode: "RH 2M",
     }),
     // The skin temperature is a coat like the 2 m temperature; `sst` is what
     // it is searched for, though over land it is the ground's skin.

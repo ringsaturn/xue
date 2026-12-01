@@ -1141,6 +1141,9 @@ function stopsFor(variable: BundleVariable, identity: VariableIdentity | null): 
   if (family === "fzlvl") return FREEZING_LEVEL_STOPS;
   if (family === "vis") return VISIBILITY_STOPS;
   if (family === "dpt2m") return DEW_POINT_STOPS;
+  // The 2 m humidity is the isobaric humidity's quantity: its ramp, so 80 %
+  // at the ground is the colour 80 % at 850 hPa is.
+  if (family === "rh2m") return HUMIDITY_STOPS;
   // The apparent temperature is a temperature: the same ramp, so 30 °C
   // "feels like" is the same orange as 30 °C is.
   if (family === "aptmp2m") return TEMPERATURE_STOPS;

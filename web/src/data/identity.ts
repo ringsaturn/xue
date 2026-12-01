@@ -82,6 +82,7 @@ export type ChartFamily =
   | "cin"
   | "vis"
   | "dpt2m"
+  | "rh2m"
   | "aptmp2m"
   | "pwat"
   | "hpbl"
@@ -376,6 +377,7 @@ export function identityForParameter(
   if (isQuantityOf(parameter, "thetae850") && level !== null) return scalar("thetae", level);
   if (isQuantityOf(parameter, "cat300") && level !== null) return scalar("cat", level);
   if (isAtSurfaceOf(parameter, "dpt2m")) return scalar("dpt2m", null);
+  if (isAtSurfaceOf(parameter, "rh2m")) return scalar("rh2m", null);
   if (isAtSurfaceOf(parameter, "aptmp2m")) return scalar("aptmp2m", null);
   if (isQuantityOf(parameter, "vvel850") && level !== null) return scalar("vvel", level);
   if (isQuantityOf(parameter, "rh850") && level !== null) return scalar("rh", level);

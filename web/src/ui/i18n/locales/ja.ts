@@ -503,6 +503,7 @@ export const ja: Record<MessageKey, string> = {
   varLabelCin: "対流抑制",
   varLabelVis: "視程",
   varLabelDpt2m: "2 m 露点温度",
+  varLabelRh2m: "2 m 相対湿度",
   varLabelAptmp2m: "2 m 体感温度",
   varLabelLcdc: "下層雲量",
   varLabelMcdc: "中層雲量",

@@ -20,6 +20,7 @@
  */
 
 import { identityForBundleId } from "../../data/identity";
+import { TROPOSPHERE_TOP_HPA } from "../../data/levels";
 
 /** The quantities a column is made of. An overlay beside an ascent is drawn
  * on pressure and needs the first three; a column that is the profile
@@ -39,14 +40,21 @@ interface ModelLevelBundle {
 const FIELDS: readonly ModelField[] = ["tmp", "rh", "wind"];
 const COLUMN_FIELDS: readonly ModelField[] = ["tmp", "rh", "wind", "hgt"];
 
+/** The highest surface a column reads, hPa: the skew-T's default top. A
+ * run that also publishes the stratosphere (GSM's 70 to 20 hPa) would have
+ * each of those opened for a part of the chart that is not drawn, and the
+ * column's own arithmetic (its ground, the parcel, the heights) is the
+ * troposphere's. */
+export const COLUMN_TOP_HPA = TROPOSPHERE_TOP_HPA;
+
 /**
  * The bundles of a manifest that make up a model column, ordered from the
  * ground up (descending pressure) and, within a level, temperature then
  * humidity then wind — the order a reader would name them in.
  *
- * Only isobaric members count. `tmp2m` is a surface temperature, not a
- * level of the column, and the 10 m wind is not a level either; both are
- * already meteogram rows.
+ * Only isobaric members up to `COLUMN_TOP_HPA` count. `tmp2m` is a
+ * surface temperature, not a level of the column, and the 10 m wind is not
+ * a level either; both are already meteogram rows.
  */
 export function modelProfileBundles(bundleIds: readonly string[]): ModelLevelBundle[] {
   return levelBundles(bundleIds, FIELDS);
@@ -56,7 +64,7 @@ function levelBundles(bundleIds: readonly string[], fields: readonly ModelField[
   const found: ModelLevelBundle[] = [];
   for (const id of bundleIds) {
     const identity = identityForBundleId(id);
-    if (identity === null || identity.level === null) continue;
+    if (identity === null || identity.level === null || identity.level < COLUMN_TOP_HPA) continue;
     if (!(fields as readonly string[]).includes(identity.family)) continue;
     found.push({ id, level: identity.level, field: identity.family as ModelField });
   }
