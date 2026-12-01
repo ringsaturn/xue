@@ -152,10 +152,10 @@ Facts worth getting right:
   (the maximum over the step, or the hour on ARPEGE, ending at the frame),
   has no analysis frame. JMA GSM (`gsm`), on the 1.25° grid JMA
   exchanges through WMO, six-hourly to F132 and twelve-hourly to F264 from
-  the 00Z and 12Z cycles: `tmp2m`, `prmsl`, the vector pair `wind10m`, and
-  `hgt`, `tmp` and the `wind` pair on 1000, 925, 850, 700, 600, 500, 400,
-  300, 250, 200, 150 and 100 hPa, `rh` and `vvel` on the eight from 1000 to
-  300 hPa; no precipitation. CMA GRAPES GEPS (`cmageps`): the ensemble's
+  the 00Z and 12Z cycles: `tmp2m`, `prmsl`, `rh2m`, the vector pair
+  `wind10m`, and `hgt`, `tmp` and the `wind` pair on 1000, 925, 850, 700,
+  600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30 and 20 hPa, `rh` and
+  `vvel` on the eight from 1000 to 300 hPa; no precipitation. CMA GRAPES GEPS (`cmageps`): the ensemble's
   centre, not a member — `hgt500` and `prmsl` are the ensemble mean (the
   only statistic CMA exchanges of them), `tmp2m`, `tmp850`, `prate`,
   `gust` (the 10 m instantaneous gust), `tcdc` and `cape` the ensemble

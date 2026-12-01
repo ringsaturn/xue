@@ -34,6 +34,7 @@ from .variables import (
     SOIL_MOISTURE_IDS,
     SOIL_TEMPERATURE_IDS,
     SOIL_VARIABLE_IDS,
+    STRATOSPHERE_LEVELS_HPA,
     SWELL_VECTOR_COMPONENT_IDS,
     TRUE_COLOR_COMPONENT_IDS,
     WAVE_PARTITION_IDS,
@@ -644,6 +645,17 @@ _PRESSURE_STEPS: dict[str, tuple[float, float]] = {
     "hgt200": (10086.0, 12.0),
     "hgt150": (11377.5, 15.0),
     "hgt100": (13732.5, 15.0),
+    # The stratospheric surfaces, placed over one GSM cycle (2026-11-30
+    # 00Z, its 34 steps): each window leaves 800 m or more under the
+    # cycle's minimum for the Antarctic winter vortex it did not meet, and
+    # 690 m or more above its maximum for the summer pole and a sudden
+    # warming. 70 and 50 hPa keep the 12 m step against 120; 30 hPa takes
+    # 15 m for a 3810 m window, and 20 hPa 20 m against 160 for 5080 m, the
+    # spread between the two poles growing with height.
+    "hgt70": (16494.0, 12.0),
+    "hgt50": (18534.0, 12.0),
+    "hgt30": (21232.5, 15.0),
+    "hgt20": (23250.0, 20.0),
 }
 
 # The standard contour interval each level is drawn at, in the variable's own
@@ -672,6 +684,10 @@ CONTOUR_INTERVALS: dict[str, float] = {
     "hgt200": 120.0,
     "hgt150": 120.0,
     "hgt100": 120.0,
+    "hgt70": 120.0,
+    "hgt50": 120.0,
+    "hgt30": 120.0,
+    "hgt20": 160.0,
 }
 
 # Contours a level draws heavier than the rest, two shapes because the two
@@ -740,6 +756,13 @@ _ISOBARIC_TEMPERATURE_RANGES: dict[int, tuple[float, float]] = {
     200: (-100.0, -10.0),
     150: (-105.0, -25.0),
     100: (-110.0, -25.0),
+    # The stratosphere: the Antarctic winter vortex at the low end, the
+    # summer pole and a sudden warming at the high end (one GSM cycle in
+    # late November spans -87 to -13 °C over 70-10 hPa).
+    70: (-110.0, -20.0),
+    50: (-105.0, -10.0),
+    30: (-100.0, 0.0),
+    20: (-100.0, 5.0),
 }
 # Specific humidity spans two orders of magnitude between the surface and the
 # upper troposphere, so its step follows the level: 0.2 g/kg where a saturated
@@ -894,6 +917,10 @@ def _isobaric_codebooks(*, compact: bool) -> dict[str, TemperatureCodebook]:
             books[isobaric_variable_id(family, level)] = COMPACT_VAPOUR_FLUX if compact else QUALITY_VAPOUR_FLUX
         books[isobaric_variable_id("vvel", level)] = COMPACT_VERTICAL_VELOCITY if compact else QUALITY_VERTICAL_VELOCITY
         books[isobaric_variable_id("thetae", level)] = _theta_e_codebook(level, compact=compact)
+    for level in STRATOSPHERE_LEVELS_HPA:
+        books[isobaric_variable_id("tmp", level)] = _isobaric_temperature_codebook(level, compact=compact)
+        for family in ("ugrd", "vgrd"):
+            books[isobaric_variable_id(family, level)] = COMPACT_ISOBARIC_WIND if compact else QUALITY_ISOBARIC_WIND
     for level in CAT_LEVELS_HPA:
         books[isobaric_variable_id("cat", level)] = COMPACT_CAT if compact else QUALITY_CAT
     return books
@@ -912,6 +939,7 @@ SURFACE_VARIABLE_IDS: tuple[str, ...] = (
     "cin",
     "vis",
     "dpt2m",
+    "rh2m",
     "aptmp2m",
     "lcdc",
     "mcdc",
@@ -944,6 +972,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "cin": QUALITY_CIN,
         "vis": QUALITY_VISIBILITY,
         "dpt2m": QUALITY_DEW_POINT,
+        "rh2m": QUALITY_HUMIDITY,
         "aptmp2m": QUALITY_APPARENT,
         "pwat": QUALITY_PWAT,
         "hpbl": QUALITY_PBL,
@@ -985,6 +1014,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "cin": COMPACT_CIN,
         "vis": COMPACT_VISIBILITY,
         "dpt2m": COMPACT_DEW_POINT,
+        "rh2m": COMPACT_HUMIDITY,
         "aptmp2m": COMPACT_APPARENT,
         "pwat": COMPACT_PWAT,
         "hpbl": COMPACT_PBL,
@@ -1015,6 +1045,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
     # structure at every level — and a 0.5 % step costs ~570 KB a frame on
     # the real 850 hPa plane against ~450 KB at 1 %, for a precision no
     # moisture chart reads. Balanced takes the compact (1 %) codebook there,
+    # on every isobaric surface and at 2 m,
     # for total cloud cover, the same kind of field on the same scale, and
     # for sea ice cover, which is read in tenths.
     "balanced": {
@@ -1037,6 +1068,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "cin": QUALITY_CIN,
         "vis": QUALITY_VISIBILITY,
         "dpt2m": QUALITY_DEW_POINT,
+        "rh2m": COMPACT_HUMIDITY,
         "aptmp2m": QUALITY_APPARENT,
         "pwat": QUALITY_PWAT,
         "hpbl": QUALITY_PBL,

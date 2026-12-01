@@ -1329,7 +1329,7 @@ mod tests {
         );
         assert!(registry.source("nothing").is_err());
         assert_eq!(registry.sources().count(), 34);
-        assert_eq!(registry.variables().count(), 391);
+        assert_eq!(registry.variables().count(), 408);
     }
 
     /// The ensemble keys of the document: a variable's own block, a

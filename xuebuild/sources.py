@@ -735,10 +735,11 @@ CFS_PGB_IDS: tuple[str, ...] = (
 )
 
 
-# The isobaric surfaces JMA's 1.25° GSM carries that the registry has, from
-# the ground up (the objects go on to 70, 50, 30, 20 and 10 hPa), and the
-# ones it carries the relative humidity and the vertical velocity on.
-GSM_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100)
+# The isobaric surfaces JMA's 1.25° GSM carries the height, temperature and
+# wind on that the registry has, from the ground up (the objects go on to
+# 10 hPa, which the registry leaves out), and the ones it carries the
+# relative humidity and the vertical velocity on.
+GSM_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20)
 GSM_HUMIDITY_LEVELS_HPA: tuple[int, ...] = (1000, 925, 850, 700, 600, 500, 400, 300)
 
 
@@ -2253,13 +2254,14 @@ SOURCES: dict[str, SourceSpec] = {
     # are read, so every published run reaches 264 hours. The objects carry
     # the height, temperature and wind on seventeen isobaric surfaces from
     # 1000 to 10 hPa, the relative humidity and the vertical velocity from
-    # 1000 to 300 hPa, the sea-level pressure, the 2 m temperature and
-    # humidity, the 10 m wind and the run-total precipitation; read here are
-    # the twelve surfaces from 1000 to 100 hPa the registry carries, and the
-    # surface fields it knows. The precipitation is the run total under the
-    # WMO 0/1/8 (GDAL's ``APCP<hours>``), which no registered match rule
-    # takes as a run total yet, so the source publishes no rate and its core
-    # is the temperature alone.
+    # 1000 to 300 hPa, the relative vorticity on 925, 700, 500 and 250 hPa,
+    # the sea-level pressure, the 2 m temperature and relative humidity, the
+    # 10 m wind and the run-total precipitation. Read here is everything but
+    # the 10 hPa surface and the vorticity, which the registry does not
+    # carry, and the precipitation: the run total under the WMO 0/1/8
+    # (GDAL's ``APCP<hours>``), which no registered match rule takes as a
+    # run total yet, so the source publishes no rate and its core is the
+    # temperature alone.
     "gsm": SourceSpec(
         id="gsm",
         feed="jma-gisc",
@@ -2270,6 +2272,7 @@ SOURCES: dict[str, SourceSpec] = {
         steps=((132, 6), (264, 12)),
         input_variable_ids=(
             "tmp2m",
+            "rh2m",
             "ugrd10m",
             "vgrd10m",
             "prmsl",
@@ -2283,6 +2286,7 @@ SOURCES: dict[str, SourceSpec] = {
         bundle_scalar_ids=(
             "tmp2m",
             "prmsl",
+            "rh2m",
             *(f"hgt{level}" for level in GSM_LEVELS_HPA),
             *(f"tmp{level}" for level in GSM_LEVELS_HPA),
             *(f"rh{level}" for level in GSM_HUMIDITY_LEVELS_HPA),

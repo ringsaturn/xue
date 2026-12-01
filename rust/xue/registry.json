@@ -2618,6 +2618,84 @@
         ]
       }
     },
+    "rh2m": {
+      "label": "2 meter relative humidity",
+      "unit": "%",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 1,
+        "parameterNumber": 1,
+        "typeOfFirstFixedSurface": 103,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 2
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 0.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 200,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 0.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 100,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 0.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 100,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        0,
+        100
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "%"
+        ]
+      },
+      "match": {
+        "gribElement": "RH",
+        "indexField": ":RH:2 m above ground:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "%",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "height",
+            "element": "RH",
+            "metres": 2
+          }
+        ]
+      }
+    },
     "aptmp2m": {
       "label": "2 meter apparent temperature",
       "unit": "°C",
@@ -9059,6 +9137,314 @@
         ]
       }
     },
+    "hgt70": {
+      "label": "70 hPa geopotential height",
+      "unit": "m",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 3,
+        "parameterNumber": 5,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 7000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 16494.0,
+          "scale": 12.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 16494.0,
+          "scale": 24.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 16494.0,
+          "scale": 12.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        16494,
+        19542
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "gpm",
+          "m"
+        ]
+      },
+      "match": {
+        "gribElement": "HGT",
+        "indexField": ":HGT:70 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "gh",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "gpm",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "HGT",
+            "hpa": 70
+          }
+        ]
+      }
+    },
+    "hgt50": {
+      "label": "50 hPa geopotential height",
+      "unit": "m",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 3,
+        "parameterNumber": 5,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 5000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 18534.0,
+          "scale": 12.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 18534.0,
+          "scale": 24.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 18534.0,
+          "scale": 12.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        18534,
+        21582
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "gpm",
+          "m"
+        ]
+      },
+      "match": {
+        "gribElement": "HGT",
+        "indexField": ":HGT:50 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "gh",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "gpm",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "HGT",
+            "hpa": 50
+          }
+        ]
+      }
+    },
+    "hgt30": {
+      "label": "30 hPa geopotential height",
+      "unit": "m",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 3,
+        "parameterNumber": 5,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 3000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 21232.5,
+          "scale": 15.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 21232.5,
+          "scale": 30.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 21232.5,
+          "scale": 15.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        21232.5,
+        25042.5
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "gpm",
+          "m"
+        ]
+      },
+      "match": {
+        "gribElement": "HGT",
+        "indexField": ":HGT:30 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "gh",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "gpm",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "HGT",
+            "hpa": 30
+          }
+        ]
+      }
+    },
+    "hgt20": {
+      "label": "20 hPa geopotential height",
+      "unit": "m",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 3,
+        "parameterNumber": 5,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 2000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": 23250.0,
+          "scale": 20.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": 23250.0,
+          "scale": 40.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": 23250.0,
+          "scale": 20.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        23250,
+        28330
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "gpm",
+          "m"
+        ]
+      },
+      "match": {
+        "gribElement": "HGT",
+        "indexField": ":HGT:20 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "gh",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "gpm",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "HGT",
+            "hpa": 20
+          }
+        ]
+      }
+    },
     "tmp1000": {
       "label": "1000 hPa temperature",
       "unit": "°C",
@@ -10643,6 +11029,306 @@
             "rule": "isobaric",
             "element": "TMP",
             "hpa": 100
+          }
+        ]
+      }
+    },
+    "tmp70": {
+      "label": "70 hPa temperature",
+      "unit": "°C",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 7000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -110.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 180,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -110.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 90,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -110.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 180,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -110,
+        -20
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "celsius"
+      },
+      "match": {
+        "gribElement": "TMP",
+        "indexField": ":TMP:70 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "t",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "C",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "TMP",
+            "hpa": 70
+          }
+        ]
+      }
+    },
+    "tmp50": {
+      "label": "50 hPa temperature",
+      "unit": "°C",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 5000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -105.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 190,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -105.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 95,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -105.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 190,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -105,
+        -10
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "celsius"
+      },
+      "match": {
+        "gribElement": "TMP",
+        "indexField": ":TMP:50 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "t",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "C",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "TMP",
+            "hpa": 50
+          }
+        ]
+      }
+    },
+    "tmp30": {
+      "label": "30 hPa temperature",
+      "unit": "°C",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 3000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 200,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 100,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 200,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -100,
+        0
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "celsius"
+      },
+      "match": {
+        "gribElement": "TMP",
+        "indexField": ":TMP:30 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "t",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "C",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "TMP",
+            "hpa": 30
+          }
+        ]
+      }
+    },
+    "tmp20": {
+      "label": "20 hPa temperature",
+      "unit": "°C",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 2000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 210,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 105,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -100.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 210,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -100,
+        5
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "celsius"
+      },
+      "match": {
+        "gribElement": "TMP",
+        "indexField": ":TMP:20 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "t",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "C",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "TMP",
+            "hpa": 20
           }
         ]
       }
@@ -15582,6 +16268,334 @@
         ]
       }
     },
+    "ugrd70": {
+      "label": "70 hPa U wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 2,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 7000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "UGRD",
+        "indexField": ":UGRD:70 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "u",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "UGRD",
+            "hpa": 70
+          }
+        ]
+      }
+    },
+    "ugrd50": {
+      "label": "50 hPa U wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 2,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 5000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "UGRD",
+        "indexField": ":UGRD:50 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "u",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "UGRD",
+            "hpa": 50
+          }
+        ]
+      }
+    },
+    "ugrd30": {
+      "label": "30 hPa U wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 2,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 3000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "UGRD",
+        "indexField": ":UGRD:30 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "u",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "UGRD",
+            "hpa": 30
+          }
+        ]
+      }
+    },
+    "ugrd20": {
+      "label": "20 hPa U wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 2,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 2000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "UGRD",
+        "indexField": ":UGRD:20 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "u",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "UGRD",
+            "hpa": 20
+          }
+        ]
+      }
+    },
     "vgrd1000": {
       "label": "1000 hPa V wind component",
       "unit": "m/s",
@@ -17300,6 +18314,334 @@
             "rule": "isobaric",
             "element": "VGRD",
             "hpa": 100
+          }
+        ]
+      }
+    },
+    "vgrd70": {
+      "label": "70 hPa V wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 3,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 7000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "VGRD",
+        "indexField": ":VGRD:70 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "v",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "VGRD",
+            "hpa": 70
+          }
+        ]
+      }
+    },
+    "vgrd50": {
+      "label": "50 hPa V wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 3,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 5000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "VGRD",
+        "indexField": ":VGRD:50 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "v",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "VGRD",
+            "hpa": 50
+          }
+        ]
+      }
+    },
+    "vgrd30": {
+      "label": "30 hPa V wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 3,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 3000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "VGRD",
+        "indexField": ":VGRD:30 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "v",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "VGRD",
+            "hpa": 30
+          }
+        ]
+      }
+    },
+    "vgrd20": {
+      "label": "20 hPa V wind component",
+      "unit": "m/s",
+      "parameter": {
+        "discipline": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 3,
+        "typeOfFirstFixedSurface": 100,
+        "scaleFactorOfFirstFixedSurface": 0,
+        "scaledValueOfFirstFixedSurface": 2000
+      },
+      "quantization": {
+        "quality": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        },
+        "compact": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 2.0,
+          "minimumCode": 0,
+          "maximumCode": 127,
+          "nodataCode": 255
+        },
+        "balanced": {
+          "type": "linear",
+          "offset": -127.0,
+          "scale": 1.0,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "valueRange": [
+        -127,
+        127
+      ],
+      "fillValues": [],
+      "static": false,
+      "predictor": "delta",
+      "decimation": "sample",
+      "companions": [
+        "poster"
+      ],
+      "conversion": {
+        "rule": "none",
+        "acceptedUnits": [
+          "m/s",
+          "m/sec",
+          "ms-1",
+          "ms^-1",
+          "mps"
+        ]
+      },
+      "match": {
+        "gribElement": "VGRD",
+        "indexField": ":VGRD:20 mb:",
+        "excludedIndexPhrases": [],
+        "indexQualifier": "",
+        "alternateIndexFields": [],
+        "ecmwfParam": "v",
+        "ecmwfAlternateParams": [],
+        "openMeteo": "",
+        "dwdParam": "",
+        "mrmsProduct": "",
+        "gdalUnit": "m/s",
+        "statistical": null,
+        "aliases": [],
+        "alternates": [],
+        "gdal": [
+          {
+            "rule": "isobaric",
+            "element": "VGRD",
+            "hpa": 20
           }
         ]
       }
@@ -31531,6 +32873,13 @@
         "vgrd150"
       ]
     },
+    "wind20": {
+      "kind": "vector",
+      "members": [
+        "ugrd20",
+        "vgrd20"
+      ]
+    },
     "wind200": {
       "kind": "vector",
       "members": [
@@ -31543,6 +32892,13 @@
       "members": [
         "ugrd250",
         "vgrd250"
+      ]
+    },
+    "wind30": {
+      "kind": "vector",
+      "members": [
+        "ugrd30",
+        "vgrd30"
       ]
     },
     "wind300": {
@@ -31573,6 +32929,13 @@
         "vgrd450"
       ]
     },
+    "wind50": {
+      "kind": "vector",
+      "members": [
+        "ugrd50",
+        "vgrd50"
+      ]
+    },
     "wind500": {
       "kind": "vector",
       "members": [
@@ -31599,6 +32962,13 @@
       "members": [
         "ugrd650",
         "vgrd650"
+      ]
+    },
+    "wind70": {
+      "kind": "vector",
+      "members": [
+        "ugrd70",
+        "vgrd70"
       ]
     },
     "wind700": {
@@ -34183,6 +35553,7 @@
       ],
       "inputVariableIds": [
         "tmp2m",
+        "rh2m",
         "ugrd10m",
         "vgrd10m",
         "prmsl",
@@ -34198,6 +35569,10 @@
         "hgt200",
         "hgt150",
         "hgt100",
+        "hgt70",
+        "hgt50",
+        "hgt30",
+        "hgt20",
         "tmp1000",
         "tmp925",
         "tmp850",
@@ -34210,6 +35585,10 @@
         "tmp200",
         "tmp150",
         "tmp100",
+        "tmp70",
+        "tmp50",
+        "tmp30",
+        "tmp20",
         "rh1000",
         "rh925",
         "rh850",
@@ -34249,7 +35628,15 @@
         "ugrd150",
         "vgrd150",
         "ugrd100",
-        "vgrd100"
+        "vgrd100",
+        "ugrd70",
+        "vgrd70",
+        "ugrd50",
+        "vgrd50",
+        "ugrd30",
+        "vgrd30",
+        "ugrd20",
+        "vgrd20"
       ],
       "accumulatedPrecipitation": false,
       "companionFiles": [],
@@ -34273,6 +35660,7 @@
       "bundleScalarIds": [
         "tmp2m",
         "prmsl",
+        "rh2m",
         "hgt1000",
         "hgt925",
         "hgt850",
@@ -34285,6 +35673,10 @@
         "hgt200",
         "hgt150",
         "hgt100",
+        "hgt70",
+        "hgt50",
+        "hgt30",
+        "hgt20",
         "tmp1000",
         "tmp925",
         "tmp850",
@@ -34297,6 +35689,10 @@
         "tmp200",
         "tmp150",
         "tmp100",
+        "tmp70",
+        "tmp50",
+        "tmp30",
+        "tmp20",
         "rh1000",
         "rh925",
         "rh850",
@@ -34330,7 +35726,11 @@
         "wind250",
         "wind200",
         "wind150",
-        "wind100"
+        "wind100",
+        "wind70",
+        "wind50",
+        "wind30",
+        "wind20"
       ],
       "bundleCompositeIds": [],
       "bundleVolumeIds": [],

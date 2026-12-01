@@ -1,7 +1,7 @@
 """The surface diagnostics: wind gust, total / low / middle / high cloud
 cover, convective available potential energy and inhibition, visibility, 2 m
-dew point and apparent temperature, precipitable water, planetary boundary
-layer height and the categorical precipitation type.
+dew point, relative humidity and apparent temperature, precipitable water,
+planetary boundary layer height and the categorical precipitation type.
 
 Like the pressure family and the upper-air fills before them, these add
 nothing to the container and everything to the registries: a GRIB2 identity,
@@ -10,7 +10,8 @@ a linear codebook, a record matcher, a bundle id. The registry document
 the three implementations to one set of numbers, so a codebook can only
 move in all three at once.
 
-GFS publishes them all; sflux and ECMWF none yet (ECMWF carries neighbours
+GFS publishes them all but the 2 m relative humidity, which GSM does;
+sflux and ECMWF none yet (ECMWF carries neighbours
 rather than equivalents of most — ``10fg`` is an interval maximum, ``tcc``
 a fraction — and needs its own matching rules first).
 """
@@ -47,9 +48,10 @@ class RegistryTests(unittest.TestCase):
     def test_balanced_is_quality_except_for_cloud_cover(self) -> None:
         # Cloud cover is relative humidity's kind of field — small-scale
         # structure everywhere, read in tens of percent — and takes the same
-        # 1 % step in production, the layers with the total.
+        # 1 % step in production, the layers with the total, as does the
+        # 2 m relative humidity itself.
         for variable_id in SURFACE_VARIABLE_IDS:
-            expected = "compact" if variable_id in CLOUD_COVER_IDS else "quality"
+            expected = "compact" if variable_id in (*CLOUD_COVER_IDS, "rh2m") else "quality"
             self.assertEqual(
                 PROFILES["balanced"][variable_id].metadata(),
                 PROFILES[expected][variable_id].metadata(),
@@ -97,11 +99,11 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(
             (vis.grib2_category, vis.grib2_number, vis.grib2_level_type, vis.output_unit), (19, 0, 1, "km")
         )
-        for two_metre, number in (("dpt2m", 6), ("aptmp2m", 21)):
+        for two_metre, triple in (("dpt2m", (0, 6)), ("aptmp2m", (0, 21)), ("rh2m", (1, 1))):
             spec = variable_spec(two_metre)
             self.assertEqual(
                 (spec.grib2_category, spec.grib2_number, spec.grib2_level_type, spec.grib2_level_value),
-                (0, number, 103, 2.0),
+                (*triple, 103, 2.0),
             )
             self.assertEqual(spec.index_field, f":{spec.grib_element}:2 m above ground:")
         # Precipitable water sits on NCEP's local "entire atmosphere
@@ -175,9 +177,11 @@ class RegistryTests(unittest.TestCase):
             )
 
     def test_gfs_publishes_them_all_and_ecmwf_what_the_open_data_carries(self) -> None:
+        # All but the 2 m relative humidity, which GSM publishes and GFS
+        # carries the dew point for instead.
         gfs = published_bundle_ids(source_spec("gfs"))
         for variable_id in SURFACE_VARIABLE_IDS:
-            self.assertIn(variable_id, gfs)
+            self.assertEqual(variable_id in gfs, variable_id != "rh2m", variable_id)
             self.assertNotIn(variable_id, VECTOR_BUNDLES)
             self.assertNotIn("video", variable_spec(variable_id).companions)
         self.assertIn("wind100m", gfs)
