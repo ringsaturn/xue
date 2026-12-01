@@ -285,6 +285,25 @@ fetched for `orog` alone (`fetch_frame(run, 0, …, input_ids=("orog",))`),
 cut with the window above and appended to each `f000` crop, the records
 before them untouched.
 
+`gsm.2026113000.f000.crop.grib2` and `gsm.2026113000.f006.crop.grib2` are a
+32 by 24 cell window of the analysis and the first step of the 2026-11-30
+00:00 UTC JMA GSM cycle on its 1.25° grid, 110°E to 148.75°E and 55°N to
+26.25°N, every record the source fetches in source order (sixty-eight at
+each), cut by the fetcher out of the cycle's `FD0000-0512` object after it
+split the object one message per field. GDAL reads the global grid from
+180°W, hence the column offset; its writer re-encodes the surfaces, so the
+crops do not carry JMA's `0x82` scale octet (`tests/test_gsm.py` writes it
+into a record). Cut with:
+
+```sh
+python -m xuebuild fetch --model gsm --run 2026113000 --hours 6 --raw-dir /tmp/raw
+for h in 000 006; do
+  gdal_translate -srcwin 232 28 32 24 -of GRIB -co DATA_ENCODING=COMPLEX_PACKING \
+    /tmp/raw/gsm.2026113000/gsm.2026113000.f$h.grib2 \
+    tests/fixtures/gsm.2026113000.f$h.crop.grib2
+done
+```
+
 `cmageps.2026111012.f000.crop.grib2` through `cmageps.2026111012.f024.crop.grib2`
 are an 80 by 80 cell window of the analysis and the first four six-hourly
 steps of the 2026-11-10 12:00 UTC CMA GRAPES GEPS cycle, 130°E to 149.75°E
