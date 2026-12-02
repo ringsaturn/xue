@@ -53,6 +53,7 @@ from tests._support import (
 )
 from xuebuild import binconvert, cli, fetch, grib2
 from xuebuild.binconvert import _extract_planes
+from xuebuild.commands import arguments as cli_arguments
 from xuebuild.discover import prepare_frames_all, published_bundle_ids, snap_observation_frames
 from xuebuild.errors import ConversionError, DownloadError, ManifestError
 from xuebuild.fetch import (
@@ -547,8 +548,8 @@ class RollingWindowCliTests(DownloadTests):
         with (
             mock.patch("xuebuild.fetch._request", self.request),
             mock.patch("xuebuild.fetch.fetch_text", fetch_text),
-            mock.patch("xuebuild.cli.convert_bin", convert_bin),
-            mock.patch("xuebuild.cli.write_run_documents", return_value={}) as stac,
+            mock.patch("xuebuild.commands.run.convert_bin", convert_bin),
+            mock.patch("xuebuild.commands.run.write_run_documents", return_value={}) as stac,
             mock.patch("xuebuild.fetch.datetime", wraps=datetime) as clock,
             mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
         ):
@@ -614,9 +615,9 @@ class RollingWindowCliTests(DownloadTests):
         self.assertEqual(status, 2)
         self.assertIn("cannot be combined with --bundles", stderr.getvalue())
         with self.assertRaises(SystemExit):
-            cli.parser().parse_args(["build-bin", "--model", "mrms", "--round", "2460"])
-        self.assertEqual(cli.round_name("2359"), "2359")
-        self.assertRegex(cli.round_name("now"), r"^[0-2][0-9][0-5][0-9]$")
+            cli.parser("build-bin").parse_args(["build-bin", "--model", "mrms", "--round", "2460"])
+        self.assertEqual(cli_arguments.round_name("2359"), "2359")
+        self.assertRegex(cli_arguments.round_name("now"), r"^[0-2][0-9][0-5][0-9]$")
 
 
 class RecordMatchingTests(unittest.TestCase):

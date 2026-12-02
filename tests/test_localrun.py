@@ -16,6 +16,7 @@ from unittest import mock
 
 from tests._support import FIXTURES, ClassTempRoot, requires_gdal
 from xuebuild import cli, localrun
+from xuebuild.commands import run as run_commands
 from xuebuild.discover import published_bundle_ids
 from xuebuild.localrun import LocalRunError, build_local_run, parse_bbox
 from xuebuild.reproject import ProjectedGrid
@@ -221,7 +222,7 @@ class RequestTests(unittest.TestCase):
                 parse_bbox(value)
 
     def test_cli_writes_into_data_local_and_fetches_into_raw_local(self) -> None:
-        with mock.patch.object(cli, "build_local_run", return_value={}) as build, mock.patch("builtins.print"):
+        with mock.patch.object(run_commands, "build_local_run", return_value={}) as build, mock.patch("builtins.print"):
             status = cli.main(
                 [
                     "build-local",
@@ -248,7 +249,7 @@ class RequestTests(unittest.TestCase):
         self.assertFalse(options["series"])
 
     def test_cli_defaults_to_the_whole_axis_domain_and_bundle_list(self) -> None:
-        with mock.patch.object(cli, "build_local_run", return_value={}) as build, mock.patch("builtins.print"):
+        with mock.patch.object(run_commands, "build_local_run", return_value={}) as build, mock.patch("builtins.print"):
             cli.main(["build-local", "--model", "gfs", "--run", "2025011506"])
         (_, _, hours), options = build.call_args
         self.assertEqual(hours, source_spec("gfs").horizon_hours)
