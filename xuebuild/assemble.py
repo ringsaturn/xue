@@ -12,6 +12,7 @@ bundle's bytes do not depend on which other bundles were built beside it
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import sys
@@ -44,10 +45,22 @@ at once across the whole account; this leaves room for a test run or the
 staggered sflux publish beside a GFS one."""
 
 
+MAX_GROUP_SLUG_LENGTH = 64
+"""Longest slug spelled out in full. A group of a few dozen pressure-level
+bundles would otherwise pass the 255-byte file name limit once a prefix and
+suffix are added (``build-report-<slug>.json``)."""
+
+
 def bundle_group_slug(bundle_ids: tuple[str, ...]) -> str:
     """The name a group goes by in file and artifact names. Bundle ids are
-    ``^[a-z][a-z0-9]*$``, so a dash cannot occur inside one."""
-    return "-".join(bundle_ids)
+    ``^[a-z][a-z0-9]*$``, so a dash cannot occur inside one. A long group goes
+    by its first id, its size and a digest of every id, which keeps groups of
+    one run apart without passing the file name limit."""
+    slug = "-".join(bundle_ids)
+    if len(slug) <= MAX_GROUP_SLUG_LENGTH:
+        return slug
+    digest = hashlib.sha256(slug.encode()).hexdigest()[:12]
+    return f"{bundle_ids[0]}-{len(bundle_ids)}-{digest}"
 
 
 def partial_manifest_path(run_directory: Path, bundle_ids: tuple[str, ...]) -> Path:
