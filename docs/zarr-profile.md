@@ -240,7 +240,10 @@ A shared store's `zarr.json`:
   Every array document of the store is repeated verbatim, so a client on an
   origin that cannot be listed (a plain HTTP bucket, where every store is
   served from) still discovers the arrays: `xr.open_zarr(url)` works with
-  no `consolidated=` argument and no directory listing. Its keys are in
+  no `consolidated=` argument and no directory listing. Pass
+  `zarr_format=3`: without it zarr-python also requests the Zarr v2
+  documents (`.zgroup`, `.zattrs`, `.zmetadata`), which no store of this
+  profile has, so every open costs three 404s. The block's keys are in
   this order: every variable array, bundle by bundle in `xue_bundles` order
   and within a bundle in its `variables` order; then the primary
   coordinates `time`, `latitude`, `longitude`, `y`, `x`, `crs`, those some

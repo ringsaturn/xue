@@ -107,7 +107,7 @@ def _open_one(url: str, bundle: str | None):
     stores has one store per bundle, its metadata under `xue`."""
     import xarray as xr
 
-    ds = xr.open_zarr(url, consolidated=True)
+    ds = xr.open_zarr(url, zarr_format=3, consolidated=True)
     attrs = ds.attrs
     if "xue_bundles" in attrs:
         bundles = attrs["xue_bundles"]

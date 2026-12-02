@@ -364,7 +364,7 @@ gfs = catalog.get_child("gfs")
 run = next(gfs.get_items())  # the live Item, …/gfs/item.json
 asset = run.assets["tmp2m"]
 store = asset.get_absolute_href()  # …/gfs.<run>/bundles.zarr, every bundle of the run
-ds = xr.open_zarr(store)  # the profile in docs/zarr-profile.md
+ds = xr.open_zarr(store, zarr_format=3)  # the profile in docs/zarr-profile.md
 tmp2m = ds["tmp2m"]  # arrays are named by variable; xue:bundle names the bundle
 ```
 
