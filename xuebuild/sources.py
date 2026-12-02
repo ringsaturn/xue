@@ -719,47 +719,16 @@ SOURCES: dict[str, SourceSpec] = {
         latest_filename="latest.json",
         # Hourly through f120, then three-hourly through f240.
         steps=((120, 1), (240, 3)),
-        # The pressure family ships mean sea level pressure and the
-        # geopotential height on all twenty-one registered isobaric surfaces
-        # (1000 to 100 hPa). The upper-air fills are the temperature,
-        # relative humidity and wind on the same twenty-one — the mandatory
-        # levels of a radiosonde ascent, the boundary layer's 975 / 950 /
-        # 900 hPa and the rest of every 50 hPa up to 100, so the model
-        # column the skew-T lays over a sounding is complete, its dew point up to the tropical tropopause
-        # near 100 hPa as well as its temperature — with the water
-        # vapour flux derived from the 850 hPa wind and the specific humidity
-        # there (so spfh850 is fetched as an input only — it also feeds the
-        # 850 hPa equivalent potential temperature the converter derives).
-        # Then the surface diagnostics — gust, the total and
-        # the three cloud layers, CAPE, visibility, dew point, apparent
-        # temperature, the precipitable water and boundary layer height,
-        # and the four categorical precipitation-type flags the ptype
-        # bundle is derived from (input-only, like spfh850) — and the
-        # vertical velocity on the three surfaces a rainfall chart reads
-        # ascent on. The 100 m wind pair joins the 10 m pair as a wind
-        # bundle of its own. Then the ocean: the surface (skin)
-        # temperature, which is the SST over water, and the two sea ice
-        # fields from pgrb2, and the significant wave height, primary wave
-        # period and direction from the cycle's GFS-Wave file — the
-        # direction as an input only, like spfh850: it ships inside the
-        # wave vector the converter derives from it and the height, not as
-        # a scalar of its own — and the same three again for the wind sea
-        # and for the first swell partition, whose directions likewise ship
-        # only inside the wind-sea and swell vectors. Then the land: the
-        # soil temperature and the total volumetric soil water in the Noah
-        # model's four layers (0–10, 10–40, 40–100 and 100–200 cm), read
-        # after the orography. The isobaric records of 975, 950, 900, 600,
-        # 400, 150 and 100 hPa come last of the pgrb2 records, after the
-        # soil: the height and temperature on all seven and the humidity on
-        # the first five, then the wind pairs, then the humidity on 150 and
-        # 100 hPa; then 800, 750, 650, 550, 450 and 350 hPa, the height,
-        # temperature and humidity on the six and their wind pairs — each
-        # read last so that every record before it keeps its
-        # band, and the crop fixture its bytes, rather than in family order.
-        # The specific humidity above 850 hPa, the other vapour fluxes and
-        # the other vertical velocities stay unpublished: a hundred and
-        # forty-six pgrb2 records and nine wave records per frame, one of the
-        # pgrb2 records the static orography.
+        # What gfs publishes: docs/contribution/sources.md, "gfs". Input only:
+        # spfh850 (it feeds the 850 hPa vapour flux and equivalent potential
+        # temperature), the four categorical precipitation-type flags (the ptype
+        # bundle is derived from them) and the three wave directions (each ships
+        # inside its wave, wind-sea or swell vector). The isobaric records of 975,
+        # 950, 900, 600, 400, 150 and 100 hPa, then of 800, 750, 650, 550, 450 and
+        # 350 hPa, come after the soil rather than in family order, so that every
+        # record before them keeps its band and the crop fixture its bytes. A
+        # hundred and forty-six pgrb2 records (one of them the static orography)
+        # and nine wave records per frame.
         input_variable_ids=_ids(
             "tmp2m prate ugrd10m vgrd10m prmsl hgt1000 hgt925 hgt850 hgt700 hgt500 hgt300 hgt250 hgt200 tmp1000 tmp925",
             "tmp850 tmp700 tmp500 tmp300 tmp250 tmp200 rh1000 rh925 rh850 rh700 rh500 rh300 rh250 rh200 spfh850",
@@ -811,27 +780,13 @@ SOURCES: dict[str, SourceSpec] = {
         latest_filename="latest-ecmwf.json",
         # Three-hourly through 144 hours, then six-hourly through 240.
         steps=((144, 3), (240, 6)),
-        # The same pressure family and upper-air fills as GFS, from the
-        # open data pressure-level records (``levtype`` ``pl``), so the two
-        # models offer one set of layers — but for GFS's 975 / 950 / 900 and
-        # 800 / 750 / 650 / 550 / 450 / 350 hPa, which the open data does not
-        # carry; 600, 400, 150 and 100 hPa are
-        # read after the soil, as on GFS. ECMWF ``msl`` is matched through
-        # the registry's 0/3/0 alias. Then as much of the GFS surface, vertical-velocity and
-        # ocean set as the open data carries, each under its GFS identity
-        # through the registry's alternates: the interval-maximum gust
-        # (``10fg`` / ``10fg3``, all zeros at the analysis, hence optional
-        # there), the total cloud cover as a fraction, the most-unstable
-        # CAPE, the 2 m dew point, the vertical velocity on the three
-        # surfaces, the skin temperature and the sea ice thickness, and from
-        # the cycle's ``wave`` stream the significant wave height, the peak
-        # period and the mean direction — the direction an input only, like
-        # spfh850, carried by the derived wave vector — and the soil
-        # temperature and water in HTESSEL's four layers (0–7, 7–28, 28–100
-        # and 100–289 cm; ``sot`` / ``vsw`` on ``levtype`` ``sol``), under
-        # the GFS layer ids. Not in the open data:
-        # the layer cloud covers, the visibility, the sea ice cover, and an
-        # apparent temperature record.
+        # docs/contribution/sources.md, "ecmwf": the GFS set the open data carries,
+        # each under its GFS identity through the registry's alternates (``msl``
+        # through the 0/3/0 alias), the wave direction input-only as on GFS, the
+        # soil in HTESSEL's four layers (0–7, 7–28, 28–100 and 100–289 cm) under the
+        # GFS layer ids. 600, 400, 150 and 100 hPa are read after the soil, as on
+        # GFS. Not in the open data: the layer cloud covers, the visibility, the sea
+        # ice cover and an apparent temperature.
         input_variable_ids=(
             *_ids(
                 "tmp2m tp ugrd10m vgrd10m prmsl hgt1000 hgt925 hgt850 hgt700 hgt500 hgt300 hgt250 hgt200 tmp1000",
@@ -938,19 +893,13 @@ SOURCES: dict[str, SourceSpec] = {
         product="aifs-single-0p25",
         latest_filename="latest-aifs.json",
         steps=((360, 6),),
-        # What the IFS source publishes, less what AIFS does not carry — no
-        # relative humidity on the pressure levels (``q`` only, so the
-        # ``rh`` fills are absent while the 850 hPa specific humidity still
-        # feeds the vapour flux and the equivalent potential temperature),
-        # no gust, no CAPE, no sea ice thickness, and a mean rather than a
-        # peak wave period, which is not the same field and is left out —
-        # plus the three layer cloud covers IFS open data lacks. Its run
-        # total ``tp`` is in millimetres under the WMO 0/1/52, its ``tcc``
-        # the WMO 0/6/1 in percent from the ground surface up, and the
-        # layers sit on the ECMWF layer boundaries; the registry's
-        # alternates accept all five under the GFS identities. Its soil is
-        # the IFS's top two layers (0–7 and 7–28 cm), all AIFS open data
-        # carries, the water content with a bitmap over the sea.
+        # docs/contribution/sources.md, "aifs": the IFS set less what AIFS lacks
+        # (isobaric ``rh``, gust, CAPE, sea ice thickness, peak wave period;
+        # spfh850 still feeds the vapour flux and the equivalent potential
+        # temperature), plus the three layer cloud covers, all under the GFS
+        # identities through the registry's alternates. Its soil is the IFS's top
+        # two layers (0–7 and 7–28 cm), the water content with a bitmap over the
+        # sea.
         input_variable_ids=_ids(
             "tmp2m tp ugrd10m vgrd10m prmsl hgt850 hgt700 hgt500 hgt250 tmp925 tmp850 tmp500 spfh850 ugrd925 vgrd925",
             "ugrd850 vgrd850 ugrd250 vgrd250 tcdc lcdc mcdc hcdc dpt2m vvel850 vvel700 vvel500 tmpsfc orog tsoil1",
@@ -965,27 +914,15 @@ SOURCES: dict[str, SourceSpec] = {
         ),
         bundle_vector_ids=("wind10m", "wind925", "wind850", "wind250", "qflux850", "wave"),
     ),
-    # ECMWF IFS HRES, the deterministic high-resolution forecast on its
-    # native O1280 grid (~9 km), as Open-Meteo redistributes it: one ``.om``
-    # file per time step on ``s3://openmeteo/data_spatial/ecmwf_ifs/``, every
-    # variable of a step in one file. The ``om2nc`` tool
-    # (:mod:`xuebuild.om2nccli`) reads the byte ranges of the variables asked
-    # for, resamples the reduced Gaussian grid onto a regular 0.1° one by
-    # nearest neighbour — the cell selection the Open-Meteo API itself makes
-    # — and writes one CF NetCDF series per variable, so this is a
-    # ``series_file`` source (the first that is not an observation) and
-    # neither encoder ever learns the Gaussian arithmetic. Two cycles a day
-    # (00Z and 12Z, ``cycle_hours`` 12: the 06/18Z cycles reach only 144
-    # hours, which one ``horizon_hours`` cannot express), landing about six
-    # and a half hours after the cycle. The variable set is the GFS surface
-    # diagnostics and the sflux radiation, so a layer survives a switch
-    # between the models; Open-Meteo carries no pressure levels, no waves and
-    # no ice cover, which ``ifs`` provides at the same 0.1° grid.
-    # Precipitation arrives as the total over the interval since the previous
-    # native step (``interval_precipitation``, the registry's ``apcp``), the
-    # radiation as that interval's mean and the gust as its maximum, which is
-    # what ``statistical_processes`` declares; none of the three exists at
-    # the analysis.
+    # ECMWF IFS HRES as Open-Meteo redistributes it, read through om2nc
+    # (docs/contribution/sources.md, "ifshres"). Two cycles a day
+    # (``cycle_hours`` 12: the 06/18Z cycles reach only 144 hours, which one
+    # ``horizon_hours`` cannot express). The variable set is the GFS surface
+    # diagnostics and the sflux radiation, so a layer survives a switch between
+    # the models. Precipitation is the total over the interval since the
+    # previous native step, the radiation that interval's mean and the gust its
+    # maximum (``statistical_processes``); none of the three exists at the
+    # analysis.
     "ifshres": SourceSpec(
         id="ifshres",
         feed="open-meteo",
@@ -1053,20 +990,13 @@ SOURCES: dict[str, SourceSpec] = {
         tile=(96, 96),
         gaussian_n=768,
     ),
-    # NOAA HRRR: the 3 km convection-allowing model over the contiguous
-    # United States, a new cycle every hour, hourly to F18 (the four
-    # synoptic cycles run to F48, which is not published here so every
-    # cycle reads the same; a build that names one of them may ask for it). Computed on a Lambert conformal conic grid
-    # (1799 x 1059), which the bundles carry as it is, its winds turned to east
-    # and north (xuebuild/reproject.py). The records come from the
-    # 2-D surface file (``wrfsfcf``), which carries the surface set and a
-    # handful of pressure levels: no 250 hPa height, no isobaric humidity
-    # (dew point instead), no apparent temperature. Its sea level pressure
-    # is the MAPS reduction (``MSLMA``, matched through the registry's
-    # 0/3/198 alias), and the composite reflectivity the model forecasts is
-    # published under the radar mosaic's ``cref`` — the same quantity in
-    # the same unit, so the shell draws the forecast the way it draws the
-    # observation.
+    # NOAA HRRR (docs/contribution/sources.md, "hrrr"). The records come from
+    # the 2-D surface file (``wrfsfcf``): no 250 hPa height, no isobaric
+    # humidity (dew point instead), no apparent temperature; the sea level
+    # pressure is ``MSLMA`` (the registry's 0/3/198 alias). The forecast
+    # composite reflectivity is published under the radar mosaic's ``cref``,
+    # the same quantity in the same unit, so the shell draws the forecast the
+    # way it draws the observation.
     "hrrr": SourceSpec(
         id="hrrr",
         feed="noaa-hrrr",
@@ -1130,20 +1060,10 @@ SOURCES: dict[str, SourceSpec] = {
         fetch_concurrency=8,
         grid_relative_winds=True,
     ),
-    # WOOF-NAM, Recast's GPU port of the NAM (NMMB) that NOAA retired: the
-    # ``awphys`` output on NCEP grid 218, 12.19 km Lambert conformal over
-    # North America, in NOAA's NAM file layout under NCEP's centre number
-    # with a generating process of its own, so every record is read by the
-    # rules the NOAA sources are. Four cycles a day to F84, each started
-    # from the GFS analysis and complete some four hours twenty minutes
-    # after it. Not a NOAA forecast: CC BY 4.0, credited to Recast. The
-    # files carry no precipitation rate: ``APCP`` is the total since the
-    # start of a window that resets every twelve hours (``0-5 hour acc``,
-    # ``12-13 hour acc``), differenced into the rate within each window
-    # (``windowed_precipitation``); the analysis's covers no interval and
-    # is not read. Where a forecast hour is a multiple of three past its
-    # window's first three, the file carries the last three hours' total as
-    # a second ``APCP`` record, which the fetch leaves behind.
+    # WOOF-NAM by Recast (docs/contribution/sources.md, "woofnam"): NOAA's NAM
+    # file layout under NCEP's centre number, so the NOAA rules read every
+    # record. Not a NOAA forecast: CC BY 4.0, credited to Recast. ``APCP``
+    # restarts every twelve hours (``windowed_precipitation``).
     "woofnam": SourceSpec(
         id="woofnam",
         feed="recast-woof-nam",
@@ -1170,19 +1090,10 @@ SOURCES: dict[str, SourceSpec] = {
         tile=(16, 16),
         grid_relative_winds=True,
     ),
-    # GEFS-Aerosols: the GEFS cycle's ``chem`` member, the GOCART aerosol
-    # model coupled to the GFS, whose two-dimensional output sits beside the
-    # ensemble on NOAA's GEFS bucket at 0.25° (``chem/pgrb2ap25/``,
-    # ``a2d_0p25``: the only product of the member at that resolution),
-    # three-hourly to 120 hours from every cycle, complete some six hours
-    # after it. Every record is GRIB2 template 4.48, an aerosol product
-    # whose identity is the parameter block plus the aerosol block beside
-    # it (variables.py ``AerosolIdentity``); the ``.idx`` sidecar and the
-    # pgrb2 record path read it. The aerosol optical depth at 550 nm, total
-    # and by species, and the surface concentrations of fine and coarse
-    # particulate matter — the forecast that pairs with the satellite
-    # sources' Dust RGB and DEBRA confidence. No temperature and no rain,
-    # so the core set is the total optical depth alone.
+    # GEFS-Aerosols, the ``chem`` member's ``a2d_0p25`` output
+    # (docs/contribution/sources.md, "gefsaero"): template 4.48 records whose
+    # identity is the parameter block plus the aerosol block. No temperature
+    # and no rain, so the core set is the total optical depth alone.
     "gefsaero": SourceSpec(
         id="gefsaero",
         feed="noaa-gefs-aerosols",
@@ -1195,24 +1106,12 @@ SOURCES: dict[str, SourceSpec] = {
         bundle_scalar_ids=AEROSOL_VARIABLE_IDS,
         core_bundle_ids=("aod",),
     ),
-    # CMA-CW v1.0/DUST, the China Meteorological Administration's sand and
-    # dust storm forecast for the WMO SDS-WAS Asian Center, exchanged
-    # through WMO WIS2 as ``core`` data. Every lead time is one uncompressed
-    # NetCDF classic file of some 112 MB, nearly all of it four
-    # pressure-level fields, on two WIS2 global caches that each miss a few
-    # files of a run but between them hold all of it; the fetch
-    # (xuebuild/cmadust.py) reads the header and the two surface fields of
-    # each file by byte range, a megabyte apiece, and writes one CF series
-    # per variable (``cmadust.<run>.<variable>.nc``), so this is a
-    # ``series_file`` forecast like ``ifshres`` and neither encoder learns
-    # the product. The grid is the model's own, 0.15° from 25°E to 150.1°E
-    # and 15°N to 60°N; the file runs south first, which GDAL turns
-    # north-up as it does every ascending series. Two cycles a day (00Z and
-    # 12Z), landing about seven and a quarter hours after the cycle. The
-    # surface concentration is the core: it is the field an air-quality
-    # reader looks for, the dust optical depth the one a satellite image
-    # is compared with. A plane is a quarter of a GFS plane, so there is no
-    # ladder.
+    # CMA-CW v1.0/DUST from two WMO WIS2 caches, written as one CF series per
+    # variable by xuebuild/cmadust.py (docs/contribution/sources.md,
+    # "cmadust"). The surface concentration is the core: it is the field an
+    # air-quality reader looks for, the dust optical depth the one a satellite
+    # image is compared with. A plane is a quarter of a GFS plane, so there is
+    # no ladder.
     "cmadust": SourceSpec(
         id="cmadust",
         feed="cmadust",
@@ -1237,17 +1136,10 @@ SOURCES: dict[str, SourceSpec] = {
         series_file=True,
         cycle_hours=12,
     ),
-    # SILAM v6.1, the Finnish Meteorological Institute's global air-quality
-    # forecast on a 0.2° grid, from FMI's AWS open data bucket
-    # (``fmi-opendata-silam-surface-netcdf``). One NetCDF-4 file per field
-    # and forecast day, 24 hourly frames from +1 h; the fetch
-    # (xuebuild/silam.py) reads the five day files of each field and writes
-    # one CF series per variable (``silam.<run>.<variable>.nc``), so this is
-    # a ``series_file`` forecast like ``cmadust``. The run starts at +1 h:
-    # each value is the mean over the hour ending at its time, and the bucket
-    # carries no analysis. Total PM2.5 and PM10 on the GEFS-Aerosols
-    # identities, every aerosol the model carries (dust, sea salt, sulphate,
-    # smoke, anthropogenic); the bucket has no dust-only field.
+    # SILAM v6.1 from FMI's open data bucket, one CF series per variable by
+    # xuebuild/silam.py (docs/contribution/sources.md, "silam"). Each value is
+    # the mean over the hour ending at its time and the bucket carries no
+    # analysis, so the axis starts at +1 h.
     "silam": SourceSpec(
         id="silam",
         feed="fmi-silam",
@@ -1326,23 +1218,9 @@ SOURCES: dict[str, SourceSpec] = {
         tile=(96, 95),
         gaussian_n=95,
     ),
-    # DWD ICON-EU: the European nest of DWD's ICON model at 0.0625° (about
-    # 7 km), already on a regular latitude/longitude grid, so nothing is
-    # resampled: 1377 x 657 cells, centres from 23.5°W to 62.5°E and 29.5°N
-    # to 70.5°N. DWD's open data server writes one bzip2-compressed GRIB2
-    # field per parameter and step (``icon-eu/grib/<HH>/<param>/``, no
-    # index), CCSDS packed, and keeps only about a day of cycles; the fetch
-    # decompresses, joins and repacks each frame. The 00/06/12/18Z cycles
-    # run to 120 hours, hourly to 78 and three-hourly after; the cycles
-    # between stop at 30 hours and are not published. A basic set: the
-    # temperature, the run-total ``TOT_PREC`` (the WMO 0/1/52 in kg/m² that
-    # AIFS writes, under the same alternate) de-accumulated into the rate,
-    # the 10 m wind pair, the sea level pressure, ``VMAX_10M`` (the maximum
-    # gust over the hour or three hours ending at the step, ECMWF's gust
-    # alternate; an empty interval at the analysis), ``CLCT`` (the total
-    # cloud cover on the ground surface in percent, AIFS's alternate) and the
-    # terrain ``HSURF`` (the geometric height 0/3/6 in metres, one
-    # time-invariant object per cycle).
+    # DWD ICON-EU on its own regular 0.0625° grid, so nothing is resampled
+    # (docs/contribution/sources.md, "iconeu"). The 00/06/12/18Z cycles run to
+    # 120 hours; the cycles between stop at 30 hours and are not published.
     "iconeu": SourceSpec(
         id="iconeu",
         feed="dwd-icon-eu",
@@ -1365,21 +1243,11 @@ SOURCES: dict[str, SourceSpec] = {
         # Each frame is one request per parameter to DWD's server.
         fetch_concurrency=8,
     ),
-    # Météo-France ARPEGE, the global model, on its 0.25° GLOB025 grid —
-    # the GFS grid, 0°E to 359.75°E and pole to pole. Météo-France publishes
-    # it on data.gouv.fr as packages: the surface package ``SP1`` of a cycle
-    # is four multi-field GRIB2 objects on an S3 bucket, one per range of
-    # steps (0–24, 25–48, 49–72, 73–102 hours), CCSDS packed, no index. The
-    # fetch downloads the packages the axis reaches and cuts one frame per
-    # step out of them by the records' GRIB2 identities. Every cycle runs to
-    # 102 hours, hourly to 48 and three-hourly after. The same basic set as
-    # ``iconeu``: the run-total ``tp`` (WMO 0/1/52 in kg/m²) has no record
-    # at the analysis, where a run total is zero by definition, so the fetch
-    # writes that zero record for the converter to difference the first step
-    # against; the gust is the maximum over the hour ending at each step, and
-    # the total cloud cover is the WMO 0/6/1 on the ground surface. The
-    # terrain (the geometric height 0/3/6 in metres) is not in ``SP1``: the
-    # fetch reads its one record out of the first ``SP2`` package by Range.
+    # Météo-France ARPEGE on its 0.25° GLOB025 grid, the GFS grid, cut out of
+    # the ``SP1`` packages (docs/contribution/sources.md, "arpege"). The same
+    # basic set as ``iconeu``; the fetch writes the zero ``tp`` record at the
+    # analysis the packages lack and reads the terrain out of the first ``SP2``
+    # package.
     "arpege": SourceSpec(
         id="arpege",
         feed="meteofrance-arpege",
@@ -1396,27 +1264,11 @@ SOURCES: dict[str, SourceSpec] = {
         bundle_scalar_ids=("tmp2m", "prate", "prmsl", "gust", "tcdc", "orog"),
         bundle_vector_ids=("wind10m",),
     ),
-    # JMA GSM, the Japan Meteorological Agency's global spectral model, as
-    # WMO exchanges it: the 1.25° grid (288 x 145, 0°E to 358.75°E and pole
-    # to pole) GISC Tokyo serves on its open directory with no registration
-    # — the low-resolution product the WMO data policy makes essential. A
-    # cycle is two multi-field GRIB2 objects, simple packed: 0 to 132 hours
-    # six-hourly (about 140 MB, from every cycle) and 144 to 264 hours
-    # twelve-hourly (about 70 MB, from the 00Z and 12Z cycles alone), which
-    # the fetch downloads whole and cuts one frame per step out of by the
-    # records' GRIB2 identities, the ARPEGE way. Only the 00Z and 12Z cycles
-    # are read, so every published run reaches 264 hours. The objects carry
-    # the height, temperature and wind on seventeen isobaric surfaces from
-    # 1000 to 10 hPa, the relative humidity and the vertical velocity from
-    # 1000 to 300 hPa, the relative vorticity on 925, 700, 500 and 250 hPa,
-    # the sea-level pressure, the 2 m temperature and relative humidity, the
-    # 10 m wind and the run-total precipitation, and all of it is read. The
-    # precipitation is the run total under the WMO 0/1/8 (GDAL's
-    # ``APCP<hours>``), which ``tp`` takes by its interval starting at the
-    # run (``accumulation-from-start``) and the converter de-accumulates
-    # into the rate; the objects carry none at the analysis, so the fetch
-    # writes a zero record there (``grib2.zero_accumulation_at_analysis``),
-    # as for ARPEGE.
+    # JMA GSM on the 1.25° grid GISC Tokyo serves (docs/contribution/sources.md,
+    # "gsm"). Only the 00Z and 12Z cycles are read, so every published run
+    # reaches 264 hours, and everything the two objects carry is read. ``tp``
+    # is the run total (``accumulation-from-start``); the fetch writes the zero
+    # record at the analysis the objects lack, as for ARPEGE.
     "gsm": SourceSpec(
         id="gsm",
         feed="jma-gisc",
@@ -1452,27 +1304,13 @@ SOURCES: dict[str, SourceSpec] = {
         variant_factors=(),
         cycle_hours=12,
     ),
-    # CMA GRAPES GEPS v1.3, the China Meteorological Administration's
-    # global ensemble (30 perturbed members and the control), as WMO WIS2
-    # exchanges it: no members, one file of ensemble products per lead time
-    # on the two global caches (xuebuild/cmageps.py), each record matched by
-    # the ``template-ensemble`` rules of the registry. The ensemble's centre
-    # is published under the deterministic identities, with the block that
-    # says which statistic it is (``ensembles``): the mean of the 500 hPa
-    # height and the sea-level pressure, the only centre CMA writes of them,
-    # and the median (50th percentile) of every other field. Beside the
-    # centre: the 25th and 75th percentiles of the median fields, the spread
-    # of the two mean fields, and the probabilities of more than 1, 5, 10,
-    # 25, 50 and 100 mm of precipitation in the 24 hours ending at each step,
-    # which the files carry from the 24th hour (``variable_first_hours``).
-    # The precipitation and its quartiles are totals over the six hours
-    # ending at each step (``interval_precipitation`` and its pairs), which
-    # no analysis carries; the gust is CMA's instantaneous 10 m gust,
-    # published on GFS's instantaneous gust identity. The files are on the
-    # 0.25° grid without its pole rows (cell centres 89.875°N to 89.875°S),
-    # JPEG2000 packed. The 00Z and 12Z cycles run to 360 hours,
-    # three-hourly to 78 and six-hourly after; only the six-hourly files are
-    # read.
+    # CMA GRAPES GEPS v1.3's ensemble products from WMO WIS2
+    # (docs/contribution/sources.md, "cmageps"): the centre (the mean of the
+    # 500 hPa height and the sea-level pressure, the median elsewhere) under
+    # the deterministic identities with the block that says which statistic it
+    # is (``ensembles``), its quartiles or spread beside it, and the 24-hour
+    # precipitation probabilities from the 24th hour (``variable_first_hours``).
+    # Only the six-hourly files are read.
     "cmageps": SourceSpec(
         id="cmageps",
         feed="cmageps",
@@ -1537,30 +1375,12 @@ SOURCES: dict[str, SourceSpec] = {
         fetch_concurrency=8,
         cycle_hours=12,
     ),
-    # Recast Systems' WOOF service: a WRF-ARW run commissioned for the Mount
-    # Fuji showcase, nested 12 → 3 → 1 → 0.5 km from the GFS analysis, read
-    # on its innermost 500 m domain. There is no feed to fetch (the run was
-    # ordered once and sits on local disk), so ``latest_filename`` is None
-    # and the source is reached only through showcase cases naming a
-    # ``dataset`` directory — the first forecast that is not ``fetched``.
-    # The ``xue wrf-series`` tool (xuebuild/wrf/) owns every WRF particular:
-    # destaggering, rotating the grid-relative wind, the dewpoint, the layered
-    # cloud maxima, the precipitation differencing, the 80 m wind read off
-    # the model levels, the surface pressure reduced to sea level, the cloud
-    # water interpolated from the model levels onto the ``cloud3d`` volume's
-    # 24 altitudes (NaN under the terrain, which the converter fills as no
-    # cloud) and the bilinear regrid from the Lambert conformal nest onto a
-    # regular 0.005° grid; it writes
-    # one CF NetCDF series per variable (``woof.<run>.<variable>.nc``), so
-    # this is a ``series_file`` forecast like ``ifshres`` and neither encoder
-    # learns any WRF arithmetic. The axis is hourly to 72 hours — WOOF's
-    # usual cap — from f001: f000 is the GFS analysis on the nest, not a
-    # WRF forecast, and the tool drops it (``first_hour``). Precipitation
-    # arrives as the hour's total (``interval_precipitation``, the registry's
-    # ``apcp``) at every frame, so nothing is analysis-optional. The nominal
-    # grid is d04 inscribed in the regular grid, 79 x 61 cells (138.540 to
-    # 138.930°E, 35.220 to 35.520°N): a whole plane is under 5000 cells, so
-    # there is no ladder.
+    # A WRF-ARW run on Recast Systems' WOOF service over Mount Fuji, read on its
+    # 500 m domain (docs/contribution/sources.md, "woof"). No feed
+    # (``latest_filename`` None): reached only through showcase cases naming a
+    # ``dataset`` directory, converted by ``xue wrf-series`` into one CF series
+    # per variable. f000 is the GFS analysis on the nest, not a WRF forecast
+    # (``first_hour``). A plane is under 5000 cells, so there is no ladder.
     "woof": SourceSpec(
         id="woof",
         feed="local",
@@ -1587,24 +1407,12 @@ SOURCES: dict[str, SourceSpec] = {
         variant_factors=(),
         series_file=True,
     ),
-    # EFAS v5 (the Copernicus Emergency Management Service's European Flood
-    # Awareness System, run by ECMWF): LISFLOOD's river discharge on a
-    # regular 1/60° grid over Europe, 4530 x 2970 cells from 25.25°W to
-    # 50.25°E and 22.75°N to 72.25°N. The open data on the Early Warning
-    # Data Store reach the public thirty days after the cycle, so there is
-    # no live feed (``latest_filename`` None, like the WOOF nest): a run is
-    # requested by hand and converted locally by ``xue efas-series``
-    # (xuebuild/efas/), which reads the GRIB with eccodes, derives the
-    # return-period class against EFAS v5.1's thresholds and writes one CF
-    # series per variable (``efas.<run>.<variable>.nc``) — the ``woof``
-    # series-file forecast path, so neither encoder learns any EFAS rule.
-    # ``dis06`` is the mean over the six hours ending at the frame, so the
-    # axis starts at f006 (``first_hour``) and the value is declared a mean;
-    # the upstream area is the static map repeated on every frame. One
-    # forecast cycle every twelve hours (00Z, 12Z) to 120 hours at the
-    # 6-hourly step the HRES dis06 is published at. A plane is 13.5 M cells,
-    # but a case is a box of a few thousand, so there is no ladder; 64 x 64
-    # cells is about a degree.
+    # EFAS v5 river discharge on the 1/60° EFAS grid
+    # (docs/contribution/sources.md, "efas, efaswb"). Released thirty days
+    # after the cycle, so there is no live feed: ``xue efas-series`` converts a
+    # run requested by hand. ``dis06`` is the mean over the six hours ending at
+    # the frame, so the axis starts at f006. A case is a box of a few thousand
+    # cells, so there is no ladder; 64 x 64 cells is about a degree.
     "efas": SourceSpec(
         id="efas",
         feed="local",
@@ -1650,20 +1458,11 @@ SOURCES: dict[str, SourceSpec] = {
         series_file=True,
         cycle_hours=6,
     ),
-    # ERA5, the Copernicus Climate Change Service's global reanalysis from
-    # ECMWF: hourly fields on the 0.25° regular grid, what the weather was
-    # rather than what a model expected. A reanalysis has no cycle and no
-    # feed (the Climate Data Store releases a day about five days behind
-    # real time), so like the EFAS water balance it is reached through
-    # showcase cases alone: ``xue era5-series --start`` names a window's
-    # first hour as the run, asks the Data Store for it (xuebuild/era5/) and
-    # writes one CF series per variable (``era5.<run>.<variable>.nc``), the
-    # ``woof`` series-file path, so neither encoder learns anything ERA5.
-    # Every hour is an analysis, so the axis starts at the run (f000) and
-    # steps hourly; a window may start at any hour (``cycle_hours`` 1). The
-    # gust is ``fg10``, the maximum over the hour ending at the frame,
-    # declared a maximum like ECMWF's. A case is a box of a few hundred
-    # cells, so there is no ladder.
+    # ERA5 (docs/contribution/sources.md, "era5"): no cycle and no feed, so it
+    # is reached through showcase cases alone, by ``xue era5-series --start``.
+    # Every hour is an analysis: the axis starts at f000 and a window may start
+    # at any hour (``cycle_hours`` 1). A case is a box of a few hundred cells,
+    # so there is no ladder.
     "era5": SourceSpec(
         id="era5",
         feed="local",
@@ -1682,21 +1481,12 @@ SOURCES: dict[str, SourceSpec] = {
         series_file=True,
         cycle_hours=1,
     ),
-    # CAMS, the Copernicus Atmosphere Monitoring Service's global
-    # atmospheric composition system at ECMWF: the IFS with aerosol and
-    # chemistry, assimilating satellite aerosol optical depth, its fire
-    # emissions from GFAS's satellite fire radiative power, on a 0.4°
-    # regular grid. Like ERA5 it is reached through showcase cases alone:
-    # ``xue cams-series --start`` asks the Atmosphere Data Store for every
-    # 00Z and 12Z cycle's analysis and its +3, +6 and +9 h steps
-    # (xuebuild/cams/), so the frames run three-hourly, each the newest the
-    # system had at its valid time, and writes one CF series per variable
-    # (``cams.<run>.<variable>.nc``), the ``woof`` series-file path. The
-    # bundles are GEFS-Aerosols' own quantities, so neither encoder nor the
-    # shell learns a new one: the organic matter optical depth is CAMS's
-    # spelling of the component ``aodorg`` names. A window may start at any
-    # frame (``cycle_hours`` 3) and run up to sixty days; a case is a box of
-    # a few thousand cells, so there is no ladder.
+    # CAMS global composition analyses and short forecasts
+    # (docs/contribution/sources.md, "cams"), reached through ``xue
+    # cams-series`` and showcase cases alone. Frames run three-hourly, each the
+    # newest the system had at its valid time; a window may start at any frame
+    # (``cycle_hours`` 3). The bundles are GEFS-Aerosols' quantities, so
+    # neither encoder nor the shell learns a new one. No ladder.
     "cams": SourceSpec(
         id="cams",
         feed="local",
@@ -1713,23 +1503,14 @@ SOURCES: dict[str, SourceSpec] = {
         series_file=True,
         cycle_hours=3,
     ),
-    # CMA weather radar level-3 mosaic composite reflectivity
-    # (RADAR_L3_MST_CREF): the China Meteorological Administration's national
-    # composite, a mosaic every six minutes, published on its data portal as
-    # BIN tiles on a plate carrée tile grid. A private sync job decodes
-    # the zoom-5 tiles (0.0439°, 1792 x 1024 cells from 67.5E to 146.25E and
-    # 56.25N to 11.25N) and keeps them as one Zarr v3 store per UTC day on a
-    # private bucket (``sync``, every ten minutes); a run of this source
-    # is a window read back out of those stores as one NetCDF series
-    # (xuebuild/cmaarchive.py), the shape the observation ingest has
-    # always read. An
-    # observation source, live like MRMS and JMA: ``--run latest`` is the
-    # window ending at the archive's newest written slot, rebuilt every few
-    # minutes into a round (.github/workflows/publish-cma.yml), and the
+    # The CMA level-3 composite reflectivity mosaic, read back out of a private
+    # daily archive by xuebuild/cmaarchive.py (docs/contribution/sources.md,
+    # "cma"). An observation source, live like MRMS and JMA: ``--run latest``
+    # is the window ending at the archive's newest written slot, and the
     # six-minute slots are the axis (``cadence_seconds``: the source stamps
-    # each mosaic on the mark, so the snap is a formality). A showcase case
-    # may name a window of the archive by its first hour, or a local file
-    # cut from the mosaics (``dataset``), as the cases before the archive did.
+    # each mosaic on the mark, so the snap is a formality). A showcase case may
+    # name a window of the archive by its first hour, or a local file
+    # (``dataset``).
     "cma": SourceSpec(
         id="cma",
         feed="cma-archive",
@@ -1864,20 +1645,11 @@ SOURCES: dict[str, SourceSpec] = {
         window_hours=24,
         cadence_seconds=300,
     ),
-    # The Hong Kong Observatory's gridded rainfall nowcast over the Pearl
-    # River Delta, from DATA.GOV.HK: one CSV holding the newest issue alone
-    # (every twelve minutes or so, no archive), four half-hourly
-    # accumulations ending 30 to 120 minutes after the issue on 121 x 121
-    # points spaced evenly in Mercator. The fetch (xuebuild/hkonowcast.py)
-    # samples the points onto a regular 0.019° x 0.018° grid by nearest
-    # point and writes each accumulation as the mean rate over its half
-    # hour, so this is a ``series_file`` window like the JMA nowcast. A
-    # window is one issue: its four valid times, under the hour the first
-    # falls in (``window_hours`` 3 reaches the last from any issue minute),
-    # every one ahead of the clock. Issues land on twelve-minute marks, so
-    # every valid time is on a six-minute one, the cadence the axis is
-    # counted in. Each round is a new issue, so nothing is cached and
-    # nothing is carried from the round before.
+    # The Hong Kong Observatory's gridded rainfall nowcast
+    # (docs/contribution/sources.md, "hkonowcast"): a window is one issue, its
+    # four half-hourly accumulations as mean rates, every one ahead of the
+    # clock. Each round is a new issue, so nothing is cached and nothing is
+    # carried from the round before.
     "hkonowcast": SourceSpec(
         id="hkonowcast",
         feed="hko-nowcast",
@@ -1903,16 +1675,10 @@ SOURCES: dict[str, SourceSpec] = {
         window_hours=3,
         cadence_seconds=360,
     ),
-    # The Central Weather Administration's composite reflectivity over
-    # Taiwan (dataset O-A0059-001), from the agency's anonymous open data
-    # bucket, which keeps the last two weeks or so of ten-minute mosaics
-    # under paths built from their Taiwan time (xuebuild/cwaradar.py). A
-    # window is its slots' documents, each fetched once into a frame cache
-    # under data/raw/cwa-frames/, mirrored on the bucket, so a round
-    # downloads only the slots the cache lacks. The grid is the agency's
-    # own, 0.0125° from 115.0°E 18.0°N on TWD67, moved onto WGS84 by one
-    # offset rather than resampled. The window is a day: the agency keeps two
-    # weeks, so every slot of it can be fetched, and the cache holds it.
+    # The Central Weather Administration's composite reflectivity over Taiwan
+    # from the agency's anonymous open data bucket (docs/contribution/sources.md,
+    # "cwa"). The window is a day: the agency keeps two weeks, so every slot of
+    # it can be fetched, and the frame cache holds it.
     "cwa": SourceSpec(
         id="cwa",
         feed="cwa-radar",
@@ -2185,22 +1951,12 @@ SOURCES: dict[str, SourceSpec] = {
         window_hours=24,
         cadence_seconds=3600,
     ),
-    # NOAA SWPC's OVATION model aurora probability: the chance, in percent,
-    # that aurora is visible overhead, on a regular 1° global grid
-    # (360 × 181, 0–359°E, 90°S–90°N). A space weather product on the same
-    # shape as the weather observations above: a live feed, a rolling
-    # window, ``series_file``. The live JSON service keeps only the newest
-    # grid (there is no gridded history), so the
-    # window is grown from a frame cache: xuebuild/aurora.py writes each
-    # round's grid as one frame under ``data/raw/aurora-frames/``, the
-    # fetch assembles the window's frames into the NetCDF series the
-    # observation ingest reads, and the cache is mirrored on the bucket by
-    # the same ``make pull-r2-frames`` / ``push-r2-frames`` the JMA and
-    # satellite feeds use (FRAME_CACHE in scripts/window_rounds.sh). A cold
-    # window holds the one frame fetched that round; it fills as the
-    # rolling publish runs, five minutes a frame, up to twelve hours (a
-    # whole night at aurora latitudes). The probability is read off the
-    # ``Forecast Time`` the model stamps it with, snapped to the
+    # NOAA SWPC OVATION aurora probability on a 1° global grid
+    # (docs/contribution/sources.md, "aurora"). The feed keeps only the newest
+    # grid, so the window grows from a frame cache (xuebuild/aurora.py),
+    # mirrored on the bucket like the JMA and satellite feeds'; it fills up to
+    # twelve hours (a whole night at aurora latitudes). The probability is read
+    # off the ``Forecast Time`` the model stamps it with, snapped to the
     # five-minute mark.
     "aurora": SourceSpec(
         id="aurora",
