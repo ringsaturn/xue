@@ -1,0 +1,234 @@
+name: publish point product
+
+# Reusable point-product publisher, one call per product. Callers
+# (publish-tc.yml, publish-airport.yml, publish-sounding.yml,
+# publish-synop.yml, publish-aq.yml, publish-fire.yml, publish-alerts.yml)
+# own the cron, the manual dispatch, the fork guard and the concurrency
+# group; this file owns the job.
+#
+# One job, one issue or round: pull the live index (the build's memory),
+# build unless the pointer already names this issue or round, upload the
+# directory immutable and then the pointer, prune past the retention. The
+# pointer is withheld, and the previous one stays live, only when nothing
+# contributed (the report's `pointer` is null). No GDAL, no wheel: these
+# pipelines touch no raster.
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: "The product: tc, airport, sounding, synop, aq, fire or alerts (its make targets, build command and pointer name)"
+        required: true
+        type: string
+      id_name:
+        description: "issue (an hour, YYYYMMDDHH) or round (a minute, YYYYMMDDHHMM): the build's flag, the report's field and the upload's make variable"
+        required: true
+        type: string
+      id:
+        description: "The issue or round to build: now or its id"
+        required: true
+        type: string
+      round_step:
+        description: "Minutes a round of `now` is floored to (two runs of one round name one directory); 0 for an issue"
+        type: number
+        default: 0
+      dated:
+        description: "The pointer's path may file the directory under its UTC day (<product>/YYYY/MM/DD/)"
+        type: boolean
+        default: true
+      keep:
+        description: "Issue or round directories to keep on R2 (<PRODUCT>_KEEP)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and report what would be uploaded and pruned, but write nothing to R2"
+        type: boolean
+        default: false
+      force:
+        description: "Rebuild the issue or round even when it is already live"
+        type: boolean
+        default: false
+      timeout_minutes:
+        description: "The job's timeout"
+        required: true
+        type: number
+      eccodes:
+        description: "Install eccodes for bufr_dump (the product reads BUFR)"
+        type: boolean
+        default: false
+      build_revision:
+        description: "Set XUE_BUILD_REVISION, the index's builder block, to the commit"
+        type: boolean
+        default: false
+      live_step:
+        description: "The name of the step that pulls the live index"
+        required: true
+        type: string
+      summary:
+        description: "jq filter of the report the step summary shows as JSON"
+        required: true
+        type: string
+      summary_lines:
+        description: "jq filter of raw lines the step summary shows before the JSON; empty for none"
+        type: string
+        default: ""
+      no_pointer:
+        description: "The step summary's line when the build withheld the pointer"
+        required: true
+        type: string
+      prune_when_skipped:
+        description: "Prune even when the issue or round was already live and nothing was built"
+        type: boolean
+        default: false
+      retention_days:
+        description: "Days the report artifact is kept"
+        type: number
+        default: 14
+    secrets:
+      R2_ACCESS_KEY_ID:
+        required: true
+      R2_SECRET_ACCESS_KEY:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    env:
+      DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+      # The index's builder block: the commit the round was built from.
+      # Empty reads as unset (no revision) for the products that do not
+      # record it.
+      XUE_BUILD_REVISION: ${{ inputs.build_revision && github.sha || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # bufr_dump turns BUFR into JSON.
+      - name: Install eccodes
+        if: ${{ inputs.eccodes }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libeccodes-tools
+          bufr_dump -V
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+
+      - name: Sync Python environment
+        run: uv sync
+
+      # The live index (and, for most products, the files it names) is the
+      # build's memory: identities, history, watermarks and carry-over all
+      # come from it.
+      - name: ${{ inputs.live_step }}
+        env:
+          PRODUCT: ${{ inputs.product }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: make "live-$PRODUCT-index"
+
+      # An issue or round is immutable once the pointer names it (the
+      # product's spec), so one that is already live — a dispatch landed
+      # in it, or the schedule ran late — is finished, not built again;
+      # `force` is the manual rebuild the spec allows. GitHub's cron drifts
+      # by a minute or several, so a round is this minute floored to the
+      # product's step rather than whatever the clock says when the runner
+      # starts: two runs of the same round must name the same directory.
+      - name: Build the product
+        id: build
+        env:
+          PRODUCT: ${{ inputs.product }}
+          ID_NAME: ${{ inputs.id_name }}
+          ID: ${{ inputs.id }}
+          ROUND_STEP: ${{ inputs.round_step }}
+          DATED: ${{ inputs.dated }}
+          SUMMARY: ${{ inputs.summary }}
+          SUMMARY_LINES: ${{ inputs.summary_lines }}
+        run: |
+          set -euo pipefail
+          report="$PRODUCT-report.json"
+          id=$ID
+          if [ "$id" = "now" ]; then
+            id=$(date -u +%Y%m%d%H)
+            if [ "$ROUND_STEP" != 0 ]; then
+              id=$id$(printf '%02d' $(( ROUND_STEP * (10#$(date -u +%M) / ROUND_STEP) )))
+            fi
+          fi
+          digits=12
+          [ "$ID_NAME" = round ] || digits=10
+          if [ "$DATED" = true ]; then
+            pattern='s:^\('"$PRODUCT"'/[0-9/]\{11\}\)\{0,1\}'"$PRODUCT"'\.\([0-9]\{'"$digits"'\}\)/index\.json$:\2:p'
+          else
+            pattern='s:^'"$PRODUCT"'\.\([0-9]\{'"$digits"'\}\)/index\.json$:\1:p'
+          fi
+          live=""
+          if [ -f "web/public/data/latest-$PRODUCT.json" ]; then
+            live=$(jq -r .path "web/public/data/latest-$PRODUCT.json" | sed -n "$pattern")
+          fi
+          if [ "$live" = "$id" ] && [ -z "$FORCE" ]; then
+            echo "$PRODUCT $id is already live; nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          uv run python -m xuebuild -v "$PRODUCT-build" "--$ID_NAME" "$id" $FORCE > "$report"
+          id=$(jq -r ".$ID_NAME" "$report")
+          echo "$ID_NAME=$id" >> "$GITHUB_ENV"
+          {
+            echo "### $PRODUCT $id"
+            echo
+            if [ -n "$SUMMARY_LINES" ]; then
+              jq -r "$SUMMARY_LINES" "$report"
+              echo
+            fi
+            echo '```json'
+            jq "$SUMMARY" "$report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ inputs.product }}-report-${{ github.run_id }}
+          path: ${{ inputs.product }}-report.json
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: ignore
+
+      # The directory goes up immutable, then the pointer takes it live. A
+      # build that withheld the pointer (nothing contributed) stops here
+      # with the previous issue or round still live.
+      - name: Upload and take the ${{ inputs.id_name }} live
+        if: steps.build.outputs.skipped != 'true'
+        env:
+          PRODUCT: ${{ inputs.product }}
+          ID_NAME: ${{ inputs.id_name }}
+          NO_POINTER: ${{ inputs.no_pointer }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "$(jq -r .pointer "$PRODUCT-report.json")" = "null" ]; then
+            echo "$NO_POINTER" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # The build step exported the id under its own name (issue or round).
+          make "upload-r2-$PRODUCT" "${ID_NAME^^}=${!ID_NAME}" DRY_RUN="$DRY_RUN"
+
+      - name: Delete ${{ inputs.id_name }}s older than the retention
+        if: ${{ inputs.prune_when_skipped || steps.build.outputs.skipped != 'true' }}
+        env:
+          PRODUCT: ${{ inputs.product }}
+          RETAIN: ${{ inputs.keep }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: make "prune-r2-$PRODUCT" "${PRODUCT^^}_KEEP=$RETAIN" DRY_RUN="$DRY_RUN"
