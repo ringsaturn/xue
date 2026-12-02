@@ -1,0 +1,42 @@
+{{- /*
+  Links in the documents are written for GitHub: relative to the file's place
+  in the repository. This resolves one such link for the site, for both the
+  HTML render hook and the Markdown output. Takes a dict: "source" (the
+  document's repository path, params.xue_source), "dest" (the link as
+  written) and "markdown" (true in the Markdown output, which links another
+  document's Markdown alternate rather than its HTML page).
+
+  - another document (docs/**.md) links to its page;
+  - a JSON Schema (docs/schemas/*.json) links to the copy the site serves;
+  - anything else in the repository links to it on GitHub.
+
+  Absolute URLs, root-relative paths, bare fragments and pages without a
+  source pass through.
+*/ -}}
+{{- $dest := .dest -}}
+{{- $u := urls.Parse $dest -}}
+{{- $source := .source -}}
+{{- if and $source (not $u.Scheme) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- $repo := site.Params.github_repo -}}
+  {{- $branch := site.Params.github_branch | default "main" -}}
+  {{- $target := path.Join (path.Dir $source) $u.Path -}}
+  {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $isDir := hasSuffix $u.Path "/" -}}
+  {{- if and (hasPrefix $target "docs/") (hasSuffix $target ".md") -}}
+    {{- with where site.Pages "Params.xue_source" $target -}}
+      {{- $page := index . 0 -}}
+      {{- $url := $page.RelPermalink -}}
+      {{- if $.markdown -}}
+        {{- with $page.OutputFormats.Get "markdown" }}{{ $url = .RelPermalink }}{{ end -}}
+      {{- end -}}
+      {{- $dest = printf "%s%s" $url $frag -}}
+    {{- else -}}
+      {{- warnf "%s: no page for link %q" $source $.dest -}}
+    {{- end -}}
+  {{- else if and (hasPrefix $target "docs/schemas/") (hasSuffix $target ".json") -}}
+    {{- $dest = printf "%s%s" (strings.TrimPrefix "docs/" $target | relURL) $frag -}}
+  {{- else -}}
+    {{- $dest = printf "%s/%s/%s/%s%s" $repo (cond $isDir "tree" "blob") $branch $target $frag -}}
+  {{- end -}}
+{{- end -}}
+{{- return $dest -}}
