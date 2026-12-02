@@ -34,6 +34,11 @@ LOG = logging.getLogger(__name__)
 COMMAND_VARIABLE = "XUE_JMA_RADAR"
 INSTALL_HINT = "uv pip install git+https://github.com/ringsaturn/jma-radar"
 
+# A window is a few hours of tiles and takes minutes; a fetch still running
+# after this has stalled on the network, and the round should fail rather
+# than hold the job to its limit.
+WINDOW_TIMEOUT_SECONDS = 30 * 60
+
 
 def command() -> list[str]:
     """The command line the tool is invoked with, without its arguments."""
@@ -108,9 +113,11 @@ def fetch_window(
     ]
     LOG.info("running %s", " ".join(shlex.quote(argument) for argument in arguments))
     try:
-        result = subprocess.run(arguments, text=True, capture_output=True, check=False)
+        result = subprocess.run(arguments, text=True, capture_output=True, check=False, timeout=WINDOW_TIMEOUT_SECONDS)
     except OSError as exc:
         raise DownloadError(f"jma-radar could not be run ({exc}); install it with: {INSTALL_HINT}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise DownloadError(f"jma-radar window did not finish within {WINDOW_TIMEOUT_SECONDS} s") from exc
     if result.returncode != 0:
         detail = result.stderr.strip().splitlines()
         raise DownloadError(

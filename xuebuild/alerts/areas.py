@@ -252,12 +252,21 @@ SETS: dict[str, AreaSet] = {
 }
 
 
+# Tiling a continental boundary set takes tens of minutes at most; a run
+# still going after this has hung.
+RUN_TIMEOUT_SECONDS = 2 * 60 * 60
+
+
 def _run(command: list[str], cwd: Path | None = None) -> None:
     LOG.info("%s", " ".join(command))
     try:
-        completed = subprocess.run(command, capture_output=True, text=True, check=False, cwd=cwd)
+        completed = subprocess.run(
+            command, capture_output=True, text=True, check=False, cwd=cwd, timeout=RUN_TIMEOUT_SECONDS
+        )
     except FileNotFoundError as exc:
         raise AlertsProductError(f"{command[0]} is not on PATH; the boundary tool needs GDAL and tippecanoe") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise AlertsProductError(f"{command[0]} did not finish within {RUN_TIMEOUT_SECONDS} s") from exc
     if completed.returncode != 0:
         raise AlertsProductError(f"{command[0]} failed ({completed.returncode}): {completed.stderr.strip()[-2000:]}")
 
