@@ -115,7 +115,7 @@
 <pre><code>import pystac, xarray as xr
 
 catalog = pystac.Catalog.from_file("$data_origin$catalog_filename")
-run = next(catalog.get_child("gfs").get_items())    # the live Item, gfs/item.json
+run = next(catalog.get_child("gfs").get_items())  # the live Item, gfs/item.json
 ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href(), zarr_format=3)</code></pre>
   <p>
     <code>run.properties["cube:variables"]</code> lists what else the run
