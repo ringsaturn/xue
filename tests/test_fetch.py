@@ -17,23 +17,25 @@ from xuebuild.fetch import (
     ECMWF_OPEN_DATA_MODELS,
     _download_ecmwf_payload,
     _ecmwf_products_index_text,
-    _request,
     _run_is_complete,
     ecmwf_companion_object_url,
     ecmwf_object_part,
     ecmwf_object_url,
     fetch_frame,
-    fetch_range,
     fetch_run,
     floor_to_cycle,
-    get_ok,
     latest_observation_slot,
     model_object_url,
     object_url,
     parse_run,
-    remote_exists,
     resolve_run,
     sflux_object_url,
+)
+from xuebuild.http import (
+    fetch_range,
+    get_ok,
+    remote_exists,
+    request,
 )
 from xuebuild.idx import ByteRange
 from xuebuild.model import GfsRun
@@ -68,8 +70,8 @@ class FetchTests(unittest.TestCase):
 
             with (
                 patch("xuebuild.gdal.inspect_grib") as inspect_grib,
-                patch("xuebuild.fetch.fetch_text") as fetch_text,
-                patch("xuebuild.fetch.fetch_range") as fetch_range,
+                patch("xuebuild.http.fetch_text") as fetch_text,
+                patch("xuebuild.http.fetch_range") as fetch_range,
             ):
                 result = fetch_frame(run, 0, destination)
 
@@ -121,10 +123,10 @@ class FetchTests(unittest.TestCase):
         )
         response = object()
         with (
-            patch("xuebuild.fetch.ECMWF_REQUEST_INTERVAL", 0),
+            patch("xuebuild.http.ECMWF_REQUEST_INTERVAL", 0),
             patch("xuebuild.fetch.time.sleep") as sleep,
         ):
-            result = _request(
+            result = request(
                 "https://storage.googleapis.com/ecmwf-open-data/file",
                 attempts=2,
                 opener=Mock(side_effect=[unavailable, response]),
@@ -167,9 +169,9 @@ class FetchTests(unittest.TestCase):
             error.__cause__ = http_error
             return error
 
-        with patch("xuebuild.fetch._request", side_effect=failure(404)):
+        with patch("xuebuild.http.request", side_effect=failure(404)):
             self.assertFalse(remote_exists("https://example.test/missing"))
-        with patch("xuebuild.fetch._request", side_effect=failure(503)):
+        with patch("xuebuild.http.request", side_effect=failure(503)):
             with self.assertRaises(DownloadError):
                 remote_exists("https://example.test/throttled")
 
@@ -190,8 +192,8 @@ class FetchTests(unittest.TestCase):
 
         _ecmwf_products_index_text.cache_clear()
         with (
-            patch("xuebuild.fetch.fetch_text", side_effect=fetch_text),
-            patch("xuebuild.fetch.fetch_range", side_effect=fetch_range),
+            patch("xuebuild.http.fetch_text", side_effect=fetch_text),
+            patch("xuebuild.http.fetch_range", side_effect=fetch_range),
             patch("xuebuild.fetch.ecmwf_field_byte_range", return_value=ByteRange(0, 0)),
         ):
             payload = _download_ecmwf_payload(run, 3, source_spec("ecmwf"))
@@ -325,8 +327,8 @@ class FetchTests(unittest.TestCase):
             return url.rsplit("-", 1)[1].removesuffix(".grib2").encode() + b","
 
         with (
-            patch("xuebuild.fetch.fetch_text", side_effect=fetch_text),
-            patch("xuebuild.fetch.fetch_range", side_effect=fetch_range),
+            patch("xuebuild.http.fetch_text", side_effect=fetch_text),
+            patch("xuebuild.http.fetch_range", side_effect=fetch_range),
             patch("xuebuild.fetch.ecmwf_field_byte_range", side_effect=locate),
         ):
             payload = _download_ecmwf_payload(run, 3, spec)

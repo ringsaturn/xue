@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import DownloadError, TcProductError
-from ..fetch import _http_error_code, get_ok
+from ..http import get_ok, http_error_code
 from .identity import MATCH_KM, distance_km
 from .registry import season_of
 from .schema import (
@@ -330,7 +330,7 @@ class Archive:
             try:
                 body = get_ok(self._url(f"{ARCHIVE_DIRECTORY}/{CATALOG_FILENAME}", f"t{stamp}"), attempts=3)
             except DownloadError as exc:
-                if _http_error_code(exc) not in (403, 404):
+                if http_error_code(exc) not in (403, 404):
                     raise
                 LOG.info("tc archive: no published catalog, starting a fresh archive")
                 return _empty_catalog()

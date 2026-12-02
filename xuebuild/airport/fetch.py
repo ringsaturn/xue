@@ -32,7 +32,7 @@ from typing import Any
 
 from .. import __version__
 from ..errors import DownloadError, XueError
-from ..fetch import _http_error_code, _request
+from ..http import http_error_code, request
 from ..pointproduct import iso_z, write_bytes_atomic
 from .schema import raw_directory, round_name
 
@@ -153,11 +153,11 @@ def _get(url: str, *, modified_since: str | None = None, timeout: float = 60) ->
         return status, body, last_modified
 
     try:
-        status, body, last_modified = _request(
+        status, body, last_modified = request(
             url, headers=headers, timeout=timeout, attempts=3, max_elapsed=90, consume=consume
         )
     except DownloadError as exc:
-        if _http_error_code(exc) == 304:
+        if http_error_code(exc) == 304:
             return None, modified_since
         raise
     if status == 304:

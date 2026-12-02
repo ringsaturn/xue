@@ -258,8 +258,8 @@ class MirrorFallbackTests(unittest.TestCase):
             return HRRR_F01_IDX
 
         with (
-            mock.patch("xuebuild.fetch.fetch_text", fetch_text),
-            mock.patch("xuebuild.fetch.fetch_range", lambda url, byte_range: b"x" * byte_range.length),
+            mock.patch("xuebuild.http.fetch_text", fetch_text),
+            mock.patch("xuebuild.http.fetch_range", lambda url, byte_range: b"x" * byte_range.length),
         ):
             payload = _download_hrrr_payload(run, 1, HRRR, ("tmp2m", "prmsl"))
         self.assertEqual(len(payload), 1000000 + 626119)
@@ -267,7 +267,7 @@ class MirrorFallbackTests(unittest.TestCase):
         self.assertTrue(served[1].startswith(HRRR_BASE_URLS[1]))
         with (
             mock.patch(
-                "xuebuild.fetch.fetch_text",
+                "xuebuild.http.fetch_text",
                 mock.Mock(side_effect=DownloadError("request failed")),
             ),
             self.assertRaises(DownloadError),
@@ -293,8 +293,8 @@ class MirrorFallbackTests(unittest.TestCase):
             return b"x" * byte_range.length  # type: ignore[attr-defined]
 
         with (
-            mock.patch("xuebuild.fetch.fetch_text", lambda url: HRRR_F01_IDX),
-            mock.patch("xuebuild.fetch.fetch_range", fetch_range),
+            mock.patch("xuebuild.http.fetch_text", lambda url: HRRR_F01_IDX),
+            mock.patch("xuebuild.http.fetch_range", fetch_range),
         ):
             payload = _download_hrrr_payload(run, 1, HRRR, ("tmp2m",))
         self.assertEqual(len(payload), 1000000)

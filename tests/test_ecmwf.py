@@ -52,13 +52,13 @@ from xuebuild.binconvert import _variable_offsets
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids, store_dimensions
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
-    ECMWF_BASE_URLS,
     _frame_variable_ids,
     _run_is_complete,
     ecmwf_companion_object_url,
     ecmwf_object_url,
 )
 from xuebuild.gdal import raster_expression
+from xuebuild.http import ECMWF_BASE_URLS
 from xuebuild.idx import ecmwf_ensemble_selector, ecmwf_field_byte_range
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES

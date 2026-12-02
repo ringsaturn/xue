@@ -47,7 +47,7 @@ def _truncated_then_whole(body: bytes) -> tuple[Mock, _Response]:
 
 
 def _request_through(opener: Mock) -> Any:
-    return functools.partial(fetch._request, opener=opener)
+    return functools.partial(xhttp.request, opener=opener)
 
 
 class TruncatedBodyTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class TruncatedBodyTest(unittest.TestCase):
 
     def test_get_retries_a_truncated_body(self) -> None:
         opener, cut = _truncated_then_whole(b"payload")
-        with patch("xuebuild.http._request", _request_through(opener)):
+        with patch("xuebuild.http.request", _request_through(opener)):
             response = xhttp.get("https://example.test/file", pace=False)
 
         self.assertEqual(response.status, 200)
@@ -73,7 +73,7 @@ class TruncatedBodyTest(unittest.TestCase):
     def test_airport_get_retries_a_truncated_body(self) -> None:
         opener, _ = _truncated_then_whole(b"METAR")
         with (
-            patch("xuebuild.airport.fetch._request", _request_through(opener)),
+            patch("xuebuild.airport.fetch.request", _request_through(opener)),
             patch("xuebuild.airport.fetch._pace"),
         ):
             body, last_modified = airport_fetch._get("https://example.test/metars.cache.csv")
@@ -87,8 +87,8 @@ class TruncatedBodyTest(unittest.TestCase):
         opener, _ = _truncated_then_whole(body)
         with (
             tempfile.TemporaryDirectory() as directory,
-            patch("xuebuild.fetch._request", _request_through(opener)),
-            patch("xuebuild.fetch.remote_length", return_value=len(body)),
+            patch("xuebuild.http.request", _request_through(opener)),
+            patch("xuebuild.http.remote_length", return_value=len(body)),
         ):
             path = Path(directory) / "package.grib2"
             result = fetch._download_package("https://example.test/package.grib2", path, "ARPEGE", force=False)

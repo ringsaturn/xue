@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import DownloadError, TcProductError
-from ..fetch import _http_error_code, get_ok
+from ..http import get_ok, http_error_code
 from . import atcf, hko
 from .archive import Archive, BestMatcher, make_best, make_record, month_of, start_position
 from .build import ecmwf_tracks
@@ -177,7 +177,7 @@ def _listing(url: str) -> list[str]:
     try:
         return sorted(set(_DECK_NAME.findall(get_ok(url + "/", attempts=3, timeout=120).decode("utf-8", "replace"))))
     except DownloadError as exc:
-        if _http_error_code(exc) in (403, 404):
+        if http_error_code(exc) in (403, 404):
             return []
         raise
 
@@ -422,7 +422,7 @@ def backfill_hko(
         try:
             return get_ok(url, attempts=3, timeout=120)
         except DownloadError as exc:
-            if _http_error_code(exc) in (403, 404):
+            if http_error_code(exc) in (403, 404):
                 return None
             raise
 

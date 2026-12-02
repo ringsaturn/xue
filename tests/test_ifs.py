@@ -38,7 +38,6 @@ from xuebuild import grib2
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
 from xuebuild.fetch import (
-    ECMWF_BASE_URLS,
     ECMWF_OPEN_DATA_MODELS,
     _run_is_complete,
     ecmwf_companion_object_url,
@@ -46,6 +45,7 @@ from xuebuild.fetch import (
     ecmwf_object_url,
     resolve_run,
 )
+from xuebuild.http import ECMWF_BASE_URLS
 from xuebuild.model import GfsRun
 from xuebuild.sources import ECMWF_ENSEMBLE_PRODUCT_IDS, SOURCES, source_spec
 

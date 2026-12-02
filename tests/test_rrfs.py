@@ -114,8 +114,8 @@ class FetchTests(unittest.TestCase):
 
     def test_a_frame_is_both_families_in_order(self) -> None:
         with (
-            mock.patch("xuebuild.fetch.fetch_text", return_value=FULL_INDEX),
-            mock.patch("xuebuild.fetch.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
+            mock.patch("xuebuild.http.fetch_text", return_value=FULL_INDEX),
+            mock.patch("xuebuild.http.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
         ):
             _download_noaa_payload(RUN, 6, RRFS)
         urls = [call.args[0] for call in fetched.call_args_list]

@@ -48,7 +48,6 @@ from xuebuild import grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import (
-    ECMWF_BASE_URLS,
     ECMWF_OPEN_DATA_MODELS,
     _run_is_complete,
     ecmwf_companion_object_url,
@@ -57,6 +56,7 @@ from xuebuild.fetch import (
     resolve_run,
 )
 from xuebuild.gdal import raster_expression
+from xuebuild.http import ECMWF_BASE_URLS
 from xuebuild.model import GfsRun
 from xuebuild.sources import ECMWF_ENSEMBLE_PRODUCT_IDS, source_spec
 from xuebuild.stac import _PROSE

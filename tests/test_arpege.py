@@ -43,7 +43,7 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import fetch, grib2, quantize
+from xuebuild import fetch, grib2, http, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
 from xuebuild.fetch import (
@@ -215,8 +215,8 @@ class FetchTests(unittest.TestCase):
             return body[byte_range.start : byte_range.end + 1]
 
         with (
-            mock.patch.object(fetch, "remote_length", lambda requested: len(body)),
-            mock.patch.object(fetch, "fetch_range", fetch_range),
+            mock.patch.object(http, "remote_length", lambda requested: len(body)),
+            mock.patch.object(http, "fetch_range", fetch_range),
         ):
             self.assertEqual(fetch._arpege_static_record(RUN, "orog"), terrain)
             # A head per message before the terrain's, its own, and the record.
