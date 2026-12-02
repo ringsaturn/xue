@@ -98,3 +98,7 @@ npx vitest run tests/web
    existing rules needs no release: merge to `main`.
 3. Dispatch the workflow once by hand and check the live pointer, then let
    the cron take over.
+4. Watch the first scheduled run to the end too. A passing dispatch is not
+   enough: a schedule runs with its own defaults, and a source once failed
+   every scheduled run for about a day (`ENAMETOOLONG` on a long grouped
+   slug) after its dispatch had passed.
