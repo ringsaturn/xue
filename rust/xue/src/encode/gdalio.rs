@@ -55,10 +55,15 @@ pub fn netcdf_guard() -> MutexGuard<'static, ()> {
 }
 
 fn register() {
+    // SAFETY: GDALAllRegister takes no arguments; `Once` runs it a single
+    // time, before any other GDAL call in this module.
     REGISTER.call_once(|| unsafe { GDALAllRegister() });
 }
 
 fn last_error() -> String {
+    // SAFETY: CPLGetLastErrorMsg never returns null (an empty string when
+    // there is no error) and the buffer is thread-local, so it stays valid
+    // until this thread's next GDAL call; it is copied out before that.
     let message = unsafe { CStr::from_ptr(CPLGetLastErrorMsg()) };
     message.to_string_lossy().trim().to_string()
 }
@@ -95,12 +100,20 @@ impl Dataset {
     /// Open a dataset read-only. `name` is a GDAL connection string, not
     /// necessarily a filesystem path — the observation path passes
     /// `NETCDF:"file.nc":cref`.
-    pub fn open(name: &Path) -> Result<Self> {
+    ///
+    /// Crate-private because it is sound only while the caller holds
+    /// [`netcdf_guard`] for a name that [`needs_serial_access`]: the netCDF
+    /// driver is not thread-safe, and a public safe `open` would let two
+    /// threads outside the crate race inside it. Every caller here takes the
+    /// guard; outside callers go through [`info_json`], which does.
+    pub(crate) fn open(name: &Path) -> Result<Self> {
         register();
         let text = name.to_string_lossy().into_owned();
         let c_name = CString::new(text.clone()).map_err(|_| {
             EncodeError::conversion(format!("dataset name contains a NUL byte: {text}"))
         })?;
+        // SAFETY: `c_name` is a NUL-terminated string alive for the call, and
+        // GDAL has been registered above.
         let handle = unsafe { GDALOpen(c_name.as_ptr(), GDALAccess::GA_ReadOnly) };
         if handle.is_null() {
             return Err(EncodeError::conversion(format!(
@@ -108,9 +121,13 @@ impl Dataset {
                 last_error()
             )));
         }
+        // SAFETY: `handle` is a non-null dataset just returned by GDALOpen.
         let width = unsafe { GDALGetRasterXSize(handle) };
+        // SAFETY: as above.
         let height = unsafe { GDALGetRasterYSize(handle) };
         if width <= 0 || height <= 0 {
+            // SAFETY: `handle` is open and owned here; it is not stored in a
+            // `Dataset`, so Drop will not close it a second time.
             unsafe { GDALClose(handle) };
             return Err(EncodeError::conversion(format!("{text} has an empty grid")));
         }
@@ -126,6 +143,9 @@ impl Dataset {
     }
 
     pub fn band_count(&self) -> usize {
+        // SAFETY: `self.handle` is non-null and open for as long as `self`
+        // lives (`open` rejects null, only Drop closes it). The same holds
+        // for every `self.handle` use below.
         (unsafe { GDALGetRasterCount(self.handle) }).max(0) as usize
     }
 
@@ -135,6 +155,8 @@ impl Dataset {
     /// `gdal_info` ([`info_json`]) are built from.
     pub fn geo_transform(&self) -> Result<[f64; 6]> {
         let mut transform = [0f64; 6];
+        // SAFETY: open handle (see `band_count`); GDAL writes exactly six
+        // doubles, which is the array's length.
         let status = unsafe { GDALGetGeoTransform(self.handle, transform.as_mut_ptr()) };
         if status != CPLErr::CE_None {
             return Err(EncodeError::conversion(format!(
@@ -151,6 +173,8 @@ impl Dataset {
     /// A projected source (HRRR's Lambert conformal grid) is recognised
     /// from it (`reproject::lambert_conformal_from_wkt`).
     pub fn projection_wkt(&self) -> String {
+        // SAFETY: open handle (see `band_count`). The reference it returns is
+        // owned by the dataset, which `&self` keeps open, and is not released.
         let reference = unsafe { GDALGetSpatialRef(self.handle) };
         if reference.is_null() {
             return String::new();
@@ -159,14 +183,20 @@ impl Dataset {
         let multiline = CString::new("MULTILINE=YES").expect("static option");
         let options = [format.as_ptr(), multiline.as_ptr(), ptr::null()];
         let mut text: *mut std::ffi::c_char = ptr::null_mut();
+        // SAFETY: `reference` is non-null; `options` is a null-terminated
+        // array of NUL-terminated strings that outlive the call; `text` is a
+        // valid out-pointer.
         let status = unsafe { OSRExportToWktEx(reference, &mut text, options.as_ptr()) };
         if status != gdal_sys::OGRErr::OGRERR_NONE || text.is_null() {
             return String::new();
         }
+        // SAFETY: on success `text` is a non-null NUL-terminated string this
+        // function owns until the VSIFree below.
         let wkt = unsafe { CStr::from_ptr(text) }
             .to_string_lossy()
             .into_owned();
-        // The string is CPLMalloc'd; VSIFree is CPLFree by another name.
+        // SAFETY: the string is CPLMalloc'd and freed exactly once, after the
+        // copy above; VSIFree is CPLFree by another name.
         unsafe { VSIFree(text.cast()) };
         wkt
     }
@@ -174,11 +204,17 @@ impl Dataset {
     /// Dataset-level metadata of one domain (`""` is the default domain).
     pub fn metadata(&self, domain: &str) -> HashMap<String, String> {
         let domain = CString::new(domain).unwrap_or_default();
+        // SAFETY: open handle (see `band_count`), and `domain` is
+        // NUL-terminated. The list is owned by the dataset and read by
+        // `string_list` before `&self` is released.
         let list = unsafe { GDALGetMetadata(self.handle.cast(), domain.as_ptr()) };
         string_list(list)
     }
 
     fn band(&self, number: usize) -> Result<gdal_sys::GDALRasterBandH> {
+        // SAFETY: open handle (see `band_count`). An out-of-range number
+        // (including one that wraps negative in the cast) returns null,
+        // which is checked.
         let handle = unsafe { GDALGetRasterBand(self.handle, number as i32) };
         if handle.is_null() {
             return Err(EncodeError::conversion(format!(
@@ -191,18 +227,29 @@ impl Dataset {
     pub fn band_info(&self, number: usize) -> Result<BandInfo> {
         let band = self.band(number)?;
         let empty = CString::new("").expect("empty string");
+        // SAFETY: for this and the calls below, `band` is a non-null band of the
+        // open dataset, owned by it and valid while `&self` is borrowed. The
+        // metadata list is copied out by `string_list` at once. The
+        // description and unit type are never null (GDAL returns "" for
+        // none) and are copied before any other call on the band. The
+        // `has_*` out-pointers are valid locals.
         let metadata = string_list(unsafe { GDALGetMetadata(band.cast(), empty.as_ptr()) });
+        // SAFETY: see above.
         let description = unsafe { CStr::from_ptr(GDALGetDescription(band.cast())) }
             .to_string_lossy()
             .into_owned();
+        // SAFETY: see above.
         let unit = unsafe { CStr::from_ptr(GDALGetRasterUnitType(band)) }
             .to_string_lossy()
             .into_owned();
         let mut has_scale = 0;
+        // SAFETY: see above.
         let scale = unsafe { GDALGetRasterScale(band, &mut has_scale) };
         let mut has_offset = 0;
+        // SAFETY: see above.
         let offset = unsafe { GDALGetRasterOffset(band, &mut has_offset) };
         let mut has_nodata = 0;
+        // SAFETY: see above.
         let nodata = unsafe { GDALGetRasterNoDataValue(band, &mut has_nodata) };
         Ok(BandInfo {
             number,
@@ -224,6 +271,10 @@ impl Dataset {
     pub fn read_band_f64(&self, number: usize) -> Result<Vec<f64>> {
         let band = self.band(number)?;
         let mut values = vec![0f64; self.width * self.height];
+        // SAFETY: `band` belongs to the open dataset. The buffer holds
+        // width × height f64s, exactly the buffer size and type passed, with
+        // zero spacings meaning tightly packed. Width and height came from
+        // GDAL as positive `c_int`s, so the casts back are lossless.
         let status = unsafe {
             GDALRasterIO(
                 band,
@@ -253,15 +304,18 @@ impl Dataset {
 impl Drop for Dataset {
     fn drop(&mut self) {
         if !self.handle.is_null() {
+            // SAFETY: the handle is open and owned by this Dataset alone; it
+            // is nulled right after, so it is closed once.
             unsafe { GDALClose(self.handle) };
             self.handle = ptr::null_mut();
         }
     }
 }
 
-// A Dataset owns its handle exclusively and is never shared between threads by
-// this crate; moving one to the thread that will read it is what the extract
-// pool does.
+// SAFETY: a Dataset owns its handle exclusively and is not `Sync`, so only one
+// thread uses it at a time; GDAL allows a dataset handle to move between
+// threads under that condition. Moving one to the thread that will read it is
+// what the extract pool does.
 unsafe impl Send for Dataset {}
 
 /// The subset of `gdalinfo -json` that `xuebuild` actually reads, from the
@@ -438,10 +492,15 @@ fn string_list(list: *mut *mut std::ffi::c_char) -> HashMap<String, String> {
     }
     let mut index = 0isize;
     loop {
+        // SAFETY: `list` is a non-null, null-terminated CSL from
+        // GDALGetMetadata, owned by an object the caller keeps alive, and the
+        // loop stops at the terminator, so `index` never passes its end.
         let entry = unsafe { *list.offset(index) };
         if entry.is_null() {
             break;
         }
+        // SAFETY: each entry before the terminator is a NUL-terminated string
+        // of the same list.
         let text = unsafe { CStr::from_ptr(entry) }.to_string_lossy();
         if let Some((key, value)) = text.split_once('=') {
             items.insert(key.to_string(), value.to_string());
