@@ -53,17 +53,19 @@ gallery:
       url: "https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark"
       external: true
 
-# The theme's video card: an image line whose address is the video's page on
-# YouTube, with the film's own cover as its poster (docs/media/). The bracket
-# text is the card's title and the player's name.
+# The film as YouTube's own player (raw HTML passes because hugo.yml sets
+# goldmark's renderer.unsafe; assets/css/project.css sizes it). Not the
+# theme's video card: a card mounts the player on the first click, and Safari
+# and the mobile browsers do not let a player mounted that way start by
+# itself, so a card takes two clicks there. loading="lazy" holds the player's
+# requests until the section nears the viewport.
 film:
   title: How it works
   desc: >-
     One 2 m temperature value of a GFS run, from the GRIB2 file to its colour
     on the map, in two minutes.
   body: |
-    ![Xue: how it works, in two minutes](https://www.youtube.com/watch?v=hMXSq-w7qWs)
-    {poster="media/explainer-poster.avif"}
+    <div class="xue-film"><iframe src="https://www.youtube-nocookie.com/embed/hMXSq-w7qWs" title="Xue: how it works, in two minutes" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 
 capabilities:
   title: Under the viewer

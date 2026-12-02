@@ -35,6 +35,22 @@
   aspect-ratio: 16 / 9;
 }
 
+/* The home page's film: YouTube's player at 16:9, as wide as the section's
+   column. */
+.xue-film {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--td-radius-sm, 8px);
+  background: #000;
+}
+
+.xue-film iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* The cover as a link (the hero override): a block like the div it
    replaces, with a focus ring. The theme scales its cover by 1.1, which
    suits an illustration with room around it; a recording fills its box, so

@@ -544,14 +544,15 @@ template is overridden: `site/layouts/_partials/landing/sections/hero.html`,
 a copy of OINK's with the home page's cover made a link, which an OINK
 upgrade has to carry over.
 
-The home page (`site/data/home/en.yaml`) carries the explainer film as the
-theme's video card: an image line whose address is the video's page on
-YouTube. The card asks YouTube for nothing until it is clicked;
-`params.video_embeds` in `site/hugo.yml` lists YouTube, so the click loads
-the player in place, from `www.youtube-nocookie.com` (a
-`Content-Security-Policy` on the origin would have to allow that host in
-`frame-src`). The theme fetches no thumbnail: the poster is the film's own
-cover, `docs/media/explainer-poster.avif`.
+The home page (`site/data/home/en.yaml`) carries the explainer film as
+YouTube's own player: an `<iframe>` from `www.youtube-nocookie.com`, written
+as raw HTML in a `markdown` section and sized by `.xue-film` in
+`project.css`. It is not the theme's video card, which mounts the player on
+the first click: Safari and the mobile browsers do not let a player mounted
+that way start by itself, so a card takes two clicks there.
+`loading="lazy"` holds the player's requests until the section nears the
+viewport. A `Content-Security-Policy` on the origin would have to allow the
+host in `frame-src`.
 
 To preview, from `site/`: `hugo server` (Hugo 0.170 or later; the theme is a
 Go module pinned in `site/go.mod`, so Go is needed too). Restart it after
