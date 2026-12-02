@@ -19,6 +19,11 @@ from .variables import AerosolIdentity, VariableSpec, variable_spec
 
 SUPPORTED_EXTENSIONS = {".grb", ".grb2", ".grib2"}
 
+# One tool run converts one file (a whole GRIB, a full satellite disk), which
+# takes minutes at most; a run still going after this has hung, and failing it
+# here leaves the job's own limit for the rest of the round.
+COMMAND_TIMEOUT_SECONDS = 30 * 60
+
 
 def require_command(command: str) -> str:
     resolved = shutil.which(command)
@@ -36,9 +41,18 @@ def run_command(
     without setting it for every tool the build runs."""
     environment = {**os.environ, **env} if env else None
     try:
-        return subprocess.run(arguments, check=True, text=True, capture_output=True, env=environment)
+        return subprocess.run(
+            arguments,
+            check=True,
+            text=True,
+            capture_output=True,
+            env=environment,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+        )
     except FileNotFoundError as exc:
         raise ConversionError(f"required command is missing: {arguments[0]}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ConversionError(f"{description} did not finish within {COMMAND_TIMEOUT_SECONDS} s") from exc
     except subprocess.CalledProcessError as exc:
         details = (exc.stderr or exc.stdout or "").strip()
         raise ConversionError(f"{description} failed: {details or f'exit status {exc.returncode}'}") from exc

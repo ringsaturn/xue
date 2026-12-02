@@ -34,6 +34,11 @@ LOG = logging.getLogger(__name__)
 COMMAND_VARIABLE = "XUE_OM2NC"
 INSTALL_HINT = "download a release binary from https://github.com/ringsaturn/om2nc/releases"
 
+# One variable's whole series is a few minutes of ranged reads; a fetch still
+# running after this has stalled on the network, and failing it here leaves
+# the job's own limit for the rest of the run.
+FETCH_TIMEOUT_SECONDS = 30 * 60
+
 
 def command() -> list[str]:
     """The command line the tool is invoked with, without its arguments."""
@@ -126,9 +131,11 @@ def fetch_variable(
     ]
     LOG.info("running %s", " ".join(shlex.quote(argument) for argument in arguments))
     try:
-        result = subprocess.run(arguments, text=True, capture_output=True, check=False)
+        result = subprocess.run(arguments, text=True, capture_output=True, check=False, timeout=FETCH_TIMEOUT_SECONDS)
     except OSError as exc:
         raise DownloadError(f"om2nc could not be run ({exc}); {INSTALL_HINT}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise DownloadError(f"om2nc fetch of {variable} did not finish within {FETCH_TIMEOUT_SECONDS} s") from exc
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip().splitlines()
         raise DownloadError(
