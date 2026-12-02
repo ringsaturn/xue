@@ -499,6 +499,30 @@ for h in 006 012; do
 done
 ```
 
+`sflux.2026120100.f000.crop.grib2`, `sflux.2026120100.f001.crop.grib2` and
+`sflux.2026120100.f002.crop.grib2` are an 80 by 80 cell window
+(`-srcwin 1195 383 80 80`: about 140E to 149.4E and 45.1N to 35.7N, Hokkaido
+and the sea around it) of the first three frames of the 2026-12-01 00Z GFS
+surface flux cycle on its T1534 Gaussian grid, the records the source fetches
+in `xuebuild/sources.py` order: 2 m temperature, the precipitation rate
+averaged since the window's start (template 4.8, `0-1 hour ave` and `0-2 hour
+ave`; the analysis has none), the 10 m wind pair, downward shortwave
+radiation, and the surface orography at the analysis only. Three frames
+because sflux is the one source whose precipitation arrives as a window
+average: f002 is de-averaged against f001, so `tests/test_sflux.py`'s parity
+test runs the de-averaging past a window's first frame in both encoders. The
+window carries up to about 4.5 mm/h of precipitation and land as well as
+sea. Cut with:
+
+```sh
+python -m xuebuild fetch --model sflux --run 2026120100 --hours 2 --raw-dir /tmp/raw
+for h in 000 001 002; do
+  gdal_translate -srcwin 1195 383 80 80 -of GRIB -co DATA_ENCODING=COMPLEX_PACKING \
+    /tmp/raw/sflux.2026120100/sflux.2026120100.f$h.grib2 \
+    tests/fixtures/sflux.2026120100.f$h.crop.grib2
+done
+```
+
 `mrms.2026091300.t0000.crop.grib2` and `mrms.2026091300.t0002.crop.grib2`
 are a 160 by 160 cell window of two consecutive frames of the MRMS mosaic,
 each the composite reflectivity (`MergedReflectivityQCComposite_00.50`,
