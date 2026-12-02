@@ -1,6 +1,6 @@
 # Historical showcase cases
 
-A **case** is one past weather event — a forecast run, or a series of
+A case is one past weather event — a forecast run, or a series of
 observations — cropped to the region and hours the event is about, and
 published as a permanent dataset alongside the live feed. Cases are what
 `showcase.html` lists and what `/showcase/<id>` plays back.
@@ -63,7 +63,7 @@ retires a case.
      the case by the days it spans instead of a cycle, and labels the
      track's ends with their dates. The row carries it on unchanged.
 
-   An **observation case** on the CMA radar mosaic is the same file with one
+   An observation case on the CMA radar mosaic is the same file with one
    substitution: instead of a `run` to fetch it names the local `dataset`
    it is built from, and `hours` counts from the first frame of that file
    rather than from an analysis.
@@ -84,7 +84,7 @@ retires a case.
    someone who has the dataset — the built output is an ordinary case like any
    other.
 
-   A **forecast without a feed** takes the same shape. The WOOF nest
+   A forecast without a feed takes the same shape. The WOOF nest
    (`woof`, a WRF run commissioned on Recast's service) is never fetched:
    its case names the `dataset` *directory* the `xue wrf-series` tool wrote
    (one `woof.<run>.<variable>.nc` per variable) and no `run` — the cycle
@@ -104,7 +104,7 @@ retires a case.
    `cloud3d` is the volume of the run's cloud water on 24 altitudes
    (0.25–12 km MSL), drawn in 3D over the terrain.
 
-   An **MRMS case** is the third shape — an observation that is *fetched*:
+   An MRMS case is the third shape — an observation that is *fetched*:
    like a forecast case it names a `run`, the first hour of its window
    (any hour, `YYYYMMDDHH`), and `hours` is the window's length; there is
    no `dataset`. The frames come off the NOAA bucket every two minutes,
@@ -134,7 +134,7 @@ retires a case.
    whole national mosaic for every frame (about 1.5 MB gzipped per
    product), so a twelve-hour case fetches half a gigabyte per product.
 
-   An `mrms` case may carry the **single-site radars** of the same night
+   An `mrms` case may carry the single-site radars of the same night
    beside the mosaic: an optional `radar` block names the NEXRAD window
    built for it, which the viewer draws one site at a time in place of the
    mosaic ([`docs/nexrad.md`](../docs/nexrad.md)).
@@ -150,7 +150,7 @@ retires a case.
    `byteLength` and `crc32` when the case is refreshed or rebuilt. A shell
    that does not know the block plays the mosaic alone.
 
-   A case may carry **active fires** over its axis: an optional `fire`
+   A case may carry active fires over its axis: an optional `fire`
    block names a fire round built into the case's directory
    ([`docs/fire.md`](../docs/fire.md)), which the viewer draws in place of
    the live product, switched on: every detection from the round's start up
@@ -169,7 +169,7 @@ retires a case.
    `byteLength` and `crc32` when the catalog is written, as for a radar
    window.
 
-   A flood case may carry **river flow** beside its field: an optional
+   A flood case may carry river flow beside its field: an optional
    `river` block names a river index built into the case's directory
    ([`docs/river.md`](../docs/river.md)). On a network case it is a
    hydrological model's streamflow on every reach (the National Water
@@ -197,7 +197,7 @@ retires a case.
    checked against the files beside it. A shell that does not know the
    block plays the field alone.
 
-   A case may also name a **daily picture**: `imagery` is one of the NASA
+   A case may also name a daily picture: `imagery` is one of the NASA
    GIBS layers the shell draws (`web/src/products/gibs/gibs.ts`, the `?gibs=` spellings),
    which the viewer offers beside the case's fields in true and false
    colour and opens on, in place of the field, on the playhead's UTC day,
@@ -213,7 +213,7 @@ retires a case.
    on that day instead, in whichever colour the viewer has up. A shell that
    does not know `days` draws the case's own platform every day.
 
-   A case that ships no wind of its own may **borrow** another case's:
+   A case that ships no wind of its own may borrow another case's:
    `wind` names that case, which must be in the same catalog and ship
    `wind10m`. The viewer reads it on this case's clock (each frame takes the
    other case's latest wind not later than it) for the particles and for
@@ -224,13 +224,13 @@ retires a case.
    "wind": {"case": "arxan-fire-2026"}
    ```
 
-   A case may name the **camera** the viewer opens it on with an optional
+   A case may name the camera the viewer opens it on with an optional
    `view` block, carried onto the catalog row as written: `center` as
    `[lon, lat]` and `zoom` (0–22), optionally `pitch` (0–85), `bearing`
    (−180..180) and `terrain`, the vertical exaggeration (a positive number)
    or `false` for an explicitly flat view. Without one the viewer frames the
    `bbox` as before; a shell that does not know the block does the same.
-   The block may also name the **volume** the case opens with drawn over
+   The block may also name the volume the case opens with drawn over
    its field — `volume`, one of the volume bundles (`cloud3d`) among the
    case's own `variables` — the same switch a link's `&volume=` throws, so
    a visitor sees the cloud without pressing the overlay tile. A link that
@@ -241,7 +241,7 @@ retires a case.
    "view": {"center": [138.73, 35.36], "zoom": 11.6, "pitch": 62, "bearing": -35, "terrain": 1.5, "volume": "cloud3d"}
    ```
 
-   A case may carry **markers**: labelled points of context the viewer
+   A case may carry markers: labelled points of context the viewer
    draws over the map — a `place` (a border crossing, a town) or an
    `event` (an ignition) — each opening a card with its note and its
    sources when clicked, and listed under the summary for a reader who
@@ -271,7 +271,7 @@ retires a case.
    summary: what a cited source says, nothing more. A shell that does not
    know the field draws none.
 
-   A case may carry **captions**: lines of text timed on its clock, shown
+   A case may carry captions: lines of text timed on its clock, shown
    over the map like subtitles while the playhead is inside each one's span,
    and drawn into the loop the export button saves.
 
@@ -295,7 +295,7 @@ retires a case.
 
    An event no single dataset spans — a haze season told by a reanalysis's
    wind over weeks, a smoke forecast for each episode and a satellite's
-   peak days — is one case split into **parts**. Each part is built as a
+   peak days — is one case split into parts. Each part is built as a
    case of its own; one of them, the lead, names them all, itself among
    them, in the order the viewer offers them:
 
@@ -313,7 +313,7 @@ retires a case.
    no part carries parts of its own and no case is in two sets. A shell
    that does not know the field lists every part as a case of its own.
 
-   A case may carry **context**: reference lines and areas drawn under its
+   A case may carry context: reference lines and areas drawn under its
    markers and its detections — a national border, a protected area, rivers,
    roads and tracks, the route the story follows. The block names a GeoJSON
    file in the case's directory and the credit for its geometry, which the

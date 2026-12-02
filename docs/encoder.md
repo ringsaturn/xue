@@ -214,7 +214,7 @@ of a fan-out, the wheel writes into each tier's shared store:
   wrote, in manifest order — and no `zarr.json`;
 
 and names each store in its manifest entries with the entry's `byteLength`
-(its arrays and the coordinates it uses) and the **part's** CRC-32 as
+(its arrays and the coordinates it uses) and the part's CRC-32 as
 `crc32`, writing the manifest where `native.py` asks
 (`.<manifest>.native`, beside the real one). `native.py` then, unless the
 build is a fan-out job (`partial=True`), calls
@@ -239,7 +239,7 @@ is cut after the run is finished, from its map stores, so it is a call of its
 own rather than part of a conversion: `xue.write_columns`
 (`rust/xue/src/encode/columns.rs`), the counterpart of
 `columns.write_column_store`. It is data processing alone. It takes no
-registry document and knows no source; it takes a **plan**, the one document
+registry document and knows no source; it takes a plan, the one document
 both writers are called with, as JSON text:
 
 ```jsonc
@@ -518,7 +518,7 @@ level pressure series on a regular 1° one. GDAL cannot read a GRIB whose
 messages disagree on the grid — it exposes the later bands at the first
 message's size, warns that the data access may be incomplete and returns a
 different checksum than reading that record alone — so the second grid
-cannot simply be appended to the frame. It is a **grid family**:
+cannot simply be appended to the frame. It is a grid family:
 `sources.CompanionFile` with a `production_grid` and a `tile` of its own.
 
 What both encoders do with one:
@@ -573,7 +573,7 @@ Every source, on real runs, with every artifact compared byte for byte:
 | WOOF-NAM | a second Lambert conformal grid, NCEP 218 (tangent at 25°N), and a precipitation total that restarts every twelve hours, differenced within its window into the rate (`tests/test_woofnam.py`) |
 | HRRR | a projected source: the Lambert conformal grid read out of GDAL's WKT and published as it is, schemaVersion 4, the `y` / `x` coordinates and the `crs` array, the winds turned to east and north (exact IEEE arithmetic per cell; `tests/test_hrrr.py`), and the `MSLMA` / `REFC` aliases |
 | GEFS-AEROSOLS | GRIB2 product definition template 4.48: the aerosol type and the size and wavelength intervals parsed out of the template by the header index and out of GDAL's `GRIB_PDS_TEMPLATE_ASSEMBLED_VALUES` by the band matcher, compared whole with the registered `AerosolIdentity` (a dozen `AOTK` records per frame share the parameter and surface), written as the metadata's `aerosol` block; the `log1p` codebooks on fields other than precipitation, NCEP's local PMTF / PMTC numbers in µg/m³ as GDAL reports them (`tests/test_aerosol.py`, on the Saharan fixture) |
-| CFSv2 | a seasonal run on two grids: the T126 Gaussian surface grid, its column roll, its `gaussian` block and the true latitudes of its store coordinate, the 1° pressure-level **grid family** beside it (its own frame file, its own `GridInfo`, its own tile and ladder, and the vapour flux derived on it), NCEP's local "entire atmosphere" surface (type 200) accepted under the pgrb2 total cloud cover's identity, the `9999` ice-thickness fill, and an axis that begins at a step rather than at the analysis (`first_hour` 6, so every bundle carries `firstFrameOffset: 6`) with the three flux fields' `typeOfStatisticalProcessing` written into metadata although the records are the instantaneous template (`tests/test_cfs.py`, on the East Asian fixture) |
+| CFSv2 | a seasonal run on two grids: the T126 Gaussian surface grid, its column roll, its `gaussian` block and the true latitudes of its store coordinate, the 1° pressure-level grid family beside it (its own frame file, its own `GridInfo`, its own tile and ladder, and the vapour flux derived on it), NCEP's local "entire atmosphere" surface (type 200) accepted under the pgrb2 total cloud cover's identity, the `9999` ice-thickness fill, and an axis that begins at a step rather than at the analysis (`first_hour` 6, so every bundle carries `firstFrameOffset: 6`) with the three flux fields' `typeOfStatisticalProcessing` written into metadata although the records are the instantaneous template (`tests/test_cfs.py`, on the East Asian fixture) |
 | ICON-EU | a regional regular grid at a power-of-two step (0.0625°) that the regional snap leaves as it is, DWD's encodings under the existing alternates (the run-total `TOT_PREC` as AIFS's WMO 0/1/52 in kg/m², `VMAX_10M` as ECMWF's interval-maximum gust on the 10 m surface, `CLCT` as AIFS's 0/6/1 in percent on the ground surface, `HSURF` as the orography's 0/3/6 geometric-height alternate in metres), de-accumulation from an analysis total, the gust's analysis-less axis (`tests/test_iconeu.py`, on the Alpine fixture) |
 | ARPEGE | the ICON-EU encodings on the 0.25° global grid, with the analysis precipitation total the fetch writes as a zero record (the package has none), so the first hour's rate is that hour's total (`tests/test_arpege.py`, on the western Mediterranean fixture) |
 | GSM | the GFS identities on a 1.25° global grid with no ladder; the isobaric surfaces scaled by -2 in sign-and-magnitude, which the header index reads as GDAL does; 10 hPa, whose `1000-ISBL` the `isobaric` rule tells from 1000 hPa by the assembled template; the relative vorticity under the `per-second-to-1e-5` rule; the run-total precipitation as the WMO 0/1/8 accumulated from the analysis (the `accumulation-from-start` rule and `tp`'s 0/1/8 alternate), with the analysis record the fetch writes as a zero record in pure Python (`tests/test_gsm.py`, on the Japan fixture) |

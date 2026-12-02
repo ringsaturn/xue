@@ -243,7 +243,7 @@ both ends. The 06/18 cycles reach 144 h here (90 h at 0.25°,
 directory (`fetch.py::ECMWF_OPEN_DATA_MODELS`, `aifs-single` beside `ifs`),
 landing ~5.5 h after each cycle. Its open data encodes five fields unlike
 IFS, each a `RecordAlternate` under the GFS identity: `tp` as WMO 0/1/52 in
-**kg/m² (mm)** rather than local 0/1/193 in metres (the
+kg/m² (mm) rather than local 0/1/193 in metres (the
 `precipitation-accumulation` rule's millimetre spellings, mirrored in
 `inspect.rs`), `tcc` as
 WMO 0/6/1 in percent, and the three layer clouds on the ECMWF layer
@@ -346,8 +346,8 @@ unrestricted). One NetCDF per lead time,
 `Z_NAFP_C_BABJ_<YYYYMMDDHH>0000_P_CEMC-CMA-CW-DUST_15KM_ASIA-<HHH>00.nc`
 (the last five digits are hours × 100), 105 per run, about 112 MB each,
 landing about 07:15–07:30Z (00Z) and 19:15–19:20Z (12Z); the caches keep a
-few days. Two WIS2 global caches carry them and **neither is complete on
-its own**: the Met Office/NOAA cache (`XUE_CMADUST_NOAA_CACHE_URL`, the
+few days. Two WIS2 global caches carry them and neither is complete on
+its own: the Met Office/NOAA cache (`XUE_CMADUST_NOAA_CACHE_URL`, the
 name under a fixed prefix) and JMA's (`XUE_CMADUST_JMA_CACHE_URL`, the name
 under a directory of the same name and an upload stamp, so a key is known
 only from a listing). `xuebuild/cmadust.py` lists the run's prefix on
@@ -485,8 +485,8 @@ five days and answers HEAD with the length. A cycle is two objects,
 `…_GSM_GPV_Rgl_Gll1p25deg_L-all_FD0000-0512_grib2.bin` (F0 to F132,
 six-hourly, about 140 MB, every cycle) and `…_FD0600-1100_grib2.bin`
 (F144 to F264, twelve-hourly, about 70 MB, the 00/12Z cycles alone), the
-`FDddhh` range in days and hours. Each object is **one GRIB2 message of
-thousands of fields** (sections 4 to 7 repeated, 2322 fields in the
+`FDddhh` range in days and hours. Each object is one GRIB2 message of
+thousands of fields (sections 4 to 7 repeated, 2322 fields in the
 first), which `index_messages` and `message_spans` would read as one
 record, so after the ARPEGE-style download into `packages/` the fetch
 rewrites each object one message per field (`grib2.split_fields`: the
@@ -530,7 +530,7 @@ Administration's global ensemble (30 perturbed members and the control), as
 WMO WIS2 exchanges it (`urn:wmo:md:cn-cma:data.core.weather.prediction.forecast.medium-range.probabilistic.global`,
 `core` data). CMA exchanges no members: one GRIB2 file per lead time,
 `Z_NAFP_C_BABJ_<YYYYMMDDHH>0000_P_CMA-WIPPSGEPS-GLB-<HHH>.grib2`, about
-80 MB of JPEG2000-packed **ensemble products**, three-hourly to +78 h and
+80 MB of JPEG2000-packed ensemble products, three-hourly to +78 h and
 six-hourly to +360 h; only the six-hourly files are read (61 frames). A
 file's 87 messages are the mean and spread (template 4.2,
 `derivedForecast` 0 and 4) of the 500 hPa height and the sea-level
@@ -594,7 +594,7 @@ archive. The fetch stage is om2nc (`xuebuild/om2nccli.py`, `XUE_OM2NC`): it
 reads the `.om` files under `SourceSpec.open_meteo`'s directory
 (`ecmwf_ifs`) by byte range and resamples the reduced Gaussian O1280 grid
 onto the regular 0.1° grid (3600 × 1801, nearest neighbour), one NetCDF per
-variable. **om2nc is GPL-2.0-only**: it stays a subprocess on the PATH, and
+variable. om2nc is GPL-2.0-only: it stays a subprocess on the PATH, and
 no om dependency may reach `pyproject.toml`, `Cargo.toml` or `web/`. On the
 series-file path as a forecast, the run time is the epoch in the `time`
 unit and an `optional_at_analysis` variable may lack lead 0.
@@ -651,7 +651,7 @@ observed meteorology that the forecasts start from (`EFAS-v5-WB` /
 `water_balance`). Both are on the EFAS grid, 4530 × 2970 cells of 1/60°
 from 25.25°W to 50.25°E and 22.75°N to 72.25°N (cell centres half a step
 in). The Early Warning Data Store releases them thirty days after the
-cycle, so there is **no live feed**: as for `woof`, `latest_filename` is
+cycle, so there is no live feed: as for `woof`, `latest_filename` is
 None, nothing fetches them, `require_complete` refuses them, and a run is
 requested by hand (`ewds.climate.copernicus.eu`, one queued request per
 dataset) and reached only through a showcase case naming the `dataset`
@@ -672,14 +672,14 @@ the message's `missingValue`, 9999, which a large river's discharge
 reaches, so the reader sets `missingValue` to the series fill −9999
 (`EFAS_SERIES_FILL`) first. Beside the discharge it derives two
 fields, stamped `producer_id = xue`, `producer_version = 1`
-(`PRODUCER_VERSION`): the **return-period class** `disrp` of each frame
+(`PRODUCER_VERSION`): the return-period class `disrp` of each frame
 against EFAS v5.1's flood thresholds
 (`flood_threshold_efas_v5.1_rl_{1.5,2.0,5.0,20.0}.nc` from the CEMS
 auxiliary data page, `--thresholds` is their directory) — 1 below the
 1.5-year level, then 2, 3, 4, 5 at or above the 1.5-, 2-, 5- and 20-year
 levels — evaluated, as EFAS evaluates it, only where the upstream area
 exceeds 50 km² and the 1.5-year level 1 m³/s, the fill elsewhere; and the
-**upstream area** `upstream` from the v5 static map (`ec_upArea`, m² with
+upstream area `upstream` from the v5 static map (`ec_upArea`, m² with
 no unit attribute, written in km²), the same plane on every frame so a
 viewer reads it at any frame and the delta codec makes the repeats nearly
 free. It writes `<model>.<run>.<variable>.nc`, one CF series per variable
@@ -713,7 +713,7 @@ Service (`ERA5` / `reanalysis-single-levels`): what the weather was, hourly
 on the 0.25° regular grid, for a case that should show the observed
 situation rather than one forecast run. A reanalysis has no cycle and the
 Climate Data Store releases a day about five days late (ERA5T, replaced by
-the final ERA5 two to three months later), so there is **no live feed**:
+the final ERA5 two to three months later), so there is no live feed:
 as for `efaswb`, a window is named by its first hour (`--start`, any hour,
 `cycle_hours` 1), and the axis is hourly from F0, every hour an analysis,
 to at most 1,440 hours (sixty days), so one case can hold a whole
@@ -753,7 +753,7 @@ and no reanalysis reaches the present (EAC4 trails by a year or more), so
 the tool asks for every 00Z and 12Z cycle at +0, +3, +6 and +9 h: the
 frames run back to back every three hours, each the newest word the
 system had at its valid time, and where two cycles reach the same hour the
-shorter lead is kept. **No live feed**, as for `era5`: a window is named by
+shorter lead is kept. No live feed, as for `era5`: a window is named by
 its first hour (`--start`, any 3 h mark, `cycle_hours` 3) and runs to at
 most 1,440 hours. `xue cams-series` (`xuebuild/cams/`, the `era5`
 dependency group; the same account key as the CDS, but the ADS's own terms
@@ -852,7 +852,7 @@ anything, and only the run the newest issue falls under can be fetched.
 **cma.** The CMA level-3 composite reflectivity mosaic over China, read out
 of an archive rather than decoded live. A private sync job keeps the
 six-minute mosaics as one Zarr v3 store per UTC day (240-slot `time` axis
-plus `slot_status`). **Never name that job's repository or bucket** in this
+plus `slot_status`). Never name that job's repository or bucket in this
 repo, its docs or published metadata; the archive is named only by
 `XUE_CMA_ARCHIVE` (no default; an `s3://` prefix read with the `R2_*`
 credentials, or a local directory; it must be the prefix above the product
@@ -916,7 +916,7 @@ registry, readers, projector, frame cache, producers, the Dust RGB and the
 dust confidence are specified in [../satellite.md](../satellite.md). What
 the rest of the repo must keep in mind:
 
-- The source id is the **role** (orbital slot); the spacecraft is the
+- The source id is the role (orbital slot); the spacecraft is the
   `band` block on each variable (`SourceSpec.bands` from `Platform.bands`).
 - The reference pipeline and every satellite workflow need a system GDAL
   with `gdalwarp` whichever encoder converts: the wheel's GDAL has no

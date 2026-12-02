@@ -54,7 +54,7 @@ indicators/
 
 Three country composites and thirteen sub-regions. A region's weight on a
 grid cell is the soybean physical area on that cell inside the region's
-admin-1 units (§7). Local days are taken at a **fixed** UTC offset per
+admin-1 units (§7). Local days are taken at a fixed UTC offset per
 region, never a time-zone table: the boundary does not move with daylight
 saving (in the United States summer, local civil midnight is 05:00 UTC,
 the indicators' day begins at 06:00 UTC).
@@ -74,8 +74,8 @@ composite a sub-region belongs to, `null` on a composite).
 
 ## 3. Crop calendar
 
-Each region has a **season** window, over which §4.2 accumulates, and a
-**flowering** window inside it (flowering and pod set). Windows are
+Each region has a season window, over which §4.2 accumulates, and a
+flowering window inside it (flowering and pod set). Windows are
 month-day ranges, inclusive at both ends. A season inside one calendar
 year is named by its year (`2027`); one that runs over the new year by
 both (`2026-27`).
@@ -316,7 +316,7 @@ Group attributes:
 
 Arrays:
 
-- `weights`: `float32`, shape `[regions, ny, nx]` over the **whole**
+- `weights`: `float32`, shape `[regions, ny, nx]` over the whole
   published grid, zero outside the region; each region sums to 1.
   `dimension_names` `["region", "lat", "lon"]`, `fill_value` 0. One
   `sharding_indexed` codec with one shard per region: the outer chunk is

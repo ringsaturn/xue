@@ -47,7 +47,7 @@ and the point products.
 Deployment is one-sided: a new pointer and new directories, which a shell
 that does not know the product never requests.
 
-A **showcase case** is a closed window, rebuilt never: it is written as
+A showcase case is a closed window, rebuilt never: it is written as
 one [window store](zarr-profile.md#polar-store) per product for the whole
 case instead of one round store per round, beside one window manifest:
 `showcase/<id>/radar/n0b.zarr/`, `n0g.zarr/` and `index.json`. The rounds
@@ -68,7 +68,7 @@ showcase catalog names its `index.json`.
   0.5 × (code − 2)` for N0B, `−63.5 + 0.5 × (code − 2)` for N0G, written
   as `code × scale + offset`). A file whose threshold header describes any
   other codebook is refused rather than requantized.
-- Velocity sign: **positive is motion away from the radar**
+- Velocity sign: positive is motion away from the radar
   (`signConvention: "positive_away"`). The source's velocity is already
   dealiased; range-folded gates keep code 1.
 - Geometry: beams every 0.5° from 0° (true north, clockwise), each source

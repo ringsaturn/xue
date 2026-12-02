@@ -94,7 +94,7 @@ the live one-bundle stores.
 The `columns` job of `publish.yml` cuts `<model>.<run>/columns.zarr`
 ([`zarr-profile.md`](../zarr-profile.md), "Column store") before the run goes
 live, so a run takes the store with it in one manifest and one pointer write:
-resolve, build, **columns**, finalize, prune. A source with a store therefore
+resolve, build, columns, finalize, prune. A source with a store therefore
 goes live when its store is ready, later by the cut; it goes live without the
 store if the cut fails or exceeds 30 minutes (the frontend then reads the
 maps' stores as before), and the next scheduled publish attaches it. The

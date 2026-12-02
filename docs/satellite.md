@@ -52,7 +52,7 @@ slot:
 | `cadence_seconds` (the scans') | 600 | 600 | 600 | 600 | 900 |
 | `region` (west … east) | 80.7 … 200.7 | −135.2 … −15.2 | 163 … 283 | −60 … 60 | −14.5 … 105.5 |
 
-A source is named by the **orbital role**, never by the spacecraft: the
+A source is named by the orbital role, never by the spacecraft: the
 pointer (`latest-himawari.json`, `latest-goeseast.json`,
 `latest-meteosat.json`), the run directories (`himawari.<run>/`) and the
 manifest `model` (`HIMAWARI`, `GOES-EAST`, `GOES-WEST`, `METEOSAT`)
@@ -84,7 +84,7 @@ shared: what differs between
 them is the platform row and the reader — and, for Meteosat, the cadence
 the source publishes at, which the data policy sets (§"Rounds").
 
-A **channel** is a bundle. Its id is the nominal wavelength,
+A channel is a bundle. Its id is the nominal wavelength,
 instrument-neutral: `ir104` is AHI band 13 and ABI channel 13 alike, an
 infrared window at 10.4 µm; the exact central wave number is in the
 `band` block. The registry carries every channel the instrument has;
@@ -193,8 +193,8 @@ whichever encoder converts, so a shachen upgrade changes the files it
 produces and no registry.
 
 The codebook is one for every profile: linear, offset −0.004, step
-0.004, codes 0–251, so code 1 is 0.0, code 251 is 1.0 and **code 0 —
-one step below zero — is "no data"**: a cell the disk does not cover, or
+0.004, codes 0–251, so code 1 is 0.0, code 251 is 1.0 and code 0 —
+one step below zero — is "no data": a cell the disk does not cover, or
 one an input channel lacked, is code 0 in all three guns at once, and
 black (0, 0, 0) stays a value at code 1. The shell paints nothing where
 any gun is code 0 and otherwise shows the three guns straight as the
@@ -322,7 +322,7 @@ and `ir104`), mirrored by `convert.rs::composite_input_ids` the way the
 Dust RGB's missing 11.2 µm window is.
 
 The guns are the Dust RGB's shape: three variables of one composite
-bundle, local-use parameters 3 / 192 / **7, 8, 9** on surface 8, the
+bundle, local-use parameters 3 / 192 / 7, 8, 9 on surface 8, the
 guns' codebook (code 0 no data, 0.0 at code 1, 1.0 at code 251), no
 poster, the three-rung ladder. The `producer` block beside each
 is `{"id": "xue", "version": "5"}`: the id names this pipeline, and the
@@ -493,7 +493,7 @@ terms (`bundles.COMPOSITE_BUNDLES`, `SourceSpec.bundle_composite_ids`)
 stamp, never derived by a converter — whose one component is the bundle
 itself.
 Their identity is the guns' pattern: a local-use parameter, discipline
-3, category 192, **number 4** for `dustcf` and **number 6** for
+3, category 192, number 4 for `dustcf` and number 6 for
 `zhouye`, on surface 8, meaningful only with the `producer` block beside
 it (`{"id": "shachen", "version": …}`, the id registered on the
 variable, the version whatever ran), no band. Their codebook is the
@@ -544,7 +544,7 @@ sensor: AHI samples 0.64 µm at 0.5 km, the other solar bands at 1 km and
 the infrared at 2 km at the sub-satellite point, some 0.7–1 km and 2.8 km
 effective over Japan at its 42° viewing angle. The whole disk at 0.01°
 would be 144 M cells a plane; a box is a few million. So a finer grid is a
-**source of its own** on the same platform — a regional source, the way
+source of its own on the same platform — a regional source, the way
 `hrrr` sits beside `gfs` — and not a finer rung of the disk's ladder,
 since a variant is the same extent decimated.
 
@@ -583,7 +583,7 @@ reads adds one more 2 km channel's six tiles. A CMIPF slot is one file and an FC
 its chunks to the disk's rows, so those readers do not narrow
 (`tiles_covering` is None).
 
-The frame cache is keyed by the **source**, `<source>-frames`, since the
+The frame cache is keyed by the source, `<source>-frames`, since the
 box and the disk warp the same slot onto two grids; a disk's source id is
 its platform's role, so the disks' caches kept their names. A slot of the
 box is eighteen frames of 3–7 MB (some 95 MB). Measured on one sunlit
@@ -630,7 +630,7 @@ mosaics' no-coverage cells are handled. The format carries no bitmap.
 ### Reader
 
 A reader (`readers.py`, `Reader`) lists a platform's slots and a slot's
-objects, downloads them, and opens them as **one thing GDAL can open**: a
+objects, downloads them, and opens them as one thing GDAL can open: a
 dataset on the geostationary CRS whose values are the physical quantity or
 carry a scale and offset to it. Its responsibility ends there.
 
@@ -664,7 +664,7 @@ region of its own the reader also says which tiles reach into it
 are fetched and are mosaicked.
 
 `CMIPFReader` is NOAA's `ABI-L2-CMIPF` product, the GOES-R full disk:
-each channel of each scan as **one** netCDF-4 file under
+each channel of each scan as one netCDF-4 file under
 `ABI-L2-CMIPF/YYYY/DDD/HH/` (year, day of year, hour), named
 `OR_ABI-L2-CMIPF-M<mode>C<channel>_G<nn>_s<start>_e<end>_c<created>.nc`
 with `YYYYDDDHHMMSSs` stamps. `CMI` is unsigned 16-bit, 5424 × 5424 at
@@ -674,7 +674,7 @@ kelvin (C13: 0.06145332 and 89.62) and 65535 where the disk is not; the
 and x/y in radians, which GDAL turns into a metre geotransform on its own
 (its warning about the radian axis unit concerns the SRS's axis, not the
 georeference). A scan in mode 6 starts twenty seconds past every ten-minute
-mark and its **slot is that mark** (the start floored to the cadence); the
+mark and its slot is that mark (the start floored to the cadence); the
 listing accepts any mode digit. A slot is complete once its file is listed
 (`tile_count` 1), the file lands some ten minutes after the scan starts,
 and a reissue is the later `c` stamp. The slot opens as a one-source VRT
@@ -689,7 +689,7 @@ than a whole day's twenty-four. The `DQF` quality flags are not read
 `FCIReader` is EUMETSAT's MTG FCI Level 1c full-disk product (FDHSI, the
 Data Store collection `EO:EUM:DAT:0662`): one product per ten-minute
 repeat cycle, cut into forty netCDF-4 chunk files, each a strip of some
-140 rows of the 5568 × 5568 2 km grid carrying **every channel** as
+140 rows of the 5568 × 5568 2 km grid carrying every channel as
 12-bit radiance codes with a scale and offset
 (`/data/<channel>/measured/effective_radiance`, mW m⁻² sr⁻¹ (cm⁻¹)⁻¹, fill
 65535). Three things stop GDAL opening a chunk as the other readers'
@@ -733,7 +733,7 @@ files are opened, and the reader does them itself:
   column or row number packed with a scale and offset) times the height.
   East to west the extent comes from the file's own column packing:
   column i, from 1, is the scan angle `offset + step × i`, and the
-  product measures that angle positive towards the **west**, the negative
+  product measures that angle positive towards the west, the negative
   of PROJ's geos x (offset +0.156 rad, a negative step, column 1 the
   western limb). Taken at face value, as GDAL's geotransform takes it,
   the disk comes out mirrored about the sub-satellite meridian — every

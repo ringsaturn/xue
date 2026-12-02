@@ -127,7 +127,7 @@ the adapter. The index lists them in this order (`elements`):
   differ between networks, so two networks' values are not comparable
   without the offsets §9 gives. The range admits the largest tidal
   ranges on Earth above such a datum.
-- Times in the network files are **epoch seconds, UTC**; times in the
+- Times in the network files are epoch seconds, UTC; times in the
   index and the stations files are ISO 8601 UTC with a `Z` suffix.
 - Positions are decimal degrees to four places; `elev` is metres above
   sea level of the ground at the station, from the network's station
@@ -253,7 +253,7 @@ The shape is [`schemas/synop-stations.schema.json`](schemas/synop-stations.schem
   station, `2` a single-purpose gauge: one that measures precipitation
   alone, or the tide alone. `name` is the
   station's name in Latin script, or `null`. `obsTime` is the station's
-  newest time. The element values are the station's **current** values:
+  newest time. The element values are the station's current values:
   for each element, its newest non-null value no more than an hour before
   `obsTime` — some elements arrive less often than the station reports
   (AMeDAS sends Mt. Fuji's humidity and pressure on the hour only) —

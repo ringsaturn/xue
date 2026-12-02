@@ -204,8 +204,8 @@ stations (`docs/synop.md`), air-quality stations (`docs/aq.md`), weather
 alerts (`docs/alerts.md`) and tropical cyclones (`docs/tc.md`) share one
 shape on the bucket — a mutable `latest-<product>.json` naming an immutable
 `<product>.<issue>/index.json`, the records beside it addressed by byte
-span — and one shape here: a **list** route that answers the index, and a
-**record** route that answers one station or storm. Each read costs the
+span — and one shape here: a list route that answers the index, and a
+record route that answers one station or storm. Each read costs the
 pointer, the index (held in the isolate by its crc) and, for a record, one
 ranged request of exactly that record's bytes.
 

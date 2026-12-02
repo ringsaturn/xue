@@ -105,7 +105,7 @@ A static STAC 1.1.0 catalog beside the shell's JSON; the frontend never
 reads it. [stac.md](../stac.md) defines the documents, including the point
 products'.
 
-- Every document is a **pure function** of the manifest (or a point
+- Every document is a pure function of the manifest (or a point
   product's `index.json`), the catalog row and `sources.py`: no timestamps,
   no hosts, relative links. So the split-build and top-up identity tests
   cover them.

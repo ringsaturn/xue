@@ -7,10 +7,10 @@ hour, against what it usually carries, and what the gauges on it measured.
 A showcase case may carry that beside its weather field, in a `river/`
 directory of its own named by the case's `river` block
 ([`showcase/README.md`](../showcase/README.md)). There are two kinds. A
-**network** case has a hydrological model's output on a river network —
+network case has a hydrological model's output on a river network —
 one value per reach per frame, the National Water Model on the Guadalupe
 in July 2025 — and publishes the reaches as GeoParquet and each track as a
-[network store](zarr-profile.md#network-store). A **grid** case has its
+[network store](zarr-profile.md#network-store). A grid case has its
 model's discharge as the case's own gridded field (EFAS on the Valencia
 DANA of October 2024, built by the ordinary case pipeline), and its
 `river/` directory carries only what the field does not: the gauges'

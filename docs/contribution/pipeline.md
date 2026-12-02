@@ -139,7 +139,7 @@ totals exactly as `interval_precipitation` derives `prate` from `apcp`
   III is JPEG 2000, which the wheel's GDAL reads through the OpenJPEG
   `scripts/build-gdal-minimal.sh` links.
 - `VariableSpec.fill_values`: GDAL nodata becomes the codebook bottom
-  **before** unit conversion, in both encoders. The format has no bitmap.
+  before unit conversion, in both encoders. The format has no bitmap.
 
 ## Registry snapshots
 
@@ -245,8 +245,8 @@ commit). Widening a source's inputs means recutting its crop fixture
   against `make live-store-groups`), rewriting the group documents under a
   new `?v=`; `force` rebuilds all. `tests/test_assemble.py` holds split and
   top-up builds byte-identical to a whole one, store and group documents
-  included, so **nothing cross-variable may enter a bundle's arrays or its
-  manifest entry**: the group document is the one object several bundles
+  included, so nothing cross-variable may enter a bundle's arrays or its
+  manifest entry: the group document is the one object several bundles
   share, and it is a merge of per-bundle parts.
   A merge onto a base keeps the base's `columns` only when no rebuilt bundle
   is a member of the column store and the source still lists columns;

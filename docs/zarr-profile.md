@@ -39,7 +39,7 @@ store replaces it.)
 ## Layout
 
 Every bundle of one resolution tier of a run, a rolling window's round or a
-segment is one Zarr group, the **shared store**, `xue_profile` 2; one
+segment is one Zarr group, the shared store, `xue_profile` 2; one
 variable is one array in it, named by the variable's `id` (unique within a
 source). The coordinates sit beside the variables, written once for the
 store.
@@ -373,7 +373,7 @@ exists for its attributes, the CF grid mapping, which xarray and rioxarray read:
 The attributes come in this order. Whatever the grid, a dimension's coordinate
 array follows these rules.
 
-- The **primary coordinates** `time`, `latitude` and `longitude`, or `y` and
+- The primary coordinates `time`, `latitude` and `longitude`, or `y` and
   `x` on a source published on a projection, are the run's axis and the source's
   primary grid at the store's tier. They are written once per store.
 - A bundle whose time axis is cut by a rule of its own takes the dimension
@@ -436,7 +436,7 @@ unchanged in shape: `{path, byteLength, crc32}`, or the segmented form
   a tier carries the same path. The validators (`xuebuild/manifest.py`,
   `rust/xue/src/encode/manifest.rs`, `web/src/data/manifest.ts`) exempt exactly
   these paths from the duplicate-path rule: a map store's path, or a
-  segment's, whose **final path component** is exactly `bundles.zarr` or
+  segment's, whose final path component is exactly `bundles.zarr` or
   `bundles.<tier>.zarr`, `<tier>` a non-empty run of lowercase ASCII
   letters other than `series` (any such tier, not only `half`, `quarter`
   and `eighth`). Every other path — a container, a series store (so
@@ -461,8 +461,8 @@ round of a rolling window have none.
 
 **Fan-out and assembly.** A publish built one bundle group per job
 (`build-bin --bundles`) writes, in each job, its bundles' arrays and
-coordinates into the run's `bundles[.<tier>].zarr/` and a **partial group
-document** `bundles[.<tier>].zarr/zarr.part.<first bundle id>.json` — the
+coordinates into the run's `bundles[.<tier>].zarr/` and a partial group
+document `bundles[.<tier>].zarr/zarr.part.<first bundle id>.json` — the
 group document above over that job's bundles alone, its first bundle (in
 manifest order) naming it — and no `zarr.json`. The job's partial manifest
 carries the part's CRC-32 as `crc32`. Parts are local: the uploads exclude
@@ -490,7 +490,7 @@ What a player needs from a store, in the order it needs it. The frontend's
 own reader (`web/src/decode/zarr/`) is one implementation; the rules are the
 profile's.
 
-1. The group. A reader opens a bundle by **(store, bundle id)**: the
+1. The group. A reader opens a bundle by (store, bundle id): the
    store path from the bundle's manifest entry, and the entry's `variable`.
    Fetch `zarr.json` at the store's root under the entry's `?v=`. On
    `xue_profile` 2, `attributes.xue_bundles[<bundle id>]` is the bundle
@@ -578,7 +578,7 @@ count.
 
 ## Series store
 
-A **series store** is the same bundle's quantized codes cut for the other
+A series store is the same bundle's quantized codes cut for the other
 access pattern: one cell's whole series. It is a one-bundle store
 (profile 1) except for the geometry of its arrays, so every rule above
 applies unchanged; it is never shared, one bundle per store.
@@ -665,7 +665,7 @@ for.
 A rolling window (radar, satellite, the aurora nowcast) is rebuilt every few
 minutes, but between two rounds only its newest frames change. Its map
 stores are therefore published cut along time: each resolution tier's
-shared store is cut into **shared segments**, every one an ordinary shared
+shared store is cut into shared segments, every one an ordinary shared
 store under this profile, and each bundle's segments' axes concatenate into
 the bundle's.
 
@@ -740,7 +740,7 @@ window's posters and its `window.json` stay in the round's directory.
 
 ## Polar store
 
-A **polar store** carries radar sweeps in the radar's own coordinates — one
+A polar store carries radar sweeps in the radar's own coordinates — one
 row per beam, one column per range gate — instead of a latitude-longitude
 grid. It is the profile's second branch and the one a single-site radar
 product writes ([`nexrad.md`](nexrad.md)); it has no `.xue` counterpart and
@@ -749,10 +749,10 @@ is never derived from a bundle. Everything in "Array metadata" and
 index, the codecs and the reading of an inner chunk are the same; the
 dimensions, the chunking and the attributes are its own.
 
-- A store is one product over one or more **rounds**, the intervals a
-  product delivers its sweeps in. A polar store is never shared. A **round store** holds one round,
+- A store is one product over one or more rounds, the intervals a
+  product delivers its sweeps in. A polar store is never shared. A round store holds one round,
   `<round directory>/<product>.zarr` (`nexrad.202610050805/n0b.zarr`); a
-  **window store** holds every round of a closed window, one store per
+  window store holds every round of a closed window, one store per
   product for the whole of it (a showcase case's, `nexrad.md` §1). The
   group's attributes carry a `xue_polar` block in place of `xue` and
   `xue_profile`; its `version` is this branch's version, `1`. A reader
@@ -780,7 +780,7 @@ dimensions, the chunking and the attributes are its own.
   `index_location` and the never-written pair are as above.
 - `fill_value` is `0`.
 - Codes. A sweep's codes are its source's own, unchanged: a linear codebook
-  over a contiguous run of codes plus **reserved codes** that carry a state
+  over a contiguous run of codes plus reserved codes that carry a state
   rather than a value. The data array's attributes declare both, in their
   own `xue_polar` block:
 
@@ -842,7 +842,7 @@ dimensions, the chunking and the attributes are its own.
 
 ## Network store
 
-A **network store** carries a quantity that lives on the reaches of a
+A network store carries a quantity that lives on the reaches of a
 river network — one value per reach per frame — instead of on a grid. It
 is the profile's third branch and the one a river case writes
 ([`river.md`](river.md)); it has no `.xue` counterpart and is never
@@ -853,7 +853,7 @@ otherwise: the shard, the index, the codecs and the reading of an inner
 chunk are the same; the dimensions, the chunking and the attributes are
 its own.
 
-- A store holds one **track**: one product over one run of frames, an
+- A store holds one track: one product over one run of frames, an
   analysis window or one forecast cycle. A network store is never shared. The group's attributes carry a
   `xue_network` block in place of `xue` and `xue_profile`; its `version` is
   this branch's version, `1`. A reader tells the branches apart by which
@@ -953,7 +953,7 @@ reach's row group.
 
 ## Column store
 
-A **column store** carries a forecast run's isobaric families and the
+A column store carries a forecast run's isobaric families and the
 surface fields a profile stands on, cut so that one cell's column, every
 level over the whole axis, is one chunk per quantity. It is the profile's
 fourth branch. It is cut from the codes of the run's published stores and
@@ -974,10 +974,10 @@ except where this section says otherwise.
   the branches apart by which block is present and refuses a group carrying
   more than one, or a `version` it does not implement.
 
-**Arrays.** An array is one quantity. A **levelled** array
+**Arrays.** An array is one quantity. A levelled array
 holds it on several isobaric surfaces, shape `[frameCount, levelCount,
 height, width]`, `dimension_names` `["time", "level", "latitude",
-"longitude"]`. A **surface** array holds one field that has no level, shape
+"longitude"]`. A surface array holds one field that has no level, shape
 `[frameCount, height, width]`, `dimension_names` `["time", "latitude",
 "longitude"]`. An array on a time axis other than the store's has the
 dimension `time_<array>` in place of `time`, and a levelled array whose
@@ -1074,7 +1074,7 @@ grids; a run on a projected grid has no column store.
 - `levels` is present on a levelled array and only there: positive integers
   in hPa, strictly descending. `members` is index for index with it. A
   surface array has exactly one member.
-- A member names the **bundle** its codes come from, which is the id a reader
+- A member names the bundle its codes come from, which is the id a reader
   asks by, and carries that bundle's `variable` object verbatim ("Metadata
   JSON"), codebook included: on a `uint16` array the series store's variable,
   its sixteen-bit `quantization` with it. The codebooks of one array's levels may differ

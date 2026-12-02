@@ -90,12 +90,12 @@ SI throughout, converted at the parser:
 
 `vis` has one convention: the service codes "ten kilometres or more" as
 `6+`, `10+` or `P6SM` rather than a distance, and all of those are written
-as exactly **`10000`**. A `vis` of 10000 therefore means *at least* ten
+as exactly `10000`. A `vis` of 10000 therefore means *at least* ten
 kilometres, not ten kilometres. Every other value is the reported distance
 converted, which is why a report of 7 statute miles reads 11300 — a
 measured 11.3 km, not the coded ceiling.
 
-`wd` has one too. A **variable** direction (`VRB04KT`, and a TAF group's
+`wd` has one too. A variable direction (`VRB04KT`, and a TAF group's
 `VRB`) is `null` with the speed kept: the direction is not known, and
 writing the zero the CSV decodes it to would publish a north wind. `wd: 0`
 therefore means due north, and `wd: 0` with `ws: 0` is calm.
@@ -174,7 +174,7 @@ This section says what the fields mean and the rules across them.
   |---|---|---|---|---|---|---|---|
   | `ws` | `gust` | `vis` | `qnh` | `category` | `tafPresent` | `offset` | `length` |
 
-  The values from index 4 to 12 are the station's **newest** observation;
+  The values from index 4 to 12 are the station's newest observation;
   the whole of it, and its 23 hours of predecessors, are in the history
   file. `category` is the service's flight category (`VFR`, `MVFR`, `IFR`,
   `LIFR`) or `null`; `tafPresent` is 1 when the station has a current TAF,

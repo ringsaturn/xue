@@ -135,7 +135,7 @@ The Pages shell ([`deploy-pages.yml`](../../.github/workflows/deploy-pages.yml))
 deploys automatically on every push to `main` that touches `web/`,
 `rust/`, the build configuration or the documents `llms-full.txt` is built
 from. A new shell accepts old data, but an old cached shell rejects new
-data, so the shell must be live **before** the bucket carries a widened
+data, so the shell must be live before the bucket carries a widened
 manifest schema, a container or bundle metadata version bump, or a new
 source id (the rule, in
 [`delivery-and-deploy.md`](../../.claude/rules/delivery-and-deploy.md)).

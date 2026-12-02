@@ -248,8 +248,8 @@ and the window shrinks to fit it.
 ## Rendering
 
 - `layer.ts`: one quantized R8 plane, inverse Web Mercator, palette lookup
-  in the fragment shader, two frames blended by `u_mix`. **Never animate
-  raster opacity.**
+  in the fragment shader, two frames blended by `u_mix`. Never animate
+  raster opacity.
 - Sampling (`setSampling`, from `VariableSpec.sampling`): scalars are
   reconstructed bicubically, except a field whose cells are features
   rather than samples of a surface. The EFAS river fields are one cell
@@ -782,14 +782,14 @@ What is on screen is one object, `view: ViewState`. The rail
 the inverse of `parseView`) are projections of it; nothing else keeps a
 copy.
 
-Three rail sections, one kind of press each: **fields** (a radio: core
+Three rail sections, one kind of press each: fields (a radio: core
 tiles from `FORECAST_MODELS[].railCore`, the on-screen tile, and MORE →
 `#field-sheet`, which opens on the classic charts — a fill and the lines
 read over it, one press each, from `chartpresets.ts`, listing only those
 the run ships both halves of, and the 1000–500 hPa thickness for the
 one that draws it — and whose fire group lists the three fire
-fields — only the hotspot is a core tile; on NASA GIBS its two colour tiles alone), **overlays** (switches: pressure lines, particles, a
-volume, the precipitation setup's derived layers), **marks** (switches: storms,
+fields — only the hotspot is a core tile; on NASA GIBS its two colour tiles alone), overlays (switches: pressure lines, particles, a
+volume, the precipitation setup's derived layers), marks (switches: storms,
 soundings, airports, stations, fires; the storms' options hang from a TC
 chip on the level row while tracks are drawn). Switches carry
 `data-toggle` and a ring, sheet triggers `data-dialog` and a chevron.
@@ -1193,8 +1193,8 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   colour scale on the left edge; one 48px tile per layer on the right; one
   capsule at the bottom, ≤ 960px. The range input is transparent and only
   carries hit area, keyboard and accessible name.
-- Round controls, zoom tile, rail and credit mark share **one 44px column
-  at one right offset** (20px, 16px on phones); keep new controls on it.
+- Round controls, zoom tile, rail and credit mark share one 44px column
+  at one right offset (20px, 16px on phones); keep new controls on it.
   The credit line shows only above 1400px.
 - Each layer keeps the ground its palette needs, so chrome and map tokens
   are separate. Things floating on the map use `--map-ink` /
@@ -1203,7 +1203,7 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   layers insert below it, and the rivers (lines from z9, the tiles' limit) draw
   right above it, over the fields.
 - Theme and locale switch in place, never by reload (`onThemeChange`,
-  `onLocaleChange`). **`map.setStyle` drops the custom WebGL layers**, so
+  `onLocaleChange`). `map.setStyle` drops the custom WebGL layers, so
   `syncBasemapStyle` diffs layer properties instead (`basemap.ts::applyBasemapStyleDiff`). `index.html` repeats
   theme detection inline so the first paint is on the right ground.
 - **`isDark`, `locale`, `htmlLang`, `basemapLang`, `displayZone` are live
@@ -1409,12 +1409,12 @@ dataset; a case is at `/showcase/<id>`.
 
 ### URL parameters
 
-Every parameter the main page (`index.html`) reads. **Written** means the
+Every parameter the main page (`index.html`) reads. In the URL column, "written" means the
 shell writes it back into the address bar as the view changes
 (`syncUrl` → `searchForView` + `searchWithScene`, `mapprefs.ts`,
-`theme.ts`), so a copied link reproduces the view; **read once** means it
+`theme.ts`), so a copied link reproduces the view; "read once" means it
 is read at load, kept in the link as given, and needs a reload to change.
-**Stored** names the `localStorage` key a parameter falls back to when the
+The Stored column names the `localStorage` key a parameter falls back to when the
 link says nothing; the link always outranks storage. A switch accepts
 `on/1/true/yes` and `off/0/false/no` (`SWITCH_ALIASES`).
 

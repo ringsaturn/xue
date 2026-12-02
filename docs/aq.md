@@ -79,7 +79,7 @@ entry in the index and two new files, which a v1 reader admits (§8); a
 
 ## 2. Elements and units
 
-Every value is an **hourly mean**, and its time is the **end** of the hour
+Every value is an hourly mean, and its time is the end of the hour
 it averages. Every network is converted to one table of elements at the
 adapter. The index lists them in this order (`elements`):
 
@@ -115,7 +115,7 @@ adapter. The index lists them in this order (`elements`):
   the scale of its choice. Observations only.
 - A value the network marks missing, one in a unit other than the one
   expected, or one outside the range above, is `null`.
-- Times in the network files are **epoch seconds, UTC**; times in the
+- Times in the network files are epoch seconds, UTC; times in the
   index and the stations files are ISO 8601 UTC with a `Z` suffix.
 - Positions are decimal degrees to four places; `elev` is metres above
   sea level, or `null` where the network does not give it.
@@ -238,7 +238,7 @@ unique, `count` of them:
   network's terms ask for the agency to be credited (AirNow), a display
   shows it with the station's values.
 - `obsTime` is the end of the station's newest hour.
-- The element values are the station's **current** values: for each
+- The element values are the station's current values: for each
   element, its newest non-null value no more than an hour before
   `obsTime`. A network's newest hour arrives a little short and fills in
   over the next hours, and a station's analysers do not always report
@@ -336,7 +336,7 @@ Source. `airnow-hourly` —
 `https://files.airnowtech.org/airnow/<YYYY>/<YYYYMMDD>/HourlyAQObs_<YYYYMMDDHH>.dat`,
 one quoted CSV per hour with a row per site, about 1 MB (the dated
 archive; the file is not under `today/`). The hour in the name and in
-`ValidDate`/`ValidTime` is the **start** of the averaging hour in UTC, so
+`ValidDate`/`ValidTime` is the start of the averaging hour in UTC, so
 a value's time is that plus 3600 s. AirNow posts an hour about 35 minutes
 after it ends and rewrites the files of the previous days every hour as
 late data arrive, so a round reads the newest three hours that have ended
@@ -379,7 +379,7 @@ EPA's *AirNow Data Exchange Guidelines* (August 2025,
 of it meet:
 
 - The observations are not fully verified or validated, are subject to
-  change and are **preliminary**. A display or product built on them must
+  change and are preliminary. A display or product built on them must
   say so (`preliminary: true`), and they are not for regulatory use, trends
   or decision-making; official regulatory data are in the EPA's Air
   Quality System (AQS).
@@ -414,7 +414,7 @@ file, so a missed round costs nothing while the next one comes within a
 day; there is no other backfill.
 
 Time. Each `PollutantConcentration` carries a `DateTime` in Hong Kong
-time (`Sat, 31 Oct 2026 22:00:00 +0800`). It is the **end** of the
+time (`Sat, 31 Oct 2026 22:00:00 +0800`). It is the end of the
 averaging hour: the file written at 22:10 HKT already lists 22:00 as its
 newest hour, which can only be the hour that has just ended (observed
 2026-10-31: `Last-Modified` 14:10:15 UTC, newest `DateTime` 22:00 +0800 =

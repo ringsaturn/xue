@@ -13,7 +13,7 @@ Why the format looks like this: [architecture-rationale.md](architecture-rationa
 
 ## Map
 
-- `xuebuild/` — Python pipeline and **reference encoder** ([pipeline.md](pipeline.md)).
+- `xuebuild/` — Python pipeline and reference encoder ([pipeline.md](pipeline.md)).
   `sources.py` / `variables.py` registries; `feeds.py` per-family fetchers over `fetch.py` + `idx.py` +
   `grib2.py` range fetches; `binconvert.py` the conversion, in stages over
   `discover.py`, `grid.py`, `derive.py`, `ladder.py`, `metadata.py`,
@@ -62,7 +62,7 @@ and [`encoder.md`](../encoder.md).
 
 ## Delivery contract
 
-- The **live pointer** (`latest.json` for GFS, `latest-<model>.json`
+- The live pointer (`latest.json` for GFS, `latest-<model>.json`
   otherwise; schema v1) is the only mutable object per source. Uploading it
   takes a run live.
 - Everything it names, `manifest.json` (schema v5) and every artifact under
@@ -105,7 +105,7 @@ and [`encoder.md`](../encoder.md).
   group) cheap range reads.
 
 Tiling changes storage only, not metadata, codebooks or residual arithmetic.
-Encoders write v2; **decoders must keep reading v1**.
+Encoders write v2; decoders must keep reading v1.
 
 ## Bundle metadata schema versions
 
@@ -117,7 +117,7 @@ unit-neutral axis (`unitSeconds` + `firstFrameOffset` + `frameStep` |
 
 - `unitSeconds` must be the coarsest unit that fits (3600 for forecasts, an
   observation's `cadence_seconds` otherwise). Decoders reject unimplemented
-  **and** overdeclared versions, so each file has exactly one valid encoding.
+  and overdeclared versions, so each file has exactly one valid encoding.
 - Optional v3 blocks `band`, `producer`, `aerosol`, `ensemble` are validated by all
   readers when present, raise no floor and are ignored by older readers, so
   adding such a block is one-sided.

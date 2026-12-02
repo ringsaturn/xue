@@ -149,8 +149,8 @@ In the viewer: [`/woofnam`](https://xue.ringsaturn.me/woofnam).
 nothing resampled and the winds turned to east and north. Hourly to F84 from
 the 00 / 06 / 12 / 18 UTC cycles, complete about 4 h 20 min after the cycle.
 A GPU port of the NAM (NMMB) that NOAA retired, run by Recast from the GFS
-analysis of the same cycle, in NOAA's NAM `awphys` layout; **not an official
-forecast of NOAA or the National Weather Service**. 2 m temperature and dew
+analysis of the same cycle, in NOAA's NAM `awphys` layout; not an official
+forecast of NOAA or the National Weather Service. 2 m temperature and dew
 point, precipitation, sea level pressure, 850 / 700 / 500 / 250 hPa heights,
 925 / 850 / 500 hPa temperature, 10 m / 80 m / 925 / 850 / 250 hPa winds,
 gust, total cloud cover, CAPE, visibility, composite reflectivity, the
@@ -272,8 +272,8 @@ policy.
 In the viewer: [`/cmageps`](https://xue.ringsaturn.me/cmageps).
 
 0.25° global without the pole rows (1440 × 720 cells, centres 89.875°N to
-89.875°S), 6-hourly to F360 from the 00 / 12 UTC cycles. **Not a member
-and not a deterministic run: statistics of the ensemble** (CMA GRAPES GEPS
+89.875°S), 6-hourly to F360 from the 00 / 12 UTC cycles. Not a member
+and not a deterministic run: statistics of the ensemble (CMA GRAPES GEPS
 v1.3, 30 perturbed members and the control), which is all CMA exchanges.
 Every field carries an `ensemble` block saying which statistic it is
 (docs/bundle.md, "Ensemble").
@@ -428,8 +428,8 @@ visible bands' 0.5–1 km sampling shows), built from the six of the disk's
   the disk, or an input missing). Xue's own recipe (producer `xue`, version
   the recipe's). See [`satellite.md`](satellite.md).
 
-The live windows end 15–20 min behind real time. **Meteosat publishes only
-the cycle on each hour**: EUMETSAT releases that cycle under CC BY 4.0 and
+The live windows end 15–20 min behind real time. Meteosat publishes only
+the cycle on each hour: EUMETSAT releases that cycle under CC BY 4.0 and
 the cycles between under terms that do not allow this use. Building it
 needs `EUMETSAT_CONSUMER_KEY` / `EUMETSAT_CONSUMER_SECRET` (free at
 <https://api.eumetsat.int/api-key>).

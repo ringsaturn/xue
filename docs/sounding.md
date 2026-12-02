@@ -143,7 +143,7 @@ at one pressure folded, a level is published when:
   and its `sig` stays `-32768`: it is not a level the station reported
   as standard; or
 - it is the lowest or the highest level of the ascent; or
-- its pressure is at least **3 %** below the last published level's
+- its pressure is at least 3 % below the last published level's
   pressure — `p_last_published / p >= 1.03`, walking upward, the last
   published level being whichever was kept, flagged or not.
 
@@ -232,9 +232,9 @@ sounding and is counted in `dropped`.
 **Deduplication.** The same station-hour arrives more than once: the
 sources carry overlapping sets, a station may be filed in more than one
 bulletin, and corrections (`CCA`, `RRA`…) repeat a bulletin outright. One
-sounding survives per (station, nominal time): **the one with the most
-temperatures**, then **the most levels**, and on a tie **the one that
-arrived last**, which is the correction. The sounding a previous issue
+sounding survives per (station, nominal time): the one with the most
+temperatures, then the most levels, and on a tie the one that
+arrived last, which is the correction. The sounding a previous issue
 published for the hour competes on the same terms.
 
 **Parts.** Many centres send an ascent as the parts of a TEMP, or as its
@@ -325,7 +325,7 @@ This section says what the fields mean and the rules across them.
   the nominal times the station's line carries, newest first, at most four.
 - `headline` summarises the newest sounding for a marker layer that has
   not fetched the soundings file: `t500` and `td500` are the 500 hPa
-  temperature and dew point **in °C** to a tenth (`null` when that level is
+  temperature and dew point in °C to a tenth (`null` when that level is
   absent), `freezingLevel` and `pw` repeat the derived values (§7), and
   `levels` is that sounding's `n`.
 - `sources[]` is the build's account of its sources (§6).

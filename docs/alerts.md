@@ -55,7 +55,7 @@ and the other point products' pointers.
 - Paths inside `index.json` are relative to it; request each as
   `<path>?v=<crc32>` with the CRC the index carries.
 
-A round is a **snapshot of what is in force at `issued`**: what each
+A round is a snapshot of what is in force at `issued`: what each
 network lists as current, less what has expired by the round's minute. It
 carries no history; `ended[]` (§7) names what left since the previous
 round, for that round only. The history is the monthly archive under
@@ -86,7 +86,7 @@ follows the runs' rule (ship the shell first).
 
 ## 2. Categories and levels
 
-Every alert is filed under one **category**, from a closed list the index
+Every alert is filed under one category, from a closed list the index
 repeats in this order (`categories`):
 
 | key | hazard |
@@ -108,7 +108,7 @@ repeats in this order (`categories`):
 | `tsunami` | tsunami |
 | `other` | anything else, including non-weather civil alerts |
 
-and given one **level**, an integer 1 … 5 on a scale every network maps
+and given one level, an integer 1 … 5 on a scale every network maps
 onto:
 
 | level | meaning | NWS | JMA | ECCC | MeteoAlarm | CMA | HKO | CWA |
@@ -607,7 +607,7 @@ those ends, and reads the snapshot.
 
 A network that does not deliver a new state — its fetch failed, its
 document did not parse, JMA's `map_time.json` is stale (§10.2), or JMA
-says nothing changed — **carries over**: its file is the previous round's
+says nothing changed — carries over: its file is the previous round's
 lines, byte for byte, less those that have expired by this round, and its
 `latest` stays the previous round's. Its `sources[]` entry says why (the
 "nothing changed" case stays `ok: true`, with `unchanged: true`). A
@@ -616,7 +616,7 @@ its last known warnings with an old `latest` and a failed source, rather
 than none. A network with nothing to carry over (no previous round, or a
 previous file that cannot be read) is left out of the round.
 
-A network read from several sources carries over **per source**:
+A network read from several sources carries over per source:
 MeteoAlarm reads one feed per country, and a country whose feed failed
 keeps its previous round's lines (by `native.country`), byte for byte,
 less the expired, beside the lines of the countries that arrived. The
@@ -819,7 +819,7 @@ the 11 214 municipality cells are not used by the feed). The IGN layer is
 Each is saved as `<layer's upstream name>.geojson` without its `crs`
 member (the coordinates are longitude, latitude) and passed to
 `xue alerts-areas --set meteoalarm-areas`, all zooms 0–11. Météo-France's
-warnings carry NUTS **2013** codes (`FR711` is Ain); the département
+warnings carry NUTS 2013 codes (`FR711` is Ain); the département
 codes are mapped to them by `xuebuild/alerts/fr_nuts2013.json`, the 101
 level-3 codes of the NUTS 2013 classification (Commission Regulation (EU)
 No 1319/2013) matched by name to the départements' INSEE codes.
