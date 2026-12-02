@@ -58,7 +58,7 @@ bindings with `bindgen`, so libclang must be present too:
 
 ```sh
 export PKG_CONFIG_PATH="$(gdal-config --prefix)/lib/pkgconfig"
-cargo build --release -p xue-encode
+cd rust && cargo build --profile encoder --features encoder --bin xue-encode
 ```
 
 Or, from the repository root, `make encoder-rust`.
