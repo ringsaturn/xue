@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from tests._support import FIXTURES, ParityCase, ReferenceBuild, store_path
 from xuebuild.derive import average_window_start, deaverage_precipitation
 from xuebuild.errors import ConversionError, DownloadError, ManifestError
 from xuebuild.fetch import fetch_frame, resolve_run, sflux_object_url
@@ -272,6 +273,34 @@ class SfluxManifestTests(unittest.TestCase):
         payload["product"] = "pgrb2.0p25"
         with self.assertRaises(ManifestError):
             validate_bin_manifest(payload)
+
+
+#: Three frames, so f002's window average is differenced against f001's: the
+#: de-averaging runs past a window's first frame (tests/fixtures/README.md).
+FIXTURE_FRAMES = [FIXTURES / f"sflux.2026120100.f{hour:03d}.crop.grib2" for hour in (0, 1, 2)]
+
+#: The reference build the parity test reads (tests/_support.py).
+REFERENCE = ReferenceBuild("sflux", "2026120100", FIXTURE_FRAMES)
+
+
+def tearDownModule() -> None:
+    REFERENCE.cleanup()
+
+
+class NativeParityTests(ParityCase, unittest.TestCase):
+    """The same three frames through both encoders, byte for byte: the
+    averaged precipitation de-averaged and missing from the analysis, the
+    static orography and the Gaussian rows, on real sflux records."""
+
+    reference = REFERENCE
+    expect = (
+        store_path("sflux.2026120100", "prate"),
+        store_path("sflux.2026120100", "prate.half"),
+        store_path("sflux.2026120100", "wind10m", "ugrd10m"),
+        store_path("sflux.2026120100", "dswrf"),
+        store_path("sflux.2026120100", "orog"),
+        "sflux.2026120100/prate.series.zarr/prate/zarr.json",
+    )
 
 
 if __name__ == "__main__":
