@@ -26,7 +26,7 @@ import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
 import {
   absolutizeUrls,
   buildSitePages,
-  PAGES_REVISED,
+  PAGE_SOURCES,
   pageFileName,
   renderCasePage,
   renderShowcaseList,
@@ -215,17 +215,52 @@ describe("a page's copy in a language", () => {
         (name) => [name, page(name)],
       ),
     );
-    const site = buildSitePages({ built, models: [{ id: "hrrr" }], cases: [GUADALUPE], catalogDay: "2026-10-28" });
+    // Dated by the files each page is made from, through a stand-in for git.
+    const days: Record<string, string> = {
+      "web/index.html": "2026-11-20",
+      "web/compare.html": "2026-11-02",
+      "xuebuild/stac_prose.json": "2026-11-26",
+      "web/showcase.html": "2026-11-03",
+    };
+    const asked: string[][] = [];
+    const revised = (paths: readonly string[]) => {
+      asked.push([...paths]);
+      const found = paths.map((path) => days[path]).filter((day) => day !== undefined);
+      return found.length === 0 ? null : found.sort().at(-1)!;
+    };
+    const site = buildSitePages({
+      built,
+      models: [{ id: "hrrr" }],
+      cases: [GUADALUPE],
+      catalogDay: "2026-10-28",
+      revised,
+    });
     // Home, one dataset, the list, one case, five other pages.
     expect(site.files).toHaveLength(LOCALES.length * 9);
     expect(new Set(site.files.map((file) => file.fileName)).size).toBe(site.files.length);
     expect(site.urls).toContain(`${SITE_ORIGIN}/ne/showcase/guadalupe-2025`);
     expect(site.urls.some((url) => /[?&](lang|case)=/.test(url))).toBe(false);
-    // The later of the catalog's day and the pages' own revision.
-    expect(site.lastmod[`${SITE_ORIGIN}/showcase/guadalupe-2025`]).toBe(PAGES_REVISED);
-    expect(site.lastmod[`${SITE_ORIGIN}/ja/hrrr`]).toBe(PAGES_REVISED);
-    const later = buildSitePages({ built, models: [], cases: [GUADALUPE], catalogDay: "2099-01-01" });
+    expect(asked).toContainEqual(PAGE_SOURCES.model);
+    expect(asked).toContainEqual(PAGE_SOURCES.showcase);
+    expect(site.lastmod[`${SITE_ORIGIN}/ja/hrrr`]).toBe("2026-11-26");
+    expect(site.lastmod[`${SITE_ORIGIN}/`]).toBe("2026-11-20");
+    expect(site.lastmod[`${SITE_ORIGIN}/de/compare`]).toBe("2026-11-02");
+    // No history for a page's files: no date rather than a guessed one.
+    expect(site.lastmod[`${SITE_ORIGIN}/metrics`]).toBeUndefined();
+    // A case's page: the later of the catalog's day and its files'.
+    expect(site.lastmod[`${SITE_ORIGIN}/showcase/guadalupe-2025`]).toBe("2026-11-20");
+    expect(site.lastmod[`${SITE_ORIGIN}/showcase`]).toBe("2026-11-20");
+    const later = buildSitePages({ built, models: [], cases: [GUADALUPE], catalogDay: "2099-01-01", revised });
     expect(later.lastmod[`${SITE_ORIGIN}/showcase/guadalupe-2025`]).toBe("2099-01-01");
+    const noHistory = buildSitePages({
+      built,
+      models: [{ id: "hrrr" }],
+      cases: [GUADALUPE],
+      catalogDay: "2026-10-28",
+      revised: () => null,
+    });
+    expect(noHistory.lastmod[`${SITE_ORIGIN}/showcase/guadalupe-2025`]).toBe("2026-10-28");
+    expect(noHistory.lastmod[`${SITE_ORIGIN}/hrrr`]).toBeUndefined();
     const compare = site.files.find((file) => file.fileName === "de/compare.html")!.source;
     expect(compare).toContain("<title>Vorhersagen vergleichen · Xue</title>");
     const source = (name: string) => site.files.find((file) => file.fileName === name)!.source;

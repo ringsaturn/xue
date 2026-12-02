@@ -66,6 +66,7 @@ import {
   splitLocalePath,
 } from "../src/site/sitepaths";
 import { localeHtmlLang, localeMessages, localeOgLocale, type MessageKey } from "../src/ui/i18n/i18n";
+import { laterDay, type RevisedDay, revisedDay } from "./gitdates";
 
 // --- words -------------------------------------------------------------------
 
@@ -722,6 +723,8 @@ export interface SitePagesInput {
   cases: readonly ShowcaseCase[];
   /** The day the catalog was written (`YYYY-MM-DD`), for `lastmod`. */
   catalogDay: string | null;
+  /** The day a set of repository files last changed (`gitdates.ts`). */
+  revised?: RevisedDay;
 }
 
 export interface SitePages {
@@ -732,14 +735,48 @@ export interface SitePages {
   lastmod: Record<string, string>;
 }
 
-/** The day what the datasets', the cases' and the list's pages say last
- * changed by the build's own hand: a title, a description, the structured
- * data, the links. Moved with such a change, as the sitemap's `lastmod` is
- * worth only what it is true. */
-export const PAGES_REVISED = "2026-11-25";
+/** The files each kind of page is made from, for its `lastmod`: its built
+ * HTML and the code that writes its head, its static copy and its
+ * structured data. The translations are left out: they change with every
+ * piece of the viewer's interface, nearly none of which a page states, and
+ * would date every page to the last string anyone touched. */
+const PAGE_WRITER = "web/tooling/sitepages.ts";
+const HEAD_WRITER = "web/src/site/pagemeta.ts";
+export const PAGE_SOURCES = {
+  /** The home page and the five other shell pages, by built file. */
+  shell: (file: string): string[] => [`web/${file}`, PAGE_WRITER, HEAD_WRITER],
+  /** A dataset's page: which datasets have one, what it says of each
+   * (`modelpage.ts`, `modelpages.ts`) and the producers and licence it
+   * names (`stac_prose.json`). */
+  model: [
+    "web/index.html",
+    PAGE_WRITER,
+    HEAD_WRITER,
+    "web/tooling/modelpages.ts",
+    "web/src/site/modelpage.ts",
+    "web/src/data/manifest.ts",
+    "web/src/data/modelpaths.ts",
+    "xuebuild/stac_prose.json",
+  ],
+  /** The showcase list and the cases' pages, besides the catalog itself. */
+  showcase: [
+    "web/index.html",
+    "web/showcase.html",
+    PAGE_WRITER,
+    HEAD_WRITER,
+    "web/src/features/case/showcase-catalog.ts",
+  ],
+} as const;
 
 /** Every language's copy of every shell page. */
-export function buildSitePages({ built, models, provenanceOf, cases, catalogDay }: SitePagesInput): SitePages {
+export function buildSitePages({
+  built,
+  models,
+  provenanceOf,
+  cases,
+  catalogDay,
+  revised = revisedDay,
+}: SitePagesInput): SitePages {
   const page = (name: string): string => {
     const html = built[name];
     if (html === undefined) throw new Error(`site pages: the build emitted no ${name}`);
@@ -760,20 +797,21 @@ export function buildSitePages({ built, models, provenanceOf, cases, catalogDay 
     }
   };
   const modelIds = models.map(({ id }) => id);
+  const modelDay = revised(PAGE_SOURCES.model);
   // A case's page changes with the catalog and with the build.
-  const revised = catalogDay !== null && catalogDay > PAGES_REVISED ? catalogDay : PAGES_REVISED;
-  add("/", (locale) => localizedPage(index, locale, "/", "pageTitleHome"));
+  const showcaseDay = laterDay(catalogDay, revised(PAGE_SOURCES.showcase));
+  add("/", (locale) => localizedPage(index, locale, "/", "pageTitleHome"), revised(PAGE_SOURCES.shell("index.html")));
   for (const { id, provenance } of models)
-    add(`/${id}`, (locale) => renderModelPage(index, id, provenance, locale, modelIds), PAGES_REVISED);
-  add(SHOWCASE_PATH, (locale) => renderShowcaseList(showcase, listed, locale), revised);
+    add(`/${id}`, (locale) => renderModelPage(index, id, provenance, locale, modelIds), modelDay);
+  add(SHOWCASE_PATH, (locale) => renderShowcaseList(showcase, listed, locale), showcaseDay);
   for (const row of cases)
     add(
       casePathname(row.id),
       (locale) => renderCasePage(index, row, cases, locale, provenanceOf?.(row.modelId)),
-      revised,
+      showcaseDay,
     );
   for (const { file, path, title } of SHELL_PAGE_FILES)
-    add(path, (locale) => localizedPage(page(file), locale, path, title));
+    add(path, (locale) => localizedPage(page(file), locale, path, title), revised(PAGE_SOURCES.shell(file)));
   return { files, urls, lastmod };
 }
 

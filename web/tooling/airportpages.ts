@@ -32,6 +32,7 @@ import {
 } from "../src/products/airports/pages";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath } from "../src/site/sitepaths";
+import { type RevisedDay, revisedDay } from "./gitdates";
 import {
   LANGUAGE_REDIRECT,
   PAGE_LANGS,
@@ -69,7 +70,8 @@ export interface Airport {
 
 export interface AirportList {
   schemaVersion: 1;
-  /** The day the list last changed, `YYYY-MM-DD`: every page's `lastmod`. */
+  /** The day the list last changed, `YYYY-MM-DD`: every page's `lastmod`
+   * when the build has no git history to date the pages by. */
   updated: string;
   airports: Airport[];
 }
@@ -883,9 +885,10 @@ export interface AirportSite {
   files: { fileName: string; source: string }[];
   /** Absolute addresses, for the sitemap. */
   urls: string[];
-  /** One day for every address, the later of the list's `updated` and
-   * `AIRPORT_PAGES_REVISED`: the pages' text changes with the list and with
-   * their own copy, whatever the live block shows. */
+  /** One day for every address, the last commit to the files the pages
+   * are made from (`AIRPORT_PAGE_SOURCES`), the list among them, or the
+   * list's `updated` where the history cannot say: the pages' text changes
+   * with the list and with their own copy, whatever the live block shows. */
   lastmod: Record<string, string>;
 }
 
@@ -902,26 +905,34 @@ export function liveScript(
   return null;
 }
 
-/** The day the pages' own copy last changed (a section, a heading, the
- * structured data), moved by hand with such a change; the sitemap dates a
- * page by the later of this and the list's `updated`. */
-export const AIRPORT_PAGES_REVISED = "2026-11-28";
+/** The files the pages are made from: the list, the copy and structured
+ * data written here, the paths and live-block ids, and which models the
+ * forecast section names. The layout shared with the storm pages
+ * (`stormpages.ts`) is left out, as it mostly changes with what the storm
+ * pages say. */
+export const AIRPORT_PAGE_SOURCES: readonly string[] = [
+  "web/tooling/airports.json",
+  "web/tooling/airportpages.ts",
+  "web/src/products/airports/pages.ts",
+  "web/src/products/airports/modelchart.ts",
+];
 
 /** Every page in every language, and their stylesheet. */
 export function buildAirportSite(
   list: AirportList,
   script: string | null,
   cards: ReadonlyMap<string, string> = new Map(),
+  revised: RevisedDay = revisedDay,
 ): AirportSite {
   const files: AirportSite["files"] = [{ fileName: AIRPORT_CSS_FILE, source: AIRPORT_CSS }];
   const urls: string[] = [];
   const lastmod: Record<string, string> = {};
-  const revised = list.updated > AIRPORT_PAGES_REVISED ? list.updated : AIRPORT_PAGES_REVISED;
+  const day = revised(AIRPORT_PAGE_SOURCES) ?? list.updated;
   const add = (page: { path: string; html: string }) => {
     files.push({ fileName: pageFile(page.path), source: page.html });
     const url = SITE_ORIGIN + page.path;
     urls.push(url);
-    lastmod[url] = revised;
+    lastmod[url] = day;
   };
   const sorted = [...list.airports].sort((a, b) => a.icao.localeCompare(b.icao));
   for (const lang of PAGE_LANGS.map((item) => item.code)) {
