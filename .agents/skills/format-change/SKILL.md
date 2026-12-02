@@ -24,6 +24,11 @@ version that fits, so each file keeps exactly one valid encoding.
 
 1. **Spec**: `docs/bundle.md` (metadata, codebooks), `docs/zarr-profile.md`
    (store), `docs/format.md` (the legacy container), or the manifest section, describing the new rule normatively.
+   The matching JSON Schema under `docs/schemas/`, then `make schemas` to
+   regenerate the shell's validators from it. `docs/stac.md` when what the
+   catalog says about a store or a run moves (asset fields, profile or
+   version properties). The Versions table in `docs/README.md` for a new
+   written or read version, and a dated entry in `CHANGELOG.md`.
 2. **Python encoder** (the reference): `xuebuild/metadata.py::build_metadata`,
    `binformat.py`, `zarrstore.py`, `manifest.py` as applicable.
 3. **Python reader**: `binformat.py::_parse_metadata`.
@@ -51,7 +56,8 @@ field is rejected by every validator.
 
 ## 4. Ship
 
-Commit the spec, the code in all implementations and the fixtures together.
+Commit the spec, the schema and its regenerated validators, the code in all
+implementations and the fixtures together.
 If the change is shell-first, merge the reader side to `main` and let the
 shell deploy before any publish writes the new shape. If the native encoder
 changed, use the `release` skill. Both orders:
