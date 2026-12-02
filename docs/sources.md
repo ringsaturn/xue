@@ -335,7 +335,7 @@ best cell of each block.
 
 In the viewer: [`/jma`](https://xue.ringsaturn.me/jma).
 
-0.005° over Japan (121–149°E, 20.5–45.5°N), every 5 min, a 3 h window. The
+0.005° over Japan (121–149°E, 20.5–45.5°N), every 5 min, a 24 h window. The
 agency's high-resolution precipitation nowcast (高解像度降水ナウキャスト)
 publishes intensity classes, not reflectivity, so it ships `prate` alone at
 each class's representative rate (0.5, 3, 7.5, 15, 25, 40, 65, 100 mm/h).
@@ -362,7 +362,7 @@ nearest point. No reduced tier. Attribution: Hong Kong Observatory
 In the viewer: [`/cwa`](https://xue.ringsaturn.me/cwa).
 
 0.0125° over Taiwan and its seas (921 × 881 cells, centres
-115.0081–126.5081°E, 17.9982–28.9982°N), every 10 min, a 3 h window. The
+115.0081–126.5081°E, 17.9982–28.9982°N), every 10 min, a 24 h window. The
 Central Weather Administration's (中央氣象署) composite reflectivity of
 its seven radars, dataset
 [`O-A0059-001`](https://opendata.cwa.gov.tw/dataset/observation/O-A0059-001),

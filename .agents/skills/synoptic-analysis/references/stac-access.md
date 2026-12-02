@@ -1,7 +1,8 @@
 # Reading the catalog and the stores by hand
 
-Everything is a plain file with open CORS under
-`https://dataset.ringsaturn.me/xue/`. No API, no key, no listing: you
+Everything is a plain file under `https://dataset.ringsaturn.me/xue/`,
+readable by any program (CORS headers go only to the project's own sites,
+so a browser page elsewhere cannot fetch it). No API, no key, no listing: you
 must know a path or follow links.
 
 ## Documents
