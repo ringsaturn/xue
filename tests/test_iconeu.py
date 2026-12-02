@@ -37,7 +37,7 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import fetch, grib2, quantize
+from xuebuild import fetch, grib2, http, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
 from xuebuild.fetch import _run_is_complete, icon_eu_object_url, model_object_url, resolve_run
@@ -154,7 +154,7 @@ class FetchTests(unittest.TestCase):
         def fields(hour: int, *variable_ids: str) -> bytes:
             return b"".join(f"<{icon_eu_object_url(RUN, hour, variable_id)}>".encode() for variable_id in variable_ids)
 
-        with mock.patch.object(fetch, "get_ok", get_ok):
+        with mock.patch.object(http, "get_ok", get_ok):
             analysis = fetch._download_icon_eu_payload(RUN, 0, ICONEU)
             step = fetch._download_icon_eu_payload(RUN, 1, ICONEU, ("tmp2m", "gust"))
         # No gust at the analysis: its interval is empty there.

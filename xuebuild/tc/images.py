@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import DownloadError, XueError
-from ..fetch import _http_error_code, get_ok
+from ..http import get_ok, http_error_code
 from .archive import KNOT, SSHS_FLOORS_KT
 
 log = logging.getLogger(__name__)
@@ -519,7 +519,7 @@ def live_index(base_url: str) -> dict[str, Any] | None:
             f"{url}?t={int(time.time())}", headers={"User-Agent": USER_AGENT}, timeout=60, attempts=3, max_elapsed=120
         )
     except DownloadError as exc:
-        if _http_error_code(exc) == 404:
+        if http_error_code(exc) == 404:
             return None
         raise
     index = json.loads(raw)

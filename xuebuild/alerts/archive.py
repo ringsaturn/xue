@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import DownloadError
-from ..fetch import _http_error_code, _request
+from ..http import http_error_code, request
 from ..pointproduct import local_round_directories
 from .boxes import DATA_ORIGIN
 from .schema import (
@@ -450,9 +450,9 @@ class Origin:
         # answering with an old one.
         url = self._url(f"{ARCHIVE_DIRECTORY}/{CATALOG_FILENAME}", f"t={datetime.now(UTC).strftime('%Y%m%d%H%M%S')}")
         try:
-            body = _request(url, attempts=3, timeout=60, consume=lambda response: response.read())
+            body = request(url, attempts=3, timeout=60, consume=lambda response: response.read())
         except DownloadError as exc:
-            if _http_error_code(exc) in (403, 404):
+            if http_error_code(exc) in (403, 404):
                 LOG.info("alerts archive: no published catalog; starting the archive")
                 return empty_catalog()
             raise
@@ -475,7 +475,7 @@ class Origin:
             with temporary.open("wb") as handle:
                 shutil.copyfileobj(response, handle, CHUNK)
 
-        _request(self._url(relative, f"v={crc}"), attempts=3, timeout=300, consume=consume)
+        request(self._url(relative, f"v={crc}"), attempts=3, timeout=300, consume=consume)
         if _crc32_file(temporary) != crc:
             temporary.unlink()
             raise AlertsProductError(f"{relative} arrived with another CRC32 than the {crc} the catalog names")

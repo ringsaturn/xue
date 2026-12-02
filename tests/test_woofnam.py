@@ -175,8 +175,8 @@ class FetchTests(unittest.TestCase):
         for hour in (0, 3, 6, 13):
             with (
                 self.subTest(hour=hour),
-                mock.patch("xuebuild.fetch.fetch_text", return_value=full_index(hour)),
-                mock.patch("xuebuild.fetch.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
+                mock.patch("xuebuild.http.fetch_text", return_value=full_index(hour)),
+                mock.patch("xuebuild.http.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
             ):
                 _download_noaa_payload(RUN, hour, WOOFNAM)
                 urls = {call.args[0] for call in fetched.call_args_list}
@@ -187,8 +187,8 @@ class FetchTests(unittest.TestCase):
         # F006 holds the last three hours' total too, after the window's.
         position = WOOFNAM.input_variable_ids.index("apcp") + 1
         with (
-            mock.patch("xuebuild.fetch.fetch_text", return_value=full_index(6)),
-            mock.patch("xuebuild.fetch.fetch_range", side_effect=lambda _, byte_range: b"") as fetched,
+            mock.patch("xuebuild.http.fetch_text", return_value=full_index(6)),
+            mock.patch("xuebuild.http.fetch_range", side_effect=lambda _, byte_range: b"") as fetched,
         ):
             _download_noaa_payload(RUN, 6, WOOFNAM, ("apcp",))
         (call,) = fetched.call_args_list

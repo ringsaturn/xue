@@ -23,7 +23,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ..errors import DownloadError, TcProductError
-from ..fetch import _http_error_code, get_ok
+from ..http import get_ok, http_error_code
 from . import ibtracs
 from .archive import Archive, BestMatcher, make_best, make_record, start_position
 from .build import ECMWF_OWN_NUMBERING
@@ -50,7 +50,7 @@ def _get_json(base_url: str, relative: str, crc: str | None = None) -> dict[str,
     try:
         return json.loads(get_ok(url, attempts=3, timeout=120))
     except DownloadError as exc:
-        if _http_error_code(exc) in (403, 404):
+        if http_error_code(exc) in (403, 404):
             return None
         raise
 

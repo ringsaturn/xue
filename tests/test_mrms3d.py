@@ -263,7 +263,7 @@ class SlotRuleTests(unittest.TestCase):
         self.assertEqual(
             latest_mrms_slot(MRMS3D, now=now, fetch=bucket(times)), datetime(2026, 10, 4, 23, 40, tzinfo=UTC)
         )
-        with mock.patch("xuebuild.fetch.fetch_text", bucket(scans)):
+        with mock.patch("xuebuild.http.fetch_text", bucket(scans)):
             self.assertEqual(latest_observation_slot(MRMS3D, now=now), datetime(2026, 10, 4, 23, 50, tzinfo=UTC))
             self.assertEqual(resolve_run("latest", hours=1, now=now, model="mrms3d").id, "2026100423")
             self.assertEqual(resolve_run("latest", hours=3, now=now, model="mrms3d").id, "2026100421")
@@ -279,7 +279,7 @@ class SlotRuleTests(unittest.TestCase):
         # Any scan past the end proves it, not only one at a mark.
         times[11000] = ["220040", "230240"]
         self.assertTrue(_mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
-        with mock.patch("xuebuild.fetch.fetch_text", bucket(times)):
+        with mock.patch("xuebuild.http.fetch_text", bucket(times)):
             self.assertEqual(resolve_run("2026100422", hours=1, model="mrms3d").id, "2026100422")
 
 
@@ -390,8 +390,8 @@ class DownloadTests(TempRoot, unittest.TestCase):
         # Every two-minute scan is listed; only the two at a mark are fetched.
         scans = ["232840", "233040", "233240", "233440", "233640", "233840", "234038", "234240"]
         with (
-            mock.patch("xuebuild.fetch._request", self.request),
-            mock.patch("xuebuild.fetch.fetch_text", bucket(scans)),
+            mock.patch("xuebuild.http.request", self.request),
+            mock.patch("xuebuild.http.fetch_text", bucket(scans)),
             mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}),
         ):
             paths = fetch.fetch_run(RUN, 1, self.root, model="mrms3d", input_ids=None)
@@ -415,7 +415,7 @@ class DownloadTests(TempRoot, unittest.TestCase):
             for variable_id, level in zip(REFLECTIVITY_VARIABLE_IDS, REFLECTIVITY_LEVELS_M)
         }
         with (
-            mock.patch("xuebuild.fetch._request", mock.Mock(side_effect=AssertionError("no download"))),
+            mock.patch("xuebuild.http.request", mock.Mock(side_effect=AssertionError("no download"))),
             mock.patch(
                 "xuebuild.gdal.dataset_info", wraps=__import__("xuebuild.gdal", fromlist=["dataset_info"]).dataset_info
             ) as info,

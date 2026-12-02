@@ -74,7 +74,7 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import binconvert, grib2, quantize, zarrstore
+from xuebuild import binconvert, grib2, http, quantize, zarrstore
 from xuebuild import fetch as fetchmod
 from xuebuild.bundles import bundle_variable_ids
 from xuebuild.commands.arguments import MAX_FORECAST_HOURS
@@ -487,7 +487,7 @@ class BucketStub:
 
     def install(self, case: unittest.TestCase) -> None:
         for name in ("fetch_text", "fetch_range", "remote_length"):
-            patcher = mock.patch.object(fetchmod, name, getattr(self, name))
+            patcher = mock.patch.object(http, name, getattr(self, name))
             patcher.start()
             case.addCleanup(patcher.stop)
 
@@ -617,21 +617,21 @@ class CompletenessTests(unittest.TestCase):
     def test_a_run_whose_objects_carry_the_last_hour_is_complete(self) -> None:
         stub = BucketStub(hours=(6, 12, 18))
         stub.install(self)
-        self.assertTrue(_run_is_complete(RUN, 12, "cfs", fetchmod.remote_exists))
-        self.assertFalse(_run_is_complete(RUN, 18, "cfs", fetchmod.remote_exists), "the last record has no successor")
+        self.assertTrue(_run_is_complete(RUN, 12, "cfs", http.remote_exists))
+        self.assertFalse(_run_is_complete(RUN, 18, "cfs", http.remote_exists), "the last record has no successor")
 
     def test_a_sidecar_ahead_of_its_data_is_not_complete(self) -> None:
         stub = BucketStub(hours=(6, 12, 18), written_records=1)
         stub.install(self)
-        self.assertFalse(_run_is_complete(RUN, 12, "cfs", fetchmod.remote_exists))
+        self.assertFalse(_run_is_complete(RUN, 12, "cfs", http.remote_exists))
 
     def test_an_absent_object_is_not_complete(self) -> None:
         stub = BucketStub()
         stub.objects.pop(cfs_variable_url(RUN, "icetk"))
         stub.indexes.pop(cfs_variable_url(RUN, "icetk") + ".idx")
         stub.install(self)
-        with mock.patch.object(fetchmod, "_http_error_code", lambda exc: 404):
-            self.assertFalse(_run_is_complete(RUN, 6, "cfs", fetchmod.remote_exists))
+        with mock.patch.object(http, "http_error_code", lambda exc: 404):
+            self.assertFalse(_run_is_complete(RUN, 6, "cfs", http.remote_exists))
 
     def test_latest_walks_back_over_the_twelve_hour_cycle_grid(self) -> None:
         seen: list[str] = []

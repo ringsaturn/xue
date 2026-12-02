@@ -37,6 +37,7 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, cmadust, feeds, fetch, observation, silam
+from xuebuild import http as xhttp
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
 from xuebuild.fetch import parse_run, resolve_run
@@ -379,7 +380,7 @@ class FetchTests(TempRoot, unittest.TestCase):
             fetch.fetch_run(RUN, 3, self.root, model="silam", input_ids=("pm25",))
         self.assertEqual(fetch_run.call_args.kwargs["input_ids"], ("pm25",))
         self.assertIs(fetch_run.call_args.kwargs["fetch_bytes"], feeds.fetch_silam_file)
-        self.assertIs(fetch_run.call_args.kwargs["fetch_text"], fetch.fetch_text)
+        self.assertIs(fetch_run.call_args.kwargs["fetch_text"], xhttp.fetch_text)
 
 
 @requires_gdal

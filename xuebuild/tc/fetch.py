@@ -30,7 +30,7 @@ from typing import Any
 
 from ..common import write_bytes_atomic
 from ..errors import DownloadError, XueError
-from ..fetch import ECMWF_BASE_URLS, _http_error_code, get_ok
+from ..http import ECMWF_BASE_URLS, get_ok, http_error_code
 from . import hko
 from .track import SourceStatus
 
@@ -81,7 +81,7 @@ def _get_optional(url: str, **kwargs: Any) -> bytes | None:
     try:
         return _get(url, **kwargs)
     except DownloadError as exc:
-        if _http_error_code(exc) in (403, 404):
+        if http_error_code(exc) in (403, 404):
             return None
         raise
 

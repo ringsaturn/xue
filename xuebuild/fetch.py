@@ -3,7 +3,6 @@ from __future__ import annotations
 import bz2
 import functools
 import gzip
-import http.client
 import json
 import logging
 import os
@@ -11,21 +10,16 @@ import random
 import re
 import shutil
 import tempfile
-import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import aurora, cmaarchive, jmacli, om2nccli, satellite
+from . import aurora, cmaarchive, http, jmacli, om2nccli, satellite
 from .bundles import BUNDLES, PRECIPITATION_RATE_BUNDLE_ID
 from .common import (
     S3_NAMESPACE,
@@ -37,6 +31,11 @@ from .common import (
 )
 from .derive import average_window_start
 from .errors import ConversionError, DownloadError
+from .http import USER_AGENT as USER_AGENT
+from .http import fetch_range as fetch_range
+from .http import fetch_text as fetch_text
+from .http import get_ok as get_ok
+from .http import remote_exists as remote_exists
 from .idx import (
     ByteRange,
     coalesce_ranges,
@@ -89,35 +88,6 @@ RRFS_BASE_URL = os.environ.get("XUE_RRFS_BASE_URL", "https://noaa-rrfs-ops-pds.s
 WOOFNAM_BASE_URL = os.environ.get("XUE_WOOFNAM_BASE_URL", "https://woof-nam.recastsystems.com").rstrip("/")
 if not HRRR_BASE_URLS:
     raise ValueError("XUE_HRRR_BASE_URLS must contain at least one URL")
-ECMWF_BASE_URLS = tuple(
-    url.strip().rstrip("/")
-    for url in os.environ.get(
-        "XUE_ECMWF_BASE_URLS",
-        ",".join(
-            (
-                "https://storage.googleapis.com/ecmwf-open-data",
-                "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
-                "https://data.ecmwf.int/forecasts",
-            )
-        ),
-    ).split(",")
-    if url.strip()
-)
-if not ECMWF_BASE_URLS:
-    raise ValueError("XUE_ECMWF_BASE_URLS must contain at least one URL")
-ECMWF_REQUEST_INTERVAL = float(os.environ.get("XUE_ECMWF_REQUEST_INTERVAL", "0.75"))
-# Mirrors that answer bursts without throttling, so the pacing below does not
-# apply to them. Google's copy took the whole 22-record set of eight frames
-# four frames at a time — 184 range requests in one burst — with every
-# response a 206; the S3 bucket and data.ecmwf.int are
-# the ones that answer 503 Slow Down, and stay paced.
-ECMWF_UNPACED_BASE_URLS = tuple(
-    url.strip().rstrip("/")
-    for url in os.environ.get("XUE_ECMWF_UNPACED_BASE_URLS", "https://storage.googleapis.com/ecmwf-open-data").split(
-        ","
-    )
-    if url.strip()
-)
 ECMWF_FRAME_ATTEMPTS = 3
 # NCEP CFSv2 has one AWS Open Data bucket and no mirror
 # (registry.opendata.aws/noaa-cfs-pds), anonymous, with an ``.idx`` beside
@@ -204,10 +174,6 @@ CMA_ARCHIVE_VARIABLE = cmaarchive.ARCHIVE_VARIABLE
 CMA_PRODUCT = cmaarchive.PRODUCT
 CMA_ZOOM = cmaarchive.ZOOM
 CMA_GRID_STEP = cmaarchive.GRID_STEP
-CONTENT_RANGE_RE = re.compile(r"^bytes (\d+)-(\d+)/(\d+|\*)$")
-USER_AGENT = "xue/0.1 (+https://registry.opendata.aws/noaa-gfs-bdp-pds/)"
-_ECMWF_PACING_LOCK = threading.Lock()
-_ECMWF_NEXT_REQUEST_AT = 0.0
 
 
 def floor_to_cycle(now: datetime, cycle_hours: int = 6) -> datetime:
@@ -461,7 +427,7 @@ def ecmwf_object_url(
     else:
         suffix = ""
     filename = f"{run.date}{run.cycle}0000-{forecast_hour}h-{stream}-fc{suffix}.grib2"
-    base = (base_url or ECMWF_BASE_URLS[0]).rstrip("/")
+    base = (base_url or http.ECMWF_BASE_URLS[0]).rstrip("/")
     return f"{base}/{run.date}/{run.cycle}z/{service.directory}/{service.resolution}/{stream}/{filename}"
 
 
@@ -485,7 +451,7 @@ def ecmwf_ensemble_products_url(
     if service.split:
         raise DownloadError(f"{model} has no ensemble products object at {service.resolution}")
     filename = f"{run.date}{run.cycle}0000-{horizon_hours}h-enfo-ep.grib2"
-    base = (base_url or ECMWF_BASE_URLS[0]).rstrip("/")
+    base = (base_url or http.ECMWF_BASE_URLS[0]).rstrip("/")
     return f"{base}/{run.date}/{run.cycle}z/{service.directory}/{service.resolution}/enfo/{filename}"
 
 
@@ -604,14 +570,14 @@ def _cfs_run_is_complete(
     (:func:`remote_length`). The wind pair is asked twice, once per field,
     because the two are written in separate blocks.
     """
-    read = fetch or fetch_text
-    length = measure or remote_length
+    read = fetch or http.fetch_text
+    length = measure or http.remote_length
     for variable_id in spec.input_variable_ids:
         url = cfs_variable_url(run, variable_id)
         try:
             index_text = read(url + ".idx")
         except DownloadError as exc:
-            if _http_error_code(exc) == 404:
+            if http.http_error_code(exc) == 404:
                 LOG.info("CFSv2 run %s has no %s time series yet", run.id, variable_id)
                 return False
             raise
@@ -662,7 +628,7 @@ def _cfs_frames_to_fetch(paths: dict[int, Path], variable_ids: tuple[str, ...], 
 def _cfs_object_index(url: str) -> tuple[str, int | None]:
     """One time-series object's sidecar and measured length. Read once per
     object rather than once per input, since the wind pair shares one."""
-    return fetch_text(url + ".idx"), remote_length(url)
+    return http.fetch_text(url + ".idx"), http.remote_length(url)
 
 
 def _download_cfs_series(
@@ -699,7 +665,7 @@ def _download_cfs_series(
         base = 0
         for blob in blobs:
             bases.append(base)
-            handle.write(fetch_range(url, blob))
+            handle.write(http.fetch_range(url, blob))
             base += blob.length
     index = 0
     for hour in hours:
@@ -937,7 +903,7 @@ def list_mrms_objects(product: str, day: datetime, *, fetch: Callable[[str], str
     """Every frame of one product on one UTC day, in key order. A day is at
     most 720 two-minute frames, one page at ``max-keys=1000``; the
     continuation token is followed all the same."""
-    fetch = fetch or fetch_text
+    fetch = fetch or http.fetch_text
     prefix = mrms_product_prefix(product, day)
     objects: list[MrmsObject] = []
     for root in s3_list_pages(
@@ -1050,7 +1016,7 @@ def _download_mrms_frame(
     payload = b""
     for item in objects.values():
         url = mrms_object_url(item.key)
-        body = get_ok(url)
+        body = http.get_ok(url)
         try:
             payload += gzip.decompress(body)
         except (OSError, EOFError) as exc:
@@ -1265,7 +1231,7 @@ def parse_jma_listing(payload: str, element: str = JMA_ELEMENT) -> list[datetime
 
 def jma_analysis_times(*, fetch: Callable[[str], str] | None = None) -> list[datetime]:
     """Every analysis the tile service lists now, oldest first."""
-    return parse_jma_listing((fetch or fetch_text)(JMA_TARGET_TIMES_URL))
+    return parse_jma_listing((fetch or http.fetch_text)(JMA_TARGET_TIMES_URL))
 
 
 def jma_window_slots(
@@ -1438,7 +1404,7 @@ def _fetch_jma_run(
 
 def fetch_ovation_grid(*, fetch: Callable[[str], str] | None = None) -> aurora.OvationFrame:
     """The model's newest grid, parsed and its valid time snapped."""
-    return aurora.parse_ovation((fetch or fetch_text)(aurora.OVATION_URL))
+    return aurora.parse_ovation((fetch or http.fetch_text)(aurora.OVATION_URL))
 
 
 def latest_aurora_slot(
@@ -1678,9 +1644,9 @@ def _open_meteo_run_is_complete(spec: SourceSpec, run: GfsRun, *, fetch: Callabl
     read never reads as an incomplete run."""
     url = f"{open_meteo_run_url(spec, run)}{OPEN_METEO_META_FILENAME}"
     try:
-        payload = (fetch or fetch_text)(url)
+        payload = (fetch or http.fetch_text)(url)
     except DownloadError as exc:
-        if _http_error_code(exc) == 404 or "received 404" in str(exc):
+        if http.http_error_code(exc) == 404 or "received 404" in str(exc):
             return False
         raise
     try:
@@ -2004,146 +1970,6 @@ def model_object_url(run: GfsRun, forecast_hour: int, model: str) -> str:
     return _fetcher(spec).object_url(spec, run, forecast_hour)
 
 
-def _is_ecmwf_url(url: str) -> bool:
-    return any(url == base or url.startswith(base + "/") for base in ECMWF_BASE_URLS)
-
-
-def _is_paced_url(url: str) -> bool:
-    """Whether a request to ``url`` must wait its turn: an ECMWF mirror that
-    is not on the unpaced list."""
-    if not _is_ecmwf_url(url):
-        return False
-    return not any(url == base or url.startswith(base + "/") for base in ECMWF_UNPACED_BASE_URLS)
-
-
-def _pace_ecmwf_request(url: str) -> None:
-    global _ECMWF_NEXT_REQUEST_AT
-    if not _is_paced_url(url) or ECMWF_REQUEST_INTERVAL <= 0:
-        return
-    with _ECMWF_PACING_LOCK:
-        now = time.monotonic()
-        delay = max(0.0, _ECMWF_NEXT_REQUEST_AT - now)
-        if delay:
-            time.sleep(delay)
-        _ECMWF_NEXT_REQUEST_AT = time.monotonic() + ECMWF_REQUEST_INTERVAL
-
-
-def _retry_after_seconds(error: Exception) -> float | None:
-    if not isinstance(error, urllib.error.HTTPError):
-        return None
-    value = error.headers.get("Retry-After") if error.headers else None
-    if not value:
-        return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        try:
-            retry_at = parsedate_to_datetime(value)
-            if retry_at.tzinfo is None:
-                retry_at = retry_at.replace(tzinfo=UTC)
-            return max(0.0, (retry_at - datetime.now(UTC)).total_seconds())
-        except TypeError, ValueError, OverflowError:
-            return None
-
-
-def _http_error_code(error: BaseException) -> int | None:
-    current: BaseException | None = error
-    while current is not None:
-        if isinstance(current, urllib.error.HTTPError):
-            return current.code
-        current = current.__cause__
-    return None
-
-
-def _request(
-    url: str,
-    *,
-    method: str = "GET",
-    headers: dict[str, str] | None = None,
-    attempts: int | None = None,
-    timeout: float = 30,
-    max_elapsed: float | None = None,
-    opener: Callable[..., object] = urllib.request.urlopen,
-    consume: Callable[[Any], Any] | None = None,
-) -> Any:
-    """Open ``url``, retrying transient failures, and return the response;
-    with ``consume``, return ``consume(response)`` instead. A body can stall
-    or be cut off long after the status line arrived, so a reader goes in
-    ``consume``: its read is retried with the open, on the same budget."""
-    is_ecmwf = _is_ecmwf_url(url)
-    attempts = attempts or (4 if is_ecmwf else 6)
-    max_elapsed = max_elapsed or (180 if is_ecmwf else 60)
-    base_delay = 10.0 if is_ecmwf else 0.5
-    max_delay = 60.0 if is_ecmwf else 8.0
-    request_headers = {"User-Agent": USER_AGENT, **(headers or {})}
-    request = urllib.request.Request(url, method=method, headers=request_headers)
-    last_error: Exception | None = None
-    started = time.monotonic()
-    for attempt in range(attempts):
-        if attempt and time.monotonic() - started >= max_elapsed:
-            break
-        try:
-            _pace_ecmwf_request(url)
-            response = opener(request, timeout=timeout)
-            if consume is None:
-                return response
-            with response:  # type: ignore[attr-defined]
-                return consume(response)
-        except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError) as exc:
-            last_error = exc
-            retryable = not isinstance(exc, urllib.error.HTTPError) or exc.code in {
-                408,
-                429,
-                500,
-                502,
-                503,
-                504,
-            }
-            if not retryable or attempt + 1 == attempts:
-                break
-            retry_after = _retry_after_seconds(exc)
-            delay_cap = min(max_delay, base_delay * (2**attempt))
-            delay = retry_after if retry_after is not None else random.uniform(0, delay_cap)
-            remaining = max_elapsed - (time.monotonic() - started)
-            if remaining <= 0:
-                break
-            delay = min(delay, remaining)
-            LOG.warning("request failed (%s), retrying in %.1fs: %s", exc, delay, url)
-            time.sleep(delay)
-    raise DownloadError(f"request failed for {url}: {last_error}") from last_error
-
-
-def remote_exists(url: str) -> bool:
-    try:
-        response = _request(url, method="HEAD", timeout=15)
-        with response:
-            return getattr(response, "status", None) == 200
-    except DownloadError as exc:
-        if _http_error_code(exc) == 404:
-            return False
-        raise
-
-
-def remote_length(url: str) -> int | None:
-    """How many bytes of an object the bucket is serving, or None when it
-    does not exist or will not say. What tells an object still being
-    written from one whose sidecar simply runs ahead of it."""
-    try:
-        response = _request(url, method="HEAD", timeout=15)
-    except DownloadError as exc:
-        if _http_error_code(exc) == 404:
-            return None
-        raise
-    with response:
-        if getattr(response, "status", None) != 200:
-            return None
-        value = getattr(response, "headers", {}).get("Content-Length")
-    try:
-        return int(value)
-    except TypeError, ValueError:
-        return None
-
-
 def _run_is_complete(
     run: GfsRun,
     hours: int,
@@ -2231,7 +2057,7 @@ def _ecmwf_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: Ca
     label = spec.manifest_model
     parts: tuple[str | None, ...] = ("sfc", "pl") if ecmwf_open_data(model).split else (None,)
     transient_error: DownloadError | None = None
-    for base_url in ECMWF_BASE_URLS:
+    for base_url in http.ECMWF_BASE_URLS:
         urls = [
             ecmwf_object_url(run, hour, base_url=base_url, model=model, part=part)
             for part in parts
@@ -2262,7 +2088,7 @@ def resolve_run(
     hours: int,
     now: datetime | None = None,
     max_cycles: int = 20,
-    exists: Callable[[str], bool] = remote_exists,
+    exists: Callable[[str], bool] = http.remote_exists,
     model: str = "gfs",
     raw_root: Path | None = None,
 ) -> GfsRun:
@@ -2322,58 +2148,6 @@ def resolve_run(
     raise DownloadError(f"could not find a complete {label} cycle in the last {max_cycles} runs")
 
 
-def _read_response(response: object) -> bytes:
-    return response.read()  # type: ignore[attr-defined]
-
-
-def get_ok(url: str, **request: Any) -> bytes:
-    """GET through :func:`_request` (``request`` is its retry budget,
-    headers and timeout) and return the body of an HTTP 200; any other
-    status is a :class:`DownloadError`."""
-
-    def consume(response: object) -> bytes:
-        status = getattr(response, "status", None)
-        if status != 200:
-            raise DownloadError(f"expected HTTP 200 for {url}, received {status}")
-        return _read_response(response)
-
-    return _request(url, consume=consume, **request)
-
-
-def fetch_text(url: str) -> str:
-    body = get_ok(url)
-    try:
-        return body.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise DownloadError(f".idx response was not UTF-8: {url}") from exc
-
-
-def fetch_range(url: str, byte_range: ByteRange) -> bytes:
-    expected_header = f"bytes={byte_range.start}-{byte_range.end}"
-    status, content_range, body = _request(
-        url,
-        headers={"Range": expected_header},
-        consume=lambda response: (
-            getattr(response, "status", None),
-            getattr(response, "headers", {}).get("Content-Range"),
-            _read_response(response),
-        ),
-    )
-    if status != 206:
-        raise DownloadError(f"expected HTTP 206 for Range request, received {status}")
-    match = CONTENT_RANGE_RE.match(content_range or "")
-    if not match:
-        raise DownloadError(f"missing or invalid Content-Range: {content_range!r}")
-    start, end = int(match.group(1)), int(match.group(2))
-    if (start, end) != (byte_range.start, byte_range.end):
-        raise DownloadError(
-            f"Content-Range mismatch: requested {byte_range.start}-{byte_range.end}, received {start}-{end}"
-        )
-    if len(body) != byte_range.length:
-        raise DownloadError(f"Range body length mismatch: expected {byte_range.length}, received {len(body)}")
-    return body
-
-
 def _frame_variable_ids(
     spec: SourceSpec, forecast_hour: int, input_ids: tuple[str, ...] | None = None
 ) -> tuple[str, ...]:
@@ -2425,7 +2199,7 @@ def _download_noaa_records(
     to it (:func:`window_index_qualifier`)."""
     if not variable_ids:
         return b""
-    index_text = fetch_text(url + ".idx")
+    index_text = http.fetch_text(url + ".idx")
     byte_ranges = [
         field_byte_range(
             index_text,
@@ -2436,7 +2210,7 @@ def _download_noaa_records(
         )
         for variable in (VARIABLES[variable_id] for variable_id in variable_ids)
     ]
-    return b"".join(fetch_range(url, byte_range) for byte_range in byte_ranges)
+    return b"".join(http.fetch_range(url, byte_range) for byte_range in byte_ranges)
 
 
 def _download_noaa_payload(
@@ -2478,7 +2252,7 @@ def _download_hrrr_payload(
         try:
             return _download_noaa_records(url, wanted)
         except DownloadError as exc:
-            if _http_error_code(exc) not in {404, 416}:
+            if http.http_error_code(exc) not in {404, 416}:
                 raise
             missing.append(base_url)
             LOG.warning(
@@ -2500,7 +2274,7 @@ def _ecmwf_record_object(run: GfsRun, forecast_hour: int, spec: SourceSpec, vari
 
 @functools.lru_cache(maxsize=4)
 def _ecmwf_products_index_text(index_url: str) -> str:
-    return fetch_text(index_url)
+    return http.fetch_text(index_url)
 
 
 def _ecmwf_index_text(object_url: str) -> str:
@@ -2511,7 +2285,7 @@ def _ecmwf_index_text(object_url: str) -> str:
     index_url = object_url.removesuffix(".grib2") + ".index"
     if object_url.endswith("-enfo-ep.grib2"):
         return _ecmwf_products_index_text(index_url)
-    return fetch_text(index_url)
+    return http.fetch_text(index_url)
 
 
 def _download_ecmwf_records(
@@ -2544,7 +2318,7 @@ def _download_ecmwf_records(
                 ),
             )
         )
-    return b"".join(fetch_range(url, byte_range) for url, byte_range in located)
+    return b"".join(http.fetch_range(url, byte_range) for url, byte_range in located)
 
 
 def _download_ecmwf_payload(
@@ -2556,7 +2330,7 @@ def _download_ecmwf_payload(
     variables touches only that object, as on the NOAA side."""
     errors: list[str] = []
     wanted = _frame_variable_ids(spec, forecast_hour, input_ids)
-    for base_url in ECMWF_BASE_URLS:
+    for base_url in http.ECMWF_BASE_URLS:
         try:
             # Index offsets are scoped to a particular replica. Restart the
             # whole frame on the next mirror if any range request fails.
@@ -2585,7 +2359,7 @@ def _download_icon_eu_payload(
         try:
             # The timeout stays well under the retry budget, so a read that
             # stalls is retried rather than spending the whole budget.
-            payload += bz2.decompress(get_ok(url, timeout=30, max_elapsed=180))
+            payload += bz2.decompress(http.get_ok(url, timeout=30, max_elapsed=180))
         except (OSError, ValueError) as exc:
             raise DownloadError(f"could not decompress {url}: {exc}") from exc
     return payload
@@ -2603,7 +2377,7 @@ def _download_package(url: str, path: Path, label: str, *, force: bool) -> Path:
     and renamed once its length is the object's: a package is a hundred
     megabytes or more, every field of a range of steps, with no index to
     read a record by."""
-    expected = remote_length(url)
+    expected = http.remote_length(url)
     if expected is None:
         raise DownloadError(f"{label} package is not on the server: {url}")
     if path.exists() and not force and path.stat().st_size == expected:
@@ -2623,7 +2397,7 @@ def _download_package(url: str, path: Path, label: str, *, force: bool) -> Path:
 
     # A package runs to hundreds of MB, so a body cut off minutes into the
     # download must still be inside the retry budget.
-    _request(url, timeout=120, max_elapsed=600, consume=consume)
+    http.request(url, timeout=120, max_elapsed=600, consume=consume)
     if temporary.stat().st_size != expected:
         size = temporary.stat().st_size
         temporary.unlink()
@@ -2669,13 +2443,13 @@ def _arpege_static_record(run: GfsRun, variable_id: str) -> bytes:
     from . import grib2
 
     url = arpege_package_url(run, ARPEGE_PACKAGES[0], ARPEGE_STATIC_PACKAGE)
-    size = remote_length(url)
+    size = http.remote_length(url)
     if size is None:
         raise DownloadError(f"ARPEGE package is not on the bucket: {url}")
     variable = VARIABLES[variable_id]
     offset = 0
     while offset < size:
-        head = fetch_range(url, ByteRange(offset, min(offset + ARPEGE_HEAD_BYTES, size) - 1))
+        head = http.fetch_range(url, ByteRange(offset, min(offset + ARPEGE_HEAD_BYTES, size) - 1))
         try:
             length, message = grib2.message_head(head, url)
         except ConversionError as exc:
@@ -2683,7 +2457,7 @@ def _arpege_static_record(run: GfsRun, variable_id: str) -> bytes:
         if length < 20 or offset + length > size:
             raise DownloadError(f"GRIB2 message length is out of bounds at offset {offset} in {url}")
         if grib2.matches_variable(variable, message):
-            return fetch_range(url, ByteRange(offset, offset + length - 1))
+            return http.fetch_range(url, ByteRange(offset, offset + length - 1))
         offset += length
     raise DownloadError(f"no {variable_id} record in {url}")
 

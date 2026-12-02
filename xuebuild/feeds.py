@@ -24,7 +24,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from . import aurora, cmadust, cmageps, cwaradar, fetch, hkonowcast, silam
+from . import aurora, cmadust, cmageps, cwaradar, fetch, hkonowcast, http, silam
 from .errors import DownloadError
 from .idx import ByteRange
 from .model import GfsRun
@@ -292,12 +292,12 @@ class CmaGeps(FrameFeed):
     ) -> bool:
         # Neither cache holds every file of a run; their listings together
         # must name every lead time.
-        return cmageps.run_is_complete(spec, run, hours, fetch=fetch.fetch_text)
+        return cmageps.run_is_complete(spec, run, hours, fetch=http.fetch_text)
 
     def prepare(
         self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
     ) -> None:
-        objects = cmageps.list_run(run, fetch=fetch.fetch_text)
+        objects = cmageps.list_run(run, fetch=http.fetch_text)
         missing = [hour for hour in forecast_hours if not objects.get(hour)]
         if missing:
             # A cache read by name may still hold them; a frame no cache
@@ -315,14 +315,14 @@ class CmaGeps(FrameFeed):
     ) -> bytes:
         objects = self._listings.get((spec.id, run.id))
         if objects is None:
-            objects = cmageps.list_run(run, fetch=fetch.fetch_text)
+            objects = cmageps.list_run(run, fetch=http.fetch_text)
         return cmageps.frame_records(
             spec,
             run,
             forecast_hour,
             fetch._frame_variable_ids(spec, forecast_hour, input_ids),
             cmageps.candidates(run, forecast_hour, objects),
-            fetch.fetch_range,
+            http.fetch_range,
         )
 
 
@@ -371,7 +371,7 @@ class CmaDust(Feed):
     ) -> bool:
         # Neither cache holds every file of a run; their listings together
         # must name every lead time.
-        return cmadust.run_is_complete(spec, run, hours, fetch=fetch.fetch_text)
+        return cmadust.run_is_complete(spec, run, hours, fetch=http.fetch_text)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
@@ -383,8 +383,8 @@ class CmaDust(Feed):
             raw_root,
             force=force,
             input_ids=input_ids,
-            fetch_text=fetch.fetch_text,
-            read_range=fetch.fetch_range,
+            fetch_text=http.fetch_text,
+            read_range=http.fetch_range,
         )
 
 
@@ -396,7 +396,7 @@ class FmiSilam(Feed):
     ) -> bool:
         # The whole run lands at once; the folder must hold every field's
         # day files.
-        return silam.run_is_complete(spec, run, hours, fetch=fetch.fetch_text)
+        return silam.run_is_complete(spec, run, hours, fetch=http.fetch_text)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
@@ -408,7 +408,7 @@ class FmiSilam(Feed):
             raw_root,
             force=force,
             input_ids=input_ids,
-            fetch_text=fetch.fetch_text,
+            fetch_text=http.fetch_text,
             fetch_bytes=fetch_silam_file,
         )
 
@@ -416,7 +416,7 @@ class FmiSilam(Feed):
 def fetch_silam_file(url: str) -> bytes:
     """One SILAM day file, whole: some 35 MB, so a longer budget than a
     GRIB range's."""
-    return fetch.get_ok(url, timeout=silam.FILE_TIMEOUT, max_elapsed=silam.FILE_MAX_ELAPSED)
+    return http.get_ok(url, timeout=silam.FILE_TIMEOUT, max_elapsed=silam.FILE_MAX_ELAPSED)
 
 
 # -- observation windows -------------------------------------------------------
@@ -511,7 +511,7 @@ class HkoNowcast(Feed):
 
     @staticmethod
     def _head(length: int) -> bytes:
-        return fetch.fetch_range(hkonowcast.URL, ByteRange(0, length - 1))
+        return http.fetch_range(hkonowcast.URL, ByteRange(0, length - 1))
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
         return hkonowcast.latest_slot(fetch_head=self._head)
@@ -531,7 +531,7 @@ class HkoNowcast(Feed):
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
         return hkonowcast.fetch_run(
-            spec, run, hours, raw_root, force=force, input_ids=input_ids, fetch_bytes=lambda url: fetch.get_ok(url)
+            spec, run, hours, raw_root, force=force, input_ids=input_ids, fetch_bytes=lambda url: http.get_ok(url)
         )
 
 
@@ -543,14 +543,14 @@ class CwaRadar(Feed):
     @staticmethod
     def _get_or_none(url: str) -> bytes | None:
         try:
-            return fetch.get_ok(url)
+            return http.get_ok(url)
         except DownloadError as exc:
-            if fetch._http_error_code(exc) == 404:
+            if http.http_error_code(exc) == 404:
                 return None
             raise
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return cwaradar.latest_slot(now=now or datetime.now(UTC), exists=fetch.remote_exists)
+        return cwaradar.latest_slot(now=now or datetime.now(UTC), exists=http.remote_exists)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
