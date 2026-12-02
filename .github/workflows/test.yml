@@ -51,6 +51,9 @@ jobs:
           uv run --only-group dev ruff format --check --diff .
           uv run --only-group dev ruff check --output-format github .
 
+      - name: Action pins
+        run: uv run --no-project python scripts/check_action_pins.py
+
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
         with:
           toolchain: stable
