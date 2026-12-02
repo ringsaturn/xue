@@ -8,9 +8,7 @@ use wasm_bindgen::prelude::*;
 use xue::network::{self, NetworkLayout};
 use xue::zarr::IndexLocation;
 
-fn js_error(error: xue::DecodeError) -> JsError {
-    JsError::new(&error.0)
-}
+use crate::js_error;
 
 /// How a network store's `streamflow` array is cut.
 #[wasm_bindgen]
