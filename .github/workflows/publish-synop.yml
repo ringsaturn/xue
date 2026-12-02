@@ -54,108 +54,22 @@ jobs:
   publish:
     # Scheduled runs on forks would publish into a bucket they cannot reach.
     if: github.event_name != 'schedule' || github.repository == 'ringsaturn/xue'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      ROUND: ${{ inputs.round || 'now' }}
-      SYNOP_KEEP: ${{ inputs.keep || '18' }}
-      DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
-      FORCE: ${{ inputs.force && '--force' || '' }}
-      XUE_BUILD_REVISION: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      # DWD's reports are BUFR; bufr_dump turns them into JSON. No GDAL, no
-      # wheel: this pipeline touches no raster.
-      - name: Install eccodes
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libeccodes-tools
-          bufr_dump -V
-
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-        with:
-          enable-cache: true
-          python-version: "3.14"
-
-      # JSON and CSV over HTTPS and the stdlib, plus bufr_dump above.
-      - name: Sync Python environment
-        run: uv sync
-
-      # The live index and its network files are this round's history, and
-      # the index's per-network newest time is where this round's fetch
-      # starts: without them every network backfills its whole day again.
-      - name: Fetch the live index and its network files
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make live-synop-index
-
-      # A round is immutable once the pointer names it (docs/synop.md), so
-      # a round that is already live — a dispatch landed in it, or the
-      # schedule ran late — is finished, not built again; `force` is the
-      # manual rebuild the spec allows. GitHub's ten-minute cron drifts by a
-      # minute or several, so the round is this minute floored to ten rather
-      # than whatever the clock says when the runner starts: two runs of the
-      # same round must name the same directory.
-      - name: Build the product
-        id: build
-        run: |
-          set -euo pipefail
-          round=$ROUND
-          if [ "$round" = "now" ]; then
-            round=$(date -u +%Y%m%d%H)$(printf '%02d' $(( 10 * (10#$(date -u +%M) / 10) )))
-          fi
-          live=""
-          if [ -f web/public/data/latest-synop.json ]; then
-            live=$(jq -r .path web/public/data/latest-synop.json | sed -n 's:^\(synop/[0-9/]\{11\}\)\{0,1\}synop\.\([0-9]\{12\}\)/index\.json$:\2:p')
-          fi
-          if [ "$live" = "$round" ] && [ -z "$FORCE" ]; then
-            echo "synop $round is already live; nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          uv run python -m xuebuild -v synop-build --round "$round" $FORCE > synop-report.json
-          round=$(jq -r .round synop-report.json)
-          echo "round=$round" >> "$GITHUB_ENV"
-          {
-            echo "### synop $round"
-            echo
-            echo '```json'
-            jq '{stations, observations, networks, sources: [.sources[] | "\(.id): \(if .ok then "ok \(.reports // 0)" else .error end)"], pointer}' synop-report.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
-        with:
-          name: synop-report-${{ github.run_id }}
-          path: synop-report.json
-          retention-days: 14
-          if-no-files-found: ignore
-
-      # The network files and the index go up immutable, then the pointer
-      # takes them live. A build that withheld the pointer (no network's
-      # observations arrived) stops here with the previous round live.
-      - name: Upload and take the round live
-        if: steps.build.outputs.skipped != 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -r .pointer synop-report.json)" = "null" ]; then
-            echo "no network's observations arrived; the previous round stays live" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          make upload-r2-synop ROUND="$round" DRY_RUN="$DRY_RUN"
-
-      - name: Delete rounds older than the retention
-        if: steps.build.outputs.skipped != 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make prune-r2-synop SYNOP_KEEP="$SYNOP_KEEP" DRY_RUN="$DRY_RUN"
+    uses: ./.github/workflows/point-product.yml
+    with:
+      product: synop
+      id_name: round
+      id: ${{ inputs.round || 'now' }}
+      round_step: 10
+      keep: ${{ inputs.keep || '18' }}
+      dry_run: ${{ inputs.dry_run || false }}
+      force: ${{ inputs.force || false }}
+      timeout_minutes: 20
+      eccodes: true
+      build_revision: true
+      live_step: Fetch the live index and its network files
+      summary: '{stations, observations, networks, sources: [.sources[] | "\(.id): \(if .ok then "ok \(.reports // 0)" else .error end)"], pointer}'
+      no_pointer: 'no network''s observations arrived; the previous round stays live'
+    secrets:
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

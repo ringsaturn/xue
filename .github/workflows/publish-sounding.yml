@@ -54,105 +54,22 @@ jobs:
   publish:
     # Scheduled runs on forks would publish into a bucket they cannot reach.
     if: github.event_name != 'schedule' || github.repository == 'ringsaturn/xue'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      ISSUE: ${{ inputs.issue || 'now' }}
-      SOUNDING_KEEP: ${{ inputs.keep || '168' }}
-      DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
-      FORCE: ${{ inputs.force && '--force' || '' }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      # The bulletins are BUFR; bufr_dump turns them into JSON. No GDAL,
-      # no wheel: this pipeline touches no raster.
-      - name: Install eccodes
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libeccodes-tools
-          bufr_dump -V
-
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-        with:
-          enable-cache: true
-          python-version: "3.14"
-
-      - name: Sync Python environment
-        run: uv sync
-
-      # The live issue is this build's memory twice over: its `watermark`
-      # says which objects have already been read, and its station files
-      # are what a station with no new ascent this hour is copied forward
-      # from. Both the index and the directory are pulled.
-      - name: Fetch the live issue
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make live-sounding-index
-
-      # An issue is immutable once the pointer names it
-      # (docs/sounding.md), so an hour that is already live — a dispatch
-      # landed in it, or the schedule ran late — is finished, not built
-      # again; `force` is the manual rebuild the spec allows.
-      - name: Build the product
-        id: build
-        run: |
-          set -euo pipefail
-          issue=$ISSUE
-          [ "$issue" != "now" ] || issue=$(date -u +%Y%m%d%H)
-          live=""
-          if [ -f web/public/data/latest-sounding.json ]; then
-            live=$(jq -r .path web/public/data/latest-sounding.json | sed -n 's:^\(sounding/[0-9/]\{11\}\)\{0,1\}sounding\.\([0-9]\{10\}\)/index\.json$:\2:p')
-          fi
-          if [ "$live" = "$issue" ] && [ -z "$FORCE" ]; then
-            echo "sounding $issue is already live; nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          uv run python -m xuebuild -v sounding-build --issue "$issue" $FORCE > sounding-report.json
-          issue=$(jq -r .issue sounding-report.json)
-          echo "issue=$issue" >> "$GITHUB_ENV"
-          {
-            echo "### sounding $issue"
-            echo
-            echo "- stations: $(jq -r .stations sounding-report.json) ($(jq -r .fresh sounding-report.json) with a new ascent, $(jq -r .copied sounding-report.json) carried forward)"
-            echo "- soundings decoded: $(jq -r .soundings sounding-report.json)"
-            echo "- soundings.jsonl: $(jq -r .byteLength sounding-report.json) bytes"
-            echo
-            echo '```json'
-            jq '{sources: [.sources[] | "\(.id): \(if .ok then "ok, \(.objects // 0) new object(s), \(.soundings // 0) sounding(s)" else .error end)"], watermark, pointer}' sounding-report.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
-        with:
-          name: sounding-report-${{ github.run_id }}
-          path: sounding-report.json
-          retention-days: 14
-          if-no-files-found: ignore
-
-      # The directory goes up immutable, then the pointer takes it live.
-      # A build that withheld the pointer (nothing contributed and nothing
-      # to carry forward) stops here with the previous hour still live.
-      - name: Upload and take the issue live
-        if: steps.build.outputs.skipped != 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -r .pointer sounding-report.json)" = "null" ]; then
-            echo "nothing contributed; the previous hour stays live" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          make upload-r2-sounding ISSUE="$issue" DRY_RUN="$DRY_RUN"
-
-      - name: Delete issues older than the retention
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make prune-r2-sounding SOUNDING_KEEP="$SOUNDING_KEEP" DRY_RUN="$DRY_RUN"
+    uses: ./.github/workflows/point-product.yml
+    with:
+      product: sounding
+      id_name: issue
+      id: ${{ inputs.issue || 'now' }}
+      keep: ${{ inputs.keep || '168' }}
+      dry_run: ${{ inputs.dry_run || false }}
+      force: ${{ inputs.force || false }}
+      timeout_minutes: 45
+      eccodes: true
+      live_step: Fetch the live issue
+      summary_lines: '"- stations: \(.stations) (\(.fresh) with a new ascent, \(.copied) carried forward)", "- soundings decoded: \(.soundings)", "- soundings.jsonl: \(.byteLength) bytes"'
+      summary: '{sources: [.sources[] | "\(.id): \(if .ok then "ok, \(.objects // 0) new object(s), \(.soundings // 0) sounding(s)" else .error end)"], watermark, pointer}'
+      no_pointer: 'nothing contributed; the previous hour stays live'
+      prune_when_skipped: true
+    secrets:
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

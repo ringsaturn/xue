@@ -53,101 +53,21 @@ jobs:
   publish:
     # Scheduled runs on forks would publish into a bucket they cannot reach.
     if: github.event_name != 'schedule' || github.repository == 'ringsaturn/xue'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      ROUND: ${{ inputs.round || 'now' }}
-      AQ_KEEP: ${{ inputs.keep || '6' }}
-      DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
-      FORCE: ${{ inputs.force && '--force' || '' }}
-      XUE_BUILD_REVISION: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-        with:
-          enable-cache: true
-          python-version: "3.14"
-
-      # CSV and XML over HTTPS and the stdlib: no GDAL, no eccodes, no wheel.
-      - name: Sync Python environment
-        run: uv sync
-
-      # The live index and its network files are this round's history, and
-      # the index's per-network newest time is where this round's fetch
-      # starts: without them AirNow backfills its whole day again.
-      - name: Fetch the live index and its network files
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make live-aq-index
-
-      # A round is immutable once the pointer names it (docs/aq.md), so a
-      # round that is already live — a dispatch landed in it, or the schedule
-      # ran late — is finished, not built again; `force` is the manual
-      # rebuild the spec allows. GitHub's cron drifts by a minute or several,
-      # so the round is this minute floored to five rather than whatever the
-      # clock says when the runner starts: two runs of the same round must
-      # name the same directory.
-      - name: Build the product
-        id: build
-        run: |
-          set -euo pipefail
-          round=$ROUND
-          if [ "$round" = "now" ]; then
-            round=$(date -u +%Y%m%d%H)$(printf '%02d' $(( 5 * (10#$(date -u +%M) / 5) )))
-          fi
-          live=""
-          if [ -f web/public/data/latest-aq.json ]; then
-            live=$(jq -r .path web/public/data/latest-aq.json | sed -n 's:^\(aq/[0-9/]\{11\}\)\{0,1\}aq\.\([0-9]\{12\}\)/index\.json$:\2:p')
-          fi
-          if [ "$live" = "$round" ] && [ -z "$FORCE" ]; then
-            echo "aq $round is already live; nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          uv run python -m xuebuild -v aq-build --round "$round" $FORCE > aq-report.json
-          round=$(jq -r .round aq-report.json)
-          echo "round=$round" >> "$GITHUB_ENV"
-          {
-            echo "### aq $round"
-            echo
-            echo '```json'
-            jq '{stations, observations, networks, sources: [.sources[] | "\(.id): \(if .ok then "ok \(.reports // 0)" else .error end)"], pointer}' aq-report.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
-        with:
-          name: aq-report-${{ github.run_id }}
-          path: aq-report.json
-          retention-days: 14
-          if-no-files-found: ignore
-
-      # The network files, the stations files and the index go up immutable,
-      # then the pointer takes them live. A build that withheld the pointer
-      # (no network's observations arrived) stops here with the previous
-      # round live.
-      - name: Upload and take the round live
-        if: steps.build.outputs.skipped != 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -r .pointer aq-report.json)" = "null" ]; then
-            echo "no network's observations arrived; the previous round stays live" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          make upload-r2-aq ROUND="$round" DRY_RUN="$DRY_RUN"
-
-      - name: Delete rounds older than the retention
-        if: steps.build.outputs.skipped != 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: make prune-r2-aq AQ_KEEP="$AQ_KEEP" DRY_RUN="$DRY_RUN"
+    uses: ./.github/workflows/point-product.yml
+    with:
+      product: aq
+      id_name: round
+      id: ${{ inputs.round || 'now' }}
+      round_step: 5
+      keep: ${{ inputs.keep || '6' }}
+      dry_run: ${{ inputs.dry_run || false }}
+      force: ${{ inputs.force || false }}
+      timeout_minutes: 20
+      build_revision: true
+      live_step: Fetch the live index and its network files
+      summary: '{stations, observations, networks, sources: [.sources[] | "\(.id): \(if .ok then "ok \(.reports // 0)" else .error end)"], pointer}'
+      no_pointer: 'no network''s observations arrived; the previous round stays live'
+    secrets:
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

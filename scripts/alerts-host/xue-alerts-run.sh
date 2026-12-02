@@ -1,6 +1,6 @@
 #!/bin/sh
 # One alerts round on a self-hosted publisher (xue-alerts.service): the
-# same steps as .github/workflows/publish-alerts.yml, from a sparse checkout
+# same steps as .github/workflows/point-product.yml runs for alerts, from a sparse checkout
 # of main that follows the branch, so the host runs what Actions would.
 #
 # Needs AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (an R2 token that can
