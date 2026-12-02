@@ -68,7 +68,7 @@ case "$(uname -s)" in
   Darwin)
     # delocate follows the install names out of the extension module and
     # rewrites them to @loader_path, so the wheel needs no DYLD_ variables.
-    uvx --from delocate delocate-wheel \
+    uvx --from delocate==0.13.0 delocate-wheel \
       --require-archs "$(uname -m)" --wheel-dir "$OUTPUT" "$staged"
     ;;
   Linux)
@@ -78,7 +78,7 @@ case "$(uname -s)" in
     # therefore carries the builder's glibc floor — on ubuntu-24.04 that is
     # manylinux_2_39, which is fine for this project's own CI. Building inside
     # a manylinux_2_28 container is what a widely installable wheel would need.
-    uvx --from auditwheel auditwheel repair --wheel-dir "$OUTPUT" "$staged"
+    uvx --from auditwheel==6.8.2 auditwheel repair --wheel-dir "$OUTPUT" "$staged"
     ;;
   *) echo "unsupported platform: $(uname -s)" >&2; exit 1 ;;
 esac
