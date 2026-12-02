@@ -980,53 +980,11 @@ the rest of the repo must keep in mind:
 
 ## Adding a source
 
-Most recent additions to copy from: `aurora` (an observation) and `cfs` (a
-forecast).
-
-1. **Registry.** A `SourceSpec` in `xuebuild/sources.py` (axis or window,
-   cadence, inputs, published and core bundles, grid, tile, ladder,
-   fetch concurrency). New variables in `xuebuild/variables.py` — the
-   identity plus, where the defaults do not fit, the `conversion`,
-   `gdal_rules`, `predictor`, `decimation` and `companions` fields — and
-   their codebooks in `xuebuild/quantize.py` for every profile; a new
-   bundle that is not a plain scalar in `xuebuild/bundles.py`. Regenerate
-   `rust/xue/registry.json`, and a new family's fixture under
-   `tests/fixtures/`.
-2. **Fetch.** The source's `feed` (and `packing="ccsds"` if its records
-   arrive CCSDS packed; see "Feeds" and "Packing" above). On a known
-   service, name its family. A new service is a fetcher in
-   `xuebuild/feeds.py` registered in `FEEDS` — frame URLs or the fetch
-   tool, the completeness check, and for an observation the latest-slot
-   resolver — over functions in `xuebuild/fetch.py`. An external tool
-   stays a subprocess (`*cli.py`) and an optional dependency goes in its
-   own `pyproject.toml` group. Add the model to the CLI help in
-   `xuebuild/cli.py`.
-3. **Native encoder.** It has no table of its own: it reads the
-   regenerated `rust/xue/registry.json`. Rust changes only for a rule the
-   closed sets lack (`units.rs`, `inspect.rs`, `convert.rs`,
-   `observation.rs`), plus a line in `docs/registry.md` and
-   `docs/encoder.md`; see the `add-source` skill.
-4. **Tests.** A small crop fixture (`tests/fixtures/<id>.*`, described in
-   `tests/fixtures/README.md`) and `tests/test_<id>.py` running it through
-   both encoders.
-5. **STAC.** Licence and provider prose in the `sources` entry of
-   `xuebuild/stac_prose.json` (`tests/test_stac.py` holds it to the registry).
-6. **Shell.** A row in `FORECAST_MODELS` (and the `ForecastModelId` union) in
-   `web/src/data/manifest.ts`, with `domain` / `region` for a regional grid; any
-   new quantity in `web/src/data/variables.ts`, `identity.ts`, `palettes.ts`;
-   copy in all eleven locales (`en.ts` first); the static metadata in
-   `web/index.html`; `tests/web/manifest.test.ts`. Widen any manifest limit
-   the source exceeds (as `forecastHours` was for CFS) in all three
-   validators and `docs/bundle.md`.
-7. **Workflow.** `publish-<id>.yml`: a forecast calls `publish.yml` and is
-   added to its model allow-list; an observation copies the nearest
-   rounds workflow (`publish-jma.yml` shape) with `FRAME_CACHE` set if it
-   caches frames and its `Resolve the encoder` step on
-   `native.knows_source`. `publish.yml` pins the native encoder, so a new
-   forecast source publishes on schedule only once the wheel carries it.
-8. **Discovery and docs.** `web/public/llms.txt`, the README sources table
-   (with its run badge), and this page.
-9. **Deploy order.** Deploy the Pages shell before publishing any data:
-   an older `FORECAST_MODELS` does not know the model id. Then release the
-   `xuepy` wheel carrying the source so the native path (and the pinned
-   forecast workflows) can take it.
+The checklist is the
+[`add-source` skill](../../.agents/skills/add-source/SKILL.md), written for
+people and agents alike: registry entry, fetch, tests, STAC prose, shell,
+workflow, discovery and notices, and the order to ship them in. A source
+built from the existing rules is a commit to `main` with the regenerated
+registry snapshots and needs no wheel release
+([`releasing.md`](releasing.md)). The skill names an existing source of
+each kind to start from; the sections above describe it.
