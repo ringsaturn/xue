@@ -22,7 +22,7 @@ import {
   relocalizePath,
   splitLocalePath,
 } from "../../web/src/site/sitepaths";
-import { LOCALES, normalizeLocale } from "../../web/src/ui/i18n/i18n";
+import { LOCALES, localeMessages, normalizeLocale } from "../../web/src/ui/i18n/i18n";
 import {
   absolutizeUrls,
   buildSitePages,
@@ -268,6 +268,41 @@ describe("a page's copy in a language", () => {
     expect(source("ja/hrrr.html")).toContain("<title>HRRR リアルタイム予報図 · Xue</title>");
     expect(source("ko/api.html")).toContain("<title>API 콘솔 · Xue</title>");
   });
+
+  it("gives the social card and the JSON-LD the title and description of its language", () => {
+    const site = buildSitePages({
+      built: Object.fromEntries(
+        [
+          "index.html",
+          "showcase.html",
+          "compare.html",
+          "metrics.html",
+          "typhoon.html",
+          "workbench.html",
+          "api.html",
+        ].map((name) => [name, page(name)]),
+      ),
+      models: [],
+      cases: [],
+      catalogDay: null,
+      revised: () => null,
+    });
+    const html = site.files.find((file) => file.fileName === "ja/compare.html")!.source;
+    const ja = localeMessages("ja");
+    const meta = (pattern: RegExp) => html.match(pattern)?.[1];
+    expect(meta(/<meta name="description"[^>]*\scontent="([^"]*)"/)).toBe(ja.compareMetaDescription);
+    expect(meta(/<meta property="og:description" content="([^"]*)"/)).toBe(ja.compareMetaDescription);
+    expect(meta(/<meta name="twitter:description" content="([^"]*)"/)).toBe(ja.compareMetaDescription);
+    expect(meta(/<meta property="og:title" content="([^"]*)"/)).toBe(`${ja.compareTitle} · Xue`);
+    // The meta keeps its key for the shell's language switch.
+    expect(html).toContain('data-i18n-content="compareMetaDescription"');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!);
+    expect(ld).toMatchObject({
+      url: `${SITE_ORIGIN}/ja/compare`,
+      name: `${ja.compareTitle} · Xue`,
+      description: ja.compareMetaDescription,
+    });
+  });
 });
 
 const text = (en: string, zh: string) => ({ en, zh, ja: `${en} (ja)` });
@@ -380,6 +415,10 @@ describe("the case list", () => {
     expect(html).toContain('<a href="/ja/showcase/guadalupe-2025"');
     expect(html).toMatch(/<p id="showcase-status"[^>]* hidden>/);
     expect(html).toContain('<script type="application/ld+json" id="showcase-cases">');
+    const list = JSON.parse(
+      html.match(/<script type="application\/ld\+json" id="showcase-cases">(.*?)<\/script>/)![1]!,
+    );
+    expect(list.name).toBe(`${localeMessages("ja").showcaseHeading} · Xue`);
     expect(html).toContain(`<link rel="canonical" href="${SITE_ORIGIN}/ja/showcase" />`);
   });
 });
