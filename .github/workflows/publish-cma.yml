@@ -119,7 +119,7 @@ jobs:
       FORCE: ${{ inputs.force || false }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Validate inputs
         run: |
@@ -159,7 +159,7 @@ jobs:
             aws s3 ls "${XUE_CMA_ARCHIVE}/" --region auto --endpoint-url "$endpoint" > /dev/null \
             || { echo "::error::the archive credentials failed a test listing of the CMA archive; set CMA_ARCHIVE_ACCESS_KEY_ID / CMA_ARCHIVE_SECRET_ACCESS_KEY to a token that reads it"; exit 1; }
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           python-version: "3.14"
@@ -229,7 +229,7 @@ jobs:
             echo "::warning::$url serves '${published:-nothing}', not the round this job last built"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: publish-report-cma
