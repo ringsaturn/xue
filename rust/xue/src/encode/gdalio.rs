@@ -2,8 +2,8 @@
 //! needs.
 //!
 //! The Python encoder shells out to `gdalinfo -json` and `gdal_translate -of
-//! ENVI -ot Float64`; this reads the same numbers in process, which is the
-//! whole point of the experiment — a production GFS run wrote and re-read
+//! ENVI -ot Float64`; this reads the same numbers in process, which is why
+//! the native encoder exists — a production GFS run wrote and re-read
 //! several gigabytes of intermediate ENVI files per build.
 //!
 //! Only `gdal-sys` (georust's GDAL FFI crate) is used, not the high-level

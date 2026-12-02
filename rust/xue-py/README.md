@@ -1,6 +1,6 @@
 # xuepy
 
-Xue (雪) weather bundles for Python: an experimental native encoder and the
+Xue (雪) weather bundles for Python: the native encoder and the
 reader for legacy `.xue` files — the [Xue](https://github.com/ringsaturn/xue)
 Rust crate through PyO3.
 
@@ -29,9 +29,8 @@ distribution" than by a confusing build failure.
 
 ## Encoding
 
-Experimental, and held to the Python reference pipeline by byte-for-byte
-identical output on every source it supports — GFS, ECMWF, GFS surface flux,
-and the CMA radar mosaic.
+The encoder scheduled builds publish through, held to the Python reference
+pipeline by byte-for-byte identical output on every source it converts.
 
 ```python
 report = xue.convert_bin(["data/raw/gfs.2026082006"], "out/", model="gfs")

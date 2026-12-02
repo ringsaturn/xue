@@ -26,7 +26,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 default = []
-# The experimental native encoder (src/encode). Off by default: it links GDAL,
+# The native encoder (src/encode). Off by default: it links GDAL,
 # which the decoder does not, and nothing that only decodes — the wasm binding
 # and the browser above it — should have to find a GDAL to build.
 encoder = [

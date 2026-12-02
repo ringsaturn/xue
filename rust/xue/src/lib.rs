@@ -66,7 +66,7 @@ pub use format::{
 };
 pub use level3::{read_level3, Level3Sweep, LEVEL3_BEAMS};
 
-// The experimental native encoder, behind an off-by-default feature because it
+// The native encoder, behind an off-by-default feature because it
 // links GDAL. Everything else in this crate is the decoder, which links nothing.
 #[cfg(feature = "encoder")]
 #[cfg_attr(docsrs, doc(cfg(feature = "encoder")))]

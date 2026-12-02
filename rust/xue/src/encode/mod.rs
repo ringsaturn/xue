@@ -1,8 +1,9 @@
-//! An experimental native encoder for the Xue v1 bundle format.
+//! The native encoder for Xue's Zarr stores and `.xue` bundles.
 //!
-//! The production encoder is Python (`xue/` at the repository root),
-//! orchestrating GDAL and zstd as CLI subprocesses. This module is the
-//! same pipeline in Rust with the external tools linked in process instead:
+//! The reference encoder is Python (`xuebuild/` at the repository root),
+//! driving GDAL as CLI subprocesses. Scheduled builds convert through this
+//! module, the same pipeline in Rust with the external tools linked in
+//! process, held to the reference by byte-identical output:
 //!
 //! * **GDAL** through `gdal-sys` (georust) replaces `gdalinfo -json` and
 //!   `gdal_translate -of ENVI` — a production GFS run wrote and re-read

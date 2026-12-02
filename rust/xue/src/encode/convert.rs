@@ -1284,8 +1284,8 @@ pub fn validate_build<'a>(
 /// bundles are built — the two knobs the historical showcase cases use.
 /// `last_hour` trims an observation source's series to a leading window.
 ///
-/// The optional H.264 companion artifacts are not built here; this
-/// experimental encoder leaves them to the Python pipeline, and the frontend
+/// The optional H.264 companion artifacts are not built here; the
+/// native encoder leaves them to the Python pipeline, and the frontend
 /// treats them as optional by design.
 pub fn convert_bin(
     inputs: &[PathBuf],

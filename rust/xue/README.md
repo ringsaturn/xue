@@ -72,8 +72,8 @@ MIT OR Apache-2.0.
 
 ## The `encoder` feature
 
-Off by default, and not part of what this crate is for. It enables an
-experimental native encoder that links GDAL and writes the stores (and,
+Off by default, and not part of what this crate is for. It enables the
+native encoder, which links GDAL and writes the stores (and,
 when asked, `.xue` containers) byte-identically to the Python reference pipeline — see
 [`docs/encoder.md`](https://github.com/ringsaturn/xue/blob/main/docs/encoder.md).
 Enabling it requires a system GDAL and libclang at build time. A decode-only
