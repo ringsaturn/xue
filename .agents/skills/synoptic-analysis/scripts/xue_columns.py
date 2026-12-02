@@ -225,7 +225,7 @@ class ColumnStore:
             if "gaussian" in g:
                 import zarr  # the coordinate arrays are plain Zarr
 
-                grp = zarr.open_group(self.url, mode="r", use_consolidated=False)
+                grp = zarr.open_group(self.url, mode="r", zarr_format=3, use_consolidated=False)
                 self._lat = np.asarray(grp["latitude"][:], dtype=float)
             else:
                 self._lat = g["firstLatitude"] + g["latitudeStep"] * np.arange(g["height"])

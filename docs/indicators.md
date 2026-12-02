@@ -291,7 +291,7 @@ One Zarr v3 group per grid (`0p25` for GFS, ECMWF and AIFS, `0p1` for IFS
 HRES, `t126` for CFSv2), built once offline from SPAM 2020 v2r2 soybean
 physical area (`SOYB_A`) and Natural Earth admin-1 polygons, with exact
 area overlap between the SPAM cells and the published cells. Any Zarr v3
-client opens it (`xr.open_zarr(url, consolidated=False)`); the build reads
+client opens it (`xr.open_zarr(url, zarr_format=3, consolidated=False)`); the build reads
 it with NumPy alone, as below.
 
 ```text

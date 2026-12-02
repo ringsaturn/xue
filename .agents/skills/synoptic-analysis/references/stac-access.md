@@ -35,7 +35,7 @@ for a whole-hemisphere overview at a quarter of the bytes.
 
 A run's bundles of one tier share one Zarr v3 group, `bundles.zarr/`
 (`bundles.half.zarr/`, …), with inline consolidated metadata, so
-`xarray.open_zarr(url, consolidated=True)` opens it over HTTP with no
+`xarray.open_zarr(url, zarr_format=3, consolidated=True)` opens it over HTTP with no
 listing; every bundle's asset has that href and names itself in
 `xue:bundle`, and the arrays are named by variable (`tmp2m`, `ugrd10m`).
 Runs published earlier have one group per bundle, `<bundle>.zarr/`.
@@ -147,7 +147,7 @@ class XueDelta(ArrayArrayCodec):
 
 register_codec("xue.delta", XueDelta)
 
-ds = xr.open_zarr("https://dataset.ringsaturn.me/xue/gfs.2026112518/columns.zarr", consolidated=True)
+ds = xr.open_zarr("https://dataset.ringsaturn.me/xue/gfs.2026112518/columns.zarr", zarr_format=3, consolidated=True)
 cell = ds.sel(latitude=35.7, longitude=139.7, method="nearest").load()  # one block per array
 for a in ds.attrs["xue_columns"]["arrays"]:
     if "levels" in a:  # per-level codebooks: dequantize by member
@@ -167,7 +167,7 @@ import pystac, xarray as xr
 
 cat = pystac.Catalog.from_file("https://dataset.ringsaturn.me/xue/catalog.json")
 item = next(cat.get_child("ecmwf").get_items())
-ds = xr.open_zarr(item.assets["hgt500"].get_absolute_href(), consolidated=True)["hgt500"]
+ds = xr.open_zarr(item.assets["hgt500"].get_absolute_href(), zarr_format=3, consolidated=True)["hgt500"]
 ```
 
 ## Point products by Range
