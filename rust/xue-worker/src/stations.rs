@@ -6,6 +6,8 @@
 //! shape `/v1/point` uses — an ISO time axis and a flat `variables` map — so
 //! a client reads a station and a grid cell with one type.
 
+use std::rc::Rc;
+
 use futures_util::future::join_all;
 use serde_json::{json, Map, Value};
 use url::Url;
@@ -270,7 +272,7 @@ async fn network_rows(
     let id = text(network, "id");
     let descriptor = network.get("stations").unwrap_or(&Value::Null);
     let (path, crc32) = issue.file(descriptor, &format!("{id} station"))?;
-    let table: Value = data.json_cached(&path, &crc32).await?;
+    let table: Rc<Value> = data.json_cached(&path, &crc32).await?;
     let refuse = |why: &str| {
         HttpError::new(
             502,

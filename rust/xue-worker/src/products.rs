@@ -10,6 +10,8 @@
 //! `airport`, `stations`, `alerts` and `tc` turn those bytes into the API's
 //! shapes; nothing here knows a product's fields.
 
+use std::rc::Rc;
+
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use url::Url;
@@ -86,7 +88,7 @@ pub struct Issue {
     pub id: String,
     /// The index's directory under the data root, `""` for the root.
     pub dir: String,
-    pub index: Value,
+    pub index: Rc<Value>,
 }
 
 impl Issue {
@@ -189,7 +191,7 @@ pub async fn resolve_issue(
                         product,
                         id: issue.to_owned(),
                         dir,
-                        index,
+                        index: Rc::new(index),
                     })
                 }
                 Err(error) if error.status == 404 => continue,
@@ -213,7 +215,7 @@ pub async fn resolve_issue(
                 error
             }
         })?;
-    let index: Value = data.json_cached(&pointer.path, &pointer.crc32).await?;
+    let index: Rc<Value> = data.json_cached(&pointer.path, &pointer.crc32).await?;
     let dir = pointer
         .path
         .rsplit_once('/')

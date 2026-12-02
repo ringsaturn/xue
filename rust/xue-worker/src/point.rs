@@ -10,6 +10,7 @@
 //! missing code.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use futures_util::future::join_all;
 use serde::Deserialize;
@@ -70,7 +71,7 @@ pub(crate) struct Store {
 }
 
 pub(crate) struct Run {
-    pub manifest: Manifest,
+    pub manifest: Rc<Manifest>,
     pub dir: String,
     pub run_time: Option<String>,
 }
@@ -156,7 +157,7 @@ pub(crate) async fn resolve_run(
                 })?;
         let run_time = manifest.run_time.clone();
         return Ok(Run {
-            manifest,
+            manifest: Rc::new(manifest),
             dir,
             run_time,
         });
@@ -199,7 +200,7 @@ pub(crate) async fn resolve_run(
     };
     // The live manifest is immutable for this pointer's crc, so an isolate
     // that already read it answers the next request without R2.
-    let manifest: Manifest = data.json_cached(&manifest_path, &manifest_crc32).await?;
+    let manifest: Rc<Manifest> = data.json_cached(&manifest_path, &manifest_crc32).await?;
     let dir = manifest_path
         .rsplit_once('/')
         .map(|(dir, _)| dir.to_owned())
@@ -369,12 +370,14 @@ async fn read_bundle_series(
     cell: ProbeCell,
     indices: &[u32],
 ) -> Result<Vec<Option<f64>>, HttpError> {
-    let layout: ArrayLayout = zarr::parse_array_metadata(
-        &data
-            .text_cached(&format!("{store_base}/{}/zarr.json", variable.id), version)
-            .await?,
-    )
-    .map_err(storage_error)?;
+    let layout: ArrayLayout = *data
+        .text_parsed_cached(
+            &format!("{store_base}/{}/zarr.json", variable.id),
+            version,
+            "array",
+            |text| zarr::parse_array_metadata(text).map_err(storage_error),
+        )
+        .await?;
     // The codebook is the group's of the store being read: a series store's
     // widened variable is a uint16 array whose codes only its own codebook
     // reads.
@@ -395,23 +398,23 @@ async fn read_bundle_series(
 
     // The index per shard the requested frames touch (one shard on a store the
     // exporter writes; kept general for the earlier shape).
-    let mut shard_indices: Vec<(u32, Vec<Option<zarr::ShardIndexEntry>>)> = Vec::new();
+    let mut shard_indices: Vec<(u32, Rc<Vec<Option<zarr::ShardIndexEntry>>>)> = Vec::new();
     for (time_chunk, _) in &by_chunk {
         let (shard, _) = zarr::shard_of(&layout, *time_chunk);
         if shard_indices.iter().any(|(held, _)| *held == shard) {
             continue;
         }
-        let index = zarr::parse_shard_index(
-            &data
-                .suffix_cached(
-                    &format!("{store_base}/{}", zarr::shard_path(&variable.id, shard)),
-                    zarr::shard_index_length(layout.chunks_per_shard as usize) as u64,
-                    version,
-                )
-                .await?,
-            layout.chunks_per_shard as usize,
-        )
-        .map_err(storage_error)?;
+        let index = data
+            .suffix_parsed_cached(
+                &format!("{store_base}/{}", zarr::shard_path(&variable.id, shard)),
+                zarr::shard_index_length(layout.chunks_per_shard as usize) as u64,
+                version,
+                |bytes| {
+                    zarr::parse_shard_index(bytes, layout.chunks_per_shard as usize)
+                        .map_err(storage_error)
+                },
+            )
+            .await?;
         shard_indices.push((shard, index));
     }
 
@@ -591,14 +594,15 @@ async fn read_series(
         let store_base = format!("{dir}/{}", store.path);
         // A shared store holds every bundle of its tier, so the group is
         // opened for this entry's bundle; a single-bundle store ignores it.
-        let group = zarr::parse_group_metadata_for(
-            &data
-                .text_cached(&format!("{store_base}/zarr.json"), &store.crc32)
-                .await?,
-            bundle_id,
-        )
-        .map_err(storage_error)?;
-        let metadata = group.metadata;
+        let group = data
+            .text_shared_parsed_cached(
+                &format!("{store_base}/zarr.json"),
+                &store.crc32,
+                &format!("group:{bundle_id}"),
+                |text| zarr::parse_group_metadata_for(text, bundle_id).map_err(storage_error),
+            )
+            .await?;
+        let metadata = &group.metadata;
         let bundle_cell = match target {
             Target::Point { lon, lat } => {
                 zarr::probe_cell(&metadata.grid, lon, lat).ok_or_else(|| {
