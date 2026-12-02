@@ -268,8 +268,46 @@ export function pageFileName(locale: Locale, path: string): string {
   return path === "/" ? `${dir}index.html` : `${dir}${path.slice(1)}.html`;
 }
 
+function unescapeHtml(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/** The page's `<title>` text. */
+function titleOf(html: string): string | null {
+  const text = /<title>([^<]*)<\/title>/.exec(html)?.[1];
+  return text === undefined ? null : unescapeHtml(text);
+}
+
+/** The page's `<meta name="description">` text. */
+function descriptionOf(html: string): string | null {
+  const tag = /<meta name="description"[^>]*>/.exec(html)?.[0];
+  const text = tag === undefined ? undefined : /\scontent="([^"]*)"/.exec(tag)?.[1];
+  return text === undefined ? null : unescapeHtml(text);
+}
+
+/** Every JSON-LD string that is one of `swaps`' keys, as its value: the
+ * hand-written blocks repeat the page's English title and description. */
+function swapJsonLdStrings(html: string, swaps: ReadonlyMap<string, string>): string {
+  return html.replace(
+    /(<script type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/g,
+    (_match, open: string, body: string, close: string) => {
+      let out = body;
+      for (const [from, to] of swaps) out = out.split(JSON.stringify(from)).join(scriptJson(to));
+      return `${open}${out}${close}`;
+    },
+  );
+}
+
 /** The copy of a page that only needs its language: the static copy, the
- * head and, for another page than the home, the JSON-LD's own address. */
+ * head and, for another page than the home, the JSON-LD's own address. The
+ * social card and the JSON-LD say what the title and the meta description
+ * say; a page whose description has no message keeps the English in all
+ * of them. */
 function localizedPage(builtHtml: string, locale: Locale, path: string, titleKey: MessageKey | null): string {
   let html = locale === "en" ? builtHtml : translateMarkup(builtHtml, locale);
   if (path !== "/") {
@@ -284,6 +322,20 @@ function localizedPage(builtHtml: string, locale: Locale, path: string, titleKey
       : path === "/"
         ? `${SITE_NAME} · ${words}`
         : `${words} · ${SITE_NAME}`;
+  const swaps = new Map<string, string>();
+  const englishTitle = titleOf(builtHtml);
+  if (title !== undefined && englishTitle !== null) swaps.set(englishTitle, title);
+  const englishDescription = descriptionOf(builtHtml);
+  const description = descriptionOf(html);
+  if (englishDescription !== null && description !== null && description !== englishDescription) {
+    swaps.set(englishDescription, description);
+    // Not through `writeHead`'s description: that drops the meta's i18n
+    // key, which the shell's static-message pass needs on a language switch.
+    html = html.replace(/<meta (?:property="og:description"|name="twitter:description")[^>]*>/g, (tag) =>
+      setAttribute(tag, "content", description),
+    );
+  }
+  if (swaps.size > 0) html = swapJsonLdStrings(html, swaps);
   return writeHead(html, { path, locale, ...(title === undefined ? {} : { title }) });
 }
 
@@ -694,7 +746,7 @@ export function renderShowcaseList(showcaseHtml: string, cases: readonly Showcas
     "@context": "https://schema.org",
     "@type": "ItemList",
     "@id": `${pageUrl(SHOWCASE_PATH, locale)}#cases`,
-    name: `Historical Weather Cases · ${SITE_NAME}`,
+    name: titleOf(html) ?? `Historical Weather Cases · ${SITE_NAME}`,
     numberOfItems: cases.length,
     itemListElement: cases.map((row, index) => ({
       "@type": "ListItem",
