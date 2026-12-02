@@ -89,7 +89,8 @@ capabilities:
           cat = pystac.Catalog.from_file(
               "https://dataset.ringsaturn.me/xue/catalog.json")
           run = next(cat.get_child("gfs").get_items())
-          ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href())
+          ds = xr.open_zarr(
+              run.assets["tmp2m"].get_absolute_href(), zarr_format=3)
     - ref: 02 / API
       title: Point API
       url: spec/api/
