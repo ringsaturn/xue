@@ -76,9 +76,12 @@ import {
  *
  * A season opens as all its tracks at once (`products/tc/seasonlayers.ts`); a
  * track or a row picked loads that storm, the season staying behind it,
- * faded. The address names the season (`?season=2026`), or the storm and
- * the issue time (`?storm=WP062023&issue=2023080100`); the page writes it
- * back as it changes. Without either it opens on the season running now.
+ * faded. The fragment names the season (`#season=2026`), or the storm and
+ * the issue time (`#storm=WP062023&issue=2023080100`); the page writes it
+ * back as it changes and follows it when it is changed by hand. Without
+ * either it opens on the season running now. The view lives in the
+ * fragment so that every view is the one page `/typhoon` to a crawler: a
+ * storm's and a season's indexable addresses are their static pages.
  */
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -132,8 +135,9 @@ interface PageState {
   issue: string | null;
 }
 
-function parseState(search: string): PageState {
-  const params = new URLSearchParams(search);
+/** The view the fragment names (`#storm=WP062023&issue=2023080100`). */
+function parseState(hash: string): PageState {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
   const storm = params.get("storm")?.toUpperCase() ?? null;
   const issue = params.get("issue");
   const season = params.get("season");
@@ -150,36 +154,39 @@ function issueKey(iso: string): string {
   return iso.slice(0, 13).replace(/[-T]/g, "");
 }
 
-function writeState(storm: string, issue: string | null): void {
+/** Rewrite the fragment in place: the view follows the slider and the
+ * picks without a history entry per step. */
+function writeAddress(change: (params: URLSearchParams) => void): void {
   const url = new URL(window.location.href);
-  url.searchParams.delete("season");
-  url.searchParams.set("storm", storm);
-  if (issue === null) url.searchParams.delete("issue");
-  else url.searchParams.set("issue", issueKey(issue));
-  setBasinParam(url);
+  const params = new URLSearchParams(url.hash.replace(/^#/, ""));
+  change(params);
+  // The basin chip, kept on a season and on a storm so the way back to the
+  // season's tracks returns to the same basin.
+  if (basin === null) params.delete("basin");
+  else params.set("basin", basin);
+  url.hash = params.toString();
   if (url.href !== window.location.href) history.replaceState(null, "", url);
+}
+
+function writeState(storm: string, issue: string | null): void {
+  writeAddress((params) => {
+    params.delete("season");
+    params.set("storm", storm);
+    if (issue === null) params.delete("issue");
+    else params.set("issue", issueKey(issue));
+  });
 }
 
 function writeSeasonState(year: number): void {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("storm");
-  url.searchParams.delete("issue");
-  url.searchParams.set("season", String(year));
-  setBasinParam(url);
-  if (url.href !== window.location.href) history.replaceState(null, "", url);
-}
-
-/** The basin chip, kept on a season and on a storm so the way back to the
- * season's tracks returns to the same basin. */
-function setBasinParam(url: URL): void {
-  if (basin === null) url.searchParams.delete("basin");
-  else url.searchParams.set("basin", basin);
+  writeAddress((params) => {
+    params.delete("storm");
+    params.delete("issue");
+    params.set("season", String(year));
+  });
 }
 
 function writeBasin(): void {
-  const url = new URL(window.location.href);
-  setBasinParam(url);
-  if (url.href !== window.location.href) history.replaceState(null, "", url);
+  writeAddress(() => {});
 }
 
 // --- what is loaded ----------------------------------------------------------
@@ -809,31 +816,14 @@ function renderFacts(): void {
   applyStormMeta(entry);
 }
 
-/** Whether the address the page was opened at named a storm or a season.
- * Such a link is only a way into the map: a storm's and a season's static
- * pages are their indexable addresses, so the view stays out of the index
- * whatever its data says. The map opened bare is the page `/typhoon`
- * whatever it then shows. Decided from the address alone, before anything
- * loads, because a crawler's render may never see the archive arrive. */
-let openedOnLink = false;
-
+/** The head for the view: always the page `/typhoon`, indexable, as the
+ * view is in the fragment; the tab names the storm open. */
 function applyStormMeta(entry: SeasonStorm | null): void {
-  // A season on screen names the page again, not the storm last open.
-  const page = { title: t("tcHistoryHeading"), description: t("tcHistoryIntro") };
-  if (!openedOnLink) {
-    applyPageMeta({ path: "/typhoon", ...(entry ? {} : page) });
-    return;
-  }
-  const state = parseState(window.location.search);
-  const id = entry?.id ?? state.storm;
-  if (id === null) {
-    applyPageMeta({ path: `/typhoon?season=${season ?? state.season ?? ""}`, noindex: true, ...page });
-    return;
-  }
   applyPageMeta({
-    path: `/typhoon?storm=${id}`,
-    noindex: true,
-    ...(entry ? { title: `${stormName(entry)} (${entry.id})`, description: t("tcPageMetaDescription") } : {}),
+    path: "/typhoon",
+    ...(entry
+      ? { title: `${stormName(entry)} (${entry.id})`, description: t("tcPageMetaDescription") }
+      : { title: t("tcHistoryHeading"), description: t("tcHistoryIntro") }),
   });
 }
 
@@ -1139,18 +1129,9 @@ seasonBack.addEventListener("click", () => {
   showSeason();
 });
 
-async function load(): Promise<void> {
-  const state = parseState(window.location.search);
-  openedOnLink = state.storm !== null || state.season !== null;
+/** Open the view a fragment names, the season running now without one. */
+async function openState(state: PageState): Promise<void> {
   basin = state.basin;
-  applyStormMeta(null);
-  ensureMap();
-  const catalog = await archive.catalog();
-  seasons = catalog.seasons.map((entry) => entry.season).sort((a, b) => b - a);
-  if (seasons.length === 0) {
-    fail(t("tcHistoryEmpty"));
-    return;
-  }
   // The season running now, not the southern one already named after next
   // year — unless the link names a storm of another.
   const year = new Date().getUTCFullYear();
@@ -1167,6 +1148,35 @@ async function load(): Promise<void> {
   }
   await loadSeason(state.storm ? { id: state.storm, issue: state.issue } : null);
 }
+
+async function load(): Promise<void> {
+  const state = parseState(window.location.hash);
+  basin = state.basin;
+  applyStormMeta(null);
+  ensureMap();
+  const catalog = await archive.catalog();
+  seasons = catalog.seasons.map((entry) => entry.season).sort((a, b) => b - a);
+  if (seasons.length === 0) {
+    fail(t("tcHistoryEmpty"));
+    return;
+  }
+  await openState(state);
+}
+
+// The page's own writes replace the fragment and fire nothing; this is a
+// fragment edited by hand, or a step back or forward between such edits.
+window.addEventListener("hashchange", () => {
+  if (seasons.length === 0) return;
+  const state = parseState(window.location.hash);
+  const open = loaded?.entry;
+  if (open && state.storm !== null && (open.id === state.storm || open.atcf.includes(state.storm))) {
+    if (state.issue === null) return;
+    const index = loaded!.issues.findIndex((item) => issueKey(item) === state.issue);
+    if (index >= 0 && index !== issueIndex) setIssue(index);
+    return;
+  }
+  void openState(state);
+});
 
 onThemeChange(() => {
   map?.setStyle(basemapStyle());
