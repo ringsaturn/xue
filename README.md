@@ -7,8 +7,8 @@
 
 [![ECMWF 250 hPa wind on the globe, five days of the East Asian jet](docs/media/globe-jet.avif)](https://xue.ringsaturn.me/ecmwf?type=wind250&theme=dark&projection=globe#map=2.35/38/120)
 
-**Live weather models, radar and satellite, played back in the browser:
-<https://xue.ringsaturn.me>**
+Live weather models, radar and satellite, played back in the browser:
+<https://xue.ringsaturn.me>
 
 Documentation: <https://xue.ringsaturn.me/docs/>.
 
@@ -30,7 +30,7 @@ The title in the top-left corner switches between sources.
 | [![IFS 0.1° 2 m temperature draped over 3D terrain around Mount Fuji](docs/media/fuji-tmp.avif)](https://xue.ringsaturn.me/ifs?type=tmp2m&terrain=2#map=10.2/35.36/138.73/-60/62) | [![Workbench: 250 hPa wind with a cross-section through the jet, a model sounding and a time-height section](docs/media/workbench-jet.avif)](https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark) |
 | IFS 0.1° 2 m temperature on 3D terrain, Mount Fuji | Workbench: cross-section, sounding and time-height section |
 
-There is no server behind it. Every run is a set of per-variable Zarr v3
+The viewer reads only static files. Every run is a set of per-variable Zarr v3
 stores laid out for playback (quantized single-byte planes, small spatial
 tiles × six consecutive steps per chunk, one shard per variable;
 [`docs/zarr-profile.md`](docs/zarr-profile.md)) with a STAC catalog,

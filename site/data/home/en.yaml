@@ -77,7 +77,7 @@ capabilities:
       motto: Every run, every field, as static files
       bullets:
         - "Per-variable Zarr v3 stores, sharded for range reads: a tile of six frames, or one cell's series."
-        - A STAC catalog lists every source, and each source's live pointer moves when a new run lands.
+        - A STAC catalog lists every source, and each source's live pointer moves when a new run is published.
         - Read by HTTP Range from a CDN, with xarray or any Zarr v3 reader.
       visual:
         type: code
@@ -128,7 +128,7 @@ cards:
   columns: 3
   items:
     - title: Specifications
-      desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They win over the code.
+      desc: The Zarr profile, bundle metadata, the legacy container, STAC, the registry and every point product. They take precedence over the code.
       url: spec/
     - title: Developer documentation
       desc: How the encoder, the decoders and the shell are built, tested, published and released.
