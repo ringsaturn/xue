@@ -51,12 +51,12 @@ from xuebuild import grib2
 from xuebuild.binconvert import _variable_offsets
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids, store_dimensions
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
-    _frame_variable_ids,
-    _run_is_complete,
+from xuebuild.fetch.ecmwf import (
     ecmwf_companion_object_url,
     ecmwf_object_url,
 )
+from xuebuild.fetch.runs import _run_is_complete
+from xuebuild.fetch.shared import frame_variable_ids
 from xuebuild.gdal import raster_expression
 from xuebuild.http import ECMWF_BASE_URLS
 from xuebuild.idx import ecmwf_ensemble_selector, ecmwf_field_byte_range
@@ -450,11 +450,11 @@ class EnsembleProductsTests(unittest.TestCase):
         hours = [
             hour
             for hour in (0, 3, 21, 24, 27, 36, 48, 144, 150, 156, 162, 234, 240)
-            if "apcp24gt10" in _frame_variable_ids(ECMWF, hour)
+            if "apcp24gt10" in frame_variable_ids(ECMWF, hour)
         ]
         self.assertEqual(hours, [24, 36, 48, 144, 156, 240])
         for hour in (0, 3, 150, 240):
-            self.assertIn("tmp850sd", _frame_variable_ids(ECMWF, hour))
+            self.assertIn("tmp850sd", frame_variable_ids(ECMWF, hour))
 
     def test_the_probabilities_take_an_axis_of_their_own(self) -> None:
         self.assertEqual(store_dimensions(ECMWF, "apcp24gt10")[0], "time_apcp24gt10")

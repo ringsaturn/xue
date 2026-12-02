@@ -39,15 +39,17 @@ from tests.test_satellite import bucket, stage_ancillary
 from xuebuild import binconvert, observation
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import (
-    _fetch_satellite_run,
-    _satellite_run_is_complete,
-    latest_observation_slot,
+from xuebuild.fetch.geostationary import (
+    fetch_satellite_run,
     latest_satellite_slot,
-    resolve_run,
     satellite_grid,
-    window_summary,
+    satellite_run_is_complete,
 )
+from xuebuild.fetch.runs import (
+    latest_observation_slot,
+    resolve_run,
+)
+from xuebuild.fetch.shared import window_summary
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
@@ -320,8 +322,8 @@ class ListingTests(unittest.TestCase):
             run = resolve_run("latest", hours=3, now=now, model="goeseast")
             self.assertEqual(run.id, "2026091713")
             self.assertEqual(resolve_run("latest", hours=EAST.window_hours, now=now, model="goeseast").id, "2026091710")
-            self.assertFalse(_satellite_run_is_complete(EAST, GfsRun(HOUR), 3, now=now))
-            self.assertTrue(_satellite_run_is_complete(EAST, GfsRun(datetime(2026, 9, 17, 12, tzinfo=UTC)), 3, now=now))
+            self.assertFalse(satellite_run_is_complete(EAST, GfsRun(HOUR), 3, now=now))
+            self.assertTrue(satellite_run_is_complete(EAST, GfsRun(datetime(2026, 9, 17, 12, tzinfo=UTC)), 3, now=now))
             with self.assertRaisesRegex(DownloadError, "has not fully landed"):
                 resolve_run("2026091715", hours=3, now=now, model="goeseast")
         # GOES-West is the same reader on its own bucket, which the
@@ -510,7 +512,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     @requires_shachen
     def test_the_source_fetch_writes_the_series_and_a_fetch_record(self) -> None:
         stage_ancillary(self.root, (SLOT_1510, SLOT_1520), skin="gfs.tmpsfc.caribbean.grib2")
-        written = _fetch_satellite_run(
+        written = fetch_satellite_run(
             EAST, GfsRun(HOUR), 3, self.root, force=False, input_ids=None, fetch=self.listing, download=self.download
         )
         run_dir = self.root / "goeseast.2026091715"
@@ -560,7 +562,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         super().setUpClass()
         listing, download = bucket(fixture_keys())
         stage_ancillary(cls.root, (SLOT_1510, SLOT_1520), skin="gfs.tmpsfc.caribbean.grib2")
-        _fetch_satellite_run(
+        fetch_satellite_run(
             EAST, GfsRun(HOUR), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download
         )
         cls.inputs = cls.root / "goeseast.2026091715"

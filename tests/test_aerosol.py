@@ -50,7 +50,8 @@ from xuebuild import binconvert, grib2, quantize
 from xuebuild.binformat import BundleError, parse_metadata
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import GEFS_BASE_URL, _run_is_complete, gefsaero_object_url, model_object_url, resolve_run
+from xuebuild.fetch.noaa import GEFS_BASE_URL, gefsaero_object_url
+from xuebuild.fetch.runs import _run_is_complete, model_object_url, resolve_run
 from xuebuild.gdal import _band_matches, raster_expression
 from xuebuild.idx import field_byte_range
 from xuebuild.model import GfsRun

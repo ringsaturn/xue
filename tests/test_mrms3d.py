@@ -42,20 +42,23 @@ from tests._support import (
     requires_native_source,
     stored_bundle,
 )
-from xuebuild import binconvert, fetch, grib2, stac, zarrstore
+from xuebuild import binconvert, grib2, stac, zarrstore
 from xuebuild.bundles import VOLUME_BUNDLES, bundle_variable_ids
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import runs
+from xuebuild.fetch.mrms import (
     MRMS_BASE_URL,
     MrmsObject,
     _download_mrms_frame,
-    _mrms_run_is_complete,
     latest_mrms_slot,
-    latest_observation_slot,
     mrms_frame_name,
     mrms_object_slot,
+    mrms_run_is_complete,
     mrms_window_frames,
+)
+from xuebuild.fetch.runs import (
+    latest_observation_slot,
     resolve_run,
 )
 from xuebuild.gdal import _band_matches, raster_expression
@@ -273,12 +276,12 @@ class SlotRuleTests(unittest.TestCase):
     def test_a_window_is_complete_once_every_level_has_moved_past_it(self) -> None:
         run = GfsRun(datetime(2026, 10, 4, 22, tzinfo=UTC))
         times = {level: ["220040", "230040"] for level in REFLECTIVITY_LEVELS_M}
-        self.assertTrue(_mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
+        self.assertTrue(mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
         times[11000] = ["220040", "225840"]
-        self.assertFalse(_mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
+        self.assertFalse(mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
         # Any scan past the end proves it, not only one at a mark.
         times[11000] = ["220040", "230240"]
-        self.assertTrue(_mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
+        self.assertTrue(mrms_run_is_complete(MRMS3D, run, 1, fetch=bucket(times)))
         with mock.patch("xuebuild.http.fetch_text", bucket(times)):
             self.assertEqual(resolve_run("2026100422", hours=1, model="mrms3d").id, "2026100422")
 
@@ -394,7 +397,7 @@ class DownloadTests(TempRoot, unittest.TestCase):
             mock.patch("xuebuild.http.fetch_text", bucket(scans)),
             mock.patch.dict(os.environ, {"XUE_ENCODER": "python"}),
         ):
-            paths = fetch.fetch_run(RUN, 1, self.root, model="mrms3d", input_ids=None)
+            paths = runs.fetch_run(RUN, 1, self.root, model="mrms3d", input_ids=None)
         self.assertEqual(
             [path.name for path in paths], ["mrms3d.2026100423.t0030.grib2", "mrms3d.2026100423.t0040.grib2"]
         )

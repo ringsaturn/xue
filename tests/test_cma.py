@@ -47,24 +47,28 @@ from tests._support import (
     requires_native_source,
     stored_bundle,
 )
-from xuebuild import binconvert, cmaarchive, fetch, observation
+from xuebuild import binconvert, cmaarchive, observation
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import cma as fetch_cma
+from xuebuild.fetch import runs as fetch_runs
+from xuebuild.fetch.cma import (
     CMA_ARCHIVE_VARIABLE,
     CMA_GRID_STEP,
     CMA_PRODUCT,
     CMA_ZOOM,
-    _cma_run_is_complete,
-    _fetch_cma_run,
     cma_archive,
     cma_archive_slots,
     cma_frame_name,
+    cma_run_is_complete,
     cma_window_slots,
+    fetch_cma_run,
     latest_cma_slot,
+)
+from xuebuild.fetch.runs import (
     latest_observation_slot,
     resolve_run,
-    window_summary,
 )
+from xuebuild.fetch.shared import window_summary
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.showcase import parse_case
@@ -222,9 +226,9 @@ class ArchiveTests(unittest.TestCase):
     def test_a_named_window_is_complete_when_the_archive_has_passed_its_end(self) -> None:
         window = archive(*THREE_HOURS)
         run = GfsRun(stamp("2026-09-15T23:00:00Z"))
-        self.assertTrue(_cma_run_is_complete(CMA, run, 2, written=window))
+        self.assertTrue(cma_run_is_complete(CMA, run, 2, written=window))
         # The live window's end (02:00) is ahead of the newest slot (01:06).
-        self.assertFalse(_cma_run_is_complete(CMA, run, 3, written=window))
+        self.assertFalse(cma_run_is_complete(CMA, run, 3, written=window))
         # A window whose end slot was never published still completes once
         # the archive has moved past it: the hour after the end is asked.
         gap = archive(
@@ -232,13 +236,13 @@ class ArchiveTests(unittest.TestCase):
                 stamp("2026-09-15T23:00:00Z"), stamp("2026-09-16T00:30:00Z"), missing=(stamp("2026-09-16T00:00:00Z"),)
             )
         )
-        self.assertTrue(_cma_run_is_complete(CMA, run, 1, written=gap))
+        self.assertTrue(cma_run_is_complete(CMA, run, 1, written=gap))
         self.assertEqual(gap.call_args.args[2], stamp("2026-09-16T01:00:00Z"))
-        self.assertFalse(_cma_run_is_complete(CMA, run, 1, written=archive()))
+        self.assertFalse(cma_run_is_complete(CMA, run, 1, written=archive()))
 
     def test_resolve_run_latest_starts_two_hours_before_the_newest_slot(self) -> None:
         with mock.patch.object(cmaarchive, "written_slots", archive(*THREE_HOURS)):
-            with mock.patch.object(fetch, "datetime", wraps=datetime) as clock:
+            with mock.patch.object(fetch_cma, "datetime", wraps=datetime) as clock:
                 clock.now.return_value = stamp("2026-09-16T01:40:00Z")
                 self.assertEqual(resolve_run("latest", hours=3, model="cma").id, "2026091523")
                 self.assertEqual(latest_observation_slot(CMA), stamp("2026-09-16T01:06:00Z"))
@@ -411,8 +415,8 @@ class StoreTests(unittest.TestCase):
             with self.assertRaisesRegex(DownloadError, "2026-09-17.zarr or .*2026-09-18.zarr"):
                 latest_cma_slot(CMA, now=stamp("2026-09-18T01:40:00Z"))
             self.assertEqual(latest_cma_slot(CMA, now=stamp("2026-09-16T01:40:00Z")), stamp("2026-09-16T00:12:00Z"))
-            self.assertTrue(_cma_run_is_complete(CMA, GfsRun(stamp("2026-09-15T23:00:00Z")), 1))
-            self.assertFalse(_cma_run_is_complete(CMA, GfsRun(stamp("2026-09-16T00:00:00Z")), 3))
+            self.assertTrue(cma_run_is_complete(CMA, GfsRun(stamp("2026-09-15T23:00:00Z")), 1))
+            self.assertFalse(cma_run_is_complete(CMA, GfsRun(stamp("2026-09-16T00:00:00Z")), 3))
         # A store the sync job left with its group document and no axes reads
         # as an absent day: the next day's slots stay readable.
         import zarr
@@ -487,7 +491,7 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     def test_the_fetch_writes_the_series_and_a_fetch_record(self) -> None:
         output = self.root / "cma.2026091609" / cma_frame_name(CMA, self.run)
-        paths = fetch.fetch_run(self.run, 3, self.root, model="cma")
+        paths = fetch_runs.fetch_run(self.run, 3, self.root, model="cma")
         self.assertEqual(paths, [output])
         record = json.loads((output.parent / "fetch.json").read_text())
         self.assertEqual((record["model"], record["run"], record["cadenceSeconds"]), ("cma", "2026091609", 360))
@@ -509,17 +513,17 @@ class FetchTests(TempRoot, unittest.TestCase):
         output = self.root / "cma.2026091609" / cma_frame_name(CMA, self.run)
         output.parent.mkdir(parents=True)
         output.write_bytes(b"the previous round's window")
-        _fetch_cma_run(CMA, self.run, 3, self.root, force=False, input_ids=None)
+        fetch_cma_run(CMA, self.run, 3, self.root, force=False, input_ids=None)
         first = output.read_bytes()
         self.assertNotEqual(first, b"the previous round's window")
-        _fetch_cma_run(CMA, self.run, 3, self.root, force=True, input_ids=None)
+        fetch_cma_run(CMA, self.run, 3, self.root, force=True, input_ids=None)
         self.assertEqual(output.stat().st_size, len(first))
 
     def test_an_empty_window_and_a_wrong_input_are_errors(self) -> None:
         with self.assertRaisesRegex(DownloadError, "no written slot"):
-            _fetch_cma_run(CMA, GfsRun(stamp("2026-09-16T12:00:00Z")), 3, self.root, force=False, input_ids=None)
+            fetch_cma_run(CMA, GfsRun(stamp("2026-09-16T12:00:00Z")), 3, self.root, force=False, input_ids=None)
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_cma_run(CMA, self.run, 3, self.root, force=False, input_ids=("prate",))
+            fetch_cma_run(CMA, self.run, 3, self.root, force=False, input_ids=("prate",))
 
 
 class ShowcaseTests(unittest.TestCase):

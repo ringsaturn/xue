@@ -60,7 +60,7 @@ from xuebuild.bundles import DERIVED_VECTORS, VOLUME_BUNDLES
 from xuebuild.derive import interval_rate
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import resolve_run
+from xuebuild.fetch.runs import resolve_run
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.quantize import PROFILES
 from xuebuild.showcase import parse_case

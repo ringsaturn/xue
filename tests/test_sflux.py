@@ -16,7 +16,8 @@ import numpy as np
 from tests._support import FIXTURES, ParityCase, ReferenceBuild, store_path
 from xuebuild.derive import average_window_start, deaverage_precipitation
 from xuebuild.errors import ConversionError, DownloadError, ManifestError
-from xuebuild.fetch import fetch_frame, resolve_run, sflux_object_url
+from xuebuild.fetch.noaa import sflux_object_url
+from xuebuild.fetch.runs import fetch_frame, resolve_run
 from xuebuild.gdal import raster_expression
 from xuebuild.grid import GaussianRows, GridInfo, gaussian_rows, normalize_longitudes
 from xuebuild.idx import field_byte_range
@@ -44,7 +45,7 @@ SFLUX_F003_IDX = "\n".join(
 class SfluxFetchTests(unittest.TestCase):
     def test_object_url_and_resolution(self) -> None:
         run = GfsRun(datetime(2026, 8, 15, 6, tzinfo=UTC))
-        from xuebuild.fetch import BASE_URL
+        from xuebuild.fetch.noaa import BASE_URL
 
         self.assertEqual(
             sflux_object_url(run, 0),

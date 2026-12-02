@@ -40,14 +40,17 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import fetch, grib2, quantize
+from xuebuild import grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import packages
+from xuebuild.fetch.packages import (
     GSM_PACKAGES,
-    _run_is_complete,
     gsm_package,
     gsm_package_url,
+)
+from xuebuild.fetch.runs import (
+    _run_is_complete,
     model_object_url,
     resolve_run,
 )
@@ -211,24 +214,24 @@ class FetchTests(unittest.TestCase):
         # package: split, then cut, each frame comes back record for record.
         scratch = Path(tempfile.mkdtemp(prefix="xue-gsm-package-"))
         self.addCleanup(shutil.rmtree, scratch, True)
-        package = fetch._gsm_package_path(RUN, (0, 132), scratch)
+        package = packages._gsm_package_path(RUN, (0, 132), scratch)
         package.parent.mkdir(parents=True)
         package.write_bytes(_multi_field(_fields(FIXTURE_FRAMES[0]) + _fields(FIXTURE_FRAMES[1])))
-        fields = fetch._gsm_fields_path(RUN, (0, 132), scratch)
+        fields = packages._gsm_fields_path(RUN, (0, 132), scratch)
         self.assertEqual(grib2.split_fields(package, fields), 188)
-        self.assertEqual(fetch._download_gsm_payload(RUN, 6, GSM, scratch), FIXTURE_FRAMES[1].read_bytes())
+        self.assertEqual(packages.download_gsm_payload(RUN, 6, GSM, scratch), FIXTURE_FRAMES[1].read_bytes())
         # The analysis: every record as the package has it, but the
         # precipitation, which is the first step's restamped as a zero
         # total (the fixture's is that record as GDAL's writer re-encoded
         # it, so the bytes differ).
         tp = GSM.input_variable_ids.index("tp")
-        analysis = _fields_of(fetch._download_gsm_payload(RUN, 0, GSM, scratch))
+        analysis = _fields_of(packages.download_gsm_payload(RUN, 0, GSM, scratch))
         expected = _fields(FIXTURE_FRAMES[0])
         self.assertEqual(analysis[:tp] + analysis[tp + 1 :], expected[:tp] + expected[tp + 1 :])
         first_step = _fields(FIXTURE_FRAMES[1])[tp]
         self.assertEqual(analysis[tp], grib2.zero_accumulation_at_analysis(first_step, "f006"))
         with self.assertRaises(DownloadError):
-            fetch._download_gsm_payload(RUN, 12, GSM, scratch)
+            packages.download_gsm_payload(RUN, 12, GSM, scratch)
 
 
 class SplitTests(unittest.TestCase):

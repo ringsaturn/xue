@@ -4,7 +4,7 @@ cycle at the model's full regular grid, under a source of its own.
 What is new with it is the fetch alone. At 0.1° the ``oper`` stream is two
 objects, ``-sfc`` (every surface and soil record) and ``-pl`` (the pressure
 levels), and the ``wave`` stream one object suffixed ``-sfc``
-(:class:`xuebuild.fetch.EcmwfOpenData`): the fetcher picks each record's
+(:class:`xuebuild.fetch.ecmwf.EcmwfOpenData`): the fetcher picks each record's
 object by its level type (``ecmwf_object_part``), loads each ``.index``
 once per frame and assembles one GRIB per step in source order, so the
 converter sees the same frame as for ``ecmwf``. A run is complete only
@@ -37,12 +37,14 @@ from tests._support import (
 from xuebuild import grib2
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch.ecmwf import (
     ECMWF_OPEN_DATA_MODELS,
-    _run_is_complete,
     ecmwf_companion_object_url,
     ecmwf_object_part,
     ecmwf_object_url,
+)
+from xuebuild.fetch.runs import (
+    _run_is_complete,
     resolve_run,
 )
 from xuebuild.http import ECMWF_BASE_URLS

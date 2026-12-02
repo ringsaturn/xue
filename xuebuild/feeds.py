@@ -1,7 +1,7 @@
 """Feed families: how a run of each source is fetched.
 
 A source names its family in :attr:`~xuebuild.sources.SourceSpec.feed`, and
-:mod:`xuebuild.fetch` asks the family's :class:`Fetcher` instead of testing
+:mod:`xuebuild.fetch.runs` asks the family's :class:`Fetcher` instead of testing
 the source's id. A family is an upstream service and the shape of its
 objects, not a source: the IFS at both resolutions and the AIFS are one
 ``ecmwf-open-data`` feed, every geostationary disk is one ``satellite``
@@ -9,11 +9,11 @@ feed. What a family knows about one source comes from the source's own
 fields (``platform``, ``open_meteo``, ``companion_files``, …) or from a
 table keyed by its id in the family's code (``ECMWF_OPEN_DATA_MODELS``).
 
-The families' code stays in :mod:`xuebuild.fetch` beside the shared
-request, range and index helpers it is written against; a fetcher here
-names which of it serves which question. Every call goes through the
-module attribute at call time, so a test that patches
-``xuebuild.fetch.<name>`` patches what the feed runs.
+Each family's code is a module of :mod:`xuebuild.fetch`, written against
+the request core in :mod:`xuebuild.http`; a fetcher here names which of it
+serves which question. Every call goes through the module attribute at call
+time, so a test that patches ``xuebuild.fetch.<family>.<name>`` or
+``xuebuild.http.<name>`` patches what the feed runs.
 """
 
 from __future__ import annotations
@@ -24,8 +24,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from . import aurora, cmadust, cmageps, cwaradar, fetch, hkonowcast, http, silam
+from . import aurora, cmadust, cmageps, cwaradar, hkonowcast, http, silam
 from .errors import DownloadError
+from .fetch import cfs, cma, dwd, ecmwf, geostationary, jma, mrms, noaa, openmeteo, ovation, packages, runs, shared
 from .idx import ByteRange
 from .model import GfsRun
 from .sources import SourceSpec
@@ -38,7 +39,7 @@ BBox = tuple[float, float, float, float] | None
 
 
 class Fetcher(Protocol):
-    """What :mod:`xuebuild.fetch` asks of a feed family."""
+    """What :mod:`xuebuild.fetch.runs` asks of a feed family."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
         """The newest frame a live observation feed holds."""
@@ -96,7 +97,7 @@ class Feed:
 
 class FrameFeed(Feed):
     """A forecast feed whose frame is one GRIB per forecast hour, cut out of
-    the upstream objects by :func:`xuebuild.fetch.fetch_frame` and repacked
+    the upstream objects by :func:`xuebuild.fetch.runs.fetch_frame` and repacked
     there when the source's ``packing`` asks."""
 
     frame_attempts = 1
@@ -119,7 +120,7 @@ class FrameFeed(Feed):
         destination = raw_root / f"{spec.id}.{run.id}"
         forecast_hours = spec.forecast_hours(hours, cycle=run.time.hour)
         self.prepare(spec, run, forecast_hours, destination, force=force)
-        return fetch.fetch_frames(
+        return runs.fetch_frames(
             spec, run, forecast_hours, destination, force=force, input_ids=input_ids, attempts=self.frame_attempts
         )
 
@@ -139,29 +140,29 @@ class NoaaGrib(FrameFeed):
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._grib_run_is_complete(spec, run, hours, exists)
+        return noaa.grib_run_is_complete(spec, run, hours, exists)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_noaa_payload(run, forecast_hour, spec, input_ids)
+        return noaa.download_noaa_payload(run, forecast_hour, spec, input_ids)
 
 
 class NoaaHrrr(FrameFeed):
     """HRRR on two mirrors whose hours land out of order."""
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
-        return fetch.hrrr_object_url(run, forecast_hour)
+        return noaa.hrrr_object_url(run, forecast_hour)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._hrrr_run_is_complete(spec, run, hours, exists)
+        return noaa.hrrr_run_is_complete(spec, run, hours, exists)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_hrrr_payload(run, forecast_hour, spec, input_ids)
+        return noaa.download_hrrr_payload(run, forecast_hour, spec, input_ids)
 
 
 class NoaaRrfs(NoaaGrib):
@@ -170,29 +171,29 @@ class NoaaRrfs(NoaaGrib):
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._rrfs_run_is_complete(spec, run, hours, exists)
+        return noaa.rrfs_run_is_complete(spec, run, hours, exists)
 
 
 class EcmwfOpenData(FrameFeed):
-    """The ECMWF open data service (:data:`xuebuild.fetch.ECMWF_OPEN_DATA_MODELS`):
+    """The ECMWF open data service (:data:`xuebuild.fetch.ecmwf.ECMWF_OPEN_DATA_MODELS`):
     ``.index`` sidecars, three mirrors, the ``wave`` stream companion."""
 
-    frame_attempts = fetch.ECMWF_FRAME_ATTEMPTS
+    frame_attempts = ecmwf.ECMWF_FRAME_ATTEMPTS
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
         # On a split source the surface part, which every frame touches.
-        part = "sfc" if fetch.ecmwf_open_data(spec.id).split else None
-        return fetch.ecmwf_object_url(run, forecast_hour, model=spec.id, part=part)
+        part = "sfc" if ecmwf.ecmwf_open_data(spec.id).split else None
+        return ecmwf.ecmwf_object_url(run, forecast_hour, model=spec.id, part=part)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._ecmwf_run_is_complete(spec, run, hours, exists)
+        return ecmwf.ecmwf_run_is_complete(spec, run, hours, exists)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_ecmwf_payload(run, forecast_hour, spec, input_ids)
+        return ecmwf.download_ecmwf_payload(run, forecast_hour, spec, input_ids)
 
 
 class DwdIconEu(FrameFeed):
@@ -200,17 +201,17 @@ class DwdIconEu(FrameFeed):
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
         # One object per field: the temperature's names the frame.
-        return fetch.icon_eu_object_url(run, forecast_hour, "tmp2m")
+        return dwd.icon_eu_object_url(run, forecast_hour, "tmp2m")
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._icon_eu_run_is_complete(spec, run, hours, exists)
+        return dwd.icon_eu_run_is_complete(spec, run, hours, exists)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_icon_eu_payload(run, forecast_hour, spec, input_ids)
+        return dwd.download_icon_eu_payload(run, forecast_hour, spec, input_ids)
 
 
 class MeteoFranceArpege(FrameFeed):
@@ -218,12 +219,12 @@ class MeteoFranceArpege(FrameFeed):
     the frames are cut out of them."""
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
-        return fetch.arpege_package_url(run, fetch.arpege_package(forecast_hour))
+        return packages.arpege_package_url(run, packages.arpege_package(forecast_hour))
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._arpege_run_is_complete(spec, run, hours, exists)
+        return packages.arpege_run_is_complete(spec, run, hours, exists)
 
     def prepare(
         self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
@@ -235,12 +236,12 @@ class MeteoFranceArpege(FrameFeed):
             if force or not (destination / f"{spec.id}.{run.id}.f{hour:03d}.grib2").exists()
         ]
         if missing:
-            fetch._fetch_arpege_packages(run, missing, destination, force=force)
+            packages.fetch_arpege_packages(run, missing, destination, force=force)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_arpege_payload(run, forecast_hour, spec, destination, input_ids)
+        return packages.download_arpege_payload(run, forecast_hour, spec, destination, input_ids)
 
 
 class JmaGisc(FrameFeed):
@@ -249,12 +250,12 @@ class JmaGisc(FrameFeed):
     them."""
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
-        return fetch.gsm_package_url(run, fetch.gsm_package(forecast_hour))
+        return packages.gsm_package_url(run, packages.gsm_package(forecast_hour))
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._gsm_run_is_complete(spec, run, hours, exists)
+        return packages.gsm_run_is_complete(spec, run, hours, exists)
 
     def prepare(
         self, spec: SourceSpec, run: GfsRun, forecast_hours: list[int], destination: Path, *, force: bool
@@ -265,12 +266,12 @@ class JmaGisc(FrameFeed):
             if force or not (destination / f"{spec.id}.{run.id}.f{hour:03d}.grib2").exists()
         ]
         if missing:
-            fetch._fetch_gsm_packages(run, missing, destination, force=force)
+            packages.fetch_gsm_packages(run, missing, destination, force=force)
 
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return fetch._download_gsm_payload(run, forecast_hour, spec, destination, input_ids)
+        return packages.download_gsm_payload(run, forecast_hour, spec, destination, input_ids)
 
 
 class CmaGeps(FrameFeed):
@@ -320,7 +321,7 @@ class CmaGeps(FrameFeed):
             spec,
             run,
             forecast_hour,
-            fetch._frame_variable_ids(spec, forecast_hour, input_ids),
+            shared.frame_variable_ids(spec, forecast_hour, input_ids),
             cmageps.candidates(run, forecast_hour, objects),
             http.fetch_range,
         )
@@ -336,17 +337,17 @@ class NoaaCfs(Feed):
         # No object per forecast hour: a run is one object per variable
         # holding the whole series. The hour is ignored and the run's
         # reference object named — the one a probe would ask for.
-        return fetch.cfs_variable_url(run, spec.input_variable_ids[0])
+        return cfs.cfs_variable_url(run, spec.input_variable_ids[0])
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._cfs_run_is_complete(spec, run, hours)
+        return cfs.cfs_run_is_complete(spec, run, hours)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_cfs_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return cfs.fetch_cfs_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class OpenMeteo(Feed):
@@ -355,12 +356,12 @@ class OpenMeteo(Feed):
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._open_meteo_run_is_complete(spec, run)
+        return openmeteo.open_meteo_run_is_complete(spec, run)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_open_meteo_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return openmeteo.fetch_open_meteo_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class CmaDust(Feed):
@@ -426,58 +427,58 @@ class NoaaMrms(Feed):
     """The MRMS bucket: one gzipped GRIB per product and scan."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return fetch.latest_mrms_slot(spec, now=now)
+        return mrms.latest_mrms_slot(spec, now=now)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._mrms_run_is_complete(spec, run, hours)
+        return mrms.mrms_run_is_complete(spec, run, hours)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_mrms_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return mrms.fetch_mrms_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class JmaNowcast(Feed):
     """JMA's nowcast tiles, assembled by ``jma-radar``."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return fetch.latest_jma_slot(spec, now=now)
+        return jma.latest_jma_slot(spec, now=now)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._jma_run_is_complete(spec, run, hours)
+        return jma.jma_run_is_complete(spec, run, hours)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_jma_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return jma.fetch_jma_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class CmaArchive(Feed):
     """The CMA radar mosaic read out of its archive (``XUE_CMA_ARCHIVE``)."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return fetch.latest_cma_slot(spec, now=now)
+        return cma.latest_cma_slot(spec, now=now)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._cma_run_is_complete(spec, run, hours)
+        return cma.cma_run_is_complete(spec, run, hours)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_cma_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return cma.fetch_cma_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class Ovation(Feed):
     """SWPC's OVATION aurora nowcast (:mod:`xuebuild.aurora`)."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return fetch.latest_aurora_slot(spec, now=now)
+        return ovation.latest_aurora_slot(spec, now=now)
 
     def window_start(self, spec: SourceSpec, newest: datetime, hours: int, raw_root: Path | None) -> datetime:
         # The live service keeps only the newest grid, so the window grows
@@ -497,12 +498,12 @@ class Ovation(Feed):
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._aurora_run_is_complete(spec, run, hours)
+        return ovation.aurora_run_is_complete(spec, run, hours)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_aurora_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
+        return ovation.fetch_aurora_run(spec, run, hours, raw_root, force=force, input_ids=input_ids)
 
 
 class HkoNowcast(Feed):
@@ -572,28 +573,30 @@ class Satellite(Feed):
     (:attr:`~xuebuild.sources.SourceSpec.platform`)."""
 
     def latest_slot(self, spec: SourceSpec, *, now: datetime | None = None) -> datetime:
-        return fetch.latest_satellite_slot(spec, now=now)
+        return geostationary.latest_satellite_slot(spec, now=now)
 
     def is_complete(
         self, spec: SourceSpec, run: GfsRun, hours: int, exists: Exists, *, now: datetime | None = None
     ) -> bool:
-        return fetch._satellite_run_is_complete(spec, run, hours, now=now)
+        return geostationary.satellite_run_is_complete(spec, run, hours, now=now)
 
     def fetch_run(
         self, spec: SourceSpec, run: GfsRun, hours: int, raw_root: Path, *, force: bool, input_ids: InputIds, bbox: BBox
     ) -> list[Path]:
-        return fetch._fetch_satellite_run(spec, run, hours, raw_root, force=force, input_ids=input_ids, bbox=bbox)
+        return geostationary.fetch_satellite_run(
+            spec, run, hours, raw_root, force=force, input_ids=input_ids, bbox=bbox
+        )
 
 
 #: Every feed family, by the name a source's ``feed`` gives.
 FEEDS: dict[str, Fetcher] = {
-    "noaa-gfs": NoaaGrib(fetch.object_url),
-    "noaa-sflux": NoaaGrib(fetch.sflux_object_url),
-    "noaa-gefs-aerosols": NoaaGrib(fetch.gefsaero_object_url),
+    "noaa-gfs": NoaaGrib(noaa.object_url),
+    "noaa-sflux": NoaaGrib(noaa.sflux_object_url),
+    "noaa-gefs-aerosols": NoaaGrib(noaa.gefsaero_object_url),
     "noaa-hrrr": NoaaHrrr(),
-    "noaa-rrfs": NoaaRrfs(fetch.rrfs_object_url),
+    "noaa-rrfs": NoaaRrfs(noaa.rrfs_object_url),
     # NOAA's layout on Recast's host, whose hours land in order.
-    "recast-woof-nam": NoaaGrib(fetch.woofnam_object_url),
+    "recast-woof-nam": NoaaGrib(noaa.woofnam_object_url),
     "noaa-cfs": NoaaCfs(),
     "noaa-mrms": NoaaMrms(),
     "ecmwf-open-data": EcmwfOpenData(),

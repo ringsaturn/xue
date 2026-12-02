@@ -44,23 +44,27 @@ from tests._support import (
     requires_native_source,
     stored_bundle,
 )
-from xuebuild import binconvert, fetch, jmacli, observation
+from xuebuild import binconvert, jmacli, observation
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import jma as fetch_jma
+from xuebuild.fetch import runs as fetch_runs
+from xuebuild.fetch.jma import (
     JMA_BBOX,
     JMA_FRAMES_DIRNAME,
     JMA_GRID_STEP,
     JMA_TARGET_TIMES_URL,
-    _fetch_jma_run,
-    _jma_run_is_complete,
+    fetch_jma_run,
     jma_frame_name,
+    jma_run_is_complete,
     jma_window_slots,
     latest_jma_slot,
-    latest_observation_slot,
     parse_jma_listing,
-    resolve_run,
-    window_summary,
 )
+from xuebuild.fetch.runs import (
+    latest_observation_slot,
+    resolve_run,
+)
+from xuebuild.fetch.shared import window_summary
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
@@ -190,15 +194,15 @@ class ListingTests(unittest.TestCase):
 
     def test_a_named_window_is_complete_when_the_listing_reaches_past_it(self) -> None:
         fetch_text = lambda url: listing(*THREE_HOURS)  # noqa: E731
-        self.assertTrue(_jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 2, fetch=fetch_text))
+        self.assertTrue(jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 2, fetch=fetch_text))
         # The live window's end is ahead of the newest frame.
-        self.assertFalse(_jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 3, fetch=fetch_text))
+        self.assertFalse(jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 3, fetch=fetch_text))
         # A window older than the listing cannot be fetched either.
-        self.assertFalse(_jma_run_is_complete(JMA, GfsRun(stamp("20260915200000")), 1, fetch=fetch_text))
-        self.assertFalse(_jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 1, fetch=lambda url: "[]"))
+        self.assertFalse(jma_run_is_complete(JMA, GfsRun(stamp("20260915200000")), 1, fetch=fetch_text))
+        self.assertFalse(jma_run_is_complete(JMA, GfsRun(stamp("20260915230000")), 1, fetch=lambda url: "[]"))
 
     def test_resolve_run_latest_starts_two_hours_before_the_newest_frame(self) -> None:
-        with mock.patch.object(fetch, "jma_analysis_times", return_value=parse_jma_listing(listing(*THREE_HOURS))):
+        with mock.patch.object(fetch_jma, "jma_analysis_times", return_value=parse_jma_listing(listing(*THREE_HOURS))):
             self.assertEqual(resolve_run("latest", hours=3, model="jma").id, "2026091523")
             self.assertEqual(latest_observation_slot(JMA), stamp("20260916011000"))
             # A named window: complete or refused.
@@ -389,11 +393,11 @@ class FetchTests(TempRoot, unittest.TestCase):
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
             mock.patch.object(
-                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+                fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
             ),
             mock.patch.object(jmacli, "fetch_window", return_value=summary) as window,
         ):
-            paths = fetch.fetch_run(self.run, 3, self.root, model="jma")
+            paths = fetch_runs.fetch_run(self.run, 3, self.root, model="jma")
         self.assertEqual(paths, [output])
         self.assertEqual(window.call_args.kwargs["frames_dir"], self.root / JMA_FRAMES_DIRNAME)
         self.assertEqual(window.call_args.kwargs["variable"], "prate")
@@ -409,17 +413,17 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_an_empty_window_and_a_missing_series_are_errors(self) -> None:
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500")]),
-            mock.patch.object(fetch.time, "sleep"),
+            mock.patch.object(fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500")]),
+            mock.patch.object(fetch_jma.time, "sleep"),
         ):
             with mock.patch.object(jmacli, "fetch_window", return_value=self._summary()):
                 with self.assertRaisesRegex(DownloadError, "lists no analysis"):
-                    _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
+                    fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
             with mock.patch.object(jmacli, "fetch_window", return_value=self._summary("20260916010500")):
                 with self.assertRaisesRegex(DownloadError, "wrote no series"):
-                    _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
+                    fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=("cref",))
+            fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=("cref",))
 
     def test_a_forced_fetch_discards_the_window_s_cached_frames(self) -> None:
         output = self.root / "jma.2026091601" / jma_frame_name(JMA, self.run)
@@ -430,7 +434,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
             mock.patch.object(
-                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+                fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
             ),
             mock.patch.object(jmacli, "fetch_window", side_effect=lambda **kwargs: summary),
         ):
@@ -441,7 +445,7 @@ class FetchTests(TempRoot, unittest.TestCase):
                 return summary
 
             with mock.patch.object(jmacli, "fetch_window", side_effect=refetch):
-                _fetch_jma_run(JMA, self.run, 3, self.root, force=True, input_ids=None)
+                fetch_jma_run(JMA, self.run, 3, self.root, force=True, input_ids=None)
         self.assertTrue(stale.exists())
 
     def test_the_tool_is_asked_again_while_its_listing_lags_the_build_s(self) -> None:
@@ -454,14 +458,14 @@ class FetchTests(TempRoot, unittest.TestCase):
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
             mock.patch.object(
-                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+                fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
             ),
             mock.patch.object(jmacli, "fetch_window", side_effect=[short, short, full]) as window,
-            mock.patch.object(fetch.time, "sleep") as sleep,
+            mock.patch.object(fetch_jma.time, "sleep") as sleep,
         ):
-            _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
+            fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
         self.assertEqual(window.call_count, 3)
-        self.assertEqual(sleep.call_args_list, [mock.call(fetch.JMA_LISTING_RETRY_SECONDS)] * 2)
+        self.assertEqual(sleep.call_args_list, [mock.call(fetch_jma.JMA_LISTING_RETRY_SECONDS)] * 2)
         record = json.loads((output.parent / "fetch.json").read_text())
         self.assertEqual(
             [frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z", "2026-09-16T01:10:00Z"]
@@ -473,15 +477,15 @@ class FetchTests(TempRoot, unittest.TestCase):
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
             mock.patch.object(
-                fetch, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
+                fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500"), stamp("20260916011000")]
             ),
             mock.patch.object(jmacli, "fetch_window", return_value=short) as window,
-            mock.patch.object(fetch.time, "sleep") as sleep,
-            self.assertLogs(fetch.LOG.name, level="WARNING") as logs,
+            mock.patch.object(fetch_jma.time, "sleep") as sleep,
+            self.assertLogs(fetch_jma.LOG.name, level="WARNING") as logs,
         ):
-            _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
-        self.assertEqual(window.call_count, 1 + fetch.JMA_LISTING_RETRIES)
-        self.assertEqual(sleep.call_count, fetch.JMA_LISTING_RETRIES)
+            fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
+        self.assertEqual(window.call_count, 1 + fetch_jma.JMA_LISTING_RETRIES)
+        self.assertEqual(sleep.call_count, fetch_jma.JMA_LISTING_RETRIES)
         self.assertTrue(any("still delivers" in line for line in logs.output))
         record = json.loads((output.parent / "fetch.json").read_text())
         self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-09-16T01:05:00Z"])
@@ -491,11 +495,11 @@ class FetchTests(TempRoot, unittest.TestCase):
         full = self._summary("20260916010500", "20260916011000", write_output=output)
         with (
             mock.patch.object(jmacli, "version", return_value="0.2.0"),
-            mock.patch.object(fetch, "jma_window_slots", return_value=[stamp("20260916010500")]),
+            mock.patch.object(fetch_jma, "jma_window_slots", return_value=[stamp("20260916010500")]),
             mock.patch.object(jmacli, "fetch_window", return_value=full) as window,
-            mock.patch.object(fetch.time, "sleep") as sleep,
+            mock.patch.object(fetch_jma.time, "sleep") as sleep,
         ):
-            _fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
+            fetch_jma_run(JMA, self.run, 3, self.root, force=False, input_ids=None)
         self.assertEqual((window.call_count, sleep.call_count), (1, 0))
 
 
