@@ -17,43 +17,31 @@ document is the normative description of that product, schema v1.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, beside the run pointers
-and the other point products' pointers.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-alerts.json`:
 
-- `latest-alerts.json` is the one mutable object. Request it with
-  `Cache-Control: no-cache` (in a browser, `fetch(url, {cache: "no-cache"})`):
-  without it a browser cache may answer with a pointer up to four hours
-  old. It names the newest round's directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "alerts", "issued": "2026-11-01T00:05:00Z",
+ "path": "alerts/2026/11/01/alerts.202611010005/index.json", "byteLength": 89205, "crc32": "1c0ffee5"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "alerts", "issued": "2026-11-01T00:05:00Z",
-   "path": "alerts/2026/11/01/alerts.202611010005/index.json", "byteLength": 89205, "crc32": "1c0ffee5"}
-  ```
-
-  `path` is relative to the pointer and always
-  `alerts/<YYYY>/<MM>/<DD>/alerts.<round>/index.json`, the date being the
-  round's. A pointer written before that layout names the flat
-  `alerts.<round>/index.json`, and a reader accepts both. `byteLength` and `crc32` (zlib CRC32 of the
-  file's bytes, eight lowercase hex digits) are the index's, so it can be
-  requested as `<path>?v=<crc32>` through an immutable cache.
-- `alerts/<YYYY>/<MM>/<DD>/alerts.<YYYYMMDDHHMM>/` is one immutable
-  directory per round, filed under its UTC day so the data root does not
-  carry a prefix per round: the UTC minute the snapshot was taken at,
-  always a multiple of five. It holds
-  `index.json` (§5), one `<network>.jsonl` per network (§6) and
-  `item.json`, the round's STAC Item (`docs/stac.md` §"Point products").
-  Nothing in it changes once the pointer names it. A round holds
-  only what is in force at its `issued` time and is kept three hours (`make prune-r2-alerts`,
-  `ALERTS_KEEP=36`). The day directories sit beside `alerts/archive/`
-  (§12) and the product's STAC Collection; only a four-digit year is a
-  day tree.
+- An issue is a round, filed in the day tree:
+  `alerts/<YYYY>/<MM>/<DD>/alerts.<YYYYMMDDHHMM>/`, the UTC minute the
+  snapshot was taken at, always a multiple of five. The day directories
+  sit beside `alerts/archive/` (§12) and the product's STAC Collection;
+  only a four-digit year is a day tree.
+- The directory holds `index.json` (§5), one `<network>.jsonl` per network
+  (§6) and `item.json`.
+- A round holds only what is in force at its `issued` time and is kept
+  three hours.
 - `alerts-areas/<set>.<version>.pmtiles` are the boundary sets (§9): one
   file per upstream release, immutable under its versioned name and kept
   for as long as any round may name it, each with its codes' boxes beside
   it in `<set>.<version>.bbox.json`. They are not part of a round and
   are never pruned with one.
-- Paths inside `index.json` are relative to it; request each as
-  `<path>?v=<crc32>` with the CRC the index carries.
+- Paths inside `index.json` are relative to it; a boundary set's climbs
+  out of the round to the data root (§5).
 
 A round is a snapshot of what is in force at `issued`: what each
 network lists as current, less what has expired by the round's minute. It
@@ -63,26 +51,16 @@ round, for that round only. The history is the monthly archive under
 
 Two ways to read an alert's full record:
 
-- **One alert.** Take its row in the index, which ends in the byte
-  `offset` and `length` of its line in its network's file, and issue
-  `GET <round directory>/<network>.jsonl?v=<crc32>` with
-  `Range: bytes=<offset>-<offset + length - 1>`. The bytes are that
-  alert's JSON object exactly, without the newline, so they parse on their
-  own.
+- **One alert.** Its row in the index ends in the `offset` and `length` of
+  its line in its network's `<network>.jsonl`, read by range.
 - **A whole network.** Fetch `<network>.jsonl` and read it line by line:
   one alert per line, sorted by id.
 
-The publisher builds every five minutes (`publish-alerts.yml`). A network
-that fails is recorded (§8) and carries its previous round's alerts over
-(§7); the round publishes with the rest. The pointer is withheld only when
-*no* network's state arrived, in which case the previous round stays live.
-A round the pointer already names is finished; the workflow's `force`
-input is the manual rebuild.
+A network that fails is recorded (§8) and carries its previous round's
+alerts over (§7); the round publishes with the rest. The pointer is
+withheld only when *no* network's state arrived.
 
-Deployment is one-sided: the product is new files under a new pointer, so
-a shell that does not know it never asks for it. A new network is new rows
-and a new file, which a v1 reader admits (§11); a `schemaVersion` bump
-follows the runs' rule (ship the shell first).
+A new network is new rows and a new file, which a v1 reader admits (§11).
 
 ## 2. Categories and levels
 
@@ -134,258 +112,8 @@ word (NWS) or its colour and type (ECCC); a JMA code the table does not
 know is skipped and counted (§8), and so is a MeteoAlarm awareness level
 it does not list.
 
-### 3.1 NWS
-
-Level by event name, else by its last word:
-
-| last word | level |
-|---|---|
-| Statement, Outlook, Message, Forecast | 1 |
-| Advisory, Watch | 2 |
-| Warning | 3 |
-| anything else | 1 |
-
-Named exceptions: `911 Telephone Outage` and `911 Telephone Outage
-Emergency` 1, `Blue Alert` 1, `Air Quality Alert` 2, `Child Abduction
-Emergency` 3, `Civil Emergency Message` 3, `Extreme Fire Danger` 3,
-`Local Area Emergency` 3, `Evacuation Immediate` 4. Then any event ending
-in `Warning` whose CAP `severity` is `Extreme` (a tornado emergency, a
-particularly dangerous situation, a tsunami or extreme wind warning) is
-raised to 4. Watches stay 2 at any severity: a watch says conditions are
-possible, not occurring.
-
-Category by event name (every event `api.weather.gov/alerts/types`
-listed on 2026-10-31, and the names it retired that may still appear):
-
-| category | NWS events |
-|---|---|
-| `flood` | Arroyo And Small Stream Flood Advisory, Flash Flood Statement, Flash Flood Warning, Flash Flood Watch, Flood Advisory, Flood Statement, Flood Warning, Flood Watch, Hydrologic Advisory, Hydrologic Outlook, Small Stream Flood Advisory, Urban And Small Stream Flood Advisory |
-| `wind` | Extreme Wind Warning, High Wind Warning, High Wind Watch, Hurricane Local Statement, Hurricane Warning, Hurricane Watch, Lake Wind Advisory, Tropical Cyclone Local Statement, Tropical Depression Local Statement, Tropical Storm Local Statement, Tropical Storm Warning, Tropical Storm Watch, Typhoon Local Statement, Typhoon Warning, Typhoon Watch, Wind Advisory |
-| `thunderstorm` | Severe Thunderstorm Warning, Severe Thunderstorm Watch, Severe Weather Statement, Tornado Warning, Tornado Watch |
-| `snow-ice` | Avalanche Advisory, Avalanche Warning, Avalanche Watch, Blizzard Warning, Blizzard Watch, Freezing Rain Advisory, Ice Storm Warning, Lake Effect Snow Advisory, Lake Effect Snow Warning, Lake Effect Snow Watch, Snow Squall Warning, Winter Storm Warning, Winter Storm Watch, Winter Weather Advisory |
-| `heat` | Excessive Heat Warning, Excessive Heat Watch, Extreme Heat Warning, Extreme Heat Watch, Heat Advisory |
-| `cold` | Cold Weather Advisory, Extreme Cold Warning, Extreme Cold Watch, Freeze Warning, Freeze Watch, Frost Advisory, Hard Freeze Warning, Hard Freeze Watch, Wind Chill Advisory, Wind Chill Warning, Wind Chill Watch |
-| `fog` | Dense Fog Advisory, Freezing Fog Advisory |
-| `dust` | Blowing Dust Advisory, Blowing Dust Warning, Dust Advisory, Dust Storm Warning |
-| `fire` | Extreme Fire Danger, Fire Warning, Fire Weather Watch, Red Flag Warning |
-| `air` | Air Quality Alert, Air Stagnation Advisory, Ashfall Advisory, Ashfall Warning, Dense Smoke Advisory |
-| `coastal` | Beach Hazards Statement, Coastal Flood Advisory, Coastal Flood Statement, Coastal Flood Warning, Coastal Flood Watch, High Surf Advisory, High Surf Warning, Lakeshore Flood Advisory, Lakeshore Flood Statement, Lakeshore Flood Warning, Lakeshore Flood Watch, Rip Current Statement, Storm Surge Warning, Storm Surge Watch |
-| `marine` | Brisk Wind Advisory, Freezing Spray Advisory, Gale Warning, Gale Watch, Hazardous Seas Warning, Hazardous Seas Watch, Heavy Freezing Spray Warning, Heavy Freezing Spray Watch, Hurricane Force Wind Warning, Hurricane Force Wind Watch, Low Water Advisory, Marine Weather Statement, Small Craft Advisory, Small Craft Advisory For Hazardous Seas, Small Craft Advisory For Rough Bar, Small Craft Advisory For Winds, Special Marine Warning, Storm Warning, Storm Watch |
-| `tsunami` | Tsunami Advisory, Tsunami Warning, Tsunami Watch |
-| `other` | 911 Telephone Outage, 911 Telephone Outage Emergency, Administrative Message, Blue Alert, Child Abduction Emergency, Civil Danger Warning, Civil Emergency Message, Earthquake Warning, Evacuation Immediate, Hazardous Materials Warning, Hazardous Weather Outlook, Law Enforcement Warning, Local Area Emergency, Nuclear Power Plant Warning, Radiological Hazard Warning, Shelter In Place Warning, Short Term Forecast, Special Weather Statement, Volcano Warning |
-
-The NWS issues no rain-only or landslide product; heavy rain reaches the
-public as flood products. `Storm Warning` and `Storm Watch` are the
-marine storm-force products, hence `marine`.
-
-### 3.2 JMA
-
-By kind code of the r8 warning map (the code table of the agency's own
-warning page). Level is the agency's own レベル; the English names are the
-page's translation table, published here for display, not in the files.
-
-| code | 種別 | English | element | level | category |
-|---|---|---|---|---|---|
-| `10` | レベル２大雨注意報 | Heavy Rain Advisory | `rain` | 2 | `rain` |
-| `03` | レベル３大雨警報 | Heavy Rain Warning | `rain` | 3 | `rain` |
-| `43` | レベル４大雨危険警報 | Heavy Rain Urgent Warning | `rain` | 4 | `rain` |
-| `33` | レベル５大雨特別警報 | Heavy Rain Emergency Warning | `rain` | 5 | `rain` |
-| `29` | レベル２土砂災害注意報 | Landslide Advisory | `landslide` | 2 | `landslide` |
-| `09` | レベル３土砂災害警報 | Landslide Warning | `landslide` | 3 | `landslide` |
-| `49` | レベル４土砂災害危険警報 | Landslide Urgent Warning | `landslide` | 4 | `landslide` |
-| `39` | レベル５土砂災害特別警報 | Landslide Emergency Warning | `landslide` | 5 | `landslide` |
-| `19` | レベル２高潮注意報 | Storm Surge Advisory | `tide` | 2 | `coastal` |
-| `08` | レベル３高潮警報 | Storm Surge Warning | `tide` | 3 | `coastal` |
-| `48` | レベル４高潮危険警報 | Storm Surge Urgent Warning | `tide` | 4 | `coastal` |
-| `38` | レベル５高潮特別警報 | Storm Surge Emergency Warning | `tide` | 5 | `coastal` |
-| `15` | 強風注意報 | Gale Advisory | `wind` | 2 | `wind` |
-| `05` | 暴風警報 | Storm Warning | `wind` | 3 | `wind` |
-| `35` | 暴風特別警報 | Storm Emergency Warning | `wind` | 5 | `wind` |
-| `13` | 風雪注意報 | Gale and Snow Advisory | `wind_snow` | 2 | `snow-ice` |
-| `02` | 暴風雪警報 | Snowstorm Warning | `wind_snow` | 3 | `snow-ice` |
-| `32` | 暴風雪特別警報 | Snowstorm Emergency Warning | `wind_snow` | 5 | `snow-ice` |
-| `12` | 大雪注意報 | Heavy Snow Advisory | `snow` | 2 | `snow-ice` |
-| `06` | 大雪警報 | Heavy Snow Warning | `snow` | 3 | `snow-ice` |
-| `36` | 大雪特別警報 | Heavy Snow Emergency Warning | `snow` | 5 | `snow-ice` |
-| `16` | 波浪注意報 | High Wave Advisory | `wave` | 2 | `marine` |
-| `07` | 波浪警報 | High Wave Warning | `wave` | 3 | `marine` |
-| `37` | 波浪特別警報 | High Wave Emergency Warning | `wave` | 5 | `marine` |
-| `14` | 雷注意報 | Thunder Storm Advisory | `thunder` | 2 | `thunderstorm` |
-| `17` | 融雪注意報 | Snow Melting Advisory | `snow_melting` | 2 | `flood` |
-| `20` | 濃霧注意報 | Dense Fog Advisory | `fog` | 2 | `fog` |
-| `21` | 乾燥注意報 | Dry Air Advisory | `dry` | 2 | `fire` |
-| `22` | なだれ注意報 | Avalanche Advisory | `avalanche` | 2 | `snow-ice` |
-| `23` | 低温注意報 | Low Temperature Advisory | `cold` | 2 | `cold` |
-| `24` | 霜注意報 | Frost Advisory | `frost` | 2 | `cold` |
-| `25` | 着氷注意報 | Ice Accretion Advisory | `ice_accretion` | 2 | `snow-ice` |
-| `26` | 着雪注意報 | Snow Accretion Advisory | `snow_accretion` | 2 | `snow-ice` |
-
-Wind, snow and wave have no 危険警報; the 土砂災害危険警報 (code 49) is
-what was the 土砂災害警戒情報 before May 2026. The designated-river flood
-warnings (氾濫注意報 … 氾濫特別警報, codes 20–22, 30–31, 40–41, 51, 53 in
-their own numbering) are published in a separate document and are not in
-v1.
-
-### 3.3 ECCC
-
-Level by the MSC risk colour where there is one, else by the alert type:
-
-| colour | level | | type, no colour | level |
-|---|---|---|---|---|
-| yellow | 2 | | statement | 1 |
-| orange | 3 | | advisory, watch | 2 |
-| red | 4 | | warning | 3 |
-
-ECCC's own colour is the level, so a yellow warning is level 2: MSC uses
-yellow for its moderate-impact warnings, and the colour is the risk it
-states. Category by the subject of the alert's short English name
-(`alert_short_name_en` less a trailing parenthesis, lower case:
-`Fog (advisory)` → `fog`):
-
-| category | ECCC subjects |
-|---|---|
-| `rain` | rainfall |
-| `wind` | hurricane, les suetes wind, les suêtes wind, tropical storm, wind, wreckhouse wind |
-| `thunderstorm` | severe thunderstorm, tornado |
-| `snow-ice` | blizzard, blowing snow, freezing drizzle, freezing rain, snow squall, snowfall, winter storm |
-| `heat` | heat |
-| `cold` | arctic outflow, extreme cold, flash freeze, frost |
-| `fog` | fog |
-| `dust` | dust storm |
-| `air` | air quality, smoke |
-| `coastal` | coastal flooding, storm surge |
-| `tsunami` | tsunami |
-| `other` | weather |
-
-### 3.4 MeteoAlarm
-
-Level by the code that leads the MeteoAlarm CAP profile's
-`awareness_level` parameter, its colour:
-
-| `awareness_level` | level |
-|---|---|
-| `2; yellow; Moderate` | 2 |
-| `3; orange; Severe` | 3 |
-| `4; red; Extreme` | 4 |
-
-Green (`1; green; Minor`) means no particular awareness is required: the
-profile uses it to stand a warning down, and it is not published (the
-message is skipped and counted, and the warning it stood down leaves the
-snapshot). The colour is the level, as ECCC's is: MeteoAlarm's yellow is
-"be aware", orange "be prepared", red "take action", and none of the
-services has a tier above red.
-
-Category by the code that leads `awareness_type`:
-
-| code | awareness type | category |
-|---|---|---|
-| `1` | Wind | `wind` |
-| `2` | snow-ice | `snow-ice` |
-| `3` | Thunderstorm | `thunderstorm` |
-| `4` | Fog | `fog` |
-| `5` | high-temperature | `heat` |
-| `6` | low-temperature | `cold` |
-| `7` | coastalevent | `coastal` |
-| `8` | forest-fire | `fire` |
-| `9` | avalanches | `snow-ice` |
-| `10` | Rain | `rain` |
-| `12` | flooding | `flood` |
-| `13` | rain-flood | `flood` |
-| `14` | Marine-Hazard | `marine` |
-| `15` | Drought | `other` |
-
-The services spell the names in either case (`1; Wind`, `1; wind`); only
-the code is read. Any other code is `other`.
-
-### 3.5 CMA
-
-Level by CAP `severity`, which the CMA profile ties to the signal's
-colour (预警信号 blue Ⅳ/一般, yellow Ⅲ/较重, orange Ⅱ/严重, red Ⅰ/特别严重):
-
-| severity | colour | level |
-|---|---|---|
-| `Minor` | blue | 2 |
-| `Moderate` | yellow | 2 |
-| `Severe` | orange | 3 |
-| `Extreme` | red | 4 |
-
-Blue and yellow share level 2: the scale has one "be aware" tier and
-CMA's red is its highest, as MeteoAlarm's is; the colour stays in
-`native.colour`. A severity the table does not list is level 2.
-
-Category by the Chinese event name (the English names beside it are not
-spelt consistently: `gale`, `Dense fog`, `Icy Road`):
-
-| category | CMA events |
-|---|---|
-| `rain` | 暴雨, 短时强降水 |
-| `flood` | 城市内涝, 渍涝风险, 山洪灾害气象风险, 中小河流洪水气象风险 |
-| `landslide` | 地质灾害气象风险 |
-| `wind` | 台风, 大风 |
-| `thunderstorm` | 雷电, 雷暴大风, 雷雨大风, 冰雹, 强对流 |
-| `snow-ice` | 暴雪, 大雪, 雪灾, 道路结冰, 道路冰雪, 电线积冰, 冰冻, 低温雨雪冰冻 |
-| `heat` | 高温, 干热风 |
-| `cold` | 寒潮, 低温, 持续低温, 霜冻, 降温 |
-| `fog` | 大雾 |
-| `dust` | 沙尘暴, 沙尘, 扬沙 |
-| `fire` | 森林火险, 草原火险, 森林（草原）火险 |
-| `air` | 霾, 臭氧, 空气污染, 重污染天气 |
-| `coastal` | 风暴潮 |
-| `marine` | 海上大风, 海上大雾, 海浪 |
-| `other` | 干旱, 气象干旱, 农业干旱 |
-
-Any other event is `other`.
-
-### 3.6 HKO
-
-By the warning's code, its signal or colour where it has several:
-
-| code | warning | level | category |
-|---|---|---|---|
-| `TC1`, `TC3` | Standby Signal No. 1, Strong Wind Signal No. 3 | 2 | `wind` |
-| `TC8NE`, `TC8SE`, `TC8SW`, `TC8NW` | No. 8 Gale or Storm Signal | 3 | `wind` |
-| `TC9`, `TC10` | Increasing Gale or Storm Signal No. 9, Hurricane Signal No. 10 | 4 | `wind` |
-| `WRAINA`, `WRAINR`, `WRAINB` | Amber, Red, Black Rainstorm Warning Signal | 2, 3, 4 | `rain` |
-| `WFNTSA` | Special Announcement on Flooding in the northern New Territories | 1 | `flood` |
-| `WL` | Landslip Warning | 3 | `landslide` |
-| `WTS` | Thunderstorm Warning | 2 | `thunderstorm` |
-| `WHOT` | Very Hot Weather Warning | 2 | `heat` |
-| `WCOLD`, `WFROST` | Cold Weather Warning, Frost Warning | 2 | `cold` |
-| `WMSGNL` | Strong Monsoon Signal | 2 | `wind` |
-| `WFIREY`, `WFIRER` | Yellow, Red Fire Danger Warning | 2, 3 | `fire` |
-| `WTMW` | Tsunami Warning | 3 | `tsunami` |
-
-Any other code is `other` at level 2.
-
-### 3.7 CWA
-
-Level by the tier's colour, CAP parameter `alert_color` (the 燈號 of the
-strong wind, low and high temperature warnings; 大雨, 豪雨, 大豪雨 and
-超大豪雨 for rain), else by CAP `severity`:
-
-| `alert_color` | colour | level |
-|---|---|---|
-| 黃色 | yellow | 2 |
-| 橙色 | orange | 3 |
-| 紅色 | red | 4 |
-| 紫色 | purple | 4 |
-
-Without a colour: `Minor` and `Moderate` 2, `Severe` 3, `Extreme` 4, and
-any other severity 2. Red and purple share level 4, as CMA's red does:
-the colour stays in `native.colour`.
-
-Category by CAP `event`:
-
-| category | CWA events |
-|---|---|
-| `rain` | 降雨 |
-| `wind` | 強風, 颱風 |
-| `thunderstorm` | 雷雨, 大雷雨 |
-| `heat` | 高溫 |
-| `cold` | 低溫 |
-| `fog` | 濃霧 |
-
-Any other event is `other`.
+Each network's mapping, §3.1 – §3.7, is in the
+[appendix](#appendix-per-network-detail).
 
 ## 4. Identity
 
@@ -704,14 +432,8 @@ offline build without it, the origin down) leaves the boxes of the rows
 that need it null and publishes anyway. How a network's codes resolve
 against the layers is in its section (§9.1 – §9.5).
 
-Sets are built by hand, not by the five-minute build:
-
-```sh
-xue alerts-areas --set nws-zones --source <the downloaded release> --version 20261102 \
-  --output web/public/data/alerts-areas
-make upload-r2-alerts-areas SET=nws-zones VERSION=20261102
-```
-
+Sets are built by hand with `xue alerts-areas`, not by a round's build
+([`contribution/publishing.md`](contribution/publishing.md#weather-warnings-on-a-host)).
 The tool runs `ogr2ogr` (reproject to EPSG:4326, keep the code
 attributes, five-decimal GeoJSONSeq; nothing simplified: `ogr2ogr
 -simplify` treats each polygon alone and pulls neighbours apart) and
@@ -742,646 +464,12 @@ of the extract, header and directories included):
 With no simplification at any zoom (`--no-line-simplification`) the same
 views were 797 765 and 310 650 bytes and the files 65.5 MB and 26.9 MB.
 
-### 9.1 `nws-zones`
-
-The AWIPS shapefiles of `https://www.weather.gov/gis/`, which post the
-current and the next release side by side under their effective date:
-
-| layer | release | id | zooms | features | codes |
-|---|---|---|---|---|---|
-| `zone` | public forecast zones `z_16ap26` | `STATE` + `Z` + `ZONE` (`OKZ025`) | 0–11 | 4 157 | 4 080 |
-| `county` | counties `c_16ap26` | `STATE` + `C` + last three digits of `FIPS` (`OKC109`) | 6–11 | 3 352 | 3 269 |
-| `marine` | coastal marine zones `mz16ap26` | `ID` (`ANZ639`) | 0–11 | 569 | 569 |
-| `offshore` | offshore marine zones `oz16ap26` | `ID` (`PZZ900`) | 0–11 | 130 | 130 |
-| `fire` | fire weather zones `fz16ap26` | `STATE` + `Z` + `ZONE` | 6–11 | 3 683 | 3 603 |
-
-`nws-zones.20261102.pmtiles`: 31 023 141 bytes, CRC32 `879ebf6c`;
-`nws-zones.20261102.bbox.json`: 524 181 bytes, CRC32 `05a06972`. Other
-views: CONUS z3 150 322 bytes, the southern Plains at z6
-(`-104,33,-94,40`) 55 243, a 1° box around Oklahoma City
-(`-98,35,-97,36`) at z9 4 576 and at z11 11 016.
-
-Fire weather zones share the public zones' `Z` code space but not their
-shapes: a code resolves against the `fire` layer for the fire-weather
-events (`Red Flag Warning`, `Fire Weather Watch`, `Extreme Fire Danger`,
-`Fire Warning`) and against `zone`, `county`, `marine` and `offshore`
-otherwise (the four do not share codes). The high seas areas (`hz…`)
-are not UGC-coded and not in the set. Boxes resolve the same way: a
-fire-weather event's codes against `fire`, any other's against `zone`,
-`county`, `marine` and `offshore` in that order. Three marine zones and an
-Aleutian county cross the antimeridian, so their boxes span every
-longitude.
-
-### 9.2 `jma-class20`
-
-The agency's 予報区等GISデータ (`https://www.data.jma.go.jp/developer/gis.html`),
-市町村等（気象警報等）, release `20260226_AreaInformationCity_weather_GIS`:
-one layer, `class20`, id `regioncode` (seven digits, the class20 codes of
-the warning map), zooms 0–11, 1 805 features and codes, read as JGD2011
-(EPSG:6668; the release ships without a `.prj`).
-`jma-class20.20261102.pmtiles`: 12 593 916 bytes, CRC32 `49385bc7`;
-`jma-class20.20261102.bbox.json`: 82 289 bytes, CRC32 `c1108b5b`. Other
-views: all Japan z4 66 452 bytes, Kantō at z8 (`138.5,35,140.5,36.5`)
-33 311, central Tokyo at z11 (`139.6,35.6,139.9,35.8`) 64 613. A line's
-codes resolve against `class20`.
-
-Terms. The release is reused under the agency's website terms (the
-Public Data License v1.0,
-<https://www.jma.go.jp/jma/kishou/info/coment.html>). Wherever the set or
-a map drawn from it is shown or redistributed it carries:
-
-- 出典：気象庁「予報区等GISデータ」(<https://www.data.jma.go.jp/developer/gis.html>),
-  公共データ利用規約 第1.0版 (Public Data License 1.0,
-  <https://www.digital.go.jp/resources/open_data/public_data_license_v1.0>);
-- 加工：PMTiles 化 by xue — the set is converted to vector tiles by
-  xue, and is not published by the Japan Meteorological
-  Agency;
-- the agency's notice of the Geospatial Information Authority of Japan's
-  approval, as its GIS page gives it: この地図の作成に当たっては、国土地理院長の承認を得て、同院発行の数値地図25000（空間データ基盤）、数値地図（国土基本情報）、電子国土基本図（地図情報）を使用した。（承認番号　平30情使 第401号・令２情使 第125号・令３情使 第90号・令３情使 第123号・令３情使 第648号・令４情使 第437号・令５情使 第71号・令６情使 第382号・令７情使 第395号）
-
-### 9.3 `meteoalarm-areas`
-
-The MeteoAlarm areas named by a code whose boundaries are published under
-open terms, each feature's `id` the code a line lists (`<valueName>:<value>`,
-§10.4). One set, several upstreams (fetched on 2026-11-01):
-
-| layer | upstream | id | features |
-|---|---|---|---|
-| `de_kreise` | DWD GeoServer WFS `dwd:Warngebiete_Kreise` (counties and county parts) | `WARNCELLID:` + `WARNCELLID` | 402 |
-| `de_kueste` | `dwd:Warngebiete_Kueste` (coasts) | `WARNCELLID:` + `WARNCELLID` | 8 |
-| `de_binnenseen` | `dwd:Warngebiete_Binnenseen` (lakes) | `WARNCELLID:` + `WARNCELLID` | 23 |
-| `fr_departement` | IGN Géoplateforme WFS `ADMINEXPRESS-COG-CARTO.LATEST:departement` | `NUTS3:` + the NUTS 2013 code of `code_insee` | 101 |
-
-The DWD layers are `https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dwd:Warngebiete_<Kreise|Kueste|Binnenseen>&outputFormat=application/json&srsName=EPSG:4326`
-and hold every warn cell Germany's MeteoAlarm warnings name (433 cells;
-the 11 214 municipality cells are not used by the feed). The IGN layer is
-`https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=ADMINEXPRESS-COG-CARTO.LATEST:departement&outputFormat=application/json&srsName=CRS:84`.
-Each is saved as `<layer's upstream name>.geojson` without its `crs`
-member (the coordinates are longitude, latitude) and passed to
-`xue alerts-areas --set meteoalarm-areas`, all zooms 0–11. Météo-France's
-warnings carry NUTS 2013 codes (`FR711` is Ain); the département
-codes are mapped to them by `xuebuild/alerts/fr_nuts2013.json`, the 101
-level-3 codes of the NUTS 2013 classification (Commission Regulation (EU)
-No 1319/2013) matched by name to the départements' INSEE codes.
-
-`meteoalarm-areas.20261102.pmtiles`: 3 563 611 bytes, CRC32 `25117c18`;
-`meteoalarm-areas.20261102.bbox.json`: 28 815 bytes, CRC32 `97b9b07f`.
-Views: Germany and France at z4 (`-6,41,16,56`) 23 725 bytes, at z5
-33 668; Germany at z6 (`5,47,16,55`) 40 610; a 1° box around Munich
-(`11,47.6,12,48.6`) at z11 17 860.
-
-`EMMA_ID` codes are not in the set. MeteoAlarm's Redistribution Hub
-(<https://meteoalarm.org/en/live/page/redistribution-hub>) links an
-official geocodes file and shapefiles for redistributors, but its terms
-grant reuse only of the warnings ("Information"); its downloadable data
-is "Content", owned by EUMETNET and licensed to the Participants alone,
-so those boundaries are not redistributed here.
-
-Terms. Wherever the set or a map drawn from it is shown or redistributed
-it carries:
-
-- for the German layers: "Datenbasis: Deutscher Wetterdienst,
-  Warngebiete als Vektorkacheln aufbereitet" and
-  "© GeoBasis-DE / BKG 2021 (Daten modifiziert)" — DWD geodata are
-  reusable under CC BY 4.0 with a source note
-  (<https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html>),
-  and the warn cells carry the BKG's notice as a feature property;
-- for the French layer: "IGN – ADMIN EXPRESS COG CARTO, Licence Ouverte
-  2.0 (<https://www.etalab.gouv.fr/licence-ouverte-open-licence/>),
-  tuilé par xue".
-
-### 9.4 `cma-areas`
-
-China's provinces, prefectures and counties, each feature's `id` its
-six-digit administrative code (`120115` 宝坻区, `654200` 塔城地区,
-`650000` 新疆): the Amap outlines that cnmaps-data packages
-(<https://github.com/cnmetlab/cnmaps-data>, MIT, commit `e2a1a346`,
-2026-04-02), one GeoJSON file per code under
-`cnmaps_data/data/datasets/administrative/amap/land/`. The set is built
-from a snapshot of that directory kept beside the raw rounds
-(`data/raw/alerts-sources/cnmaps-data-e2a1a346/`, the land files and the
-index database as the commit holds them):
-
-```sh
-xue alerts-areas --set cma-areas --source data/raw/alerts-sources/cnmaps-data-e2a1a346 \
-  --version 20261112b --output web/public/data/alerts-areas
-```
-
-Before `ogr2ogr`, `xuebuild/alerts/cnmaps.py` turns every file from
-GCJ-02 (the mainland's offset datum, which Amap draws in, a few hundred
-metres from WGS84) into WGS84 by fixed-point iteration on the published
-forward formula, and files it under the layer its code names:
-
-| layer | codes | features |
-|---|---|---|
-| `province` | `xx0000` | 34 |
-| `prefecture` | `xxxx00` | 336 |
-| `county` | any other | 2 873 |
-
-all zooms 0–11. 香港, 澳门 and 台湾 are one outline each under `810000`,
-`820000` and `710000` (the release draws them at every level from the
-same file), and Hong Kong's eighteen districts (`810001` …) are counties.
-The national outline (`100000`) is not in the set. 沙湾市 is drawn under
-its code since 2021, `654203`, beside the county code the release files it
-under (`654223`). 新林区 and 呼中区 (`232703`, `232704`), 大兴安岭's
-management districts, have no division in the release, which draws their
-land inside 呼玛县 (`232721`): both are drawn as 呼玛县's outline under
-their own codes, so a warning for either lights about twice the district.
-
-`cma-areas.20261112b.pmtiles`: 21 166 362 bytes, CRC32 `c1f9f588`;
-`cma-areas.20261112b.bbox.json`: 144 021 bytes, CRC32 `7f44b60f`. The
-`20261112` build before it lacked the two districts. Views (measured on
-`20261112`, which differs only by the two districts):
-all China z3 (`73,18,135,54`) 127 303 bytes, z4 162 563, z5 209 112; the
-Pearl River Delta at z9 (`113,22,114.5,23.5`) 20 893; a 1° box around
-Beijing at z11 80 105.
-
-Terms. Wherever the set or a map drawn from it is shown it carries
-"边界：高德地图 (Amap), via cnmaps-data; GCJ-02 → WGS84 and tiling by
-xue". The outlines are a commercial map provider's, packaged by
-cnmaps-data under its MIT licence without a licence from the provider for
-redistribution; they are boundaries to place warnings by.
-
-### 9.5 `tw-areas`
-
-Taiwan's counties and special municipalities, each feature's `id` its
-five-digit code (`65000` 新北市, `10013` 屏東縣, `09020` 金門縣), and its
-townships and districts by their eight digits (`65000260` 貢寮區,
-`10013040` 恆春鎮): the Ministry of the Interior's town boundaries
-(鄉鎮市區界線, TWD97 longitude and latitude), release `1120317`
-(2023-03-17), as the National Land Surveying and Mapping Center serves
-them (<https://data.gov.tw/dataset/7441>; the zip from
-`https://maps.nlsc.gov.tw/download/鄉鎮市區界線(TWD97經緯度).zip`, whose
-`TOWN_MOI_1120317.shp` the tool reads). The county release the same
-portal lists is served from TGOS, which answered 403 to a download on
-2026-12-01; the towns carry `COUNTYCODE`, so the counties are dissolved
-from them instead (`ogr2ogr -dialect sqlite`, `ST_Union` by code), the
-same outlines without the town borders inside:
-
-```sh
-xue alerts-areas --set tw-areas --source <the unzipped release> \
-  --version 20261201 --output web/public/data/alerts-areas
-```
-
-| layer | codes | features |
-|---|---|---|
-| `county` | `COUNTYCODE`, five digits | 22 |
-| `town` | `TOWNCODE`, eight digits | 368 |
-
-all zooms 0–11. TWD97 is realised on ITRF and taken as WGS84, as GDAL
-does: no shift. The release draws 高雄市旗津區 with the islands of the
-South China Sea it administers, so 高雄市's box and 旗津區's reach 10°N.
-
-`tw-areas.20261201.pmtiles`: 1 270 219 bytes, CRC32 `2826bd6a`;
-`tw-areas.20261201.bbox.json`: 18 168 bytes, CRC32 `2637e6e0`. Views:
-Taiwan z5 (`114,10,125,27`) 14 247 bytes, z7 (`118,21.5,122.5,26.5`)
-22 419; Taipei at z11 (`121.4,24.9,121.7,25.2`) 108 253.
-
-Terms. The boundaries are government open data under the Open Government
-Data License, Taiwan, version 1.0 (政府資料開放授權條款－第1版,
-<https://data.gov.tw/license>), which asks that the source be named.
-Wherever the set or a map drawn from it is shown it carries
-"界線：內政部國土測繪中心「鄉鎮市區界線」（政府資料開放授權條款第 1 版）；縣市合併與切片 by xue".
+Each set, §9.1 – §9.5, is in the [appendix](#appendix-per-network-detail).
 
 ## 10. Networks
 
-### 10.1 `nws` — US National Weather Service
-
-Every alert the US National Weather Service has in force, from
-`nws-alerts` — `https://api.weather.gov/alerts/active?status=actual`, one
-GeoJSON FeatureCollection of CAP 1.2 alerts nationwide (about 1.7 MB,
-115 KB gzipped, on 2026-10-31). The service requires a User-Agent that
-says who is asking and how to reach them; every request carries
-`xue/<version> (+https://github.com/ringsaturn/xue)`. No rate limit is
-published; one request every five minutes is far inside what it expects.
-
-Reading:
-
-- A feature whose `status` is not `Actual`, or whose `messageType` is
-  `Cancel`, is not in force. The alerts a `Cancel` references end as
-  `cancelled`; those any other message references (an `Update`'s
-  predecessor) are its `replaces` and end as `replaced`.
-- `expires` is CAP `ends` (when the event ends) where the alert states
-  one, else CAP `expires`. The API keeps listing an alert until its event
-  ends, long after its last message expired — a third of the alerts on
-  2026-10-31 were marine and flood alerts whose message had expired days
-  earlier — so filtering on the message's expiry would drop alerts the
-  service itself shows as in force. The message's own expiry is in
-  `native.expires`.
-- `onset` is CAP `onset`, else `effective`.
-- `native`: `event`; `code`, the NWS event code (`eventCode.NationalWeatherService`,
-  e.g. `SCY`, `TOW`); `level`, CAP `severity`; `urgency`; `certainty`;
-  `vtec`, the first P-VTEC string; `expires`, the message's expiry.
-- `texts.en`: `headline`, `description`, `instruction`, and `area` (CAP
-  `areaDesc`).
-- `areas`: `geocode.UGC`, in the service's order — public zones, counties
-  and marine zones, drawn by `nws-zones` (§9.1).
-- `geometry`: the storm-based polygon where there is one.
-- `url`: the alert's API document (`@id`); `sender`: `senderName`.
-
-`latest` is the collection's `updated`.
-
-Terms. Works of the US federal government; the API's documentation
-describes its data as open data, free to use for any purpose. `license`
-`public-domain`, `licenseUrl` `https://www.weather.gov/disclaimer`,
-attribution `US National Weather Service`, url `https://www.weather.gov/`.
-
-### 10.2 `jma` — Japan Meteorological Agency
-
-The agency's warnings and advisories (気象警報・注意報) as its own warning
-map reads them; there is no published API and no service commitment.
-`jma-warning`:
-
-- `https://www.jma.go.jp/bosai/warning/data/r8/map_time.json` —
-  `{"latestControlDatetime": …}`, the time of the newest report. Recorded
-  as `mapTime`.
-- `https://www.jma.go.jp/bosai/warning/data/r8/map.json` — every forecast
-  office's latest report per element group, nationwide (about 900 KB,
-  40 KB gzipped). Not fetched when `mapTime` equals the network's `latest`
-  in the previous round: the source is then `ok` with `unchanged: true`
-  and the previous lines carry over (§7).
-
-The `r8` documents follow the warning system in force since late May 2026
-(レベル２注意報 … レベル５特別警報, with the new レベル４危険警報); the
-earlier `bosai/warning/data/warning/` documents stopped updating on
-2026-05-28.
-
-Health. If `mapTime` is more than six hours before the fetch, the source
-is `ok: false` with the error `map_time.json has not advanced since …` and
-the network carries over: the map has moved once already, and a frozen
-map must not pass for a calm country. The map only moves when a report
-changes, and quiet nights leave it still for well over half an hour, so
-the threshold is hours, not minutes.
-
-Reading. A report lists, for each municipality-level area (class20,
-seven digits) of its office, the kinds in it with a status: 発表
-(issued), 継続 (continued), 解除 (lifted), 危険警報から注意報 (a 危険警報
-lowered to 注意報) or 発表警報・注意報はなし (none). A kind is in force in
-an area when it has a code and its status is anything but 解除; a kind
-whose status is 危険警報から注意報 is the 注意報 now in force, and its line
-`replaces` the office's 危険警報 for the element (unless that is still in
-force elsewhere in the office). One alert
-is one (office, kind) in force anywhere, with every area it is in force
-in:
-
-- `id` `jma:<office>-<kind>`, the office being the forecast office's area
-  code (`130000` Tokyo), matched by the report's `publishingOffice` name
-  in `xuebuild/alerts/jma_offices.json` — the `offices` level of the
-  agency's `bosai/common/const/area.json`, 58 entries, committed. A report
-  from an office the table does not know is skipped and counted.
-- `event` and `native.event`: the agency's own name with its レベル
-  prefix where it has one (`レベル２大雨注意報`, `雷注意報`); `native.code`
-  the kind code; `native.level` the page's level number (`20`, `30`,
-  `40`, `50`); `native.element` the page's element name (`rain`,
-  `landslide`, …).
-- `sent`: the report's `reportDatetime`; `onset` and `expires`: `null`.
-- `texts.ja.headline`: the report's `headlineText`, the only text the
-  map carries (it covers the office's whole report, not this kind alone).
-- `areas`: the class20 codes, sorted; drawn by `jma-class20` (§9.2).
-- `url`: the office's page on the warning map; `sender`: the
-  `publishingOffice`.
-
-`latest` is `mapTime`.
-
-Terms. The agency's website content is reusable, commercially included,
-under the Public Data License v1.0 with the source credited —
-「出典：気象庁ホームページ」 — and, for edited content, a statement that it
-was edited; it must not be presented as the agency's own publication
-(<https://www.jma.go.jp/jma/kishou/info/coment.html>). The lines are
-edited content (the agency's map reorganised by office and kind). The
-boundary set the network names carries its own credit and the survey
-approval notice (§9.2).
-`license` `PDL-1.0`, `licenseUrl`
-`https://www.jma.go.jp/jma/kishou/info/coment.html`, attribution
-`出典：気象庁ホームページ (Japan Meteorological Agency)`, url
-`https://www.jma.go.jp/bosai/warning/`.
-
-### 10.3 `eccc` — Environment and Climate Change Canada
-
-Environment and Climate Change Canada's public weather alerts, from
-`eccc-alerts` — the MSC GeoMet OGC API collection
-`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1000`,
-following `next` links if there are any (`pages`). The collection is every
-alert in force nationwide, one feature per alert and forecast region,
-each with the region's polygon and English and French texts.
-
-Reading:
-
-- One feature is one alert, `id` `eccc:<feature id>` (the CAP identifier
-  and the region), so the texts and the polygon stay together. A feature
-  whose `status_en` is `ended` or `cancelled` is not in force and ends as
-  `cancelled`.
-- `event` and `native.event`: `alert_name_en` (`fog advisory`).
-- `native`: `code` `alert_code` (`FGA`), `level` `risk_colour_en`, `type`
-  `alert_type`, `impact` `impact_en`, `confidence` `confidence_en`,
-  `status` `status_en`, `province`, `ends` `event_end_datetime`.
-- `sent` `publication_datetime`, `onset` `validity_datetime`, `expires`
-  `expiration_datetime`.
-- `texts.en` and `texts.fr`: `headline` (`alert_name_*`), `description`
-  (`alert_text_*`), `area` (`feature_name_*`).
-- `areas` is empty and `geometry` the region's polygon: every alert draws
-  its own area, so the network has no boundary set (`areas: null`).
-- `url` and `sender`: `null`; no `replaces`, since the collection's
-  features carry no references to earlier alerts.
-
-`latest` is the collection's `timeStamp`.
-
-Terms. Open Government Licence – Canada
-(<https://open.canada.ca/en/open-government-licence-canada>). `license`
-`OGL-Canada-2.0`, `licenseUrl` the same page, attribution
-`Contains information licensed under the Open Government Licence – Canada (Environment and Climate Change Canada)`,
-url `https://weather.gc.ca/`.
-
-### 10.4 `meteoalarm` — EUMETNET – MeteoAlarm
-
-The awareness warnings of Europe's national meteorological and
-hydrological services (the MeteoAlarm Participants) as MeteoAlarm
-aggregates them, one JSON feed per country:
-`https://feeds.meteoalarm.org/api/v1/warnings/feeds-<country>`, CAP 1.2
-under the MeteoAlarm CAP profile v2.0, one alert per warning and one
-`info` block per language. Each country is a source,
-`meteoalarm-<country>` (§8), for the 38 feeds of andorra, austria,
-belgium, bosnia-herzegovina, bulgaria, croatia, cyprus, czechia, denmark,
-estonia, finland, france, germany, greece, hungary, iceland, ireland,
-italy, latvia, lithuania, luxembourg, malta, moldova, montenegro,
-netherlands, norway, poland, portugal, republic-of-north-macedonia,
-romania, serbia, slovakia, slovenia, spain, sweden, switzerland, ukraine
-and united-kingdom. Israel's feed is not read.
-
-The feeds are uncompressed, carry no ETag or Last-Modified, and are slow
-(Germany's 1.5 MB takes 20–30 s), so every round fetches every feed, eight
-at a time, each within two minutes, retries included; a feed that fails
-or is late fails alone and its country carries over (§7). On 2026-11-01
-07:30 UTC the fetch took 10.0 MB in 54 s and under 90 MB resident.
-
-Reading:
-
-- A feed lists messages that have expired; a message is in force while
-  the latest `expires` of its `info` blocks is after the round. A
-  cancelled warning is not in the feed at all (the profile keeps `Cancel`
-  messages out of it), so it ends as `gone`; a message whose `status` is
-  not `Actual` or whose `msgType` is `Cancel` is skipped all the same.
-- Green messages (`awareness_level` `1`) are skipped (§3.4).
-- `event` and `native.event`: the first `info` block's `event`, in the
-  service's first language (`STURM`, `Avertissement vent`). `native`:
-  `code` the `awareness_type` and `level` the `awareness_level`, verbatim
-  (`7; coastalevent`, `3; orange; Severe`); CAP `severity`, `urgency`,
-  `certainty` and `msgType`; `country`, the feed's ISO 3166 code (`DE`).
-- `sent` the alert's `sent`; `onset` the first block's `onset`, else
-  `effective`; `expires` the latest `expires`.
-- `texts`: every language's block under its own `language` tag as the
-  service gives it (`de-DE`, `en`, `sr-Latn`), with `headline`,
-  `description`, `instruction` and `area` (the block's `areaDesc`s joined
-  by `; `), verbatim. A tag that is not BCP 47-shaped is dropped.
-- Areas. An area with a `polygon` is drawn by it (unless the message sets
-  `use_polygon_over_geocode` to `False`): `geometry` holds every such
-  area's polygon. An area without one is named by one of its geocodes as
-  `<valueName>:<value>`: its DWD warn cell where it has one
-  (`WARNCELLID:501000005`; Germany gives an `EMMA_ID` beside it), else
-  its `EMMA_ID` (`EMMA_ID:IT001`), else its first geocode (France,
-  Bulgaria, Romania and North Macedonia name NUTS 3 regions,
-  `NUTS3:FR711`; Belgium and Hungary NUTS 2; Ireland FIPS). `areas` lists
-  those codes. The two are disjoint parts of the warned area — a service
-  may draw some areas and name others — so a display draws both and the
-  row's box covers both (§5). The codes resolve against
-  `meteoalarm-areas` (§9.3), which holds Germany's warn cells and France's
-  départements; any other code has no box yet, and its line's row has
-  four nulls.
-- `url`: the issuing service's own warnings page, the first block's CAP
-  `web`; `sender`: its `senderName`, the issuing service.
-- `replaces`: CAP `references`, space-separated `sender,identifier,sent`
-  triples, as `meteoalarm:<identifier>`.
-
-`latest` is the newest `sent` of any message the feeds that arrived
-listed, expired ones included.
-
-Terms. MeteoAlarm Terms and Conditions §5
-(<https://meteoalarm.org/en/live/page/terms-and-conditions>): the
-warnings ("Information") may be used and redistributed under terms
-equivalent to CC BY 4.0, with these further requirements, and the product
-and any display of it meets them so:
-
-- modified Information must be redistributed with the same Information
-  unmodified — every line keeps every language's texts and the profile's
-  awareness parameters verbatim beside the derived category and level;
-- Information that spans more than one country is credited
-  "EUMETNET – MeteoAlarm" (the network's `attribution`); Information for
-  one country names its MeteoAlarm Participant — every line's `sender` is
-  the issuing service, and a display shows it with the warning;
-- the time of issue is included — every row and line carries `sent`, and
-  a display shows it;
-- an internet application links to www.meteoalarm.org
-  (<https://meteoalarm.org/en/live/>, the network's `url`);
-- operational redistribution is real time: on average under five minutes
-  and never more than ten behind MeteoAlarm. A round is built every five
-  minutes and takes about a minute to fetch and publish, so a warning
-  reaches the bucket about three and a half minutes after MeteoAlarm on
-  average and under seven at most, while the publisher runs;
-- every redistributor publishes this disclaimer, which this document, the
-  STAC Collection and the display carry: "Time delays between this
-  website and the www.meteoalarm.org website are possible. For the most
-  up-to-date awareness information as published by the participating
-  National Meteorological and Hydrological Services, please refer to
-  www.meteoalarm.org."
-
-`license` `MeteoAlarm-Terms`, `licenseUrl` the terms page, attribution
-`EUMETNET – MeteoAlarm`, url `https://meteoalarm.org/en/live/`.
-
-### 10.5 `cma` — China Meteorological Administration
-
-The warning signals (预警信号) China's meteorological observatories
-issue, as far as the WMO Severe Weather Information Centre aggregates
-them. SWIC (`https://severeweather.wmo.int/`)
-is WMO's centre for official CAP warnings, developed and run by the Hong
-Kong Observatory. The CMA's own feed in the WMO Register of Alerting
-Authorities (`http://www.12379.cn/rss/china_rss.xml`) answered 404 on
-2026-11-12, and the national release centre's site (12379.cn) publishes no
-interface of its own (on 2026-11-14 its http site answered only a
-"系统升级中" page dated 2024-01-17, its https site did not connect).
-
-Coverage is SWIC's, not the CMA's. Between 2026-11-12 and 2026-11-14
-(1 166 messages) SWIC carried prefecture and county observatories from
-21 provinces, but of the province-level offices only the municipalities
-Beijing (`110000`), Tianjin (`120000`) and Chongqing (`500000`), no
-provincial observatory and not the National Meteorological Centre. No
-message at all came from Inner Mongolia (`15`), Liaoning (`21`), Fujian
-(`35`), Henan (`41`), Hunan (`43`), Guangxi (`45`), Hainan (`46`), Sichuan
-(`51`), Shaanxi (`61`) or Gansu (`62`). The NMC's own warning pages carry
-the provincial warnings but forbid download without authorisation, so
-they are not read. The credits say what is missing.
-
-`cma-swic`:
-
-- `https://severeweather.wmo.int/json/wmo_all.json` — every alert SWIC has
-  in force worldwide (1 802 on 2026-11-12, 903 KB), each with the path of
-  its CAP file; China's are those under `cn-cma-xx/`
-  (`cn-cma-xx/YYYY/MM/DD/hh/mm/ss-<md5>.xml`). Saved as fetched.
-- `https://severeweather.wmo.int/v2/cap-alerts/<path>` — one CAP 1.2
-  message per file, about 3.5 KB. A path carries the message's digest, so
-  a file never changes: fetched files are kept in
-  `<raw>/alerts-cache/cma/` while the listing names them, a round fetches
-  only the ones it has not seen (eight at a time) and copies every listed
-  file into its own `cma/cap/` as `YYYYMMDDhhmmss-<md5>.xml`. The status
-  records `new`, the files fetched this round, and `missing`, those that
-  failed.
-
-Reading:
-
-- A message whose `status` is not `Actual` or whose `msgType` is `Cancel`
-  is not in force, nor one whose `expires` is at or before the round.
-  SWIC lists no cancels: a lifted signal leaves the listing and ends as
-  `gone`. An `Update` names the message it updates in `references`
-  (`sender,identifier,sent`, the sender possibly holding a comma itself,
-  so the identifier is read second from the end); that is its `replaces`.
-- The primary block is the `zh-CN` one. `event` and `native.event`: its
-  `event` (`大雾`). `native`: `code` `null`; `level` CAP `severity`;
-  `colour` the signal's colour (`blue`, `yellow`, `orange`, `red`, §3.5);
-  `eventEn`, the English block's `event` (`Dense fog`); CAP `urgency`,
-  `certainty` and `msgType`; `geocodes`, the area's twelve-digit CPEAS
-  codes as given.
-- `sent` the message's `sent`; `onset` `onset`, else `effective`;
-  `expires` `expires`.
-- `texts`: `zh-CN` and `en-US`, as given, with `headline`,
-  `description`, `instruction` and `area` (`areaDesc`).
-- `areas`: the first six digits of each `CPEAS Geographic Code` (the
-  administrative code of the county, prefecture or province), drawn by
-  `cma-areas` (§9.4). A township's code (its last six digits not zero) is
-  drawn by its county, and `native.geocodes` keeps the twelve digits.
-  A prefecture observatory often codes a city-wide warning to its seat
-  county alone (Langfang's 大雾 to 安次区 `131002`, its text saying 全市):
-  when the identifier's first six digits, the issuing office's code, are a
-  prefecture's (`XXYY00`, not a province's `XX0000`) and the message's one
-  code is a county of that prefecture, `areas` is the prefecture
-  (`131000`). Several codes, or the prefecture's own, are kept as given.
-  `geometry` is `null`: the messages carry no polygon.
-- `url`: the message's CAP file at SWIC; `sender`: CAP `sender`, its
-  underscores as spaces (`Nongan County Meteorological Observatory`).
-  The person named in `senderName` is not published.
-
-`latest` is the listing's `lastUpdated` (UTC, written without a zone).
-
-Terms. SWIC's notes to users (<https://severeweather.wmo.int/note.html>):
-the information "is free for re-use by media or other websites. When doing
-so, it should be indicated that they are issued by the respective …
-NMHSs." Every line names its issuing observatory in `sender`, and the
-network's attribution names the CMA and SWIC. `license` `WMO-SWIC`,
-`licenseUrl` the notes page, attribution
-`China Meteorological Administration, via the WMO Severe Weather Information Centre`,
-url `https://www.12379.cn/`.
-
-### 10.6 `hko` — Hong Kong Observatory
-
-The warnings and signals the Observatory has in force, from its open data
-API on DATA.GOV.HK. `hko-warnings` fetches six documents a round,
-`https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=<kind>&lang=<lang>`
-for `warnsum` (the summary: one entry per warning statement in force, its
-code, `type`, `actionCode`, `issueTime`, `expireTime` and `updateTime`)
-and `warningInfo` (each statement's text), in `en`, `tc` and `sc`; a
-round reads them together, and any one failing fails the source.
-
-Reading:
-
-- One entry of the English `warnsum` is one alert, `id`
-  `hko:<code>-<issueTime>` (the issue time in UTC, `YYYYMMDDThhmmssZ`):
-  the API has no identifier, and a warning issued again, or raised to
-  another signal or colour (a new code), is a new alert; the one it
-  follows ends as `gone`. An entry whose `actionCode` is `CANCEL`, or the
-  tropical cyclone code `CANCEL` (all signals lowered), is not in force;
-  the alert it names ends as `cancelled`.
-- `event` and `native.event`: the English `name` (`Rainstorm Warning
-  Signal`). `native`: `code` the warning's code (`WRAINR`, `TC8NE`),
-  `level` the English `type` (`Red`, `No. 8 North East`) or `null`,
-  `statement` the summary key (`WRAIN`), `action` `actionCode`.
-- `sent` `updateTime`, else `issueTime`; `onset` `issueTime`; `expires`
-  `expireTime`, or `null` (most warnings stay in force until cancelled).
-- `texts`: `en`, `zh-Hant` (`tc`) and `zh-Hans` (`sc`); `headline` the
-  language's `name`, with its `type` in parentheses where there is one
-  (`暴雨警告信號 (黃色)`); `description` the statement's `warningInfo`
-  contents, paragraphs joined by blank lines.
-- `areas`: `["810000"]`, the Hong Kong SAR's code: every warning covers
-  the territory, drawn by `cma-areas` (§9.4). `geometry` `null`.
-- `url`: the Observatory's warnings page; `sender`: `Hong Kong Observatory`.
-
-`latest` is the newest `updateTime` (or `issueTime`) of the English
-summary, `null` when nothing is in force.
-
-The Observatory's CAP feed (`https://alerts.weather.gov.hk/V1/cap_atom.xml`,
-registered with WMO) carries the same warnings with a polygon, but it is
-website material, whose commercial use needs the Observatory's prior
-written authorisation; the API is a DATA.GOV.HK dataset.
-
-Terms. DATA.GOV.HK terms and conditions of use
-(<https://data.gov.hk/en/terms-and-conditions>), with the source and its
-ownership acknowledged. `license` `DATA.GOV.HK`, `licenseUrl` the terms
-page, attribution `Hong Kong Observatory, HKSAR Government (DATA.GOV.HK)`,
-url `https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm`.
-
-### 10.7 `cwa` — Central Weather Administration
-
-The weather warnings (天氣特報: rain, strong wind, low and high
-temperature, dense fog …) and typhoon warnings Taiwan's Central Weather
-Administration has issued, from its open data bucket. `cwa-warning`
-lists `https://cwaopendata.s3.ap-northeast-1.amazonaws.com/?list-type=2&prefix=Warning/`
-(an anonymous S3 `ListObjectsV2`, saved as `cwa/listing.xml`) and fetches
-every `Warning/W-C<4 digits>-<3 digits>.cap` it names into `cwa/cap/`,
-about ten files of a few kilobytes; any one failing fails the source. The
-bucket keeps one file per warning product (`W-C0033-003` rain,
-`W-C0033-006` strong wind, `W-C0034-001` typhoon …), the product's latest
-message, overwritten in place by the next: most are an expired message or
-a `Cancel`. The REST interface of the same open data platform
-(`opendata.cwa.gov.tw/api/…`) needs a member's key; the bucket does not.
-
-Reading:
-
-- A message whose `status` is not `Actual` is skipped. A `Cancel` is not
-  in force: the alerts its `references` name, and its own identifier,
-  end as `cancelled` (each with every colour suffix, so a message of
-  several blocks is lifted whole). Any other message names the messages
-  it updates in `references` (`sender,identifier,sent` triples, newest
-  first); that is its `replaces`.
-- Each `info` block in force (its `expires` after the round) is a line.
-  All blocks are in `zh-TW`; a message holds several when the warning
-  has several tiers at once (the heat information's orange and yellow
-  towns), and each block is then `cwa:<identifier>/<colour>`, its colour
-  from `alert_color` (or its position, `/2`, without one), with
-  `replaces` naming the same colour of the messages it references.
-- `event` and `native.event`: the block's `event` (`強風`). `native`:
-  `code` the `eventCode` value of the `profile:CAP-TWP:Event:1.0` scheme
-  (`strongWind`); `level` the `severity_level` parameter
-  (`強風黃色燈號`), else CAP `severity`; `colour` the tier's colour
-  (`yellow`, `orange`, `red`, `purple`, §3.7) or `null`; CAP `severity`,
-  `urgency`, `certainty` and `msgType`; `geocodes`, every geocode as
-  given, `<valueName>:<value>`.
-- `sent` the message's `sent`; `onset` `onset`, else `effective`;
-  `expires` `expires`.
-- `texts`: `zh-TW`, with `headline`, `description`, `instruction` and
-  `area` (the `areaDesc`s, `; `-joined).
-- `areas`: each geocode as the `tw-areas` code (§9.5) it is drawn by.
-  `Taiwan_Geocode_103` names a special municipality by two digits (`65` →
-  `65000`), any other county by its five, and a town by seven: a
-  municipality's district is its two digits, `0`, the district's two and
-  `00` (`6502600` → `65000260`), another county's town is the county's five
-  and the town's two (`1001304` → `10013040`). `Taiwan_Geocode_112`, in
-  typhoon warnings, is the eight-digit town code, a county's ending
-  `000` (`10017000` → `10017`). A geocode of another form is kept in
-  `native.geocodes` and drawn by nothing. `geometry` is `null`: the
-  messages carry no polygon.
-- `url`: the block's `web`, the CWA's page for the warning, else the
-  warnings overview; `sender`: `senderName` (`中央氣象署`).
-
-`latest` is the newest `sent` of any CAP file the bucket holds, in force
-or not.
-
-The same messages reach the National Science and Technology Center for
-Disaster Reduction's CAP feed (`https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx`,
-which also carries other agencies' alerts and earthquakes); the bucket is
-read because it is the issuing agency's own.
-
-Terms. Open Government Data License, Taiwan, version 1.0
-(<https://data.gov.tw/license>), with the CWA named as the source.
-`license` `OGDL-Taiwan-1.0`, `licenseUrl` that page, attribution
-`中央氣象署 (Central Weather Administration, Taiwan) open data`, url
-`https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html`.
+What each network is, where it is read from and how its messages become
+lines, §10.1 – §10.7, is in the [appendix](#appendix-per-network-detail).
 
 ## 11. Validation
 
@@ -1549,8 +637,7 @@ publisher as it goes, from the state it keeps on its own disk:
   `ended`. The month file is merged as a stream, so the journal, not the
   month, bounds the memory it takes. The files that differ from what the
   published catalog names are listed in the report, each before the file
-  naming it, the catalog last, and uploaded in that order
-  (`make upload-r2-alerts-archive`); a failed upload is listed again by
+  naming it, the catalog last, and uploaded in that order; a failed upload is listed again by
   the next fold.
 - A month the state directory lacks but the published catalog names is
   pulled from the data origin first (CRC32 checked), so a new host or a
@@ -1564,6 +651,908 @@ What a reader cannot learn from the archive: the versions of an alert
 between the first and the last of a month (an NWS `Update` is a new id
 and so a new record; a change under the same id keeps only the last
 version), and anything that happened in a round the publisher missed.
+
+## Appendix: per-network detail
+
+The per-network parts of §3, §9 and §10, kept under their section numbers.
+
+### Mapping per network (§3)
+
+#### 3.1 NWS
+
+Level by event name, else by its last word:
+
+| last word | level |
+|---|---|
+| Statement, Outlook, Message, Forecast | 1 |
+| Advisory, Watch | 2 |
+| Warning | 3 |
+| anything else | 1 |
+
+Named exceptions: `911 Telephone Outage` and `911 Telephone Outage
+Emergency` 1, `Blue Alert` 1, `Air Quality Alert` 2, `Child Abduction
+Emergency` 3, `Civil Emergency Message` 3, `Extreme Fire Danger` 3,
+`Local Area Emergency` 3, `Evacuation Immediate` 4. Then any event ending
+in `Warning` whose CAP `severity` is `Extreme` (a tornado emergency, a
+particularly dangerous situation, a tsunami or extreme wind warning) is
+raised to 4. Watches stay 2 at any severity: a watch says conditions are
+possible, not occurring.
+
+Category by event name (every event `api.weather.gov/alerts/types`
+listed on 2026-10-31, and the names it retired that may still appear):
+
+| category | NWS events |
+|---|---|
+| `flood` | Arroyo And Small Stream Flood Advisory, Flash Flood Statement, Flash Flood Warning, Flash Flood Watch, Flood Advisory, Flood Statement, Flood Warning, Flood Watch, Hydrologic Advisory, Hydrologic Outlook, Small Stream Flood Advisory, Urban And Small Stream Flood Advisory |
+| `wind` | Extreme Wind Warning, High Wind Warning, High Wind Watch, Hurricane Local Statement, Hurricane Warning, Hurricane Watch, Lake Wind Advisory, Tropical Cyclone Local Statement, Tropical Depression Local Statement, Tropical Storm Local Statement, Tropical Storm Warning, Tropical Storm Watch, Typhoon Local Statement, Typhoon Warning, Typhoon Watch, Wind Advisory |
+| `thunderstorm` | Severe Thunderstorm Warning, Severe Thunderstorm Watch, Severe Weather Statement, Tornado Warning, Tornado Watch |
+| `snow-ice` | Avalanche Advisory, Avalanche Warning, Avalanche Watch, Blizzard Warning, Blizzard Watch, Freezing Rain Advisory, Ice Storm Warning, Lake Effect Snow Advisory, Lake Effect Snow Warning, Lake Effect Snow Watch, Snow Squall Warning, Winter Storm Warning, Winter Storm Watch, Winter Weather Advisory |
+| `heat` | Excessive Heat Warning, Excessive Heat Watch, Extreme Heat Warning, Extreme Heat Watch, Heat Advisory |
+| `cold` | Cold Weather Advisory, Extreme Cold Warning, Extreme Cold Watch, Freeze Warning, Freeze Watch, Frost Advisory, Hard Freeze Warning, Hard Freeze Watch, Wind Chill Advisory, Wind Chill Warning, Wind Chill Watch |
+| `fog` | Dense Fog Advisory, Freezing Fog Advisory |
+| `dust` | Blowing Dust Advisory, Blowing Dust Warning, Dust Advisory, Dust Storm Warning |
+| `fire` | Extreme Fire Danger, Fire Warning, Fire Weather Watch, Red Flag Warning |
+| `air` | Air Quality Alert, Air Stagnation Advisory, Ashfall Advisory, Ashfall Warning, Dense Smoke Advisory |
+| `coastal` | Beach Hazards Statement, Coastal Flood Advisory, Coastal Flood Statement, Coastal Flood Warning, Coastal Flood Watch, High Surf Advisory, High Surf Warning, Lakeshore Flood Advisory, Lakeshore Flood Statement, Lakeshore Flood Warning, Lakeshore Flood Watch, Rip Current Statement, Storm Surge Warning, Storm Surge Watch |
+| `marine` | Brisk Wind Advisory, Freezing Spray Advisory, Gale Warning, Gale Watch, Hazardous Seas Warning, Hazardous Seas Watch, Heavy Freezing Spray Warning, Heavy Freezing Spray Watch, Hurricane Force Wind Warning, Hurricane Force Wind Watch, Low Water Advisory, Marine Weather Statement, Small Craft Advisory, Small Craft Advisory For Hazardous Seas, Small Craft Advisory For Rough Bar, Small Craft Advisory For Winds, Special Marine Warning, Storm Warning, Storm Watch |
+| `tsunami` | Tsunami Advisory, Tsunami Warning, Tsunami Watch |
+| `other` | 911 Telephone Outage, 911 Telephone Outage Emergency, Administrative Message, Blue Alert, Child Abduction Emergency, Civil Danger Warning, Civil Emergency Message, Earthquake Warning, Evacuation Immediate, Hazardous Materials Warning, Hazardous Weather Outlook, Law Enforcement Warning, Local Area Emergency, Nuclear Power Plant Warning, Radiological Hazard Warning, Shelter In Place Warning, Short Term Forecast, Special Weather Statement, Volcano Warning |
+
+The NWS issues no rain-only or landslide product; heavy rain reaches the
+public as flood products. `Storm Warning` and `Storm Watch` are the
+marine storm-force products, hence `marine`.
+
+#### 3.2 JMA
+
+By kind code of the r8 warning map (the code table of the agency's own
+warning page). Level is the agency's own レベル; the English names are the
+page's translation table, published here for display, not in the files.
+
+| code | 種別 | English | element | level | category |
+|---|---|---|---|---|---|
+| `10` | レベル２大雨注意報 | Heavy Rain Advisory | `rain` | 2 | `rain` |
+| `03` | レベル３大雨警報 | Heavy Rain Warning | `rain` | 3 | `rain` |
+| `43` | レベル４大雨危険警報 | Heavy Rain Urgent Warning | `rain` | 4 | `rain` |
+| `33` | レベル５大雨特別警報 | Heavy Rain Emergency Warning | `rain` | 5 | `rain` |
+| `29` | レベル２土砂災害注意報 | Landslide Advisory | `landslide` | 2 | `landslide` |
+| `09` | レベル３土砂災害警報 | Landslide Warning | `landslide` | 3 | `landslide` |
+| `49` | レベル４土砂災害危険警報 | Landslide Urgent Warning | `landslide` | 4 | `landslide` |
+| `39` | レベル５土砂災害特別警報 | Landslide Emergency Warning | `landslide` | 5 | `landslide` |
+| `19` | レベル２高潮注意報 | Storm Surge Advisory | `tide` | 2 | `coastal` |
+| `08` | レベル３高潮警報 | Storm Surge Warning | `tide` | 3 | `coastal` |
+| `48` | レベル４高潮危険警報 | Storm Surge Urgent Warning | `tide` | 4 | `coastal` |
+| `38` | レベル５高潮特別警報 | Storm Surge Emergency Warning | `tide` | 5 | `coastal` |
+| `15` | 強風注意報 | Gale Advisory | `wind` | 2 | `wind` |
+| `05` | 暴風警報 | Storm Warning | `wind` | 3 | `wind` |
+| `35` | 暴風特別警報 | Storm Emergency Warning | `wind` | 5 | `wind` |
+| `13` | 風雪注意報 | Gale and Snow Advisory | `wind_snow` | 2 | `snow-ice` |
+| `02` | 暴風雪警報 | Snowstorm Warning | `wind_snow` | 3 | `snow-ice` |
+| `32` | 暴風雪特別警報 | Snowstorm Emergency Warning | `wind_snow` | 5 | `snow-ice` |
+| `12` | 大雪注意報 | Heavy Snow Advisory | `snow` | 2 | `snow-ice` |
+| `06` | 大雪警報 | Heavy Snow Warning | `snow` | 3 | `snow-ice` |
+| `36` | 大雪特別警報 | Heavy Snow Emergency Warning | `snow` | 5 | `snow-ice` |
+| `16` | 波浪注意報 | High Wave Advisory | `wave` | 2 | `marine` |
+| `07` | 波浪警報 | High Wave Warning | `wave` | 3 | `marine` |
+| `37` | 波浪特別警報 | High Wave Emergency Warning | `wave` | 5 | `marine` |
+| `14` | 雷注意報 | Thunder Storm Advisory | `thunder` | 2 | `thunderstorm` |
+| `17` | 融雪注意報 | Snow Melting Advisory | `snow_melting` | 2 | `flood` |
+| `20` | 濃霧注意報 | Dense Fog Advisory | `fog` | 2 | `fog` |
+| `21` | 乾燥注意報 | Dry Air Advisory | `dry` | 2 | `fire` |
+| `22` | なだれ注意報 | Avalanche Advisory | `avalanche` | 2 | `snow-ice` |
+| `23` | 低温注意報 | Low Temperature Advisory | `cold` | 2 | `cold` |
+| `24` | 霜注意報 | Frost Advisory | `frost` | 2 | `cold` |
+| `25` | 着氷注意報 | Ice Accretion Advisory | `ice_accretion` | 2 | `snow-ice` |
+| `26` | 着雪注意報 | Snow Accretion Advisory | `snow_accretion` | 2 | `snow-ice` |
+
+Wind, snow and wave have no 危険警報; the 土砂災害危険警報 (code 49) is
+what was the 土砂災害警戒情報 before May 2026. The designated-river flood
+warnings (氾濫注意報 … 氾濫特別警報, codes 20–22, 30–31, 40–41, 51, 53 in
+their own numbering) are published in a separate document and are not in
+v1.
+
+#### 3.3 ECCC
+
+Level by the MSC risk colour where there is one, else by the alert type:
+
+| colour | level | | type, no colour | level |
+|---|---|---|---|---|
+| yellow | 2 | | statement | 1 |
+| orange | 3 | | advisory, watch | 2 |
+| red | 4 | | warning | 3 |
+
+ECCC's own colour is the level, so a yellow warning is level 2: MSC uses
+yellow for its moderate-impact warnings, and the colour is the risk it
+states. Category by the subject of the alert's short English name
+(`alert_short_name_en` less a trailing parenthesis, lower case:
+`Fog (advisory)` → `fog`):
+
+| category | ECCC subjects |
+|---|---|
+| `rain` | rainfall |
+| `wind` | hurricane, les suetes wind, les suêtes wind, tropical storm, wind, wreckhouse wind |
+| `thunderstorm` | severe thunderstorm, tornado |
+| `snow-ice` | blizzard, blowing snow, freezing drizzle, freezing rain, snow squall, snowfall, winter storm |
+| `heat` | heat |
+| `cold` | arctic outflow, extreme cold, flash freeze, frost |
+| `fog` | fog |
+| `dust` | dust storm |
+| `air` | air quality, smoke |
+| `coastal` | coastal flooding, storm surge |
+| `tsunami` | tsunami |
+| `other` | weather |
+
+#### 3.4 MeteoAlarm
+
+Level by the code that leads the MeteoAlarm CAP profile's
+`awareness_level` parameter, its colour:
+
+| `awareness_level` | level |
+|---|---|
+| `2; yellow; Moderate` | 2 |
+| `3; orange; Severe` | 3 |
+| `4; red; Extreme` | 4 |
+
+Green (`1; green; Minor`) means no particular awareness is required: the
+profile uses it to stand a warning down, and it is not published (the
+message is skipped and counted, and the warning it stood down leaves the
+snapshot). The colour is the level, as ECCC's is: MeteoAlarm's yellow is
+"be aware", orange "be prepared", red "take action", and none of the
+services has a tier above red.
+
+Category by the code that leads `awareness_type`:
+
+| code | awareness type | category |
+|---|---|---|
+| `1` | Wind | `wind` |
+| `2` | snow-ice | `snow-ice` |
+| `3` | Thunderstorm | `thunderstorm` |
+| `4` | Fog | `fog` |
+| `5` | high-temperature | `heat` |
+| `6` | low-temperature | `cold` |
+| `7` | coastalevent | `coastal` |
+| `8` | forest-fire | `fire` |
+| `9` | avalanches | `snow-ice` |
+| `10` | Rain | `rain` |
+| `12` | flooding | `flood` |
+| `13` | rain-flood | `flood` |
+| `14` | Marine-Hazard | `marine` |
+| `15` | Drought | `other` |
+
+The services spell the names in either case (`1; Wind`, `1; wind`); only
+the code is read. Any other code is `other`.
+
+#### 3.5 CMA
+
+Level by CAP `severity`, which the CMA profile ties to the signal's
+colour (预警信号 blue Ⅳ/一般, yellow Ⅲ/较重, orange Ⅱ/严重, red Ⅰ/特别严重):
+
+| severity | colour | level |
+|---|---|---|
+| `Minor` | blue | 2 |
+| `Moderate` | yellow | 2 |
+| `Severe` | orange | 3 |
+| `Extreme` | red | 4 |
+
+Blue and yellow share level 2: the scale has one "be aware" tier and
+CMA's red is its highest, as MeteoAlarm's is; the colour stays in
+`native.colour`. A severity the table does not list is level 2.
+
+Category by the Chinese event name (the English names beside it are not
+spelt consistently: `gale`, `Dense fog`, `Icy Road`):
+
+| category | CMA events |
+|---|---|
+| `rain` | 暴雨, 短时强降水 |
+| `flood` | 城市内涝, 渍涝风险, 山洪灾害气象风险, 中小河流洪水气象风险 |
+| `landslide` | 地质灾害气象风险 |
+| `wind` | 台风, 大风 |
+| `thunderstorm` | 雷电, 雷暴大风, 雷雨大风, 冰雹, 强对流 |
+| `snow-ice` | 暴雪, 大雪, 雪灾, 道路结冰, 道路冰雪, 电线积冰, 冰冻, 低温雨雪冰冻 |
+| `heat` | 高温, 干热风 |
+| `cold` | 寒潮, 低温, 持续低温, 霜冻, 降温 |
+| `fog` | 大雾 |
+| `dust` | 沙尘暴, 沙尘, 扬沙 |
+| `fire` | 森林火险, 草原火险, 森林（草原）火险 |
+| `air` | 霾, 臭氧, 空气污染, 重污染天气 |
+| `coastal` | 风暴潮 |
+| `marine` | 海上大风, 海上大雾, 海浪 |
+| `other` | 干旱, 气象干旱, 农业干旱 |
+
+Any other event is `other`.
+
+#### 3.6 HKO
+
+By the warning's code, its signal or colour where it has several:
+
+| code | warning | level | category |
+|---|---|---|---|
+| `TC1`, `TC3` | Standby Signal No. 1, Strong Wind Signal No. 3 | 2 | `wind` |
+| `TC8NE`, `TC8SE`, `TC8SW`, `TC8NW` | No. 8 Gale or Storm Signal | 3 | `wind` |
+| `TC9`, `TC10` | Increasing Gale or Storm Signal No. 9, Hurricane Signal No. 10 | 4 | `wind` |
+| `WRAINA`, `WRAINR`, `WRAINB` | Amber, Red, Black Rainstorm Warning Signal | 2, 3, 4 | `rain` |
+| `WFNTSA` | Special Announcement on Flooding in the northern New Territories | 1 | `flood` |
+| `WL` | Landslip Warning | 3 | `landslide` |
+| `WTS` | Thunderstorm Warning | 2 | `thunderstorm` |
+| `WHOT` | Very Hot Weather Warning | 2 | `heat` |
+| `WCOLD`, `WFROST` | Cold Weather Warning, Frost Warning | 2 | `cold` |
+| `WMSGNL` | Strong Monsoon Signal | 2 | `wind` |
+| `WFIREY`, `WFIRER` | Yellow, Red Fire Danger Warning | 2, 3 | `fire` |
+| `WTMW` | Tsunami Warning | 3 | `tsunami` |
+
+Any other code is `other` at level 2.
+
+#### 3.7 CWA
+
+Level by the tier's colour, CAP parameter `alert_color` (the 燈號 of the
+strong wind, low and high temperature warnings; 大雨, 豪雨, 大豪雨 and
+超大豪雨 for rain), else by CAP `severity`:
+
+| `alert_color` | colour | level |
+|---|---|---|
+| 黃色 | yellow | 2 |
+| 橙色 | orange | 3 |
+| 紅色 | red | 4 |
+| 紫色 | purple | 4 |
+
+Without a colour: `Minor` and `Moderate` 2, `Severe` 3, `Extreme` 4, and
+any other severity 2. Red and purple share level 4, as CMA's red does:
+the colour stays in `native.colour`.
+
+Category by CAP `event`:
+
+| category | CWA events |
+|---|---|
+| `rain` | 降雨 |
+| `wind` | 強風, 颱風 |
+| `thunderstorm` | 雷雨, 大雷雨 |
+| `heat` | 高溫 |
+| `cold` | 低溫 |
+| `fog` | 濃霧 |
+
+Any other event is `other`.
+
+### Boundary sets (§9)
+
+#### 9.1 `nws-zones`
+
+The AWIPS shapefiles of `https://www.weather.gov/gis/`, which post the
+current and the next release side by side under their effective date:
+
+| layer | release | id | zooms | features | codes |
+|---|---|---|---|---|---|
+| `zone` | public forecast zones `z_16ap26` | `STATE` + `Z` + `ZONE` (`OKZ025`) | 0–11 | 4 157 | 4 080 |
+| `county` | counties `c_16ap26` | `STATE` + `C` + last three digits of `FIPS` (`OKC109`) | 6–11 | 3 352 | 3 269 |
+| `marine` | coastal marine zones `mz16ap26` | `ID` (`ANZ639`) | 0–11 | 569 | 569 |
+| `offshore` | offshore marine zones `oz16ap26` | `ID` (`PZZ900`) | 0–11 | 130 | 130 |
+| `fire` | fire weather zones `fz16ap26` | `STATE` + `Z` + `ZONE` | 6–11 | 3 683 | 3 603 |
+
+`nws-zones.20261102.pmtiles`: 31 023 141 bytes, CRC32 `879ebf6c`;
+`nws-zones.20261102.bbox.json`: 524 181 bytes, CRC32 `05a06972`. Other
+views: CONUS z3 150 322 bytes, the southern Plains at z6
+(`-104,33,-94,40`) 55 243, a 1° box around Oklahoma City
+(`-98,35,-97,36`) at z9 4 576 and at z11 11 016.
+
+Fire weather zones share the public zones' `Z` code space but not their
+shapes: a code resolves against the `fire` layer for the fire-weather
+events (`Red Flag Warning`, `Fire Weather Watch`, `Extreme Fire Danger`,
+`Fire Warning`) and against `zone`, `county`, `marine` and `offshore`
+otherwise (the four do not share codes). The high seas areas (`hz…`)
+are not UGC-coded and not in the set. Boxes resolve the same way: a
+fire-weather event's codes against `fire`, any other's against `zone`,
+`county`, `marine` and `offshore` in that order. Three marine zones and an
+Aleutian county cross the antimeridian, so their boxes span every
+longitude.
+
+#### 9.2 `jma-class20`
+
+The agency's 予報区等GISデータ (`https://www.data.jma.go.jp/developer/gis.html`),
+市町村等（気象警報等）, release `20260226_AreaInformationCity_weather_GIS`:
+one layer, `class20`, id `regioncode` (seven digits, the class20 codes of
+the warning map), zooms 0–11, 1 805 features and codes, read as JGD2011
+(EPSG:6668; the release ships without a `.prj`).
+`jma-class20.20261102.pmtiles`: 12 593 916 bytes, CRC32 `49385bc7`;
+`jma-class20.20261102.bbox.json`: 82 289 bytes, CRC32 `c1108b5b`. Other
+views: all Japan z4 66 452 bytes, Kantō at z8 (`138.5,35,140.5,36.5`)
+33 311, central Tokyo at z11 (`139.6,35.6,139.9,35.8`) 64 613. A line's
+codes resolve against `class20`.
+
+Terms. The release is reused under the agency's website terms (the
+Public Data License v1.0,
+<https://www.jma.go.jp/jma/kishou/info/coment.html>). Wherever the set or
+a map drawn from it is shown or redistributed it carries:
+
+- 出典：気象庁「予報区等GISデータ」(<https://www.data.jma.go.jp/developer/gis.html>),
+  公共データ利用規約 第1.0版 (Public Data License 1.0,
+  <https://www.digital.go.jp/resources/open_data/public_data_license_v1.0>);
+- 加工：PMTiles 化 by xue — the set is converted to vector tiles by
+  xue, and is not published by the Japan Meteorological
+  Agency;
+- the agency's notice of the Geospatial Information Authority of Japan's
+  approval, as its GIS page gives it: この地図の作成に当たっては、国土地理院長の承認を得て、同院発行の数値地図25000（空間データ基盤）、数値地図（国土基本情報）、電子国土基本図（地図情報）を使用した。（承認番号　平30情使 第401号・令２情使 第125号・令３情使 第90号・令３情使 第123号・令３情使 第648号・令４情使 第437号・令５情使 第71号・令６情使 第382号・令７情使 第395号）
+
+#### 9.3 `meteoalarm-areas`
+
+The MeteoAlarm areas named by a code whose boundaries are published under
+open terms, each feature's `id` the code a line lists (`<valueName>:<value>`,
+§10.4). One set, several upstreams (fetched on 2026-11-01):
+
+| layer | upstream | id | features |
+|---|---|---|---|
+| `de_kreise` | DWD GeoServer WFS `dwd:Warngebiete_Kreise` (counties and county parts) | `WARNCELLID:` + `WARNCELLID` | 402 |
+| `de_kueste` | `dwd:Warngebiete_Kueste` (coasts) | `WARNCELLID:` + `WARNCELLID` | 8 |
+| `de_binnenseen` | `dwd:Warngebiete_Binnenseen` (lakes) | `WARNCELLID:` + `WARNCELLID` | 23 |
+| `fr_departement` | IGN Géoplateforme WFS `ADMINEXPRESS-COG-CARTO.LATEST:departement` | `NUTS3:` + the NUTS 2013 code of `code_insee` | 101 |
+
+The DWD layers are `https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dwd:Warngebiete_<Kreise|Kueste|Binnenseen>&outputFormat=application/json&srsName=EPSG:4326`
+and hold every warn cell Germany's MeteoAlarm warnings name (433 cells;
+the 11 214 municipality cells are not used by the feed). The IGN layer is
+`https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=ADMINEXPRESS-COG-CARTO.LATEST:departement&outputFormat=application/json&srsName=CRS:84`.
+Each is saved as `<layer's upstream name>.geojson` without its `crs`
+member (the coordinates are longitude, latitude) and passed to
+`xue alerts-areas --set meteoalarm-areas`, all zooms 0–11. Météo-France's
+warnings carry NUTS 2013 codes (`FR711` is Ain); the département
+codes are mapped to them by `xuebuild/alerts/fr_nuts2013.json`, the 101
+level-3 codes of the NUTS 2013 classification (Commission Regulation (EU)
+No 1319/2013) matched by name to the départements' INSEE codes.
+
+`meteoalarm-areas.20261102.pmtiles`: 3 563 611 bytes, CRC32 `25117c18`;
+`meteoalarm-areas.20261102.bbox.json`: 28 815 bytes, CRC32 `97b9b07f`.
+Views: Germany and France at z4 (`-6,41,16,56`) 23 725 bytes, at z5
+33 668; Germany at z6 (`5,47,16,55`) 40 610; a 1° box around Munich
+(`11,47.6,12,48.6`) at z11 17 860.
+
+`EMMA_ID` codes are not in the set. MeteoAlarm's Redistribution Hub
+(<https://meteoalarm.org/en/live/page/redistribution-hub>) links an
+official geocodes file and shapefiles for redistributors, but its terms
+grant reuse only of the warnings ("Information"); its downloadable data
+is "Content", owned by EUMETNET and licensed to the Participants alone,
+so those boundaries are not redistributed here.
+
+Terms. Wherever the set or a map drawn from it is shown or redistributed
+it carries:
+
+- for the German layers: "Datenbasis: Deutscher Wetterdienst,
+  Warngebiete als Vektorkacheln aufbereitet" and
+  "© GeoBasis-DE / BKG 2021 (Daten modifiziert)" — DWD geodata are
+  reusable under CC BY 4.0 with a source note
+  (<https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html>),
+  and the warn cells carry the BKG's notice as a feature property;
+- for the French layer: "IGN – ADMIN EXPRESS COG CARTO, Licence Ouverte
+  2.0 (<https://www.etalab.gouv.fr/licence-ouverte-open-licence/>),
+  tuilé par xue".
+
+#### 9.4 `cma-areas`
+
+China's provinces, prefectures and counties, each feature's `id` its
+six-digit administrative code (`120115` 宝坻区, `654200` 塔城地区,
+`650000` 新疆): the Amap outlines that cnmaps-data packages
+(<https://github.com/cnmetlab/cnmaps-data>, MIT, commit `e2a1a346`,
+2026-04-02), one GeoJSON file per code under
+`cnmaps_data/data/datasets/administrative/amap/land/`. The set is built
+from a snapshot of that directory kept beside the raw rounds
+(`data/raw/alerts-sources/cnmaps-data-e2a1a346/`, the land files and the
+index database as the commit holds them):
+
+```sh
+xue alerts-areas --set cma-areas --source data/raw/alerts-sources/cnmaps-data-e2a1a346 \
+  --version 20261112b --output web/public/data/alerts-areas
+```
+
+Before `ogr2ogr`, `xuebuild/alerts/cnmaps.py` turns every file from
+GCJ-02 (the mainland's offset datum, which Amap draws in, a few hundred
+metres from WGS84) into WGS84 by fixed-point iteration on the published
+forward formula, and files it under the layer its code names:
+
+| layer | codes | features |
+|---|---|---|
+| `province` | `xx0000` | 34 |
+| `prefecture` | `xxxx00` | 336 |
+| `county` | any other | 2 873 |
+
+all zooms 0–11. 香港, 澳门 and 台湾 are one outline each under `810000`,
+`820000` and `710000` (the release draws them at every level from the
+same file), and Hong Kong's eighteen districts (`810001` …) are counties.
+The national outline (`100000`) is not in the set. 沙湾市 is drawn under
+its code since 2021, `654203`, beside the county code the release files it
+under (`654223`). 新林区 and 呼中区 (`232703`, `232704`), 大兴安岭's
+management districts, have no division in the release, which draws their
+land inside 呼玛县 (`232721`): both are drawn as 呼玛县's outline under
+their own codes, so a warning for either lights about twice the district.
+
+`cma-areas.20261112b.pmtiles`: 21 166 362 bytes, CRC32 `c1f9f588`;
+`cma-areas.20261112b.bbox.json`: 144 021 bytes, CRC32 `7f44b60f`. The
+`20261112` build before it lacked the two districts. Views (measured on
+`20261112`, which differs only by the two districts):
+all China z3 (`73,18,135,54`) 127 303 bytes, z4 162 563, z5 209 112; the
+Pearl River Delta at z9 (`113,22,114.5,23.5`) 20 893; a 1° box around
+Beijing at z11 80 105.
+
+Terms. Wherever the set or a map drawn from it is shown it carries
+"边界：高德地图 (Amap), via cnmaps-data; GCJ-02 → WGS84 and tiling by
+xue". The outlines are a commercial map provider's, packaged by
+cnmaps-data under its MIT licence without a licence from the provider for
+redistribution; they are boundaries to place warnings by.
+
+#### 9.5 `tw-areas`
+
+Taiwan's counties and special municipalities, each feature's `id` its
+five-digit code (`65000` 新北市, `10013` 屏東縣, `09020` 金門縣), and its
+townships and districts by their eight digits (`65000260` 貢寮區,
+`10013040` 恆春鎮): the Ministry of the Interior's town boundaries
+(鄉鎮市區界線, TWD97 longitude and latitude), release `1120317`
+(2023-03-17), as the National Land Surveying and Mapping Center serves
+them (<https://data.gov.tw/dataset/7441>; the zip from
+`https://maps.nlsc.gov.tw/download/鄉鎮市區界線(TWD97經緯度).zip`, whose
+`TOWN_MOI_1120317.shp` the tool reads). The county release the same
+portal lists is served from TGOS, which answered 403 to a download on
+2026-12-01; the towns carry `COUNTYCODE`, so the counties are dissolved
+from them instead (`ogr2ogr -dialect sqlite`, `ST_Union` by code), the
+same outlines without the town borders inside:
+
+```sh
+xue alerts-areas --set tw-areas --source <the unzipped release> \
+  --version 20261201 --output web/public/data/alerts-areas
+```
+
+| layer | codes | features |
+|---|---|---|
+| `county` | `COUNTYCODE`, five digits | 22 |
+| `town` | `TOWNCODE`, eight digits | 368 |
+
+all zooms 0–11. TWD97 is realised on ITRF and taken as WGS84, as GDAL
+does: no shift. The release draws 高雄市旗津區 with the islands of the
+South China Sea it administers, so 高雄市's box and 旗津區's reach 10°N.
+
+`tw-areas.20261201.pmtiles`: 1 270 219 bytes, CRC32 `2826bd6a`;
+`tw-areas.20261201.bbox.json`: 18 168 bytes, CRC32 `2637e6e0`. Views:
+Taiwan z5 (`114,10,125,27`) 14 247 bytes, z7 (`118,21.5,122.5,26.5`)
+22 419; Taipei at z11 (`121.4,24.9,121.7,25.2`) 108 253.
+
+Terms. The boundaries are government open data under the Open Government
+Data License, Taiwan, version 1.0 (政府資料開放授權條款－第1版,
+<https://data.gov.tw/license>), which asks that the source be named.
+Wherever the set or a map drawn from it is shown it carries
+"界線：內政部國土測繪中心「鄉鎮市區界線」（政府資料開放授權條款第 1 版）；縣市合併與切片 by xue".
+
+### Networks (§10)
+
+#### 10.1 `nws` — US National Weather Service
+
+Every alert the US National Weather Service has in force, from
+`nws-alerts` — `https://api.weather.gov/alerts/active?status=actual`, one
+GeoJSON FeatureCollection of CAP 1.2 alerts nationwide (about 1.7 MB,
+115 KB gzipped, on 2026-10-31). The service requires a User-Agent that
+says who is asking and how to reach them; every request carries
+`xue/<version> (+https://github.com/ringsaturn/xue)`. No rate limit is
+published; one request every five minutes is far inside what it expects.
+
+Reading:
+
+- A feature whose `status` is not `Actual`, or whose `messageType` is
+  `Cancel`, is not in force. The alerts a `Cancel` references end as
+  `cancelled`; those any other message references (an `Update`'s
+  predecessor) are its `replaces` and end as `replaced`.
+- `expires` is CAP `ends` (when the event ends) where the alert states
+  one, else CAP `expires`. The API keeps listing an alert until its event
+  ends, long after its last message expired — a third of the alerts on
+  2026-10-31 were marine and flood alerts whose message had expired days
+  earlier — so filtering on the message's expiry would drop alerts the
+  service itself shows as in force. The message's own expiry is in
+  `native.expires`.
+- `onset` is CAP `onset`, else `effective`.
+- `native`: `event`; `code`, the NWS event code (`eventCode.NationalWeatherService`,
+  e.g. `SCY`, `TOW`); `level`, CAP `severity`; `urgency`; `certainty`;
+  `vtec`, the first P-VTEC string; `expires`, the message's expiry.
+- `texts.en`: `headline`, `description`, `instruction`, and `area` (CAP
+  `areaDesc`).
+- `areas`: `geocode.UGC`, in the service's order — public zones, counties
+  and marine zones, drawn by `nws-zones` (§9.1).
+- `geometry`: the storm-based polygon where there is one.
+- `url`: the alert's API document (`@id`); `sender`: `senderName`.
+
+`latest` is the collection's `updated`.
+
+Terms. Works of the US federal government; the API's documentation
+describes its data as open data, free to use for any purpose. `license`
+`public-domain`, `licenseUrl` `https://www.weather.gov/disclaimer`,
+attribution `US National Weather Service`, url `https://www.weather.gov/`.
+
+#### 10.2 `jma` — Japan Meteorological Agency
+
+The agency's warnings and advisories (気象警報・注意報) as its own warning
+map reads them; there is no published API and no service commitment.
+`jma-warning`:
+
+- `https://www.jma.go.jp/bosai/warning/data/r8/map_time.json` —
+  `{"latestControlDatetime": …}`, the time of the newest report. Recorded
+  as `mapTime`.
+- `https://www.jma.go.jp/bosai/warning/data/r8/map.json` — every forecast
+  office's latest report per element group, nationwide (about 900 KB,
+  40 KB gzipped). Not fetched when `mapTime` equals the network's `latest`
+  in the previous round: the source is then `ok` with `unchanged: true`
+  and the previous lines carry over (§7).
+
+The `r8` documents follow the warning system in force since late May 2026
+(レベル２注意報 … レベル５特別警報, with the new レベル４危険警報); the
+earlier `bosai/warning/data/warning/` documents stopped updating on
+2026-05-28.
+
+Health. If `mapTime` is more than six hours before the fetch, the source
+is `ok: false` with the error `map_time.json has not advanced since …` and
+the network carries over: the map has moved once already, and a frozen
+map must not pass for a calm country. The map only moves when a report
+changes, and quiet nights leave it still for well over half an hour, so
+the threshold is hours, not minutes.
+
+Reading. A report lists, for each municipality-level area (class20,
+seven digits) of its office, the kinds in it with a status: 発表
+(issued), 継続 (continued), 解除 (lifted), 危険警報から注意報 (a 危険警報
+lowered to 注意報) or 発表警報・注意報はなし (none). A kind is in force in
+an area when it has a code and its status is anything but 解除; a kind
+whose status is 危険警報から注意報 is the 注意報 now in force, and its line
+`replaces` the office's 危険警報 for the element (unless that is still in
+force elsewhere in the office). One alert
+is one (office, kind) in force anywhere, with every area it is in force
+in:
+
+- `id` `jma:<office>-<kind>`, the office being the forecast office's area
+  code (`130000` Tokyo), matched by the report's `publishingOffice` name
+  in `xuebuild/alerts/jma_offices.json` — the `offices` level of the
+  agency's `bosai/common/const/area.json`, 58 entries, committed. A report
+  from an office the table does not know is skipped and counted.
+- `event` and `native.event`: the agency's own name with its レベル
+  prefix where it has one (`レベル２大雨注意報`, `雷注意報`); `native.code`
+  the kind code; `native.level` the page's level number (`20`, `30`,
+  `40`, `50`); `native.element` the page's element name (`rain`,
+  `landslide`, …).
+- `sent`: the report's `reportDatetime`; `onset` and `expires`: `null`.
+- `texts.ja.headline`: the report's `headlineText`, the only text the
+  map carries (it covers the office's whole report, not this kind alone).
+- `areas`: the class20 codes, sorted; drawn by `jma-class20` (§9.2).
+- `url`: the office's page on the warning map; `sender`: the
+  `publishingOffice`.
+
+`latest` is `mapTime`.
+
+Terms. The agency's website content is reusable, commercially included,
+under the Public Data License v1.0 with the source credited —
+「出典：気象庁ホームページ」 — and, for edited content, a statement that it
+was edited; it must not be presented as the agency's own publication
+(<https://www.jma.go.jp/jma/kishou/info/coment.html>). The lines are
+edited content (the agency's map reorganised by office and kind). The
+boundary set the network names carries its own credit and the survey
+approval notice (§9.2).
+`license` `PDL-1.0`, `licenseUrl`
+`https://www.jma.go.jp/jma/kishou/info/coment.html`, attribution
+`出典：気象庁ホームページ (Japan Meteorological Agency)`, url
+`https://www.jma.go.jp/bosai/warning/`.
+
+#### 10.3 `eccc` — Environment and Climate Change Canada
+
+Environment and Climate Change Canada's public weather alerts, from
+`eccc-alerts` — the MSC GeoMet OGC API collection
+`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1000`,
+following `next` links if there are any (`pages`). The collection is every
+alert in force nationwide, one feature per alert and forecast region,
+each with the region's polygon and English and French texts.
+
+Reading:
+
+- One feature is one alert, `id` `eccc:<feature id>` (the CAP identifier
+  and the region), so the texts and the polygon stay together. A feature
+  whose `status_en` is `ended` or `cancelled` is not in force and ends as
+  `cancelled`.
+- `event` and `native.event`: `alert_name_en` (`fog advisory`).
+- `native`: `code` `alert_code` (`FGA`), `level` `risk_colour_en`, `type`
+  `alert_type`, `impact` `impact_en`, `confidence` `confidence_en`,
+  `status` `status_en`, `province`, `ends` `event_end_datetime`.
+- `sent` `publication_datetime`, `onset` `validity_datetime`, `expires`
+  `expiration_datetime`.
+- `texts.en` and `texts.fr`: `headline` (`alert_name_*`), `description`
+  (`alert_text_*`), `area` (`feature_name_*`).
+- `areas` is empty and `geometry` the region's polygon: every alert draws
+  its own area, so the network has no boundary set (`areas: null`).
+- `url` and `sender`: `null`; no `replaces`, since the collection's
+  features carry no references to earlier alerts.
+
+`latest` is the collection's `timeStamp`.
+
+Terms. Open Government Licence – Canada
+(<https://open.canada.ca/en/open-government-licence-canada>). `license`
+`OGL-Canada-2.0`, `licenseUrl` the same page, attribution
+`Contains information licensed under the Open Government Licence – Canada (Environment and Climate Change Canada)`,
+url `https://weather.gc.ca/`.
+
+#### 10.4 `meteoalarm` — EUMETNET – MeteoAlarm
+
+The awareness warnings of Europe's national meteorological and
+hydrological services (the MeteoAlarm Participants) as MeteoAlarm
+aggregates them, one JSON feed per country:
+`https://feeds.meteoalarm.org/api/v1/warnings/feeds-<country>`, CAP 1.2
+under the MeteoAlarm CAP profile v2.0, one alert per warning and one
+`info` block per language. Each country is a source,
+`meteoalarm-<country>` (§8), for the 38 feeds of andorra, austria,
+belgium, bosnia-herzegovina, bulgaria, croatia, cyprus, czechia, denmark,
+estonia, finland, france, germany, greece, hungary, iceland, ireland,
+italy, latvia, lithuania, luxembourg, malta, moldova, montenegro,
+netherlands, norway, poland, portugal, republic-of-north-macedonia,
+romania, serbia, slovakia, slovenia, spain, sweden, switzerland, ukraine
+and united-kingdom. Israel's feed is not read.
+
+The feeds are uncompressed, carry no ETag or Last-Modified, and are slow
+(Germany's 1.5 MB takes 20–30 s), so every round fetches every feed, eight
+at a time, each within two minutes, retries included; a feed that fails
+or is late fails alone and its country carries over (§7). On 2026-11-01
+07:30 UTC the fetch took 10.0 MB in 54 s and under 90 MB resident.
+
+Reading:
+
+- A feed lists messages that have expired; a message is in force while
+  the latest `expires` of its `info` blocks is after the round. A
+  cancelled warning is not in the feed at all (the profile keeps `Cancel`
+  messages out of it), so it ends as `gone`; a message whose `status` is
+  not `Actual` or whose `msgType` is `Cancel` is skipped all the same.
+- Green messages (`awareness_level` `1`) are skipped (§3.4).
+- `event` and `native.event`: the first `info` block's `event`, in the
+  service's first language (`STURM`, `Avertissement vent`). `native`:
+  `code` the `awareness_type` and `level` the `awareness_level`, verbatim
+  (`7; coastalevent`, `3; orange; Severe`); CAP `severity`, `urgency`,
+  `certainty` and `msgType`; `country`, the feed's ISO 3166 code (`DE`).
+- `sent` the alert's `sent`; `onset` the first block's `onset`, else
+  `effective`; `expires` the latest `expires`.
+- `texts`: every language's block under its own `language` tag as the
+  service gives it (`de-DE`, `en`, `sr-Latn`), with `headline`,
+  `description`, `instruction` and `area` (the block's `areaDesc`s joined
+  by `; `), verbatim. A tag that is not BCP 47-shaped is dropped.
+- Areas. An area with a `polygon` is drawn by it (unless the message sets
+  `use_polygon_over_geocode` to `False`): `geometry` holds every such
+  area's polygon. An area without one is named by one of its geocodes as
+  `<valueName>:<value>`: its DWD warn cell where it has one
+  (`WARNCELLID:501000005`; Germany gives an `EMMA_ID` beside it), else
+  its `EMMA_ID` (`EMMA_ID:IT001`), else its first geocode (France,
+  Bulgaria, Romania and North Macedonia name NUTS 3 regions,
+  `NUTS3:FR711`; Belgium and Hungary NUTS 2; Ireland FIPS). `areas` lists
+  those codes. The two are disjoint parts of the warned area — a service
+  may draw some areas and name others — so a display draws both and the
+  row's box covers both (§5). The codes resolve against
+  `meteoalarm-areas` (§9.3), which holds Germany's warn cells and France's
+  départements; any other code has no box yet, and its line's row has
+  four nulls.
+- `url`: the issuing service's own warnings page, the first block's CAP
+  `web`; `sender`: its `senderName`, the issuing service.
+- `replaces`: CAP `references`, space-separated `sender,identifier,sent`
+  triples, as `meteoalarm:<identifier>`.
+
+`latest` is the newest `sent` of any message the feeds that arrived
+listed, expired ones included.
+
+Terms. MeteoAlarm Terms and Conditions §5
+(<https://meteoalarm.org/en/live/page/terms-and-conditions>): the
+warnings ("Information") may be used and redistributed under terms
+equivalent to CC BY 4.0, with these further requirements, and the product
+and any display of it meets them so:
+
+- modified Information must be redistributed with the same Information
+  unmodified — every line keeps every language's texts and the profile's
+  awareness parameters verbatim beside the derived category and level;
+- Information that spans more than one country is credited
+  "EUMETNET – MeteoAlarm" (the network's `attribution`); Information for
+  one country names its MeteoAlarm Participant — every line's `sender` is
+  the issuing service, and a display shows it with the warning;
+- the time of issue is included — every row and line carries `sent`, and
+  a display shows it;
+- an internet application links to www.meteoalarm.org
+  (<https://meteoalarm.org/en/live/>, the network's `url`);
+- operational redistribution is real time: on average under five minutes
+  and never more than ten behind MeteoAlarm. A round is built every five
+  minutes and takes about a minute to fetch and publish, so a warning
+  reaches the bucket about three and a half minutes after MeteoAlarm on
+  average and under seven at most, while the publisher runs;
+- every redistributor publishes this disclaimer, which this document, the
+  STAC Collection and the display carry: "Time delays between this
+  website and the www.meteoalarm.org website are possible. For the most
+  up-to-date awareness information as published by the participating
+  National Meteorological and Hydrological Services, please refer to
+  www.meteoalarm.org."
+
+`license` `MeteoAlarm-Terms`, `licenseUrl` the terms page, attribution
+`EUMETNET – MeteoAlarm`, url `https://meteoalarm.org/en/live/`.
+
+#### 10.5 `cma` — China Meteorological Administration
+
+The warning signals (预警信号) China's meteorological observatories
+issue, as far as the WMO Severe Weather Information Centre aggregates
+them. SWIC (`https://severeweather.wmo.int/`)
+is WMO's centre for official CAP warnings, developed and run by the Hong
+Kong Observatory. The CMA's own feed in the WMO Register of Alerting
+Authorities (`http://www.12379.cn/rss/china_rss.xml`) answered 404 on
+2026-11-12, and the national release centre's site (12379.cn) publishes no
+interface of its own (on 2026-11-14 its http site answered only a
+"系统升级中" page dated 2024-01-17, its https site did not connect).
+
+Coverage is SWIC's, not the CMA's. Between 2026-11-12 and 2026-11-14
+(1 166 messages) SWIC carried prefecture and county observatories from
+21 provinces, but of the province-level offices only the municipalities
+Beijing (`110000`), Tianjin (`120000`) and Chongqing (`500000`), no
+provincial observatory and not the National Meteorological Centre. No
+message at all came from Inner Mongolia (`15`), Liaoning (`21`), Fujian
+(`35`), Henan (`41`), Hunan (`43`), Guangxi (`45`), Hainan (`46`), Sichuan
+(`51`), Shaanxi (`61`) or Gansu (`62`). The NMC's own warning pages carry
+the provincial warnings but forbid download without authorisation, so
+they are not read. The credits say what is missing.
+
+`cma-swic`:
+
+- `https://severeweather.wmo.int/json/wmo_all.json` — every alert SWIC has
+  in force worldwide (1 802 on 2026-11-12, 903 KB), each with the path of
+  its CAP file; China's are those under `cn-cma-xx/`
+  (`cn-cma-xx/YYYY/MM/DD/hh/mm/ss-<md5>.xml`). Saved as fetched.
+- `https://severeweather.wmo.int/v2/cap-alerts/<path>` — one CAP 1.2
+  message per file, about 3.5 KB. A path carries the message's digest, so
+  a file never changes: fetched files are kept in
+  `<raw>/alerts-cache/cma/` while the listing names them, a round fetches
+  only the ones it has not seen (eight at a time) and copies every listed
+  file into its own `cma/cap/` as `YYYYMMDDhhmmss-<md5>.xml`. The status
+  records `new`, the files fetched this round, and `missing`, those that
+  failed.
+
+Reading:
+
+- A message whose `status` is not `Actual` or whose `msgType` is `Cancel`
+  is not in force, nor one whose `expires` is at or before the round.
+  SWIC lists no cancels: a lifted signal leaves the listing and ends as
+  `gone`. An `Update` names the message it updates in `references`
+  (`sender,identifier,sent`, the sender possibly holding a comma itself,
+  so the identifier is read second from the end); that is its `replaces`.
+- The primary block is the `zh-CN` one. `event` and `native.event`: its
+  `event` (`大雾`). `native`: `code` `null`; `level` CAP `severity`;
+  `colour` the signal's colour (`blue`, `yellow`, `orange`, `red`, §3.5);
+  `eventEn`, the English block's `event` (`Dense fog`); CAP `urgency`,
+  `certainty` and `msgType`; `geocodes`, the area's twelve-digit CPEAS
+  codes as given.
+- `sent` the message's `sent`; `onset` `onset`, else `effective`;
+  `expires` `expires`.
+- `texts`: `zh-CN` and `en-US`, as given, with `headline`,
+  `description`, `instruction` and `area` (`areaDesc`).
+- `areas`: the first six digits of each `CPEAS Geographic Code` (the
+  administrative code of the county, prefecture or province), drawn by
+  `cma-areas` (§9.4). A township's code (its last six digits not zero) is
+  drawn by its county, and `native.geocodes` keeps the twelve digits.
+  A prefecture observatory often codes a city-wide warning to its seat
+  county alone (Langfang's 大雾 to 安次区 `131002`, its text saying 全市):
+  when the identifier's first six digits, the issuing office's code, are a
+  prefecture's (`XXYY00`, not a province's `XX0000`) and the message's one
+  code is a county of that prefecture, `areas` is the prefecture
+  (`131000`). Several codes, or the prefecture's own, are kept as given.
+  `geometry` is `null`: the messages carry no polygon.
+- `url`: the message's CAP file at SWIC; `sender`: CAP `sender`, its
+  underscores as spaces (`Nongan County Meteorological Observatory`).
+  The person named in `senderName` is not published.
+
+`latest` is the listing's `lastUpdated` (UTC, written without a zone).
+
+Terms. SWIC's notes to users (<https://severeweather.wmo.int/note.html>):
+the information "is free for re-use by media or other websites. When doing
+so, it should be indicated that they are issued by the respective …
+NMHSs." Every line names its issuing observatory in `sender`, and the
+network's attribution names the CMA and SWIC. `license` `WMO-SWIC`,
+`licenseUrl` the notes page, attribution
+`China Meteorological Administration, via the WMO Severe Weather Information Centre`,
+url `https://www.12379.cn/`.
+
+#### 10.6 `hko` — Hong Kong Observatory
+
+The warnings and signals the Observatory has in force, from its open data
+API on DATA.GOV.HK. `hko-warnings` fetches six documents a round,
+`https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=<kind>&lang=<lang>`
+for `warnsum` (the summary: one entry per warning statement in force, its
+code, `type`, `actionCode`, `issueTime`, `expireTime` and `updateTime`)
+and `warningInfo` (each statement's text), in `en`, `tc` and `sc`; a
+round reads them together, and any one failing fails the source.
+
+Reading:
+
+- One entry of the English `warnsum` is one alert, `id`
+  `hko:<code>-<issueTime>` (the issue time in UTC, `YYYYMMDDThhmmssZ`):
+  the API has no identifier, and a warning issued again, or raised to
+  another signal or colour (a new code), is a new alert; the one it
+  follows ends as `gone`. An entry whose `actionCode` is `CANCEL`, or the
+  tropical cyclone code `CANCEL` (all signals lowered), is not in force;
+  the alert it names ends as `cancelled`.
+- `event` and `native.event`: the English `name` (`Rainstorm Warning
+  Signal`). `native`: `code` the warning's code (`WRAINR`, `TC8NE`),
+  `level` the English `type` (`Red`, `No. 8 North East`) or `null`,
+  `statement` the summary key (`WRAIN`), `action` `actionCode`.
+- `sent` `updateTime`, else `issueTime`; `onset` `issueTime`; `expires`
+  `expireTime`, or `null` (most warnings stay in force until cancelled).
+- `texts`: `en`, `zh-Hant` (`tc`) and `zh-Hans` (`sc`); `headline` the
+  language's `name`, with its `type` in parentheses where there is one
+  (`暴雨警告信號 (黃色)`); `description` the statement's `warningInfo`
+  contents, paragraphs joined by blank lines.
+- `areas`: `["810000"]`, the Hong Kong SAR's code: every warning covers
+  the territory, drawn by `cma-areas` (§9.4). `geometry` `null`.
+- `url`: the Observatory's warnings page; `sender`: `Hong Kong Observatory`.
+
+`latest` is the newest `updateTime` (or `issueTime`) of the English
+summary, `null` when nothing is in force.
+
+The Observatory's CAP feed (`https://alerts.weather.gov.hk/V1/cap_atom.xml`,
+registered with WMO) carries the same warnings with a polygon, but it is
+website material, whose commercial use needs the Observatory's prior
+written authorisation; the API is a DATA.GOV.HK dataset.
+
+Terms. DATA.GOV.HK terms and conditions of use
+(<https://data.gov.hk/en/terms-and-conditions>), with the source and its
+ownership acknowledged. `license` `DATA.GOV.HK`, `licenseUrl` the terms
+page, attribution `Hong Kong Observatory, HKSAR Government (DATA.GOV.HK)`,
+url `https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm`.
+
+#### 10.7 `cwa` — Central Weather Administration
+
+The weather warnings (天氣特報: rain, strong wind, low and high
+temperature, dense fog …) and typhoon warnings Taiwan's Central Weather
+Administration has issued, from its open data bucket. `cwa-warning`
+lists `https://cwaopendata.s3.ap-northeast-1.amazonaws.com/?list-type=2&prefix=Warning/`
+(an anonymous S3 `ListObjectsV2`, saved as `cwa/listing.xml`) and fetches
+every `Warning/W-C<4 digits>-<3 digits>.cap` it names into `cwa/cap/`,
+about ten files of a few kilobytes; any one failing fails the source. The
+bucket keeps one file per warning product (`W-C0033-003` rain,
+`W-C0033-006` strong wind, `W-C0034-001` typhoon …), the product's latest
+message, overwritten in place by the next: most are an expired message or
+a `Cancel`. The REST interface of the same open data platform
+(`opendata.cwa.gov.tw/api/…`) needs a member's key; the bucket does not.
+
+Reading:
+
+- A message whose `status` is not `Actual` is skipped. A `Cancel` is not
+  in force: the alerts its `references` name, and its own identifier,
+  end as `cancelled` (each with every colour suffix, so a message of
+  several blocks is lifted whole). Any other message names the messages
+  it updates in `references` (`sender,identifier,sent` triples, newest
+  first); that is its `replaces`.
+- Each `info` block in force (its `expires` after the round) is a line.
+  All blocks are in `zh-TW`; a message holds several when the warning
+  has several tiers at once (the heat information's orange and yellow
+  towns), and each block is then `cwa:<identifier>/<colour>`, its colour
+  from `alert_color` (or its position, `/2`, without one), with
+  `replaces` naming the same colour of the messages it references.
+- `event` and `native.event`: the block's `event` (`強風`). `native`:
+  `code` the `eventCode` value of the `profile:CAP-TWP:Event:1.0` scheme
+  (`strongWind`); `level` the `severity_level` parameter
+  (`強風黃色燈號`), else CAP `severity`; `colour` the tier's colour
+  (`yellow`, `orange`, `red`, `purple`, §3.7) or `null`; CAP `severity`,
+  `urgency`, `certainty` and `msgType`; `geocodes`, every geocode as
+  given, `<valueName>:<value>`.
+- `sent` the message's `sent`; `onset` `onset`, else `effective`;
+  `expires` `expires`.
+- `texts`: `zh-TW`, with `headline`, `description`, `instruction` and
+  `area` (the `areaDesc`s, `; `-joined).
+- `areas`: each geocode as the `tw-areas` code (§9.5) it is drawn by.
+  `Taiwan_Geocode_103` names a special municipality by two digits (`65` →
+  `65000`), any other county by its five, and a town by seven: a
+  municipality's district is its two digits, `0`, the district's two and
+  `00` (`6502600` → `65000260`), another county's town is the county's five
+  and the town's two (`1001304` → `10013040`). `Taiwan_Geocode_112`, in
+  typhoon warnings, is the eight-digit town code, a county's ending
+  `000` (`10017000` → `10017`). A geocode of another form is kept in
+  `native.geocodes` and drawn by nothing. `geometry` is `null`: the
+  messages carry no polygon.
+- `url`: the block's `web`, the CWA's page for the warning, else the
+  warnings overview; `sender`: `senderName` (`中央氣象署`).
+
+`latest` is the newest `sent` of any CAP file the bucket holds, in force
+or not.
+
+The same messages reach the National Science and Technology Center for
+Disaster Reduction's CAP feed (`https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx`,
+which also carries other agencies' alerts and earthquakes); the bucket is
+read because it is the issuing agency's own.
+
+Terms. Open Government Data License, Taiwan, version 1.0
+(<https://data.gov.tw/license>), with the CWA named as the source.
+`license` `OGDL-Taiwan-1.0`, `licenseUrl` that page, attribution
+`中央氣象署 (Central Weather Administration, Taiwan) open data`, url
+`https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html`.
 
 ---
 
