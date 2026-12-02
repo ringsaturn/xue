@@ -26,7 +26,7 @@ origin, and why, is in
 [`contribution/api-origin.md`](contribution/api-origin.md)). `rust/xue-worker/static/openapi.json` is
 its machine copy, served at `/v1/openapi.json` with the live source list
 filled in and rendered at `/docs` (Swagger UI). A test holds the two to the
-same set of routes. `https://xue.ringsaturn.me/api.html` is a console
+same set of routes. `https://xue.ringsaturn.me/api` is a console
 that builds and sends requests from a browser, and finds a `/v1/cell`
 row and column from a latitude and longitude.
 
