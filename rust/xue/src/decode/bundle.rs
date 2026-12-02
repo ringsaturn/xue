@@ -14,6 +14,75 @@ use crate::decode::core::{Core, PayloadStore};
 use crate::decode::structure::{checked_end, parse_structure, Layout, ParseMode};
 use crate::format::{err, DecodeError, FrameRequest, TileGeometry, TileRect};
 
+/// The accessors and decode calls both readers share: each reads validated
+/// metadata or delegates to [`Core`]. A macro rather than a trait keeps them
+/// inherent methods, so callers need no import.
+macro_rules! shared_reader_methods {
+    () => {
+        pub fn metadata_json(&self) -> &str {
+            &self.core.structure.metadata.json
+        }
+
+        pub fn plane_length(&self) -> usize {
+            self.core.structure.metadata.plane_length as usize
+        }
+
+        pub fn frame_count(&self) -> u32 {
+            self.core.structure.metadata.frame_count
+        }
+
+        pub fn variable_ids(&self) -> &[u8] {
+            &self.core.structure.metadata.variable_ids
+        }
+
+        /// Seconds per axis unit: a frame's valid time is
+        /// `runTime + frameOffset * unitSeconds`.
+        pub fn unit_seconds(&self) -> u32 {
+            self.core.structure.metadata.unit_seconds
+        }
+
+        /// The materialized frame-offset axis, ascending — the keys every plane
+        /// of every variable is addressed by.
+        pub fn frame_offsets(&self) -> &[u16] {
+            &self.core.structure.metadata.offsets
+        }
+
+        pub fn clear_cache(&mut self) {
+            self.core.clear_cache();
+        }
+
+        /// The file's tiling, or `None` for a plane-major v1 file.
+        pub fn tile_geometry(&self) -> Option<TileGeometry> {
+            self.core.tile_geometry()
+        }
+
+        pub fn decode_frame(&mut self, request: FrameRequest) -> Result<&[u8], DecodeError> {
+            self.core.decode_frame(request)
+        }
+
+        /// Decode only the tiles a viewport covers, into the same whole-plane
+        /// buffer. Cells outside the rectangle keep whatever the buffer held, so
+        /// a renderer must draw only the rectangle it asked for.
+        pub fn decode_frame_tiles(
+            &mut self,
+            request: FrameRequest,
+            tiles: TileRect,
+        ) -> Result<&[u8], DecodeError> {
+            self.core.decode_frame_tiles(request, Some(tiles))
+        }
+
+        /// One cell's code on every frame of the axis, in axis order.
+        pub fn decode_series(
+            &mut self,
+            variable_id: u8,
+            column: u32,
+            row: u32,
+        ) -> Result<Vec<u8>, DecodeError> {
+            self.core.decode_series(variable_id, column, row)
+        }
+    };
+}
+
 pub struct Bundle {
     core: Core,
 }
@@ -27,67 +96,7 @@ impl Bundle {
         })
     }
 
-    pub fn metadata_json(&self) -> &str {
-        &self.core.structure.metadata.json
-    }
-
-    pub fn plane_length(&self) -> usize {
-        self.core.structure.metadata.plane_length as usize
-    }
-
-    pub fn frame_count(&self) -> u32 {
-        self.core.structure.metadata.frame_count
-    }
-
-    pub fn variable_ids(&self) -> &[u8] {
-        &self.core.structure.metadata.variable_ids
-    }
-
-    /// Seconds per axis unit: a frame's valid time is
-    /// `runTime + frameOffset * unitSeconds`.
-    pub fn unit_seconds(&self) -> u32 {
-        self.core.structure.metadata.unit_seconds
-    }
-
-    /// The materialized frame-offset axis, ascending — the keys every plane
-    /// of every variable is addressed by.
-    pub fn frame_offsets(&self) -> &[u16] {
-        &self.core.structure.metadata.offsets
-    }
-
-    pub fn clear_cache(&mut self) {
-        self.core.clear_cache();
-    }
-
-    /// The file's tiling, or `None` for a plane-major v1 file.
-    pub fn tile_geometry(&self) -> Option<TileGeometry> {
-        self.core.tile_geometry()
-    }
-
-    pub fn decode_frame(&mut self, request: FrameRequest) -> Result<&[u8], DecodeError> {
-        self.core.decode_frame(request)
-    }
-
-    /// Decode only the tiles a viewport covers, into the same whole-plane
-    /// buffer. Cells outside the rectangle keep whatever the buffer held, so
-    /// a renderer must draw only the rectangle it asked for.
-    pub fn decode_frame_tiles(
-        &mut self,
-        request: FrameRequest,
-        tiles: TileRect,
-    ) -> Result<&[u8], DecodeError> {
-        self.core.decode_frame_tiles(request, Some(tiles))
-    }
-
-    /// One cell's code on every frame of the axis, in axis order.
-    pub fn decode_series(
-        &mut self,
-        variable_id: u8,
-        column: u32,
-        row: u32,
-    ) -> Result<Vec<u8>, DecodeError> {
-        self.core.decode_series(variable_id, column, row)
-    }
+    shared_reader_methods!();
 }
 
 /// A bundle opened from just its structural prefix, with payload bytes
@@ -120,42 +129,7 @@ impl StreamingBundle {
         })
     }
 
-    pub fn metadata_json(&self) -> &str {
-        &self.core.structure.metadata.json
-    }
-
-    pub fn plane_length(&self) -> usize {
-        self.core.structure.metadata.plane_length as usize
-    }
-
-    pub fn frame_count(&self) -> u32 {
-        self.core.structure.metadata.frame_count
-    }
-
-    pub fn variable_ids(&self) -> &[u8] {
-        &self.core.structure.metadata.variable_ids
-    }
-
-    /// Seconds per axis unit: a frame's valid time is
-    /// `runTime + frameOffset * unitSeconds`.
-    pub fn unit_seconds(&self) -> u32 {
-        self.core.structure.metadata.unit_seconds
-    }
-
-    /// The materialized frame-offset axis, ascending — the keys every plane
-    /// of every variable is addressed by.
-    pub fn frame_offsets(&self) -> &[u16] {
-        &self.core.structure.metadata.offsets
-    }
-
-    pub fn clear_cache(&mut self) {
-        self.core.clear_cache();
-    }
-
-    /// The file's tiling, or `None` for a plane-major v1 file.
-    pub fn tile_geometry(&self) -> Option<TileGeometry> {
-        self.core.tile_geometry()
-    }
+    shared_reader_methods!();
 
     /// End of the structural prefix: the minimum bytes `open_prefix` needs.
     pub fn data_offset(&self) -> u64 {
@@ -314,29 +288,6 @@ impl StreamingBundle {
             *resident_bytes += stop - start;
         }
         Ok(())
-    }
-
-    pub fn decode_frame(&mut self, request: FrameRequest) -> Result<&[u8], DecodeError> {
-        self.core.decode_frame(request)
-    }
-
-    /// Decode only the tiles a viewport covers; see [`Bundle::decode_frame_tiles`].
-    pub fn decode_frame_tiles(
-        &mut self,
-        request: FrameRequest,
-        tiles: TileRect,
-    ) -> Result<&[u8], DecodeError> {
-        self.core.decode_frame_tiles(request, Some(tiles))
-    }
-
-    /// One cell's code on every frame of the axis, in axis order.
-    pub fn decode_series(
-        &mut self,
-        variable_id: u8,
-        column: u32,
-        row: u32,
-    ) -> Result<Vec<u8>, DecodeError> {
-        self.core.decode_series(variable_id, column, row)
     }
 }
 
