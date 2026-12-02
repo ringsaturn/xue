@@ -127,6 +127,16 @@ impl Predictor {
     pub fn code(self) -> u8 {
         self as u8
     }
+
+    /// The predictor an inner chunk of a Zarr array decodes with, from the
+    /// array's `delta` filter.
+    pub(crate) fn for_chunk(delta: bool) -> Self {
+        if delta {
+            Self::Previous
+        } else {
+            Self::Raw
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

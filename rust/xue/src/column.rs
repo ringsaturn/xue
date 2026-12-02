@@ -1,12 +1,7 @@
 //! Reading the Zarr profile's column store.
 //!
-//! `docs/zarr-profile.md`, "Column store", is normative. A column store holds
-//! the codes of a run's published stores cut the other way: one array per
-//! quantity, `[time, level, latitude, longitude]` (a surface array has no
-//! level axis), whose inner chunk is the whole axis and every level of one
-//! small block of cells. One cell's column over the run is then one chunk per
-//! quantity. An array is `uint8`, the map stores' codes, except a surface
-//! array cut from a series store that widens its variable, which is `uint16`:
+//! `docs/zarr-profile.md`, "Column store", is normative. An array is `uint8`
+//! or, cut from a series store that widens its variable, `uint16`:
 //! [`decode_cells_u16`] reads either, [`decode_cells`] the bytes alone.
 //!
 //! Like [`crate::zarr`], this module is IO-free: it takes the group document,
@@ -151,10 +146,10 @@ impl ColumnGroup {
                 "column store version {version} is not implemented"
             )));
         }
-        let model = nonempty(block, "model")?;
-        let product = nonempty(block, "product")?;
-        let profile = nonempty(block, "profile")?;
-        let run_time = nonempty(block, "runTime")?;
+        let model = zarr::nonempty_string(block, "xue_columns", "model")?;
+        let product = zarr::nonempty_string(block, "xue_columns", "product")?;
+        let profile = zarr::nonempty_string(block, "xue_columns", "profile")?;
+        let run_time = zarr::nonempty_string(block, "xue_columns", "runTime")?;
         let run_time_ms = parse_iso(&run_time)
             .ok_or_else(|| err("xue_columns runTime is not an ISO 8601 instant"))?;
         if run_time_ms % 1000.0 != 0.0 {
@@ -229,7 +224,7 @@ impl ColumnGroup {
             .map_err(|error| err(format!("array {}: {}", entry.id, error.0)))?;
             if variables
                 .iter()
-                .any(|variable| nodata_code(&variable.quantization) != f64::from(layout.fill_value))
+                .any(|variable| variable.quantization.nodata_code() != f64::from(layout.fill_value))
             {
                 return Err(err(format!(
                     "array {}: fill_value must be every member's nodataCode",
@@ -286,15 +281,6 @@ impl ColumnGroup {
             .find(|array| array.id == id)
             .ok_or_else(|| err(format!("column store holds no array {id:?}")))
     }
-}
-
-fn nonempty(block: &Map<String, Value>, key: &str) -> Result<String, DecodeError> {
-    block
-        .get(key)
-        .and_then(|v| v.as_str())
-        .filter(|text| !text.is_empty())
-        .map(str::to_owned)
-        .ok_or_else(|| err(format!("xue_columns {key} must be a non-empty string")))
 }
 
 /// The inline consolidated array documents, taken out of the group rather than
@@ -471,50 +457,20 @@ fn dimension(name: &str, own: bool, array: &str) -> String {
     }
 }
 
-fn nodata_code(quantization: &Quantization) -> f64 {
-    match *quantization {
-        Quantization::Linear { nodata_code, .. } | Quantization::Log1p { nodata_code, .. } => {
-            nodata_code
-        }
-    }
-}
-
 /// A member's codebook held to its array's `data_type`: `uint16` exactly
 /// when the no-data code does not fit a byte, which only a series store's
 /// codebook's does, and every code it names within the type. Bundle metadata
 /// admits codes up to 65535 wherever they sit, so the width is checked here.
 fn check_width(quantization: &Quantization, data_type: DataType) -> Result<(), DecodeError> {
-    let wide = nodata_code(quantization) > f64::from(u8::MAX);
+    let wide = quantization.nodata_code() > f64::from(u8::MAX);
     if wide != (data_type == DataType::U16) {
         return Err(err(format!(
             "a {} array of a codebook whose codes are not",
             data_type.name()
         )));
     }
-    let codes: &[f64] = match quantization {
-        Quantization::Linear {
-            minimum_code,
-            maximum_code,
-            nodata_code,
-            ..
-        } => &[*minimum_code, *maximum_code, *nodata_code],
-        Quantization::Log1p {
-            minimum_code,
-            maximum_code,
-            zero_code,
-            overflow_code,
-            nodata_code,
-            ..
-        } => &[
-            *minimum_code,
-            *maximum_code,
-            *zero_code,
-            *overflow_code,
-            *nodata_code,
-        ],
-    };
     let max = f64::from(data_type.max_code());
-    if codes.iter().any(|&code| code > max) {
+    if quantization.codes().into_iter().any(|code| code > max) {
         return Err(err(format!(
             "a codebook on a {} array names a code past {max}",
             data_type.name()
@@ -771,7 +727,7 @@ pub fn decode_cells(
         layout.frame_count,
         layout.level_count * layout.block_height,
         layout.block_width,
-        predictor(layout),
+        Predictor::for_chunk(layout.delta),
     )?;
     Ok(pick_cells(layout, cells, &chunk))
 }
@@ -800,17 +756,9 @@ pub fn decode_cells_u16(
         layout.frame_count,
         layout.level_count * layout.block_height,
         layout.block_width,
-        predictor(layout),
+        Predictor::for_chunk(layout.delta),
     )?;
     Ok(pick_cells(layout, cells, &chunk))
-}
-
-fn predictor(layout: &ColumnLayout) -> Predictor {
-    if layout.delta {
-        Predictor::Previous
-    } else {
-        Predictor::Raw
-    }
 }
 
 /// The cells of one read: at least one, no more than a block holds, all in
