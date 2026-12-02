@@ -1331,8 +1331,12 @@ mod tests {
             "hrrr"
         );
         assert!(registry.source("nothing").is_err());
-        assert_eq!(registry.sources().count(), 34);
-        assert_eq!(registry.variables().count(), 416);
+        // Every entry of the document parses: counted from the document
+        // itself, so registering a source or a variable needs no edit here.
+        let document: Value = serde_json::from_str(super::EMBEDDED_DOCUMENT).unwrap();
+        let entries = |key: &str| document[key].as_object().unwrap().len();
+        assert_eq!(registry.sources().count(), entries("sources"));
+        assert_eq!(registry.variables().count(), entries("variables"));
     }
 
     /// The ensemble keys of the document: a variable's own block, a
