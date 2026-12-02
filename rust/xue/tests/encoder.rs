@@ -265,19 +265,19 @@ fn posters_round_trip() {
 /// Encode the shared cropped GRIB fixture and demand the exact bytes the
 /// Python encoder wrote for it.
 ///
-/// Skipped (rather than failed) when the Python fixture is absent, since it is
-/// generated: `.venv/bin/python tests/prepare_bin_fixture.py`.
+/// Fails when the Python fixture is absent: it is generated
+/// (`.venv/bin/python tests/prepare_bin_fixture.py`, which
+/// `make encoder-rust-test` runs first), and a renamed output must not turn
+/// this into a silent pass.
 #[test]
 fn golden_encode_matches_the_python_reference() {
     let root = repository_root();
     let fixture = root.join("tests/fixtures/gfs.2026081406.f000.crop.grib2");
     let expected_dir = root.join("tests/fixtures/generated");
-    if !fixture.is_file() || !expected_dir.join("tmp2m.xue").is_file() {
-        eprintln!(
-            "skipping: run `.venv/bin/python tests/prepare_bin_fixture.py` to generate the fixture"
-        );
-        return;
-    }
+    assert!(
+        fixture.is_file() && expected_dir.join("tmp2m.xue").is_file(),
+        "missing golden fixture under {expected_dir:?}; run `.venv/bin/python tests/prepare_bin_fixture.py` first"
+    );
     let output = std::env::temp_dir().join("xue-encode-golden");
     let _ = std::fs::remove_dir_all(&output);
     // The golden fixture is the container: ask for it, and for nothing else.
@@ -323,9 +323,10 @@ fn stage_cfs_run(root: &std::path::Path) -> Vec<PathBuf> {
     for hour in ["f006", "f012"] {
         let primary = fixtures.join(format!("cfs.2026091900.{hour}.crop.grib2"));
         let family = fixtures.join(format!("cfs.2026091900.pgb.{hour}.crop.grib2"));
-        if !primary.is_file() || !family.is_file() {
-            return Vec::new();
-        }
+        assert!(
+            primary.is_file() && family.is_file(),
+            "missing committed CFSv2 fixture {primary:?} or {family:?}"
+        );
         let frame = run.join(format!("cfs.2026091900.{hour}.grib2"));
         std::fs::copy(&primary, &frame).expect("primary frame");
         std::fs::copy(
@@ -355,16 +356,12 @@ fn bundle_grid(path: &std::path::Path) -> (u64, u64) {
 /// out on the grid of the family it was read from — the 48 x 40 window of the
 /// T126 Gaussian grid for the surface field, the 45 x 38 window of the 1°
 /// grid for the pressure-level ones — with its own half tier and its own
-/// poster. Skipped (rather than failed) when the fixtures are absent.
+/// poster.
 #[test]
 fn a_group_of_both_cfs_families_builds_each_on_its_own_grid() {
     let root = std::env::temp_dir().join("xue-encode-cfs-families");
     let _ = std::fs::remove_dir_all(&root);
     let frames = stage_cfs_run(&root);
-    if frames.is_empty() {
-        eprintln!("skipping: the CFSv2 fixtures are absent");
-        return;
-    }
     let output = root.join("out");
     let options = ConvertOptions {
         model: "cfs".into(),
@@ -420,10 +417,6 @@ fn a_group_of_the_cfs_family_alone_builds_from_the_family_directory() {
     let root = std::env::temp_dir().join("xue-encode-cfs-family-only");
     let _ = std::fs::remove_dir_all(&root);
     let frames = stage_cfs_run(&root);
-    if frames.is_empty() {
-        eprintln!("skipping: the CFSv2 fixtures are absent");
-        return;
-    }
     for frame in &frames {
         std::fs::remove_file(frame).expect("the primary frame goes");
     }
@@ -459,10 +452,6 @@ fn a_frame_whose_family_file_is_missing_is_refused() {
     let root = std::env::temp_dir().join("xue-encode-cfs-short");
     let _ = std::fs::remove_dir_all(&root);
     let frames = stage_cfs_run(&root);
-    if frames.is_empty() {
-        eprintln!("skipping: the CFSv2 fixtures are absent");
-        return;
-    }
     let missing = root
         .join("cfs.2026091900/pgb")
         .join(frames[1].file_name().expect("name"));
