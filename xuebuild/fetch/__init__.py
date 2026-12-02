@@ -8,12 +8,14 @@ module of its own (:mod:`~xuebuild.fetch.noaa`, :mod:`~xuebuild.fetch.ecmwf`,
 :mod:`~xuebuild.fetch.mrms`, …).
 
 The names below are the ones the CLI, the workflows' inline snippets and
-the satellite readers import from this package.
+the satellite readers import from this package, and the two satellite
+helpers case scripts call.
 """
 
 from __future__ import annotations
 
 from ..http import USER_AGENT, fetch_range, fetch_text, get_ok, remote_exists
+from .geostationary import satellite_case_grid, satellite_platform
 from .runs import fetch_run, latest_observation_slot, parse_run, resolve_run
 from .shared import WINDOW_FILENAME, window_summary
 
@@ -28,5 +30,7 @@ __all__ = [
     "parse_run",
     "remote_exists",
     "resolve_run",
+    "satellite_case_grid",
+    "satellite_platform",
     "window_summary",
 ]
