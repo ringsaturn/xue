@@ -2612,11 +2612,18 @@ def _download_package(url: str, path: Path, label: str, *, force: bool) -> Path:
     LOG.info("downloading %s package %s (%d MB)", label, url, expected // 1_000_000)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".part")
-    response = _request(url, timeout=120)
-    with response, temporary.open("wb") as handle:
-        if getattr(response, "status", None) != 200:
-            raise DownloadError(f"expected HTTP 200 for {url}, received {getattr(response, 'status', None)}")
-        shutil.copyfileobj(response, handle, 1 << 22)  # type: ignore[arg-type]
+
+    def consume(response: Any) -> None:
+        status = getattr(response, "status", None)
+        if status != 200:
+            raise DownloadError(f"expected HTTP 200 for {url}, received {status}")
+        # Opened per attempt, so a retried body starts the file afresh.
+        with temporary.open("wb") as handle:
+            shutil.copyfileobj(response, handle, 1 << 22)
+
+    # A package runs to hundreds of MB, so a body cut off minutes into the
+    # download must still be inside the retry budget.
+    _request(url, timeout=120, max_elapsed=600, consume=consume)
     if temporary.stat().st_size != expected:
         size = temporary.stat().st_size
         temporary.unlink()
