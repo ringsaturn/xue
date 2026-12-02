@@ -39,11 +39,12 @@ from tests._support import (
     requires_native_source,
     stored_bundle,
 )
-from xuebuild import binconvert, cmadust, fetch, observation
+from xuebuild import binconvert, cmadust, observation
 from xuebuild import http as xhttp
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import parse_run, resolve_run
+from xuebuild.fetch import runs
+from xuebuild.fetch.runs import parse_run, resolve_run
 from xuebuild.idx import ByteRange
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
@@ -489,7 +490,7 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     def test_the_dispatch_reaches_the_module(self) -> None:
         with mock.patch.object(cmadust, "fetch_run", return_value=[]) as fetch_run:
-            fetch.fetch_run(RUN, 3, self.root, model="cmadust", input_ids=("dustsfc",))
+            runs.fetch_run(RUN, 3, self.root, model="cmadust", input_ids=("dustsfc",))
         self.assertEqual(fetch_run.call_args.kwargs["input_ids"], ("dustsfc",))
         self.assertIs(fetch_run.call_args.kwargs["read_range"], xhttp.fetch_range)
 

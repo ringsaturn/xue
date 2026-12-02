@@ -36,7 +36,7 @@ from tests._support import (
 from xuebuild import binconvert, cwaradar
 from xuebuild.errors import DownloadError
 from xuebuild.feeds import CwaRadar, fetcher
-from xuebuild.fetch import observation_window_start
+from xuebuild.fetch.runs import observation_window_start
 from xuebuild.model import GfsRun
 from xuebuild.sources import source_spec
 from xuebuild.stac import _source_prose

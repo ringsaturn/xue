@@ -40,7 +40,7 @@ from xuebuild.cams import series as cams_series
 from xuebuild.cams.series import CamsError
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import resolve_run
+from xuebuild.fetch.runs import resolve_run
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.quantize import PROFILES
 from xuebuild.showcase import parse_case

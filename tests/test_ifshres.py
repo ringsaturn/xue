@@ -48,17 +48,21 @@ from tests._support import (
     requires_native_source,
     stored_bundle,
 )
-from xuebuild import binconvert, fetch, observation, om2nccli
+from xuebuild import binconvert, observation, om2nccli
 from xuebuild.derive import interval_rate
 from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import openmeteo
+from xuebuild.fetch import runs as fetch_runs
+from xuebuild.fetch.openmeteo import (
     OPEN_METEO_BASE_URL,
-    _fetch_open_meteo_run,
-    _open_meteo_run_is_complete,
+    fetch_open_meteo_run,
     open_meteo_resolution,
+    open_meteo_run_is_complete,
     open_meteo_run_url,
     open_meteo_series_name,
+)
+from xuebuild.fetch.runs import (
     parse_run,
     resolve_run,
 )
@@ -392,13 +396,11 @@ class CompletenessTests(unittest.TestCase):
             asked.append(url)
             return meta_document()
 
-        self.assertTrue(_open_meteo_run_is_complete(SPEC, RUN, fetch=fetch_text))
+        self.assertTrue(open_meteo_run_is_complete(SPEC, RUN, fetch=fetch_text))
         self.assertEqual(asked, [f"{open_meteo_run_url(SPEC, RUN)}meta.json"])
         # Still being written, or written for another cycle.
-        self.assertFalse(_open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: meta_document(completed=False)))
-        self.assertFalse(
-            _open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: meta_document("2026-09-17T12:00:00Z"))
-        )
+        self.assertFalse(open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: meta_document(completed=False)))
+        self.assertFalse(open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: meta_document("2026-09-17T12:00:00Z")))
 
     def test_a_run_with_no_meta_json_is_incomplete_and_a_broken_bucket_is_an_error(self) -> None:
         def missing(url: str) -> str:
@@ -412,27 +414,27 @@ class CompletenessTests(unittest.TestCase):
         def broken(url: str) -> str:
             raise DownloadError(f"expected HTTP 200 for {url}, received 503")
 
-        self.assertFalse(_open_meteo_run_is_complete(SPEC, RUN, fetch=missing))
-        self.assertFalse(_open_meteo_run_is_complete(SPEC, RUN, fetch=not_found))
+        self.assertFalse(open_meteo_run_is_complete(SPEC, RUN, fetch=missing))
+        self.assertFalse(open_meteo_run_is_complete(SPEC, RUN, fetch=not_found))
         with self.assertRaisesRegex(DownloadError, "503"):
-            _open_meteo_run_is_complete(SPEC, RUN, fetch=broken)
+            open_meteo_run_is_complete(SPEC, RUN, fetch=broken)
         with self.assertRaisesRegex(DownloadError, "not JSON"):
-            _open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: "<html>")
+            open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: "<html>")
         with self.assertRaisesRegex(DownloadError, "reference_time"):
-            _open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: json.dumps({"completed": True}))
+            open_meteo_run_is_complete(SPEC, RUN, fetch=lambda url: json.dumps({"completed": True}))
 
     def test_resolve_run_latest_walks_back_over_the_twelve_hour_cycles(self) -> None:
         now = datetime(2026, 9, 18, 13, 30, tzinfo=UTC)
         complete: set[str] = {"2026091800"}
         with mock.patch.object(
-            fetch, "_open_meteo_run_is_complete", side_effect=lambda spec, run, **kwargs: run.id in complete
+            openmeteo, "open_meteo_run_is_complete", side_effect=lambda spec, run, **kwargs: run.id in complete
         ) as probe:
             run = resolve_run("latest", hours=360, now=now, model="ifshres")
         self.assertEqual(run.id, "2026091800")
         # 13:30 floors to the 12Z cycle, which has not landed yet; nothing in
         # between is ever asked for.
         self.assertEqual([call.args[1].id for call in probe.call_args_list], ["2026091812", "2026091800"])
-        with mock.patch.object(fetch, "_open_meteo_run_is_complete", return_value=False):
+        with mock.patch.object(openmeteo, "open_meteo_run_is_complete", return_value=False):
             with self.assertRaisesRegex(DownloadError, "incomplete"):
                 resolve_run("2026091800", hours=360, model="ifshres")
 
@@ -453,7 +455,7 @@ class FetchTests(TempRoot, unittest.TestCase):
             mock.patch.object(om2nccli, "version", return_value="om2nc 0.1.0"),
             mock.patch.object(om2nccli, "fetch_variable", side_effect=self._fetcher(written)),
         ):
-            paths = fetch.fetch_run(RUN, 3, self.root, model="ifshres")
+            paths = fetch_runs.fetch_run(RUN, 3, self.root, model="ifshres")
         destination = self.root / "ifshres.2026091800"
         self.assertEqual(len(paths), 16)
         self.assertEqual(paths[0], destination / "ifshres.2026091800.tmp2m.nc")
@@ -484,12 +486,10 @@ class FetchTests(TempRoot, unittest.TestCase):
             mock.patch.object(om2nccli, "version", return_value="om2nc 0.1.0"),
             mock.patch.object(om2nccli, "fetch_variable", side_effect=self._fetcher(written)),
         ):
-            paths = _fetch_open_meteo_run(
-                SPEC, RUN, 3, self.root, force=False, input_ids=("apcp", "ugrd10m", "vgrd10m")
-            )
+            paths = fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=False, input_ids=("apcp", "ugrd10m", "vgrd10m"))
         self.assertEqual([path.name.split(".")[-2] for path in paths], ["apcp", "ugrd10m", "vgrd10m"])
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=False, input_ids=("cref",))
+            fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=False, input_ids=("cref",))
 
     def test_a_series_already_on_disk_is_kept_unless_forced(self) -> None:
         written: list[dict] = []
@@ -500,9 +500,9 @@ class FetchTests(TempRoot, unittest.TestCase):
                 mock.patch.object(om2nccli, "version", return_value="om2nc 0.1.0"),
                 mock.patch.object(om2nccli, "fetch_variable", side_effect=fetcher),
             ):
-                _fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=False, input_ids=("tmp2m",))
+                fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=False, input_ids=("tmp2m",))
                 written.clear()
-                _fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=force, input_ids=("tmp2m",))
+                fetch_open_meteo_run(SPEC, RUN, 3, self.root, force=force, input_ids=("tmp2m",))
             self.assertEqual(len(written), calls, f"force={force}")
 
 

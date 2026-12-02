@@ -42,7 +42,7 @@ from xuebuild.discover import published_bundle_ids
 from xuebuild.era5 import series as era5_series
 from xuebuild.era5.series import Era5Error
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import resolve_run
+from xuebuild.fetch.runs import resolve_run
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.quantize import PROFILES
 from xuebuild.showcase import parse_case

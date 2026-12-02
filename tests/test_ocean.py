@@ -57,12 +57,12 @@ from xuebuild.derive import derive_vector, derive_wave_vector
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.eccodescli import repack_grid_simple
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
-    _run_is_complete,
+from xuebuild.fetch.noaa import (
     companion_object_url,
     object_url,
     wave_object_url,
 )
+from xuebuild.fetch.runs import _run_is_complete
 from xuebuild.gdal import _band_matches, inspect_grib_multi, raster_expression
 from xuebuild.grib2 import MessageInfo, _matches
 from xuebuild.grid import GridInfo, grid_info, snap_global_longitudes

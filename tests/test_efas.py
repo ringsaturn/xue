@@ -45,7 +45,7 @@ from xuebuild.discover import published_bundle_ids
 from xuebuild.efas import series as efas_series
 from xuebuild.efas.series import Message, Window, return_period_class
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import resolve_run
+from xuebuild.fetch.runs import resolve_run
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import PlaneSource
 from xuebuild.quantize import PROFILES, PrecipitationCodebook, TemperatureCodebook

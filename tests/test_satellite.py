@@ -69,15 +69,17 @@ from xuebuild import binconvert, observation
 from xuebuild.bundles import COMPOSITE_BUNDLES, bundle_variable_ids
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
-    _fetch_satellite_run,
-    _satellite_run_is_complete,
-    latest_observation_slot,
+from xuebuild.fetch.geostationary import (
+    fetch_satellite_run,
     latest_satellite_slot,
-    resolve_run,
     satellite_grid,
-    window_summary,
+    satellite_run_is_complete,
 )
+from xuebuild.fetch.runs import (
+    latest_observation_slot,
+    resolve_run,
+)
+from xuebuild.fetch.shared import window_summary
 from xuebuild.grid import GridInfo, crop_grid
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
@@ -734,9 +736,9 @@ class ListingTests(unittest.TestCase):
                 self.assertEqual(
                     resolve_run("latest", hours=SPEC.window_hours, now=now, model="himawari").id, "2026091622"
                 )
-                self.assertFalse(_satellite_run_is_complete(SPEC, GfsRun(SLOT_0300), 3, now=now))
+                self.assertFalse(satellite_run_is_complete(SPEC, GfsRun(SLOT_0300), 3, now=now))
                 self.assertTrue(
-                    _satellite_run_is_complete(SPEC, GfsRun(datetime(2026, 9, 17, 0, tzinfo=UTC)), 3, now=now)
+                    satellite_run_is_complete(SPEC, GfsRun(datetime(2026, 9, 17, 0, tzinfo=UTC)), 3, now=now)
                 )
                 with self.assertRaisesRegex(DownloadError, "has not fully landed"):
                     resolve_run("2026091703", hours=3, now=now, model="himawari")
@@ -1505,7 +1507,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     @requires_shachen
     def test_the_source_fetch_writes_the_series_and_a_fetch_record(self) -> None:
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
-            written = _fetch_satellite_run(
+            written = fetch_satellite_run(
                 SPEC,
                 GfsRun(SLOT_0300),
                 3,
@@ -1568,7 +1570,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         summary = window_summary(run_dir)
         self.assertEqual((summary["frameCount"], summary["latestSlot"]), (2, "2026-09-17T03:10:00Z"))
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_satellite_run(
+            fetch_satellite_run(
                 SPEC, GfsRun(SLOT_0300), 3, self.root, force=False, input_ids=("cref",), fetch=self.listing
             )
         # Asked for one channel, the fetch composes nothing and writes that
@@ -1576,7 +1578,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         # that and neither the confidence nor the true colour.
         shutil.rmtree(run_dir)
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
-            alone = _fetch_satellite_run(
+            alone = fetch_satellite_run(
                 SPEC,
                 GfsRun(SLOT_0300),
                 3,
@@ -1590,7 +1592,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertEqual(json.loads((run_dir / "fetch.json").read_text(encoding="utf-8"))["producers"], [])
         shutil.rmtree(run_dir)
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
-            dust = _fetch_satellite_run(
+            dust = fetch_satellite_run(
                 SPEC,
                 GfsRun(SLOT_0300),
                 3,
@@ -1667,7 +1669,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         listing, download = bucket(fixture_keys())
         stage_ancillary(cls.root, (SLOT_0300, SLOT_0310))
         with mock.patch.dict(PLATFORMS, {"himawari": TWO_TILES}):
-            _fetch_satellite_run(
+            fetch_satellite_run(
                 SPEC, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download
             )
         cls.inputs = cls.root / "himawari.2026091703"
@@ -2220,7 +2222,7 @@ class JapanConversionTests(ClassTempRoot, unittest.TestCase):
         super().setUpClass()
         listing, download = bucket(fixture_keys())
         with mock.patch.object(ISatSSReader, "tiles_covering", lambda self, platform, region: frozenset({20})):
-            cls.written = _fetch_satellite_run(
+            cls.written = fetch_satellite_run(
                 JAPAN, GfsRun(SLOT_0300), 3, cls.root, force=False, input_ids=None, fetch=listing, download=download
             )
         cls.inputs = cls.root / "himawarijp.2026091703"
@@ -2281,7 +2283,7 @@ class CaseGridTest(unittest.TestCase):
     """A case's satellite window is warped onto the cells its crop keeps."""
 
     def test_the_case_grid_is_the_crop_of_the_published_one(self) -> None:
-        from xuebuild.fetch import satellite_case_grid, satellite_grid
+        from xuebuild.fetch.geostationary import satellite_case_grid, satellite_grid
         from xuebuild.sources import source_spec
 
         spec = source_spec("himawari")

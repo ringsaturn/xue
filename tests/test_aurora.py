@@ -28,7 +28,8 @@ from tests._support import (
 )
 from xuebuild import aurora, binconvert
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import _fetch_aurora_run, latest_aurora_slot, observation_window_start
+from xuebuild.fetch.ovation import fetch_aurora_run, latest_aurora_slot
+from xuebuild.fetch.runs import observation_window_start
 from xuebuild.model import GfsRun
 from xuebuild.sources import source_spec
 from xuebuild.stac import _source_prose
@@ -216,7 +217,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     @unittest.skipUnless(NETCDF, "the aurora group (xarray + netCDF4) is not installed")
     def test_a_fetch_writes_the_frame_and_the_window_and_grows_with_it(self) -> None:
         payloads = iter([ovation_payload("2026-10-03T04:41:00Z"), ovation_payload("2026-10-03T04:46:00Z", offset=1.0)])
-        outputs = _fetch_aurora_run(
+        outputs = fetch_aurora_run(
             AURORA, self.run, 3, self.root, force=False, input_ids=None, fetch=lambda url: next(payloads)
         )
         self.assertEqual(outputs, [self.root / f"aurora.{self.run.id}" / f"aurora.{self.run.id}.nc"])
@@ -227,7 +228,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         self.assertEqual([frame["slot"] for frame in record["frames"]], ["2026-10-03T04:40:00Z"])
         # A second round adds its frame; the window holds both and the cache
         # is never cleared (force would rebuild the series, not drop history).
-        _fetch_aurora_run(AURORA, self.run, 3, self.root, force=True, input_ids=None, fetch=lambda url: next(payloads))
+        fetch_aurora_run(AURORA, self.run, 3, self.root, force=True, input_ids=None, fetch=lambda url: next(payloads))
         record = json.loads((self.root / f"aurora.{self.run.id}" / "fetch.json").read_text(encoding="utf-8"))
         self.assertEqual(
             [frame["slot"] for frame in record["frames"]], ["2026-10-03T04:40:00Z", "2026-10-03T04:45:00Z"]
@@ -235,7 +236,7 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     def test_an_input_the_source_does_not_publish_is_refused(self) -> None:
         with self.assertRaisesRegex(DownloadError, "publishes"):
-            _fetch_aurora_run(
+            fetch_aurora_run(
                 AURORA, self.run, 3, self.root, force=False, input_ids=("cref",), fetch=lambda url: ovation_payload()
             )
 

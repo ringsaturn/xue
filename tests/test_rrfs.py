@@ -32,13 +32,13 @@ from xuebuild.binconvert import _extract_planes
 from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.discover import published_bundle_ids
 from xuebuild.errors import ConversionError
-from xuebuild.fetch import (
+from xuebuild.fetch.noaa import (
     RRFS_BASE_URL,
-    _download_noaa_payload,
-    _rrfs_run_is_complete,
     companion_object_url,
-    model_object_url,
+    download_noaa_payload,
+    rrfs_run_is_complete,
 )
+from xuebuild.fetch.runs import model_object_url
 from xuebuild.gdal import inspect_grib_multi
 from xuebuild.grid import grid_info
 from xuebuild.idx import field_byte_range
@@ -108,16 +108,16 @@ class FetchTests(unittest.TestCase):
         def missing(fragment: str):
             return lambda url: fragment not in url
 
-        self.assertTrue(_rrfs_run_is_complete(RRFS, RUN, 84, lambda url: True))
+        self.assertTrue(rrfs_run_is_complete(RRFS, RUN, 84, lambda url: True))
         for fragment in ("2dfld.3km.f079", "prslev.3km.f079", "prslev.3km.f001.conus.grib2.idx"):
-            self.assertFalse(_rrfs_run_is_complete(RRFS, RUN, 84, missing(fragment)), fragment)
+            self.assertFalse(rrfs_run_is_complete(RRFS, RUN, 84, missing(fragment)), fragment)
 
     def test_a_frame_is_both_families_in_order(self) -> None:
         with (
             mock.patch("xuebuild.http.fetch_text", return_value=FULL_INDEX),
             mock.patch("xuebuild.http.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
         ):
-            _download_noaa_payload(RUN, 6, RRFS)
+            download_noaa_payload(RUN, 6, RRFS)
         urls = [call.args[0] for call in fetched.call_args_list]
         families = ["prslev" if ".prslev." in url else "2dfld" for url in urls]
         self.assertEqual(families, sorted(families))

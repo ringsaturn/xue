@@ -1,6 +1,6 @@
 """The AIFS source: ECMWF's data-driven model from the same open data
 service as the IFS, fetched by the IFS path under another model directory
-(``aifs-single`` beside ``ifs``, :data:`xuebuild.fetch.ECMWF_OPEN_DATA_MODELS`),
+(``aifs-single`` beside ``ifs``, :data:`xuebuild.fetch.ecmwf.ECMWF_OPEN_DATA_MODELS`),
 every cycle six-hourly to 360 hours.
 
 What is new with it. The open data encodes four fields differently from
@@ -47,11 +47,13 @@ from tests._support import (
 from xuebuild import grib2, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch.ecmwf import (
     ECMWF_OPEN_DATA_MODELS,
-    _run_is_complete,
     ecmwf_companion_object_url,
     ecmwf_object_url,
+)
+from xuebuild.fetch.runs import (
+    _run_is_complete,
     model_object_url,
     resolve_run,
 )

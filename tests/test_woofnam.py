@@ -38,13 +38,13 @@ from xuebuild.bundles import VECTOR_BUNDLES
 from xuebuild.derive import average_window_start, dewindow_precipitation, precipitation_mode, precipitation_window_hours
 from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch.noaa import (
     WOOFNAM_BASE_URL,
-    _download_noaa_payload,
-    _grib_run_is_complete,
-    model_object_url,
+    download_noaa_payload,
+    grib_run_is_complete,
     window_index_qualifier,
 )
+from xuebuild.fetch.runs import model_object_url
 from xuebuild.gdal import _band_matches, inspect_grib_multi
 from xuebuild.grid import grid_info
 from xuebuild.idx import field_byte_range
@@ -165,9 +165,9 @@ class FetchTests(unittest.TestCase):
             probed.append(url)
             return True
 
-        self.assertTrue(_grib_run_is_complete(WOOFNAM, RUN, 84, exists))
+        self.assertTrue(grib_run_is_complete(WOOFNAM, RUN, 84, exists))
         self.assertEqual(probed, [model_object_url(RUN, 0, "woofnam"), model_object_url(RUN, 84, "woofnam")])
-        self.assertFalse(_grib_run_is_complete(WOOFNAM, RUN, 84, lambda url: "awphys84" not in url))
+        self.assertFalse(grib_run_is_complete(WOOFNAM, RUN, 84, lambda url: "awphys84" not in url))
 
     def test_a_frame_is_one_object_the_terrain_the_analysis_alone_and_the_total_every_other(self) -> None:
         # The analysis has the terrain and no total, every later hour the
@@ -178,7 +178,7 @@ class FetchTests(unittest.TestCase):
                 mock.patch("xuebuild.http.fetch_text", return_value=full_index(hour)),
                 mock.patch("xuebuild.http.fetch_range", side_effect=lambda url, _: url.encode()) as fetched,
             ):
-                _download_noaa_payload(RUN, hour, WOOFNAM)
+                download_noaa_payload(RUN, hour, WOOFNAM)
                 urls = {call.args[0] for call in fetched.call_args_list}
                 self.assertEqual(urls, {model_object_url(RUN, hour, "woofnam")})
                 self.assertEqual(fetched.call_count, len(WOOFNAM.input_variable_ids) - 1)
@@ -190,7 +190,7 @@ class FetchTests(unittest.TestCase):
             mock.patch("xuebuild.http.fetch_text", return_value=full_index(6)),
             mock.patch("xuebuild.http.fetch_range", side_effect=lambda _, byte_range: b"") as fetched,
         ):
-            _download_noaa_payload(RUN, 6, WOOFNAM, ("apcp",))
+            download_noaa_payload(RUN, 6, WOOFNAM, ("apcp",))
         (call,) = fetched.call_args_list
         self.assertEqual(call.args[1].start, position * 10)
 

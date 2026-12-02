@@ -49,7 +49,7 @@ from xuebuild.binformat import BundleError, parse_metadata
 from xuebuild.discover import analysis_optional_ids, bundle_input_ids, published_bundle_ids, store_dimensions
 from xuebuild.errors import DownloadError
 from xuebuild.feeds import FrameFeed, fetcher
-from xuebuild.fetch import _frame_variable_ids
+from xuebuild.fetch.shared import frame_variable_ids
 from xuebuild.idx import ByteRange
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
@@ -327,11 +327,11 @@ class SourceRegistryTests(unittest.TestCase):
 
     def test_the_probabilities_start_at_the_24th_hour(self) -> None:
         self.assertEqual(SPEC.variable_first_hours, tuple((variable_id, 24) for variable_id in PROBABILITIES))
-        self.assertEqual(_frame_variable_ids(SPEC, 0), AT_ANALYSIS)
+        self.assertEqual(frame_variable_ids(SPEC, 0), AT_ANALYSIS)
         for hour in (6, 12, 18):
-            self.assertEqual(_frame_variable_ids(SPEC, hour), BEFORE_A_DAY, hour)
-        self.assertEqual(_frame_variable_ids(SPEC, 24), INPUTS)
-        self.assertEqual(_frame_variable_ids(SPEC, 360), INPUTS)
+            self.assertEqual(frame_variable_ids(SPEC, hour), BEFORE_A_DAY, hour)
+        self.assertEqual(frame_variable_ids(SPEC, 24), INPUTS)
+        self.assertEqual(frame_variable_ids(SPEC, 360), INPUTS)
         # Each on an axis of its own in the run's store, as the rates are.
         for bundle_id in ("apcp24gt1", "prateq25", "gustq75"):
             self.assertEqual(store_dimensions(SPEC, bundle_id), (f"time_{bundle_id}", "latitude", "longitude"))

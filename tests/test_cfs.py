@@ -10,7 +10,7 @@ frame and a fetch takes the records it wants out of each; CFSv2 publishes
 the transpose — one object per variable holding that variable's whole run,
 with an ``.idx`` beside it — so a build reads each variable once as a
 handful of very large range requests and cuts the frames out of what it
-read (:func:`xuebuild.fetch._fetch_cfs_run`). The frames it writes are what
+read (:func:`xuebuild.fetch.cfs.fetch_cfs_run`). The frames it writes are what
 the frame-by-frame sources write, so nothing downstream knows the
 difference. The wind object interleaves a block of U records with the same
 block of V records, which is why the ranges are coalesced rather than
@@ -75,7 +75,6 @@ from tests._support import (
     stored_bundle,
 )
 from xuebuild import binconvert, grib2, http, quantize, zarrstore
-from xuebuild import fetch as fetchmod
 from xuebuild.bundles import bundle_variable_ids
 from xuebuild.commands.arguments import MAX_FORECAST_HOURS
 from xuebuild.commands.arguments import forecast_hours as cli_forecast_hours
@@ -86,14 +85,17 @@ from xuebuild.discover import (
     published_bundle_ids,
 )
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import cfs as fetch_cfs
+from xuebuild.fetch.cfs import (
     CFS_BASE_URL,
     CFS_SERIES_FILES,
-    _fetch_cfs_run,
-    _run_is_complete,
     cfs_frame_name,
     cfs_series_url,
     cfs_variable_url,
+    fetch_cfs_run,
+)
+from xuebuild.fetch.runs import (
+    _run_is_complete,
     model_object_url,
     resolve_run,
 )
@@ -498,7 +500,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_a_run_is_split_into_frames_in_source_order(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        paths = _fetch_cfs_run(CFS, RUN, 12, self.root)
+        paths = fetch_cfs_run(CFS, RUN, 12, self.root)
         self.assertEqual([path.name for path in paths], ["cfs.2026091900.f006.grib2", "cfs.2026091900.f012.grib2"])
         for path, fixture in zip(paths, FIXTURE_FRAMES):
             self.assertEqual(path.read_bytes(), fixture.read_bytes(), path.name)
@@ -522,7 +524,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_the_wind_pair_is_located_in_its_own_block(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        paths = _fetch_cfs_run(CFS, RUN, 12, self.root)
+        paths = fetch_cfs_run(CFS, RUN, 12, self.root)
         frames = grib2.inspect_grib_fast(paths[1], CFS.primary_input_ids())
         self.assertEqual(frames["ugrd10m"].band, 3)
         self.assertEqual(frames["vgrd10m"].band, 4)
@@ -539,7 +541,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_neighbouring_records_cost_one_request_per_object(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         per_object: dict[str, int] = {}
         for url, _ in stub.requests:
             per_object[url] = per_object.get(url, 0) + 1
@@ -554,7 +556,7 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_a_narrowed_build_touches_only_its_own_objects(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        _fetch_cfs_run(CFS, RUN, 12, self.root, input_ids=("tmp2m",))
+        fetch_cfs_run(CFS, RUN, 12, self.root, input_ids=("tmp2m",))
         self.assertEqual({url for url, _ in stub.requests}, {cfs_variable_url(RUN, "tmp2m")})
         frames = grib2.inspect_grib_fast(self.root / "cfs.2026091900/cfs.2026091900.f006.grib2", ("tmp2m",))
         self.assertEqual(frames["tmp2m"].band, 1)
@@ -565,7 +567,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         stub = BucketStub()
         stub.install(self)
         group = bundle_input_ids(CFS, "hgt500") + bundle_input_ids(CFS, "qflux850")
-        _fetch_cfs_run(CFS, RUN, 12, self.root, input_ids=group)
+        fetch_cfs_run(CFS, RUN, 12, self.root, input_ids=group)
         self.assertEqual(
             {url for url, _ in stub.requests},
             {cfs_variable_url(RUN, variable_id) for variable_id in group},
@@ -579,37 +581,37 @@ class FetchTests(TempRoot, unittest.TestCase):
     def test_readable_frames_are_reused_and_missing_ones_refetched(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         stub.requests.clear()
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         self.assertEqual(stub.requests, [], "every frame was already there")
         # A family short of a frame is refilled on its own: the surface
         # objects are not read again for it.
         (self.root / "cfs.2026091900/pgb/cfs.2026091900.f012.grib2").unlink()
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         self.assertEqual(
             {url for url, _ in stub.requests},
             {cfs_variable_url(RUN, variable_id) for variable_id in CFS_PGB_IDS},
         )
         stub.requests.clear()
         (self.root / "cfs.2026091900/cfs.2026091900.f012.grib2").unlink()
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         self.assertTrue(stub.requests)
         self.assertTrue(all(byte_range.length < len(stub.objects[url]) for url, byte_range in stub.requests))
 
     def test_a_forced_fetch_reads_everything_again(self) -> None:
         stub = BucketStub()
         stub.install(self)
-        _fetch_cfs_run(CFS, RUN, 12, self.root)
+        fetch_cfs_run(CFS, RUN, 12, self.root)
         stub.requests.clear()
-        _fetch_cfs_run(CFS, RUN, 12, self.root, force=True)
+        fetch_cfs_run(CFS, RUN, 12, self.root, force=True)
         self.assertEqual(len({url for url, _ in stub.requests}), 32)
 
     def test_an_hour_the_series_lacks_is_an_error(self) -> None:
         stub = BucketStub(hours=(6,))
         stub.install(self)
         with self.assertRaises(DownloadError) as caught:
-            _fetch_cfs_run(CFS, RUN, 12, self.root)
+            fetch_cfs_run(CFS, RUN, 12, self.root)
         self.assertIn("forecast hour 12", str(caught.exception))
 
 
@@ -640,7 +642,7 @@ class CompletenessTests(unittest.TestCase):
             seen.append(run.id)
             return run.id == "2026091900"
 
-        with mock.patch.object(fetchmod, "_cfs_run_is_complete", complete):
+        with mock.patch.object(fetch_cfs, "cfs_run_is_complete", complete):
             run = resolve_run("latest", hours=6552, now=datetime(2026, 9, 20, 5, 30, tzinfo=UTC), model="cfs")
         self.assertEqual(run.id, "2026091900")
         self.assertEqual(seen, ["2026092000", "2026091912", "2026091900"])

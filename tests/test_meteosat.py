@@ -50,15 +50,17 @@ from tests._support import (
 from xuebuild import binconvert, observation
 from xuebuild.discover import bundle_input_ids, published_bundle_ids
 from xuebuild.errors import ConversionError, DownloadError
-from xuebuild.fetch import (
-    _fetch_satellite_run,
-    _satellite_run_is_complete,
-    latest_observation_slot,
+from xuebuild.fetch.geostationary import (
+    fetch_satellite_run,
     latest_satellite_slot,
-    resolve_run,
     satellite_grid,
-    window_summary,
+    satellite_run_is_complete,
 )
+from xuebuild.fetch.runs import (
+    latest_observation_slot,
+    resolve_run,
+)
+from xuebuild.fetch.shared import window_summary
 from xuebuild.manifest import validate_bin_manifest
 from xuebuild.model import GfsRun
 from xuebuild.quantize import PROFILES
@@ -792,8 +794,8 @@ class ListingTests(unittest.TestCase):
             # Two whole hours and the one in progress; a day the same way.
             self.assertEqual(run.id, "2026091711")
             self.assertEqual(resolve_run("latest", hours=SPEC.window_hours, now=now, model="meteosat").id, "2026091614")
-            self.assertTrue(_satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 1, now=now))
-            self.assertFalse(_satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 2, now=now))
+            self.assertTrue(satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 1, now=now))
+            self.assertFalse(satellite_run_is_complete(SPEC, GfsRun(SLOT_1200), 2, now=now))
         with self.assertRaisesRegex(DownloadError, "Meteosat-12 lists no complete ir104 slot"):
             satellite_fetch.latest_slot(
                 METEOSAT, IR104, now=DAY + timedelta(days=3), fetch=self.listing, cadence_seconds=3600
@@ -1012,7 +1014,7 @@ class FetchTests(TempRoot, unittest.TestCase):
 
     @requires_shachen
     def test_the_source_fetch_writes_hourly_series_and_a_fetch_record(self) -> None:
-        written = _fetch_satellite_run(
+        written = fetch_satellite_run(
             SPEC,
             GfsRun(SLOT_1200),
             1,
@@ -1081,7 +1083,7 @@ class ConversionTests(ClassTempRoot, unittest.TestCase):
         patcher = mock.patch.object(FCIReader, "needed_chunks", lambda self, platform: {20})
         patcher.start()
         cls.addClassCleanup(patcher.stop)
-        _fetch_satellite_run(
+        fetch_satellite_run(
             SPEC,
             GfsRun(SLOT_1200),
             1,

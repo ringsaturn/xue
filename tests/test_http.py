@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import Mock, patch
 
-from xuebuild import fetch
 from xuebuild import http as xhttp
 from xuebuild.airport import fetch as airport_fetch
+from xuebuild.fetch import packages
 
 
 class _Response:
@@ -55,7 +55,7 @@ class TruncatedBodyTest(unittest.TestCase):
     read is retried with the open, at every call site that reads one."""
 
     def setUp(self) -> None:
-        sleep = patch("xuebuild.fetch.time.sleep")
+        sleep = patch("xuebuild.http.time.sleep")
         sleep.start()
         self.addCleanup(sleep.stop)
 
@@ -91,7 +91,7 @@ class TruncatedBodyTest(unittest.TestCase):
             patch("xuebuild.http.remote_length", return_value=len(body)),
         ):
             path = Path(directory) / "package.grib2"
-            result = fetch._download_package("https://example.test/package.grib2", path, "ARPEGE", force=False)
+            result = packages._download_package("https://example.test/package.grib2", path, "ARPEGE", force=False)
 
             self.assertEqual(result, path)
             self.assertEqual(path.read_bytes(), body)

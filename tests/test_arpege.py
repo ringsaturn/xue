@@ -43,15 +43,18 @@ from tests._support import (
     store_path,
     stored_bundle,
 )
-from xuebuild import fetch, grib2, http, quantize
+from xuebuild import grib2, http, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import (
+from xuebuild.fetch import packages as fetch_packages
+from xuebuild.fetch.packages import (
     ARPEGE_PACKAGES,
     ARPEGE_STATIC_PACKAGE,
-    _run_is_complete,
     arpege_package,
     arpege_package_url,
+)
+from xuebuild.fetch.runs import (
+    _run_is_complete,
     model_object_url,
     resolve_run,
 )
@@ -162,31 +165,31 @@ class FetchTests(unittest.TestCase):
             )
         )
         frames = grib2.inspect_grib_fast(FIXTURE_FRAMES[1], ARPEGE.input_variable_ids, optional_ids=("orog",))
-        records = fetch._package_records(RUN, 1, ARPEGE, ("gust", "tmp2m"), package)
+        records = fetch_packages._package_records(RUN, 1, ARPEGE, ("gust", "tmp2m"), package)
         for variable_id, record in zip(("gust", "tmp2m"), records):
             offset, length = spans[frames[variable_id].band]
             self.assertEqual(record, step[offset : offset + length], variable_id)
-        (analysis,) = fetch._package_records(RUN, 0, ARPEGE, ("tmp2m",), package)
+        (analysis,) = fetch_packages._package_records(RUN, 0, ARPEGE, ("tmp2m",), package)
         first_offset, first_length = grib2.message_spans(FIXTURE_FRAMES[0])[0]
         self.assertEqual(analysis, FIXTURE_FRAMES[0].read_bytes()[first_offset : first_offset + first_length])
         with self.assertRaises(DownloadError):
-            fetch._package_records(RUN, 0, ARPEGE, ("gust",), package)
+            fetch_packages._package_records(RUN, 0, ARPEGE, ("gust",), package)
         doubled = scratch / "doubled.grib2"
         doubled.write_bytes(step + step)
         with self.assertRaises(DownloadError):
-            fetch._package_records(RUN, 1, ARPEGE, ("tmp2m",), doubled)
+            fetch_packages._package_records(RUN, 1, ARPEGE, ("tmp2m",), doubled)
 
     @unittest.skipUnless(shutil.which("grib_set"), "eccodes CLI")
     def test_the_analysis_frame_takes_a_zero_total(self) -> None:
         scratch = Path(tempfile.mkdtemp(prefix="xue-arpege-analysis-"))
         self.addCleanup(shutil.rmtree, scratch, True)
-        package = scratch / fetch.ARPEGE_PACKAGE_DIRNAME / fetch.arpege_package_name(RUN, (0, 24))
+        package = scratch / fetch_packages.ARPEGE_PACKAGE_DIRNAME / fetch_packages.arpege_package_name(RUN, (0, 24))
         package.parent.mkdir()
         package.write_bytes(b"".join(path.read_bytes() for path in FIXTURE_FRAMES))
         frame = scratch / "frame.grib2"
         # The terrain is read off another package (the test below).
         wanted = tuple(variable_id for variable_id in ARPEGE.input_variable_ids if variable_id != "orog")
-        frame.write_bytes(fetch._download_arpege_payload(RUN, 0, ARPEGE, scratch, wanted))
+        frame.write_bytes(fetch_packages.download_arpege_payload(RUN, 0, ARPEGE, scratch, wanted))
         messages = grib2.index_messages(frame)
         frames = grib2.inspect_grib_fast(frame, wanted, optional_ids=("gust",))
         self.assertEqual(sorted(frames), sorted(("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc")))
@@ -218,7 +221,7 @@ class FetchTests(unittest.TestCase):
             mock.patch.object(http, "remote_length", lambda requested: len(body)),
             mock.patch.object(http, "fetch_range", fetch_range),
         ):
-            self.assertEqual(fetch._arpege_static_record(RUN, "orog"), terrain)
+            self.assertEqual(fetch_packages._arpege_static_record(RUN, "orog"), terrain)
             # A head per message before the terrain's, its own, and the record.
             self.assertEqual(
                 len(asked),
@@ -227,7 +230,7 @@ class FetchTests(unittest.TestCase):
             self.assertEqual((asked[-1].start, asked[-1].length), (len(body) - length, length))
             body = FIXTURE_FRAMES[1].read_bytes()
             with self.assertRaises(DownloadError):
-                fetch._arpege_static_record(RUN, "orog")
+                fetch_packages._arpege_static_record(RUN, "orog")
 
     def test_message_spans_tile_the_file(self) -> None:
         spans = grib2.message_spans(FIXTURE_FRAMES[1])
