@@ -44,6 +44,11 @@ jobs:
           sudo install "${RUNNER_TEMP}/hugo" /usr/local/bin/hugo
           hugo version
 
+      # The link render hook (layouts/_markup/render-link.html) and the
+      # templates report with warnf, which alone leaves the build green;
+      # --panicOnWarning makes any of them fail the check. The deploy build
+      # (mk/deploy.mk) keeps warnings as warnings, so a link never blocks a
+      # shell deploy.
       - name: Build documentation site
-        run: hugo --gc --minify --environment production --printPathWarnings
+        run: hugo --gc --minify --environment production --printPathWarnings --panicOnWarning
         working-directory: site
