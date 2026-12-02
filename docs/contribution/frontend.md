@@ -1134,9 +1134,11 @@ open card hides the legend, shows the whole title and takes half the screen
 at most. The list (`/showcase`) is written
 with the listed cases' cards and their `ItemList` (`showcase-cases`), which
 `showcase.ts` replaces once the catalog loads and keeps when it does not.
-`lastmod` in the sitemap is the later of the catalog's `generatedAt` day and
-`sitepages.ts::PAGES_REVISED`, the day the pages' own copy last changed
-(moved by hand, and the datasets' pages' `lastmod` alone); the pages appear with the next Pages
+`lastmod` in the sitemap is the day of the last commit to the files a page
+is made from (`sitepages.ts::PAGE_SOURCES`, through `gitdates.ts`), for a
+case and the list the later of that and the catalog's `generatedAt` day; a
+checkout without history (shallow, or no git) writes no date but the
+catalog's, so the deploy job checks out the whole history; the pages appear with the next Pages
 deploy after a catalog upload, and a build without a catalog writes none
 (the dev and preview servers still serve the viewer at any case's path).
 The case pages of #223 (`/cases/…`) are redirected by `web/public/_redirects`
@@ -1149,9 +1151,9 @@ airport in `web/tooling/airports.json` and an index grouped by country
 is checked in and edited by hand (names and the city served in the page languages from Wikidata,
 the IANA zone computed once with tzf), validated at build, and is the only
 membership: a page never depends on the live product, so every build has
-them, and their sitemap `lastmod` is the later of the list's `updated` day
-and `airportpages.ts::AIRPORT_PAGES_REVISED` (moved by hand when the pages'
-own copy changes). A page's `og:image` and the `ImageObject` of its
+them, and their sitemap `lastmod` is the day of the last commit to
+`airportpages.ts::AIRPORT_PAGE_SOURCES` (the list among them), or the list's
+`updated` day without history. A page's `og:image` and the `ImageObject` of its
 `WebPage` are the airport's share card, named by the published
 `airport-images/index.json` ([`docs/airport.md`](../airport.md) §8) that
 `discovery.ts` reads at build; without it the pages keep the site's card,
