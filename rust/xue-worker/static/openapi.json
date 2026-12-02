@@ -599,14 +599,14 @@
         "in": "path",
         "required": true,
         "description": "Collection id, e.g. `gfs`, `mrms`, `himawari`.",
-        "schema": { "type": "string" }
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
       },
       "sourceQuery": {
         "name": "source",
         "in": "query",
         "required": true,
         "description": "Collection id, e.g. `gfs`, `mrms`, `himawari`.",
-        "schema": { "type": "string" }
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
       },
       "lat": {
         "name": "lat",
@@ -626,7 +626,7 @@
         "name": "variables",
         "in": "query",
         "required": false,
-        "description": "Comma-separated bundle ids, e.g. `tmp2m,wind10m`. Defaults to the run's first bundle.",
+        "description": "Comma-separated bundle ids, e.g. `tmp2m,wind10m`. Defaults to the run's first bundle. A bundle listed twice is read once; at most 256 distinct bundles per request.",
         "schema": { "type": "string" },
         "example": "tmp2m,wind10m"
       },
@@ -641,7 +641,7 @@
         "name": "run",
         "in": "query",
         "required": false,
-        "description": "Pin the run instead of following the live pointer: a STAC Item id (`gfs.2026092506`, `mrms.2026092509.1455`), a run directory (`mrms.2026092509/1455`) or a plain run id. The answer is then stable and caches for a day.",
+        "description": "Pin the run instead of following the live pointer: a STAC Item id (`gfs.2026092506`, `mrms.2026092509.1455`), a run directory (`mrms.2026092509/1455`) or a plain run id, which must be one of `source`'s runs. The answer is then stable and caches for a day.",
         "schema": { "type": "string" }
       },
       "runRequired": {

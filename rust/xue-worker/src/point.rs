@@ -75,6 +75,48 @@ pub(crate) struct Run {
     pub run_time: Option<String>,
 }
 
+/// The longest source id accepted; the published ids are a few letters.
+const MAX_SOURCE_LENGTH: usize = 64;
+
+/// The most bundles one point or cell read may name, after repeats are
+/// dropped. GFS, the largest source, publishes 133 bundles (106 scalar and
+/// 27 vector in `rust/xue/registry.json`), so a whole run still fits in one
+/// request with room to grow, while a request cannot make the handler walk
+/// an unbounded list.
+pub(crate) const MAX_VARIABLES: usize = 256;
+
+/// Check that `source` can only name a Collection: one path segment of
+/// letters, digits, `-` and `_`, as every published source id is. The id is
+/// spliced into object paths (`<source>/collection.json`), and the query
+/// string decodes `%3F`, `%2F` and `%2E` into characters that would make it
+/// name another object.
+pub(crate) fn check_source(source: &str) -> Result<(), HttpError> {
+    let valid = !source.is_empty()
+        && source.len() <= MAX_SOURCE_LENGTH
+        && source
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'));
+    if valid {
+        Ok(())
+    } else {
+        Err(HttpError::new(
+            400,
+            "invalid_parameter",
+            "source must be a source id: letters, digits, '-' and '_'",
+        ))
+    }
+}
+
+/// Whether a run directory is one of `source`'s. The builds name every run
+/// directory `<source>.<run id>` (a rolling window adds `/<round>`), so the
+/// first segment's prefix is the source.
+fn run_of_source(dir: &str, source: &str) -> bool {
+    dir.split('/')
+        .next()
+        .and_then(|head| head.strip_prefix(source))
+        .is_some_and(|rest| rest.starts_with('.'))
+}
+
 /// Resolve a run to its manifest. With `run` the manifest is read directly and
 /// the live pointer is skipped; without it the published chain Collection →
 /// pointer → manifest is followed.
@@ -83,10 +125,21 @@ pub(crate) async fn resolve_run(
     source: &str,
     run: Option<&str>,
 ) -> Result<Run, HttpError> {
+    check_source(source)?;
     if let Some(run) = run {
         let dir = zarr::run_directory(run).ok_or_else(|| {
             HttpError::new(400, "invalid_parameter", format!("invalid run {run}"))
         })?;
+        // Without this a pinned run of one source would be answered, and
+        // cached for a day, under another source's name.
+        if !run_of_source(&dir, source) {
+            return Err(HttpError::new(
+                400,
+                "invalid_parameter",
+                format!("run {run} is not a run of source {source}"),
+            )
+            .with_detail(json!({ "source": source, "run": run })));
+        }
         let manifest: Manifest =
             data.json(&format!("{dir}/manifest.json"))
                 .await
@@ -428,14 +481,48 @@ struct Series {
     unit_seconds: Option<u32>,
 }
 
-/// The bundles to read: those asked for, or the run's first.
+fn unknown_bundle(source: &str, manifest: &Manifest, bundle_id: &str) -> HttpError {
+    let available: Vec<&str> = manifest
+        .bundles
+        .iter()
+        .map(|bundle| bundle.variable.as_str())
+        .collect();
+    HttpError::new(
+        404,
+        "unknown_variable",
+        format!("source {source} has no bundle {bundle_id}"),
+    )
+    .with_detail(json!({ "available": available }))
+}
+
+/// The bundles to read: those asked for, each once and in the order first
+/// named, or the run's first. Every one is checked against the manifest
+/// before any store is read, so naming an unknown bundle costs no store read.
 fn bundle_ids(
     source: &str,
     manifest: &Manifest,
     asked: &Option<Vec<String>>,
 ) -> Result<Vec<String>, HttpError> {
     let bundle_ids: Vec<String> = match asked {
-        Some(variables) if !variables.is_empty() => variables.clone(),
+        Some(variables) if !variables.is_empty() => {
+            let mut seen = std::collections::HashSet::new();
+            let mut unique = Vec::new();
+            for variable in variables {
+                if !seen.insert(variable.as_str()) {
+                    continue;
+                }
+                if unique.len() == MAX_VARIABLES {
+                    return Err(HttpError::new(
+                        400,
+                        "invalid_parameter",
+                        format!("at most {MAX_VARIABLES} distinct variables per request"),
+                    )
+                    .with_detail(json!({ "maxVariables": MAX_VARIABLES })));
+                }
+                unique.push(variable.clone());
+            }
+            unique
+        }
         _ => manifest
             .bundles
             .first()
@@ -448,6 +535,14 @@ fn bundle_ids(
             "no_live_run",
             format!("source {source} publishes no bundles"),
         ));
+    }
+    if let Some(unknown) = bundle_ids.iter().find(|id| {
+        !manifest
+            .bundles
+            .iter()
+            .any(|bundle| &&bundle.variable == id)
+    }) {
+        return Err(unknown_bundle(source, manifest, unknown));
     }
     Ok(bundle_ids)
 }
@@ -481,19 +576,7 @@ async fn read_series(
             .bundles
             .iter()
             .find(|bundle| &bundle.variable == bundle_id)
-            .ok_or_else(|| {
-                let available: Vec<&str> = manifest
-                    .bundles
-                    .iter()
-                    .map(|bundle| bundle.variable.as_str())
-                    .collect();
-                HttpError::new(
-                    404,
-                    "unknown_variable",
-                    format!("source {source} has no bundle {bundle_id}"),
-                )
-                .with_detail(json!({ "available": available }))
-            })?;
+            .ok_or_else(|| unknown_bundle(source, manifest, bundle_id))?;
         let store = bundle
             .series
             .as_ref()
@@ -723,10 +806,7 @@ pub async fn read_cell(data: &Data, query: &CellQuery) -> Result<(Value, String)
     let column = index("column", query.column.as_deref())?;
 
     let run = resolve_run(data, &source, Some(run_name)).await?;
-    let mut bundle_ids = bundle_ids(&source, &run.manifest, &query.variables)?;
-    // Asking twice reads once; the order a client lists them in is echoed.
-    let mut seen = std::collections::HashSet::new();
-    bundle_ids.retain(|id| seen.insert(id.clone()));
+    let bundle_ids = bundle_ids(&source, &run.manifest, &query.variables)?;
     let series = read_series(
         data,
         &source,

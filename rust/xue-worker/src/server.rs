@@ -60,6 +60,18 @@ use crate::{docs, metrics, route};
 
 const DEFAULT_ORIGIN: &str = "https://dataset.ringsaturn.me/xue/";
 
+/// How long one request may hold a computing slot. Each origin read has its
+/// own 20 s timeout, but a request makes many reads one after another, so
+/// without a deadline of its own a few slow requests could keep every slot
+/// for minutes. Cloudflare gives up on an origin after 100 s, so an answer
+/// later than this would reach nobody anyway.
+const REQUEST_DEADLINE: Duration = Duration::from_secs(60);
+
+/// What one response-cache entry costs beyond its body and key: the map and
+/// queue slots, the `Held` and its headers' allocations. An estimate, set
+/// high so many small entries cannot outgrow `XUE_API_CACHE_MB`.
+const ENTRY_OVERHEAD: usize = 256;
+
 /// The Swagger UI the Worker serves from `public/`, compiled in so the binary
 /// is the whole deployment.
 const ASSETS: &[(&str, &str, &[u8])] = &[
@@ -189,9 +201,21 @@ struct Held {
     expires: Instant,
 }
 
+impl Held {
+    /// What holding this under `key` costs against the budget: the body, the
+    /// key twice (the map's and the eviction queue's copy), the headers and
+    /// [`ENTRY_OVERHEAD`]. The key is the request target as sent, so a client
+    /// controls its length and how many distinct ones there are; counting
+    /// only bodies let many small answers outgrow the budget.
+    fn cost(&self, key: &str) -> usize {
+        let headers: usize = self.headers.iter().map(|(_, value)| value.len()).sum();
+        self.body.len() + 2 * key.len() + headers + ENTRY_OVERHEAD
+    }
+}
+
 /// The response cache, keyed by path and query as sent, evicted oldest
 /// first. Answers are small (a point is a few KB), so insertion order is as
-/// good as recency here.
+/// good as recency here. `bytes` is the sum of the entries' [`Held::cost`].
 struct Responses {
     map: HashMap<String, Held>,
     order: VecDeque<String>,
@@ -215,7 +239,7 @@ impl Responses {
 
     fn remove(&mut self, key: &str) {
         if let Some(held) = self.map.remove(key) {
-            self.bytes -= held.body.len();
+            self.bytes -= held.cost(key);
             if let Some(position) = self.order.iter().position(|held| held == key) {
                 self.order.remove(position);
             }
@@ -223,11 +247,12 @@ impl Responses {
     }
 
     fn put(&mut self, key: String, held: Held) {
-        if held.body.len() > self.limit / 8 {
+        let cost = held.cost(&key);
+        if cost > self.limit / 8 {
             return;
         }
         self.remove(&key);
-        self.bytes += held.body.len();
+        self.bytes += cost;
         self.order.push_back(key.clone());
         self.map.insert(key, held);
         while self.bytes > self.limit {
@@ -235,7 +260,7 @@ impl Responses {
                 break;
             };
             if let Some(evicted) = self.map.remove(&oldest) {
-                self.bytes -= evicted.body.len();
+                self.bytes -= evicted.cost(&oldest);
             }
         }
     }
@@ -808,14 +833,28 @@ async fn handle(
         }
     }
     let slot = Slot::take(&state.slots, client)?;
-    let answer = match state
-        .routes
-        .as_ref()
-        .filter(|routes| routes.route(path).is_some())
-    {
-        Some(routes) => routes.answer(path, &url, &state.data, now_ms()).await,
-        None => route::dispatch(path, &url, &state.data, now_ms()).await,
+    let computing = async {
+        match state
+            .routes
+            .as_ref()
+            .filter(|routes| routes.route(path).is_some())
+        {
+            Some(routes) => routes.answer(path, &url, &state.data, now_ms()).await,
+            None => route::dispatch(path, &url, &state.data, now_ms()).await,
+        }
     };
+    let answer = tokio::time::timeout(REQUEST_DEADLINE, computing)
+        .await
+        .unwrap_or_else(|_| {
+            Err(HttpError::new(
+                504,
+                "upstream_timeout",
+                format!(
+                    "the answer took longer than {} s; ask for fewer variables or retry",
+                    REQUEST_DEADLINE.as_secs()
+                ),
+            ))
+        });
     drop(slot);
     let mut answer = answer?;
     if let (Some(routes), "/openapi.json" | "/v1/openapi.json") = (&state.routes, path) {
@@ -948,6 +987,51 @@ mod tests {
         assert_eq!(slots.inflight.get(), 2);
         assert_eq!(slots.clients.borrow()["a"], 1);
         let _a3 = Slot::take(&slots, Some("a")).unwrap();
+    }
+
+    fn held(body: &[u8]) -> Held {
+        Held {
+            body: Bytes::copy_from_slice(body),
+            content_type: reply::JSON,
+            headers: vec![("x-xue-run", "gfs.2026081506".to_owned())],
+            expires: Instant::now() + Duration::from_secs(60),
+        }
+    }
+
+    /// Distinct request targets with tiny bodies: counted by body alone they
+    /// would all fit, while their keys alone are several times the budget.
+    #[test]
+    fn many_small_entries_never_exceed_the_budget() {
+        let limit = 64 * 1024;
+        let mut responses = Responses {
+            map: HashMap::new(),
+            order: VecDeque::new(),
+            bytes: 0,
+            limit,
+        };
+        let padding = "x".repeat(200);
+        for index in 0..10_000 {
+            let key = format!("/v1/point?source=gfs&lat=35&lon=140&pad={padding}{index}");
+            responses.put(key, held(b"{}"));
+            assert!(responses.bytes <= limit, "{} > {limit}", responses.bytes);
+            let footprint: usize = responses
+                .map
+                .iter()
+                .map(|(key, held)| held.body.len() + 2 * key.len())
+                .sum();
+            assert!(footprint <= limit, "{footprint} > {limit}");
+        }
+        assert_eq!(responses.map.len(), responses.order.len());
+        assert!(!responses.map.is_empty());
+        let recount: usize = responses.map.iter().map(|(key, held)| held.cost(key)).sum();
+        assert_eq!(responses.bytes, recount);
+
+        // Replacing and expiring an entry give its whole cost back.
+        let key = responses.order.back().cloned().expect("an entry");
+        responses.put(key.clone(), held(b"{\"a\":1}"));
+        responses.remove(&key);
+        let recount: usize = responses.map.iter().map(|(key, held)| held.cost(key)).sum();
+        assert_eq!(responses.bytes, recount);
     }
 
     #[test]
