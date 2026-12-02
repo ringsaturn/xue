@@ -68,9 +68,6 @@ jobs:
       REKEY: ${{ inputs.rekey && 'true' || '' }}
       SCHEDULE: ${{ github.event.schedule || '' }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -127,6 +124,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the written files, the catalog last
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make upload-r2-tc-archive TC_ARCHIVE_REPORT=tc-archive-report.json DRY_RUN="$DRY_RUN"
 
       # The storm pages' pictures (docs/tc.md §10), drawn from the archive
@@ -145,9 +146,17 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the pictures, the index last
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make upload-r2-tc-images TC_IMAGES_REPORT=tc-images-report.json DRY_RUN="$DRY_RUN"
 
       - name: Prune pictures the index no longer names
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make prune-r2-tc-images DRY_RUN="$DRY_RUN"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
