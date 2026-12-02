@@ -41,8 +41,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # wasm-pack is not on the runner image; pin the release we install.
+  # wasm-pack is not on the runner image; pin the release we install, and
+  # the SHA-256 of the linux x86_64 archive the install steps fetch.
   WASM_PACK_VERSION: v0.13.1
+  WASM_PACK_SHA256: c539d91ccab2591a7e975bcf82c82e1911b03335c80aa83d67ad25ed2ad06539
 
 jobs:
   # Formatting and lints for the three trees; `make lint` runs the same.
@@ -294,8 +296,10 @@ jobs:
 
       - name: Install wasm-pack
         run: |
-          curl -sSfL "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-            | tar xz -C "${RUNNER_TEMP}"
+          archive="${RUNNER_TEMP}/wasm-pack.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${WASM_PACK_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C "${RUNNER_TEMP}"
           sudo install "${RUNNER_TEMP}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl/wasm-pack" /usr/local/bin/wasm-pack
           wasm-pack --version
 
@@ -363,8 +367,10 @@ jobs:
 
       - name: Install wasm-pack
         run: |
-          curl -sSfL "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-            | tar xz -C "${RUNNER_TEMP}"
+          archive="${RUNNER_TEMP}/wasm-pack.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${WASM_PACK_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C "${RUNNER_TEMP}"
           sudo install "${RUNNER_TEMP}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl/wasm-pack" /usr/local/bin/wasm-pack
 
       - name: Install Node dependencies

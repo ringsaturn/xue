@@ -60,9 +60,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # wasm-pack is not on the runner image; pin the release we install.
+  # wasm-pack is not on the runner image; pin the release we install. Each
+  # SHA-256 is that of the linux x86_64 archive the install step fetches.
   WASM_PACK_VERSION: v0.13.1
+  WASM_PACK_SHA256: c539d91ccab2591a7e975bcf82c82e1911b03335c80aa83d67ad25ed2ad06539
   HUGO_VERSION: 0.170.1
+  HUGO_SHA256: 841a5462853aefc9942e4de1e8a5d75584b6a5181941e6ad3f1d745190e03cd8
 
 jobs:
   deploy:
@@ -70,6 +73,9 @@ jobs:
     # A failed archive run changed nothing worth deploying.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
+    # Three to five minutes on warm caches; cold Rust caches rebuild the wasm
+    # decoder and the nightly API reference.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -100,8 +106,10 @@ jobs:
 
       - name: Install wasm-pack
         run: |
-          curl -sSfL "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-            | tar xz -C "${RUNNER_TEMP}"
+          archive="${RUNNER_TEMP}/wasm-pack.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${WASM_PACK_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C "${RUNNER_TEMP}"
           sudo install "${RUNNER_TEMP}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl/wasm-pack" /usr/local/bin/wasm-pack
           wasm-pack --version
 
@@ -119,8 +127,10 @@ jobs:
 
       - name: Install Hugo
         run: |
-          curl -sSfL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" \
-            | tar xz -C "${RUNNER_TEMP}" hugo
+          archive="${RUNNER_TEMP}/hugo.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz"
+          echo "${HUGO_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C "${RUNNER_TEMP}" hugo
           sudo install "${RUNNER_TEMP}/hugo" /usr/local/bin/hugo
           hugo version
 
