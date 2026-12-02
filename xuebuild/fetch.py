@@ -2583,7 +2583,9 @@ def _download_icon_eu_payload(
     for variable_id in _frame_variable_ids(spec, forecast_hour, input_ids):
         url = icon_eu_object_url(run, forecast_hour, variable_id)
         try:
-            payload += bz2.decompress(get_ok(url, timeout=60))
+            # The timeout stays well under the retry budget, so a read that
+            # stalls is retried rather than spending the whole budget.
+            payload += bz2.decompress(get_ok(url, timeout=30, max_elapsed=180))
         except (OSError, ValueError) as exc:
             raise DownloadError(f"could not decompress {url}: {exc}") from exc
     return payload
