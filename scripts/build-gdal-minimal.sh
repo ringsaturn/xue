@@ -33,21 +33,40 @@ esac
 
 # Pinned to the versions the byte-identity comparison was run against; a GDAL
 # version bump can change GRIB band metadata, so it is a deliberate step.
+# Each archive's SHA-256 is checked before it is unpacked; a version bump
+# changes its line here too.
 AEC_VERSION=1.1.3
+AEC_SHA256=bd8bea8b69ca602796b2daf17b0a7de019ce3c3bd0ad56fa9ef4a631a4088058
 OPENJPEG_VERSION=2.5.3
+OPENJPEG_SHA256=368fe0468228e767433c9ebdea82ad9d801a3ad1e4234421f352c8b06e7aa707
 HDF5_VERSION=1.14.6
+HDF5_SHA256=e4defbac30f50d64e1556374aa49e574417c9e72c6b1de7a4ff88c4b1bea6e9b
 NETCDF_VERSION=4.9.3
+NETCDF_SHA256=990f46d49525d6ab5dc4249f8684c6deeaf54de6fec63a187e9fb382cc0ffdff
 PROJ_VERSION=9.8.1
+PROJ_SHA256=af5b731c145c1d13c4e3b4eeb7d167e94e845e440f71e3496b4ed8dae0291960
 GDAL_VERSION=3.13.1
+GDAL_SHA256=e04e9813bd215b56753d5554330c53be25f3df2d7ed7e6413a19e6b66751c675
 
 mkdir -p "$WORK" "$PREFIX"
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
 export CMAKE_PREFIX_PATH="$PREFIX"
 
-fetch() { # url sha-less: these are release tarballs from the projects themselves
-  local url="$1" name="${1##*/}"
+sha256_of() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+}
+
+# Prints the unpacked directory. Call it in an assignment, not inside another
+# command's arguments: only there does `set -e` stop on its failure.
+fetch() { # url dir sha256
+  local url="$1" name="${1##*/}" dir="$WORK/$2" want="$3" got
   [ -f "$WORK/$name" ] || curl --fail --location --silent --show-error --output "$WORK/$name" "$url"
-  local dir="$WORK/${2}"
+  got="$(sha256_of "$WORK/$name")"
+  if [ "$got" != "$want" ]; then
+    echo "$name: sha256 $got, expected $want" >&2
+    rm -f "$WORK/$name"
+    return 1
+  fi
   [ -d "$dir" ] || tar -xzf "$WORK/$name" -C "$WORK"
   echo "$dir"
 }
@@ -77,21 +96,25 @@ cmake_build() { # marker source-dir extra-args...
 }
 
 echo "==> libaec ${AEC_VERSION} (CCSDS packing, GRIB template 5.42)"
-cmake_build include/libaec.h "$(fetch "https://github.com/MathisRosenhauer/libaec/releases/download/v${AEC_VERSION}/libaec-${AEC_VERSION}.tar.gz" "libaec-${AEC_VERSION}")" \
+src="$(fetch "https://github.com/MathisRosenhauer/libaec/releases/download/v${AEC_VERSION}/libaec-${AEC_VERSION}.tar.gz" "libaec-${AEC_VERSION}" "$AEC_SHA256")"
+cmake_build include/libaec.h "$src" \
   -DBUILD_SHARED_LIBS=ON
 
 echo "==> OpenJPEG ${OPENJPEG_VERSION} (JPEG 2000 packing, GRIB template 5.40)"
-cmake_build lib/pkgconfig/libopenjp2.pc "$(fetch "https://github.com/uclouvain/openjpeg/archive/refs/tags/v${OPENJPEG_VERSION}.tar.gz" "openjpeg-${OPENJPEG_VERSION}")" \
+src="$(fetch "https://github.com/uclouvain/openjpeg/archive/refs/tags/v${OPENJPEG_VERSION}.tar.gz" "openjpeg-${OPENJPEG_VERSION}" "$OPENJPEG_SHA256")"
+cmake_build lib/pkgconfig/libopenjp2.pc "$src" \
   -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF -DBUILD_CODEC=OFF -DBUILD_DOC=OFF
 
 echo "==> HDF5 ${HDF5_VERSION} (under netCDF)"
-cmake_build include/hdf5.h "$(fetch "https://github.com/HDFGroup/hdf5/releases/download/hdf5_${HDF5_VERSION}/hdf5-${HDF5_VERSION}.tar.gz" "hdf5-${HDF5_VERSION}")" \
+src="$(fetch "https://github.com/HDFGroup/hdf5/releases/download/hdf5_${HDF5_VERSION}/hdf5-${HDF5_VERSION}.tar.gz" "hdf5-${HDF5_VERSION}" "$HDF5_SHA256")"
+cmake_build include/hdf5.h "$src" \
   -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF \
   -DHDF5_BUILD_TOOLS=OFF -DHDF5_BUILD_EXAMPLES=OFF -DHDF5_BUILD_UTILS=OFF \
   -DHDF5_BUILD_CPP_LIB=OFF -DHDF5_BUILD_HL_LIB=ON -DHDF5_ENABLE_Z_LIB_SUPPORT=ON
 
 echo "==> netCDF ${NETCDF_VERSION} (the observation source's format)"
-cmake_build include/netcdf.h "$(fetch "https://github.com/Unidata/netcdf-c/archive/refs/tags/v${NETCDF_VERSION}.tar.gz" "netcdf-c-${NETCDF_VERSION}")" \
+src="$(fetch "https://github.com/Unidata/netcdf-c/archive/refs/tags/v${NETCDF_VERSION}.tar.gz" "netcdf-c-${NETCDF_VERSION}" "$NETCDF_SHA256")"
+cmake_build include/netcdf.h "$src" \
   -DBUILD_SHARED_LIBS=ON -DENABLE_DAP=OFF -DENABLE_NCZARR=OFF \
   -DENABLE_BYTERANGE=OFF -DENABLE_LIBXML2=OFF -DENABLE_PLUGINS=OFF \
   -DBUILD_UTILITIES=OFF -DENABLE_EXAMPLES=OFF -DENABLE_TESTS=OFF \
@@ -100,12 +123,14 @@ cmake_build include/netcdf.h "$(fetch "https://github.com/Unidata/netcdf-c/archi
   -DENABLE_FILTER_SZIP=OFF -DENABLE_FILTER_BZ2=OFF -DENABLE_FILTER_ZSTD=OFF
 
 echo "==> PROJ ${PROJ_VERSION} (mandatory for GDAL >= 3, never used for reprojection here)"
-cmake_build lib/pkgconfig/proj.pc "$(fetch "https://download.osgeo.org/proj/proj-${PROJ_VERSION}.tar.gz" "proj-${PROJ_VERSION}")" \
+src="$(fetch "https://download.osgeo.org/proj/proj-${PROJ_VERSION}.tar.gz" "proj-${PROJ_VERSION}" "$PROJ_SHA256")"
+cmake_build lib/pkgconfig/proj.pc "$src" \
   -DBUILD_SHARED_LIBS=ON -DBUILD_APPS=OFF -DENABLE_TIFF=OFF -DENABLE_CURL=OFF \
   -DBUILD_PROJSYNC=OFF -DBUILD_EXAMPLES=OFF
 
 echo "==> GDAL ${GDAL_VERSION}, GRIB and netCDF only (JP2OpenJPEG for the GRIB driver's sake)"
-cmake_build lib/pkgconfig/gdal.pc "$(fetch "https://github.com/OSGeo/gdal/releases/download/v${GDAL_VERSION}/gdal-${GDAL_VERSION}.tar.gz" "gdal-${GDAL_VERSION}")" \
+src="$(fetch "https://github.com/OSGeo/gdal/releases/download/v${GDAL_VERSION}/gdal-${GDAL_VERSION}.tar.gz" "gdal-${GDAL_VERSION}" "$GDAL_SHA256")"
+cmake_build lib/pkgconfig/gdal.pc "$src" \
   -DBUILD_SHARED_LIBS=ON \
   -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF \
   -DOGR_BUILD_OPTIONAL_DRIVERS=OFF \
