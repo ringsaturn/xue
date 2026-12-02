@@ -1,4 +1,4 @@
-//! Python bindings for the Xue decoder and the experimental native encoder.
+//! Python bindings for the Xue decoder and the native encoder.
 //!
 //! The decoder is [`Bundle`], the same reader the browser runs through wasm.
 //! The encoder is exposed at two levels, both thin:
@@ -640,10 +640,7 @@ fn encode_poster<'py>(
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add(
-        "__doc__",
-        "Xue bundle decoder and experimental native encoder",
-    )?;
+    module.add("__doc__", "Xue bundle decoder and native encoder")?;
     module.add_class::<Bundle>()?;
     module.add_function(wrap_pyfunction!(convert_bin, module)?)?;
     module.add_function(wrap_pyfunction!(validate_build, module)?)?;

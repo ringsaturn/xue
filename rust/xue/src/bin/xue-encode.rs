@@ -1,4 +1,4 @@
-//! `xue-encode` — the experimental native encoder's CLI.
+//! `xue-encode` — the native encoder's CLI.
 //!
 //! Deliberately a subset of `python -m xue`: one `convert-bin` command with the
 //! same flags, so a build can be run both ways and the outputs diffed.
