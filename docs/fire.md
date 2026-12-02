@@ -36,7 +36,7 @@ and the other point products' pointers.
   holds `index.json` (§4), one `<sensor>.jsonl` per sensor (§5) and
   `item.json`, the round's STAC Item (`docs/stac.md` §"Point products").
   Nothing in it changes once the pointer names it. The rounds sit flat
-  under the root: each carries the whole window and lives six hours
+  under the root: each carries the whole window and is kept six hours
   (`make prune-r2-fire`, `FIRE_KEEP=6`).
 - Paths inside `index.json` are file names beside it; request each as
   `<name>?v=<crc32>` with the CRC the index carries.
@@ -175,7 +175,7 @@ This section says what the fields mean and the rules across them.
 - `sources[]` is §6.
 
 The index is a few tens of kilobytes: enough for a reader to pick the
-hours it wants and draw a per-hour activity strip without touching the
+hours it needs and draw a per-hour activity strip without touching the
 detections.
 
 ## 5. `<sensor>.jsonl`
@@ -196,13 +196,13 @@ compact JSON object below followed by `\n`:
 - A line repeats `sensor` and `hour` so a slice read by range identifies
   itself.
 
-A sensor's window is a merge, not a snapshot. Each round lays the newest
-24-hour file's detections over the previous round's file, keyed by
-(sensor, acquisition time, `lat`, `lon`) in the integer encoding of §2,
-the new one replacing the old whole — FIRMS revising a detection is
-believed — and drops what is before the window's `start`. The previous
-round's file is read only when its CRC32 matches the previous index; a
-mismatch starts that sensor's window from the new file alone.
+Each round merges the newest 24-hour file's detections into the previous
+round's file, keyed by (sensor, acquisition time, `lat`, `lon`) in the
+integer encoding of §2, the new one replacing the old whole, so a
+detection FIRMS revises takes the revised values; the round also drops
+what is before the window's `start`. The previous round's file is read
+only when its CRC32 matches the previous index; a mismatch starts that
+sensor's window from the new file alone.
 
 ## 6. `sources[]`
 

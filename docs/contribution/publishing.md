@@ -1,6 +1,6 @@
 # Publishing
 
-The live site is a static shell on Cloudflare Pages; the data lives on a
+The live site is a static shell on Cloudflare Pages; the data is on a
 public R2 bucket served at `dataset.ringsaturn.me/xue/` (bundles exceed the
 Pages 25 MB per-file limit). The bucket is managed over R2's S3 API with
 the AWS CLI.
@@ -108,7 +108,7 @@ attach path below is the exception.
   - R2 serves this very run and the publish found nothing to build (a skip):
     attach mode, when `xuebuild columns-missing` says the live manifest lacks
     the store, or the manifest names `columns` under a pointer that carries
-    another CRC-32 (an attach died between its two writes).
+    another CRC-32 (an attach stopped between its two writes).
 
   A top-up or a forced rebuild of the live run does neither: nothing is cut
   before the flip, so no cut ever changes what a live run's `?v=` names.
@@ -141,7 +141,7 @@ attach path below is the exception.
   Before anything, `make check-live-run` refuses (below) when R2 has moved on.
 - **Finalize** downloads that artifact by name pattern when resolve expected
   one (no match is the ordinary outcome of a failed or overrun cut and not an
-  error; a download that really fails still fails the job) and runs
+  error; a download that fails still fails the job) and runs
   `assemble-run --columns columns.json`. The descriptor is bound: its run must
   be this run and its group CRC-32s the ones just assembled, and its store must
   validate; then it becomes the manifest's `columns`. On any mismatch, or an
@@ -168,7 +168,7 @@ attach path below is the exception.
   live it prints a notice and exits 0, the pointer untouched: the store is
   unreferenced and goes with its run. A pointer that cannot be read is an
   error (exit 1), never taken for one that moved. Inner timeout 52 minutes.
-- **Finishing a flip.** An attach that died after the manifest went up leaves
+- **Finishing a flip.** An attach that stopped after the manifest went up leaves
   a manifest naming `columns` under a pointer with the CRC-32 of the manifest
   before. The next attach sees that the manifest without its `columns`,
   serialized as the writer does, has the pointer's CRC-32, and only re-uploads
@@ -197,7 +197,7 @@ attach path below is the exception.
   Finalize's and prune's `if` are written out (`!cancelled()` plus their own
   needs' results; a status-less `if` would keep an implicit success() over the
   whole chain and skip them whenever `columns` is skipped) so the columns job's
-  result, whatever it is, never decides whether a run goes live or is pruned.
+  result, whatever it is, never determines whether a run goes live or is pruned.
   `tests/test_metrics.py` guards both strings.
 - **Concurrency.** The job runs inside the caller's workflow run, so it holds
   the caller's concurrency group (`publish-<model>`) while it works, up to half
@@ -268,7 +268,7 @@ last scheduled round ran 2026-10-05): the live window is paused and the
 volume is reached through the showcase cases. `gh workflow enable
 publish-mrms3d.yml` resumes the cron; nothing in the tree changes.
 
-### How the workflows are built
+### Workflow structure
 
 `publish-<model>.yml` for `himawari`, `himawarijp`, `goeseast`, `goeswest`,
 `jma`, `aurora`, `mrms` and `mrms3d` is a wrapper, like the forecast ones:
@@ -398,7 +398,7 @@ times skipped) cannot promise. So `alerts` runs on a host:
   the host follows `main`, this script included, with no deploy of its own.
 - Then it journals the round into the monthly archive
   (`xue alerts-archive`, `docs/alerts.md` §12) under
-  `$STATE/alerts-archive/`, which must survive restarts: the journal and
+  `$STATE/alerts-archive/`, which must persist across restarts: the journal and
   the month in progress live only there until the hourly fold uploads
   them (`make upload-r2-alerts-archive`). A lost directory is seeded
   again from the published month; what it loses is the rounds journaled

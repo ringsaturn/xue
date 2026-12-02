@@ -87,7 +87,7 @@ celsius = codebook["offset"] + plane * codebook["scale"]
 the time axis and the grid. Reconstruction is checked against the CRC-32 the
 encoder wrote, so a corrupt file raises rather than returning wrong numbers.
 
-## What is in the wheel
+## Wheel contents
 
 Its own minimal GDAL: the GRIB and netCDF drivers, the OpenJPEG codec the
 GRIB driver needs for JPEG 2000-packed records (GFS-Wave), and nothing else,

@@ -8,7 +8,7 @@ at the [README](../../README.md); for contribution rules, at
 | File | What it covers |
 |---|---|
 | [architecture.md](architecture.md) | The three implementations, the delivery contract, container and metadata versions |
-| [architecture-rationale.md](architecture-rationale.md) | Why the format looks like this: the size comparison, container vs store |
+| [architecture-rationale.md](architecture-rationale.md) | Format design rationale: the size comparison, container vs store |
 | [pipeline.md](pipeline.md) | The Python encoder (`xuebuild/`): registries, conversion, assembly |
 | [sources.md](sources.md) | Engineering notes per source: fetch stages, grids, quirks |
 | [delivery.md](delivery.md) | Zarr stores, the STAC catalog, the data API, R2 uploads |
@@ -22,7 +22,7 @@ at the [README](../../README.md); for contribution rules, at
 | [releasing.md](releasing.md) | Crate and wheel releases, the `xuepy` floor, deploy order |
 
 Normative specifications ([`docs/README.md`](../README.md) lists them all,
-with the versions in use and the compatibility rules), which win over
+with the versions in use and the compatibility rules), which take precedence over
 anything here:
 
 - [`docs/zarr-profile.md`](../zarr-profile.md): the Zarr store profile

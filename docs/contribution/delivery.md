@@ -63,7 +63,7 @@ Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
 
 - Fallback order: store by ranges → `.xue` by ranges → `.xue` whole → store
   by whole objects (only when there is no container). Probes stream or fail.
-- `decode/zarr/worker.ts` speaks the `worker.ts` protocol. The format is read in
+- `decode/zarr/worker.ts` implements the `worker.ts` protocol. The format is read in
   wasm (`rust/xue/src/zarr.rs` through `rust/xue-wasm`): the group and array
   documents, the CRC-32C-checked index once per shard, the span of a
   frame's tile (a chunk may straddle container groups), the decoded tiles of
@@ -71,7 +71,7 @@ Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
   series. `store.ts`
   coalesces one shard's ranges per microtask (gap ≤ 64 KB), keeps at most
   sixteen of a worker's requests on the wire, and asks again (after 250 ms,
-  then 1 s) for one that died there: every request to the origin rides one
+  then 1 s) for one that failed there: every request to the origin shares one
   HTTP/2 connection, and an edge that closes it takes all of them at once.
   A request that goes quiet — no response, or no further piece of its body,
   for ten seconds — is aborted and asked again the same way. A request on a
@@ -94,7 +94,7 @@ Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
   (`budget.ts::zarrPayloadBudgetBytes`), bounding memory by the prefetch
   window rather than the axis; a decode re-fetches what eviction took.
 - A tab that refuses a live manifest or cannot open a live store reloads
-  once per manifest (`primaryswitch.ts::reloadForNewerShell`), the insurance behind
+  once per manifest (`primaryswitch.ts::reloadForNewerShell`), the fallback behind
   shell-first deploys.
 - `tests/web/zarr.test.ts` holds frames and series byte-identical to the
   `.xue` path; `npm run measure:backends` compares backends.
@@ -143,7 +143,7 @@ size) apply to that build only.
   to a product's schema that regenerates a golden also runs these tests.
   Adding a product is a `PRODUCTS` row plus a module; the routes are
   listed in `route.rs`.
-- Read geometry lives IO-free in `rust/xue/src/zarr.rs`, held to
+- Read geometry is kept IO-free in `rust/xue/src/zarr.rs`, held to
   [zarr-profile.md](../zarr-profile.md). The browser reads through the same
   code (`rust/xue-wasm/src/zarr.rs`); it keeps the requests and the cache of
   compressed chunks. A point read and the browser's series share the cell

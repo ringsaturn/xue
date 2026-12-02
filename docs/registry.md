@@ -7,7 +7,8 @@ table of its own, so a table change is a document change and needs no
 release. The committed snapshot `rust/xue/registry.json` is held to
 the tables by a test.
 
-The document is not a published artifact and not part of the format. What
+The document stays inside the build: the encoders read it and nothing
+publishes it. What
 reaches a store is the variable block of `docs/bundle.md`, which the
 `label`, `unit`, `parameter`, `producer`, `aerosol`, `ensemble` and
 `quantization` keys of a variable entry are, key for key: an encoder copies them into

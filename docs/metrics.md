@@ -11,7 +11,7 @@ every six hours) from the GitHub Actions records of the forecast publish
 workflows. Nothing in a manifest or a pointer carries a publication time,
 and nothing there changes for this file.
 
-## What is measured
+## Measurements
 
 Every forecast source publishes through `publish.yml`. Its `finalize` job
 is named `finalize <model> <run>`, and its step *Upload the manifest and

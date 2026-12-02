@@ -34,7 +34,7 @@ A change to the registry tables alone (`xuebuild/variables.py`,
 an encoder change and takes none of this: it is a commit to `main` with
 the regenerated `rust/xue/registry.json` (`xue registry --output
 rust/xue/registry.json`), and the next build hands the new document to the wheel
-already installed (see "Why the floor tracks the current release").
+already installed (see "The version floor").
 
 1. **Branch**: `git checkout -b release/0.N main`. Commit the encoder
    change there, or merge it in. `test.yml` runs on `release/**`, and its
@@ -85,7 +85,7 @@ A manual dispatch of either workflow is a rehearsal: `cargo publish
 Gate each step on its exit code. Do not chain a commit or push behind a
 pipe such as `uv lock | tail`, which hides a failure.
 
-## Why the floor tracks the current release
+## The version floor
 
 The wheel carries no table of variables, bundles or sources. It reads the
 registry document this tree hands it on every call
@@ -105,7 +105,7 @@ on. A table change — a new source, a new bundle, a new level, a changed
 codebook or input list — moves no rule and no schema: it is a commit to
 `main` with the regenerated snapshots, and no release follows.
 
-## Why the release lives on a branch
+## Release branches
 
 If an encoder change (a new rule, derivation, codebook type or ingest path,
 or a schema bump) merged to `main` before its wheel shipped, `main` would
@@ -122,7 +122,7 @@ MRMS) resolve the encoder at job time with `native.knows_source`, which
 hands the wheel the document and reads its answer, and fall back to the
 reference pipeline with a warning.
 
-## Where xuebuild gets the wheel
+## The wheel source for xuebuild
 
 `xuepy` comes from PyPI like every other dependency, and `uv.lock` holds
 its `files.pythonhosted.org` URLs and hashes. The wheels attached to the

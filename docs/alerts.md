@@ -42,8 +42,8 @@ and the other point products' pointers.
   always a multiple of five. It holds
   `index.json` (§5), one `<network>.jsonl` per network (§6) and
   `item.json`, the round's STAC Item (`docs/stac.md` §"Point products").
-  Nothing in it changes once the pointer names it. A round is a
-  snapshot, not a history, and lives three hours (`make prune-r2-alerts`,
+  Nothing in it changes once the pointer names it. A round holds
+  only what is in force at its `issued` time and is kept three hours (`make prune-r2-alerts`,
   `ALERTS_KEEP=36`). The day directories sit beside `alerts/archive/`
   (§12) and the product's STAC Collection; only a four-digit year is a
   day tree.
@@ -480,7 +480,7 @@ This section says what the fields mean and the rules across them.
 - `mapping` (optional) is `{"tables": <crc32>}`, the CRC32 of the bytes of
   `xuebuild/alerts/tables.json`, the mapping (§3) that filed this round's
   categories and levels: two rounds with the same value were mapped
-  alike, and a reader that wants the table itself reads it at the commit
+  alike, and a reader that needs the table itself reads it at the commit
   `builder` names.
 - `columns` (optional) names the columns of `alerts[]`'s rows, and a
   reader finds a column by its name there. In v1 it is always the layout
@@ -550,7 +550,7 @@ compact JSON object below followed by `\n`:
   event name, always), `code` (the network's event code, or null) and
   `level` (the network's own severity or level, or null), and the
   network's further fields listed in its section (§10). A reader that
-  wants the network's own words reads these; the product's `category` and
+  needs the network's own words reads these; the product's `category` and
   `level` are derived from them by §3.
 - `status` is always `actual`: exercises, tests and drafts are not
   published.
@@ -595,13 +595,13 @@ round's `networks[]`. `reason` is the first of these that holds:
   ECCC feature whose status is `ended` or `cancelled`, an HKO entry whose
   action is `CANCEL`, a CWA `Cancel` message naming it (or the message
   it updated);
-- `gone` — anything else: it is simply no longer listed (a JMA kind
+- `gone` — anything else: it is no longer listed (a JMA kind
   raised to another code, the network dropped it without a word).
 
 The four-element form is the only one with a fourth element; a reader
 that predates `replaced` reads the first three.
 
-`ended[]` is kept for one round. A reader that wants to animate a
+`ended[]` is kept for one round. A reader that animates a
 warning's end compares nothing; a reader that missed a round has missed
 those ends, and reads the snapshot.
 
@@ -1428,7 +1428,7 @@ English kept; the round's raw directory holds the 903 KB SWIC listing and
 
 ## 12. The archive
 
-A round is a snapshot that lives three hours. The archive is the record:
+A round is a snapshot kept three hours. The archive is the record:
 every alert that was in force in some round of a UTC month, once, as the
 last version of it a round of that month published, with when it ended
 and why. It is a separate tree under the data root, written by the

@@ -223,11 +223,11 @@ carries only what its group states: a field the group does not restate is
 `null` and the reader inherits it from the prevailing group, as the TAF
 itself is read. The `BECMG` completion time is not carried in v1.
 
-A station's history is a merge, not a snapshot. Each round lays that
-round's observations over the previous round's history keyed by (station,
-observation time), the newer report winning — so a correction replaces what
-it corrects — and drops what is older than 24 hours before the round. A
-station that did not report keeps its history untouched.
+Each round merges that round's observations into the previous round's
+history keyed by (station, observation time), the newer report replacing
+the older, so a correction replaces what it corrects; the round also drops
+what is older than 24 hours before the round. A station that did not
+report keeps its history untouched.
 
 Only stations that have observed are in the product: a TAF for a station
 with no observation in the window is not published, since there would be

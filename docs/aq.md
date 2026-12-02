@@ -41,7 +41,7 @@ and the other point products' pointers.
   holds `index.json` (§4), per network a `<network>.stations.json` (§5) and
   a `<network>.jsonl` (§6), and `item.json`, the round's STAC Item
   (`docs/stac.md` §"Point products"). Nothing in it changes once the
-  pointer names it. Each round carries the whole window and lives three
+  pointer names it. Each round carries the whole window and is kept three
   hours (`make prune-r2-aq`, `AQ_KEEP=6`).
 - Paths inside `index.json` are file names beside it; request each as
   `<name>?v=<crc32>` with the CRC the index carries.
@@ -270,15 +270,14 @@ object below followed by `\n`:
   reported in that hour. An element the station never reported in the
   window is absent, and reads as all `null`.
 
-A station's window is a merge, not a snapshot. Each round lays the
-network's new hours over the previous round's file keyed by (station,
-time), the new one replacing the old whole — a network that revises an
-hour, as AirNow does for days afterwards, is believed, and an hour it
-rewrites without a value withdraws the value — and drops what ended more
-than 24 hours before the round. A station that did not report keeps its
-history; one with nothing left in the window leaves the files until it
-reports again. Station metadata is the newest the network gave. A network
-with no station left is not listed.
+Each round merges the network's new hours into the previous round's file
+keyed by (station, time), the new one replacing the old whole. A revised
+hour (AirNow revises hours for days afterwards) is accepted, and an hour
+the network rewrites without a value withdraws the value. The round also
+drops what ended more than 24 hours before the round. A station that did
+not report keeps its history; one with nothing left in the window leaves
+the files until it reports again. Station metadata is the newest the
+network gave. A network with no station left is not listed.
 
 ## 7. `sources[]`
 

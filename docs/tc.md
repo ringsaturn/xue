@@ -87,7 +87,7 @@ own scale (`registry.py` names the scale per agency) and never converts
 between scales. The Hong Kong Observatory spells its categories out; its
 six tropical cyclone categories are written as the abbreviations IBTrACS
 carries for it (`TD`, `TS`, `STS`, `T`, `ST`, `SuperT`), so every `hko`
-track speaks one vocabulary, and `Low Pressure Area` and `Extratropical
+track uses one vocabulary, and `Low Pressure Area` and `Extratropical
 Low`, which have none, stay verbatim.
 
 Numbers are JSON numbers; a value not reported is `null`. The files are
@@ -340,7 +340,7 @@ tc/archive/<YYYY>/overview.json           every storm's track, small enough for 
   backfill), and its CRC32 changes with it. Nothing in the files records
   when they were built: the same records give the same bytes.
 - Lines are sorted by storm, then source, then `base`, so one storm's
-  records in a month are one byte span — one Range request.
+  records in a month are one byte span, read with one Range request.
 
 ### 8.2 Records
 

@@ -114,7 +114,7 @@ folded into one, the first keeping its values, taking what it is missing
 from the second, and the two `sig` words or-ed together.
 
 `sig` is BUFR flag table 0 08 042, an 18-bit field numbered left to right,
-so bit 1 is `1 << 17`. The bits a reader is likely to want:
+so bit 1 is `1 << 17`. The bits a reader is likely to need:
 
 | bit | value | meaning |
 |---|---|---|
@@ -212,7 +212,7 @@ launch time is the subset's own clock (`timeSignificance` 18) and is
 published as `launched` when it lies between 90 minutes before the nominal
 hour and an hour after it — the window that covers both the Chinese
 stations releasing at 23:15 for 00Z and the Japanese ones at 00:16.
-Anything outside is a clock the product does not trust, and `launched` is
+Anything outside is treated as an unreliable clock, and `launched` is
 `null`.
 
 **Descents.** A message whose template is Table D 3 09 056, the
@@ -232,10 +232,10 @@ sounding and is counted in `dropped`.
 **Deduplication.** The same station-hour arrives more than once: the
 sources carry overlapping sets, a station may be filed in more than one
 bulletin, and corrections (`CCA`, `RRA`…) repeat a bulletin outright. One
-sounding survives per (station, nominal time): the one with the most
+sounding is kept per (station, nominal time): the one with the most
 temperatures, then the most levels, and on a tie the one that
 arrived last, which is the correction. The sounding a previous issue
-published for the hour competes on the same terms.
+published for the hour is compared on the same terms.
 
 **Parts.** Many centres send an ascent as the parts of a TEMP, or as its
 two halves: A the standard levels and their heights up to 100 hPa (or the
@@ -247,7 +247,7 @@ each pair the one that reports a height on a level other than the surface
 is A or C.
 
 The parts of one station and nominal time, whatever source they came by,
-are merged, and the merged ascent competes with the others; it wins only
+are merged, and the merged ascent is compared with the others; it is kept only
 with more temperatures or, at as many, more levels. Of each part the
 best by the rule above counts. B is left out when A reports a height off
 the standard surfaces, since A is then the full ascent to 100 hPa. A part
@@ -366,8 +366,8 @@ station would cost more than the stations do.
 `soundings` is in strictly decreasing `time`, newest first, and holds at
 most four nominal times — two days of the twice-daily cycle. Each hour's
 build merges what arrived into what the previous issue published for the
-station, under the same rule §3 gives: for one nominal time, the most
-levels wins, then the latest arrival. A station with nothing new this hour
+station, under the same rule §3 gives: for one nominal time, the ascent with the most
+levels is kept, then the latest arrival. A station with nothing new this hour
 is carried forward from the previous issue's file, its line re-encoded
 unchanged; the file around it is rewritten every hour, which at this size
 costs nothing worth saving. A part C or D an earlier issue published alone
@@ -389,7 +389,7 @@ newest ascent held a median of 504 reported levels and a maximum of 7 553,
 of which the thinning rule (§2) publishes a median of 169 and a maximum of
 383 — 9.7 % of the samples. The median station line is 23 KB and the
 largest 46 KB; the issue is 10.6 MB behind a 160 KB index, in two objects.
-A client that wants a marker layer reads the index alone; opening one
+A client that draws a marker layer reads the index alone; opening one
 station costs one range request of its `length`.
 
 ## 6. `sources[]`
@@ -414,7 +414,7 @@ decoded, `nil` how many were plain-text NIL bulletins, `descents` how
 many were descent profiles (§3) and left out, `unreadable` how
 many did not decode, `subsets` how many station subsets they held,
 `dropped` how many of those carried no usable station identity and
-`soundings` how many soundings the source contributed. The list lives in the index alone: a station's line does not
+`soundings` how many soundings the source contributed. The list is in the index alone: a station's line does not
 repeat it, so it always describes the issue the reader is holding, even
 for a station whose soundings were carried forward from an earlier one.
 
@@ -542,7 +542,7 @@ two levels at 1000 and 900 hPa with a 10 °C dew point give `e` =
 
 **`lapse850_500`** (K/km, positive when the temperature falls with
 height). `(t850 − t500) / ((z500 − z850) / 1000)`, where the 850 and
-500 hPa levels are levels the sounding actually reports, within one
+500 hPa levels are levels the sounding reports, within one
 hectopascal of their nominal pressure, each carrying a temperature and a
 height. The product never interpolates a standard level that was not
 reported, so `null` here means the ascent did not report one of them — a

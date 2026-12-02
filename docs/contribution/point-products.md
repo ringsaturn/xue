@@ -116,7 +116,7 @@ stay under a hundred requests a minute; the station table is refetched at
 most daily with `If-Modified-Since`. A value outside the contract's ranges
 is written null, not raised. `history.jsonl` holds each station's last 24 h
 of METARs and current TAF; each round merges new reports by (station, time),
-newest winning, drops what is older than 24 h, and removes stations whose
+newest kept, drops what is older than 24 h, and removes stations whose
 window empties. The pointer is withheld only when both METARs and TAFs
 failed. `AIRPORT_KEEP` rounds are kept.
 
@@ -139,7 +139,7 @@ failed. `AIRPORT_KEEP` rounds are kept.
   the time whole.
 - AMeDAS reads the agency's map-page JSON (no API, no SLA); the quality
   rule and the 16-point wind code come from that page's own script. Its
-  codes ride with the values under `station.QC_KEY` (not an element key)
+  codes are stored with the values under `station.QC_KEY` (not an element key)
   through the merge when `Network.quality_codes` is set; a line writes a
   `qc` column only where the codes say more than the values, and the next
   round reconstructs the omitted ones from the values.
@@ -205,7 +205,7 @@ index's per-gateway `watermark`. `bufr.py` decodes with `bufr_dump` (one
 `Sounding` per subset, `-32768` missing, nominal time from `<ddhhmm>`) and
 thins each ascent to the classical TEMP set (`THINNING_RATIO`, keeping the
 original count as `reported`); `derive.py` runs in a fixed operation order.
-Identity is the WMO number; one sounding survives per station-hour, by
+Identity is the WMO number; one sounding is kept per station-hour, by
 temperatures, then levels, then the latest (a correction). Most centres
 that still send TEMP send it in parts, or in halves with the lower one
 under `IUK`; the headings do not say which is which, so `content_part`
@@ -241,8 +241,8 @@ per frame and never gate the playhead; a showcase case hides them, and
   the ascent never reached 500 hPa.
 - Surface stations thin by `rank` (principal always, automatic from zoom
   5, gauges from 7) and are filled by their current temperature.
-- Active fires (`web/src/products/fire/`) are not stations but ride the same
-  switch and poll. They show the 24 h ending at the playhead, read per
+- Active fires (`web/src/products/fire/`) use the stations' switch
+  and poll. They show the 24 h ending at the playhead, read per
   sensor as one range over consecutive hour lines with a margin, so a
   playing run does not refetch; age colour and the after-playhead filter
   are expressions, and a clustered GeoJSON source keeps the world view
@@ -305,7 +305,7 @@ highest one under the pin is a chip only while the warnings are drawn.
   falls, and the phase at the ground by the temperatures under the cloud
   top: snow, a mixture under less than 500 m of air above freezing,
   freezing rain or ice pellets under a warm layer over a frozen surface.
-  These are conditions, not a forecast: a profile holds no lift, and the
+  These describe the profile's conditions only: a profile holds no lift, and the
   summary's sentences say "if anything falls". Depths are measured from a
   ground whose height is filled in by the hypsometric equation where the
   surface level was filed without one, and an ascent filed without any
@@ -328,7 +328,7 @@ highest one under the pin is a chip only while the warnings are drawn.
   pointer's crosshair (`drawSkewTCursor`) repaints over that copy, so
   hovering never re-integrates the pseudoadiabats. The full chart is the
   section's own body moved into the sheet (`enterSheet` / `leaveSheet`),
-  not a second chart; the skew-T / emagram switch lives there and only
+  not a second chart; the skew-T / emagram switch is there and only
   changes the skew and the temperature range.
 - **Model column as the profile** (`products/sounding/column.ts`,
   `model.ts::modelColumnPossible`): on a run with the ground fields and at

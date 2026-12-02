@@ -7,9 +7,9 @@ build asks for it (`--xue`, `container=True`), and read by every decoder
 forever, since published runs and cases carry it and are never rebuilt.
 Both encoders write each store straight from the codes they quantized.
 
-Normative specs, which win over this page: [zarr-profile.md](../zarr-profile.md),
+Normative specs, which take precedence over this page: [zarr-profile.md](../zarr-profile.md),
 [bundle.md](../bundle.md), [format.md](../format.md), [encoder.md](../encoder.md), [stac.md](../stac.md).
-Why the format looks like this: [architecture-rationale.md](architecture-rationale.md).
+Format design rationale: [architecture-rationale.md](architecture-rationale.md).
 
 ## Map
 

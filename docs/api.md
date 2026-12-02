@@ -492,8 +492,8 @@ Errors are not cached.
 
 ## Limits and attribution
 
-- Requests are rate-limited per IP at the zone. The rule lives in the
-  Cloudflare dashboard, not in this repository.
+- Requests are rate-limited per IP at the zone. The rule is set in the
+  Cloudflare dashboard, outside this repository.
 - There is no key, quota or SLA (see the experimental notice above).
 - The data keep their sources' licences. NOAA products are public domain
   (attribution requested); ECMWF, EUMETSAT and JMA require attribution. The

@@ -38,8 +38,8 @@ retires a case.
    - `title` and `summary` must carry every UI locale — the thirteen in
      `web/src/ui/i18n/i18n.ts` (`zh`, `zh-Hant`, `en`, `ja`, `ko`, `de`, `fr`, `es`,
      `pt`, `tr`, `ru`, `ne`, `ar`; `tests/fixtures/locales.json` holds the two lists
-     to one). A case is published content: a shell that speaks thirteen
-     languages must not show ten of them an English card.
+     to one). A case is published content: a shell offered in thirteen
+     languages must not show an English card in ten of them.
    - `bbox` is `[west, south, east, north]` in degrees. `west > east` crosses
      the antimeridian. The crop rounds outward to whole grid cells, so the
      published data always covers the box outright.
@@ -234,7 +234,7 @@ retires a case.
    its field — `volume`, one of the volume bundles (`cloud3d`) among the
    case's own `variables` — the same switch a link's `&volume=` throws, so
    a visitor sees the cloud without pressing the overlay tile. A link that
-   names `volume=` itself (`off` included) wins, and the tile still turns it
+   names `volume=` itself (`off` included) takes precedence, and the tile still turns it
    off; a shell that does not know the field opens on the field alone.
 
    ```json

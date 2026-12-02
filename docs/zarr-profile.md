@@ -23,7 +23,7 @@ carry `.xue` containers ([`format.md`](format.md)), a legacy layout every
 decoder keeps reading: such a run plays from its containers, and
 `?backend=xue` asks for the container where an entry names both.
 
-## Why a profile
+## Rationale
 
 A player streams a bundle by range reads: one spatial tile of six frames
 at a time, a viewport as a few contiguous spans, one cell's series as one
@@ -529,7 +529,7 @@ profile's.
    frame within the chunk `index mod timeChunk`. The time chunk is fixed at
    six on a regular grid and may straddle two of the container's groups
    (GFS: from the change of step at 120 h on); a reader never consults the
-   container's grouping. The time chunk lives in shard `floor(timeChunk ×
+   container's grouping. The time chunk is in shard `floor(timeChunk ×
    timeChunk / shardFrames)` (shard 0 on a store this revision writes) as
    the object `c/<shard>/0/0`, and its tiles are the `tileCount`
    consecutive index entries from position `((timeChunk × timeChunk) mod
@@ -842,7 +842,7 @@ dimensions, the chunking and the attributes are its own.
 
 ## Network store
 
-A network store carries a quantity that lives on the reaches of a
+A network store carries a quantity defined on the reaches of a
 river network — one value per reach per frame — instead of on a grid. It
 is the profile's third branch and the one a river case writes
 ([`river.md`](river.md)); it has no `.xue` counterpart and is never
@@ -934,7 +934,7 @@ centroid of each line (a 2^16 grid over the network's extent), and cut
 into row groups of exactly `rowGroupRows` rows (4096), the last one
 shorter, zstd-compressed. Row group `g` holds rows `[g × rowGroupRows,
 (g + 1) × rowGroupRows)`, the reaches of the store's feature chunk `g`, so
-a reader that wants one area reads the row groups whose `bbox` statistics
+a reader that needs one area reads the row groups whose `bbox` statistics
 meet it and then exactly the matching inner chunks, and a reader that has
 a row from a click knows the chunk without a lookup.
 

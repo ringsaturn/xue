@@ -291,7 +291,7 @@ categorical field under WMO code table 4.201's own values (0 none, 1 rain,
 3 freezing rain, 5 snow, 8 ice pellets). The four are mutually exclusive in
 the model's own output, so a chart of `ptype` never has to resolve a real
 disagreement; where two were set anyway, the order rain, freezing rain,
-ice pellets, snow decides, each later flag overriding, and both encoders
+ice pellets, snow applies, each later flag overriding, and both encoders
 share that order so the plane stays byte-identical. The four flags are
 input-only and reach no bundle.
 
@@ -591,7 +591,7 @@ ordinary bundle whose axis holds a single frame: `frameCount` 1 with
 `frameStep` 1 on the declared unit. Nothing in a bundle marks it as
 static; a producer that knows one (Xue's registry does, the variable
 descriptor's `static` flag is the fetcher's and the converter's, not the
-file's) simply fetches and encodes the plane once rather than at every lead
+file's) fetches and encodes the plane once rather than at every lead
 time. A reader draws it like any one-frame field, and a viewer that offers
 playback has nothing to scrub.
 
@@ -639,7 +639,7 @@ roots of a Legendre polynomial. The regular fields describe it as evenly spaced
 as GDAL reports it (within 0.014 of a row of the roots on `GFS-SFLUX`, whose step
 spans its first row to its last; on `CFSv2`, at GDAL's 180°/190 from the first
 root, drifting to half a row by the southern edge), the optional `gaussian` block
-beside them says what its rows really are, and it raises no version floor:
+beside them says what its rows are, and it raises no version floor:
 
 ```json
 "grid": {

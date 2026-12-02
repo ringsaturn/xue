@@ -158,7 +158,7 @@ a Lambert conformal projection is published as it is: `GridInfo.projection`
 replaces the regular fields, the bundle is schemaVersion 4, and
 `grid_relative_winds` turns its wind pairs next to `derive_vector` (HRRR, below).
 A regular Gaussian grid keeps the regular fields GDAL reports, and `gaussian_n`
-adds what its rows really are (`GridInfo.gaussian`, the `grid.gaussian` block and
+adds what its rows are (`GridInfo.gaussian`, the `grid.gaussian` block and
 the store's `latitude` coordinate). `docs/encoder.md`, "Native grids", has the
 arithmetic. `fill_values` fold
 sentinels to the codebook bottom before unit conversion; the format has no
@@ -303,7 +303,7 @@ ends prove a run. The grid is NCEP 218, tangent at 25°N and centred on 95°W
 (614 × 428 at 12 191 m), read out of GDAL's WKT like HRRR's; the tile is
 16 × 16 cells, the 195 km an HRRR tile covers. `TCDC` is on NCEP's surface
 200, an alternate CFSv2 already needed. Both `PRMSL` and `MSLET` are there
-and the first phrase wins. The files carry no `PRATE`. `APCP` is the total
+and the first phrase that matches is used. The files carry no `PRATE`. `APCP` is the total
 since the start of a window that restarts every twelve hours (`0-5 hour
 acc` at F05, `12-13 hour acc` at F13; an empty `0-0 hour acc` at the
 analysis, which is not read), the fourth way precipitation arrives
@@ -963,7 +963,7 @@ the rest of the repo must keep in mind:
   (`make stage-ancillary` then `make push-r2-ancillary`; `stage-ancillary.yml`
   on the 25th and the 1st, the `staging` group, Earthdata credentials in
   `~/.netrc`, no GDAL). Its region table (one row, `global`: the whole
-  granule) decides where the confidence is defined over land, which is every
+  granule) determines where the confidence is defined over land, which is every
   disk's land; a bad subset is fixed by restaging, which overwrites.
 - `dustcf` (DEBRA) and `zhouye` (ZHOUYE, shachen ≥ 0.4.0) are two bundles
   from one producer: `Producer.bundle_ids` lists both, `PRODUCERS` keys both

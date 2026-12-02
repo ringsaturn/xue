@@ -1,4 +1,4 @@
-# Why the format looks like this
+# Format design rationale
 
 The access pattern is continuous playback of a complete global forecast
 with free timeline scrubbing. A map tile pyramid stores every frame as its

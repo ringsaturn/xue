@@ -156,7 +156,7 @@ that pixel in the bundle:
   every cell reaches a site and a peak moves at most half a reduced cell.
   The other variables keep the plain decimation.
 
-Which pixel is a fire is the shell's decision, not the encoder's: it has
+The shell determines which pixel is a fire: it has
 `ir039` and `ir104` on one grid and compares them per cell.
 
 ### The Dust RGB
@@ -378,7 +378,7 @@ zenith (Eqs. 20–22). ZHOUYE (`shachen.constants.ZHOUYE`,
 terminator and night sums and none in the daytime one: DT2 is read on a
 fixed (−0.5, +1.5) K interval of the 8.6 − 10.4 µm difference instead of
 Eq. 14's dynamic one, so the clear-sky side of the signal that Eq. 14
-clips away — where most of the night-time ranking lives — is kept; the
+clips away — where most of the night-time ranking falls — is kept; the
 thermal-contrast test DT3 needs corroboration from a split-window test,
 so a cell lit by DT3 alone (mid-level cloud, or a skin-temperature
 error, far more often than dust) contributes nothing; and the two sums'

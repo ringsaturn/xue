@@ -5,7 +5,7 @@ your own layers and controls on top, without forking. The shell is not a
 package: you pin this repository and build `web/` with a Vite config of
 your own. [Hong](https://hong.ringsaturn.me/) is built this way.
 
-## What you can rely on
+## Stable interfaces
 
 | Surface | Status |
 |---|---|

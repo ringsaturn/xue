@@ -11,7 +11,7 @@ heading is the `--model` value and, for a live source, the viewer path
 mixed steps are listed outright in the bundle metadata
 ([`bundle.md`](bundle.md), schema v3).
 
-The geostationary mosaic (`/geo`) is a view, not a dataset: the
+The geostationary mosaic (`/geo`) is a view with no data of its own: the
 viewer opens whichever imager runs answer, clips each disk at the
 midpoints between sub-satellite longitudes and plays them on one timeline
 by valid time.
@@ -399,7 +399,7 @@ visible bands' 0.5–1 km sampling shows), built from the six of the disk's
   °C).
 - `ir039`: 3.9 µm brightness temperature (180–407.7 K at 0.9 K), the
   warmest 2 km pixel under each cell and, in the reduced tiers, the
-  warmest code around each site, so a fire's hot spot survives the grid.
+  warmest code around each site, so a fire's hot spot is kept on the grid.
   See [`satellite.md`](satellite.md).
 - `dustrgb`: the Dust RGB composite (red 12.3 − 10.4 µm, green 11.2 −
   8.6 µm, blue 10.4 µm), computed per scan by

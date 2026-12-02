@@ -8,7 +8,7 @@ worst case under load is a slow or unavailable API, never a metered bill.
 No Worker is deployed; the Workers build runs only under `wrangler dev`
 (`make api-dev`).
 
-## What differs from the Worker
+## Differences from the Worker
 
 | | Worker | `xue-api-server` |
 |---|---|---|
@@ -21,7 +21,7 @@ No Worker is deployed; the Workers build runs only under `wrangler dev`
 | Swagger UI | static assets from `public/` | the same files compiled into the binary |
 | Compression | Cloudflare's | gzip for a client that takes it (Cloudflare does), `Vary: accept-encoding`; a point answer goes out at about a sixth of its size |
 
-`route.rs` decides which handler answers a path and its `Cache-Control`;
+`route.rs` maps each path to a handler and a `Cache-Control`;
 `runtime.rs` (Worker) and `server.rs` (binary) only frame the answer. A
 route added to one runtime is in both.
 

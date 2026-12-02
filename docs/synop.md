@@ -4,7 +4,7 @@ In the viewer: the stations over the map with `?stations=syn` ([`/gfs?type=temp&
 
 A weather station's record is a short table of numbers every ten minutes
 to every hour. A national network is a few hundred to a few thousand such
-stations, a few megabytes a day — not a raster — so surface stations are a
+stations, a few megabytes a day of point records, so surface stations are a
 point product published beside the runs, the airports (`docs/airport.md`)
 and the soundings (`docs/sounding.md`). `synop` is the name for surface
 weather observations in general, not only the WMO FM-12 SYNOP code: each
@@ -43,7 +43,7 @@ and the other point products' pointers.
   `index.json` (§4), per network a `<network>.stations.json` (§5) and a
   `<network>.jsonl` (§6), and `item.json`, the round's STAC Item
   (`docs/stac.md` §"Point products"). Nothing in it changes once the
-  pointer names it. Each round carries the whole window and lives three
+  pointer names it. Each round carries the whole window and is kept three
   hours (`make prune-r2-synop`, `SYNOP_KEEP=18`).
 - Paths inside `index.json` are file names beside it; request each as
   `<name>?v=<crc32>` with the CRC the index carries.
@@ -303,19 +303,18 @@ object below followed by `\n`:
   is, and a line with nothing to add has no `qc`. An element can have a
   `qc` column and no `obs` column (suspended all day).
 
-A station's window is a merge, not a snapshot. Each round lays the
-network's new observations over the previous round's file keyed by
-(station, time) — a network that revises a value is believed — and drops
-what is older than 24 hours before the round. For most networks a new
-report replaces the old one at that time whole. A network whose report
-for one time arrives in pieces — several messages, several files, several
-rounds (`dwd`, `hko`) — is merged element by element instead: a value the
-new piece carries replaces the old one, and an element it leaves out keeps
-what an earlier piece said. A station that did not report keeps its
-history; one with nothing left in the window leaves the files until it
-reports again. Station metadata comes from the network's current table
-each round (for `dwd`, the reports themselves). A network with no station
-left is not listed.
+Each round merges the network's new observations into the previous round's
+file keyed by (station, time), so a value the network revises takes the
+revised value, and drops what is older than 24 hours before the round. For
+most networks a new report replaces the old one at that time whole. A
+network whose report for one time arrives in pieces — several messages,
+several files, several rounds (`dwd`, `hko`) — is merged element by
+element instead: a value the new piece carries replaces the old one, and
+an element it leaves out keeps what an earlier piece said. A station that
+did not report keeps its history; one with nothing left in the window
+leaves the files until it reports again. Station metadata comes from the
+network's current table each round (for `dwd`, the reports themselves). A
+network with no station left is not listed.
 
 ## 7. `sources[]`
 
@@ -470,7 +469,7 @@ summary. One station at one time is therefore spread over several
 subsets, in different batches and different rounds — the reason the
 network is merged element by element. Within a round, the subsets of one
 station and time are merged the same way; where two carry the same
-element, the gust over the shorter period wins, then the ten-minute MOR
+element, the gust over the shorter period is kept, then the ten-minute MOR
 over the observer's visibility, then the later subset.
 
 Reading. Values are picked by their BUFR key *and* the `timePeriod` or

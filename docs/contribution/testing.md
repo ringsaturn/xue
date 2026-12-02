@@ -18,7 +18,7 @@ npx vitest run tests/web/manifest.test.ts
 npx playwright test tests/e2e/app.spec.ts -g "scrub"
 ```
 
-## What holds what
+## Test locations
 
 - **Python** (`tests/test_*.py`): codebooks, modulo-256 residuals, the
   container writer's bytes and the bundle metadata validator, the manifest

@@ -10,7 +10,7 @@ Item's `application/vnd.zarr` asset into xarray, and a STAC browser lists
 the runs. This document is the contract: the layout, what each document
 carries, and where it comes from.
 
-The catalog is derived, not authoritative. Every document is a pure
+The catalog is derived. Every document is a pure
 function of a manifest, a point product's `index.json`, a `showcase.json`
 row and the source registry
 (`xuebuild/stac.py`), with no timestamps and no host names, which lets a
@@ -59,7 +59,7 @@ Item with every relative href rewritten to reach into the run directory
 (`relocate_item`). Its `item` and `latest-version` links both name it; an
 `alternate` link names the run's own copy beside its manifest (a round of a
 rolling window has none: below). A client
-that wants the live run follows `item`; one that wants the pointer's own
+that needs the live run follows `item`; one that needs the pointer's own
 fields follows `xue:pointer` (`../latest.json`, `../latest-<source>.json`).
 The live Item's assets still name objects that are deleted when the run is
 superseded, so a client holds it no longer than the source's cadence, the
@@ -91,7 +91,7 @@ observation (MRMS) declares no forecast fields; its `xue:observation` is
 Space. Every bundle entry carries the bundle's own full grid as `grid` — the
 same block a store's `attributes.xue.grid` holds — so the Item reads an
 exact grid and states it again, verbatim, as `xue:grid`, for a client that
-wants the origin and steps without parsing `cube:dimensions`. A manifest
+needs the origin and steps without parsing `cube:dimensions`. A manifest
 written before the field falls back to the bundle metadata a run's core
 scalars always carry: the retired H.264 companion's on a run published with
 one (the full grid), else a poster's, which is the grid decimated two to one
@@ -170,7 +170,7 @@ and the model. `extent` is the live run's: its bbox, its
 run's own Item, `xue:pointer` to the live pointer, `license`. A round of a
 rolling window (`build-bin --round`: MRMS, JMA, the radars, the satellites)
 writes no Item beside its manifest, so its Collection has no `alternate`:
-a round lives minutes, nothing reads its own copy, and on a feed that
+a round is kept minutes, nothing reads its own copy, and on a feed that
 publishes every few minutes the object would be one more bucket write per
 round. The live Item is still the round's Item, relocated (its id
 `<source>.<run>.<HHMM>`). `xue:live`
@@ -370,7 +370,7 @@ tmp2m = ds["tmp2m"]  # arrays are named by variable; xue:bundle names the bundle
 
 `run.properties["cube:variables"]` says what else the run carries and in
 which unit; `run.assets["manifest"].href` is the manifest under its `?v=`,
-for a client that wants the shell's own view of the same run.
+for a client that needs the shell's own view of the same run.
 
 ---
 

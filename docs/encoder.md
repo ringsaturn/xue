@@ -354,7 +354,7 @@ plus every licence text into the package, runs maturin, and lets `delocate`
 (macOS) or `auditwheel` (Linux) move the shared libraries in. zlib and
 sqlite3 come from the platform and are not bundled.
 
-### Why a bundled GDAL, and why a minimal one
+### The bundled minimal GDAL
 
 The wheel has to carry GDAL, because the GRIB driver will not read a band
 without GDAL's own data directory: with `GDAL_DATA` unset it reports
@@ -518,7 +518,7 @@ level pressure series on a regular 1° one. GDAL cannot read a GRIB whose
 messages disagree on the grid — it exposes the later bands at the first
 message's size, warns that the data access may be incomplete and returns a
 different checksum than reading that record alone — so the second grid
-cannot simply be appended to the frame. It is a grid family:
+cannot be appended to the frame. It is a grid family:
 `sources.CompanionFile` with a `production_grid` and a `tile` of its own.
 
 What both encoders do with one:
