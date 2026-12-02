@@ -2,6 +2,8 @@
 //! storm's document with its ensembles unpacked from the flattened
 //! fixed-point arrays into one track per member.
 
+use std::rc::Rc;
+
 use serde_json::{json, Map, Value};
 use url::Url;
 
@@ -221,7 +223,7 @@ pub async fn storm(data: &Data, id: &str, url: &Url) -> Result<(Value, String), 
     }
 
     let (path, crc32) = issue.file(row, "storm")?;
-    let document: Value = data.json_cached(&path, &crc32).await?;
+    let document: Rc<Value> = data.json_cached(&path, &crc32).await?;
 
     let mut body = issue.envelope();
     body.insert("resolvedFrom".into(), json!(resolved_from));

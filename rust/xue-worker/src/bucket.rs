@@ -8,7 +8,7 @@
 //! pointer → manifest`) are the data contract, not the API's.
 
 use serde::de::DeserializeOwned;
-use std::{future::Future, pin::Pin};
+use std::{future::Future, pin::Pin, rc::Rc};
 #[cfg(target_arch = "wasm32")]
 use worker::Env;
 
@@ -181,7 +181,7 @@ impl Data {
 
     /// An immutable object (`?v=<version>` addressed), served from the isolate
     /// cache when a previous request in this isolate read it.
-    pub async fn text_cached(&self, path: &str, version: &str) -> Result<String, HttpError> {
+    async fn text_cached(&self, path: &str, version: &str) -> Result<String, HttpError> {
         let key = format!("t:{path}#{version}");
         if let Some(value) = cache::text(&key) {
             return Ok(value);
@@ -191,19 +191,74 @@ impl Data {
         Ok(value)
     }
 
-    pub async fn json_cached<T: DeserializeOwned>(
+    /// An immutable text object (`?v=<version>` addressed), parsed by
+    /// `parse` and held parsed in the isolate cache, so a later request in
+    /// this isolate gets the same value without reading or parsing it again.
+    /// `kind` names the parse, including anything it depends on besides the
+    /// text, so two parses of one object do not share an entry. A failed
+    /// parse is not held.
+    pub async fn text_parsed_cached<T: 'static>(
         &self,
         path: &str,
         version: &str,
-    ) -> Result<T, HttpError> {
-        let text = self.text_cached(path, version).await?;
-        serde_json::from_str(&text).map_err(|error| {
-            HttpError::new(
-                502,
-                "upstream_failed",
-                format!("{path} is not valid JSON: {error}"),
-            )
+        kind: &str,
+        parse: impl FnOnce(&str) -> Result<T, HttpError>,
+    ) -> Result<Rc<T>, HttpError> {
+        self.parsed_cached(path, version, kind, false, parse).await
+    }
+
+    /// [`Data::text_parsed_cached`] for an object parsed several ways (a
+    /// shared store's group, opened once per bundle): the text is held as
+    /// well, so each further parse costs no second read.
+    pub async fn text_shared_parsed_cached<T: 'static>(
+        &self,
+        path: &str,
+        version: &str,
+        kind: &str,
+        parse: impl FnOnce(&str) -> Result<T, HttpError>,
+    ) -> Result<Rc<T>, HttpError> {
+        self.parsed_cached(path, version, kind, true, parse).await
+    }
+
+    async fn parsed_cached<T: 'static>(
+        &self,
+        path: &str,
+        version: &str,
+        kind: &str,
+        hold_text: bool,
+        parse: impl FnOnce(&str) -> Result<T, HttpError>,
+    ) -> Result<Rc<T>, HttpError> {
+        let key = format!("p:{kind}:{path}#{version}");
+        if let Some(value) = cache::parsed::<T>(&key) {
+            return Ok(value);
+        }
+        let text = if hold_text {
+            self.text_cached(path, version).await?
+        } else {
+            self.text(path).await?
+        };
+        let value = Rc::new(parse(&text)?);
+        cache::put_parsed(&key, value.clone(), text.len());
+        Ok(value)
+    }
+
+    /// An immutable JSON document, held parsed (see
+    /// [`Data::text_parsed_cached`]).
+    pub async fn json_cached<T: DeserializeOwned + 'static>(
+        &self,
+        path: &str,
+        version: &str,
+    ) -> Result<Rc<T>, HttpError> {
+        self.text_parsed_cached(path, version, std::any::type_name::<T>(), |text| {
+            serde_json::from_str(text).map_err(|error| {
+                HttpError::new(
+                    502,
+                    "upstream_failed",
+                    format!("{path} is not valid JSON: {error}"),
+                )
+            })
         })
+        .await
     }
 
     pub async fn value(&self, path: &str) -> Result<serde_json::Value, HttpError> {
@@ -239,20 +294,24 @@ impl Data {
         self.read(path, Some(ReadRange::Suffix { suffix })).await
     }
 
-    /// A shard index, which is immutable for its store's crc, from the isolate
-    /// cache when held.
-    pub async fn suffix_cached(
+    /// The last `suffix` bytes of an immutable object (a shard index, fixed
+    /// for its store's crc), parsed by `parse` and held parsed in the isolate
+    /// cache, so a hit skips the read, the parse and the checksum. A failed
+    /// parse is not held.
+    pub async fn suffix_parsed_cached<T: 'static>(
         &self,
         path: &str,
         suffix: u64,
         version: &str,
-    ) -> Result<Vec<u8>, HttpError> {
+        parse: impl FnOnce(&[u8]) -> Result<T, HttpError>,
+    ) -> Result<Rc<T>, HttpError> {
         let key = format!("b:{path}#{version}:{suffix}");
-        if let Some(value) = cache::bytes(&key) {
+        if let Some(value) = cache::parsed::<T>(&key) {
             return Ok(value);
         }
-        let value = self.suffix(path, suffix).await?;
-        cache::put_bytes(&key, value.clone());
+        let bytes = self.suffix(path, suffix).await?;
+        let value = Rc::new(parse(&bytes)?);
+        cache::put_parsed(&key, value.clone(), bytes.len());
         Ok(value)
     }
 }

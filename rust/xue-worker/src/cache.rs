@@ -7,9 +7,15 @@
 //! and the live pointer) are never cached here. An isolate is ephemeral and a
 //! cold one simply reads again, so this is an optimization, never a source of
 //! truth.
+//!
+//! A document or shard index is held parsed, so a hit hands back the value a
+//! previous request already parsed and checked rather than parsing it, or
+//! verifying its CRC-32C, again.
 
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// Bytes held across all entries. A GFS store index is ~256 KB and a run's
 /// manifests a few hundred KB, so this keeps a working set of a few runs.
@@ -18,6 +24,12 @@ const LIMIT_BYTES: usize = 32 * 1024 * 1024;
 enum Entry {
     Text(String),
     Bytes(Vec<u8>),
+    /// A parsed value, charged at the length of the object it was parsed
+    /// from.
+    Parsed {
+        value: Rc<dyn Any>,
+        len: usize,
+    },
 }
 
 impl Entry {
@@ -25,6 +37,7 @@ impl Entry {
         match self {
             Entry::Text(text) => text.len(),
             Entry::Bytes(bytes) => bytes.len(),
+            Entry::Parsed { len, .. } => *len,
         }
     }
 }
@@ -80,6 +93,19 @@ pub fn text(key: &str) -> Option<String> {
     })
 }
 
+/// The value parsed under `key`, if it is held and of type `T`.
+pub fn parsed<T: 'static>(key: &str) -> Option<Rc<T>> {
+    STORE.with(|cell| {
+        let mut store = cell.borrow_mut();
+        let value = match store.map.get(key) {
+            Some(Entry::Parsed { value, .. }) => value.clone().downcast::<T>().ok()?,
+            _ => return None,
+        };
+        touch(&mut store, key);
+        Some(value)
+    })
+}
+
 pub fn bytes(key: &str) -> Option<Vec<u8>> {
     STORE.with(|cell| {
         let mut store = cell.borrow_mut();
@@ -96,6 +122,14 @@ pub fn put_text(key: &str, value: String) {
     STORE.with(|cell| {
         let mut store = cell.borrow_mut();
         insert(&mut store, key.to_owned(), Entry::Text(value));
+    });
+}
+
+/// Hold a value parsed from an object of `len` bytes.
+pub fn put_parsed<T: 'static>(key: &str, value: Rc<T>, len: usize) {
+    STORE.with(|cell| {
+        let mut store = cell.borrow_mut();
+        insert(&mut store, key.to_owned(), Entry::Parsed { value, len });
     });
 }
 
