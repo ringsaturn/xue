@@ -49,6 +49,8 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-24.04
+    # Under a minute on a warm cache; clippy compiles the workspace on a cold one.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -101,6 +103,7 @@ jobs:
   python:
     name: python 3.14
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -169,6 +172,8 @@ jobs:
   rust:
     name: rust
     runs-on: ubuntu-24.04
+    # About 3 minutes on a warm cache; a cold one has taken 25.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -258,6 +263,7 @@ jobs:
   web:
     name: web
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -323,6 +329,7 @@ jobs:
   e2e:
     name: e2e ${{ matrix.project }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
