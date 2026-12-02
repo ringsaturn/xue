@@ -10,3 +10,11 @@
 /.well-known/api-catalog
   Content-Type: application/linkset+json
   Access-Control-Allow-Origin: *
+
+# Everything Vite writes under assets/ (scripts, workers, stylesheets, the
+# wasm decoders) carries a content hash in its name, and nothing else is put
+# there (web/public/ has no assets/ folder; the generated pages, their
+# stylesheets, sitemap.xml and llms-full.txt are written beside it), so a
+# file at a given name never changes.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
