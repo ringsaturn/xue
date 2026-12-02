@@ -118,6 +118,7 @@ impl Data {
             Box::new(crate::backend::http::Http {
                 client,
                 origin: origin.to_owned(),
+                max_body: crate::backend::http::MAX_BODY_BYTES,
             }),
             origin,
         )

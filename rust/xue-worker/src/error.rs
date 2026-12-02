@@ -4,7 +4,8 @@
 //! `{"error": {"code", "message", "detail?}}` under the HTTP status the
 //! handler chose (`400 invalid_parameter`, `404 unknown_source` /
 //! `unknown_run` / `unknown_variable` / `no_live_run`, `405 method_not_allowed`,
-//! `422 point_off_grid`, `502 upstream_failed`). Anything a binding returns is
+//! `422 point_off_grid`, `502 upstream_failed`, and on the native server
+//! `504 upstream_timeout`). Anything a binding returns is
 //! an upstream failure unless a caller says otherwise.
 
 use serde_json::Value;

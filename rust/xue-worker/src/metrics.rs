@@ -294,7 +294,7 @@ pub fn render(gauges: &Gauges) -> String {
     gauge(
         &mut out,
         "xue_api_response_cache_bytes",
-        "Bytes held in the response cache.",
+        "What the response cache holds against its limit: bodies, keys and a per-entry overhead.",
         gauges.responses_bytes as f64,
     );
     gauge(

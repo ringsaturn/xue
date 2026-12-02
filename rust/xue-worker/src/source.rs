@@ -36,6 +36,7 @@ pub async fn catalog(data: &Data) -> Result<Value, HttpError> {
 }
 
 pub async fn read_source(data: &Data, source: &str) -> Result<Value, HttpError> {
+    crate::point::check_source(source)?;
     let collection = data
         .value(&format!("{source}/collection.json"))
         .await

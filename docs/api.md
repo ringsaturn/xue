@@ -73,12 +73,12 @@ resolved to.
 
 | Parameter | Required | Meaning |
 |---|---|---|
-| `source` | yes | a Collection id: `gfs`, `ecmwf`, `mrms`, `himawari`, … |
+| `source` | yes | a Collection id: `gfs`, `ecmwf`, `mrms`, `himawari`, …; letters, digits, `-` and `_` only (anything else is `400 invalid_parameter`) |
 | `lat` | yes | degrees, −90 to 90 |
 | `lon` | yes | degrees, −180 to 360; a longitude past 180 wraps onto the same cell |
-| `variables` | no | bundle ids, comma-separated (`tmp2m,wind10m`) or repeated (`variables=tmp2m&variables=wind10m`); the run's first bundle when absent |
+| `variables` | no | bundle ids, comma-separated (`tmp2m,wind10m`) or repeated (`variables=tmp2m&variables=wind10m`); the run's first bundle when absent. A bundle listed twice is read once, and at most 256 distinct bundles may be named (`400 invalid_parameter`, `detail.maxVariables`) |
 | `time` | no | an ISO 8601 instant; the frame nearest to it is returned. Without it the whole axis is |
-| `run` | no | pin a run instead of following the live pointer: a STAC Item id (`gfs.2026092506`, `mrms.2026092509.1455`), a run directory (`mrms.2026092509/1455`) or a run id |
+| `run` | no | pin a run instead of following the live pointer: a STAC Item id (`gfs.2026092506`, `mrms.2026092509.1455`), a run directory (`mrms.2026092509/1455`) or a run id. It must be a run of `source` (`gfs.…` for `source=gfs`), else `400 invalid_parameter` |
 
 The response:
 
@@ -469,6 +469,7 @@ forecasts and best tracks are passed through as the product writes them.
 | 502 | `upstream_failed` | a bucket read failed, or a document in it is not what the profile says |
 | 429 | `rate_limited` | a self-hosted origin's request budget is spent; retry after `Retry-After` seconds (also `detail.retryAfter`). Cached answers are not limited |
 | 503 | `overloaded` | too many requests are being computed at once (on a self-hosted origin, possibly only this client's, `XUE_API_INFLIGHT_PER_CLIENT`); retry after `Retry-After` seconds |
+| 504 | `upstream_timeout` | a self-hosted origin took longer than 60 s to compute the answer; ask for fewer variables or retry |
 
 Errors are not cached.
 
