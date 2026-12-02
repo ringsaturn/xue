@@ -10,9 +10,9 @@ regular 1°: 360 longitudes ``0…359`` and 181 latitudes ``−90…90``, the
 global lat/lon convention every other source here uses, only coarser.
 
 The live service keeps **only the newest grid**: there is no list of past
-grids, and the 24-hour animation it does keep is JPEG frames, not values
-(plans/027-aurora.md §2). So a rolling window cannot be fetched in one go
-the way the JMA nowcast's three-hour listing is. Instead the fetch writes
+grids, and the 24-hour animation it does keep is JPEG frames, not values.
+So a rolling window cannot be fetched in one go the way the JMA nowcast's
+three-hour listing is. Instead the fetch writes
 each round's grid into a frame cache — one small NetCDF per valid time, the
 way the satellite feeds cache a warped slot and the JMA feed caches a
 decoded one — and the window is whatever the cache holds between the run's

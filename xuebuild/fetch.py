@@ -1424,7 +1424,7 @@ def _fetch_jma_run(
 # -- NOAA SWPC OVATION aurora ------------------------------------------------
 #
 # A live observation whose feed keeps only the newest grid (no listing, no
-# archive — plans/027-aurora.md §2), so a window is grown from a frame
+# archive), so a window is grown from a frame
 # cache rather than fetched whole: each round refreshes the newest grid,
 # xuebuild/aurora.py writes it as one frame under ``data/raw/aurora-frames/``
 # and assembles the window's cached frames into the NetCDF series the

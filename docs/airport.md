@@ -9,9 +9,7 @@ beside the tropical cyclones (`docs/tc.md`) — aggregated every ten minutes
 by `xue airport-build` (`xuebuild/airport/`) from the NOAA Aviation Weather
 Center's decoded cache files, and taken live by the same pointer →
 immutable directory contract the runs use. This document is the normative
-description of that product, schema v1. The design it implements is in the
-project's private notes; what is here is the contract a reader can hold the
-publisher to.
+description of that product, schema v1: the contract a reader can hold the publisher to.
 
 ## 1. Delivery
 
