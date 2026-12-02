@@ -52,11 +52,11 @@ Every artifact carries its own version, none tied to a code release.
 
 | Artifact | Written today | Read |
 |---|---|---|
-| Bundle metadata (`schemaVersion`) | 3 | 1 to 3 |
+| Bundle metadata (`schemaVersion`) | 3, or 4 on a projected grid | 1 to 4 |
 | Container (`FixedHeader.version`) | 2, only when a build asks (`--xue`) | 1 and 2 |
 | Manifest | schema 5 | 5; unknown fields ignored |
 | Live pointer | schema 1 | 1 |
-| Zarr store (`zarr_format`) | 3 | 3 |
+| Zarr store (`zarr_format`; `xue_profile`) | 3; profile 2 | 3; profiles 1 and 2 |
 | STAC (`stac_version`) | 1.1.0 | — |
 | Point products (`schemaVersion`, one per product) | see each document | up to the one a reader implements |
 | Indicators (`schemaVersion`) | 2 | 2 |

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from xuebuild import binformat, metrics
 from xuebuild.indicators import schema as indicators_schema
-from xuebuild.metadata import METADATA_SCHEMA_VERSION
+from xuebuild.metadata import METADATA_SCHEMA_VERSION, PROJECTED_METADATA_SCHEMA_VERSION
 
 README = Path(__file__).resolve().parents[1] / "docs" / "README.md"
 
@@ -41,7 +41,10 @@ class VersionTableCase(unittest.TestCase):
     def test_bundle_metadata(self) -> None:
         written, read = self.row("Bundle metadata")
         self.assertEqual(first_integer(written), METADATA_SCHEMA_VERSION)
-        self.assertEqual(first_integer(read.split("to")[-1]), METADATA_SCHEMA_VERSION)
+        # A projected grid raises a bundle to the higher version, so it is the
+        # newest a reader must take.
+        self.assertIn(str(PROJECTED_METADATA_SCHEMA_VERSION), written)
+        self.assertEqual(first_integer(read.split("to")[-1]), PROJECTED_METADATA_SCHEMA_VERSION)
 
     def test_container(self) -> None:
         written, read = self.row("Container")

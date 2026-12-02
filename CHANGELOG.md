@@ -5,6 +5,37 @@ formats and their schema versions, the catalog and the data API. Code
 releases are the `v*` tags (the `xue` crate and the `xuepy` wheel); their
 changes are in `git log`.
 
+## 2026-12-01
+
+- New source `gsm`: the JMA Global Spectral Model as JMA exchanges it
+  through WMO (`docs/sources.md`). The 2 m relative humidity, the height,
+  temperature and wind on 70, 50, 30, 20 and 10 hPa and the relative
+  vorticity on 925, 700, 500 and 250 hPa (in 10⁻⁵ s⁻¹) are registered for
+  it alone (`docs/bundle.md`).
+- The root catalog no longer has a child for `nexrad`, which publishes no
+  Collection (`docs/stac.md`).
+
+## 2026-11-29
+
+- The series companions of `gfs` (`tmp2m`, `dpt2m`, `prate`, `wind10m`,
+  `prmsl`) and `sflux` (`tmp2m`, `prate`, `dswrf`, `wind10m`), and `gfs`'s
+  column surface arrays for them, are sixteen-bit: one linear codebook per
+  variable (`docs/bundle.md`, `docs/zarr-profile.md`).
+- The data API spells a linear value with as many decimals as its
+  codebook's offset and scale need (`docs/api.md`).
+
+## 2026-11-28
+
+- `jma` and `cwa` publish a 24-hour window; `cwa` has no half tier
+  (`docs/sources.md`).
+- A rolling round writes no STAC Item beside its manifest; the Collection
+  points at the live Item (`docs/stac.md`).
+
+## 2026-11-27
+
+- New source `cwa`: the Central Weather Administration's radar composite
+  over Taiwan, `cref` (`docs/sources.md`).
+
 ## 2026-11-26
 
 - The workbench, `/workbench`: one run read in depth along a line or at a
@@ -56,6 +87,28 @@ changes are in `git log`.
   becomes `prate`; a reader that predates them does not derive that rate
   (`docs/registry.md`).
 
+## 2026-11-12
+
+- New source `hkonowcast`: the Hong Kong Observatory's rainfall nowcast,
+  the newest issue's four half-hourly frames as `prate` (`docs/sources.md`).
+
+## 2026-11-11
+
+- New source `cmageps`: ensemble statistics of the CMA GRAPES GEPS global
+  ensemble (`docs/sources.md`).
+
+## 2026-11-06
+
+- Bundle metadata `schemaVersion` 4: a grid on a map projection, a
+  `grid.projection` block in place of the four regular grid fields
+  (`docs/bundle.md`). `hrrr` and the new source `rrfs` publish on their
+  native Lambert conformal grid with winds rotated to east and north; a
+  reader that implements only version 3 refuses these runs.
+
+## 2026-11-04
+
+- New source `silam`: FMI SILAM PM2.5 and PM10 (`docs/sources.md`).
+
 ## 2026-11-02
 
 - `mrms` publishes `rqi`, the MRMS radar quality index (0–1 in tenths,
@@ -63,6 +116,12 @@ changes are in `git log`.
   `prate`. Its code 0 marks cells outside radar coverage and code 1 an
   index of 0, so a reader can tell "no radar" from "no echo", which
   `cref` code 0 does not (`docs/format.md`, `docs/sources.md`).
+
+## 2026-11-01
+
+- New point products: weather warnings, `alerts` (`docs/alerts.md`), and
+  air-quality stations, `aq` (`docs/aq.md`), each with a schema, a live
+  pointer and a STAC Collection.
 
 ## 2026-10-30
 
@@ -85,6 +144,19 @@ changes are in `git log`.
 - The data API may answer `503 overloaded` with `Retry-After` when a
   self-hosted origin is computing too many requests at once
   (`docs/api.md`).
+
+## 2026-10-26
+
+- New sources `iconeu` (DWD ICON-EU) and `arpege` (Météo-France ARPEGE)
+  (`docs/sources.md`).
+
+## 2026-10-23
+
+- Zarr profile 2: every bundle of a run, round or segment is an array of
+  one shared store per tier, `bundles.zarr` and `bundles.<tier>.zarr`, with
+  the coordinates written once; the group document carries `xue_profile` 2
+  and `xue_bundles`. Manifest entries keep their shape and share the
+  store's path. Profile 1 stores stay readable (`docs/zarr-profile.md`).
 
 ## 2026-10-15
 
