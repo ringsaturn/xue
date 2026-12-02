@@ -77,6 +77,14 @@ class BundleGroupTests(unittest.TestCase):
         self.assertEqual([entry["slug"] for entry in matrix], ["tmp2m-prate", "dswrf-orog", "wind10m"])
         self.assertFalse(any(entry["eccodes"] for entry in matrix), "sflux repacks nothing")
 
+    def test_a_long_group_slug_stays_a_short_file_name(self) -> None:
+        matrix = assemble.bundle_group_matrix(source_spec("gsm"), 2)
+        slugs = [entry["slug"] for entry in matrix]
+        self.assertEqual(len(set(slugs)), len(slugs))
+        for entry in matrix:
+            self.assertLessEqual(len(entry["slug"]), assemble.MAX_GROUP_SLUG_LENGTH)
+            self.assertTrue(entry["slug"].startswith(entry["group"].split()[0] + "-"))
+
     def test_a_bundle_absent_from_the_analysis_never_builds_alone(self) -> None:
         # sflux has no PRATE record at f000: a prate-only job fetches nothing
         # for the analysis and the converter has no variable present in
