@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from . import __version__
 from .errors import DownloadError
@@ -64,8 +65,23 @@ def get(
         headers["If-Modified-Since"] = modified_since
     if pace:
         _pace()
+
+    def consume(response: Any) -> tuple[int | None, bytes | None, str | None, str]:
+        status = getattr(response, "status", None)
+        if status == 304:
+            return status, None, None, ""
+        if status != 200:
+            raise DownloadError(f"expected HTTP 200 for {url}, received {status}")
+        body = response.read()
+        headers_in = getattr(response, "headers", None)
+        last_modified = headers_in.get("Last-Modified") if headers_in is not None else None
+        encoding = headers_in.get("Content-Encoding", "") if headers_in is not None else ""
+        return status, body, last_modified, encoding
+
     try:
-        response = _request(url, headers=headers, timeout=timeout, attempts=3, max_elapsed=max_elapsed)
+        status, body, last_modified, encoding = _request(
+            url, headers=headers, timeout=timeout, attempts=3, max_elapsed=max_elapsed, consume=consume
+        )
     except DownloadError as exc:
         code = _http_error_code(exc)
         if code == 304:
@@ -73,16 +89,9 @@ def get(
         if code == 404:
             return Response(404, None)
         raise
-    with response:
-        status = getattr(response, "status", None)
-        if status == 304:
-            return Response(304, None, modified_since)
-        if status != 200:
-            raise DownloadError(f"expected HTTP 200 for {url}, received {status}")
-        body = response.read()
-        headers_in = getattr(response, "headers", None)
-        last_modified = headers_in.get("Last-Modified") if headers_in is not None else None
-        encoding = headers_in.get("Content-Encoding", "") if headers_in is not None else ""
+    if status == 304:
+        return Response(304, None, modified_since)
+    assert body is not None
     if compressed and (encoding.lower() == "gzip" or body[:2] == b"\x1f\x8b"):
         try:
             body = gzip.decompress(body)
