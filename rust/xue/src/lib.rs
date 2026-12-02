@@ -12,11 +12,9 @@
 //! allocation is sized from a file value before it is validated against the
 //! metadata grid and the file length.
 //!
-//! Both container versions are read. In v1 a payload is one whole plane of
-//! one frame; in v2 it is a chunk — one spatial tile of one temporal group
-//! for one variable — which is what lets a reader fetch only the tiles a
-//! viewport covers ([`Bundle::decode_frame_tiles`]) and read one cell's
-//! whole series at one chunk per group ([`Bundle::decode_series`]).
+//! Both container versions are read. Only v2's tiled chunks let a reader
+//! fetch the tiles a viewport covers ([`Bundle::decode_frame_tiles`]) and one
+//! cell's series at one chunk per group ([`Bundle::decode_series`]).
 //!
 //! Two readers share the same structural validation and decode logic:
 //! [`Bundle`] opens a complete file, while [`StreamingBundle`] opens only the

@@ -2,11 +2,9 @@
 //! `issue=` pin, the spatial selection of an index's stations and the ranged
 //! read of one station's line.
 //!
-//! A point product (`docs/sounding.md`, `docs/airport.md`, `docs/synop.md`,
-//! `docs/aq.md`, `docs/alerts.md`, `docs/tc.md`) is a mutable pointer
-//! `latest-<product>.json` naming an immutable `<product>.<issue>/index.json`,
-//! with the records beside it in NDJSON files (or one JSON file per storm)
-//! that the index addresses by byte span. The handlers in `sounding`,
+//! A point product's layout (pointer, index, records addressed by byte span)
+//! is its spec's (`docs/sounding.md`, `docs/airport.md`, `docs/synop.md`,
+//! `docs/aq.md`, `docs/alerts.md`, `docs/tc.md`). The handlers in `sounding`,
 //! `airport`, `stations`, `alerts` and `tc` turn those bytes into the API's
 //! shapes; nothing here knows a product's fields.
 
