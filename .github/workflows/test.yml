@@ -158,7 +158,9 @@ jobs:
       # A parity test that cannot compare bytes is a broken check, not a skip:
       # two libzstd versions (the reference's zstandard against the wheel's,
       # published or built from this tree) fail the run (tests/_support.py).
-      # The skip stays for local runs, where the two may differ.
+      # The same holds for a native test that finds no wheel: xuepy is a
+      # declared dependency, so a missing one is a broken install.
+      # The skips stay for local runs, where the two may differ.
       - name: Run Python tests
         env:
           XUE_REQUIRE_PARITY: "1"

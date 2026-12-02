@@ -92,7 +92,14 @@ def requires_hdf5plugin(item):
 
 
 requires_shachen = unittest.skipUnless(_importable("shachen"), "shachen is not installed (uv sync --group satellite)")
-requires_native = unittest.skipUnless(native.available(), f"{native.DISTRIBUTION} is not installed")
+# The wheel is a declared dependency, so where a run must compare encoders
+# (``XUE_REQUIRE_PARITY``, set by test.yml) a missing one is a broken install:
+# the native tests run and fail on the import rather than skip quietly.
+_NATIVE_MISSING_SKIPS = not os.environ.get("XUE_REQUIRE_PARITY")
+
+requires_native = unittest.skipUnless(
+    native.available() or not _NATIVE_MISSING_SKIPS, f"{native.DISTRIBUTION} is not installed"
+)
 
 
 def native_knows(model: str) -> bool:
@@ -103,7 +110,11 @@ def native_knows(model: str) -> bool:
 
 
 def requires_native_source(model: str, what: str | None = None):
-    """Skip unless the installed wheel knows ``model``."""
+    """Skip unless the installed wheel knows ``model``. A wheel that predates
+    the source is a skip everywhere; no wheel at all is one only where
+    ``requires_native`` skips."""
+    if not native.available() and not _NATIVE_MISSING_SKIPS:
+        return requires_native
     return unittest.skipUnless(
         native_knows(model),
         f"the installed {native.DISTRIBUTION} wheel predates {what or f'the {model} source'}",
@@ -177,7 +188,7 @@ def require_native_wide_series(
 
 
 def require_comparable_compression(case: unittest.TestCase, reference: dict, subject: dict) -> None:
-    """Skip unless both encoders ran the same libzstd; on a release branch
+    """Skip unless both encoders ran the same libzstd; in CI
     (``XUE_REQUIRE_PARITY``), fail instead.
 
     Everything downstream of a compressed payload — the bundles, their CRC32s,
@@ -189,8 +200,8 @@ def require_comparable_compression(case: unittest.TestCase, reference: dict, sub
             f"libzstd differs: the reference has {reference['zstdVersion']}, "
             f"{native.DISTRIBUTION} carries {subject['zstdVersion']}"
         )
-        # A release branch builds the wheel from its own tree, so there the
-        # comparison is the point of the run (test.yml sets this).
+        # CI pins the interpreter to the wheel's libzstd, so there a
+        # mismatch is a broken check (test.yml sets this).
         if os.environ.get("XUE_REQUIRE_PARITY"):
             case.fail(reason)
         case.skipTest(reason)
@@ -539,6 +550,8 @@ class ParityCase:
     def setUpClass(cls) -> None:
         super().setUpClass()  # type: ignore[misc]
         build = cls.reference
+        if not _NATIVE_MISSING_SKIPS:
+            native.require()
         if not native_knows(build.model):
             raise unittest.SkipTest(f"the installed {native.DISTRIBUTION} wheel predates the {build.model} source")
         require_native_wide_series(None, build.model)
