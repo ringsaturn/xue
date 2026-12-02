@@ -14,70 +14,33 @@ v1: the contract a reader can hold the publisher to.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, the same root as the run
-pointers (`latest.json`, `latest-<model>.json`), `latest-tc.json` and
-`showcase.json`.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-sounding.json`:
 
-- `latest-sounding.json` is the one mutable object. Fetch it with caching
-  disabled. It names the newest issue directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "sounding", "issued": "2026-09-14T02:00:00Z",
+ "path": "sounding/2026/09/14/sounding.2026091402/index.json", "byteLength": 6569, "crc32": "c07d6fe2"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "sounding", "issued": "2026-09-14T02:00:00Z",
-   "path": "sounding/2026/09/14/sounding.2026091402/index.json", "byteLength": 6569, "crc32": "c07d6fe2"}
-  ```
+- An issue is an hour, filed in the day tree:
+  `sounding/<YYYY>/<MM>/<DD>/sounding.<YYYYMMDDHH>/`. The hour is the UTC
+  hour the product was aggregated at, not any sounding's nominal time.
+- The directory holds the product's two files, `index.json` and
+  `soundings.jsonl`, beside `item.json`.
+- Directories are pruned after seven days.
 
-  `path` is relative to the pointer and always
-  `sounding/<YYYY>/<MM>/<DD>/sounding.<issued hour>/index.json`, the date
-  being the issued hour's. A pointer written before that layout names the
-  flat `sounding.<issued hour>/index.json`, and a reader accepts both.
-  `byteLength` and `crc32` (zlib
-  CRC32 of the file's bytes, eight lowercase hex digits) are the index's,
-  so it can be requested as `<path>?v=<crc32>` through an immutable cache.
-- `sounding/<YYYY>/<MM>/<DD>/sounding.<YYYYMMDDHH>/` is one immutable
-  directory per issue, filed under its UTC day so the archive can be kept
-  for years without any listing level growing past a few dozen prefixes.
-  The hour is the UTC hour the product was aggregated at, not any sounding's nominal time. It
-  holds the product's two files, `index.json` and `soundings.jsonl`, and
-  beside them `item.json`, the issue's STAC Item — a pure function of the
-  index, read by a catalog client and by nothing in the product
-  (`docs/stac.md` §"Point products"). Once the
-  pointer names it nothing in it changes; a manual rebuild of an hour
-  (`sounding-build --issue … --force`) writes the directory again, and
-  both files are addressed by their CRC, so a cache never serves one
-  hour's bytes under another's key. Directories are pruned after seven days
-  (`make prune-r2-sounding`).
-- `soundings.jsonl` is every station's soundings, one JSON object per
-  line, sorted by station id. `index.json` spans it: the `soundings`
-  descriptor gives the whole file's `byteLength` and `crc32`, and each
-  `stations[]` row gives the `offset` and `length` of that station's
-  object. So there are two ways to read the product and both are cheap:
+`soundings.jsonl` is every station's soundings, one JSON object per line,
+sorted by station id, and the product's one file read by range: the
+index's `soundings` descriptor gives the whole file's `byteLength` and
+`crc32`, and each `stations[]` row gives the `offset` and `length` of that
+station's object. One station is the way the viewer reads it; all of it,
+streamed line by line, the way an analyst does.
 
-  - **one station**, the way the viewer reads it — fetch
-    `soundings.jsonl?v=<crc32>` with
-    `Range: bytes=<offset>-<offset+length-1>`. The span excludes the
-    trailing newline, so what comes back parses as JSON on its own.
-  - **all of it**, the way an analyst reads it — fetch the one file and
-    stream it line by line. No directory traversal, no thousand small
-    objects.
-
-  One file per issue rather than one per station is deliberate: a bucket
-  full of small objects is slow and expensive to traverse for anyone doing
-  statistics over the archive, and it bills per object.
-
-The publisher builds every hour at a quarter past (`publish-sounding.yml`).
 A station with no new ascent this hour is carried forward from the
 previous issue's `soundings.jsonl`, so its content is unchanged even
-though the file around it is rewritten. A source that is late or
-unreachable is recorded (see `sources`) and the hour publishes without it.
-The pointer is withheld only when no source contributed *and* there was nothing to
-carry forward, in which case the previous hour stays live. An hour the
-pointer already names is finished: a run that resolves to it builds
-nothing, and the workflow's `force` input is the manual rebuild.
-
-Deployment is one-sided: the product is new files under a new pointer, so
-a shell that does not know it never asks for it. A `schemaVersion` bump
-follows the runs' rule (ship the shell first); an added optional field
-does not bump the version.
+though the file around it is rewritten. The pointer is withheld only when
+no source contributed *and* there was nothing to carry forward.
 
 ## 2. Units and fixed point
 

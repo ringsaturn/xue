@@ -16,66 +16,43 @@ is the normative description of that product, schema v1.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, beside the run pointers
-and the other point products' pointers.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-aq.json`:
 
-- `latest-aq.json` is the one mutable object. Request it with
-  `Cache-Control: no-cache` (in a browser, `fetch(url, {cache: "no-cache"})`):
-  without it a browser cache may answer with a pointer up to four hours
-  old. It names the newest round's directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "aq", "issued": "2026-10-31T15:45:00Z",
+ "path": "aq/2026/10/31/aq.202610311545/index.json", "byteLength": 1311, "crc32": "1c0ffee5"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "aq", "issued": "2026-10-31T15:45:00Z",
-   "path": "aq/2026/10/31/aq.202610311545/index.json", "byteLength": 1311, "crc32": "1c0ffee5"}
-  ```
-
-  `path` is relative to the pointer and always
-  `aq/<YYYY>/<MM>/<DD>/aq.<round>/index.json`, the date being the round's.
-  A pointer written before that layout names the flat
-  `aq.<round>/index.json`, and a reader accepts both. `byteLength` and `crc32` (zlib CRC32 of the file's bytes, eight lowercase
-  hex digits) are the index's, so it can be requested as
-  `<path>?v=<crc32>` through an immutable cache.
-- `aq/<YYYY>/<MM>/<DD>/aq.<YYYYMMDDHHMM>/` is one immutable directory
-  per round, filed under its UTC day so the data root does not carry a
-  prefix per round: the UTC minute the product was aggregated at, always a multiple of five. It
-  holds `index.json` (§4), per network a `<network>.stations.json` (§5) and
-  a `<network>.jsonl` (§6), and `item.json`, the round's STAC Item
-  (`docs/stac.md` §"Point products"). Nothing in it changes once the
-  pointer names it. Each round carries the whole window and is kept three
-  hours (`make prune-r2-aq`, `AQ_KEEP=6`).
-- Paths inside `index.json` are file names beside it; request each as
-  `<name>?v=<crc32>` with the CRC the index carries.
+- An issue is a round, filed in the day tree:
+  `aq/<YYYY>/<MM>/<DD>/aq.<YYYYMMDDHHMM>/`, the UTC minute the product was
+  aggregated at, always a multiple of five.
+- The directory holds `index.json` (§4), per network a
+  `<network>.stations.json` (§5) and a `<network>.jsonl` (§6), and
+  `item.json`.
+- Each round carries the whole window and is kept three hours.
 
 Three ways to read:
 
 - **A map.** Fetch the index, then the `<network>.stations.json` of each
   network to show: every station's position, agency and current values,
   no history.
-- **One station.** Take the station's row in its network's stations file,
-  which ends in the byte `offset` and `length` of its line in the
-  network's `.jsonl`, and issue
-  `GET <round directory>/<network>.jsonl?v=<crc32>` with
-  `Range: bytes=<offset>-<offset + length - 1>`. The bytes are that
-  station's JSON object exactly, without the newline, so they parse on
-  their own.
+- **One station.** The station's row in its network's stations file ends
+  in the `offset` and `length` of its line in the network's
+  `<network>.jsonl`, read by range.
 - **A whole network.** Fetch `<network>.jsonl` and read it line by line:
   one station per line, sorted by id.
 
-The publisher builds at a quarter past and a quarter to each hour
-(`publish-aq.yml`): the networks post an hour between ten and fifty-five
-minutes after it ends. Each network is asked for what it holds after its
-newest time in the previous round's index, so a network that was
-unreachable catches up, on its next answer, as far back as its own
-retention reaches. A network that fails is recorded (§7) and keeps its
-history; the round publishes with the rest. The pointer is withheld only
-when *no* network's observations arrived, in which case the previous round
-stays live. A round the pointer already names is finished; the workflow's
-`force` input is the manual rebuild.
+Each network is asked for what it holds after its newest time in the
+previous round's index, so a network that was unreachable catches up, on
+its next answer, as far back as its own retention reaches. A network that
+fails is recorded (§7) and keeps its history; the round publishes with
+the rest. The pointer is withheld only when *no* network's observations
+arrived.
 
-Deployment is one-sided: the product is new files under a new pointer, so
-a shell that does not know it never asks for it. A new network is a new
-entry in the index and two new files, which a v1 reader admits (§8); a
-`schemaVersion` bump follows the runs' rule (ship the shell first).
+A new network is a new entry in the index and two new files, which a v1
+reader admits (§8).
 
 ## 2. Elements and units
 

@@ -20,19 +20,20 @@ writes and what a showcase case keeps.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, beside the run pointers
-and the point products.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery), with polar
+stores where the other products have JSON files.
 
-- `latest-nexrad.json` is the one mutable object; fetch it with caching
-  disabled. It names the newest round's window manifest:
+- `latest-nexrad.json` is the pointer. It names the newest round's window
+  manifest:
 
   ```json
   {"schemaVersion": 1, "product": "nexrad", "issued": "2026-10-05T08:05:00Z",
    "path": "nexrad.202610050805/index.json", "byteLength": 61234, "crc32": "1c0ffee5"}
   ```
 
-  The shape and the `?v=<crc32>` rule are the point products' pointer
-  ([`tc.md`](tc.md) §1); `path` is always `nexrad.<round>/index.json`.
+  `path` is always `nexrad.<round>/index.json`: the rounds have no day
+  tree.
 - `nexrad.<YYYYMMDDHHMM>/` is one immutable directory per round: the UTC
   minute the round was built for, a multiple of five. It holds one polar
   store per product, `n0b.zarr/` and `n0g.zarr/`, the round's
@@ -43,9 +44,6 @@ and the point products.
   never rebuilt, and the window is the list of rounds its manifest names.
   Rounds older than the window are pruned after the pointer has moved past
   them.
-
-Deployment is one-sided: a new pointer and new directories, which a shell
-that does not know the product never requests.
 
 A showcase case is a closed window, rebuilt never: it is written as
 one [window store](zarr-profile.md#polar-store) per product for the whole
@@ -150,7 +148,8 @@ product's index takes, so the pointer is the point products' exactly.
   independently (§3).
 - A product with no store in a round (no site had a new sweep) is absent
   from that round's entry.
-- `sources` is the point products' `sources[]` (`tc.md` §1): one entry per
+- `sources` is the point products' `sources[]`
+  ([delivery](README.md#point-product-delivery)): one entry per
   source with `ok`, `error` where not ok, and `reports` (sweeps read).
 
 Reading one site's window: the pointer, the manifest, then one range per

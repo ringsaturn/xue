@@ -298,8 +298,7 @@ asset — the window manifest — spans them all. Assets carry `xue:kind`
 The live Item at `<product>/item.json` is that Item relocated
 (`relocate_item`), every href reaching into the issue directory, so
 the URL a client bookmarks still resolves after the issue it named is
-pruned — seven days for the soundings and the tracks, three hours for the
-airport, synop and nexrad rounds, six hours for the fire rounds.
+pruned (each product's retention is in its own document).
 An issue whose build withheld the pointer (no source contributed, both
 observation sources failed, no FIRMS file arrived) gets its own Item and nothing else: the
 Collection and the live Item follow the pointer, as a source's do.
@@ -328,24 +327,22 @@ catalog right after the manifest and the pointer (the report's `stac` names
 the four files); a piece of a fanned-out publish (`build-bin --bundles`)
 writes none, since an Item describes a whole run. `showcase build`,
 `refresh` and `catalog` write the cases' documents whenever they rewrite
-`showcase.json`. `make upload-r2` / `upload-r2-manifest` copy the run's
-Item with the manifest, `make upload-r2-pointer` copies the live Item, the
-Collection and the catalog with the pointer (the Item first, so the
-Collection never names a live Item that is not there yet), and `make
-upload-r2-showcase` the showcase's, all through the same targets the
-scheduled workflows call. A publish that predates this document has no
-Item, and that is not an error.
+`showcase.json`. The run's Item is uploaded with the manifest; the live
+Item, the Collection and the catalog with the pointer, the Item first, so
+the Collection never names a live Item that is not there yet; the
+showcase's with the showcase. Which targets do it is in
+[`contribution/publishing.md`](contribution/publishing.md#stac-catalog).
+A publish that predates this document has no Item, and that is not an
+error.
 
 A point product's build (`xue sounding-build`, `airport-build`,
 `tc-build`) writes the same four documents right after its index and
 pointer, from the index on disk, and reports them the same way;
 `xue stac --product sounding|airport|tc --issue <YYYYMMDDHH|YYYYMMDDHHMM>`
-rewrites them for an issue already built. `make upload-r2-sounding`,
-`upload-r2-airport` and `upload-r2-tc` copy the issue's Item with its
-index (`no-cache`, `application/geo+json`, held out of the immutable
-sync), then the pointer, then the live Item, the Collection and the
-catalog through `upload-r2-stac-collection STAC_DIR=<product>` — the same
-target and the same order as a run's.
+rewrites them for an issue already built. The issue's Item is uploaded
+with its index (`no-cache`, `application/geo+json`, held out of the
+immutable sync), then the pointer, then the live Item, the Collection and
+the catalog — the same order as a run's.
 
 Every document is validated on write against a structural contract
 (`validate_item` / `validate_collection` / `validate_catalog` in

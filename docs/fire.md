@@ -16,32 +16,25 @@ schema v1.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, beside the run pointers
-and the other point products' pointers.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-fire.json`:
 
-- `latest-fire.json` is the one mutable object. Fetch it with caching
-  disabled. It names the newest round's directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "fire", "issued": "2026-10-12T05:00:00Z",
+ "path": "fire.202610120500/index.json", "byteLength": 61234, "crc32": "1c0ffee5"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "fire", "issued": "2026-10-12T05:00:00Z",
-   "path": "fire.202610120500/index.json", "byteLength": 61234, "crc32": "1c0ffee5"}
-  ```
+- An issue is a round, and the rounds sit flat under the root, with no day
+  tree: `path` is always `fire.<round>/index.json`. `fire.<YYYYMMDDHHMM>/`
+  is the UTC hour the product was aggregated at, so the minute is always
+  `00`.
+- The directory holds `index.json` (§4), one `<sensor>.jsonl` per sensor
+  (§5) and `item.json`.
+- Each round carries the whole window and is kept six hours.
 
-  `path` is relative to the pointer and always `fire.<round>/index.json`;
-  `byteLength` and `crc32` (zlib CRC32 of the file's bytes, eight
-  lowercase hex digits) are the index's, so it can be requested as
-  `<path>?v=<crc32>` through an immutable cache.
-- `fire.<YYYYMMDDHHMM>/` is one immutable directory per round: the UTC
-  hour the product was aggregated at, so the minute is always `00`. It
-  holds `index.json` (§4), one `<sensor>.jsonl` per sensor (§5) and
-  `item.json`, the round's STAC Item (`docs/stac.md` §"Point products").
-  Nothing in it changes once the pointer names it. The rounds sit flat
-  under the root: each carries the whole window and is kept six hours
-  (`make prune-r2-fire`, `FIRE_KEEP=6`).
-- Paths inside `index.json` are file names beside it; request each as
-  `<name>?v=<crc32>` with the CRC the index carries.
-
-Two ways to read a sensor:
+A sensor file is one UTC hour per line, not one station, so the ranges
+differ from the station products'. Two ways to read a sensor:
 
 - **A time span.** The index's `hours[]` rows (§4) are sorted by sensor,
   then hour, and each ends in the byte `offset` and `length` of that
@@ -53,19 +46,13 @@ Two ways to read a sensor:
 - **A whole sensor.** Fetch `<sensor>.jsonl` and read it line by line: one
   UTC hour per line, oldest first.
 
-The publisher builds every hour (`publish-fire.yml`). FIRMS refreshes its
-files as granules arrive, about three hours after the overpass, so every
-round fetches only the last-24-hour files and merges them into the
-previous round's window (§5). A source that fails is recorded (§6) and its
-sensors keep their history; the round publishes with the rest. The pointer
-is withheld only when *no* source answered, in which case the previous
-round stays live. A round the pointer already names is finished; the
-workflow's `force` input is the manual rebuild.
+FIRMS refreshes its files as granules arrive, about three hours after the
+overpass, so every round fetches only the last-24-hour files and merges
+them into the previous round's window (§5). A source that fails is
+recorded (§6) and its sensors keep their history; the round publishes with
+the rest. The pointer is withheld only when *no* source answered.
 
-Deployment is one-sided: the product is new files under a new pointer, so
-a shell that does not know it never asks for it. A new sensor is a new
-entry and a new file, which a v1 reader admits (§7); a `schemaVersion`
-bump follows the runs' rule (ship the shell first).
+A new sensor is a new entry and a new file, which a v1 reader admits (§7).
 
 ## 2. Detections
 

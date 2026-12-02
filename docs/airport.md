@@ -13,63 +13,28 @@ description of that product, schema v1: the contract a reader can hold the publi
 
 ## 1. Delivery
 
-Everything is a static file under the data root, the same root as the run
-pointers (`latest.json`, `latest-<model>.json`), `latest-tc.json` and
-`showcase.json`.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-airport.json`:
 
-- `latest-airport.json` is the one mutable object. Fetch it with caching
-  disabled. It names the newest round's directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "airport", "issued": "2026-09-16T14:40:00Z",
+ "path": "airport/2026/09/16/airport.202609161440/index.json", "byteLength": 594322, "crc32": "9d70a57b"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "airport", "issued": "2026-09-16T14:40:00Z",
-   "path": "airport/2026/09/16/airport.202609161440/index.json", "byteLength": 594322, "crc32": "9d70a57b"}
-  ```
+- An issue is a round, filed in the day tree:
+  `airport/<YYYY>/<MM>/<DD>/airport.<YYYYMMDDHHMM>/`, the UTC minute the
+  product was aggregated at, always a multiple of ten.
+- The directory holds `index.json` (§4) and `history.jsonl` (§5), beside
+  `item.json`.
+- Directories are pruned after three hours; nothing reads an older round,
+  because each round carries the whole history.
 
-  `path` is relative to the pointer and always
-  `airport/<YYYY>/<MM>/<DD>/airport.<round>/index.json`, the date being the
-  round's. A pointer written before that layout names the flat
-  `airport.<round>/index.json`, and a reader accepts both. `byteLength` and `crc32` (zlib CRC32 of the
-  file's bytes, eight lowercase hex digits) are the index's, so it can be
-  requested as `<path>?v=<crc32>` through an immutable cache.
-- `airport/<YYYY>/<MM>/<DD>/airport.<YYYYMMDDHHMM>/` is one immutable
-  directory per round, filed under its UTC day so the data root does not
-  carry a prefix per round: the UTC minute the product was aggregated at, always a multiple of ten. It holds
-  `index.json` (§4) and `history.jsonl` (§5) — and beside them `item.json`,
-  the round's STAC Item, a pure function of the index read by a catalog
-  client and by nothing in the product (`docs/stac.md` §"Point
-  products") — and nothing in it changes
-  once the pointer names it. Every file is addressed by its CRC, so a cache
-  never serves one round's bytes under another's key. Directories are
-  pruned after three hours (`make prune-r2-airport`, `AIRPORT_KEEP=18`);
-  nothing reads an older round, because each round carries the whole
-  history.
-- Paths inside `index.json` are file names beside it; request each as
-  `<name>?v=<crc32>` with the CRC the index carries.
+`history.jsonl` is the product's one file read by range, which is why the
+history is one file: one station per line, sorted by ICAO id, and the
+station's row in the index ends in the `offset` and `length` of its line.
 
-Two ways to read the history, which is why it is one file:
-
-- **One airport.** Take the station's row in the index, which ends in the
-  byte `offset` and `length` of its line, and issue
-  `GET <round directory>/history.jsonl?v=<crc32>` with
-  `Range: bytes=<offset>-<offset + length - 1>`. The bytes that come back
-  are that station's JSON object exactly — the span stops before the
-  newline — so they parse on their own. One request, a few kilobytes.
-- **Everything.** Fetch `history.jsonl` and read it line by line: one
-  station per line, sorted by ICAO id, each a complete JSON object. No
-  listing, no thousand small objects, and the file streams.
-
-The publisher builds every ten minutes (`publish-airport.yml`). A source
-that is late or unreachable is recorded (see `sources`) and the round
-publishes without it. The pointer is withheld only when *both* the METARs
-and the TAFs failed, in which case the previous round stays live. A round
-the pointer already names is finished: a run that resolves to it (a
-dispatch landed in the same ten minutes, or the schedule drifted) builds
-nothing, and the workflow's `force` input is the manual rebuild.
-
-Deployment is one-sided: the product is new files under a new pointer, so a
-shell that does not know it never asks for it. A `schemaVersion` bump
-follows the runs' rule (ship the shell first); an added optional field does
-not bump the version.
+The pointer is withheld only when *both* the METARs and the TAFs failed.
 
 ## 2. Units and conventions
 
@@ -293,8 +258,8 @@ above the one it implements.
 
 Each airport page's `og:image` is a card drawn from the pages' checked-in
 list (`web/tooling/airports.json`), not from the product: `xue
-airport-images` (`xuebuild/airport/images.py`, run by `airport-images.yml`
-when the list or the drawing changes) writes them beside the product,
+airport-images` (`xuebuild/airport/images.py`, run when the list or the
+drawing changes) writes them beside the product,
 never inside `airport/`:
 
 ```

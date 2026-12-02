@@ -418,9 +418,9 @@ stand-ins, in the same shape:
   `emis_tir_123`), cropped to the region's box with a degree of margin,
   named for the month it serves (the record ends in 2023; the file's
   `source_month` says which year's same calendar month it carries).
-  `make pull-r2-ancillary` mirrors that prefix whole into
-  `data/raw/ancillary/camel/<region>/<YYYYMM>.nc` (the rounds script
-  does it before the first build under `ANCILLARY=true`); a round
+  The rounds mirror that prefix whole into
+  `data/raw/ancillary/camel/<region>/<YYYYMM>.nc` before the first build
+  ([`contribution/publishing.md`](contribution/publishing.md#ancillary-staging)); a round
   touches neither Earthdata nor the staging prefix. A region with no
   file for the slot's month is served by its newest staged month with a
   warning — the product is a climatology, and a region dropping out at
@@ -508,11 +508,10 @@ later for the same hour does not recompute a cached slot.
 ### Staging the emissivity
 
 `xuebuild/satellite/staging.py` writes the CAMEL months §"The dust
-confidence" reads, and `stage-ancillary.yml` is the one job that holds
-Earthdata credentials: at 03:00 UTC on the 25th it stages the month in
-progress and the next for every region in the module's table (the 1st
-is the retry), and pushes them with `make push-r2-ancillary` (a
-`--size-only` sync, so an unchanged file costs nothing). A month is cut
+confidence" reads, staged ahead of the month for every region in the
+module's table by the one job that holds Earthdata credentials
+([`contribution/publishing.md`](contribution/publishing.md#ancillary-staging)).
+A month is cut
 from the granule `shachen.io.emissivity.fetch_emissivity` serves for it
 — the record ends in 2023-12, so the same calendar month of the newest
 year that has one, never a different month — interpolated to the DEBRA
@@ -530,10 +529,7 @@ region is a decision about where the product is defined over land. The
 table holds one row, `global`, the whole granule: the confidence is
 defined over every disk's land, and the reader wraps a global field
 across the antimeridian itself. A margin past the granule's edge
-selects nothing extra. Locally, `make stage-ancillary MONTHS="2026-11"
-REGIONS="global"` does
-the same against your own `~/.netrc` (the `staging` dependency group;
-no GDAL), and `tests/test_staging.py` holds the crop, the month
+selects nothing extra. `tests/test_staging.py` holds the crop, the month
 resolution and a staged file's read-back through `ancillary.py` on a
 synthetic granule, never the network.
 
@@ -830,8 +826,7 @@ only when there is none, so both kinds meet in one window until the old
 ones are pruned. A slot is warped once and
 composed once: the rounds script pulls the window's hours of frames from
 the bucket before the first build and pushes new ones after every upload
-(`make pull-r2-frames` / `push-r2-frames` / `prune-r2-frames`, `MODEL=himawari`;
-the targets take every variable directory), so a round downloads one
+([`contribution/publishing.md`](contribution/publishing.md#rolling-windows)), so a round downloads one
 slot's tiles (26 MB per channel) and runs the producers on one slot
 whatever the window's length. A channel's frame is a pure function of its
 tiles and the GDAL version, a produced one of its input frames, its
@@ -840,7 +835,7 @@ cached slot whose record names another version); a GDAL upgrade may
 resample the next frame differently, and the cached older frames stay as
 they are, each under its own `?v=` once published. A producer's ancillary
 fields live beside the frames under `data/raw/ancillary/` (the staged
-CAMEL months, mirrored from the bucket by `make pull-r2-ancillary`; the
+CAMEL months, mirrored from the bucket; the
 GFS records the dust confidence producer fetches per slot, never mirrored), which
 `_fetch_satellite_run` hands to `fetch_window` as the ancillary root.
 
@@ -909,17 +904,9 @@ minutes after its sensing ends, and its round downloads 900 MB and
 converts 38 strips per channel for eight channels — the four solar ones
 on the 1 km grid, which read no slower than an infrared one, since a
 strip's time is opening the chunk — some ten to fifteen minutes once an
-hour.
-`.github/workflows/publish-himawari.yml`, `publish-goeseast.yml`,
-`publish-goeswest.yml` and `publish-meteosat.yml` each run one round per
-job on a half-hour cron (a round fetches every slot its frame cache lacks,
-so the window keeps its ten-minute step) and install `gdal-bin` whichever encoder
-converts, since the wheel's GDAL is a library with no GeoTIFF driver; the
-three NOAA ones pull the staged CAMEL months before the first build
-(`ANCILLARY=true` in the rounds script, `make pull-r2-ancillary`); the
-Meteosat one also proves the runner's GDAL loads the JPEG-LS plugin on the
-fixture chunk before a round spends a download, and warns and builds
-nothing when the two `EUMETSAT_*` secrets are absent.
+hour. A round fetches every slot its frame cache lacks, so the window
+keeps its ten-minute step however often the rounds run
+([`contribution/publishing.md`](contribution/publishing.md#rolling-windows)).
 
 ## Producers
 

@@ -13,50 +13,24 @@ schema v1: the contract a reader can hold the publisher to.
 
 ## 1. Delivery
 
-Everything is a static file under the data root, the same root as the run
-pointers (`latest.json`, `latest-<model>.json`) and `showcase.json`.
+The product is delivered by the
+[point product contract](README.md#point-product-delivery). Its pointer is
+`latest-tc.json`:
 
-- `latest-tc.json` is the one mutable object. Fetch it with caching
-  disabled. It names the newest issue directory and the index inside it:
+```json
+{"schemaVersion": 1, "product": "tc", "issued": "2026-09-13T01:00:00Z",
+ "path": "tc/2026/09/13/tc.2026091301/index.json", "byteLength": 15930, "crc32": "5ca38836"}
+```
 
-  ```json
-  {"schemaVersion": 1, "product": "tc", "issued": "2026-09-13T01:00:00Z",
-   "path": "tc/2026/09/13/tc.2026091301/index.json", "byteLength": 15930, "crc32": "5ca38836"}
-  ```
+- An issue is an hour, filed in the day tree:
+  `tc/<YYYY>/<MM>/<DD>/tc.<YYYYMMDDHH>/`. The hour is the UTC hour the
+  product was aggregated at, not any centre's issue time.
+- The directory holds `index.json` and one `<storm id>.json` per system,
+  beside `item.json`.
+- Directories are pruned after a year.
 
-  `path` is relative to the pointer and always
-  `tc/<YYYY>/<MM>/<DD>/tc.<issued hour>/index.json`, the date being the
-  issued hour's. A pointer written before that layout names the flat
-  `tc.<issued hour>/index.json`, and a reader accepts both. `byteLength` and `crc32` (zlib CRC32 of the file's bytes, eight lowercase
-  hex digits) are the index's, so it can be requested as `<path>?v=<crc32>`
-  through an immutable cache.
-- `tc/<YYYY>/<MM>/<DD>/tc.<YYYYMMDDHH>/` is one immutable directory per
-  issue, filed under its UTC day so the archive can be kept for years
-  without any listing level growing past a few dozen prefixes. The hour is the UTC hour the
-  product was aggregated at, not any centre's issue time. It holds
-  `index.json` and one `<storm id>.json` per system, and beside them
-  `item.json`, the issue's STAC Item — a pure function of the index, read
-  by a catalog client and by nothing in the product (`docs/stac.md`
-  §"Point products"). Once the pointer names
-  it nothing in it changes; a manual rebuild of an hour (`tc-build --issue
-  … --force`) writes the directory again, and every file is addressed by
-  its CRC, so a cache never serves one hour's bytes under another's key.
-  Directories are pruned after a year (`make prune-r2-tc`).
-- Paths inside `index.json` are file names beside it; request each as
-  `<name>?v=<crc32>` with the CRC the index carries.
-
-The publisher builds every hour at twenty past (`publish-tc.yml`). A source
-that is late or unreachable is recorded (see `sources`) and the hour
-publishes without it. The pointer is withheld only when no agency and no
-model contributed at all, in which case the previous hour stays live. An
-hour the pointer already names is finished: a run that resolves to it (a
-dispatch landed in the same hour, or the schedule ran late) builds nothing,
-and the workflow's `force` input is the manual rebuild.
-
-Deployment is one-sided: the product is new files under a new pointer, so a
-shell that does not know it never asks for it. A `schemaVersion` bump
-follows the runs' rule (ship the shell first); an added optional field does
-not bump the version.
+The pointer is withheld only when no agency and no model contributed at
+all.
 
 ## 2. Units and conventions
 
@@ -311,8 +285,8 @@ reader rejects a `schemaVersion` above the one it implements.
 The hourly directories are the live view. The archive is the record: every
 distinct forecast of a numbered system, once, filed by month, and every
 season's best tracks — what a track-error score is computed from. It is a
-separate tree under the data root, written every six hours
-(`archive-tc.yml`, `xue tc-archive`) and never pruned.
+separate tree under the data root, written by `xue tc-archive` several
+times a day and never pruned.
 
 ### 8.1 Layout
 
@@ -581,7 +555,7 @@ previous cycle's models instead, so these skills favour the models.
 
 The static storm and season pages show each track on a map. The pictures
 are drawn from the archive (`xue tc-images`, `xuebuild/tc/images.py`, run
-by `archive-tc.yml` after the archive is uploaded) and live beside it,
+after each archive upload) and live beside it,
 never inside `tc/archive/`:
 
 ```

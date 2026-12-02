@@ -228,7 +228,10 @@ run (GFS some 5 GB), so ask before turning one on.
 `mrms`, `jma`, `cma`, `himawari`, `himawarijp`, `goeseast`, `goeswest`,
 `meteosat` and `aurora` each run one round of
 [`scripts/window_rounds.sh`](../../scripts/window_rounds.sh) per job
-(`ONCE=true`) on a five-minute cron (ten for the 10-minute imagers). A
+(`ONCE=true`) on a five-minute cron; the geostationary imagers
+(`himawari`, `himawarijp`, `goeseast`, `goeswest`, `meteosat`) on a
+half-hour one, a round fetching every slot its frame cache lacks so the
+window keeps its ten-minute step. A
 `loop` dispatch runs rounds until twenty past the next hour and yields to
 the next scheduled job (`scripts/successor_queued.sh`).
 
@@ -316,6 +319,17 @@ Per-source switches:
 | `meteosat` | 24 | as the disks plus the `EUMETSAT_*` secrets and `hdf5plugin` |
 | `aurora` | 12 | `FRAME_CACHE=true` (the feed has only its newest grid; `force` never clears the cache), `--group aurora` |
 
+The satellite workflows install `gdal-bin` whichever encoder converts,
+since the wheel's GDAL is a library with no GeoTIFF driver. The frame
+cache is `make pull-r2-frames` before the first build, `push-r2-frames`
+after every upload and `prune-r2-frames` (`MODEL=himawari`; the targets
+take every variable directory); the three NOAA disks pull the staged
+CAMEL months before the first build (`ANCILLARY=true`, `make
+pull-r2-ancillary`). `publish-meteosat.yml` also proves the runner's GDAL
+loads the JPEG-LS plugin on the fixture chunk before a round spends a
+download, and warns and builds nothing when the two `EUMETSAT_*` secrets
+are absent.
+
 ```sh
 ONCE=true scripts/window_rounds.sh                         # one MRMS round
 MODEL=jma HOURS=3 FRAME_CACHE=true ONCE=true scripts/window_rounds.sh
@@ -333,28 +347,45 @@ The CAMEL emissivity months the satellite rounds pull (`ANCILLARY=true`,
 [`stage-ancillary.yml`](../../.github/workflows/stage-ancillary.yml): at
 03:00 UTC on the 25th it stages the month in progress and the next for
 every region in `xuebuild/satellite/staging.py` (the 1st is the retry) and
-pushes them with `make push-r2-ancillary`. It is the only job that touches
+pushes them with `make push-r2-ancillary` (a `--size-only` sync, so an
+unchanged file costs nothing). It is the only job that touches
 Earthdata: the repository secrets `EARTHDATA_USERNAME` /
 `EARTHDATA_PASSWORD`, written to the runner's `~/.netrc` for the job and
 removed after; R2 is the usual three secrets. A dispatch takes one
 `region`, one `month` (`YYYY-MM`) and `dry_run`; it needs no GDAL.
+Locally, `make stage-ancillary MONTHS="2026-11" REGIONS="global"` does the
+same against your own `~/.netrc` (the `staging` dependency group; no
+GDAL).
 
 ## Point products
 
 Each runs on its own schedule, independent of the raster publishes, and
 withholds its pointer only when nothing contributed.
 
-| Product | Workflow | Cadence | Spec |
-|---|---|---|---|
-| Tropical cyclones | `publish-tc.yml` | twenty past every hour | [`docs/tc.md`](../tc.md) |
-| Tropical cyclone archive | `archive-tc.yml` | 00:50 UTC daily; backfill by dispatch | [`docs/tc.md`](../tc.md) §8 |
-| Airport share cards | `airport-images.yml` | on a push that changes the airport list or the drawing; dispatch to redraw | [`docs/airport.md`](../airport.md) §8 |
-| Airports | `publish-airport.yml` | every ten minutes | [`docs/airport.md`](../airport.md) |
-| Soundings | `publish-sounding.yml` | a quarter past every hour | [`docs/sounding.md`](../sounding.md) |
-| Surface stations | `publish-synop.yml` | three past every ten minutes | [`docs/synop.md`](../synop.md) |
-| Active fires | `publish-fire.yml` | twenty-three past every hour | [`docs/fire.md`](../fire.md) |
-| Air quality | `publish-aq.yml` | a quarter past and a quarter to every hour | [`docs/aq.md`](../aq.md) |
-| Weather warnings | a self-hosted timer (below); `publish-alerts.yml` by dispatch only | every five minutes | [`docs/alerts.md`](../alerts.md) |
+| Product | Workflow | Cadence | Kept | Spec |
+|---|---|---|---|---|
+| Tropical cyclones | `publish-tc.yml` | twenty past every hour | a year (`TC_KEEP=8760` in the workflow) | [`docs/tc.md`](../tc.md) |
+| Tropical cyclone archive | `archive-tc.yml` | fifty past every sixth hour (IBTrACS on the 00:50 run), NHC's a-decks weekly; backfill by dispatch | never pruned | [`docs/tc.md`](../tc.md) §8 |
+| Storm pictures | `archive-tc.yml`, after the archive is uploaded | with the archive | the index's; dropped ones after 30 days | [`docs/tc.md`](../tc.md) §10 |
+| Airport share cards | `airport-images.yml` | on a push that changes the airport list or the drawing; dispatch to redraw | the index's; dropped ones after 30 days | [`docs/airport.md`](../airport.md) §8 |
+| Airports | `publish-airport.yml` | every ten minutes | three hours (`AIRPORT_KEEP=18`) | [`docs/airport.md`](../airport.md) |
+| Soundings | `publish-sounding.yml` | a quarter past every hour | seven days (`SOUNDING_KEEP=168`) | [`docs/sounding.md`](../sounding.md) |
+| Surface stations | `publish-synop.yml` | three past every ten minutes | three hours (`SYNOP_KEEP=18`) | [`docs/synop.md`](../synop.md) |
+| Active fires | `publish-fire.yml` | twenty-three past every hour | six hours (`FIRE_KEEP=6`) | [`docs/fire.md`](../fire.md) |
+| Air quality | `publish-aq.yml` | a quarter past and a quarter to every hour: the networks post an hour between ten and fifty-five minutes after it ends | three hours (`AQ_KEEP=6`) | [`docs/aq.md`](../aq.md) |
+| Weather warnings | a self-hosted timer (below); `publish-alerts.yml` by dispatch only | every five minutes | three hours (`ALERTS_KEEP=36`) | [`docs/alerts.md`](../alerts.md) |
+
+`make prune-r2-<product>` keeps the newest `<PRODUCT>_KEEP` issues; the
+workflow passes the value in the table (its `keep` input overrides it).
+An hour or round the pointer already names is finished: a run that
+resolves to it (a dispatch landed in the same hour or ten minutes, or the
+schedule drifted) builds nothing, and each workflow's `force` input
+(`--force` on the build, e.g. `tc-build --issue … --force`) is the manual
+rebuild. The synop upload (`make upload-r2-synop`) copies every network
+file, then the stations files, then the index and the Item, and writes the
+pointer only once R2 reports the size of every file; `make
+live-synop-index` pulls the live index and both files of every network,
+checking each against the CRC32 the index states.
 
 ```sh
 make live-tc-index && make tc-build                  # previous index first, so ids carry over
@@ -417,6 +448,15 @@ times skipped) cannot promise. So `alerts` runs on a host:
   no schedule. To fall back, stop the timer
   (`systemctl disable --now xue-alerts.timer`) and dispatch the workflow,
   or restore its cron.
+
+The boundary sets the rounds name (`docs/alerts.md` §9) are built and
+uploaded by hand, once per upstream release:
+
+```sh
+xue alerts-areas --set nws-zones --source <the downloaded release> --version 20261102 \
+  --output web/public/data/alerts-areas
+make upload-r2-alerts-areas SET=nws-zones VERSION=20261102
+```
 
 ## Indicators
 
@@ -484,7 +524,10 @@ product's build, and `xue stac --model <m> --run <r> [--round HHMM]` or
 with its manifest; the Collection, the live Item, the root catalog and its
 `index.html` (`xuebuild/stacindex.py`) with the pointer
 (`upload-r2-pointer`, `upload-r2-stac-collection`); the showcase's with
-`upload-r2-showcase`. The root catalog and `index.html` change only with the
+`upload-r2-showcase`; `make upload-r2` / `upload-r2-manifest` copy the
+run's Item. A point product's `upload-r2-<product>` copies the issue's Item
+with its index, then the pointer, then the live Item, the Collection and
+the catalog through `upload-r2-stac-collection STAC_DIR=<product>`. The root catalog and `index.html` change only with the
 registry, yet every publish of every source reaches them, so they are put only
 when R2's ETag differs from the local MD5 (`put_if_changed` in `mk/r2.mk`).
 
