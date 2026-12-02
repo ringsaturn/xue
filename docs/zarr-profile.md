@@ -69,11 +69,14 @@ container was, and its index is the whole index, read once.
 
 A reduced-resolution rendition is its own shared store,
 `bundles.<tier>.zarr`, written from the tier's decimated codes exactly as
-the full one is from the full codes. The ladder is per source
-(`SourceSpec.variant_factors`): every source has the half
-(`bundles.half.zarr`, the grid decimated by two), and the satellite disks
-add the quarter (`bundles.quarter.zarr`; 3000 → 1500 → 750 cells a side,
-the tile 64 → 32 → 16), each decimated from the full plane. The eighth
+the full one is from the full codes. The ladder is per source: the
+source's `variantFactors` in the registry document ([`registry.md`](registry.md#sources))
+lists the decimation factor of each reduced tier it publishes, 2 being the
+half (`bundles.half.zarr`) and 4 the quarter (`bundles.quarter.zarr`), and
+an empty list publishing the full store alone. Most sources list the half
+alone; some add the quarter, the satellite disks among them (3000 → 1500
+→ 750 cells a side, the tile 64 → 32 → 16). Every tier is decimated from the full plane. The reference
+encoder's `SourceSpec.variant_factors` is the same list. The eighth
 (`bundles.eighth.zarr`, decimation by eight) is still a valid tier that no
 source builds: a reader takes the tiers a bundle has from its manifest
 entry, so a store published with one still plays. Every rung is every
@@ -251,11 +254,17 @@ A shared store's `zarr.json`:
   names it (`time_<bundle id>`, `latitude_<family>`, `longitude_<family>`,
   `y_<family>`, `x_<family>` within one bundle).
 - Key order is part of the bytes. The document is serialized as every
-  document of the profile is: JSON with two-space indentation, one member
-  or element per line, `": "` after a key, non-ASCII characters as raw
-  UTF-8, and a trailing newline — Python's `json.dumps(document, indent=2,
-  ensure_ascii=False) + "\n"` (`zarrstore._dump_json`), mirrored by the
-  native encoder's writer for the array and group documents alike.
+  document of the profile is: UTF-8 JSON, members in the document's own
+  order, two-space indentation per level, one member or element per line,
+  `,` ending every line but a container's last, `": "` after a key, an
+  empty object or array as `{}` / `[]` on one line, strings escaped only
+  where JSON requires it (`\"`, `\\` and control characters; non-ASCII
+  characters as raw UTF-8), an integer without a decimal point, a float as
+  the shortest decimal that reads back to the same double in Python's
+  spelling (`0.5`, `1e-05`), and a trailing newline. Non-normative
+  reference: Python's `json.dumps(document, indent=2, ensure_ascii=False)
+  + "\n"` (`zarrstore._dump_json`) writes exactly this, and the native
+  encoder's writer mirrors it for the array and group documents alike.
 - It is written last, after every array, and its CRC-32 is the store's
   `crc32` — the `?v=` every object of the store is fetched under — and the
   `crc32` of every manifest entry that names the store. It covers every
@@ -368,9 +377,35 @@ exists for its attributes, the CF grid mapping, which xarray and rioxarray read:
 | `longitude_of_central_meridian` | `centralMeridian` |
 | `standard_parallel` | `[standardParallel1, standardParallel2]` |
 | `earth_radius` | `radius` |
-| `crs_wkt` | the same projection as WKT2, in the one spelling `reproject.LambertConformal.wkt` writes, each number as its shortest round trip, so that writers agree on the bytes |
+| `crs_wkt` | the same projection as WKT2, in the one spelling below, so that writers agree on the bytes |
 
-The attributes come in this order. Whatever the grid, a dimension's coordinate
+The attributes come in this order. `crs_wkt` is the following text on one
+line, without the line breaks shown here, `{radius}`, `{origin}`,
+`{meridian}`, `{first}` and `{second}` being `radius`, `latitudeOfOrigin`,
+`centralMeridian`, `standardParallel1` and `standardParallel2`, each
+written as the shortest decimal that reads back to the same double, with
+`.0` on an integral value (`6371229.0`, `38.5`, `-97.5`):
+
+```
+PROJCRS["Lambert Conic Conformal on a sphere",BASEGEOGCRS["Sphere",
+DATUM["Sphere",ELLIPSOID["Sphere",{radius},0,LENGTHUNIT["metre",1]]],
+PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]]],
+CONVERSION["Lambert Conic Conformal (2SP)",
+METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],
+PARAMETER["Latitude of false origin",{origin},ANGLEUNIT["degree",0.0174532925199433]],
+PARAMETER["Longitude of false origin",{meridian},ANGLEUNIT["degree",0.0174532925199433]],
+PARAMETER["Latitude of 1st standard parallel",{first},ANGLEUNIT["degree",0.0174532925199433]],
+PARAMETER["Latitude of 2nd standard parallel",{second},ANGLEUNIT["degree",0.0174532925199433]],
+PARAMETER["Easting at false origin",0,LENGTHUNIT["metre",1]],
+PARAMETER["Northing at false origin",0,LENGTHUNIT["metre",1]]],
+CS[Cartesian,2],
+AXIS["easting",east,ORDER[1],LENGTHUNIT["metre",1]],
+AXIS["northing",north,ORDER[2],LENGTHUNIT["metre",1]]]
+```
+
+Non-normative reference: `reproject.LambertConformal.wkt` in the reference
+encoder.
+ Whatever the grid, a dimension's coordinate
 array follows these rules.
 
 - The primary coordinates `time`, `latitude` and `longitude`, or `y` and
@@ -380,25 +415,40 @@ array follows these rules.
   `time_<bundle id>`, and the store carries a coordinate array of that name
   with that bundle's axis (same encoding as `time`). The rules are the three
   by which the encoder cuts a bundle's axis: a published scalar whose
-  series has no analysis frame (`discover.analysis_optional_ids`: a
-  de-accumulated, de-averaged or window-differenced rate, an interval
-  maximum such as `gust`,
-  a field the source writes only from a later hour, such as CMA GRAPES
-  GEPS's 24-hour precipitation probabilities from +24 h, whose axis starts
-  there), a published scalar read from a field the source writes only every
-  so many hours (the source's `variableStepHours`: ECMWF's 24-hour
+  series has no analysis frame (below), a published scalar read from a
+  field the source writes only every so many hours (the source's `variableStepHours`: ECMWF's 24-hour
   precipitation probabilities, one window ending every 12 hours from +24 h
   on a three- and six-hourly run, whose axis is the run's thinned to those
   hours), and a static field (the terrain, one frame at the analysis). A
   reader takes a bundle's frames at the times its own axis lists and has no
   frame of it between them.
+
+  A published scalar's series has no analysis frame when any of these
+  holds, its inputs being the source records it is read from (its own
+  record; for `prate`, the first input of its derivation the source lists;
+  for the rate of an `intervalPrecipitationPairs` pair, that pair's total):
+  it is `prate` on a source whose precipitation flag is
+  `accumulatedPrecipitation`, `averagedPrecipitation` or
+  `windowedPrecipitation` (a de-accumulated, de-averaged or
+  window-differenced rate); one of its inputs is in the source's
+  `optionalAtAnalysis` (how an interval maximum such as `gust`, and an
+  `intervalPrecipitation` source's rate and radiation, qualify); or one of
+  its inputs is in `variableFirstHours`, written only from a later hour
+  (CMA GRAPES GEPS's 24-hour precipitation probabilities from +24 h, whose
+  axis starts there). Non-normative reference:
+  `discover.analysis_optional_ids`.
 - A bundle on a grid family of its own takes `latitude_<family>` and
-  `longitude_<family>`, `<family>` being exactly the string
-  `discover.bundle_grid_family` returns for it: the id of the companion
-  file family its inputs are read from (`pgb`, the CFSv2 pressure levels on
-  their 1° grid, so `latitude_pgb`). Every bundle of one family shares the
-  pair, as the primary grid's bundles share `latitude` / `longitude`. A
-  family id matches `^[a-z][a-z0-9]*$`.
+  `longitude_<family>`. Its family is the `id` of the source's
+  `companionFiles` entry that lists every one of its inputs (a scalar's
+  record, a vector's members, a derivation's inputs, a composite's
+  channels) and has a grid of its own (a `productionGrid`); a bundle whose inputs are all in the
+  primary file, or in a companion family that shares the source's grid, is
+  on the primary grid, and a bundle whose inputs span two grids is a
+  registry error. So the CFSv2 pressure levels on their 1° grid are the
+  family `pgb`, and their bundles take `latitude_pgb`. Every bundle of one
+  family shares the pair, as the primary grid's bundles share `latitude` /
+  `longitude`. A family id matches `^[a-z][a-z0-9]*$`. Non-normative
+  reference: `discover.bundle_grid_family`.
 - The decision is the rule, not a comparison of axes, so it is a function of
   the source registry and the bundle id alone
   (`discover.store_dimensions`): a rate gets `time_prate` even on a build
