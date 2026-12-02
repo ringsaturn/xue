@@ -51,9 +51,6 @@ jobs:
       ROUND: ${{ inputs.round || 'now' }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
       FORCE: ${{ inputs.force && '--force' || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -68,11 +65,19 @@ jobs:
         run: uv sync
 
       - name: Pull the area weights
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make pull-r2-indicators-weights
 
       # The live index and this month's files are the history the new rows
       # are appended to; without them the month would start again.
       - name: Fetch the live index and this month's files
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make live-indicators-index
 
       # The ONI moves once a month; CPC being down must not hold back the
@@ -106,4 +111,8 @@ jobs:
       # Month files, season totals and context go up first; the index goes up
       # last, once R2 has reported every size.
       - name: Upload, the index last
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make upload-r2-indicators DRY_RUN="$DRY_RUN"

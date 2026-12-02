@@ -58,9 +58,6 @@ jobs:
       TC_KEEP: ${{ inputs.keep || '8760' }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
       FORCE: ${{ inputs.force && '--force' || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -84,6 +81,10 @@ jobs:
       # unnumbered system keeps its id from one hour to the next only
       # because the previous index says what it was called.
       - name: Fetch the live index
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make live-tc-index
 
       # An issue is immutable once the pointer names it (docs/tc.md), so
@@ -129,6 +130,10 @@ jobs:
       # with the previous hour still live.
       - name: Upload and take the issue live
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           if [ "$(jq -r .pointer tc-report.json)" = "null" ]; then
@@ -138,4 +143,8 @@ jobs:
           make upload-r2-tc ISSUE="$issue" DRY_RUN="$DRY_RUN"
 
       - name: Delete issues older than the retention
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make prune-r2-tc TC_KEEP="$TC_KEEP" DRY_RUN="$DRY_RUN"

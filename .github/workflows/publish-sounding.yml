@@ -61,9 +61,6 @@ jobs:
       SOUNDING_KEEP: ${{ inputs.keep || '168' }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
       FORCE: ${{ inputs.force && '--force' || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -88,6 +85,10 @@ jobs:
       # are what a station with no new ascent this hour is copied forward
       # from. Both the index and the directory are pulled.
       - name: Fetch the live issue
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make live-sounding-index
 
       # An issue is immutable once the pointer names it
@@ -137,6 +138,10 @@ jobs:
       # to carry forward) stops here with the previous hour still live.
       - name: Upload and take the issue live
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           if [ "$(jq -r .pointer sounding-report.json)" = "null" ]; then
@@ -146,4 +151,8 @@ jobs:
           make upload-r2-sounding ISSUE="$issue" DRY_RUN="$DRY_RUN"
 
       - name: Delete issues older than the retention
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make prune-r2-sounding SOUNDING_KEEP="$SOUNDING_KEEP" DRY_RUN="$DRY_RUN"

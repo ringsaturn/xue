@@ -64,9 +64,6 @@ jobs:
       FORCE: ${{ inputs.force && '--force' || '' }}
       # The index's builder block: the commit the round was built from.
       XUE_BUILD_REVISION: ${{ github.sha }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -83,6 +80,10 @@ jobs:
       # its network files are what a network that fails this round carries
       # over; JMA's change detection compares against its `latest`.
       - name: Fetch the live index and its network files
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make live-alerts-index
 
       # A round is immutable once the pointer names it (docs/alerts.md), so
@@ -131,6 +132,10 @@ jobs:
       # state arrived) stops here with the previous round live.
       - name: Upload and take the round live
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           if [ "$(jq -r .pointer alerts-report.json)" = "null" ]; then
@@ -141,4 +146,8 @@ jobs:
 
       - name: Delete rounds older than the retention
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make prune-r2-alerts ALERTS_KEEP="$ALERTS_KEEP" DRY_RUN="$DRY_RUN"

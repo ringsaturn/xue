@@ -58,9 +58,6 @@ jobs:
       FIRE_KEEP: ${{ inputs.keep || '6' }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
       FORCE: ${{ inputs.force && '--force' || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -76,6 +73,10 @@ jobs:
       # The live index and its sensor files are this round's window: without
       # them the window starts again from FIRMS's last 24 hours.
       - name: Fetch the live index and its sensor files
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make live-fire-index
 
       # A round is immutable once the pointer names it (docs/fire.md), so a
@@ -125,6 +126,10 @@ jobs:
       # arrived) stops here with the previous round live.
       - name: Upload and take the round live
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           if [ "$(jq -r .pointer fire-report.json)" = "null" ]; then
@@ -135,4 +140,8 @@ jobs:
 
       - name: Delete rounds older than the retention
         if: steps.build.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make prune-r2-fire FIRE_KEEP="$FIRE_KEEP" DRY_RUN="$DRY_RUN"
