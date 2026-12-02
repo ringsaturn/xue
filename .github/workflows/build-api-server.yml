@@ -36,9 +36,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}
@@ -49,9 +47,14 @@ env:
   ASSET: xue-api-server-x86_64-linux-gnu
 
 jobs:
+  # The build runs third-party actions and a PyPI install, so it holds a
+  # read-only token; only the publish job below can write releases and
+  # attestations, and it runs only GitHub's own actions and `gh`.
   build:
     name: build
     runs-on: ubuntu-24.04
+    # About two minutes on a warm cache; a cold one compiles every crate.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -69,7 +72,7 @@ jobs:
 
       # cargo-zigbuild brings zig (the ziglang wheel) with it.
       - name: Install cargo-zigbuild
-        run: pip install --user cargo-zigbuild
+        run: pip install --user cargo-zigbuild==0.24.1
 
       - name: Build
         working-directory: rust
@@ -86,6 +89,28 @@ jobs:
           sha256sum "$ASSET" > "$ASSET.sha256"
           cat "$ASSET.sha256"
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: api-server
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # replace the rolling release
+      id-token: write # sign the provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: api-server
+          path: out
+
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: out/${{ env.ASSET }}
@@ -96,6 +121,7 @@ jobs:
       - name: Publish the rolling prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete api-server --cleanup-tag --yes 2>/dev/null || true
           gh release create api-server out/* \
