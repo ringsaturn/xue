@@ -2,23 +2,35 @@ name: test
 
 # Prose-only changes cannot break any suite, so they skip the whole
 # workflow. Everything else — including a one-line frontend or encoder
-# edit — still runs all four jobs. (The two lists are duplicated because
-# the Actions parser does not support YAML anchors.)
+# edit — still runs all four jobs. docs/ is not all prose: the JSON schemas
+# are normative and tests read two Markdown files (the version table in
+# docs/README.md, the field table in docs/indicators.md). Hence `paths`
+# rather than `paths-ignore`: only `paths` documents a later pattern
+# overriding an earlier one, which is what puts those back. (The two lists
+# are duplicated because the Actions parser does not support YAML anchors.)
 on:
   push:
     # `release/**` so a release branch (`release/0.28`) is tested before it is
     # merged: its encoders run ahead of the published xuepy wheel, and the job
     # below builds the wheel from the tree on those branches.
     branches: [main, "release/**"]
-    paths-ignore:
-      - "**.md"
-      - docs/**
-      - LICENSE-*
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!LICENSE-*"
+      - docs/schemas/**
+      - docs/README.md
+      - docs/indicators.md
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - docs/**
-      - LICENSE-*
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!LICENSE-*"
+      - docs/schemas/**
+      - docs/README.md
+      - docs/indicators.md
   workflow_dispatch:
 
 permissions:
