@@ -1,6 +1,8 @@
-# Pictures first: the viewer is what Xue is for. The data, the API and the
-# decoders under it get one module each, and the documents come last.
-sections: [hero, gallery, capabilities, cards]
+# Pictures first: the viewer is what Xue is for. The film between them and
+# the modules shows how a value gets from a forecast file to the map; the
+# data, the API and the decoders under the viewer get one module each, and
+# the documents come last.
+sections: [hero, gallery, { type: markdown, key: film }, capabilities, cards]
 
 hero:
   eyebrow: "Xue documentation · [xue.ringsaturn.me](https://xue.ringsaturn.me)"
@@ -50,6 +52,18 @@ gallery:
       image: media/workbench-jet.avif
       url: "https://xue.ringsaturn.me/workbench?model=ecmwf&section=52,132,18,138&point=34,135.5&fill=wind&p=250&theme=dark"
       external: true
+
+# The theme's video card: an image line whose address is the video's page on
+# YouTube, with the film's own cover as its poster (docs/media/). The bracket
+# text is the card's title and the player's name.
+film:
+  title: How it works
+  desc: >-
+    One 2 m temperature value of a GFS run, from the GRIB2 file to its colour
+    on the map, in two minutes.
+  body: |
+    ![Xue: how it works, in two minutes](https://www.youtube.com/watch?v=hMXSq-w7qWs)
+    {poster="media/explainer-poster.avif"}
 
 capabilities:
   title: Under the viewer

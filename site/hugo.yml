@@ -53,6 +53,10 @@ params:
   github_subdir: site
   # The viewer's mark (static/, mounted from web/public/ below).
   logo: favicon.svg
+  # The home page's film is the theme's video card, which asks YouTube for
+  # nothing until it is clicked. Listed here, the click loads the player in
+  # place (from youtube-nocookie.com); unlisted, the card only links out.
+  video_embeds: [youtube]
   ui:
     # Paper with its own palettes and the platform's face, as in the viewer;
     # assets/css/project.css sets only the code face and the home page's
@@ -90,7 +94,7 @@ module:
     # The JSON Schemas, served as files so the documents' links to them
     # resolve on the site.
     - { source: ../docs/schemas, target: static/schemas }
-    # The README's animations, for the home page.
+    # The README's animations and the film's poster, for the home page.
     - { source: ../docs/media, target: static/media }
     # The viewer's icons and its monospace face, used as they are.
     - { source: ../web/public/favicon.svg, target: static/favicon.svg }
