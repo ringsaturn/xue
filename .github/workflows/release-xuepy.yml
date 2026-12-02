@@ -44,6 +44,7 @@ jobs:
   version:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: |
@@ -62,6 +63,9 @@ jobs:
     needs: version
     if: always() && needs.version.result != 'failure'
     runs-on: ${{ matrix.runner }}
+    # Ten to sixteen minutes with the GDAL prefix cached; a cache miss builds
+    # GDAL and its five libraries from source first.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -186,6 +190,7 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     environment:
       name: pypi
       url: https://pypi.org/p/xuepy
@@ -204,6 +209,8 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    # The attach step waits up to ten minutes for release-crate.yml's release.
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:

@@ -25,6 +25,8 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    # `cargo publish` compiles the packaged crate; a cold cache builds it all.
+    timeout-minutes: 30
     permissions:
       contents: write # create the GitHub release for the tag
       id-token: write # mint the crates.io OIDC token
