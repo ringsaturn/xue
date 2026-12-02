@@ -52,7 +52,7 @@ fn parse_time_axis(
     schema_version: u64,
 ) -> Result<(u32, Vec<u16>, u64), DecodeError> {
     if schema_version >= 3 {
-        return parse_offset_axis(time, frame_count);
+        return parse_offset_axis(time, frame_count, "metadata");
     }
     if V3_TIME_FIELDS.iter().any(|field| time.contains_key(*field)) {
         return Err(err("a unit-neutral time axis requires schemaVersion 3"));
@@ -81,20 +81,23 @@ fn parse_time_axis(
         }
         (None, Some(listed)) => Ok((
             HOUR_SECONDS,
-            listed_offsets(listed, frame_count, first_hour)?,
+            listed_offsets(listed, frame_count, first_hour, "metadata")?,
             2,
         )),
     }
 }
 
-/// The schemaVersion 3 time block: offsets on a declared unit.
-fn parse_offset_axis(
+/// The schemaVersion 3 time block: offsets on a declared unit. A network
+/// store's group carries the same block; `subject` names the document in the
+/// error messages.
+pub(crate) fn parse_offset_axis(
     time: &serde_json::Map<String, serde_json::Value>,
     frame_count: u64,
+    subject: &str,
 ) -> Result<(u32, Vec<u16>, u64), DecodeError> {
     for key in time.keys() {
         if key != "frameCount" && !V3_TIME_FIELDS.contains(&key.as_str()) {
-            return Err(err("metadata time block has an unknown field"));
+            return Err(err(format!("{subject} time block has an unknown field")));
         }
     }
     let unit_seconds = time
@@ -103,29 +106,32 @@ fn parse_offset_axis(
         .filter(|&unit| {
             unit >= 1 && unit <= HOUR_SECONDS as u64 && (HOUR_SECONDS as u64).is_multiple_of(unit)
         })
-        .ok_or_else(|| err("metadata unitSeconds must be a whole divisor of 3600"))?
-        as u32;
+        .ok_or_else(|| {
+            err(format!(
+                "{subject} unitSeconds must be a whole divisor of 3600"
+            ))
+        })? as u32;
     let first_offset = time
         .get("firstFrameOffset")
         .and_then(|v| v.as_u64())
         .filter(|&offset| offset <= u16::MAX as u64)
-        .ok_or_else(|| err("metadata firstFrameOffset is invalid"))?;
+        .ok_or_else(|| err(format!("{subject} firstFrameOffset is invalid")))?;
     let frame_step = time.get("frameStep");
     let listed = time.get("frameOffsets");
     let offsets = match (frame_step, listed) {
         (Some(_), Some(_)) | (None, None) => {
-            return Err(err(
-                "metadata time must declare exactly one of frameStep and frameOffsets",
-            ))
+            return Err(err(format!(
+                "{subject} time must declare exactly one of frameStep and frameOffsets"
+            )))
         }
         (Some(step), None) => {
             let step = step
                 .as_u64()
                 .filter(|&step| step > 0 && step <= u16::MAX as u64)
-                .ok_or_else(|| err("metadata frameStep is invalid"))?;
+                .ok_or_else(|| err(format!("{subject} frameStep is invalid")))?;
             uniform_offsets(first_offset, step, frame_count)?
         }
-        (None, Some(listed)) => listed_offsets(listed, frame_count, first_offset)?,
+        (None, Some(listed)) => listed_offsets(listed, frame_count, first_offset, subject)?,
     };
     // The unit is the coarsest one that expresses every offset exactly, so an
     // axis has one encoding rather than one per divisor of its step.
@@ -134,7 +140,9 @@ fn parse_offset_axis(
         divisor = gcd(divisor, u64::from(offset));
     }
     if divisor != 1 {
-        return Err(err("metadata unitSeconds is finer than the axis needs"));
+        return Err(err(format!(
+            "{subject} unitSeconds is finer than the axis needs"
+        )));
     }
     Ok((unit_seconds, offsets, 3))
 }
@@ -159,30 +167,32 @@ fn listed_offsets(
     listed: &serde_json::Value,
     frame_count: u64,
     first: u64,
+    subject: &str,
 ) -> Result<Vec<u16>, DecodeError> {
-    let listed = listed
-        .as_array()
-        .ok_or_else(|| err("metadata listed time axis is invalid"))?;
+    let invalid = || err(format!("{subject} listed time axis is invalid"));
+    let listed = listed.as_array().ok_or_else(invalid)?;
     if listed.len() as u64 != frame_count {
-        return Err(err("metadata listed time axis is invalid"));
+        return Err(invalid());
     }
     let mut offsets = Vec::with_capacity(listed.len());
     for value in listed {
         let offset = value
             .as_u64()
             .filter(|&offset| offset < u16::MAX as u64)
-            .ok_or_else(|| err("metadata listed time axis is invalid"))?;
+            .ok_or_else(invalid)?;
         if let Some(&previous) = offsets.last() {
             if offset as u16 <= previous {
-                return Err(err("metadata listed time axis must be strictly increasing"));
+                return Err(err(format!(
+                    "{subject} listed time axis must be strictly increasing"
+                )));
             }
         }
         offsets.push(offset as u16);
     }
     if offsets[0] as u64 != first {
-        return Err(err(
-            "metadata listed time axis must begin with the declared first offset",
-        ));
+        return Err(err(format!(
+            "{subject} listed time axis must begin with the declared first offset"
+        )));
     }
     let mut steps = offsets.windows(2).map(|pair| pair[1] - pair[0]);
     let first_step = steps.next();

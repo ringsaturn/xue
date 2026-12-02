@@ -1,11 +1,6 @@
 //! Reading the Zarr profile's network store.
 //!
-//! `docs/zarr-profile.md`, "Network store", is normative. A network store
-//! holds one track of a river model — an analysis window or one forecast
-//! cycle — as one `uint8` array `streamflow` of shape `[time, feature]`,
-//! where feature `f` is row `f` of the GeoParquet beside the store, with an
-//! inner chunk of six frames of one GeoParquet row group. Beside it sit the
-//! reach ids, the frame times and each reach's baseflow.
+//! `docs/zarr-profile.md`, "Network store", is normative.
 //!
 //! Like [`crate::zarr`], this module is IO-free: it takes the documents and
 //! the shard's bytes (whole, or one fetched range of it with that range's
@@ -16,7 +11,8 @@
 
 use serde_json::{Map, Value};
 
-use crate::format::{err, gcd, DecodeError, Predictor, HOUR_SECONDS, MAX_PLANE_LENGTH};
+use crate::decode::metadata::parse_offset_axis;
+use crate::format::{err, DecodeError, Predictor, MAX_PLANE_LENGTH};
 use crate::zarr::{
     self, decode_value, parse_iso, IndexLocation, Quantization, ShardIndexEntry, StoreKind,
     VariableMetadata,
@@ -41,13 +37,6 @@ const GEOMETRY_KEYS: [&str; 5] = [
     "crc32",
     "featureCount",
     "rowGroupRows",
-];
-const TIME_KEYS: [&str; 5] = [
-    "unitSeconds",
-    "firstFrameOffset",
-    "frameCount",
-    "frameStep",
-    "frameOffsets",
 ];
 
 // -- group ---------------------------------------------------------------------
@@ -119,9 +108,9 @@ pub fn parse_network_group(text: &str) -> Result<NetworkGroup, DecodeError> {
             "network store version {version} is not implemented"
         )));
     }
-    let model = nonempty(block, "model")?;
-    let product = nonempty(block, "product")?;
-    let run_time = nonempty(block, "runTime")?;
+    let model = zarr::nonempty_string(block, "xue_network", "model")?;
+    let product = zarr::nonempty_string(block, "xue_network", "product")?;
+    let run_time = zarr::nonempty_string(block, "xue_network", "runTime")?;
     let run_time_ms = parse_iso(&run_time)
         .ok_or_else(|| err("xue_network runTime is not an ISO 8601 instant"))?;
     if run_time_ms % 1000.0 != 0.0 {
@@ -154,95 +143,15 @@ pub fn parse_network_group(text: &str) -> Result<NetworkGroup, DecodeError> {
     })
 }
 
-fn nonempty(block: &Map<String, Value>, key: &str) -> Result<String, DecodeError> {
-    block
-        .get(key)
-        .and_then(|v| v.as_str())
-        .filter(|text| !text.is_empty())
-        .map(str::to_owned)
-        .ok_or_else(|| err(format!("xue_network {key} must be a non-empty string")))
-}
-
-/// The container's time block (`docs/bundle.md`, "Time Axis"): `unitSeconds`
-/// a whole divisor of an hour and the coarsest that fits, exactly one of
-/// `frameStep` (uniform) and `frameOffsets` (listed, strictly increasing,
-/// starting at `firstFrameOffset`, never uniform), offsets below 65535.
+/// The time block is the bundle metadata's unit-neutral one
+/// (`docs/bundle.md`, "Time Axis"), with its `frameCount` inside.
 fn parse_time_block(time: &Map<String, Value>) -> Result<(u32, Vec<u16>), DecodeError> {
-    if time.keys().any(|key| !TIME_KEYS.contains(&key.as_str())) {
-        return Err(err("time block has an unknown field"));
-    }
     let frame_count = time
         .get("frameCount")
         .and_then(|v| v.as_u64())
         .filter(|&count| count > 0 && count <= u64::from(u16::MAX))
         .ok_or_else(|| err("time frameCount is invalid"))?;
-    let unit_seconds =
-        time.get("unitSeconds")
-            .and_then(|v| v.as_u64())
-            .filter(|&unit| {
-                (1..=u64::from(HOUR_SECONDS)).contains(&unit) && u64::from(HOUR_SECONDS) % unit == 0
-            })
-            .ok_or_else(|| err("time unitSeconds must be a whole divisor of 3600"))? as u32;
-    let first = time
-        .get("firstFrameOffset")
-        .and_then(|v| v.as_u64())
-        .filter(|&offset| offset < u64::from(u16::MAX))
-        .ok_or_else(|| err("time firstFrameOffset is invalid"))?;
-    let offsets = match (time.get("frameStep"), time.get("frameOffsets")) {
-        (Some(step), None) => {
-            let step = step
-                .as_u64()
-                .filter(|&step| step > 0 && step <= u64::from(u16::MAX))
-                .ok_or_else(|| err("time frameStep is invalid"))?;
-            (frame_count - 1)
-                .checked_mul(step)
-                .and_then(|span| span.checked_add(first))
-                .filter(|&last| last < u64::from(u16::MAX))
-                .ok_or_else(|| err("time offsets exceed the u16 range"))?;
-            (0..frame_count)
-                .map(|frame| (first + frame * step) as u16)
-                .collect::<Vec<_>>()
-        }
-        (None, Some(listed)) => {
-            let listed = listed
-                .as_array()
-                .filter(|list| list.len() as u64 == frame_count)
-                .ok_or_else(|| err("time frameOffsets must hold frameCount offsets"))?;
-            let mut offsets: Vec<u16> = Vec::with_capacity(listed.len());
-            for value in listed {
-                let offset = value
-                    .as_u64()
-                    .filter(|&offset| offset < u64::from(u16::MAX))
-                    .ok_or_else(|| err("time frameOffsets entry is invalid"))?
-                    as u16;
-                if offsets.last().is_some_and(|&previous| offset <= previous) {
-                    return Err(err("time frameOffsets must be strictly increasing"));
-                }
-                offsets.push(offset);
-            }
-            if u64::from(offsets[0]) != first {
-                return Err(err("time frameOffsets must begin at firstFrameOffset"));
-            }
-            let mut steps = offsets.windows(2).map(|pair| pair[1] - pair[0]);
-            let first_step = steps.next();
-            if steps.all(|step| Some(step) == first_step) {
-                return Err(err("a uniform time axis must be encoded as a step"));
-            }
-            offsets
-        }
-        _ => {
-            return Err(err(
-                "time must declare exactly one of frameStep and frameOffsets",
-            ))
-        }
-    };
-    let mut divisor = u64::from(HOUR_SECONDS / unit_seconds);
-    for &offset in &offsets {
-        divisor = gcd(divisor, u64::from(offset));
-    }
-    if divisor != 1 {
-        return Err(err("time unitSeconds is finer than the axis needs"));
-    }
+    let (unit_seconds, offsets, _) = parse_offset_axis(time, frame_count, "xue_network")?;
     Ok((unit_seconds, offsets))
 }
 
@@ -422,14 +331,6 @@ impl NetworkLayout {
     /// The index position of inner chunk `[time_chunk, feature_chunk]`.
     pub fn position(&self, time_chunk: u32, feature_chunk: u32) -> usize {
         time_chunk as usize * self.feature_chunks as usize + feature_chunk as usize
-    }
-
-    fn predictor(&self) -> Predictor {
-        if self.delta {
-            Predictor::Previous
-        } else {
-            Predictor::Raw
-        }
     }
 }
 
@@ -659,7 +560,7 @@ pub fn decode_network_chunk(
             layout.time_chunk,
             1,
             layout.row_group_rows,
-            layout.predictor(),
+            Predictor::for_chunk(layout.delta),
         ),
     }
 }

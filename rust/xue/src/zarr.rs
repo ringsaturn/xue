@@ -1,14 +1,10 @@
 //! Reading the Xue Zarr profile.
 //!
-//! `docs/zarr-profile.md` is normative. A store is one Zarr v3 group with one
-//! sharded `uint8` array per variable (`uint16` for a widened variable of a
-//! series store): on profile 1 it holds one bundle, its
-//! `attributes.xue` the bundle metadata verbatim; on profile 2 (a shared
-//! store) it holds every bundle of one resolution tier, each one's metadata
-//! verbatim under `attributes.xue_bundles[<bundle id>]`. This module is the format's read side in Rust: the two
-//! metadata documents, the shard index, the arithmetic that maps a frame and a
-//! tile to a byte span, the geographic cell a point probes, and the codebook
-//! that turns a stored code into a physical value.
+//! `docs/zarr-profile.md` is normative, for both the one-bundle (profile 1)
+//! and the shared (profile 2) store. This module is the format's read side in
+//! Rust: the two metadata documents, the shard index, the arithmetic that
+//! maps a frame and a tile to a byte span, the geographic cell a point
+//! probes, and the codebook that turns a stored code into a physical value.
 //!
 //! It is deliberately IO-free — it takes `&str` / `&[u8]` and returns values —
 //! so the same code serves the native worker and, through wasm-bindgen, the
@@ -341,7 +337,7 @@ impl Quantization {
     }
 
     /// Every code key the codebook names.
-    fn codes(&self) -> Vec<f64> {
+    pub(crate) fn codes(&self) -> Vec<f64> {
         match *self {
             Quantization::Linear {
                 minimum_code,
@@ -613,6 +609,21 @@ pub(crate) fn document_branch(
             "group attributes carry more than one of xue, xue_bundles, xue_polar, xue_network and xue_columns",
         )),
     }
+}
+
+/// A branch block's `key`, which must be a non-empty string; `block_name`
+/// names the block in the error.
+pub(crate) fn nonempty_string(
+    block: &serde_json::Map<String, Value>,
+    block_name: &str,
+    key: &str,
+) -> Result<String, DecodeError> {
+    block
+        .get(key)
+        .and_then(|v| v.as_str())
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| err(format!("{block_name} {key} must be a non-empty string")))
 }
 
 /// Which branch of the profile a store's group document declares.
@@ -1347,11 +1358,7 @@ pub fn frames_in_time_chunk(layout: &ArrayLayout, time_chunk: u32) -> u32 {
 
 /// The predictor an inner chunk of this array decodes with.
 pub fn chunk_predictor(layout: &ArrayLayout) -> Predictor {
-    if layout.delta {
-        Predictor::Previous
-    } else {
-        Predictor::Raw
-    }
+    Predictor::for_chunk(layout.delta)
 }
 
 /// One inner chunk's payload decoded to codes at the full inner shape,
