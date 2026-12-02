@@ -117,7 +117,7 @@ A variable empty at the analysis (`optional_at_analysis`) is listed by
 the first step. A variable a source writes only from some hour on
 (`SourceSpec.variable_first_hours`: CMA-GEPS's 24-hour probabilities, from
 F024) is listed there too and starts at that hour: earlier frames are
-neither asked for it (`fetch.py`, `assemble.py`) nor read, and a build
+neither asked for it (`fetch/`, `assemble.py`) nor read, and a build
 whose hours end before it leaves the bundle out with a warning. A variable
 a source writes only every so many hours (`SourceSpec.variable_step_hours`:
 ECMWF's 24-hour probabilities, every 12 h from F024 on a 3/6-hourly run) is
@@ -154,7 +154,7 @@ commit). Widening a source's inputs means recutting its crop fixture
 
 ## Modules
 
-- **`fetch.py` → `idx.py` / `grib2.py`**: byte-range fetches of exact GRIB
+- **`fetch/` → `http.py`, `idx.py` / `grib2.py`**: byte-range fetches of exact GRIB
   records, one `.idx` + range set per family. Which code fetches a source
   is its `SourceSpec.feed`, looked up in `feeds.py`
   ([sources.md](sources.md), "Feeds"). A source whose `packing` is `ccsds`

@@ -34,7 +34,8 @@ code: open access only, and record the attribution the licence requires.
    names that family. A new service is a fetcher in `xuebuild/feeds.py`,
    registered in `FEEDS`, covering the frame URLs or the fetch tool, the
    completeness check and, for an observation, the latest slot; its code
-   goes in `xuebuild/fetch.py`. Never add an `if spec.id == …` branch.
+   goes in its family's module under `xuebuild/fetch/` (the request core is
+   `xuebuild/http.py`). Never add an `if spec.id == …` branch.
    An external tool stays a subprocess (`*cli.py`). An optional dependency
    goes in its own `pyproject.toml` group. Add the model to the CLI help in
    `model_argument` (`xuebuild/commands/arguments.py`).

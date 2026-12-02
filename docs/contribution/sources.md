@@ -66,7 +66,7 @@ bound on `--hours` is `MAX_FORECAST_HOURS`, derived from the registry.
 **Rolling windows and rounds.** An observation run is a window named by its
 first hour (`window_hours`, the `--hours` default), and `cadence_seconds`
 makes the window's slots the axis, so `unitSeconds` is the cadence.
-`--run latest` resolves (`fetch.py::resolve_run`, `latest_observation_slot`
+`--run latest` resolves (`fetch/runs.py::resolve_run`, `latest_observation_slot`
 asking the source's feed, `observation_window_start`) to the window whose last
 hour holds the newest frame. Where a window starts is the feed's answer
 (`Feed.window_start`): the plain rule is the hour `hours - 1` before the
@@ -74,7 +74,7 @@ newest frame, and a feed whose window cannot reach that far back (the
 aurora cache, an HKO issue) starts it at its first frame's hour, since the
 run id must be the manifest's run time. The same run is rebuilt as frames arrive, so
 each build takes `--round HHMM` and lands in `<model>.<run>/<HHMM>/` with a
-`window.json` (`fetch.py::window_summary`). A new round is a new
+`window.json` (`fetch/shared.py::window_summary`). A new round is a new
 directory, because nothing is overwritten under an unchanged `?v=`
 ([publishing.md](publishing.md)). A round is: newest frame vs
 the live `window.json` → build → `make upload-r2 … ROUND=` →
@@ -90,7 +90,7 @@ shell treats a changed `manifestCrc32` on the pointer as a new run
 
 **Feeds.** `SourceSpec.feed` names the family a source is fetched
 through, a key of `xuebuild/feeds.py::FEEDS`. Its fetcher answers the four
-questions `fetch.py` asks of a source — the object of a forecast hour
+questions the fetch asks of a source — the object of a forecast hour
 (`object_url`), whether a run has landed (`is_complete`), an observation's
 newest frame (`latest_slot`) and the run's download (`fetch_run`) — so
 nothing in the fetch tests a source id. A family is an upstream service and
@@ -105,8 +105,9 @@ feeds (`FrameFeed`, whose frames `fetch_frame` writes); `noaa-cfs`,
 `efaswb`, `era5`, `cams`). What a family needs to tell its sources apart
 comes from their own fields (`platform`, `open_meteo`, `companion_files`)
 or a table in the family's code (`ECMWF_OPEN_DATA_MODELS`). The families'
-code stays in `fetch.py` beside the request, range and index helpers;
-`feeds.py` only says which of it serves which question.
+code is a module of `xuebuild/fetch/` (one per family; `runs.py` holds
+what they share), over the request core in `xuebuild/http.py`; `feeds.py`
+only says which of it serves which question.
 
 **Packing.** `SourceSpec.packing` is `published` (GDAL reads the records as
 they come), `ccsds`: CCSDS/AEC (DRS template 5.42), which GDAL builds
@@ -207,7 +208,7 @@ their own (`cat_calibration`): on the same runs IFS's ln TI1 mean sits about
 The cycle's ensemble products are a second companion, `ep`: not an object
 per step but one per cycle, `enfo/<cycle>-240h-enfo-ep.grib2` with its
 `.index`, written for the 00 and 12 cycles about an hour after `oper`
-(`fetch.py::ecmwf_ensemble_products_url`; the run waits for it, since a
+(`fetch/ecmwf.py::ecmwf_ensemble_products_url`; the run waits for it, since a
 companion object is part of completeness, and its index is read once per
 process). Records are picked by the line's `type` and `step` as well as its
 `param` (`idx.py::ecmwf_ensemble_selector`): `es` at the frame's hour for a
@@ -231,7 +232,7 @@ and, pending a refit on 0.1° runs, the `cat_calibration` — at `ifshres`'s
 grid, tile and two-rung ladder. What differs is the fetch: at 0.1° the
 `oper` stream is split into a `-sfc` object (every surface and soil
 record) and a `-pl` one (the pressure levels), and the `wave` stream is
-one object suffixed `-sfc` (`fetch.py::EcmwfOpenData`, `split`). The
+one object suffixed `-sfc` (`fetch/ecmwf.py::EcmwfOpenData`, `split`). The
 fetcher picks each record's object by its level type
 (`ecmwf_object_part`), loads each `.index` once per frame and assembles
 one GRIB per step in source order, so the converter sees the same frame
@@ -240,7 +241,7 @@ both ends. The 06/18 cycles reach 144 h here (90 h at 0.25°,
 `short_cycle_hours`), so `latest` skips them only past that.
 
 **aifs.** ECMWF's AIFS Single, fetched by the IFS path under another model
-directory (`fetch.py::ECMWF_OPEN_DATA_MODELS`, `aifs-single` beside `ifs`),
+directory (`fetch/ecmwf.py::ECMWF_OPEN_DATA_MODELS`, `aifs-single` beside `ifs`),
 landing ~5.5 h after each cycle. Its open data encodes five fields unlike
 IFS, each a `RecordAlternate` under the GFS identity: `tp` as WMO 0/1/52 in
 kg/m² (mm) rather than local 0/1/193 in metres (the
@@ -354,7 +355,7 @@ only from a listing). `xuebuild/cmadust.py` lists the run's prefix on
 both, ignores keys that are not a whole `.nc` (partial uploads carry a
 numeric suffix), and reads each lead time from the first cache that lists
 it, NOAA first; a run is complete when the two listings together name
-every lead time (`fetch.py::_run_is_complete`), and a lead time neither
+every lead time (`fetch/runs.py::_run_is_complete`), and a lead time neither
 names fails the fetch rather than leaving a gap. A file is NetCDF3
 classic, uncompressed: one Range read of 16 KB holds the header (about
 2 KB, parsed with `struct`; a longer one is read again at the length the
@@ -772,7 +773,7 @@ and the dataset's DOI as `cite-as`. `tests/test_cams.py`.
 
 ## Observations
 
-**mrms.** Frames listed off the bucket (`fetch.py::mrms_window_frames`: a
+**mrms.** Frames listed off the bucket (`fetch/mrms.py::mrms_window_frames`: a
 slot is kept only when every product has it) and re-keyed onto the window's
 axis (`discover.py::snap_observation_frames`,
 mirrored in `convert.rs`). Records match under `cref` / `prate` through
@@ -794,7 +795,7 @@ own on the bucket and an id of its own (`refl<metres>`), published as one
 manifest order; no poster). The levels are scanned every two
 minutes and published every ten: `SourceSpec.object_cadence_seconds` (120)
 is the bucket's interval, `cadence_seconds` (600) the axis's, and
-`fetch.py::mrms_object_slot` snaps an object down to the former and keeps it
+`fetch/mrms.py::mrms_object_slot` snaps an object down to the former and keeps it
 only on a multiple of the latter. A frame is therefore the scan stamped in
 `[mark, mark + 120 s)`, every level from that one scan, and a mark any level
 lacks is a gap; the window listing, the live slot and the completeness check
@@ -816,7 +817,7 @@ gigabytes on a real frame), which is why its workflow pins native.
 or `XUE_JMA_RADAR`), which reads `targetTimes_N1.json` (the last three hours
 of five-minute analyses), decodes the palette tiles and writes one series
 per window at 0.005°, the finest grid the zoom-8 tiles support (constants
-beside `fetch.py::_fetch_jma_run`).
+beside `fetch/jma.py::fetch_jma_run`).
 The agency publishes intensity classes, not dBZ, so the source ships `prate`
 alone at each class's representative rate (all nine distinct codes).
 

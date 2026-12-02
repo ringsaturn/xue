@@ -1,6 +1,6 @@
 """One window of a satellite source: list, fetch, warp, cache, stack.
 
-The shape is the MRMS and JMA feeds' (``xuebuild/fetch.py``): a run is a
+The shape is the MRMS and JMA feeds' (``xuebuild/fetch/mrms.py``, ``xuebuild/fetch/jma.py``): a run is a
 window named by its first hour, its slots every ``cadence_seconds`` from
 that hour through ``hours`` past it, and a slot the bucket has not
 finished (fewer tiles than the platform's count) or never wrote is left

@@ -14,7 +14,7 @@ Format design rationale: [architecture-rationale.md](architecture-rationale.md).
 ## Map
 
 - `xuebuild/` — Python pipeline and reference encoder ([pipeline.md](pipeline.md)).
-  `sources.py` / `variables.py` registries; `feeds.py` per-family fetchers over `fetch.py` + `idx.py` +
+  `sources.py` / `variables.py` registries; `feeds.py` per-family fetchers in `fetch/` over `http.py` + `idx.py` +
   `grib2.py` range fetches; `binconvert.py` the conversion, in stages over
   `discover.py`, `grid.py`, `derive.py`, `ladder.py`, `metadata.py`,
   `poster.py` and `report.py` (each beside its `encode/*.rs`); `quantize.py`,

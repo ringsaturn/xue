@@ -161,7 +161,7 @@ def parse_products(payload: str, collection: str) -> tuple[list[Product], int]:
 
 
 def _fetch_text(url: str) -> str:
-    from ..fetch import fetch_text  # noqa: PLC0415 - fetch.py dispatches to this package
+    from ..fetch import fetch_text  # noqa: PLC0415 - xuebuild.fetch dispatches to this package
 
     return fetch_text(url)
 
@@ -267,7 +267,7 @@ def download_bytes(
     anything else is the error."""
     import urllib.request  # noqa: PLC0415
 
-    from ..fetch import USER_AGENT  # noqa: PLC0415 - fetch.py dispatches to this package
+    from ..fetch import USER_AGENT  # noqa: PLC0415 - xuebuild.fetch dispatches to this package
 
     opener = opener or urllib.request.urlopen
     renewed = False
