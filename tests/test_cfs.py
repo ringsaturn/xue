@@ -77,8 +77,8 @@ from tests._support import (
 from xuebuild import binconvert, grib2, quantize, zarrstore
 from xuebuild import fetch as fetchmod
 from xuebuild.bundles import bundle_variable_ids
-from xuebuild.cli import MAX_FORECAST_HOURS
-from xuebuild.cli import forecast_hours as cli_forecast_hours
+from xuebuild.commands.arguments import MAX_FORECAST_HOURS
+from xuebuild.commands.arguments import forecast_hours as cli_forecast_hours
 from xuebuild.discover import (
     analysis_optional_ids,
     bundle_grid_family,

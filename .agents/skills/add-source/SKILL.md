@@ -37,7 +37,7 @@ code: open access only, and record the attribution the licence requires.
    goes in `xuebuild/fetch.py`. Never add an `if spec.id == …` branch.
    An external tool stays a subprocess (`*cli.py`). An optional dependency
    goes in its own `pyproject.toml` group. Add the model to the CLI help in
-   `xuebuild/cli.py`.
+   `model_argument` (`xuebuild/commands/arguments.py`).
 3. **Registry**: the native encoder has no tables; it reads the registry
    document (`docs/registry.md`). Regenerate both snapshots (`xue registry --output rust/xue/registry.json --shell web/src/data/registry.ts`,
    said in the commit): the shell's copy is what the frontend reads its

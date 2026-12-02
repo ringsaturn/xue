@@ -1,5 +1,4 @@
-"""``xue aq-build``: the command's arguments and its run, kept beside the
-product so the top-level CLI only registers and dispatches it."""
+"""``xue aq-build``: one round of the air-quality station networks."""
 
 from __future__ import annotations
 
@@ -13,15 +12,8 @@ from .fetch import fetch_round
 from .networks import NETWORKS
 from .schema import AqProductError, floor_round, parse_round
 
-COMMAND = "aq-build"
 
-
-def add_parser(commands: argparse._SubParsersAction) -> None:
-    parser = commands.add_parser(
-        COMMAND,
-        help="fetch the air-quality station networks and write one aq/YYYY/MM/DD/aq.<round>/ index, a <network>.jsonl and a "
-        "<network>.stations.json per network, and the pointer (docs/aq.md)",
-    )
+def add_arguments(command: str, parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--round",
         default="now",
@@ -45,7 +37,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--force-download", action="store_true", help="fetch every source again")
 
 
-def run(arguments: argparse.Namespace) -> None:
+def run(arguments: argparse.Namespace, argv: list[str]) -> None:
     moment = floor_round(datetime.now(UTC)) if arguments.round == "now" else parse_round(arguments.round)
     networks = None
     if arguments.networks:
