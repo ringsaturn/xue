@@ -6,7 +6,8 @@ description: Analyse the current and forecast weather situation (synoptic analys
 # Synoptic analysis from the Xue catalog
 
 The catalog is a static STAC 1.1.0 tree over live numerical forecasts,
-observations and point products, all plain files with open CORS. Nothing is
+observations and point products, all plain files a program can fetch
+(the bucket sends CORS headers only to the project's own sites). Nothing is
 interpolated or pre-analysed for you: you read fields, find the systems,
 and write the discussion. The bundled scripts do the reading and the
 routine diagnostics so the analysis, not the plumbing, gets the effort.

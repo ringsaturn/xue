@@ -602,8 +602,10 @@ Examples: `/ecmwf?type=wind850`, `/?type=temp&lines=hgt500`,
 
 ## Data access
 
-Everything the page reads is a plain file with CORS open, under
-https://dataset.ringsaturn.me/xue/. There is no registration and no key. A
+Everything the page reads is a plain file under
+https://dataset.ringsaturn.me/xue/. A program reads it from anywhere; a
+browser page on another site does not, because the bucket sends CORS headers
+only to this project's own sites. There is no registration and no key. A
 program that reads these files is asked to send a `User-Agent` that names
 itself and a way to reach its author; contact and problem reports go to
 https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contract is two layers:
@@ -659,7 +661,7 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
   every array as `cube:variables`, the cycle as
   `forecast:reference_datetime` — and `showcase/collection.json` with an
   Item per case. The point products below are in it on the same
-  terms: `sounding/`, `airport/`, `synop/`, `tc/`, `nexrad/` and `fire/` each carry a `collection.json`
+  terms: `sounding/`, `airport/`, `synop/`, `tc/`, `fire/`, `aq/` and `alerts/` each carry a `collection.json`
   and the live `item.json`, with one `<product>.<issue>/item.json` beside
   each index naming its files as assets (the `?v=`-addressed index, the
   NDJSON file or one JSON file per storm) and the stations' bounding box as
@@ -830,7 +832,10 @@ A bundle is one gridded variable (or a u/v pair) for a whole run: 8-bit
 quantized planes on the native grid (`docs/bundle.md`), published as arrays
 of a Zarr v3 store (`docs/zarr-profile.md`), one Zstandard chunk per spatial
 tile per six frames, so a viewport or a single point's time series can be
-fetched by byte range. `xarray.open_zarr` reads the stores. Runs published
+fetched by byte range. `xarray.open_zarr` reads the stores and returns
+physical values for every variable with a linear codebook; a `log1p`
+variable (`prate` among them) comes back as codes, to be converted by its
+`xue.variable.quantization` (`docs/bundle.md`). Runs published
 before the stores carry the legacy single-file `.xue` container
 (`docs/format.md`). Libraries:
 

@@ -9,7 +9,9 @@ The service publishes every run as Zarr v3 stores, specified in
 with the metadata and codebooks of
 [`docs/bundle.md`](https://github.com/ringsaturn/xue/blob/main/docs/bundle.md).
 Reading a store needs no part of this package: `xarray.open_zarr` returns
-physical values through the stores' CF attributes. This wheel writes those
+physical values through the stores' CF attributes for every variable with a
+linear codebook; a `log1p` variable such as `prate` comes back as codes,
+converted by its `xue.variable.quantization`. This wheel writes those
 stores, and reads the single-file `.xue` container
 ([`docs/format.md`](https://github.com/ringsaturn/xue/blob/main/docs/format.md))
 that runs published before the stores carry.
