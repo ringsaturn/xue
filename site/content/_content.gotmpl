@@ -19,6 +19,11 @@
   {{- $docs = merge $docs (dict $source .) -}}
 {{- end -}}
 
+{{- /* A page added here gets sitemap priority 0 rather than the unset -1 of a
+  content file, and the sitemap would state <priority>0</priority> for every
+  document; -1 leaves the element out, as on the home page. */ -}}
+{{- $sitemap := dict "priority" -1 -}}
+
 {{- $placed := slice -}}
 {{- range $r, $root := hugo.Data.xue_nav.roots -}}
   {{- $placed = $placed | append $root.readme -}}
@@ -80,6 +85,7 @@
         "weight" (mul (add $r 1) 10)
         "content" (dict "mediaType" "text/markdown" "value" $body)
         "params" (merge $params (dict "sidebar_root_for" "self"))
+        "sitemap" $sitemap
         "cascade" (dict "type" "docs")
       ) -}}
     {{- else -}}
@@ -90,6 +96,7 @@
         "weight" $weight
         "content" (dict "mediaType" "text/markdown" "value" $body)
         "params" $params
+        "sitemap" $sitemap
       ) -}}
     {{- end -}}
   {{- end -}}
