@@ -413,6 +413,24 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(latest_cma_slot(CMA, now=stamp("2026-09-16T01:40:00Z")), stamp("2026-09-16T00:12:00Z"))
             self.assertTrue(_cma_run_is_complete(CMA, GfsRun(stamp("2026-09-15T23:00:00Z")), 1))
             self.assertFalse(_cma_run_is_complete(CMA, GfsRun(stamp("2026-09-16T00:00:00Z")), 3))
+        # A store the sync job left with its group document and no axes reads
+        # as an absent day: the next day's slots stay readable.
+        import zarr
+
+        zarr.create_group(
+            store=zarr.storage.LocalStore(cmaarchive.store_url(str(self.base), stamp("2026-09-16T00:00:00Z").date())),
+            overwrite=True,
+        )
+        with self.assertLogs("xuebuild.cmaarchive", "WARNING"):
+            self.assertEqual(
+                [
+                    slot.time.strftime("%H:%M")
+                    for slot in cmaarchive.stored_slots(
+                        str(self.base), stamp("2026-09-15T23:48:00Z"), stamp("2026-09-16T00:12:00Z")
+                    )
+                ],
+                ["23:48", "23:54"],
+            )
 
     def test_a_window_is_the_written_frames_in_dbz(self) -> None:
         window = cmaarchive.read_window(str(self.base), stamp("2026-09-15T23:48:00Z"), stamp("2026-09-16T00:48:00Z"))

@@ -186,8 +186,16 @@ def stored_slots(base: str, start: datetime, end: datetime) -> list[StoredSlot]:
         if root is None:
             missing.append(store_url("", day).lstrip("/"))
             continue
-        times = np.asarray(root["time"][:], dtype=np.int64)
-        status = np.asarray(root["slot_status"][:], dtype=np.int8)
+        try:
+            times = np.asarray(root["time"][:], dtype=np.int64)
+            status = np.asarray(root["slot_status"][:], dtype=np.int8)
+        except KeyError:
+            # The sync job wrote the group document and stopped before its
+            # axes: nothing of that day can be read, but the other days of
+            # the window can, so the store counts as absent.
+            LOG.warning("the CMA archive's store for %s has no time or slot_status array; skipped", day)
+            missing.append(store_url("", day).lstrip("/"))
+            continue
         for index, (seconds, flag) in enumerate(zip(times.tolist(), status.tolist())):
             time = datetime.fromtimestamp(seconds, tz=UTC)
             if start <= time <= end:
