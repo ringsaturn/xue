@@ -23,7 +23,7 @@ use crate::encode::variables::{deserialize_ensembles, EnsembleIdentity};
 
 /// A second file family of the same cycle some of a source's inputs are read
 /// from — GFS-Wave beside the pgrb2 atmosphere, ECMWF's `wave` stream beside
-/// `oper`. The fetcher (`xuebuild/fetch.py`) appends its records to the
+/// `oper`. The fetcher (`xuebuild/fetch/ecmwf.py`) appends its records to the
 /// frame's GRIB after the primary file's, so the converter still sees one
 /// file per frame.
 ///

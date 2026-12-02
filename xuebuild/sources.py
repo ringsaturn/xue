@@ -63,7 +63,7 @@ CMAGEPS_INPUT_IDS = (
 )
 
 #: What ``ecmwf`` reads of the cycle's ensemble products (the ``ep``
-#: companion family, xuebuild/fetch.py): the spreads of three quantities the
+#: companion family, xuebuild/fetch/ecmwf.py): the spreads of three quantities the
 #: deterministic run publishes, then the same 24-hour precipitation
 #: probabilities CMA GRAPES GEPS writes.
 ECMWF_ENSEMBLE_PRODUCT_IDS = (
@@ -2624,7 +2624,7 @@ SOURCES: dict[str, SourceSpec] = {
         accumulated_precipitation=False,
         bundle_scalar_ids=("cref",),
         core_bundle_ids=("cref",),
-        # The zoom-5 tile grid over the archive's bbox (xuebuild/fetch.py,
+        # The zoom-5 tile grid over the archive's bbox (xuebuild/fetch/cma.py,
         # CMA_ZOOM): 7 x 4 tiles of 256 cells.
         production_grid=(1792, 1024),
         # The mosaic arrives on a 256 * 2^z tile grid, which any power of two
@@ -2735,7 +2735,7 @@ SOURCES: dict[str, SourceSpec] = {
         bundle_scalar_ids=("prate",),
         core_bundle_ids=("prate",),
         # The 0.005° grid over the coverage envelope: 121E to 149E, 45.5N to
-        # 20.5N (xuebuild/fetch.py, JMA_BBOX / JMA_GRID_STEP).
+        # 20.5N (xuebuild/fetch/jma.py, JMA_BBOX / JMA_GRID_STEP).
         production_grid=(5600, 5000),
         # 128 x 128 cells is 0.64° at this step — 44 x 40 = 1760 tiles, each
         # a series of up to three hundred 16 KB planes over a day's window,

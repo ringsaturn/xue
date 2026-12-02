@@ -13,7 +13,7 @@ name: publish cfs
 # the whole run, split into frames here — and those objects are written as
 # the model runs, so `--run latest` only accepts a cycle whose sidecars name
 # the hour 6552 record *and* whose objects measure that far
-# (xuebuild/fetch.py, `_cfs_run_is_complete`); a cycle still being written is
+# (xuebuild/fetch/cfs.py, `cfs_run_is_complete`); a cycle still being written is
 # skipped rather than half-published.
 
 on:

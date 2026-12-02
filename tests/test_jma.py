@@ -8,7 +8,7 @@ file is, with the window's first hour as the run and the five-minute slots
 as the axis (``cadence_seconds`` on the NetCDF path). A fetch that is an
 external tool (``xuebuild/jmacli.py``): ``jma-radar window`` lists the
 agency's ``targetTimes``, decodes the tiles and writes the series, and
-``fetch.py`` turns its summary into the ``fetch.json`` the rolling publish
+``xuebuild.fetch.jma`` turns its summary into the ``fetch.json`` the rolling publish
 reads. And a source published under ``prate`` alone: the agency publishes
 intensity classes, not a reflectivity, and the class representative rates
 all sit inside the precipitation codebook.

@@ -71,13 +71,13 @@ def bucket_url(bucket: str) -> str:
 
 
 def _fetch_text(url: str) -> str:
-    from ..fetch import fetch_text  # noqa: PLC0415 - fetch.py dispatches here
+    from ..fetch import fetch_text  # noqa: PLC0415 - xuebuild.fetch dispatches here
 
     return fetch_text(url)
 
 
 def _download_bytes(url: str) -> bytes:
-    from ..fetch import get_ok  # noqa: PLC0415 - fetch.py dispatches here
+    from ..fetch import get_ok  # noqa: PLC0415 - xuebuild.fetch dispatches here
 
     return get_ok(url)
 
