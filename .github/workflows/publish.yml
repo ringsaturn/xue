@@ -140,7 +140,7 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
       MAX_JOBS: ${{ inputs.max_jobs }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # The AWS CLI is preinstalled on the runner; R2 is its S3 endpoint.
       # The credentials are deliberately step-scoped (here and on the make
@@ -181,7 +181,7 @@ jobs:
           printf '%s' "$MAX_JOBS" | grep -Eq '^[1-9][0-9]*$' \
             || { echo "::error::max_jobs must be a positive integer"; exit 1; }
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           python-version: "3.14"
@@ -244,7 +244,7 @@ jobs:
       # The live manifest and group documents travel to the finalize job as
       # they were read here, so the top-up merges onto exactly the run the
       # missing set was computed against.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ steps.target.outputs.topup == 'true' }}
         with:
           name: base-${{ inputs.model }}
@@ -339,9 +339,9 @@ jobs:
       SLUG: ${{ matrix.slug }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           # Planes compress in-process through the stdlib zstd module.
@@ -388,7 +388,7 @@ jobs:
       # running.
       - name: Install om2nc
         if: ${{ inputs.model == 'ifshres' }}
-        uses: ringsaturn/setup-om2nc@v1
+        uses: ringsaturn/setup-om2nc@182031f6b8e36a4cc65f72ee047efbfe876b0361 # v1.0.0
         with:
           version: v0.1.1
           sha256: df285889d5b703894ba365929a316d2c692fda2ea962c8a512de4f65dbbfd9d1 # x86_64-unknown-linux-gnu
@@ -427,7 +427,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: make upload-r2-bundles MODEL="$MODEL" RUN="$RUN" DRY_RUN="$DRY_RUN"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: part-${{ inputs.model }}-${{ matrix.slug }}
           path: |
@@ -436,7 +436,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: build-report-${{ inputs.model }}-${{ matrix.slug }}
@@ -486,9 +486,9 @@ jobs:
       # slow reference writer. Only this job fails, never the run.
       XUE_ENCODER: native
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           python-version: "3.14"
@@ -496,7 +496,7 @@ jobs:
       - name: Sync Python environment
         run: uv sync
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: ${{ needs.resolve.outputs.skip != 'true' }}
         with:
           pattern: part-${{ inputs.model }}-*
@@ -559,7 +559,7 @@ jobs:
       # Right after the cut, whatever follows: its presence is what tells
       # finalize the store is on R2, and it is written only when `cut-columns`
       # finished. The warm-up below may be slow or fail without costing the store.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() && steps.cut.outcome == 'success' && needs.resolve.outputs.skip != 'true' }}
         with:
           name: columns-${{ inputs.model }}-${{ needs.resolve.outputs.run }}
@@ -576,7 +576,7 @@ jobs:
           timeout --kill-after=30 5m scripts/warm_edge_cache.sh "$MODEL" "$RUN" --columns \
             || echo "::warning::warming the column store failed or took over five minutes; it goes live cold"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ always() }}
         with:
           name: columns-report-${{ inputs.model }}
@@ -607,9 +607,9 @@ jobs:
       TOPUP: ${{ needs.resolve.outputs.topup }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           python-version: "3.14"
@@ -617,13 +617,13 @@ jobs:
       - name: Sync Python environment
         run: uv sync
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: part-${{ inputs.model }}-*
           merge-multiple: true
           path: web/public/data/${{ inputs.model }}.${{ needs.resolve.outputs.run }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: ${{ needs.resolve.outputs.topup == 'true' }}
         with:
           name: base-${{ inputs.model }}
@@ -634,7 +634,7 @@ jobs:
       # or skipped cut, the ordinary outcome) is no error while a real download
       # failure still is. `assemble-run --columns` binds it to this run and
       # these group documents or drops it with a warning.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: ${{ needs.resolve.outputs.columns == 'true' }}
         with:
           pattern: columns-${{ inputs.model }}-${{ needs.resolve.outputs.run }}
@@ -706,7 +706,7 @@ jobs:
             echo "::warning::$url serves '${published:-nothing}', expected $RUN"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: publish-report-${{ inputs.model }}
@@ -740,7 +740,7 @@ jobs:
       KEEP: ${{ inputs.keep }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Wait for open pages to follow the pointer
         if: ${{ !inputs.dry_run }}
