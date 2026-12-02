@@ -12,8 +12,10 @@ catalog.json                       root; `child` links to every Collection
 <source>/collection.json           one per source; `xue:live` names the run, `item` -> item.json
 <source>/item.json                 the live run's Item (stable path; hrefs are ../<source>.<run>/…)
 <source>.<run>/item.json           the run's own Item, beside manifest.json (gone when superseded)
-<source>.<run>/<HHMM>/item.json    one round of a rolling window (mrms, jma, cma, satellites)
-<product>/item.json                sounding / airport / tc live Item; assets `index` + the data file(s)
+<source>.<run>/<HHMM>/               one round of a rolling window (radars, satellites, aurora): manifest and
+                                   stores, no Item of its own; the live Item is the newest round's, relocated
+<product>/item.json                a point product's live Item (sounding, airport, synop, aq, fire, alerts,
+                                   tc); assets `index` + the data file(s)
 showcase/collection.json           historical cases; showcase/<case>/item.json
 latest.json, latest-<source>.json  the raw live pointer the viewer polls (run, runTime, manifestPath, manifestCrc32)
 ```

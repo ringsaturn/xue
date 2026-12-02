@@ -1,6 +1,6 @@
 ---
 name: synoptic-analysis
-description: Analyse the current and forecast weather situation (synoptic analysis, 天气形势分析) for any place or region from Xue's public STAC catalog at dataset.ringsaturn.me/xue — live GFS, ECMWF IFS, AIFS, IFS HRES and HRRR runs as Zarr stores, radar and geostationary satellite windows, radiosonde soundings, METAR/TAF and tropical cyclone tracks. Use this whenever the user asks what the weather pattern is or will be, about a trough, ridge, subtropical high, front, jet stream, typhoon/hurricane, cold surge, heat wave, monsoon or heavy-rain outlook, wants a forecast discussion or briefing for a city/region/date, wants models compared at a point, wants a vertical cross-section, a model sounding / skew-T or a time-height section from the GFS column store, wants the latest radar/satellite/sounding read, or asks how to read the xue catalog or its stores — even when they do not say "synoptic", "STAC" or "Zarr".
+description: Analyse the current and forecast weather situation (synoptic analysis, 天气形势分析) for any place or region from Xue's public STAC catalog at dataset.ringsaturn.me/xue — live GFS, ECMWF IFS, AIFS, IFS HRES, HRRR and the other global, regional, ensemble and air-quality runs as Zarr stores, radar and geostationary satellite windows, radiosonde soundings, METAR/TAF, surface stations, warnings, active fires and tropical cyclone tracks. Use this whenever the user asks what the weather pattern is or will be, about a trough, ridge, subtropical high, front, jet stream, typhoon/hurricane, cold surge, heat wave, monsoon or heavy-rain outlook, wants a forecast discussion or briefing for a city/region/date, wants models compared at a point, wants a vertical cross-section, a model sounding / skew-T or a time-height section from the GFS column store, wants the latest radar/satellite/sounding read, or asks how to read the xue catalog or its stores — even when they do not say "synoptic", "STAC" or "Zarr".
 ---
 
 # Synoptic analysis from the Xue catalog
@@ -197,7 +197,7 @@ terrain; the lines are drawn on `fig_upper` as A1–B1, A2–B2),
 `fig_timeheight` (the point's RH, T and wind over `--th-hours`) and
 `fig_modelskewt` (the point's model sounding at `--skewt-time` or the map
 times, with the indices) (PNG) into `--out` (default `<case dir>/figures/`), each only when the directory
-holds what it needs; labels follow the xue viewer's eleven UI locales (`--lang zh|zh-Hant|en|ja|ko|de|fr|es|pt|tr|ru`,
+holds what it needs; labels come in these of the xue viewer's UI locales (`--lang zh|zh-Hant|en|ja|ko|de|fr|es|pt|tr|ru`,
 `zh` by default), times in the `--tz` zone. The report that references those files
 compiles with `pandoc <yyyy-mm-dd>-<case>.<lang>.md -o <yyyy-mm-dd>-<case>.<lang>.pdf --pdf-engine=xelatex`
 from the case directory; for
