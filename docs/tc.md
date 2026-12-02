@@ -9,9 +9,7 @@ runs: plain JSON, a few hundred kilobytes an hour, aggregated by `xue
 tc-build` (`xuebuild/tc/`) from the agencies' and the models' own track
 files, and taken live by the same pointer → immutable directory contract
 the runs use. This document is the normative description of that product,
-schema v1. The design it implements (the sources, the three notions of an
-impact area, the phases) is in the project's private notes; what is here is
-the contract a reader can hold the publisher to.
+schema v1: the contract a reader can hold the publisher to.
 
 ## 1. Delivery
 

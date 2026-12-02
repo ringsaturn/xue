@@ -10,8 +10,7 @@ by `xue sounding-build` (`xuebuild/sounding/`) from the TEMP bulletins the
 world's weather services exchange, and taken live by the same pointer →
 immutable directory contract the runs and the tropical cyclone product
 use. This document is the normative description of that product, schema
-v1. The design it implements is in the project's private notes; what is
-here is the contract a reader can hold the publisher to.
+v1: the contract a reader can hold the publisher to.
 
 ## 1. Delivery
 

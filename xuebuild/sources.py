@@ -3084,7 +3084,7 @@ SOURCES: dict[str, SourceSpec] = {
     # (360 × 181, 0–359°E, 90°S–90°N). A space weather product on the same
     # shape as the weather observations above: a live feed, a rolling
     # window, ``series_file``. The live JSON service keeps only the newest
-    # grid (there is no gridded history — see plans/027-aurora.md), so the
+    # grid (there is no gridded history), so the
     # window is grown from a frame cache: xuebuild/aurora.py writes each
     # round's grid as one frame under ``data/raw/aurora-frames/``, the
     # fetch assembles the window's frames into the NetCDF series the

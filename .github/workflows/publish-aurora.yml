@@ -9,7 +9,7 @@ name: publish aurora
 # latest-aurora.json.
 #
 # The live service keeps only the newest grid — there is no listing and no
-# gridded archive (plans/027-aurora.md §2) — so the window cannot be fetched
+# gridded archive — so the window cannot be fetched
 # whole the way the JMA listing lets a round. Instead each round refreshes
 # the newest grid into a frame cache under data/raw/aurora-frames/
 # (xuebuild/aurora.py writes one small NetCDF per valid time) and assembles
