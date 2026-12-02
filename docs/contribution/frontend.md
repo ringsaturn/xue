@@ -1074,11 +1074,13 @@ of its overview at once (`products/tc/seasonlayers.ts`: one GeoJSON segment per
 synoptic step, by Saffir–Simpson class, the strongest on top, the basin
 chip filtering and framing them); pointing at a track or a row names and
 thickens it, and picking one loads that storm, which the storm layers draw
-above the season's tracks, faded. `?season=YYYY` is written back on a
-season and `?storm=<ATCF id>&issue=YYYYMMDDHH` on a storm, each with the
-basin chip's `?basin=` (kept across seasons that have the basin, dropped
-by a linked storm of another); without a season or a storm the page opens
-on the season running now.
+above the season's tracks, faded. `#season=YYYY` is written back on a
+season and `#storm=<ATCF id>&issue=YYYYMMDDHH` on a storm, each with the
+basin chip's `basin=` (kept across seasons that have the basin, dropped
+by a linked storm of another), in the fragment, so every view is the page
+`/typhoon` to a crawler; the page follows a fragment edited by hand
+(`hashchange`). Without a season or a storm it opens on the season running
+now.
 `products/tc/archive.ts` reads the catalog, the season and month indexes and one
 storm's spans of `best.jsonl`, `forecasts.jsonl` and `errors.jsonl` by
 Range, and turns them into what the page draws: `stormAt` builds the storm
@@ -1555,11 +1557,8 @@ JSON-LD; `pagemeta.ts` rewrites title, canonical and `og:url` per view (a
 case is its own page `/showcase/<id>`, a live view is its dataset's page
 `/<id>` or the home `/` ([Dataset paths](#dataset-paths)), each language's
 copy is canonical to itself ([Language paths](#language-paths)); `typhoon`
-opened bare is the page `/typhoon` whichever storm it shows, and opened on
-a `?storm=` link is `noindex, follow`, canonical to itself with no
-alternates, decided from the address before anything loads: the storm's
-static page is its one indexable address, and a canonical that only the
-loaded archive could name was never seen by a crawler's render). Addresses are written without `.html`: Pages answers a
+is always the page `/typhoon`, indexable: its view is in the fragment
+(`#storm=`), and a storm's static page is its one indexable address). Addresses are written without `.html`: Pages answers a
 `.html` request with a 308 to the bare path, and a canonical, hreflang or
 sitemap entry that redirects is never indexed. Update `web/public/llms.txt` when `xuebuild/sources.py` changes
 what a model publishes or `urlstate.ts` gains a parameter.

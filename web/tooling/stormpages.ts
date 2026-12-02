@@ -855,7 +855,7 @@ export function renderStormPage(storm: StormData, lang: PageLang): { path: strin
   const title = words.title(facts.kind, facts.name, issued, storm.season);
   const summary = words.summary(facts);
   const track = synopticTrack(storm.best);
-  const mapLink = localizedPath(lang, `/typhoon?storm=${storm.entry.id}`);
+  const mapLink = localizedPath(lang, `/typhoon#storm=${storm.entry.id}`);
   const factRows = [
     [words.facts.id, storm.entry.id],
     [words.facts.basin, facts.basin],
