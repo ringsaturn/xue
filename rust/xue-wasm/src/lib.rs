@@ -23,6 +23,11 @@ pub use zarr::{WasmZarrArray, WasmZarrGroup};
 use wasm_bindgen::prelude::*;
 use xue::{Bundle, FrameRequest, Level3Sweep, Predictor, StreamingBundle, TileGeometry, TileRect};
 
+/// A decoder error as the exception wasm-bindgen throws.
+pub(crate) fn js_error(error: xue::DecodeError) -> JsError {
+    JsError::new(&error.0)
+}
+
 /// Decode one chunk payload that came from outside a container: an inner
 /// chunk of the Zarr store (`docs/zarr-profile.md`).
 ///
@@ -40,9 +45,8 @@ pub fn decode_chunk(
     width: u32,
     predictor: u8,
 ) -> Result<Vec<u8>, JsError> {
-    let predictor = Predictor::parse(predictor).map_err(|error| JsError::new(&error.0))?;
-    xue::decode_chunk(bytes, frames, height, width, predictor)
-        .map_err(|error| JsError::new(&error.0))
+    let predictor = Predictor::parse(predictor).map_err(js_error)?;
+    xue::decode_chunk(bytes, frames, height, width, predictor).map_err(js_error)
 }
 
 /// One NEXRAD Level 3 N0B / N0G sweep read straight from the public bucket,
@@ -52,7 +56,7 @@ pub fn decode_chunk(
 pub fn decode_level3(bytes: &[u8]) -> Result<WasmLevel3Sweep, JsError> {
     xue::read_level3(bytes)
         .map(|inner| WasmLevel3Sweep { inner })
-        .map_err(|error| JsError::new(&error.0))
+        .map_err(js_error)
 }
 
 /// A decoded sweep. The codes stay in linear memory until `takeCodes` moves
@@ -174,12 +178,12 @@ macro_rules! decode_rects {
         for rect in leading {
             $inner
                 .decode_frame_tiles($request, *rect)
-                .map_err(|error| JsError::new(&error.0))?;
+                .map_err(js_error)?;
         }
         $inner
             .decode_frame_tiles($request, *last)
             .map(|plane| plane.to_vec())
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }};
 }
 
@@ -194,7 +198,7 @@ impl WasmBundle {
     pub fn new(bytes: &[u8]) -> Result<WasmBundle, JsError> {
         Bundle::open(bytes)
             .map(|inner| WasmBundle { inner })
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = metadataJson)]
@@ -221,7 +225,7 @@ impl WasmBundle {
                 frame_offset,
             })
             .map(|plane| plane.to_vec())
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     /// Decode only the tiles the given rectangles cover. Cells outside them
@@ -251,7 +255,7 @@ impl WasmBundle {
     ) -> Result<Vec<u8>, JsError> {
         self.inner
             .decode_series(variable_id, column, row)
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = clearCache)]
@@ -274,7 +278,7 @@ impl WasmStreamingBundle {
     pub fn new(prefix: &[u8]) -> Result<WasmStreamingBundle, JsError> {
         StreamingBundle::open_prefix(prefix)
             .map(|inner| WasmStreamingBundle { inner })
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = metadataJson)]
@@ -327,7 +331,7 @@ impl WasmStreamingBundle {
                 frame_offset,
             })
             .map(|span| span.map(|(start, end)| vec![start as f64, end as f64].into_boxed_slice()))
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     /// The byte spans a frame still needs within the given tile rectangles,
@@ -350,7 +354,7 @@ impl WasmStreamingBundle {
             spans.extend(
                 self.inner
                     .missing_spans(request, Some(rect))
-                    .map_err(|error| JsError::new(&error.0))?,
+                    .map_err(js_error)?,
             );
         }
         Ok(span_array(spans))
@@ -368,14 +372,14 @@ impl WasmStreamingBundle {
         self.inner
             .missing_series_spans(variable_id, column, row)
             .map(span_array)
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = insertRange)]
     pub fn insert_range(&mut self, offset: f64, bytes: &[u8]) -> Result<(), JsError> {
         self.inner
             .insert_range(offset as u64, bytes)
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = decodeFrame)]
@@ -386,7 +390,7 @@ impl WasmStreamingBundle {
                 frame_offset,
             })
             .map(|plane| plane.to_vec())
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     /// See [`WasmBundle::decode_frame_tiles`].
@@ -414,7 +418,7 @@ impl WasmStreamingBundle {
     ) -> Result<Vec<u8>, JsError> {
         self.inner
             .decode_series(variable_id, column, row)
-            .map_err(|error| JsError::new(&error.0))
+            .map_err(js_error)
     }
 
     #[wasm_bindgen(js_name = clearCache)]

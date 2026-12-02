@@ -18,6 +18,7 @@ use wasm_bindgen::prelude::*;
 use xue::zarr::{self, ArrayReader, IndexLocation};
 use xue::TileRect;
 
+use crate::js_error;
 use crate::parse_rects;
 
 /// A viewport's tile rectangles as the reader takes them: `None` for the
@@ -29,10 +30,6 @@ fn optional_rects(rects: Option<Vec<u32>>) -> Result<Option<Vec<TileRect>>, JsEr
         Some(flat) if flat.is_empty() => Ok(Some(Vec::new())),
         Some(flat) => parse_rects(&flat).map(Some),
     }
-}
-
-fn js_error(error: xue::DecodeError) -> JsError {
-    JsError::new(&error.0)
 }
 
 /// A store's group document read as one bundle's.

@@ -11,9 +11,7 @@ use wasm_bindgen::prelude::*;
 use xue::column::{ColumnArray, ColumnGroup, ColumnReader};
 use xue::zarr::IndexLocation;
 
-fn js_error(error: xue::DecodeError) -> JsError {
-    JsError::new(&error.0)
-}
+use crate::js_error;
 
 /// A column store: its validated group and the shard indices handed over so
 /// far. An array is named by its id in the `xue_columns` block.
