@@ -11,67 +11,14 @@ data/raw/
 data/work/
 data/indicators/
 data/observations/
-web/public/data/gfs.*/
-web/public/data/ecmwf.*/
-web/public/data/sflux.*/
-web/public/data/hrrr.*/
-web/public/data/mrms.*/
-web/public/data/jma.*/
-web/public/data/cma.*/
-web/public/data/manifest.json
-web/public/data/latest.json
-web/public/data/latest-ecmwf.json
-web/public/data/latest-sflux.json
-web/public/data/latest-hrrr.json
-web/public/data/latest-rrfs.json
-web/public/data/latest-woofnam.json
-web/public/data/latest-mrms.json
-web/public/data/latest-jma.json
-web/public/data/latest-cma.json
-web/public/data/tc.*/
-web/public/data/latest-tc.json
-web/public/data/airport.*/
-web/public/data/latest-airport.json
-web/public/data/sounding.*/
-web/public/data/latest-sounding.json
-web/public/data/synop.*/
-web/public/data/latest-synop.json
-web/public/data/fire.*/
-web/public/data/latest-fire.json
-web/public/data/aq.*/
-web/public/data/latest-aq.json
-web/public/data/alerts.*/
-web/public/data/latest-alerts.json
-web/public/data/alerts-areas/
-web/public/data/nexrad.*/
-web/public/data/latest-nexrad.json
-web/public/data/himawari.*/
-web/public/data/latest-himawari.json
-web/public/data/aurora.*/
-web/public/data/latest-aurora.json
-web/public/data/showcase/
-# The STAC catalog a build derives beside the manifests (docs/stac.md): the
-# root catalog and one collection directory per source.
-web/public/data/catalog.json
-web/public/data/index.html
-web/public/data/gfs/
-web/public/data/ecmwf/
-web/public/data/sflux/
-web/public/data/hrrr/
-web/public/data/mrms/
-web/public/data/jma/
-web/public/data/cma/
-web/public/data/aurora/
-web/public/data/synop/
-web/public/data/fire/
-web/public/data/aq/
-web/public/data/alerts/
-web/public/data/nexrad/
-web/public/data/indicators/
+# Everything a local build writes for the viewer: run directories, live
+# pointers, manifests and the STAC catalog of every source. Only the
+# placeholder that keeps the directory is tracked.
+web/public/data/*
+!web/public/data/.gitkeep
 # Scratch case definitions for local development; the curated set is
 # showcase/cases/ and is checked in.
 showcase/cases-local/
-web/public/data/showcase.json
 playwright-report/
 test-results/
 tests/fixtures/generated/
