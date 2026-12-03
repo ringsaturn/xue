@@ -474,7 +474,7 @@ The manifest's shape, schema v5, is
 [`schemas/manifest.schema.json`](schemas/manifest.schema.json), which is
 normative. The shell checks it with the generated validator before the
 rules a schema cannot say; the three hand validators
-(`xuebuild/manifest.py`, `encode/manifest.rs`, `web/src/data/manifest.ts`)
+(`xuebuild/manifest.py`, `encode/manifest.rs`, `web/src/data/runmanifest.ts`)
 hold the rules below, the registered dataset and the core set, and
 `tests/test_schemas.py` holds the writers' manifests to the schema. A
 manifest entry's `zarr` descriptor is
@@ -484,7 +484,7 @@ unchanged in shape: `{path, byteLength, crc32}`, or the segmented form
 - `path` names the shared store of the entry's tier: `bundles.zarr` on the
   bundle, `bundles.half.zarr` on its half variant, and so on. Every entry of
   a tier carries the same path. The validators (`xuebuild/manifest.py`,
-  `rust/xue/src/encode/manifest.rs`, `web/src/data/manifest.ts`) exempt exactly
+  `rust/xue/src/encode/manifest.rs`, `web/src/data/runmanifest.ts`) exempt exactly
   these paths from the duplicate-path rule: a map store's path, or a
   segment's, whose final path component is exactly `bundles.zarr` or
   `bundles.<tier>.zarr`, `<tier>` a non-empty run of lowercase ASCII
