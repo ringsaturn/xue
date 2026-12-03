@@ -8,6 +8,7 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { cacheKey } from "../../app/planecache";
 import { makeSlot, type RasterSlot } from "../../app/rasterslot";
+import type { RunLifetime } from "../../app/scope";
 import type { DecodedFrame, VariableSession } from "../../app/session";
 import { sessionCoverage } from "../../app/sessions";
 import type { DerivedFireId } from "../../app/urlstate";
@@ -53,7 +54,6 @@ export interface PrecipPhaseDeps {
       PageState,
       | "activeFrameIndex"
       | "activeSession"
-      | "initializeSequence"
       | "layersAdded"
       | "manifest"
       | "mapStyleReady"
@@ -62,6 +62,9 @@ export interface PrecipPhaseDeps {
       | "requestedFrameIndex"
     >
   >;
+  /** The run lifetime (`scope.ts`): a phase field is taken up only
+   * into the run it was opened for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly view: ViewState;
   readonly slots: { readonly fill: RasterSlot };
@@ -241,11 +244,11 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
   function openPhaseSlot(slot: RasterSlot, id: ForecastBundleId): void {
     if (slot.session?.id === id || slot.wantedKey === `open:${id}`) return;
     slot.wantedKey = `open:${id}`;
-    const sequence = deps.page.initializeSequence;
+    const scope = deps.runs.current();
     deps
-      .loadSession(id, sequence, "overlay")
+      .loadSession(id, scope.sequence, "overlay")
       .then((session) => {
-        if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
+        if (!scope.live || !deps.page.ready) return;
         if (slot.wantedKey !== `open:${id}`) return;
         slot.wantedKey = null;
         if (!precipPhase.on) return;
