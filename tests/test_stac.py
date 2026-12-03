@@ -973,6 +973,87 @@ class ShowcaseItemCollectionTests(TempRoot, unittest.TestCase):
         item = json.loads(Path(written["items"][0]).read_text(encoding="utf-8"))
         self.assertEqual(item["properties"]["license"], "CC-BY-4.0")
 
+    _SITE = {
+        "catalog": {"id": "elsewhere", "title": "Elsewhere", "description": "Another publisher's catalog."},
+        "collection": {
+            "title": "Elsewhere cases",
+            "description": "Cases published elsewhere.",
+            "providers": [
+                {"name": "Elsewhere", "roles": ["producer", "host"], "url": "https://example.org/"},
+                {"name": "Xue", "roles": ["processor"], "url": "https://github.com/ringsaturn/xue"},
+            ],
+        },
+    }
+
+    def test_a_site_names_its_collection_and_writes_its_own_root(self) -> None:
+        rows = [self._write_case("flood-2024", _case_manifest())]
+        rows[0]["modelId"] = "outside"
+        written = stac.write_showcase_documents(
+            self.root,
+            {"schemaVersion": 1, "cases": rows},
+            sources={"outside": {"id": "outside", "observation": False, "license": "CC-BY-4.0"}},
+            site=self._SITE,
+        )
+        collection = json.loads(Path(written["collection"]).read_text(encoding="utf-8"))
+        self.assertEqual(collection["title"], "Elsewhere cases")
+        self.assertEqual(collection["description"], "Cases published elsewhere.")
+        self.assertEqual(collection["providers"], self._SITE["collection"]["providers"])
+        catalog = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(written["catalog"]), self.root / "catalog.json")
+        self.assertEqual((catalog["id"], catalog["title"]), ("elsewhere", "Elsewhere"))
+        self.assertEqual(
+            [(link["rel"], link["href"]) for link in catalog["links"]],
+            [("root", "./catalog.json"), ("child", "showcase/collection.json")],
+        )
+        # The registry's landing page is not the site's.
+        self.assertNotIn("index", written)
+        self.assertFalse((self.root / "index.html").exists())
+        # Every root link of the showcase now reaches a document.
+        item = json.loads(Path(written["items"][0]).read_text(encoding="utf-8"))
+        items = json.loads(Path(written["itemCollection"]).read_text(encoding="utf-8"))
+        for base, links in (
+            (Path(written["items"][0]).parent, item["links"]),
+            (Path(written["collection"]).parent, collection["links"]),
+            (Path(written["itemCollection"]).parent, items["links"]),
+        ):
+            for link in links:
+                if link["rel"] in ("root", "parent", "collection"):
+                    self.assertTrue((base / link["href"]).resolve().is_file(), link)
+
+    def test_a_site_without_root_writes_no_catalog(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        written = stac.write_showcase_documents(
+            self.root, {"schemaVersion": 1, "cases": rows}, site=self._SITE, root=False
+        )
+        self.assertNotIn("catalog", written)
+        self.assertFalse((self.root / "catalog.json").exists())
+        collection = json.loads(Path(written["collection"]).read_text(encoding="utf-8"))
+        self.assertEqual(collection["title"], "Elsewhere cases")
+
+    def test_this_catalogs_showcase_keeps_its_identity(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        written = stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows})
+        collection = json.loads(Path(written["collection"]).read_text(encoding="utf-8"))
+        self.assertEqual(collection["title"], "Xue showcase cases")
+        self.assertEqual([provider["name"] for provider in collection["providers"]], ["Xue"])
+
+    def test_a_malformed_site_is_refused(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        site = self._SITE
+        collection = site["collection"]
+        for given, reason in (
+            ({"catalog": site["catalog"]}, "given as {catalog, collection}"),
+            ({**site, "catalog": {**site["catalog"], "id": "xue"}}, "this catalog's id"),
+            ({**site, "catalog": {"id": "elsewhere", "title": "Elsewhere"}}, "id, title, description"),
+            ({**site, "catalog": {**site["catalog"], "title": " "}}, "non-empty string"),
+            ({**site, "collection": {**collection, "providers": []}}, "at least one provider"),
+            ({**site, "collection": {**collection, "providers": [{"name": "A", "roles": ["owner"]}]}}, "roles"),
+            ({**site, "collection": {**collection, "providers": [{"name": "A", "url": "example.org"}]}}, "absolute"),
+            ({**site, "collection": {**collection, "providers": [{"name": "A", "email": "a"}]}}, "a provider is"),
+        ):
+            with self.subTest(given=given), self.assertRaisesRegex(stac.StacError, re.escape(reason)):
+                stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows}, site=given)
+
     def test_a_repeated_case_is_refused(self) -> None:
         item = stac.case_item(_case_row(), _case_manifest(), "0badf00d")
         with self.assertRaisesRegex(stac.StacError, "repeat"):

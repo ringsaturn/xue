@@ -413,12 +413,22 @@ showcase published outside this catalog may hold cases of a source the
 registry does not have; its publisher describes each such source to
 `write_showcase_documents` (`sources`, by `modelId`: `id`, the same
 `modelId`; `observation`, a boolean; `license`, an SPDX license id, or
-`other` with the terms linked from its own pages), and a registered
-source cannot be described again. Such a showcase writes no root catalog
-(`root=False`): this one lists only the registry's sources, and the cases'
-`root` links then name whatever catalog the publisher keeps beside its
-`showcase/`. Its `showcase/items.json` is what the shell lists the cases
-from; `showcase.json` is read only while the shell still falls back to it.
+`other` with the terms linked from its own pages, matching STAC's
+`^[\w\-\.\+]+$`). A registered source cannot be described again, and every
+description is checked whether a case names it or not.
+
+Such a showcase also describes itself (`site`): its root catalog's `id`
+(not `xue`), `title` and `description`, and its Collection's `title`,
+`description` and `providers` (STAC Provider objects: `name`, and
+optionally `description`, `roles` out of `licensor`, `producer`,
+`processor`, `host`, and an absolute `url`). Its `showcase/collection.json`
+then carries those in place of this catalog's, and its `catalog.json`,
+beside `showcase/`, is a Catalog of that id with one `child`, the
+showcase, so every `root` and `parent` link of its Items, Collection and
+`items.json` reaches a document. No landing page is written. `root=False`
+writes no root catalog at all, for a publisher that keeps its own there.
+Its `showcase/items.json` is what the shell lists the cases from;
+`showcase.json` is read only while the shell still falls back to it.
 
 `showcase/items.json` is every case Item in one document, so a reader
 lists the cases (the viewer's showcase page) in one request: a static
