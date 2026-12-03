@@ -68,7 +68,7 @@ describe("the showcase list", () => {
     const items = fixture("stac/items.json") as Json & { features: Json[] };
     const broken = { type: "Feature", id: "broken" };
     items.features.unshift(broken);
-    const brokenRow = { ...fixture("stac/case.row.json"), id: "broken" };
+    const brokenRow = { ...fixture("stac/case.row.json"), id: "broken", manifestPath: "showcase/broken/manifest.json" };
     const rows = { ...catalog(), cases: [fixture("stac/case.row.json"), brokenRow] };
     const asked = serve((path) => (path === "showcase/items.json" ? items : path === "showcase.json" ? rows : null));
     const { cases } = await fetchCatalog(BASE);
