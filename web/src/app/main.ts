@@ -70,6 +70,7 @@ import {
   FORECAST_ANCHOR_LAYER,
   syncReliefLayers,
 } from "../map/basemap";
+import { anyGrid } from "../map/grid/gridstate";
 import { createMapDecor } from "../map/mapdecor";
 import { grid, onMapPrefsChange } from "../map/mapprefs";
 import type { MeasureKind, MeasureTool } from "../map/measure";
@@ -169,7 +170,6 @@ import { mountSettingsSheet } from "./settingssheet";
 import { createStats } from "./stats";
 import { createTimelineView } from "./timelineview";
 import {
-  anyGrid,
   DEFAULT_TERRAIN_EXAGGERATION,
   DEFAULT_VARIABLE,
   type DerivedFireId,

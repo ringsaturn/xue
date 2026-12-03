@@ -11,7 +11,7 @@
  * `onMapPrefsChange`.
  */
 
-import { formatGrid, type GridState, NO_GRID, parseGridFromSearch, searchWithGrid } from "../app/urlstate";
+import { formatGrid, type GridState, NO_GRID, parseGridFromSearch, searchWithGrid } from "./grid/gridstate";
 
 /** How a point's position is written: degrees, or a reference in one of
  * the grids (`coordinates.ts`). A BNG reference falls back to degrees
