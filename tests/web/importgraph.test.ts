@@ -98,13 +98,8 @@ const UPWARD: Record<string, string[]> = {
   "ui/units.ts": ["data/manifest.ts"],
 };
 
-/** Modules under `ui/` or `app/` a worker reaches today (may only shrink):
- * the Zarr workers parse bundle metadata through data/manifest.ts, which
- * imports i18n for its fetch errors. */
-const WORKER_REACH: Record<string, string[]> = {
-  "decode/zarr/worker.ts": ["ui/i18n/", "ui/units.ts"],
-  "decode/zarr/hub.worker.ts": ["ui/i18n/", "ui/units.ts"],
-};
+/** Modules under `ui/` or `app/` a worker reaches today (may only shrink). */
+const WORKER_REACH: Record<string, string[]> = {};
 
 /** What the pages other than the viewer share with it under `app/`: the
  * settings sheet and the URL codec. Every other `app/` module is the
