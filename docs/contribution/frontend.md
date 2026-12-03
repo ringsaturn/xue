@@ -15,7 +15,8 @@ belongs to. A module imports from its own layer or a lower one: `schema/`;
 `site/` and `ui/`; `data/`; `decode/` and `render/`; `derive/` and `map/`;
 `features/` and `products/`; `app/` and `pages/`. A worker loads nothing from
 `ui/` or `app/`, and the other pages nothing of the viewer's `app/` but the
-settings sheet, `urlstate.ts` and `errortext.ts`. `tests/web/importgraph.test.ts` holds these
+settings sheet, `urlstate.ts` and `errortext.ts`. `data/` builds no copy but the labels of
+fields, levels and statistics. `tests/web/importgraph.test.ts` holds these
 rules and the imports that still break them.
 
 | Directory | What goes there |

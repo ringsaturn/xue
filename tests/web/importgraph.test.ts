@@ -98,6 +98,11 @@ const UPWARD: Record<string, string[]> = {
   "ui/units.ts": ["data/manifest.ts"],
 };
 
+/** Modules under `data/` that import `ui/` today, all for the labels of
+ * fields, levels and statistics (may only shrink). A failed read is worded
+ * by the page (`app/errortext.ts`), never under `data/`. */
+const DATA_TO_UI = ["data/charts.ts", "data/levels.ts", "data/pressure.ts", "data/statistics.ts", "data/variables.ts"];
+
 /** Modules under `ui/` or `app/` a worker reaches today (may only shrink). */
 const WORKER_REACH: Record<string, string[]> = {};
 
@@ -238,6 +243,15 @@ describe("import graph", () => {
       expect(added, `${file} imports up the layers`).toEqual([]);
       expect(stale, `${file}: no longer imported, drop from UPWARD`).toEqual([]);
     }
+  });
+
+  it("keeps ui/ out of data/, but for the listed labels", () => {
+    const found = [...GRAPH]
+      .filter(([file, edges]) => top(file) === "data" && edges.some((edge) => top(edge.to) === "ui"))
+      .map(([file]) => file);
+    const { added, stale } = ratchet(found, DATA_TO_UI);
+    expect(added, "data/ modules importing ui/").toEqual([]);
+    expect(stale, "no longer importing ui/, drop from DATA_TO_UI").toEqual([]);
   });
 
   it("keeps ui/ and app/ out of every worker", () => {
