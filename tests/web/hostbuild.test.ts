@@ -103,7 +103,8 @@ describe("loadPointerIndex", () => {
         "tc",
       ),
     ).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledOnce();
+    // The live Item first, then the pointer.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
 });

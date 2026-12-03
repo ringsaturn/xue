@@ -228,7 +228,8 @@ queue, which an hourly job does not keep.
 
 Marks (`web/src/products/tc/`, `web/src/products/stations/`) take no session, fetch nothing
 per frame and never gate the playhead; a showcase case hides them, and
-`main.ts` polls their pointers with the runs.
+`main.ts` polls them with the runs, each through its live Item's `index`
+asset, else its pointer (`data/pointerindex.ts`).
 
 - `products/stations/fetch.ts` resolves a 404 to null (a data root without the
   product costs nothing) and reads one station with
