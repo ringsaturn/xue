@@ -41,7 +41,7 @@ before publishing data** that:
 
 - widens the manifest schema, bumps the container version or bumps the
   bundle metadata version;
-- comes from a **new source id** (`FORECAST_MODELS` in `web/src/data/manifest.ts`
+- comes from a **new source id** (`FORECAST_MODELS` in `web/src/data/models.ts`
   must know it);
 - needs new frontend chart knowledge to render well. (An unknown bundle id
   is rendered generically, so it is not strictly required.)
