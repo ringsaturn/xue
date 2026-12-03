@@ -79,9 +79,9 @@ function harness({ linkedTime = null as number | null, frames = 10, imagery = fa
   };
 
   const spies = {
-    load: vi.fn((id: string, sequence: number, _role?: unknown, _member?: unknown, options?: unknown) => {
+    load: vi.fn((id: string, run: Scope<RunEnd>, _role?: unknown, _member?: unknown, options?: unknown) => {
       const answer = deferred<VariableSession>();
-      loads.push({ id, sequence, options, answer });
+      loads.push({ id, sequence: run.sequence, options, answer });
       return answer.promise;
     }),
     loading: vi.fn((_id: string) => false),
@@ -95,7 +95,7 @@ function harness({ linkedTime = null as number | null, frames = 10, imagery = fa
     runOpening: vi.fn(),
     openImagery: vi.fn(),
     openRun: vi.fn((run: Scope<RunEnd>, _frame: boolean) => openRun(run.sequence)),
-    showPoster: vi.fn(async (_id: string, _sequence: number) => {}),
+    showPoster: vi.fn(async (_id: string, _run: Scope<RunEnd>) => {}),
     ensureLayers: vi.fn(),
     commit: vi.fn((next: VariableSession) => {
       page.activeSession = next;

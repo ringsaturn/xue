@@ -66,7 +66,7 @@ import type { createSheet } from "../ui/sheet";
 import { displayZone, formatCompactStamp } from "../ui/timezone";
 import { onUnitsChange } from "../ui/units";
 import type { PageState } from "./pagestate";
-import type { RunLifetime } from "./scope";
+import type { RunEnd, RunLifetime, Scope } from "./scope";
 import type { VariableSession } from "./session";
 import type { StationsUrlState } from "./urlstate";
 import type { ViewState } from "./viewstate";
@@ -143,7 +143,7 @@ export interface MarksDeps {
   readonly syncUrl: () => void;
   readonly loadVariable: (
     variableId: "wind10m",
-    sequence: number,
+    run: Scope<RunEnd>,
     role: "overlay",
     member: BorrowedRun | null,
   ) => Promise<VariableSession>;
@@ -740,7 +740,7 @@ export function createMarks(deps: MarksDeps) {
           wanted: null,
         };
       }
-      const session = await scope.guard(loadVariable("wind10m", scope.sequence, "overlay", member));
+      const session = await scope.guard(loadVariable("wind10m", scope, "overlay", member));
       fireWind.session = session;
       fireWind.borrowed = member !== null;
       if (member) {

@@ -3,7 +3,7 @@
 // is lapse.ts; the shader side is layer.ts.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
-import type { RunLifetime } from "../app/scope";
+import type { RunEnd, RunLifetime, Scope } from "../app/scope";
 import type { VariableSession } from "../app/session";
 import { cropGrid, geoGrid, gridMapFor } from "../data/gridmap";
 import {
@@ -47,7 +47,7 @@ export interface ReliefDeps {
     hour: number,
     tiles?: TileRect[] | null,
   ) => void;
-  readonly loadVariable: (variableId: ForecastBundleId, sequence: number, role: "probe") => Promise<VariableSession>;
+  readonly loadVariable: (variableId: ForecastBundleId, run: Scope<RunEnd>, role: "probe") => Promise<VariableSession>;
 }
 
 /** The relief controller: opens the run's orography and the isobaric
@@ -110,7 +110,7 @@ export function createRelief(deps: ReliefDeps) {
     }
     if (relief && relief.session === orography) return;
     const scope = deps.runs.current();
-    void loadVariable("orog", scope.sequence, "probe")
+    void loadVariable("orog", scope, "probe")
       .then((opened) => {
         if (!scope.live) return;
         relief = { session: opened, plane: null };
@@ -221,7 +221,7 @@ export function createRelief(deps: ReliefDeps) {
     if (missing.length > 0) {
       const scope = deps.runs.current();
       for (const id of missing) {
-        void loadVariable(id, scope.sequence, "probe")
+        void loadVariable(id, scope, "probe")
           .then(() => {
             if (scope.live) syncLapse();
           })

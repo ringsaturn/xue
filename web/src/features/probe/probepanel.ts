@@ -175,7 +175,7 @@ export interface ProbePanelDeps {
   readonly planeCache: ReadonlyMap<string, { plane: Uint8Array; session: VariableSession }>;
   readonly slotSessions: () => VariableSession[];
   readonly probeSession: () => VariableSession | null;
-  readonly loadVariable: (variableId: ForecastBundleId, sequence: number, role: "probe") => Promise<VariableSession>;
+  readonly loadVariable: (variableId: ForecastBundleId, run: Scope<RunEnd>, role: "probe") => Promise<VariableSession>;
   readonly probeKey: (session: PointSession, variable: BundleVariable) => string;
   readonly probeVariables: (session: PointSession) => ProbeVariable[];
   readonly memberProbeOffsets: (session: VariableSession) => number[];
@@ -976,7 +976,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
         continue;
       }
       probeOpenCount += 1;
-      void loadVariable(id, scope.sequence, "probe")
+      void loadVariable(id, scope, "probe")
         .then((session) => {
           if (!scope.live || !probe) return;
           requestProbeSeries(session);

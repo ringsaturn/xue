@@ -154,7 +154,7 @@ import { createRail } from "./railview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import { createRunOpener } from "./runopen";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
-import { createRunLifetime } from "./scope";
+import { createRunLifetime, type RunEnd, type Scope } from "./scope";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
   artifactUrl,
@@ -1057,7 +1057,7 @@ const precipPhaseControl = createPrecipPhase({
   setupOn: () => setupOn(),
   accumulationOn: (session) => accumulationOn(session),
   syncUrl,
-  loadSession: (id, sequence, role) => sessionRegistry.load(id, sequence, role),
+  loadSession: (id, run, role) => sessionRegistry.load(id, run, role),
   sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
   detachSlot: (slot) => detachSlot(slot),
   configureSlotLayer,
@@ -1170,7 +1170,6 @@ const { resetPreloadCard, buildPreloadSegments, updateDownloadProgress } = creat
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
 const sessionRegistry = createSessionRegistry({
   page,
-  runs,
   get caseOpen() {
     return page.activeCase !== null;
   },
@@ -2425,11 +2424,11 @@ function initializeChannel(
   channel: DecodeChannel,
   initMessage: unknown,
   transfer: Transferable[],
-  sequence: number,
+  run: Scope<RunEnd>,
   signal: AbortSignal,
 ): Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }> {
   return channelHandshake(channel, initMessage, transfer, {
-    current: () => sequence === page.initializeSequence,
+    current: () => run.live,
     stream: handleStreamMessage,
     settle: (requestId) => decodeQueue.settle(requestId),
     signal,
@@ -2443,10 +2442,10 @@ function initializeChannel(
  * the temperature fill and the pressure lines on top of it both answer about
  * "variable 1". There is no global map from that number to a session, and
  * there must not be — the binding is the closure, one handler per channel. */
-function bindChannel(session: VariableSession, sequence: number): void {
+function bindChannel(session: VariableSession, run: Scope<RunEnd>): void {
   session.worker.onmessage = (event: MessageEvent) => {
     const message = event.data as Record<string, unknown>;
-    if (sequence !== page.initializeSequence) return;
+    if (!run.live) return;
     switch (message.type) {
       case "progress":
       case "resident":
@@ -2802,13 +2801,13 @@ function configureSlotLayer(slot: RasterSlot, session: VariableSession, overlay:
 /** Fast channel change: paint the variable's tiny first-frame poster
  * (half-resolution f000 plane) while the real stream loads. Best-effort —
  * any failure just means the map stays as it was until real data arrives. */
-async function showPoster(variableId: ForecastBundleId, sequence: number): Promise<void> {
+async function showPoster(variableId: ForecastBundleId, run: Scope<RunEnd>): Promise<void> {
   if (!page.manifest || !isPosterSupported()) return;
   const descriptor = page.manifest.bundles.find((bundle) => bundle.variable === variableId)?.poster;
   if (!descriptor) return;
   try {
     const plane = await fetchPoster(artifactUrl(descriptor.path, descriptor.crc32, page.manifestUrl), descriptor);
-    if (sequence !== page.initializeSequence || page.selectedVariableId !== variableId) return;
+    if (!run.live || page.selectedVariableId !== variableId) return;
     const slot = slotFor(variableId);
     // A real frame of this variable beat the poster to the screen.
     if (slot.displayedReal === variableId) return;
@@ -3074,7 +3073,7 @@ function applyOverlays(): void {
   if (slot.session) detachSlot(slot);
   const scope = runs.current();
   sessionRegistry
-    .load(wanted, scope.sequence, "overlay")
+    .load(wanted, scope, "overlay")
     .then((session) => {
       if (!scope.live || !page.ready) return;
       // The composition may have moved on while this loaded.

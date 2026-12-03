@@ -8,7 +8,7 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { cacheKey } from "../../app/planecache";
 import { makeSlot, type RasterSlot } from "../../app/rasterslot";
-import type { RunLifetime } from "../../app/scope";
+import type { RunEnd, RunLifetime, Scope } from "../../app/scope";
 import type { DecodedFrame, VariableSession } from "../../app/session";
 import { sessionCoverage } from "../../app/sessions";
 import type { DerivedFireId } from "../../app/urlstate";
@@ -78,7 +78,7 @@ export interface PrecipPhaseDeps {
   /** The total on screen for `session`, or null while it is drawn as it is. */
   readonly accumulationOn: (session: VariableSession) => object | null;
   readonly syncUrl: () => void;
-  readonly loadSession: (id: ForecastBundleId, sequence: number, role: "overlay") => Promise<VariableSession>;
+  readonly loadSession: (id: ForecastBundleId, run: Scope<RunEnd>, role: "overlay") => Promise<VariableSession>;
   readonly sendPrefetchWindow: (index: number) => void;
   readonly detachSlot: (slot: RasterSlot) => void;
   readonly configureSlotLayer: (slot: RasterSlot, session: VariableSession, overlay: boolean) => void;
@@ -246,7 +246,7 @@ export function createPrecipPhase(deps: PrecipPhaseDeps) {
     slot.wantedKey = `open:${id}`;
     const scope = deps.runs.current();
     deps
-      .loadSession(id, scope.sequence, "overlay")
+      .loadSession(id, scope, "overlay")
       .then((session) => {
         if (!scope.live || !deps.page.ready) return;
         if (slot.wantedKey !== `open:${id}`) return;

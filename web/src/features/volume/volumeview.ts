@@ -332,7 +332,7 @@ export function createVolumeView(deps: VolumeViewDeps) {
     detachVolumeOverlay();
     const scope = deps.runs.current();
     deps.sessionRegistry
-      .load(wanted, scope.sequence, "overlay")
+      .load(wanted, scope, "overlay")
       .then((session) => {
         if (!scope.live || !deps.page.ready) return;
         if (volumeOverField(deps.view) !== wanted || !session.volume) return;
