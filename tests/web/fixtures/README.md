@@ -24,3 +24,14 @@ The tests import the builders (`river-parquet.test.ts`,
 ```sh
 node tests/web/fixtures/river.ts /tmp/river-fixture
 ```
+
+`chartknowledge.json` is what the shell's chart knowledge answers for every
+chart family (on every registered surface) and every id of the registry:
+palettes by hash, legend spans and ticks, vector ceilings, the level row's
+codes and names (`tests/web/chartknowledge.ts`). `chartknowledge.test.ts`
+compares against it; after a deliberate change to how a field is drawn,
+rewrite it and read the diff:
+
+```sh
+UPDATE_CHART_FIXTURE=1 npx vitest run tests/web/chartknowledge.test.ts
+```
