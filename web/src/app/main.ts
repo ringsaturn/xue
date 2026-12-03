@@ -233,7 +233,6 @@ const page: PageState = {
   activeFrameIndex: null,
   requestedFrameIndex: null,
   timeline: { long: false, ticks: [], segments: [] },
-  initializeSequence: 0,
   generation: 0,
   playing: false,
   ready: false,
@@ -241,8 +240,9 @@ const page: PageState = {
   resume: null,
 };
 
-/** The run lifetime over `page.initializeSequence` (`scope.ts`). */
-const runs = createRunLifetime(page);
+/** The run lifetime (`scope.ts`): each `initialize` begins a run, and work
+ * that began in an older one drops its result. */
+const runs = createRunLifetime();
 
 const MP4_SIZE_KEY = "xue-mp4-size";
 const EXPORT_FORMAT_KEY = "xue-export-format";

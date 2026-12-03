@@ -96,7 +96,6 @@ function harness({
     activeCase: null,
     activeFrameIndex,
     currentRun: RUN,
-    initializeSequence: 1,
     metadata: metadata ? {} : null,
     mosaic: null,
     playing,
@@ -117,9 +116,8 @@ function harness({
     frameValidTime: (index: number) => index * 3_600_000,
     initialize: vi.fn(async () => {}),
     page,
-    // The open counter rides on the page, where a case moves it to stand
-    // for a newer open.
-    runs: createRunLifetime(page),
+    // A case begins a newer run to stand for a newer open.
+    runs: createRunLifetime(),
     sessionRegistry: { columns: { end: vi.fn() } },
     showingObservations: () => observations,
     slider: { value: "4" },
@@ -240,9 +238,9 @@ describe("a manifest published again under the same path", () => {
   });
 
   it("leaves a refused republish alone once a newer open began", async () => {
-    const { page, deps, poll } = harness();
+    const { deps, poll } = harness();
     serve(pointerRoute(pointer(RUN, "0000beef"), { schemaVersion: 99 }), (path) => {
-      if (path === MANIFEST_PATH) page.initializeSequence += 1;
+      if (path === MANIFEST_PATH) deps.runs.begin();
     });
     await poll.checkForNewRun();
     expect(deps.initialize).not.toHaveBeenCalled();
@@ -251,7 +249,7 @@ describe("a manifest published again under the same path", () => {
   it("is dropped when a newer open began while the manifest was on its way", async () => {
     const { page, deps, poll, manifest } = harness();
     serve(pointerRoute(pointer(RUN, "0000beef"), manifestWithColumns("0000cafe")), (path) => {
-      if (path === MANIFEST_PATH) page.initializeSequence += 1;
+      if (path === MANIFEST_PATH) deps.runs.begin();
     });
     await poll.checkForNewRun();
     expect(deps.initialize).not.toHaveBeenCalled();
