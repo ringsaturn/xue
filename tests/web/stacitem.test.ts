@@ -20,18 +20,21 @@ const PAIRS = [
     name: "gfs",
     itemUrl: `${BASE}gfs/item.json`,
     manifestUrl: `${BASE}gfs.2026081406/manifest.json?v=e4318141`,
+    run: "2026081406",
     requireCoreVariables: true,
   },
   {
     name: "himawari",
     itemUrl: `${BASE}himawari/item.json`,
     manifestUrl: `${BASE}himawari.2026120220/2210/manifest.json?v=debf7f56`,
+    run: "2026120220",
     requireCoreVariables: false,
   },
   {
     name: "case",
     itemUrl: `${BASE}showcase/ida-2021/item.json`,
     manifestUrl: `${BASE}showcase/ida-2021/manifest.json?v=6376e7ed`,
+    run: "2021082912",
     requireCoreVariables: false,
   },
 ] as const;
@@ -73,6 +76,7 @@ describe("manifestFromItem", () => {
       const rebuilt = manifestFromItem(fixture(`${pair.name}.item.json`), pair.itemUrl, options);
       expect(rebuilt.manifestUrl).toBe(pair.manifestUrl);
       expect(rebuilt.manifestCrc32).toBe(new URL(pair.manifestUrl).searchParams.get("v"));
+      expect(rebuilt.run).toBe(pair.run);
       expect(shellView(rebuilt.manifest)).toEqual(shellView(expected));
       const urls = artifactUrls(rebuilt.manifest, rebuilt.manifestUrl);
       expect(urls.length).toBeGreaterThan(0);
@@ -122,15 +126,38 @@ describe("manifestFromItem", () => {
     expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/full-tier/);
   });
 
-  it("refuses segments out of time order", () => {
+  it("orders segments by their start, not by the order of the keys", () => {
     const item = fixture("himawari.item.json") as Json & { assets: Record<string, Json> };
     const assets = Object.entries(item.assets);
     const first = assets.findIndex(([key]) => key === "ir104@202612022000");
     [assets[first], assets[first + 1]] = [assets[first + 1]!, assets[first]!];
     item.assets = Object.fromEntries(assets);
+    const options = { requireCoreVariables: false };
+    const rebuilt = manifestFromItem(item, `${BASE}himawari/item.json`, options);
+    const expected = validateManifest(fixture("himawari.manifest.json"), undefined, options);
+    expect(shellView(rebuilt.manifest)).toEqual(shellView(expected));
+  });
+
+  it("refuses two segments from one start", () => {
+    const item = fixture("himawari.item.json") as Json & { assets: Record<string, Json> };
+    item.assets["ir104@202612022100"]!["xue:segment"] = "202612022000";
     expect(() => manifestFromItem(item, `${BASE}himawari/item.json`, { requireCoreVariables: false })).toThrow(
-      /ascending/,
+      /one start/,
     );
+  });
+
+  it("selects a bundle's assets by xue:bundle, not by their keys", () => {
+    const item = gfsItem();
+    item.assets = Object.fromEntries(
+      Object.entries(item.assets).map(([key, asset], index) => [key === "manifest" ? key : `asset${index}`, asset]),
+    );
+    expect(manifestFromItem(item, `${BASE}gfs/item.json`)).toEqual(manifestFromItem(gfsItem(), `${BASE}gfs/item.json`));
+  });
+
+  it("refuses an asset of a bundle the item does not list", () => {
+    const item = gfsItem();
+    item.assets["tmp2m-half"]!["xue:bundle"] = "hgt500";
+    expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/does not list/);
   });
 
   it("refuses a manifest asset whose ?v= is not its crc", () => {
