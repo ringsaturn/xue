@@ -433,7 +433,10 @@ The text form holds less than the BUFR, and is published so:
   Pressures are whole hectopascals (tenths in C and D), dew-point
   depressions whole degrees above 5 °C, directions multiples of 5°.
 - Heights are the standard surfaces' alone, in tens of metres from 500 hPa
-  up, and the surface's, which is the station's elevation.
+  up, and the surface's, which is the station's elevation. In a land
+  report, `92020` gives 1,020 geopotential metres at 925 hPa and
+  `30001` gives 10,010 at 300 hPa. These two surfaces follow the
+  [GEMPAK land-station decoding rules](https://github.com/Unidata/gempak/blob/3407da92f35accf276393cf4f15a90dfe6979fca/gempak/source/bridge/ru/ruhght.f#L69-L92).
 - It is filed by the report's own day and hour, by the rule a node's clock
   is; one later than the file's modification time is mistyped, and the
   heading's is taken. `launched` and `sondeType` are `null`.

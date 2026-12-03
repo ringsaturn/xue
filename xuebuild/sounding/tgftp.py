@@ -313,14 +313,16 @@ def height(pressure: int, code: str) -> float | None:
     if pressure == 100000:
         return float(500 - value if value > 500 else value)
     if pressure == 92500:
-        return float(value)
+        return float(1000 + value if value < 200 else value)
     if pressure == 85000:
         return float(value if value >= 900 else 1000 + value)
     if pressure == 70000:
         return float(2000 + value if value >= 500 else 3000 + value)
     tens = value * 10
-    if pressure in (50000, 40000, 30000):
+    if pressure in (50000, 40000):
         return float(tens)
+    if pressure == 30000:
+        return float(10000 + tens if value < 300 else tens)
     if pressure == 25000:
         return float(tens if value >= 500 else 10000 + tens)
     if pressure in (20000, 15000, 10000):

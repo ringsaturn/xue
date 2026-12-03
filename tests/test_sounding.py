@@ -1362,6 +1362,15 @@ class TgftpTests(unittest.TestCase):
         self.assertEqual(sounding.z, (18330, 20510, 23790, 26350, 30650, MISSING))
         self.assertEqual(sounding.sig[-1], bufr.MAX_WIND_BIT)
 
+    def test_omitted_height_digits_preserve_the_full_ascent(self) -> None:
+        text = (
+            "USIN90 VICH 250000\nTTAA 7500/ 42101 00330 28650 92020 25250 85750 21850 "
+            "70400 12050 50615 01650 40790 11550 30001 32750 25125 45550="
+        )
+        (sounding,) = self.parse(text).soundings
+        self.assertEqual(sounding.p, (100000, 92500, 85000, 70000, 50000, 40000, 30000, 25000))
+        self.assertEqual(sounding.z, (330, 1020, 1750, 3400, 6150, 7900, 10010, 11250))
+
     def test_significant_levels_hold_temperatures_then_winds(self) -> None:
         text = (
             "UKIN01 DEMS 250000 RRI\nTTBB 75008 43014\n00950 17857 11949 20260 22942 21061 33313 31313\n"
@@ -1406,7 +1415,7 @@ class TgftpTests(unittest.TestCase):
         self.assertEqual(self.level(sounding, 70000)[0], 3162)
 
     def test_a_part_is_read_up_to_the_level_its_heights_refuse(self) -> None:
-        text = "USCN01 CYEV 250000\nTTAA 75005 71957 99017 21121 08003 00232 19510 10511 92117 12360 11009 85467 10169 08510 70955 13572 01007="
+        text = "USCN01 CYEV 250000\nTTAA 75005 71957 99017 21121 08003 00232 19510 10511 92217 12360 11009 85467 10169 08510 70955 13572 01007="
         result = self.parse(text)
         self.assertEqual((result.reports, result.dropped), (1, 1))
 
