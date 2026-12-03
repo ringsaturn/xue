@@ -431,7 +431,11 @@ writes none, since an Item describes a whole run. `showcase build`,
 `items.json`, the Collection) whenever they rewrite `showcase.json`. The run's Item is uploaded with the manifest; the live
 Item, the Collection and the catalog with the pointer, the Item first, so
 the Collection never names a live Item that is not there yet; the
-showcase's with the showcase. Which targets do it is in
+showcase's with the showcase. The live Item and the pointer are a source's
+two mutable documents and name the same run: neither is uploaded without
+the other, and a run either names is never pruned
+([`contribution/publishing.md`](contribution/publishing.md#the-pointer-and-the-live-item)).
+`showcase/items.json` and `showcase.json` likewise go up together. Which targets do it is in
 [`contribution/publishing.md`](contribution/publishing.md#stac-catalog).
 A publish that predates this document has no Item, and that is not an
 error.

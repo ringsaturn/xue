@@ -62,14 +62,15 @@ and [`encoder.md`](../encoder.md).
 
 ## Delivery contract
 
-- The live pointer (`latest.json` for GFS, `latest-<model>.json`
-  otherwise; schema v1) is the only mutable object per source. Uploading it
-  takes a run live.
-- The source's live STAC Item (`<source>/item.json`), uploaded right after
-  the pointer, stands for the pointer and the manifest together: the shell
-  opens and polls a run from it and reads the pointer and the manifest only
-  where the Item is missing or not one it reads
-  ([stac.md](../stac.md), `web/src/data/stacfetch.ts`).
+- A source has two mutable objects, uploaded back to back after
+  everything they name: the live pointer (`latest.json` for GFS,
+  `latest-<model>.json` otherwise; schema v1), then the live STAC Item
+  (`<source>/item.json`), which stands for the pointer and the manifest
+  together: the shell opens and polls a run from it and reads the pointer
+  and the manifest only where the Item is missing or not one it reads
+  ([stac.md](../stac.md), `web/src/data/stacfetch.ts`). Both name the same
+  run: neither goes up without the other, and a prune keeps whatever either
+  names ([publishing.md](publishing.md#the-pointer-and-the-live-item)).
 - Everything it names, `manifest.json` (schema v5) and every artifact under
   `<model>.<run>/`, is immutable and addressed with `?v=<crc32>`. The
   optional `columns` entry (the column store, the Zarr profile's fourth branch)

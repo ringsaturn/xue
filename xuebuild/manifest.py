@@ -418,7 +418,8 @@ def build_latest_pointer(
 ) -> dict[str, Any]:
     """Build the tiny mutable ``latest.json`` live pointer.
 
-    The pointer is the only mutable object in the dataset: it names the
+    The pointer is one of a source's two mutable objects, with the live STAC
+    Item that names the same run (``xuebuild/liveitem.py``): it names the
     current run and where that run's immutable manifest lives (relative to the
     pointer itself), plus the manifest's CRC32 so clients can fetch the
     manifest through immutable ``?v=`` caching.

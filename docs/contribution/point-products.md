@@ -12,8 +12,10 @@ normative in [../tc.md](../tc.md), [../airport.md](../airport.md),
 
 ## Shared contract
 
-- **Pointer → index → payload.** `latest-<product>.json` (read no-cache) is
-  the only mutable object; it names an immutable
+- **Pointer → index → payload.** `latest-<product>.json` (read no-cache)
+  and the live Item `<product>/item.json` uploaded right after it are the
+  only mutable objects (the upload refuses a pointer without its Item and
+  Collection on disk); the pointer names an immutable
   `<product>.<issue>/index.json`. Airport and sounding issues are two
   objects: the index and one JSONL (one line per station, sorted by id)
   whose `offset` / `length` the index rows carry, so a browser reads one

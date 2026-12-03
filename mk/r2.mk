@@ -51,7 +51,30 @@ put_if_changed = remote=$$($(AWS) s3api head-object --endpoint-url $(R2_ENDPOINT
 	if [ "$$remote" = "\"$$($(MD5) $(1))\"" ]; then echo "$(2) unchanged on R2, not uploaded"; \
 	else $(S3) cp $(1) $(R2_ROOT)/$(2) --no-progress $(DRY_RUN) --content-type "$(3)" --cache-control "no-cache"; fi
 
-.PHONY: upload-r2 upload-r2-bundles upload-r2-manifest upload-r2-stac-item check-pointer upload-r2-pointer upload-r2-stac-collection warm-r2 prune-r2 prune-r2-rounds prune-r2-segments live-run live-pointer live-manifest live-store-groups live-window publish-columns cut-columns check-live-run
+.PHONY: upload-r2 upload-r2-bundles upload-r2-manifest upload-r2-stac-item check-pointer check-live-item upload-r2-pointer upload-r2-stac-collection warm-r2 prune-r2 prune-r2-rounds prune-r2-segments live-run live-item-run live-pointer live-manifest live-store-groups live-window publish-columns cut-columns check-live-run
+
+# A source has two mutable documents, and the shell opens a run from either:
+# the live Item (<source>/item.json) first, the pointer where the Item cannot
+# be read. Both name a run as "run manifestPath crc32" (`xue live-item`,
+# xuebuild/liveitem.py). Shell functions for the recipes that read R2's:
+# `live_item_json FILE` writes R2's live Item to FILE, empty when there is
+# none (a source that predates the catalog), and fails when it cannot be
+# read; `live_item_run FILE [POINTER]` prints the run it names (nothing for an
+# empty FILE or an Item naming no manifest), after how it stands to POINTER
+# (agree, behind, ahead, none) when one is given, and fails on an Item that
+# does not say which run it names. A missing key is told from a failed read by
+# the 404 of the CLI's HeadObject, not by a listing first: rolling windows read
+# the Item every round, and a listing is a Class A operation where the GET and
+# HEAD are Class B.
+define LIVE_ITEM_SHELL
+live_item_json() { \
+	error=$$($(S3) cp $(R2_ROOT)/$(MODEL)/$(STAC_ITEM) "$$1" --only-show-errors 2>&1 > /dev/null) && return 0; \
+	case "$$error" in *"(404)"*) : > "$$1"; return 0 ;; esac; \
+	echo "reading $(MODEL)/$(STAC_ITEM) failed: $$error" >&2; return 1; }; \
+live_item_run() { [ -s "$$1" ] || return 0; \
+	if [ -n "$${2:-}" ]; then $(PYTHON) -m xuebuild live-item --dir $(MODEL) --item "$$1" --pointer "$$2"; \
+	else $(PYTHON) -m xuebuild live-item --dir $(MODEL) --item "$$1"; fi; };
+endef
 
 # A shared store's group document (docs/zarr-profile.md): named by every
 # entry of its tier and rewritten by a top-up under a new ?v=, so it goes up
@@ -60,9 +83,10 @@ SHARED_GROUPS = bundles*.zarr/zarr.json
 # A partial group document, merged by assemble-run; never uploaded.
 STORE_PARTS = *zarr.part.*.json
 
-# Run assets are immutable (?v=<crc32>); the pointer goes last and is what takes
-# the run live. `cp`, not `sync`: a fresh directory has nothing to skip, so a
-# sync only spends a listing. A failed warm-up never holds the pointer back.
+# Run assets are immutable (?v=<crc32>); the pointer and the live Item go last
+# and are what take the run live. `cp`, not `sync`: a fresh directory has
+# nothing to skip, so a sync only spends a listing. A failed warm-up never holds
+# the pointer back.
 upload-r2: ## Upload one built run (RUN, ROUND), warm the edge, take it live
 	@set -e; dir=web/public/data/$(RUN_DIR); \
 	[ -d "$$dir" ] || { echo "no built run at $$dir, pass RUN=YYYYMMDDHH"; exit 1; }; \
@@ -140,21 +164,46 @@ check-pointer:
 	[ "$$pointer_crc" = "$$manifest_crc" ] || { \
 		echo "$(LATEST_FILE) carries manifest CRC32 $$pointer_crc but $$dir/manifest.json is $$manifest_crc;"; \
 		echo "rebuild or reassemble run $(RUN) so the pointer matches the manifest"; \
-		exit 1; }
+		exit 1; }; \
+	$(MAKE) --no-print-directory check-live-item MODEL=$(MODEL) RUN=$(RUN) ROUND=$(ROUND)
 
-upload-r2-pointer: ## Upload the live pointer and its STAC Collection
-	@echo "Uploading $(LATEST_FILE) (takes $(MODEL) run $(RUN) live)..."; \
+# The local live Item and Collection go up with the pointer, and the Item must
+# name the pointer's run, manifest path and CRC32: the shell reads the Item
+# first, so a pointer without its Item (a hand rollback, an upload of the
+# pointer alone) leaves viewers on whatever run the Item last named, which a
+# prune keeps but nothing else updates.
+check-live-item:
+	@set -e; \
+	for document in $(STAC_ITEM) $(STAC_COLLECTION); do \
+		[ -f web/public/data/$(MODEL)/$$document ] || { \
+			echo "no $(MODEL)/$$document: the live Item and the Collection go up with $(LATEST_FILE);"; \
+			echo "rewrite them from the manifest with '$(PYTHON) -m xuebuild stac --model $(MODEL) --run $(RUN)$(if $(ROUND), --round $(ROUND))'"; \
+			exit 1; }; \
+	done; \
+	$(PYTHON) -m xuebuild live-item --dir $(MODEL) --item web/public/data/$(MODEL)/$(STAC_ITEM) \
+		--pointer web/public/data/$(LATEST_FILE) --require-agree > /dev/null
+
+# The pointer, then the live Item and the Collection (upload-r2-stac-collection),
+# back to back: everything either names is already up.
+upload-r2-pointer: ## Upload the live pointer, then its live Item and STAC Collection
+	@set -e; \
+	$(MAKE) --no-print-directory check-live-item MODEL=$(MODEL) RUN=$(RUN) ROUND=$(ROUND); \
+	echo "Uploading $(LATEST_FILE) (takes $(MODEL) run $(RUN) live)..."; \
 	$(S3) cp web/public/data/$(LATEST_FILE) $(R2_ROOT)/$(LATEST_FILE) --no-progress $(DRY_RUN) \
-		--content-type application/json --cache-control "no-cache" \
-	&& $(MAKE) --no-print-directory upload-r2-stac-collection MODEL=$(MODEL) DRY_RUN=$(DRY_RUN)
+		--content-type application/json --cache-control "no-cache"; \
+	$(MAKE) --no-print-directory upload-r2-stac-collection MODEL=$(MODEL) DRY_RUN=$(DRY_RUN)
 
 # Mutable like the pointer, so no-cache. The Item goes first: a Collection
-# must never name a live Item that is not there yet.
+# must never name a live Item that is not there yet. Every directory but the
+# showcase's has a live Item (the showcase's items are showcase/items.json,
+# uploaded by upload-r2-showcase), and a Collection without it is refused.
 upload-r2-stac-collection: ## Upload STAC_DIR's live Item, Collection and the root catalog
 	@set -e; \
-	[ -f web/public/data/$(STAC_DIR)/$(STAC_COLLECTION) ] || { echo "no $(STAC_DIR)/$(STAC_COLLECTION); nothing built the catalog"; exit 0; }; \
+	[ -f web/public/data/$(STAC_DIR)/$(STAC_COLLECTION) ] || { echo "no $(STAC_DIR)/$(STAC_COLLECTION); nothing built the catalog"; exit 1; }; \
+	[ "$(STAC_DIR)" = showcase ] || [ -f web/public/data/$(STAC_DIR)/$(STAC_ITEM) ] \
+		|| { echo "no $(STAC_DIR)/$(STAC_ITEM): a Collection goes up only with its live Item"; exit 1; }; \
 	echo "Uploading $(STAC_DIR)/$(STAC_ITEM), $(STAC_DIR)/$(STAC_COLLECTION), $(STAC_CATALOG) and $(STAC_INDEX)..."; \
-	[ ! -f web/public/data/$(STAC_DIR)/$(STAC_ITEM) ] || \
+	[ "$(STAC_DIR)" = showcase ] || \
 	$(S3) cp web/public/data/$(STAC_DIR)/$(STAC_ITEM) $(R2_ROOT)/$(STAC_DIR)/$(STAC_ITEM) --no-progress $(DRY_RUN) \
 		--content-type application/geo+json --cache-control "no-cache"; \
 	$(S3) cp web/public/data/$(STAC_DIR)/$(STAC_COLLECTION) $(R2_ROOT)/$(STAC_DIR)/$(STAC_COLLECTION) --no-progress $(DRY_RUN) \
@@ -165,7 +214,11 @@ upload-r2-stac-collection: ## Upload STAC_DIR's live Item, Collection and the ro
 warm-r2: ## GET every artifact of an uploaded run through the CDN
 	ROUND=$(ROUND) scripts/warm_edge_cache.sh $(MODEL) $(RUN)
 
-prune-r2: ## Delete a model's runs beyond the newest KEEP, never the live one
+# The live run is the one the pointer names and the one the live Item names:
+# the shell opens a run from the Item first, so a run either names is kept,
+# whatever KEEP says (the two differ only for the minute between the pointer
+# and the Item going up, or after a hand rollback of one without the other).
+prune-r2: ## Delete a model's runs beyond the newest KEEP, never one the pointer or the live Item names
 	@set -e; \
 	live=$$($(MAKE) -s --no-print-directory live-run MODEL=$(MODEL)); \
 	if [ -z "$$live" ] && [ -n "$(DRY_RUN)" ]; then \
@@ -173,19 +226,23 @@ prune-r2: ## Delete a model's runs beyond the newest KEEP, never the live one
 	fi; \
 	[ -n "$$live" ] || { echo "no live pointer for $(MODEL), refusing to prune"; exit 1; }; \
 	echo "live $(MODEL) run: $$live"; \
+	item=$$($(MAKE) -s --no-print-directory live-item-run MODEL=$(MODEL)) \
+		|| { echo "reading the live Item failed, refusing to prune"; exit 1; }; \
+	[ -z "$$item" ] || [ "$$item" = "$$live" ] || echo "the live Item names run $$item, kept too"; \
 	listing=$$($(S3) ls $(R2_ROOT)/) \
 		|| { echo "listing the bucket failed, refusing to prune"; exit 1; }; \
 	for run in $$(printf '%s\n' "$$listing" | awk '/ PRE /{print $$2}' \
 		| sed 's:/$$::' | grep "^$(MODEL)\." | grep -v "^$(MODEL)\.segments$$" | sort -r | tail -n +$$(($(KEEP) + 1))); do \
-		if [ "$$run" != "$(MODEL).$$live" ]; then \
+		if [ "$$run" != "$(MODEL).$$live" ] && [ "$$run" != "$(MODEL).$$item" ]; then \
 			echo "Deleting $$run..."; \
 			$(S3) rm $(R2_ROOT)/$$run/ --recursive --only-show-errors $(DRY_RUN); \
 		fi; \
 	done
 
-# Keeps the newest ROUNDS_KEEP rounds of the live run and the one the pointer
-# names. Rounds are named by build minute (HHMM), so a run straddling midnight
-# sorts wrong lexically; `round_order` folds a round more than twelve hours
+# Keeps the newest ROUNDS_KEEP rounds of the live run and the ones the pointer
+# and the live Item name (an Item behind the pointer names a round of the run
+# the pointer names, or one prune-r2 keeps). Rounds are named by build minute
+# (HHMM), so a run straddling midnight sorts wrong lexically; `round_order` folds a round more than twelve hours
 # before the newest into the next day. Only the live run directory is listed,
 # once and recursively: the keys of the rounds to go come out of that one
 # listing and are deleted in one DeleteObjects call (free on R2), where `rm
@@ -202,20 +259,25 @@ endef
 export round_order
 prune-r2-rounds: ## Delete a rolling window's old rounds, in clock order
 	@set -e; \
+	$(LIVE_ITEM_SHELL) \
 	pointer=$$($(S3) cp $(R2_ROOT)/$(LATEST_FILE) - --only-show-errors 2>/dev/null || true); \
 	[ -n "$$pointer" ] || { echo "no live pointer for $(MODEL), refusing to prune"; exit 1; }; \
 	live=$$(printf '%s' "$$pointer" | jq -r .manifestPath | xargs dirname); \
 	dir=$$(printf '%s' "$$live" | xargs dirname); \
 	echo "live $(MODEL) round: $$live"; \
 	base="$(if $(R2_PREFIX),$(R2_PREFIX)/)$$dir/"; \
-	batch=$$(mktemp); trap 'rm -f "$$batch"' EXIT; \
+	batch=$$(mktemp); item=$$(mktemp); trap 'rm -f "$$batch" "$$item"' EXIT; \
+	live_item_json "$$item" || { echo "reading the live Item failed, refusing to prune"; exit 1; }; \
+	item_round=$$(live_item_run "$$item") || { echo "reading the live Item failed, refusing to prune"; exit 1; }; \
+	set -- $$item_round; item_round=$$(dirname "$${2:-.}"); \
+	[ "$$item_round" = . ] || [ "$$item_round" = "$$live" ] || echo "the live Item names round $$item_round, kept too"; \
 	keys=$$($(S3) ls $(R2_ROOT)/$$dir/ --recursive | awk '{print $$4}') \
 		|| { echo "listing $$dir failed, refusing to prune"; exit 1; }; \
 	rounds=$$(printf '%s\n' "$$keys" | awk -v base="$$base" 'index($$0, base) == 1 { print substr($$0, length(base) + 1) }' \
 		| cut -d/ -f1 | grep -E '^[0-9]{4}$$' | sort -u || true); \
 	[ -n "$$rounds" ] || exit 0; \
 	for round in $$($(PYTHON) -c "$$round_order" "$$rounds" | tr ' ' '\n' | tail -n +$$(( $(ROUNDS_KEEP) + 1 ))); do \
-		if [ "$$dir/$$round" != "$$live" ]; then \
+		if [ "$$dir/$$round" != "$$live" ] && [ "$$dir/$$round" != "$$item_round" ]; then \
 			doomed=$$(printf '%s\n' "$$keys" | grep -F "$$base$$round/" || true); \
 			count=$$(printf '%s\n' "$$doomed" | grep -c . || true); \
 			echo "Deleting $$dir/$$round ($$count objects)..."; \
@@ -282,6 +344,15 @@ prune-r2-segments: ## Delete a rolling window's segments that no remaining round
 live-run: ## Print the run the live pointer names
 	@$(S3) cp $(R2_ROOT)/$(LATEST_FILE) - --only-show-errors | jq -r .run || true
 
+# Read off the bucket, so it fails, never prints nothing, when R2 cannot be
+# read or the Item does not say which run it names.
+live-item-run: ## Print the run R2's live Item names (nothing when there is none)
+	@set -e; $(LIVE_ITEM_SHELL) \
+	file=$$(mktemp); trap 'rm -f "$$file"' EXIT; \
+	live_item_json "$$file"; \
+	state=$$(live_item_run "$$file"); \
+	[ -z "$$state" ] || printf '%s\n' "$${state%% *}"
+
 live-pointer: ## Print the live pointer
 	@$(S3) cp $(R2_ROOT)/$(LATEST_FILE) - --only-show-errors 2>/dev/null || true
 
@@ -341,7 +412,10 @@ live-window: ## Print the live rolling window's window.json
 # manifest path and manifest CRC32 the job started from before the manifest
 # goes up and again before the pointer does: the warm-ups between take minutes,
 # and a pointer written over a newer run would roll viewers back to a pruned
-# one. The manifest is rewritten at its own key before the pointer flips, as a
+# one. The live Item is held to the same: it may not name a later run than this
+# one when the job starts (the pointer was moved back without it; attaching
+# would move the Item back too), and it must still be what it was then at each
+# of those checks. The manifest is rewritten at its own key before the pointer flips, as a
 # top-up does: viewers read it under the pointer's ?v=, so the bytes under the
 # old ?v= change at the origin only in the window before the flip. The store's
 # own objects sit under their own ?v= (the group document's CRC32, which
@@ -430,9 +504,20 @@ cut-columns: ## Cut the assembled run's column store, upload it, write columns.j
 # error; a source with no pointer yet is fine. A dry run writes nothing and
 # checks nothing. `s3 ls` exits 1 for no match and 255 for an error, which is how
 # absent and unreadable differ.
+#
+# The live Item is read beside the pointer, before any of that. One that names
+# the pointer's run, or no run (absent, or published before it named its
+# manifest), passes; one behind the pointer (an earlier run or round, or the
+# pointer's manifest under an older CRC32) is a flip that stopped between the
+# pointer and the Item, which this publish's own Item repairs, so it passes
+# with a note: refusing it would wedge every later publish of the source. One
+# ahead of the pointer, naming a run other than this one, means the pointer was
+# moved back without its Item and viewers on the Item still read the later run:
+# the job stops until the two are made one again. An Item that cannot be read
+# is an error, like the pointer.
 LIVE_SEEN ?=
 ABOUT_MANIFEST ?=
-check-live-run: ## Refuse to write when R2's live pointer is not one this run may replace
+check-live-run: ## Refuse to write when R2's live pointer or live Item is not one this run may replace
 	@set -eu; [ -z "$(DRY_RUN)" ] || exit 0; \
 	status=0; $(S3) ls $(R2_ROOT)/$(LATEST_FILE) > /dev/null || status=$$?; \
 	[ "$$status" != 1 ] || { echo "no live pointer for $(MODEL) yet"; exit 0; }; \
@@ -440,6 +525,19 @@ check-live-run: ## Refuse to write when R2's live pointer is not one this run ma
 	text=$$($(S3) cp $(R2_ROOT)/$(LATEST_FILE) - --only-show-errors) || { echo "reading $(LATEST_FILE) failed"; exit 1; }; \
 	live=$$(printf '%s' "$$text" | jq -r '"\(.run):\(.manifestCrc32)"'); \
 	case "$$live" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]:*) ;; *) echo "the live pointer names '$$live'"; exit 1 ;; esac; \
+	$(LIVE_ITEM_SHELL) \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	printf '%s' "$$text" > "$$tmp/pointer.json"; \
+	live_item_json "$$tmp/item.json" || exit 1; \
+	relation=$$(live_item_run "$$tmp/item.json" "$$tmp/pointer.json") || { echo "the live Item does not say which run it names"; exit 1; }; \
+	set -- $$relation; \
+	case "$${1:-none}" in \
+		none|agree) ;; \
+		behind) echo "the live Item names $$2 $$3, behind the pointer's $$live: a flip stopped before its Item, which this publish rewrites" ;; \
+		*) [ "$$2" = "$(RUN)" ] || { \
+			echo "the live Item names run $$2 ($$3), ahead of the pointer's $$live: the pointer was moved without its Item;"; \
+			echo "upload the Item that goes with the pointer (make upload-r2-pointer) before publishing over it"; exit 1; } ;; \
+	esac; \
 	if [ -n "$(LIVE_SEEN)" ]; then [ "$$live" != "$(LIVE_SEEN)" ] || exit 0; \
 	else [ "$${live%%:*}" -ge "$(RUN)" ] || exit 0; fi; \
 	about=""; [ -z "$(ABOUT_MANIFEST)" ] || about=$$($(CRC32) "$(ABOUT_MANIFEST)"); \
@@ -457,7 +555,12 @@ publish-columns: ## Cut the live run's column store, upload it, then manifest, S
 	pointer_state() { \
 		text=$$($(S3) cp $(R2_ROOT)/$(LATEST_FILE) - --only-show-errors) || { echo "reading $(LATEST_FILE) failed" >&2; return 1; }; \
 		printf '%s' "$$text" | jq -r '"\(.run) \(.manifestPath) \(.manifestCrc32)"'; }; \
-	still_live() { now=$$(pointer_state) || exit 1; [ "$$now" = "$$live" ] || stale "$$1"; }; \
+	$(LIVE_ITEM_SHELL) \
+	item_state() { file=$$(mktemp) && live_item_json "$$file" && live_item_run "$$file"; status=$$?; rm -f "$$file"; return $$status; }; \
+	still_live() { \
+		now=$$(pointer_state) || exit 1; [ "$$now" = "$$live" ] || stale "$$1"; \
+		now=$$(item_state) || { echo "reading the live Item failed" >&2; exit 1; }; \
+		[ "$$now" = "$$item_live" ] || stale "$$1 (the live Item moved)"; }; \
 	upload_manifest() { \
 		$(S3) cp "$$dir/manifest.json" $(R2_ROOT)/$(MODEL).$(RUN)/manifest.json --no-progress $(DRY_RUN) \
 			--content-type application/json --cache-control "public, max-age=31536000, immutable"; }; \
@@ -474,6 +577,9 @@ publish-columns: ## Cut the live run's column store, upload it, then manifest, S
 	[ "$${live%% *}" = "$(RUN)" ] || stale "the live pointer names '$${live%% *}'"; \
 	set -- $$live; [ "$$2" = "$(MODEL).$(RUN)/manifest.json" ] || stale "the live manifest is $$2"; \
 	started=$$3; \
+	item_live=$$(item_state) || { echo "reading the live Item failed"; exit 1; }; \
+	[ -z "$$item_live" ] || [ "$${item_live%% *}" -le "$(RUN)" ] \
+		|| stale "the live Item names the later run $${item_live%% *}"; \
 	mkdir -p "$$dir"; \
 	$(S3) cp $(R2_ROOT)/$(LATEST_FILE) web/public/data/$(LATEST_FILE) --only-show-errors; \
 	$(S3) cp $(R2_ROOT)/$(MODEL).$(RUN)/manifest.json "$$dir/manifest.json" --only-show-errors; \
