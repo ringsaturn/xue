@@ -25,6 +25,15 @@ from .registry import INVEST_MIN, KNOT, NAUTICAL_MILE, NUMBERED_MAX, canonical_b
 from .track import Forecast, Point, Radii, Track, wrap_longitude
 
 _FIELD_COUNT_MIN = 9
+# ATCF counts clockwise from WINDCODE. These field indices read NE, SE, SW, NW
+# in the order the product publishes. AAA gives the whole circle in RAD1.
+_RADII_FIELDS = {
+    "NEQ": (13, 14, 15, 16),
+    "SEQ": (16, 13, 14, 15),
+    "SWQ": (15, 16, 13, 14),
+    "NWQ": (14, 15, 16, 13),
+    "AAA": (13, 13, 13, 13),
+}
 
 
 @dataclass(frozen=True)
@@ -41,7 +50,7 @@ class AtcfRecord:
     cls: str | None
     rad: int | None
     windcode: str | None
-    radii_nm: tuple[int, int, int, int] | None
+    radii_nm: tuple[int | None, ...] | None
     rmw_nm: int | None
     gust_kt: int | None
     name: str | None
@@ -79,6 +88,11 @@ def _int(value: str) -> int | None:
 def _positive(value: str) -> int | None:
     parsed = _int(value)
     return parsed if parsed is not None and parsed > 0 else None
+
+
+def _radius(value: str) -> int | None:
+    parsed = _int(value)
+    return parsed if parsed is not None and parsed >= 0 else None
 
 
 def _coordinate(value: str, positive: str, negative: str) -> float | None:
@@ -120,13 +134,12 @@ def parse_line(line: str) -> AtcfRecord | None:
         return fields[index] if index < len(fields) else ""
 
     rad = _positive(at(11))
-    windcode = at(12).upper() or None
-    radii_nm: tuple[int, int, int, int] | None = None
-    if rad is not None:
-        quadrants = [_int(at(index)) for index in range(13, 17)]
-        if None not in quadrants:
-            ne, se, sw, nw = (max(0, value) for value in quadrants if value is not None)
-            radii_nm = (ne, ne, ne, ne) if windcode == "AAA" else (ne, se, sw, nw)
+    windcode = at(12).upper()
+    radii_nm = None
+    if rad is not None and windcode in _RADII_FIELDS:
+        quadrants = tuple(_radius(at(index)) for index in _RADII_FIELDS[windcode])
+        if any(radius is not None for radius in quadrants):
+            radii_nm = quadrants
     cls = at(10).upper() or None
     if cls in ("XX", ""):
         cls = None
@@ -145,7 +158,7 @@ def parse_line(line: str) -> AtcfRecord | None:
         mslp=_positive(at(9)),
         cls=cls,
         rad=rad,
-        windcode=windcode,
+        windcode=windcode or None,
         radii_nm=radii_nm,
         rmw_nm=_positive(at(19)),
         gust_kt=_positive(at(20)),

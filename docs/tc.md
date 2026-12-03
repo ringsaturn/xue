@@ -49,7 +49,10 @@ Wind radii are keyed by the threshold in knots the centres name them by
 (`"34"`, `"50"`, `"64"`) as four quadrant values `[ne, se, sw, nw]` in km. A
 quadrant not reported is `null`; a quadrant reported as zero means no such
 wind there. A threshold a source never reports is absent from the object; a
-point with no radii at all has `radii: null`. ECMWF reports at 18 / 26 /
+point with no radii at all has `radii: null`. ATCF quadrant radii run
+clockwise from the quadrant named by `WINDCODE`; `AAA` gives one radius
+for the full circle. Wind codes whose sectors do not match the product's
+four quadrants supply no radii. ECMWF reports at 18 / 26 /
 33 m/s, the same three thresholds to within a knot, and is keyed the same
 way.
 

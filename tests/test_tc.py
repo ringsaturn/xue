@@ -85,6 +85,25 @@ class AtcfTests(unittest.TestCase):
         self.assertIsNone(zero.mslp)
         self.assertEqual(zero.cls, "TS")
 
+    def test_forecast_radii_start_in_the_windcode_quadrant(self) -> None:
+        for code, radii in (
+            ("NEQ", "10,20,30,40"),
+            ("SEQ", "20,30,40,10"),
+            ("SWQ", "30,40,10,20"),
+            ("NWQ", "40,10,20,30"),
+        ):
+            with self.subTest(code=code):
+                line = f"AL,01,2026091200,03,OFCL,12,180N,730W,60,980,TS,34,{code},{radii}"
+                forecast = atcf.forecasts(atcf.parse_atcf(line), "OFCL")["AL012026"]
+                self.assertEqual(forecast.points[0].radii, {"34": [18.5, 37.0, 55.6, 74.1]})
+
+    def test_best_track_reads_symmetric_and_partial_radii(self) -> None:
+        base = "AL,01,2026091200,,BEST,0,180N,730W,70,980,HU,"
+        lines = [base + tail for tail in ("34,AAA,50", "50,NWQ,0,10,,-99", "64,NNQ,10,20,30,40")]
+        track = atcf.best_track(atcf.parse_atcf("\n".join(lines)), "AL012026")
+        assert track is not None
+        self.assertEqual(track.points[0].radii, {"34": [92.6] * 4, "50": [18.5, None, None, 0.0]})
+
     def test_forecast_merges_radii_lines_and_takes_the_newest_base(self) -> None:
         records = atcf.parse_atcf((RAW / "nhc" / "aep142026.dat").read_text())
         official = atcf.forecasts(records, "OFCL")["EP142026"]
