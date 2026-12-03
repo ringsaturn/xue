@@ -136,7 +136,8 @@ describe("DOM contract", () => {
       for (const id of ids) {
         checked += 1;
         if (OPTIONAL.has(`${module}:${id}`)) continue;
-        for (const page of pages) if (!page.ids.has(id)) missing.push(`${module} looks up #${id}, absent from ${page.name}`);
+        for (const page of pages)
+          if (!page.ids.has(id)) missing.push(`${module} looks up #${id}, absent from ${page.name}`);
       }
     }
     // The scan itself is what the case trusts: it must see the viewer's lookups.
