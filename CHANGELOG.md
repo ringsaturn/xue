@@ -25,6 +25,10 @@ changes are in `git log`.
 - New schemas `stac-item` and `stac-itemcollection` (`docs/schemas/`):
   the shape of a run or case Item a viewer opens a run from, and of
   `showcase/items.json`.
+- `stac-item.schema.json` admits a poster's `xue:metadata` of bundle
+  metadata `schemaVersion` 1 or 2 beside 3 and 4: any version a manifest's
+  poster may hold, so an Item derived from an older manifest is read
+  (`docs/stac.md`). Widening: every Item valid before stays valid.
 
 ## 2026-12-01
 
