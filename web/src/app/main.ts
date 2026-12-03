@@ -29,8 +29,6 @@ import {
   type ForecastBundleId,
   type ForecastManifest,
   type ForecastModelId,
-  fetchManifest,
-  fetchRunManifest,
   frameOffsets,
   HOUR_SECONDS,
   hasBundle,
@@ -46,6 +44,7 @@ import {
 } from "../data/manifest";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableKey } from "../data/sessionkeys";
+import { fetchLiveRun, fetchRunFromItems } from "../data/stacfetch";
 import { type Sampling, variableSpec } from "../data/variables";
 import { fetchPoster, isPosterSupported } from "../decode/poster";
 import { steppedPrecipitationPalette } from "../derive/composite";
@@ -3036,7 +3035,7 @@ async function withBorrowedBundles(
   const borrowing = BORROWED_BUNDLES[model];
   if (!borrowing) return own;
   try {
-    const lender = await fetchRunManifest(dataBaseUrl(), borrowing.from, run);
+    const lender = await fetchRunFromItems(dataBaseUrl(), borrowing.from, run);
     return borrowBundles(own, lender.manifest, lender.manifestUrl, borrowing.wanted);
   } catch (error) {
     console.warn(`${model}: ${borrowing.from}.${run} not read:`, error instanceof Error ? error.message : error);
@@ -3280,7 +3279,7 @@ const { openRun } = createRunOpener({
   fetchCatalog,
   fetchCaseManifest,
   openMosaicMembers,
-  fetchManifest,
+  fetchManifest: fetchLiveRun,
   withBorrowedBundles,
   mosaicPrimaryId,
   applyCaseZone,

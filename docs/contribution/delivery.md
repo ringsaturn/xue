@@ -101,9 +101,11 @@ Browser (`web/src/decode/zarr/`, the default channel unless `?backend=xue`):
 
 ## STAC catalog (`xuebuild/stac.py`)
 
-A static STAC 1.1.0 catalog beside the shell's JSON; the frontend never
-reads it. [stac.md](../stac.md) defines the documents, including the point
-products'.
+A static STAC 1.1.0 catalog beside the shell's JSON. The frontend opens
+runs, cases and point products from its Items, with the pointer and the
+manifest as the fallback (`web/src/data/stacfetch.ts`,
+[frontend.md](frontend.md)). [stac.md](../stac.md)
+defines the documents, including the point products'.
 
 - Every document is a pure function of the manifest (or a point
   product's `index.json`), the catalog row and `sources.py`: no timestamps,
@@ -180,7 +182,7 @@ All uploads go through the AWS CLI (`$(S3)` in `mk/r2.mk`).
   Cloudflare's 512 MB cache limit per object (up to ~140 MB, a few GB per run)
   by sharding along latitude.
 - **`prune-r2`** runs in its own job after a successful finalize, six minutes
-  late: open pages poll the pointer every five minutes, so one poll has happened
-  by then; a page that missed it keeps reading the old run until its next one.
+  late: open pages poll the live Item (or the pointer) every five minutes, so one
+  poll has happened by then; a page that missed it keeps reading the old run until its next one.
 - Nothing is overwritten under an unchanged `?v=` (see
   [`publishing.md`](publishing.md)).

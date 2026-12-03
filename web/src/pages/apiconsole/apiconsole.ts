@@ -2,6 +2,7 @@ import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "../../style.css";
 
 import { FORECAST_MODEL_IDS } from "../../data/manifest";
+import { manifestFromItem } from "../../data/stacitem";
 import { DATA_ORIGIN } from "../../site/site";
 import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 import {
@@ -220,9 +221,22 @@ function loadCatalog(): Promise<Catalog> {
   return catalog;
 }
 
-/** The live run (Collection → pointer → manifest) or a pinned one. The
- * Collection and the pointer are mutable, so a live lookup is held for a
- * minute; a pinned manifest never changes. */
+/** The live run from the source's Item (`<source>/item.json`), its run
+ * directory read off the Item's `manifest` asset. Throws where the Item is
+ * missing or not one this page reads. */
+async function liveRunFromItem(dataOrigin: string, source: string): Promise<RunGrids> {
+  const url = new URL(`${source}/item.json`, dataOrigin).href;
+  const item = await getJson(url, { cache: "no-cache" });
+  const { manifest, manifestUrl } = manifestFromItem(item, url, { requireCoreVariables: false });
+  const root = new URL(dataOrigin).pathname;
+  const path = new URL(manifestUrl).pathname;
+  if (!path.startsWith(root) || !path.endsWith("/manifest.json")) throw new Error("item names no run directory");
+  return { run: path.slice(root.length, -"/manifest.json".length), grids: manifestGrids(manifest) };
+}
+
+/** The live run (the source's Item, else Collection → pointer → manifest)
+ * or a pinned one. The Item, the Collection and the pointer are mutable, so
+ * a live lookup is held for a minute; a pinned manifest never changes. */
 function loadRun(source: string, run: string): Promise<RunGrids> {
   const live = run === "" || run === "latest";
   const key = `${source}|${live ? "latest" : run}`;
@@ -232,6 +246,11 @@ function loadRun(source: string, run: string): Promise<RunGrids> {
     const { dataOrigin } = await loadCatalog();
     let directory: string;
     if (live) {
+      try {
+        return await liveRunFromItem(dataOrigin, source);
+      } catch {
+        // An Item published before the fields the manifest is rebuilt from.
+      }
       const collection = (await getJson(`${dataOrigin}${source}/collection.json`, { cache: "no-cache" })) as Record<
         string,
         unknown

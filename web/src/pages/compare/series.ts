@@ -27,11 +27,11 @@ import {
   FORECAST_MODELS,
   type ForecastBundleId,
   type ForecastModelId,
-  fetchManifest,
   frameOffsets,
   type LoadedManifest,
   parseBundleMetadata,
 } from "../../data/manifest";
+import { fetchLiveRun } from "../../data/stacfetch";
 import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
 import { type ProbeCell, probeCell } from "../../features/probe/probe";
 import { decodeValue } from "../../render/palettes";
@@ -100,9 +100,10 @@ export function modelCoversPoint(model: ForecastModelId, longitude: number, lati
   return domainContains(domain, lambertCone(domain), longitude, latitude);
 }
 
-/** The run a model is publishing now: its manifest, with the pointer. */
+/** The run a model is publishing now: its manifest, with the pointer (read,
+ * or stood for by the source's Item). */
 export function fetchModelRun(baseUrl: string, model: ForecastModelId): Promise<LoadedManifest> {
-  return fetchManifest(baseUrl, model);
+  return fetchLiveRun(baseUrl, model);
 }
 
 /** The bundles of `wanted` the run publishes, in `wanted`'s order. */

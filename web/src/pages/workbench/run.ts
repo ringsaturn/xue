@@ -5,15 +5,10 @@
  * store is there; the same run published again is taken without a word.
  */
 
-import {
-  type ForecastModelId,
-  fetchLatestPointer,
-  fetchPointedManifest,
-  type LoadedManifest,
-  sameColumns,
-} from "../../data/manifest";
+import { type ForecastModelId, type LoadedManifest, sameColumns } from "../../data/manifest";
+import { fetchLiveRun, headManifest, pollLiveRun } from "../../data/stacfetch";
 
-/** How often the pointer is asked for, as the viewer asks. */
+/** How often the live run is asked for, as the viewer asks. */
 export const POLL_MS = 5 * 60_000;
 
 export interface RunHandlers {
@@ -38,9 +33,11 @@ export function createRun(deps: RunDeps, handlers: RunHandlers) {
   let timer: ReturnType<typeof setInterval> | null = null;
 
   async function newest(known: LoadedManifest | null): Promise<LoadedManifest | null> {
-    const latest = await fetchLatestPointer(deps.baseUrl, deps.model);
-    if (known && latest.run === known.latest.run && latest.manifestCrc32 === known.latest.manifestCrc32) return null;
-    return fetchPointedManifest(deps.baseUrl, deps.model, latest);
+    if (!known) return fetchLiveRun(deps.baseUrl, deps.model);
+    const head = await pollLiveRun(deps.baseUrl, deps.model);
+    const { latest } = head;
+    if (latest.run === known.latest.run && latest.manifestCrc32 === known.latest.manifestCrc32) return null;
+    return headManifest(deps.baseUrl, deps.model, head);
   }
 
   function show(run: LoadedManifest): void {
@@ -77,7 +74,7 @@ export function createRun(deps: RunDeps, handlers: RunHandlers) {
       }
     } catch (error) {
       // The run on the page is as good as it was; the next poll asks again.
-      console.warn("workbench: pointer not read:", error instanceof Error ? error.message : error);
+      console.warn("workbench: live run not read:", error instanceof Error ? error.message : error);
     }
   }
 

@@ -1,10 +1,18 @@
 # The STAC catalog
 
-The shell reads the JSON it always has: a run's `manifest.json` (schema v5),
-the per-model live pointer (schema v1), `showcase.json`. None of that
-changes here. Beside them the encoder derives a static [SpatioTemporal
-Asset Catalog](https://stacspec.org/) (STAC 1.1.0), so the Zarr stores can
-be found the way that ecosystem finds data: `pystac` walks the catalog,
+The encoder derives a static [SpatioTemporal Asset
+Catalog](https://stacspec.org/) (STAC 1.1.0) beside the JSON it always
+writes (a run's `manifest.json`, schema v5; the per-model live pointer,
+schema v1; `showcase.json`). The shell opens runs from it: a live run from
+its source's live Item, rebuilt into the manifest it stands for
+(§"Rebuilding the manifest from the Item"), a mosaic's members from theirs,
+the showcase list from `showcase/items.json` and a case from its Item, a
+point product's index from its live Item's `index` asset. It reads the
+pointer and the manifest (or `showcase.json`, a point product's pointer)
+only where the Item is missing or is not one it reads, such as an Item
+published before the fields the manifest is rebuilt from, and polls a
+source through whichever of the two it opened the run with. The Zarr
+stores can be found the way the STAC ecosystem finds data too: `pystac` walks the catalog,
 [`xpystac`](https://github.com/stac-utils/xpystac) / `odc-stac` open an
 Item's `application/vnd.zarr` asset into xarray, and a STAC browser lists
 the runs. This document is the contract: the layout, what each document
@@ -16,10 +24,9 @@ row and the source registry
 (`xuebuild/stac.py`), with no timestamps and no host names, which lets a
 run built whole and a run built in pieces write the same bytes
 (`tests/test_assemble.py`) and lets any document be regenerated from what
-is on disk. The manifest stays what the shell validates and opens; a field
-the catalog has and the manifest lacks is a summary. Should the manifest
-itself become a STAC Item (a possible schema v6), this layer is what it
-would become.
+is on disk. The manifest the shell validates is the one rebuilt from the
+Item, held to the same rules as a fetched one; a field the catalog has and
+the manifest lacks is a summary.
 
 ## Layout
 
