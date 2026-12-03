@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -587,6 +588,39 @@ class GeometryTests(unittest.TestCase):
 
 
 @requires_hdf5plugin
+class DualGainStripTests(TempRoot, unittest.TestCase):
+    def test_ir38_uses_the_warm_gain_above_4095(self) -> None:
+        import h5py  # noqa: PLC0415 - installed with hdf5plugin
+
+        chunk = self.root / CHUNK.name
+        shutil.copyfile(CHUNK, chunk)
+        with h5py.File(chunk, "r+") as product:
+            counts = product["/data/ir_38/measured/effective_radiance"]
+            # Keep the two real warm pixels and insert the endpoints beside them.
+            np.testing.assert_array_equal(counts[58:60, 4303], [4111, 4111])
+            counts[58, 4298:4303] = [4095, 4096, 5000, 8191, 8192]
+            counts[58, 4304] = 65535
+
+        channel = METEOSAT.channel("ir039")
+        reader = FCIReader()
+        env = hdf5_plugin_environment()
+        strip = reader.write_strip(
+            chunk, channel, reader.calibration(chunk, channel, env), self.root / "ir039.vrt", env
+        )
+        packed = np.fromfile(strip.with_suffix(".bin"), dtype="<i2").reshape(140, 5568)
+        packing = assemble.dataset_packing(strip)
+        # The file's rows run south to north. These temperatures use its
+        # two affine radiance calibrations followed by the inverse Planck law.
+        row = 139 - 58
+        decoded = packed.astype(np.float64) * packing.scale + packing.offset
+        np.testing.assert_allclose(
+            decoded[row, 4298:4302], [353.2270, 353.3948, 421.1324, 496.3219], atol=1 / 256, rtol=0
+        )
+        np.testing.assert_allclose(decoded[row - 1 : row + 1, 4303], 355.8329, atol=1 / 256, rtol=0)
+        np.testing.assert_array_equal(packed[row, [4302, 4304]], assemble.NODATA)
+
+
+@requires_hdf5plugin
 class ReflectanceStripTests(TempRoot, unittest.TestCase):
     """The reader's solar path on the fixture chunk's vis_06 group: the
     algorithm is pinned (π L d² / E off the file's own constants, packed
@@ -837,6 +871,7 @@ class FetchTests(TempRoot, unittest.TestCase):
         producers: tuple = (),
         grid: TargetGrid = TILE_GRID,
         hours: int = 1,
+        peak_channel_ids: frozenset[str] = frozenset(),
     ):
         return satellite_fetch.fetch_window(
             METEOSAT,
@@ -849,6 +884,7 @@ class FetchTests(TempRoot, unittest.TestCase):
             series_stem="meteosat.2026091712",
             units={channel.id: VARIABLES[channel.id].output_unit for channel in channels},
             producers=producers,
+            peak_channel_ids=peak_channel_ids,
             cadence_seconds=3600,
             force=force,
             fetch=self.listing,
@@ -878,6 +914,19 @@ class FetchTests(TempRoot, unittest.TestCase):
         again = self.fetch_window(channels=CHANNELS)
         self.assertEqual([item.tiles for item in again.slots], [0, 0])
         self.assertEqual(len(self.downloads), 2)
+
+    def test_version_three_frames_rebuild_the_ir38_peak_and_true_colour(self) -> None:
+        inputs = tuple(METEOSAT.channel(channel_id) for channel_id in TRUECOLOR.inputs_for(METEOSAT))
+        options = dict(channels=inputs, producers=(TRUECOLOR,), hours=0, peak_channel_ids=frozenset({"ir039"}))
+        with mock.patch.object(FCIReader, "frame_version", 3):
+            self.fetch_window(**options)
+        with mock.patch.object(type(TRUECOLOR), "run", autospec=True, side_effect=type(TRUECOLOR).run) as compose:
+            slot = self.fetch_window(**options).slots[0]
+            compose.assert_called_once()
+        for frame in (slot.frames["ir039"], slot.peaks["ir039"]):
+            self.assertEqual(satellite_fetch.cached_frame_version(frame), 4)
+            self.assertEqual(assemble.frame_packing(frame).offset, 300.0)
+        self.assertEqual(self.fetch_window(**options).slots[0].tiles, 0)
 
     def test_a_frame_is_the_strip_in_kelvin_on_the_target_grid(self) -> None:
         window = self.fetch_window()

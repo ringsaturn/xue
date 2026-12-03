@@ -850,13 +850,9 @@ ASTRONOMICAL_UNIT_KM = 1.495978707e8
 #: encoders' output by one code on one cell.
 FCI_BT_SCALE = 0.0078125
 FCI_BT_OFFSET = 100.0
-#: The 3.8 µm window's offset: it adds reflected sunlight by day and reads
-#: well past the 356 K the default packing tops out at over a sunlit desert,
-#: up to the channel's saturation near 450 K; about 200 K the same step
-#: spans −56 … 456 K. A channel keeps one packing for good, since a series
-#: refuses frames packed unlike each other (the frame cache holds weeks of
-#: the others at 100 K).
-FCI_BT_OFFSET_SOLAR_WINDOW = 200.0
+#: The 3.8 µm warm gain reaches about 496 K in the FDHSI fixture.
+#: Centering on 300 K covers 44–556 K at the same binary step.
+FCI_BT_OFFSET_SOLAR_WINDOW = 300.0
 
 
 def fci_bt_offset(channel: Channel) -> float:
@@ -910,7 +906,7 @@ class FCIReader:
     """EUMETSAT's MTG FCI Level 1c full-disk product (FDHSI): one product
     per ten-minute repeat cycle, cut into forty netCDF-4 chunk files, each
     a strip of some 140 rows of the 5568 x 5568 2 km grid carrying every
-    channel's *radiance* as 12-bit codes with a scale and offset
+    channel's *radiance* as packed counts (two gain ranges at 3.8 µm)
     (``/data/<channel>/measured/effective_radiance``), the grid mapping in
     a parent group and the rows running south to north, compressed with an
     HDF5 filter GDAL has to be handed. So the reader does what the other
@@ -934,10 +930,8 @@ class FCIReader:
     """
 
     files_per_channel: ClassVar[bool] = False
-    #: 3: the file's x scan angle is positive towards the west, the reverse
-    #: of PROJ's geos x, so its columns already run west to east; every
-    #: frame before was the disk mirrored about the sub-satellite meridian.
-    frame_version: ClassVar[int] = 3
+    #: Rebuild cached frames with the 3.8 µm warm calibration and packing.
+    frame_version: ClassVar[int] = 4
 
     def group(self, channel: Channel) -> str:
         try:
@@ -1259,8 +1253,9 @@ class FCIReader:
         scale = float(band.get("scale", 1.0) or 1.0)
         add = float(band.get("offset", 0.0) or 0.0)
         fill = band.get("noDataValue")
-        valid_top = 4095
-        valid_range = metadata.get(f"/data/{group}/measured/effective_radiance#valid_range", "")
+        radiance_attrs = f"/data/{group}/measured/effective_radiance#"
+        valid_top = 8191 if group == "ir_38" else 4095
+        valid_range = metadata.get(radiance_attrs + "valid_range", "")
         match = re.search(r"\{\s*-?\d+\s*,\s*(\d+)\s*\}", str(valid_range))
         if match:
             valid_top = int(match.group(1))
@@ -1306,6 +1301,19 @@ class FCIReader:
         if fill is not None:
             invalid |= codes == int(fill)
         radiance = codes.astype(np.float64) * scale + add
+        if group == "ir_38":
+            # The warm coefficients apply to the full 13-bit count.
+            invalid |= codes > 8191
+            warm = (codes >= 4096) & ~invalid
+            if warm.any():
+                try:
+                    warm_scale = float(metadata[radiance_attrs + "warm_scale_factor"])
+                    warm_offset = float(metadata[radiance_attrs + "warm_add_offset"])
+                except (KeyError, ValueError) as exc:
+                    raise ConversionError(f"{chunk_file.name}: ir_38 lacks its warm radiance calibration") from exc
+                if not (math.isfinite(warm_scale) and warm_scale > 0 and math.isfinite(warm_offset)):
+                    raise ConversionError(f"{chunk_file.name}: ir_38 has an invalid warm radiance calibration")
+                radiance[warm] = codes[warm] * warm_scale + warm_offset
         if channel.kind == "reflectance":
             # A dark scene's radiance can be a little below zero (the
             # codes' offset is negative); it is a measurement, kept, and
