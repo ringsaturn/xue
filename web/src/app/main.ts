@@ -2961,6 +2961,7 @@ function applyVariable(session: VariableSession): void {
 
 const reliefControl = createRelief({
   page,
+  runs,
   map,
   get sceneApplied() {
     return sceneApplied;

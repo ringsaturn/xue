@@ -3,6 +3,7 @@
 // is lapse.ts; the shader side is layer.ts.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
+import type { RunLifetime } from "../app/scope";
 import type { VariableSession } from "../app/session";
 import { cropGrid, geoGrid, gridMapFor } from "../data/gridmap";
 import {
@@ -27,7 +28,10 @@ import { type TileRect, viewportTileRects } from "../render/tiles";
  * opens and decodes its own bundles with. */
 export interface ReliefDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "initializeSequence" | "manifest">>;
+  readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "activeSession" | "manifest">>;
+  /** The run lifetime (`scope.ts`): the ground's fields are taken up
+   * only into the run they were opened for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly sceneApplied: boolean;
   readonly sessionOffsetForLead: (session: VariableSession, seconds: number) => number | null;
@@ -105,10 +109,10 @@ export function createRelief(deps: ReliefDeps) {
       return;
     }
     if (relief && relief.session === orography) return;
-    const sequence = deps.page.initializeSequence;
-    void loadVariable("orog", sequence, "probe")
+    const scope = deps.runs.current();
+    void loadVariable("orog", scope.sequence, "probe")
       .then((opened) => {
-        if (sequence !== deps.page.initializeSequence) return;
+        if (!scope.live) return;
         relief = { session: opened, plane: null };
         const offset = frameOffsets(opened.metadata.time)[0] ?? 0;
         requestDecode(opened, opened.variable, offset);
@@ -215,11 +219,11 @@ export function createRelief(deps: ReliefDeps) {
       .flatMap((level) => [level.temperature, level.height])
       .filter((id) => residentSession(id) === undefined);
     if (missing.length > 0) {
-      const sequence = deps.page.initializeSequence;
+      const scope = deps.runs.current();
       for (const id of missing) {
-        void loadVariable(id, sequence, "probe")
+        void loadVariable(id, scope.sequence, "probe")
           .then(() => {
-            if (sequence === deps.page.initializeSequence) syncLapse();
+            if (scope.live) syncLapse();
           })
           .catch((error: unknown) => {
             if (error instanceof DOMException && error.name === "AbortError") return;
