@@ -935,7 +935,9 @@ class ShowcaseItemCollectionTests(TempRoot, unittest.TestCase):
         for given, reason in (
             ({**good, "id": "other"}, "under the id"),
             ({**good, "observation": "no"}, "not a boolean"),
-            ({**good, "license": ""}, "needs a license"),
+            ({**good, "license": ""}, "not an SPDX id"),
+            ({**good, "license": "CC BY 4.0"}, "not an SPDX id"),
+            ({**good, "license": 4}, "not an SPDX id"),
             ({"id": "outside", "observation": False}, "must be given as"),
         ):
             with self.subTest(given=given), self.assertRaisesRegex(stac.StacError, reason):
@@ -948,6 +950,28 @@ class ShowcaseItemCollectionTests(TempRoot, unittest.TestCase):
         given = {"mrms": {"id": "mrms", "observation": True, "license": "CC0-1.0"}}
         with self.assertRaisesRegex(stac.StacError, "registered"):
             stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows}, sources=given)
+        with self.assertRaisesRegex(stac.StacError, "registered"):
+            stac.case_item(_case_row(), _case_manifest(), "0badf00d", source=stac.CaseSource("mrms", True, "CC0-1.0"))
+
+    def test_every_description_is_checked_whether_a_case_names_it_or_not(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        for sources, reason in (
+            ({"mrms": {"id": "mrms", "observation": True, "license": "CC0-1.0"}}, "registered"),
+            ({"outsdie": {"id": "outside", "observation": False, "license": "CC-BY-4.0"}}, "under the id"),
+            ({"outside": {"id": "outside", "observation": False}}, "must be given as"),
+        ):
+            with self.subTest(sources=sources), self.assertRaisesRegex(stac.StacError, reason):
+                stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows}, sources=sources)
+
+    def test_a_license_is_stored_stripped(self) -> None:
+        rows = [self._write_case("flood-2024", _case_manifest())]
+        rows[0]["modelId"] = "outside"
+        given = {"outside": {"id": "outside", "observation": False, "license": " CC-BY-4.0 "}}
+        written = stac.write_showcase_documents(
+            self.root, {"schemaVersion": 1, "cases": rows}, sources=given, root=False
+        )
+        item = json.loads(Path(written["items"][0]).read_text(encoding="utf-8"))
+        self.assertEqual(item["properties"]["license"], "CC-BY-4.0")
 
     def test_a_repeated_case_is_refused(self) -> None:
         item = stac.case_item(_case_row(), _case_manifest(), "0badf00d")

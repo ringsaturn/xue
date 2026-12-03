@@ -844,6 +844,9 @@ def _registered_case_source(model_id: str) -> CaseSource:
     return CaseSource(source.id, source.observation, _source_prose(source)["license"])
 
 
+_LICENSE = re.compile(r"[\w\-\.\+]+")
+
+
 def _given_case_source(model_id: str, given: Any) -> CaseSource:
     """A source the registry does not hold, as a caller describes it:
     ``{"id", "observation", "license"}``. A registered id is refused, so a
@@ -856,9 +859,11 @@ def _given_case_source(model_id: str, given: Any) -> CaseSource:
         raise StacError(f"source {model_id} is given under the id {given['id']!r}")
     if not isinstance(given["observation"], bool):
         raise StacError(f"source {model_id}'s observation is {given['observation']!r}, not a boolean")
-    if not isinstance(given["license"], str) or not given["license"].strip():
-        raise StacError(f"source {model_id} needs a license (an SPDX id, or other)")
-    return CaseSource(model_id, given["observation"], given["license"])
+    license = given["license"].strip() if isinstance(given["license"], str) else None
+    # STAC 1.1's pattern for `license`: an SPDX id or `other`, no spaces.
+    if not license or _LICENSE.fullmatch(license) is None:
+        raise StacError(f"source {model_id}'s license is {given['license']!r}, not an SPDX id or other")
+    return CaseSource(model_id, given["observation"], license)
 
 
 def case_item(
@@ -874,6 +879,8 @@ def case_item(
         source = _registered_case_source(entry["modelId"])
     elif source.id != entry["modelId"]:
         raise StacError(f"case {entry['id']} is of source {entry['modelId']}, not {source.id}")
+    elif source.id in SOURCES:
+        raise StacError(f"source {source.id} is registered; its cases take their identity from the registry")
     bbox = [float(value) for value in entry["dataBbox"]]
     # The steps off the manifest's metadata are exact (a poster's are the
     # grid's doubled); the row's bbox and dimensions only approximate them.
@@ -1936,12 +1943,14 @@ def write_showcase_documents(
     ``modelId``: ``{"id", "observation", "license"}``. A showcase published
     outside this catalog passes its own and ``root=False``, since the root
     catalog lists this registry's sources."""
-    given = dict(sources or {})
+    # Every description is checked, a source no case names included: a
+    # misspelt key would otherwise pass unnoticed.
+    given = {model_id: _given_case_source(model_id, description) for model_id, description in (sources or {}).items()}
     items: list[tuple[str, dict[str, Any]]] = []
     item_paths: list[str] = []
     for entry in catalog["cases"]:
         model_id = entry["modelId"]
-        source = _given_case_source(model_id, given[model_id]) if model_id in given else None
+        source = given.get(model_id)
         manifest_path = output_dir / entry["manifestPath"]
         manifest_bytes = manifest_path.read_bytes()
         item = case_item(entry, json.loads(manifest_bytes), _crc32_of(manifest_bytes), source=source)
