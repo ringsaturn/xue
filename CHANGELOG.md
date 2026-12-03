@@ -12,6 +12,9 @@ changes are in `git log`.
   assets (`xue:grid`), each reduced tier's `xue:bandwidth`, and each
   poster's bundle metadata (`xue:metadata`); `docs/stac.md` says how a
   reader rebuilds the manifest from them. Additive: no field changes.
+- A showcase case's Item carries the rest of its `showcase.json` row
+  verbatim (`xue:dataBbox`, `xue:timeZone`, `xue:view`, `xue:markers`, …;
+  `docs/stac.md`).
 
 ## 2026-12-01
 

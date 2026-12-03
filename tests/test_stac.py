@@ -682,6 +682,62 @@ class CaseItemTests(unittest.TestCase):
         self.assertEqual(item["links"][0]["href"], "../../catalog.json")
         self.assertEqual(item["assets"]["cref"]["href"], "cref.zarr")
 
+    def test_the_row_s_display_fields_are_carried_verbatim(self) -> None:
+        source = source_spec("mrms")
+        manifest = build_bin_manifest(
+            datetime(2021, 8, 29, 12, tzinfo=UTC),
+            bundles=[_container_entry("cref")],
+            expected_hours=12,
+            model=source.manifest_model,
+            product=source.product,
+            require_core_variables=False,
+        )
+        blocks = {
+            "timeZone": "America/Chicago",
+            "timeline": "daily",
+            "view": {"center": [-90.0, 29.5], "zoom": 6.5, "pitch": 40, "terrain": False},
+            "markers": [
+                {
+                    "id": "port-fourchon",
+                    "kind": "place",
+                    "lon": -90.2,
+                    "lat": 29.1,
+                    "label": {"en": "Port Fourchon"},
+                    "note": {"en": "Landfall."},
+                    "sources": [{"title": "NHC", "url": "https://www.nhc.noaa.gov/"}],
+                }
+            ],
+            "captions": [{"from": "2021-08-29T12:00:00Z", "to": "2021-08-29T18:00:00Z", "text": {"en": "Eye"}}],
+            "parts": [{"case": "ida-2021", "label": {"en": "Radar"}}],
+            "wind": {"case": "ida-2021-wind"},
+            "imagery": {"layer": "viirs", "days": {}},
+            "radar": {
+                "window": "radar/index.json",
+                "defaultSite": "LIX",
+                "defaultProduct": "n0b",
+                "byteLength": 9,
+                "crc32": "0badf00d",
+            },
+            "fire": {"window": "fire/index.json", "byteLength": 9, "crc32": "0badf00d"},
+            "river": {"index": "river/index.json", "byteLength": 9, "crc32": "0badf00d"},
+            "context": {"file": "context/context.geojson", "credit": "OSM", "byteLength": 9, "crc32": "0badf00d"},
+        }
+        entry = self._entry(**blocks)
+        properties = stac.case_item(entry, manifest, "0badf00d")["properties"]
+        for field in ("run", "dataBbox", "variables", "byteLength", *blocks):
+            with self.subTest(field=field):
+                self.assertEqual(properties[f"xue:{field}"], entry[field])
+        # The row's other fields, under the names the Item already had.
+        self.assertEqual(properties["xue:source"], entry["modelId"])
+        self.assertEqual(properties["xue:case"], entry["id"])
+        self.assertEqual(properties["xue:bbox"], entry["bbox"])
+        self.assertEqual(properties["xue:grid"], entry["grid"])
+        self.assertEqual(sorted(stac.CASE_ROW_FIELDS), sorted(["run", "dataBbox", "variables", "byteLength", *blocks]))
+        # A row without a block carries no field for it.
+        bare = stac.case_item(self._entry(), manifest, "0badf00d")["properties"]
+        self.assertNotIn("xue:view", bare)
+        self.assertNotIn("xue:markers", bare)
+
     def test_a_window_across_the_antimeridian_is_two_polygons(self) -> None:
         source = source_spec("mrms")
         manifest = build_bin_manifest(

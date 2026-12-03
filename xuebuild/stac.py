@@ -790,6 +790,34 @@ def _run_label(manifest: dict[str, Any], source: SourceSpec) -> str:
     return f"{run_time.strftime('%Y-%m-%d %HZ')} cycle"
 
 
+# The `showcase.json` row fields a case Item carries verbatim as
+# `xue:<field>`, beside those it states in a shape of its own (the id, the
+# prose, `bbox`, `grid`, the default variable, the event time, the tags, the
+# credit) and those the manifest gives (`model`, `product`, `runTime`,
+# `forecastHours`; `modelId` is `xue:source`, `manifestCrc32` the manifest
+# asset's `xue:crc32`). With them a viewer lists and opens a case from its
+# Item alone. The blocks' paths stay relative to the case's directory, as in
+# the row.
+CASE_ROW_FIELDS = (
+    "run",
+    "dataBbox",
+    "variables",
+    "byteLength",
+    "timeZone",
+    "timeline",
+    "view",
+    "markers",
+    "captions",
+    "parts",
+    "wind",
+    "imagery",
+    "radar",
+    "fire",
+    "river",
+    "context",
+)
+
+
 def case_item(entry: dict[str, Any], manifest: dict[str, Any], manifest_crc32: str) -> dict[str, Any]:
     """The Item for one showcase case, from its ``showcase.json`` row and its
     manifest. The row carries what the manifest does not — the exact grid
@@ -830,6 +858,9 @@ def case_item(entry: dict[str, Any], manifest: dict[str, Any], manifest_crc32: s
         properties["xue:tags"] = list(entry["tags"])
     if "credit" in entry:
         properties["xue:credit"] = entry["credit"]
+    for field in CASE_ROW_FIELDS:
+        if field in entry:
+            properties[f"xue:{field}"] = entry[field]
     item: dict[str, Any] = {
         "type": "Feature",
         "stac_version": STAC_VERSION,
