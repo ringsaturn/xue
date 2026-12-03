@@ -65,7 +65,7 @@ pub(crate) struct ManifestBundle {
 #[derive(Debug, Deserialize)]
 pub(crate) struct Store {
     pub path: String,
-    /// The store's CRC-32, its `?v=`; the identity an isolate cache keys the
+    /// The store's CRC-32, its `?v=`; the identity the process cache keys the
     /// immutable group/array/index reads by.
     pub crc32: String,
 }
@@ -198,8 +198,8 @@ pub(crate) async fn resolve_run(
             .with_detail(json!({ "product": product, "endpoint": endpoint })));
         }
     };
-    // The live manifest is immutable for this pointer's crc, so an isolate
-    // that already read it answers the next request without R2.
+    // The live manifest is immutable for this pointer's crc, so a process
+    // that already read it answers the next request without the origin.
     let manifest: Rc<Manifest> = data.json_cached(&manifest_path, &manifest_crc32).await?;
     let dir = manifest_path
         .rsplit_once('/')
@@ -421,8 +421,8 @@ async fn read_bundle_series(
     // The chunks a series touches are independent, so read them together
     // rather than one after another: on a map store the whole axis is one
     // round trip per time chunk, and reading them sequentially turned a point
-    // query into twenty-seven R2 round trips. Batched so a very long axis (a
-    // seasonal run) does not open hundreds of R2 operations at once.
+    // query into twenty-seven origin round trips. Batched so a very long axis (a
+    // seasonal run) does not open hundreds of origin reads at once.
     let mut values: Vec<Option<f64>> = vec![None; indices.len()];
     for batch in by_chunk.chunks(12) {
         let chunk_results = join_all(batch.iter().map(|(time_chunk, positions)| {

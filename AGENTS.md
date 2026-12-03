@@ -17,7 +17,7 @@ forever.
 |---|---|
 | `xuebuild/` | Python build pipeline and **reference encoder** (fetch → GDAL → quantize → residuals → zstd → Zarr store, `.xue` on request → manifest → STAC) |
 | `rust/xue` | Rust decoder; native encoder behind the off-by-default `encoder` feature |
-| `rust/xue-wasm`, `rust/xue-py`, `rust/xue-worker` | wasm bindings (→ `web/src/wasm/`), PyO3 wheel `xuepy` (imported as `xue`), read-only data API (`xue-api-server`, self-hosted; the Worker build is local dev only) |
+| `rust/xue-wasm`, `rust/xue-py`, `rust/xue-worker` | wasm bindings (→ `web/src/wasm/`), PyO3 wheel `xuepy` (imported as `xue`), read-only data API (`xue-api-server`, self-hosted) |
 | `web/src/` | TypeScript frontend: manifest resolution, decode workers, WebGL layers, playback |
 | `tests/` | Python unit/parity tests, `tests/web` (vitest), `tests/e2e` (Playwright) |
 | `docs/` | Normative specs (`zarr-profile.md`, `bundle.md`, `format.md` for the legacy container, `stac.md`, `encoder.md`, products) |

@@ -30,7 +30,7 @@ rust/xue-py/pysrc/xue/licenses/
 web/src/wasm/
 *.egg-info/
 build/
-# Wrangler's local dev state (the miniflare R2/KV caches `make api-dev` writes).
+# Wrangler's local state, which any wrangler command may write.
 .wrangler/
 
 # `maturin develop` drops the extension module into the source package;

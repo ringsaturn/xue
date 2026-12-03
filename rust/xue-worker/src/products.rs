@@ -229,7 +229,7 @@ pub async fn resolve_issue(
 }
 
 /// One station's line, sliced by the span the index gives and parsed. The
-/// file is immutable for its crc, so the slice is held in the isolate.
+/// file is immutable for its crc, so the slice is held in the process.
 pub async fn read_slice(
     data: &Data,
     path: &str,

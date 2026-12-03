@@ -4,7 +4,7 @@
 //!
 //! A point is tested against an alert's own polygon, which is in the line
 //! and not in the index: the rows whose box contains the point are read (one
-//! range each, held in the isolate) and tested. An alert drawn only by area
+//! range each, held in the process) and tested. An alert drawn only by area
 //! codes has no polygon here; it matches a point when its box does, and an
 //! alert with no box matches no place at all — the boundary sets the codes
 //! resolve against are PMTiles a client reads, not something this API opens.

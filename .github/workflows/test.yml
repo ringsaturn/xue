@@ -198,7 +198,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
         with:
           toolchain: stable
-          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -225,26 +224,19 @@ jobs:
       - name: Run the native encoder's tests
         run: make encoder-rust-test
 
-      # The API Worker links `worker`, which builds only for wasm32, so it is
-      # not in `cargo test`'s default members. Compile it for that target here
-      # so a broken worker fails CI rather than the deploy workflow.
-      - name: Check the API Worker compiles for wasm
+      # The data API's handlers build without the `server` feature (on by
+      # default) too; the next step runs them with it. This one keeps the
+      # featureless build compiling.
+      - name: Check the API's handlers build without the server
         working-directory: rust
-        run: cargo check -p xue-worker --target wasm32-unknown-unknown
+        run: cargo check -p xue-worker --tests --no-default-features
 
-      # Its handlers compile natively too (only the Workers entry point is
-      # wasm-only). They run in the next step, which builds them with the
-      # server feature; this one keeps the featureless build compiling.
-      - name: Check the API Worker's handlers build natively
-        working-directory: rust
-        run: cargo check -p xue-worker --tests
-
-      # The same routes as a native server for a self-hosted origin
+      # The data API's server for a self-hosted origin
       # (docs/contribution/api-origin.md): every test the `server` feature
       # compiles, its own modules (the response cache, the slots, the body
-      # cap of the origin reader, the metrics) and the shared handlers
-      # built with it, over the web fixtures, which the test builds with the
-      # synced Python when they are missing.
+      # cap of the origin reader, the metrics) and the handlers built with
+      # it, over the web fixtures, which the test builds with the synced
+      # Python when they are missing.
       - name: Test the API origin server
         working-directory: rust
         run: cargo test -p xue-worker --features server

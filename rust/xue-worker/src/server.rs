@@ -1,22 +1,20 @@
 //! The data API as a native HTTP server (`xue-api-server`), for a self-hosted
 //! origin behind a Cloudflare Tunnel.
 //!
-//! Same routes and answers as the Worker (`route.rs`), read from the public
-//! origin over HTTP (`Data::from_origin`) instead of an R2 binding, so a
-//! request that misses every cache costs this machine's CPU and never a
-//! metered read. Two differences in framing:
+//! The routes (`route.rs`) read from the public origin over HTTP
+//! (`Data::from_origin`), so a request that misses every cache costs this
+//! machine's CPU and never a metered read. Around them:
 //!
-//! * A response cache in place of `caches.default`: a `200` is kept for its
-//!   `max-age`, and a hit is answered with the *remaining* lifetime, so the
-//!   Cloudflare edge in front never holds an answer longer than the Worker's
-//!   would have been held.
+//! * A response cache: a `200` is kept for its `max-age`, and a hit is
+//!   answered with the *remaining* lifetime, so the Cloudflare edge in front
+//!   never holds an answer past the lifetime the router gave it.
 //! * A cap on requests being computed at once. Above it the server answers
 //!   `503 overloaded` with `Retry-After` straight away; a retry is likely to
 //!   find the answer cached at the edge or here.
 //!
 //! The runtime is one thread: the handlers, the immutable-object cache
-//! (`cache.rs`) and the generated contract (`docs.rs`) are thread-local, as in
-//! an isolate, and a 1-vCPU origin gains nothing from more.
+//! (`cache.rs`) and the generated contract (`docs.rs`) are thread-local, and
+//! a 1-vCPU origin gains nothing from more.
 //!
 //! Under systemd it reports readiness and pings the watchdog (`watchdog`).
 //! Configuration is the environment: `XUE_API_LISTEN` (default
@@ -72,8 +70,8 @@ const REQUEST_DEADLINE: Duration = Duration::from_secs(60);
 /// high so many small entries cannot outgrow `XUE_API_CACHE_MB`.
 const ENTRY_OVERHEAD: usize = 256;
 
-/// The Swagger UI the Worker serves from `public/`, compiled in so the binary
-/// is the whole deployment.
+/// The Swagger UI under `public/`, compiled in so the binary is the whole
+/// deployment.
 const ASSETS: &[(&str, &str, &[u8])] = &[
     (
         "/",
@@ -929,8 +927,8 @@ fn error_reply(error: &HttpError) -> Reply {
     reply
 }
 
-/// An embedded asset, with the Workers assets server's trailing-slash
-/// handling for the docs directory (`/docs` → `/docs/`).
+/// An embedded asset, with a trailing-slash redirect for the docs directory
+/// (`/docs` → `/docs/`).
 fn asset(path: &str) -> Option<Response<Body>> {
     if path == "/docs" {
         let mut response = Response::new(Full::new(Bytes::new()));

@@ -3,7 +3,6 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use super::{origin_body, origin_status, origin_url};
 use crate::bucket::{ObjectSource, ReadRange};
 use crate::error::HttpError;
 
@@ -90,6 +89,52 @@ impl ObjectSource for Http {
             let (bytes, status) = read?;
             Ok(origin_body(bytes, range, status))
         })
+    }
+}
+
+/// The URL of `path` under a public origin.
+fn origin_url(origin: &str, path: &str) -> Result<url::Url, HttpError> {
+    let url = format!(
+        "{}/{}",
+        origin.trim_end_matches('/'),
+        path.trim_start_matches('/')
+    );
+    url::Url::parse(&url).map_err(|error| {
+        HttpError::new(
+            502,
+            "upstream_failed",
+            format!("{url} is not a URL: {error}"),
+        )
+    })
+}
+
+/// An origin answer's status as the handlers see it: a missing object is
+/// `404 not_found`, anything else outside 2xx an upstream failure.
+fn origin_status(path: &str, url: &url::Url, status: u16) -> Result<(), HttpError> {
+    if status == 404 {
+        return Err(HttpError::new(
+            404,
+            "not_found",
+            format!("no object {path}"),
+        ));
+    }
+    if !(200..300).contains(&status) {
+        return Err(HttpError::new(
+            502,
+            "upstream_failed",
+            format!("GET {url} -> {status}"),
+        ));
+    }
+    Ok(())
+}
+
+/// The requested bytes of an origin answer. A `206` honoured the range; an
+/// origin that ignored `Range` sent the whole object, sliced here as the point
+/// products do.
+fn origin_body(bytes: Vec<u8>, range: Option<ReadRange>, status: u16) -> Vec<u8> {
+    match range {
+        Some(range) if status != 206 => range.slice(&bytes).to_vec(),
+        _ => bytes,
     }
 }
 

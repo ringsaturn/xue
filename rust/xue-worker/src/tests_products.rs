@@ -305,7 +305,7 @@ fn a_sounding_is_one_range_read_decoded_to_physical_units() {
     assert_eq!(range_reads(&data, "soundings.jsonl"), 1);
 
     // The WMO number reaches the same station; the slice is served from the
-    // isolate cache the second time.
+    // process cache the second time.
     let by_wmo = ok(&data, "soundings/47401", "");
     assert_eq!(by_wmo["soundings"], body["soundings"]);
     assert_eq!(range_reads(&data, "soundings.jsonl"), 1);
@@ -533,7 +533,7 @@ fn synop_versions(objects: &HashMap<String, Vec<u8>>) -> (Value, Value, Vec<(Str
 
 /// The bucket with its live synop round replaced by one in the given index
 /// version. `tag` keeps each test's round and crcs apart from every other
-/// test's: the isolate caches immutable files by path and crc.
+/// test's: the process caches immutable files by path and crc.
 fn synop_bucket(version: u64, tag: u64) -> HashMap<String, Vec<u8>> {
     let mut objects = bucket();
     let live = pointer_dir(&objects, "latest-synop.json");
@@ -678,7 +678,7 @@ fn live_index(objects: &HashMap<String, Vec<u8>>, product: &str) -> (String, Val
 }
 
 /// Replace the live index of a product, with a pointer crc no other test
-/// uses: the isolate holds an index by its pointer's crc.
+/// uses: the process holds an index by its pointer's crc.
 fn replace_index(
     objects: &mut HashMap<String, Vec<u8>>,
     product: &str,
@@ -901,7 +901,7 @@ fn an_aq_station_answers_in_the_point_shape() {
 
 /// The live round of a station product (aq, synop) with every station
 /// table passed through `change`, each table and the index under crcs of
-/// their own (`tag`): the isolate holds an immutable object by its crc.
+/// their own (`tag`): the process holds an immutable object by its crc.
 fn with_tables(product: &str, tag: u32, change: impl Fn(&mut Value)) -> HashMap<String, Vec<u8>> {
     let mut objects = bucket();
     let (dir, mut index) = live_index(&objects, product);
