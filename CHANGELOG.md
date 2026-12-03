@@ -9,7 +9,7 @@ changes are in `git log`.
 
 - A run's STAC Item carries every manifest field the shell reads: the
   bundle order (`xue:bundles`), each bundle's full grid on its full-tier
-  assets (`xue:grid`), each reduced tier's `xue:bandwidth`, and each
+  assets (`xue:bundleGrid`), each reduced tier's `xue:bandwidth`, and each
   poster's bundle metadata (`xue:metadata`); `docs/stac.md` says how a
   reader rebuilds the manifest from them. Every asset of a bundle names
   it in `xue:bundle`, not only a shared store's. Additive: no field

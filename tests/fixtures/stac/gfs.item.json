@@ -228,7 +228,7 @@
       "xue:bundle": "tmp2m",
       "file:size": 9204117,
       "xue:crc32": "55535049",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 1440,
         "height": 721,
         "layout": "row-major",
@@ -358,7 +358,7 @@
       "xue:bundle": "prate",
       "file:size": 6100450,
       "xue:crc32": "55535049",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 1440,
         "height": 721,
         "layout": "row-major",
@@ -384,7 +384,7 @@
       "file:size": 7310002,
       "xue:crc32": "0badf00d",
       "file:checksum": "b202040badf00d",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 1440,
         "height": 721,
         "layout": "row-major",
@@ -523,7 +523,7 @@
       "file:size": 12000000,
       "xue:crc32": "deadbeef",
       "file:checksum": "b20204deadbeef",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 1440,
         "height": 721,
         "layout": "row-major",

@@ -572,8 +572,9 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
         if "grid" in bundle:
             # The bundle's own full grid, verbatim: the bundles of one run
             # may differ, so the Item-level `xue:grid` cannot stand for each.
+            # Not `xue:grid`, which on a tier's asset is its `{width, height}`.
             for asset in full.values():
-                asset["xue:grid"] = bundle["grid"]
+                asset["xue:bundleGrid"] = bundle["grid"]
         assets.update(full)
         series = bundle.get("series")
         if series is not None:
@@ -1656,7 +1657,7 @@ def validate_item(item: dict[str, Any]) -> None:
 
 def _validate_shell_fields(key: str, asset: dict[str, Any]) -> None:
     """The fields a viewer rebuilds a manifest from: a reduced tier's
-    bandwidth, a poster's metadata, a full tier's grid block."""
+    bandwidth and size, a poster's metadata, a full tier's grid block."""
     tier = asset.get("xue:tier")
     bandwidth = asset.get("xue:bandwidth")
     if bandwidth is not None:
@@ -1671,12 +1672,17 @@ def _validate_shell_fields(key: str, asset: dict[str, Any]) -> None:
     if metadata is not None:
         _require(asset.get("xue:kind") == "poster", f"asset {key} xue:metadata belongs to a poster")
         _require(isinstance(metadata, dict), f"asset {key} xue:metadata must be an object")
-    grid = asset.get("xue:grid")
-    if grid is not None:
-        _require(
-            isinstance(grid, dict) and isinstance(grid.get("width"), int) and isinstance(grid.get("height"), int),
-            f"asset {key} xue:grid needs a width and a height",
-        )
+    for field in ("xue:grid", "xue:bundleGrid"):
+        grid = asset.get(field)
+        if grid is not None:
+            _require(
+                isinstance(grid, dict) and isinstance(grid.get("width"), int) and isinstance(grid.get("height"), int),
+                f"asset {key} {field} needs a width and a height",
+            )
+    if "xue:bundleGrid" in asset:
+        _require(tier == "full", f"asset {key} xue:bundleGrid belongs to a full tier")
+    if tier not in (None, "full") and asset.get("xue:kind") in ("store", "container"):
+        _require("xue:grid" in asset, f"asset {key} is a reduced tier without xue:grid")
 
 
 def validate_collection(collection: dict[str, Any]) -> None:

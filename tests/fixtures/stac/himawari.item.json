@@ -157,7 +157,7 @@
       "xue:bundle": "ir104",
       "file:size": 4000000,
       "xue:crc32": "4de82813",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 2000,
         "height": 1500,
         "layout": "row-major",
@@ -183,7 +183,7 @@
       "xue:bundle": "ir104",
       "file:size": 4000000,
       "xue:crc32": "f413f3fb",
-      "xue:grid": {
+      "xue:bundleGrid": {
         "width": 2000,
         "height": 1500,
         "layout": "row-major",
