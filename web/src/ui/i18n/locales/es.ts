@@ -187,7 +187,6 @@ export const es: Record<MessageKey, string> = {
   fieldGroupHydrology: "Ríos e inundaciones",
   fieldGroupSatellite: "Satélite",
   fieldGroupOther: "Otras",
-  fieldGroupImagery: "Imágenes diarias: NASA GIBS",
   gibsTrueColor: "REAL",
   gibsFalseColor: "FUEGO",
   gibsTipTrue: "Color real",
@@ -577,7 +576,6 @@ export const es: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "Vorticidad relativa a {level} hPa",
   varLabelThetaeAtLevel: "Temperatura potencial equivalente a {level} hPa",
   varLabelCatAtLevel: "Turbulencia en aire claro a {level} hPa (EDR)",
-  legendSubtropicalHigh: "línea 588",
   webglUnavailable: "Este navegador no ofrece un contexto WebGL2",
   pointerRequestFailed: "La petición del puntero en vivo devolvió HTTP {status}",
   manifestRequestFailed: "La petición del manifiesto devolvió HTTP {status}",
@@ -613,11 +611,7 @@ export const es: Record<MessageKey, string> = {
   showcaseLink: "Casos",
   showcaseBack: "← Todos los casos",
   showcaseHome: "Predicción en vivo",
-  showcaseTitle: "Casos de estudio",
   showcaseHeading: "Episodios meteorológicos, repetidos",
-  showcaseArchive: "archivo",
-  showcaseIntro:
-    "Cada caso es un fragmento de un episodio meteorológico pasado — una pasada de predicción archivada, u observaciones — a través del mismo codificador, recortado a la región y las horas en que ocurrió.",
   showcaseMetaDescription:
     "Repeticiones de episodios meteorológicos pasados: conjuntos de datos de predicción y radar recortados para tifones, lluvias intensas, olas de calor y más",
   showcaseLoading: "Cargando el catálogo de casos",
@@ -632,7 +626,6 @@ export const es: Record<MessageKey, string> = {
   showcaseRegionLabel: "Región",
   showcaseGridLabel: "Malla",
   showcaseSizeLabel: "Tamaño",
-  showcaseVariablesLabel: "Campos",
   showcaseHours: "{count} h",
   showcaseCaseAria: "Abrir el caso {title}",
   showcaseListAria: "Lista de casos de estudio",
@@ -674,7 +667,6 @@ export const es: Record<MessageKey, string> = {
     "Antes de la era moderna de los satélites (1980 en IBTrACS), las trayectorias y las intensidades son menos seguras. Tormentas sin velocidad del viento esta temporada: {missing} de {count}.",
   tcHistoryDuplicateNote:
     "IBTrACS advierte que algunas tormentas anteriores a 1950 no se emparejaron bien: una misma tormenta puede aparecer varias veces y el total resulta alto.",
-  tcPageTitle: "Ciclón tropical pasado",
   tcPageMetaDescription:
     "Un ciclón tropical pasado: las trayectorias finales de los centros, cada pronóstico archivado para él y cuánto se desvió cada uno.",
   tcPageLoading: "Cargando tormenta",
@@ -726,7 +718,6 @@ export const es: Record<MessageKey, string> = {
   radarTileTip: "Radar de un sitio",
   varRadarSite: "SITIO",
   glyphRadarSite: "D",
-  radarProductAria: "Producto de radar",
   radarLatest: "último",
   radarCloseAria: "Volver al mosaico",
   radarReflectivity: "Reflectividad",
@@ -903,7 +894,6 @@ export const es: Record<MessageKey, string> = {
   compareLink: "Comparar",
   compareTitle: "Comparar predicciones",
   compareHeading: "Comparación de modelos",
-  compareEyebrow: "punto",
   compareIntro:
     "Todos los modelos de predicción en vivo en un punto, sobre un mismo reloj: lo que dice cada pasada para las próximas horas, junto a los reportes del aeropuerto más cercano.",
   compareMetaDescription:
@@ -912,7 +902,6 @@ export const es: Record<MessageKey, string> = {
   compareLongitude: "Longitud",
   compareLocate: "Usar mi ubicación",
   compareLocateFailed: "Ubicación no disponible",
-  compareOnMap: "En el mapa",
   compareSpan5: "5 días",
   compareSpan15: "15 días",
   compareFieldsAria: "Campos a comparar",
@@ -927,7 +916,6 @@ export const es: Record<MessageKey, string> = {
   compareHidden: "Modelos ocultos",
   compareRun: "Pasada",
   compareObservationsFrom: "Reportes de {icao}",
-  compareNoAirport: "Ningún aeropuerto a menos de 40 km",
   compareHours: "Horas",
   compareNow: "ahora",
   compareCells:
@@ -935,7 +923,6 @@ export const es: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Cuándo se publicó cada pasada de pronóstico de Xue, medido en los flujos de publicación: latencia tras la hora de inicio, ciclos que faltan y qué estaba publicado al cierre del mercado diario de ERCOT.",
   metricsHeading: "Llegada de pasadas",
-  metricsEyebrow: "medido",
   metricsIntro:
     "Cuándo se publicó cada pasada de pronóstico en este sitio, según los propios registros de los flujos de publicación: el momento en que se escribió el puntero en vivo y cuánto después de la hora de inicio del modelo fue.",
   metricsNotSla: "Son mediciones, no un nivel de servicio: Xue no asume ningún compromiso de disponibilidad.",

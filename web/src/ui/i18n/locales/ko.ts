@@ -187,7 +187,6 @@ export const ko: Record<MessageKey, string> = {
   fieldGroupHydrology: "하천·홍수",
   fieldGroupSatellite: "위성",
   fieldGroupOther: "기타",
-  fieldGroupImagery: "일별 영상: NASA GIBS",
   gibsTrueColor: "트루",
   gibsFalseColor: "화재",
   gibsTipTrue: "트루컬러",
@@ -573,7 +572,6 @@ export const ko: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "{level} hPa 상대 소용돌이도",
   varLabelThetaeAtLevel: "{level} hPa 상당온위",
   varLabelCatAtLevel: "{level} hPa 청천난류(EDR)",
-  legendSubtropicalHigh: "588 선",
   webglUnavailable: "이 브라우저는 WebGL2 컨텍스트를 제공하지 않습니다",
   pointerRequestFailed: "실시간 포인터 요청이 HTTP {status}를 반환했습니다",
   manifestRequestFailed: "매니페스트 요청이 HTTP {status}를 반환했습니다",
@@ -609,11 +607,7 @@ export const ko: Record<MessageKey, string> = {
   showcaseLink: "과거 사례",
   showcaseBack: "← 전체 사례",
   showcaseHome: "실시간 예보",
-  showcaseTitle: "과거 사례 모음",
   showcaseHeading: "다시 보는 기상 현상",
-  showcaseArchive: "아카이브",
-  showcaseIntro:
-    "각 사례는 지나간 기상 현상의 한 조각입니다. 보관된 예보나 관측을 같은 인코더에 통과시켜, 그 현상이 일어난 영역과 시간만 잘라 두었습니다.",
   showcaseMetaDescription: "과거 기상 현상 다시 보기: 태풍·호우·폭염 등을 잘라낸 예보와 레이더 데이터셋",
   showcaseLoading: "사례 목록 읽는 중",
   showcaseEmpty: "공개된 사례가 아직 없습니다",
@@ -627,7 +621,6 @@ export const ko: Record<MessageKey, string> = {
   showcaseRegionLabel: "영역",
   showcaseGridLabel: "격자",
   showcaseSizeLabel: "용량",
-  showcaseVariablesLabel: "요소",
   showcaseHours: "{count} 시간",
   showcaseCaseAria: "사례 {title} 열기",
   showcaseListAria: "과거 사례 목록",
@@ -668,7 +661,6 @@ export const ko: Record<MessageKey, string> = {
     "현대 위성 시대(IBTrACS 기준 1980년부터) 이전 시즌으로, 경로와 강도의 불확실성이 더 큽니다. 풍속 기록이 없는 폭풍: {count}개 중 {missing}개.",
   tcHistoryDuplicateNote:
     "IBTrACS 안내: 1950년 이전에는 올바르게 대조되지 않은 폭풍이 있어, 같은 폭풍이 여러 번 나타나 총수가 많아질 수 있습니다.",
-  tcPageTitle: "지난 열대저기압",
   tcPageMetaDescription: "지난 열대저기압: 각 기관의 베스트 트랙, 아카이브된 모든 예보, 그리고 각각 얼마나 빗나갔는지.",
   tcPageLoading: "폭풍을 불러오는 중",
   tcPageMissing: "아카이브에 {id} 폭풍이 없습니다",
@@ -719,7 +711,6 @@ export const ko: Record<MessageKey, string> = {
   radarTileTip: "단일 사이트 레이더",
   varRadarSite: "사이트",
   glyphRadarSite: "레",
-  radarProductAria: "레이더 산출물",
   radarLatest: "최신",
   radarCloseAria: "합성도로 돌아가기",
   radarReflectivity: "반사도",
@@ -893,7 +884,6 @@ export const ko: Record<MessageKey, string> = {
   compareLink: "비교",
   compareTitle: "예보 비교",
   compareHeading: "모델 비교",
-  compareEyebrow: "지점",
   compareIntro:
     "한 지점, 한 시간축 위에 운영 중인 예보 모델을 모두 놓습니다. 각 모델이 앞으로의 시간을 어떻게 예보하는지, 가장 가까운 공항의 관측과 나란히 읽을 수 있습니다.",
   compareMetaDescription:
@@ -902,7 +892,6 @@ export const ko: Record<MessageKey, string> = {
   compareLongitude: "경도",
   compareLocate: "내 위치 사용",
   compareLocateFailed: "위치를 가져올 수 없습니다",
-  compareOnMap: "지도에서 보기",
   compareSpan5: "5일",
   compareSpan15: "15일",
   compareFieldsAria: "비교할 요소",
@@ -917,7 +906,6 @@ export const ko: Record<MessageKey, string> = {
   compareHidden: "숨긴 모델",
   compareRun: "초기시각",
   compareObservationsFrom: "{icao} 관측",
-  compareNoAirport: "40 km 이내에 공항이 없습니다",
   compareHours: "시각",
   compareNow: "지금",
   compareCells:
@@ -925,7 +913,6 @@ export const ko: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Xue의 각 예보 런이 게시된 시각의 실측값. 게시 워크플로 기록에서 초기 시각 이후의 지연, 누락된 사이클, ERCOT 전일 시장 마감 시점에 게시되어 있던 런을 보여 줍니다.",
   metricsHeading: "런 도착",
-  metricsEyebrow: "실측",
   metricsIntro:
     "각 예보 런이 이 사이트에 게시된 시각을 게시 워크플로 자체 기록에서 읽었습니다. 최신 포인터가 기록된 순간과, 그것이 모델 초기 시각으로부터 얼마나 뒤였는지를 보여 줍니다.",
   metricsNotSla: "이 값은 실측이며 서비스 수준이 아닙니다. Xue는 가용성을 약속하지 않습니다.",

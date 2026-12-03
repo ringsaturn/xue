@@ -187,7 +187,6 @@ export const pt: Record<MessageKey, string> = {
   fieldGroupHydrology: "Rios e cheias",
   fieldGroupSatellite: "Satélite",
   fieldGroupOther: "Outras",
-  fieldGroupImagery: "Imagens diárias: NASA GIBS",
   gibsTrueColor: "REAL",
   gibsFalseColor: "FOGO",
   gibsTipTrue: "Cor real",
@@ -575,7 +574,6 @@ export const pt: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "Vorticidade relativa a {level} hPa",
   varLabelThetaeAtLevel: "Temperatura potencial equivalente a {level} hPa",
   varLabelCatAtLevel: "Turbulência de ar claro a {level} hPa (EDR)",
-  legendSubtropicalHigh: "linha 588",
   webglUnavailable: "Este navegador não fornece um contexto WebGL2",
   pointerRequestFailed: "O pedido do ponteiro em direto devolveu HTTP {status}",
   manifestRequestFailed: "O pedido do manifesto devolveu HTTP {status}",
@@ -611,11 +609,7 @@ export const pt: Record<MessageKey, string> = {
   showcaseLink: "Casos",
   showcaseBack: "← Todos os casos",
   showcaseHome: "Previsão ao vivo",
-  showcaseTitle: "Casos de estudo",
   showcaseHeading: "Episódios meteorológicos, revistos",
-  showcaseArchive: "arquivo",
-  showcaseIntro:
-    "Cada caso é uma fatia de um episódio meteorológico passado — um ciclo de previsão arquivado, ou observações — pelo mesmo codificador, recortado à região e às horas em que aconteceu.",
   showcaseMetaDescription:
     "Repetições de episódios meteorológicos passados: conjuntos de dados de previsão e de radar recortados para tufões, chuvadas, ondas de calor e mais",
   showcaseLoading: "A carregar o catálogo de casos",
@@ -630,7 +624,6 @@ export const pt: Record<MessageKey, string> = {
   showcaseRegionLabel: "Região",
   showcaseGridLabel: "Grelha",
   showcaseSizeLabel: "Tamanho",
-  showcaseVariablesLabel: "Campos",
   showcaseHours: "{count} h",
   showcaseCaseAria: "Abrir o caso {title}",
   showcaseListAria: "Lista de casos de estudo",
@@ -672,7 +665,6 @@ export const pt: Record<MessageKey, string> = {
     "Antes da era moderna dos satélites (1980 no IBTrACS), as trajetórias e as intensidades são menos seguras. Tempestades sem velocidade do vento nesta temporada: {missing} de {count}.",
   tcHistoryDuplicateNote:
     "O IBTrACS avisa que algumas tempestades anteriores a 1950 não foram bem associadas: a mesma tempestade pode aparecer várias vezes e o total fica alto.",
-  tcPageTitle: "Ciclone tropical passado",
   tcPageMetaDescription:
     "Um ciclone tropical passado: as trajetórias finais dos centros, cada previsão arquivada para ele e quanto cada uma errou.",
   tcPageLoading: "Carregando tempestade",
@@ -724,7 +716,6 @@ export const pt: Record<MessageKey, string> = {
   radarTileTip: "Radar de um local",
   varRadarSite: "LOCAL",
   glyphRadarSite: "D",
-  radarProductAria: "Produto de radar",
   radarLatest: "mais recente",
   radarCloseAria: "Voltar ao mosaico",
   radarReflectivity: "Refletividade",
@@ -900,7 +891,6 @@ export const pt: Record<MessageKey, string> = {
   compareLink: "Comparar",
   compareTitle: "Comparar previsões",
   compareHeading: "Comparação de modelos",
-  compareEyebrow: "ponto",
   compareIntro:
     "Todos os modelos de previsão ao vivo num ponto, sobre um mesmo relógio: o que cada ciclo diz para as próximas horas, ao lado das observações do aeroporto mais próximo.",
   compareMetaDescription:
@@ -909,7 +899,6 @@ export const pt: Record<MessageKey, string> = {
   compareLongitude: "Longitude",
   compareLocate: "Usar a minha localização",
   compareLocateFailed: "Localização indisponível",
-  compareOnMap: "No mapa",
   compareSpan5: "5 dias",
   compareSpan15: "15 dias",
   compareFieldsAria: "Campos a comparar",
@@ -924,7 +913,6 @@ export const pt: Record<MessageKey, string> = {
   compareHidden: "Modelos ocultos",
   compareRun: "Ciclo",
   compareObservationsFrom: "Observações de {icao}",
-  compareNoAirport: "Nenhum aeroporto a menos de 40 km",
   compareHours: "Horas",
   compareNow: "agora",
   compareCells:
@@ -932,7 +920,6 @@ export const pt: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Quando cada rodada de previsão do Xue entrou no ar, medido a partir dos workflows de publicação: latência após o horário do ciclo, ciclos ausentes e o que estava no ar no fechamento do mercado do dia seguinte da ERCOT.",
   metricsHeading: "Chegada das rodadas",
-  metricsEyebrow: "medido",
   metricsIntro:
     "Quando cada rodada de previsão entrou no ar neste site, lido dos próprios registros dos workflows de publicação: o momento em que o ponteiro ao vivo foi gravado e quanto tempo depois do horário do ciclo do modelo isso ocorreu.",
   metricsNotSla: "São medições, não um nível de serviço: o Xue não assume compromisso de disponibilidade.",

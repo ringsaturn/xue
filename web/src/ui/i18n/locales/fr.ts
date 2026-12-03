@@ -187,7 +187,6 @@ export const fr: Record<MessageKey, string> = {
   fieldGroupHydrology: "Cours d'eau et crues",
   fieldGroupSatellite: "Satellite",
   fieldGroupOther: "Autres",
-  fieldGroupImagery: "Images du jour : NASA GIBS",
   gibsTrueColor: "RÉEL",
   gibsFalseColor: "FEU",
   gibsTipTrue: "Couleurs réelles",
@@ -576,7 +575,6 @@ export const fr: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "Tourbillon relatif à {level} hPa",
   varLabelThetaeAtLevel: "Température potentielle équivalente à {level} hPa",
   varLabelCatAtLevel: "Turbulence en air clair à {level} hPa (EDR)",
-  legendSubtropicalHigh: "ligne 588",
   webglUnavailable: "Ce navigateur ne fournit pas de contexte WebGL2",
   pointerRequestFailed: "La requête du pointeur temps réel a renvoyé HTTP {status}",
   manifestRequestFailed: "La requête du manifeste a renvoyé HTTP {status}",
@@ -612,11 +610,7 @@ export const fr: Record<MessageKey, string> = {
   showcaseLink: "Cas",
   showcaseBack: "← Tous les cas",
   showcaseHome: "Prévision en direct",
-  showcaseTitle: "Cas d'étude",
   showcaseHeading: "Des épisodes météo, rejoués",
-  showcaseArchive: "archives",
-  showcaseIntro:
-    "Chaque cas est une tranche d'un épisode météorologique passé — un réseau de prévision archivé, ou des observations — passé par le même encodeur, découpé sur la région et les heures où il s'est produit.",
   showcaseMetaDescription:
     "Rejouer des épisodes météorologiques passés : jeux de données de prévision et de radar découpés pour typhons, pluies intenses, canicules et autres",
   showcaseLoading: "Chargement du catalogue de cas",
@@ -631,7 +625,6 @@ export const fr: Record<MessageKey, string> = {
   showcaseRegionLabel: "Région",
   showcaseGridLabel: "Grille",
   showcaseSizeLabel: "Taille",
-  showcaseVariablesLabel: "Champs",
   showcaseHours: "{count} h",
   showcaseCaseAria: "Ouvrir le cas {title}",
   showcaseListAria: "Liste des cas d'étude",
@@ -673,7 +666,6 @@ export const fr: Record<MessageKey, string> = {
     "Avant l'ère moderne des satellites (1980 dans IBTrACS), les trajectoires et les intensités sont moins sûres. Tempêtes sans vitesse du vent cette saison : {missing} sur {count}.",
   tcHistoryDuplicateNote:
     "IBTrACS signale que certaines tempêtes d'avant 1950 n'ont pas été correctement appariées : une même tempête peut figurer plusieurs fois et le total est trop élevé.",
-  tcPageTitle: "Cyclone tropical passé",
   tcPageMetaDescription:
     "Un cyclone tropical passé : les trajectoires de référence des centres, chaque prévision archivée pour lui et l'écart de chacune.",
   tcPageLoading: "Chargement de la tempête",
@@ -726,7 +718,6 @@ export const fr: Record<MessageKey, string> = {
   radarTileTip: "Radar d’un site",
   varRadarSite: "SITE",
   glyphRadarSite: "D",
-  radarProductAria: "Produit radar",
   radarLatest: "dernier",
   radarCloseAria: "Retour à la mosaïque",
   radarReflectivity: "Réflectivité",
@@ -905,7 +896,6 @@ export const fr: Record<MessageKey, string> = {
   compareLink: "Comparer",
   compareTitle: "Comparer les prévisions",
   compareHeading: "Comparaison des modèles",
-  compareEyebrow: "point",
   compareIntro:
     "Tous les modèles de prévision en direct en un point, sur une même horloge : ce que chaque réseau annonce pour les heures à venir, à côté des messages de l'aéroport le plus proche.",
   compareMetaDescription:
@@ -914,7 +904,6 @@ export const fr: Record<MessageKey, string> = {
   compareLongitude: "Longitude",
   compareLocate: "Utiliser ma position",
   compareLocateFailed: "Position indisponible",
-  compareOnMap: "Sur la carte",
   compareSpan5: "5 jours",
   compareSpan15: "15 jours",
   compareFieldsAria: "Champs à comparer",
@@ -929,7 +918,6 @@ export const fr: Record<MessageKey, string> = {
   compareHidden: "Modèles masqués",
   compareRun: "Réseau",
   compareObservationsFrom: "Messages de {icao}",
-  compareNoAirport: "Aucun aéroport à moins de 40 km",
   compareHours: "Heures",
   compareNow: "maintenant",
   compareCells:
@@ -937,7 +925,6 @@ export const fr: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Quand chaque run de prévision de Xue a été mis en ligne, mesuré depuis les workflows de publication : latence après l'heure de réseau, réseaux manquants et ce qui était en ligne à la clôture day-ahead de l'ERCOT.",
   metricsHeading: "Arrivée des runs",
-  metricsEyebrow: "mesuré",
   metricsIntro:
     "Quand chaque run de prévision a été mis en ligne sur ce site, d'après les propres enregistrements des workflows de publication : l'instant où le pointeur en direct a été écrit, et combien de temps après l'heure de réseau du modèle.",
   metricsNotSla: "Ce sont des mesures, pas un niveau de service : Xue ne s'engage sur aucune disponibilité.",

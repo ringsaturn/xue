@@ -190,7 +190,6 @@ export const tr: Record<MessageKey, string> = {
   fieldGroupHydrology: "Nehirler ve taşkınlar",
   fieldGroupSatellite: "Uydu",
   fieldGroupOther: "Diğer",
-  fieldGroupImagery: "Günlük görüntü: NASA GIBS",
   gibsTrueColor: "GERÇEK",
   gibsFalseColor: "YANGIN",
   gibsTipTrue: "Gerçek renk",
@@ -578,7 +577,6 @@ export const tr: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "{level} hPa göreli girdaplılık",
   varLabelThetaeAtLevel: "{level} hPa eşdeğer potansiyel sıcaklığı",
   varLabelCatAtLevel: "{level} hPa açık hava türbülansı (EDR)",
-  legendSubtropicalHigh: "588 çizgisi",
   webglUnavailable: "Bu tarayıcı WebGL2 bağlamı sağlamıyor",
   pointerRequestFailed: "Canlı işaretçi isteği HTTP {status} döndürdü",
   manifestRequestFailed: "Manifest isteği HTTP {status} döndürdü",
@@ -614,11 +612,7 @@ export const tr: Record<MessageKey, string> = {
   showcaseLink: "Vakalar",
   showcaseBack: "← Tüm vakalar",
   showcaseHome: "Canlı tahmin",
-  showcaseTitle: "Örnek vakalar",
   showcaseHeading: "Hava olayları, yeniden oynatıldı",
-  showcaseArchive: "arşiv",
-  showcaseIntro:
-    "Her vaka, geçmiş bir hava olayının bir kesitidir — arşivlenmiş bir tahmin koşusu ya da gözlemler — aynı kodlayıcıdan geçirilmiş, olayın yaşandığı bölgeye ve saatlere kırpılmış.",
   showcaseMetaDescription:
     "Geçmiş hava olaylarının yeniden oynatımı: tayfunlar, sağanaklar, sıcak hava dalgaları ve daha fazlası için kırpılmış tahmin ve radar veri setleri",
   showcaseLoading: "Vaka kataloğu yükleniyor",
@@ -633,7 +627,6 @@ export const tr: Record<MessageKey, string> = {
   showcaseRegionLabel: "Bölge",
   showcaseGridLabel: "Grid",
   showcaseSizeLabel: "Boyut",
-  showcaseVariablesLabel: "Alanlar",
   showcaseHours: "{count} sa",
   showcaseCaseAria: "{title} vakasını aç",
   showcaseListAria: "Örnek vaka listesi",
@@ -674,7 +667,6 @@ export const tr: Record<MessageKey, string> = {
     "Modern uydu döneminden (IBTrACS'te 1980) önce izler ve şiddetler daha belirsizdir. Bu sezon rüzgâr hızı olmayan fırtınalar: {count} fırtınadan {missing} tanesi.",
   tcHistoryDuplicateNote:
     "IBTrACS, 1950'den önceki bazı fırtınaların doğru eşleştirilmediğini belirtir: aynı fırtına birkaç kez görünebilir ve toplam sayı yüksek çıkar.",
-  tcPageTitle: "Geçmiş tropikal siklon",
   tcPageMetaDescription:
     "Geçmiş bir tropikal siklon: merkezlerin en iyi izleri, onun için arşivlenen her tahmin ve her birinin ne kadar saptığı.",
   tcPageLoading: "Fırtına yükleniyor",
@@ -726,7 +718,6 @@ export const tr: Record<MessageKey, string> = {
   radarTileTip: "Tek istasyon radarı",
   varRadarSite: "İSTASYON",
   glyphRadarSite: "D",
-  radarProductAria: "Radar ürünü",
   radarLatest: "en yeni",
   radarCloseAria: "Mozaiğe dön",
   radarReflectivity: "Yansıtırlık",
@@ -902,7 +893,6 @@ export const tr: Record<MessageKey, string> = {
   compareLink: "Karşılaştır",
   compareTitle: "Tahminleri karşılaştır",
   compareHeading: "Model karşılaştırması",
-  compareEyebrow: "nokta",
   compareIntro:
     "Canlı tahmin modellerinin tümü tek bir noktada, tek bir saat üzerinde: her koşunun önümüzdeki saatler için söyledikleri, en yakın havalimanının kendi raporlarının yanında.",
   compareMetaDescription:
@@ -911,7 +901,6 @@ export const tr: Record<MessageKey, string> = {
   compareLongitude: "Boylam",
   compareLocate: "Konumumu kullan",
   compareLocateFailed: "Konum alınamadı",
-  compareOnMap: "Haritada",
   compareSpan5: "5 gün",
   compareSpan15: "15 gün",
   compareFieldsAria: "Karşılaştırılacak alanlar",
@@ -926,7 +915,6 @@ export const tr: Record<MessageKey, string> = {
   compareHidden: "Gizlenen modeller",
   compareRun: "Koşu",
   compareObservationsFrom: "{icao} raporları",
-  compareNoAirport: "40 km içinde havalimanı yok",
   compareHours: "Saatler",
   compareNow: "şimdi",
   compareCells:
@@ -934,7 +922,6 @@ export const tr: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Her Xue tahmin koşusunun ne zaman yayına girdiği, yayın iş akışlarından ölçülmüş olarak: döngü saatinden sonraki gecikme, eksik döngüler ve ERCOT gün öncesi piyasa kapanışında yayında olan koşu.",
   metricsHeading: "Koşu varışı",
-  metricsEyebrow: "ölçülen",
   metricsIntro:
     "Her tahmin koşusunun bu sitede ne zaman yayına girdiği, yayın iş akışlarının kendi kayıtlarından: canlı işaretçinin yazıldığı an ve bunun modelin döngü saatinden ne kadar sonra olduğu.",
   metricsNotSla: "Bunlar ölçümdür, hizmet düzeyi değildir: Xue erişilebilirlik taahhüdü vermez.",

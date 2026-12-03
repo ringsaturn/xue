@@ -217,7 +217,6 @@ export const ar: Record<MessageKey, string> = {
   modelGroupPages: "المطارات والعواصف",
   airportIndexHeading: "طقس المطارات",
   fieldGroupOther: "أخرى",
-  fieldGroupImagery: "الصور اليومية: NASA GIBS",
   gibsTrueColor: "حقيقي",
   gibsFalseColor: "حرائق",
   gibsTipTrue: "ألوان حقيقية",
@@ -610,7 +609,6 @@ export const ar: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "الدوامية النسبية عند {level} hPa",
   varLabelThetaeAtLevel: "درجة الحرارة الكامنة المكافئة عند {level} hPa",
   varLabelCatAtLevel: "اضطراب الهواء الصافي عند {level} hPa (EDR)",
-  legendSubtropicalHigh: "خط 588",
   webglUnavailable: "لا يوفر هذا المتصفح سياق WebGL2",
   pointerRequestFailed: "أعاد طلب المؤشر الحي HTTP {status}",
   manifestRequestFailed: "أعاد طلب البيان HTTP {status}",
@@ -643,11 +641,7 @@ export const ar: Record<MessageKey, string> = {
   showcaseLink: "حالات",
   showcaseBack: "← كل الحالات",
   showcaseHome: "التوقعات الحية",
-  showcaseTitle: "معرض الحالات",
   showcaseHeading: "أحداث جوية معادة",
-  showcaseArchive: "أرشيف",
-  showcaseIntro:
-    "كل حالة شريحة من حدث جوي سابق واحد — دورة توقعات مؤرشفة أو أرصاد — مرّت عبر المرمّز نفسه، ومقتطعة على المنطقة والساعات التي وقع فيها.",
   showcaseMetaDescription:
     "إعادة عرض أحداث جوية سابقة: مجموعات بيانات توقعات ورادار مقتطعة للأعاصير والعواصف المطرية وموجات الحر وغيرها",
   showcaseLoading: "جارٍ تحميل فهرس الحالات",
@@ -662,7 +656,6 @@ export const ar: Record<MessageKey, string> = {
   showcaseRegionLabel: "المنطقة",
   showcaseGridLabel: "الشبكة",
   showcaseSizeLabel: "الحجم",
-  showcaseVariablesLabel: "الحقول",
   showcaseHours: "{count} h",
   showcaseCaseAria: "فتح الحالة {title}",
   showcaseListAria: "قائمة حالات المعرض",
@@ -701,7 +694,6 @@ export const ar: Record<MessageKey, string> = {
     "قبل عصر الأقمار الصناعية الحديث (1980 في IBTrACS) تكون المسارات والشدات أقل يقينًا. العواصف بلا سرعة رياح في هذا الموسم: {missing} من {count}.",
   tcHistoryDuplicateNote:
     "تنبّه IBTrACS إلى أن بعض العواصف قبل 1950 لم تُطابَق، فقد تظهر العاصفة الواحدة عدة مرات ويتضخم العدد.",
-  tcPageTitle: "إعصار مداري سابق",
   tcPageMetaDescription: "إعصار مداري سابق: أفضل مسارات المراكز، وكل توقع مؤرشف صدر له، ومقدار خطأ كل منها.",
   tcPageLoading: "جارٍ تحميل العاصفة",
   tcPageMissing: "لا توجد عاصفة مؤرشفة باسم {id}",
@@ -751,7 +743,6 @@ export const ar: Record<MessageKey, string> = {
   radarTileTip: "رادار محطة منفردة",
   varRadarSite: "محطة",
   glyphRadarSite: "D",
-  radarProductAria: "منتج الرادار",
   radarLatest: "الأحدث",
   radarCloseAria: "العودة إلى الفسيفساء",
   radarReflectivity: "الانعكاسية",
@@ -916,7 +907,6 @@ export const ar: Record<MessageKey, string> = {
   compareLink: "مقارنة",
   compareTitle: "مقارنة التوقعات",
   compareHeading: "مقارنة النماذج",
-  compareEyebrow: "نقطة",
   compareIntro:
     "كل نماذج التوقعات الحية عند نقطة واحدة وعلى توقيت واحد: ما تقوله كل دورة للساعات القادمة، بجانب تقارير أقرب مطار.",
   compareMetaDescription:
@@ -925,7 +915,6 @@ export const ar: Record<MessageKey, string> = {
   compareLongitude: "خط الطول",
   compareLocate: "استخدم موقعي",
   compareLocateFailed: "الموقع غير متاح",
-  compareOnMap: "على الخريطة",
   compareSpan5: "5 أيام",
   compareSpan15: "15 يومًا",
   compareFieldsAria: "الحقول المراد مقارنتها",
@@ -940,14 +929,12 @@ export const ar: Record<MessageKey, string> = {
   compareHidden: "النماذج المخفية",
   compareRun: "الدورة",
   compareObservationsFrom: "تقارير {icao}",
-  compareNoAirport: "لا مطار ضمن 40 km",
   compareHours: "الساعات",
   compareNow: "الآن",
   compareCells: "كل قيمة هي خلية شبكة النموذج نفسه الأقرب إلى النقطة، دون أي استيفاء؛ والأوقات بتوقيتك المحلي.",
   metricsMetaDescription:
     "متى أصبحت كل دورة توقعات من Xue متاحة، مقيسة من مسارات عمل النشر: التأخر بعد وقت الدورة، والدورات المفقودة، وما كان متاحًا عند إغلاق سوق اليوم التالي في ERCOT.",
   metricsHeading: "وصول الدورات",
-  metricsEyebrow: "مقيس",
   metricsIntro:
     "متى أصبحت كل دورة توقعات متاحة على هذا الموقع، مقروءة من سجلات مسارات عمل النشر نفسها: لحظة كتابة المؤشر الحي، وكم مضى عليها بعد وقت دورة النموذج.",
   metricsNotSla: "هذه قياسات، لا مستوى خدمة: لا يلتزم Xue بأي توافر.",

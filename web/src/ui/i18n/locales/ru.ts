@@ -189,7 +189,6 @@ export const ru: Record<MessageKey, string> = {
   fieldGroupHydrology: "Реки и паводки",
   fieldGroupSatellite: "Спутник",
   fieldGroupOther: "Прочее",
-  fieldGroupImagery: "Суточные снимки: NASA GIBS",
   gibsTrueColor: "ЕСТ.",
   gibsFalseColor: "ПОЖАР",
   gibsTipTrue: "Естественные цвета",
@@ -578,7 +577,6 @@ export const ru: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "Относительный вихрь на {level} гПа",
   varLabelThetaeAtLevel: "Эквивалентно-потенциальная температура на {level} гПа",
   varLabelCatAtLevel: "Турбулентность ясного неба на {level} гПа (EDR)",
-  legendSubtropicalHigh: "изогипса 588",
   webglUnavailable: "Этот браузер не предоставляет контекст WebGL2",
   pointerRequestFailed: "Запрос указателя вернул HTTP {status}",
   manifestRequestFailed: "Запрос манифеста вернул HTTP {status}",
@@ -614,11 +612,7 @@ export const ru: Record<MessageKey, string> = {
   showcaseLink: "Случаи",
   showcaseBack: "← Все случаи",
   showcaseHome: "Текущий прогноз",
-  showcaseTitle: "Архивные случаи",
   showcaseHeading: "Погодные события в записи",
-  showcaseArchive: "архив",
-  showcaseIntro:
-    "Каждый случай — срез одного прошедшего погодного события: архивный прогностический срок или наблюдения, пропущенные через тот же кодировщик и обрезанные до района и часов, в которые всё происходило.",
   showcaseMetaDescription:
     "Повторы прошедших погодных событий: обрезанные наборы прогностических и радарных данных по тайфунам, ливням, волнам жары и другому",
   showcaseLoading: "Загрузка каталога случаев",
@@ -633,7 +627,6 @@ export const ru: Record<MessageKey, string> = {
   showcaseRegionLabel: "Район",
   showcaseGridLabel: "Сетка",
   showcaseSizeLabel: "Объём",
-  showcaseVariablesLabel: "Поля",
   showcaseHours: "{count} ч",
   showcaseCaseAria: "Открыть случай {title}",
   showcaseListAria: "Список архивных случаев",
@@ -674,7 +667,6 @@ export const ru: Record<MessageKey, string> = {
     "До современной спутниковой эпохи (в IBTrACS с 1980 года) траектории и интенсивность менее надёжны. Штормов без данных о скорости ветра в этом сезоне: {missing} из {count}.",
   tcHistoryDuplicateNote:
     "IBTrACS предупреждает: часть штормов до 1950 года сопоставлена неверно, поэтому один шторм может встречаться несколько раз, а их общее число завышено.",
-  tcPageTitle: "Прошлый тропический циклон",
   tcPageMetaDescription:
     "Прошлый тропический циклон: лучшие треки центров, все архивные прогнозы для него и насколько каждый ошибся.",
   tcPageLoading: "Загрузка шторма",
@@ -726,7 +718,6 @@ export const ru: Record<MessageKey, string> = {
   radarTileTip: "Отдельный радар",
   varRadarSite: "РАДАР",
   glyphRadarSite: "D",
-  radarProductAria: "Продукт радара",
   radarLatest: "последний",
   radarCloseAria: "Назад к мозаике",
   radarReflectivity: "Отражаемость",
@@ -900,7 +891,6 @@ export const ru: Record<MessageKey, string> = {
   compareLink: "Сравнить",
   compareTitle: "Сравнить прогнозы",
   compareHeading: "Сравнение моделей",
-  compareEyebrow: "точка",
   compareIntro:
     "Все действующие прогностические модели в одной точке, на одной шкале времени: что каждый выпуск даёт на ближайшие часы, рядом со сводками ближайшего аэропорта.",
   compareMetaDescription:
@@ -909,7 +899,6 @@ export const ru: Record<MessageKey, string> = {
   compareLongitude: "Долгота",
   compareLocate: "Моё местоположение",
   compareLocateFailed: "Местоположение недоступно",
-  compareOnMap: "На карте",
   compareSpan5: "5 дней",
   compareSpan15: "15 дней",
   compareFieldsAria: "Сравниваемые поля",
@@ -924,7 +913,6 @@ export const ru: Record<MessageKey, string> = {
   compareHidden: "Скрытые модели",
   compareRun: "Выпуск",
   compareObservationsFrom: "Сводки {icao}",
-  compareNoAirport: "Нет аэропорта в пределах 40 км",
   compareHours: "Часы",
   compareNow: "сейчас",
   compareCells:
@@ -932,7 +920,6 @@ export const ru: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Когда каждый прогностический прогон Xue выходил в эфир, по измерениям из рабочих процессов публикации: задержка после срока, пропущенные сроки и что было опубликовано к закрытию рынка на сутки вперёд ERCOT.",
   metricsHeading: "Прибытие прогонов",
-  metricsEyebrow: "измерено",
   metricsIntro:
     "Когда каждый прогностический прогон появился на этом сайте, по собственным записям рабочих процессов публикации: момент записи живого указателя и сколько времени прошло от срока модели.",
   metricsNotSla: "Это измерения, а не уровень обслуживания: Xue не берёт обязательств по доступности.",

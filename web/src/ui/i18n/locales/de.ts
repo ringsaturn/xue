@@ -187,7 +187,6 @@ export const de: Record<MessageKey, string> = {
   fieldGroupHydrology: "Flüsse & Hochwasser",
   fieldGroupSatellite: "Satellit",
   fieldGroupOther: "Sonstige",
-  fieldGroupImagery: "Tagesbilder: NASA GIBS",
   gibsTrueColor: "ECHT",
   gibsFalseColor: "FEUER",
   gibsTipTrue: "Echtfarben",
@@ -575,7 +574,6 @@ export const de: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "Relative Vorticity in {level} hPa",
   varLabelThetaeAtLevel: "Äquivalentpotentielle Temperatur in {level} hPa",
   varLabelCatAtLevel: "Klarluftturbulenz in {level} hPa (EDR)",
-  legendSubtropicalHigh: "588er Linie",
   webglUnavailable: "Dieser Browser stellt keinen WebGL2-Kontext bereit",
   pointerRequestFailed: "Live-Zeiger-Anfrage lieferte HTTP {status}",
   manifestRequestFailed: "Manifest-Anfrage lieferte HTTP {status}",
@@ -611,11 +609,7 @@ export const de: Record<MessageKey, string> = {
   showcaseLink: "Fälle",
   showcaseBack: "← Alle Fälle",
   showcaseHome: "Live-Vorhersage",
-  showcaseTitle: "Wetterfälle",
   showcaseHeading: "Wetterlagen, noch einmal abgespielt",
-  showcaseArchive: "Archiv",
-  showcaseIntro:
-    "Jeder Fall ist ein Ausschnitt aus einer vergangenen Wetterlage — ein archivierter Modelllauf oder Beobachtungen — durch denselben Encoder, zugeschnitten auf die Region und die Stunden, in denen sie stattfand.",
   showcaseMetaDescription:
     "Vergangene Wetterlagen im Rückblick: zugeschnittene Vorhersage- und Radardatensätze zu Taifunen, Starkregen, Hitzewellen und mehr",
   showcaseLoading: "Fallkatalog wird geladen",
@@ -630,7 +624,6 @@ export const de: Record<MessageKey, string> = {
   showcaseRegionLabel: "Region",
   showcaseGridLabel: "Gitter",
   showcaseSizeLabel: "Größe",
-  showcaseVariablesLabel: "Größen",
   showcaseHours: "{count} h",
   showcaseCaseAria: "Fall {title} öffnen",
   showcaseListAria: "Liste der Wetterfälle",
@@ -672,7 +665,6 @@ export const de: Record<MessageKey, string> = {
     "Vor der modernen Satellitenära (bei IBTrACS ab 1980) sind Zugbahnen und Intensitäten unsicherer. Stürme ohne Windgeschwindigkeit in dieser Saison: {missing} von {count}.",
   tcHistoryDuplicateNote:
     "IBTrACS weist darauf hin, dass manche Stürme vor 1950 nicht richtig zugeordnet wurden: Ein Sturm kann mehrfach vorkommen, die Gesamtzahl fällt zu hoch aus.",
-  tcPageTitle: "Vergangener tropischer Wirbelsturm",
   tcPageMetaDescription:
     "Ein vergangener tropischer Wirbelsturm: die Best Tracks der Zentren, jede archivierte Vorhersage dafür und wie weit sie danebenlag.",
   tcPageLoading: "Sturm wird geladen",
@@ -724,7 +716,6 @@ export const de: Record<MessageKey, string> = {
   radarTileTip: "Einzelradar",
   varRadarSite: "STANDORT",
   glyphRadarSite: "D",
-  radarProductAria: "Radarprodukt",
   radarLatest: "neueste",
   radarCloseAria: "Zurück zum Komposit",
   radarReflectivity: "Reflektivität",
@@ -901,7 +892,6 @@ export const de: Record<MessageKey, string> = {
   compareLink: "Vergleich",
   compareTitle: "Vorhersagen vergleichen",
   compareHeading: "Modellvergleich",
-  compareEyebrow: "Punkt",
   compareIntro:
     "Jedes laufende Vorhersagemodell an einem Punkt, auf einer Zeitachse: was jeder Lauf für die kommenden Stunden sagt, neben den Meldungen des nächstgelegenen Flughafens.",
   compareMetaDescription:
@@ -910,7 +900,6 @@ export const de: Record<MessageKey, string> = {
   compareLongitude: "Länge",
   compareLocate: "Meinen Standort verwenden",
   compareLocateFailed: "Standort nicht verfügbar",
-  compareOnMap: "Auf der Karte",
   compareSpan5: "5 Tage",
   compareSpan15: "15 Tage",
   compareFieldsAria: "Zu vergleichende Größen",
@@ -925,7 +914,6 @@ export const de: Record<MessageKey, string> = {
   compareHidden: "Ausgeblendete Modelle",
   compareRun: "Lauf",
   compareObservationsFrom: "Meldungen von {icao}",
-  compareNoAirport: "Kein Flughafen im Umkreis von 40 km",
   compareHours: "Stunden",
   compareNow: "jetzt",
   compareCells:
@@ -933,7 +921,6 @@ export const de: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Wann jeder Xue-Vorhersagelauf live ging, gemessen aus den Veröffentlichungs-Workflows: Latenz nach dem Zyklustermin, fehlende Zyklen und was zum ERCOT-Day-Ahead-Schluss live war.",
   metricsHeading: "Laufankunft",
-  metricsEyebrow: "gemessen",
   metricsIntro:
     "Wann jeder Vorhersagelauf auf dieser Seite live ging, aus den eigenen Aufzeichnungen der Veröffentlichungs-Workflows: der Moment, in dem der Live-Zeiger geschrieben wurde, und wie lange nach dem Zyklustermin des Modells das war.",
   metricsNotSla: "Dies sind Messungen, kein Service-Level: Xue sagt keine Verfügbarkeit zu.",

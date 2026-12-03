@@ -183,7 +183,6 @@ export const ja: Record<MessageKey, string> = {
   fieldGroupHydrology: "河川・洪水",
   fieldGroupSatellite: "衛星",
   fieldGroupOther: "その他",
-  fieldGroupImagery: "日次画像：NASA GIBS",
   gibsTrueColor: "トゥルー",
   gibsFalseColor: "火災",
   gibsTipTrue: "トゥルーカラー",
@@ -570,7 +569,6 @@ export const ja: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "{level} hPa 相対渦度",
   varLabelThetaeAtLevel: "{level} hPa 相当温位",
   varLabelCatAtLevel: "{level} hPa 晴天乱気流（EDR）",
-  legendSubtropicalHigh: "588 線",
   webglUnavailable: "このブラウザーは WebGL2 コンテキストを提供していません",
   pointerRequestFailed: "ライブポインターの要求が HTTP {status} を返しました",
   manifestRequestFailed: "マニフェストの要求が HTTP {status} を返しました",
@@ -606,11 +604,7 @@ export const ja: Record<MessageKey, string> = {
   showcaseLink: "過去事例",
   showcaseBack: "← 事例一覧",
   showcaseHome: "最新予報",
-  showcaseTitle: "過去事例集",
   showcaseHeading: "過去の気象現象を再生する",
-  showcaseArchive: "アーカイブ",
-  showcaseIntro:
-    "それぞれの事例は過去の気象現象を切り出したものです。保存された予報、あるいは観測を同じエンコーダーに通し、現象が起きた領域と時間帯だけを切り取ってあります。",
   showcaseMetaDescription: "過去の気象現象の再生:台風・大雨・熱波などを切り出した予報とレーダーのデータセット",
   showcaseLoading: "事例カタログを読み込み中",
   showcaseEmpty: "公開されている事例はまだありません",
@@ -624,7 +618,6 @@ export const ja: Record<MessageKey, string> = {
   showcaseRegionLabel: "領域",
   showcaseGridLabel: "格子",
   showcaseSizeLabel: "容量",
-  showcaseVariablesLabel: "要素",
   showcaseHours: "{count} 時間",
   showcaseCaseAria: "事例 {title} を開く",
   showcaseListAria: "過去事例の一覧",
@@ -665,7 +658,6 @@ export const ja: Record<MessageKey, string> = {
     "現代の衛星時代（IBTrACS では 1980 年以降）より前のシーズンで、経路と強度の不確かさが大きくなります。風速の記録がない嵐：{count} 個中 {missing} 個。",
   tcHistoryDuplicateNote:
     "IBTrACS の注意事項：1950 年より前は正しく照合されていない嵐があり、同じ嵐が複数回現れて総数が多くなることがあります。",
-  tcPageTitle: "過去の熱帯低気圧",
   tcPageMetaDescription: "過去の熱帯低気圧：各機関のベストトラック、アーカイブされたすべての予報、それぞれのずれ。",
   tcPageLoading: "嵐を読み込み中",
   tcPageMissing: "アーカイブに {id} という嵐はありません",
@@ -716,7 +708,6 @@ export const ja: Record<MessageKey, string> = {
   radarTileTip: "単一サイトのレーダー",
   varRadarSite: "サイト",
   glyphRadarSite: "雷",
-  radarProductAria: "レーダープロダクト",
   radarLatest: "最新",
   radarCloseAria: "合成図に戻る",
   radarReflectivity: "反射強度",
@@ -889,7 +880,6 @@ export const ja: Record<MessageKey, string> = {
   compareLink: "比較",
   compareTitle: "予報を比較",
   compareHeading: "モデル比較",
-  compareEyebrow: "地点",
   compareIntro:
     "ひとつの地点、ひとつの時間軸に、稼働中の予報モデルをすべて並べます。各モデルがこの先の時間をどう予報しているかを、最寄りの空港の実況と並べて読めます。",
   compareMetaDescription:
@@ -898,7 +888,6 @@ export const ja: Record<MessageKey, string> = {
   compareLongitude: "経度",
   compareLocate: "現在地を使う",
   compareLocateFailed: "位置情報を取得できません",
-  compareOnMap: "地図で見る",
   compareSpan5: "5 日間",
   compareSpan15: "15 日間",
   compareFieldsAria: "比較する要素",
@@ -913,7 +902,6 @@ export const ja: Record<MessageKey, string> = {
   compareHidden: "非表示のモデル",
   compareRun: "初期時刻",
   compareObservationsFrom: "{icao} の実況",
-  compareNoAirport: "40 km 以内に空港がありません",
   compareHours: "時刻",
   compareNow: "現在",
   compareCells:
@@ -921,7 +909,6 @@ export const ja: Record<MessageKey, string> = {
   metricsMetaDescription:
     "Xue の各予報ランが公開された時刻の実測値。公開ワークフローの記録から、初期時刻からの遅延、欠けたサイクル、ERCOT 前日市場の締切時点で公開済みだったランを示します。",
   metricsHeading: "ランの到着",
-  metricsEyebrow: "実測",
   metricsIntro:
     "各予報ランがこのサイトで公開された時刻を、公開ワークフロー自身の記録から読み取ったものです。最新ポインタが書き込まれた時刻と、それがモデルの初期時刻から何時間後だったかを示します。",
   metricsNotSla: "これは実測値であり、サービス水準ではありません。Xue は可用性を保証しません。",
