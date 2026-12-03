@@ -17,14 +17,13 @@ on:
     # What `cargo zigbuild -p xue-worker --features server` compiles: the
     # worker (its include_bytes!/include_str! assets live under it; the
     # docs/schemas includes are test-only) and the decode-only xue crate.
-    # xue's encoder module and its xue-encode binary sit behind the
-    # off-by-default `encoder` feature, which the worker does not enable.
+    # xue's encoder module sits behind the off-by-default `encoder`
+    # feature, which the worker does not enable.
     # about.toml and licenses/ shape the licence file published beside it.
     paths:
       - rust/xue-worker/**
       - rust/xue/src/**
       - "!rust/xue/src/encode/**"
-      - "!rust/xue/src/bin/**"
       - rust/xue/Cargo.toml
       - rust/xue/build.rs
       - rust/xue/gdal_rpath.rs

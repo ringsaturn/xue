@@ -53,27 +53,19 @@ the netCDF driver reads is the exception: its reads stay serialized under
 
 ## Building
 
-GDAL must be discoverable through `pkg-config`, and `gdal-sys` generates its
-bindings with `bindgen`, so libclang must be present too:
+The native encoder is reached through the `xuepy` wheel, which builds the
+`xue` crate with its `encoder` feature. GDAL must be discoverable through
+`pkg-config`, and `gdal-sys` generates its bindings with `bindgen`, so
+libclang must be present too:
 
 ```sh
 export PKG_CONFIG_PATH="$(gdal-config --prefix)/lib/pkgconfig"
-cd rust && cargo build --profile encoder --features encoder --bin xue-encode
+make encoder-py             # this tree's wheel into the venv, against the system GDAL
 ```
 
-Or, from the repository root, `make encoder-rust`.
-
-## Using
-
-```sh
-xue-encode convert-bin data/raw/gfs.2026082006 --model gfs --output out/
-xue-encode convert-bin cases/ --model gfs --output out/ \
-    --bbox 105,28,122,42 --bundles prate,wind10m --manifest out/manifest.json
-xue-encode convert-bin --help
-```
-
-`--skip-video` is accepted and ignored: no encoder builds the retired H.264
-companion.
+`make encoder-wheel` builds a wheel that carries its own GDAL instead
+([§Building a wheel](#building-a-wheel)). Either way, `XUE_ENCODER=native`
+then makes a build take it.
 
 ## In the build pipeline
 
@@ -127,10 +119,10 @@ The document reaches the encoder two ways:
   `xuebuild.registry.document_json()` on every call, and
   `validate_build(registry=...)` takes it the same way; `xue.quantize` takes the same
   `registry=` keyword, since a codebook is a block of the document;
-- `xue-encode convert-bin` takes `--registry <path>`, and without one
-  reads the snapshot embedded at build time, `rust/xue/registry.json`,
-  which `xue registry --output rust/xue/registry.json` regenerates and
-  `tests/test_registry.py` holds to the Python tables.
+- the crate's own tests read the snapshot embedded at build time,
+  `rust/xue/registry.json` (`Registry::embedded()`), which `xue registry
+  --output rust/xue/registry.json` regenerates and `tests/test_registry.py`
+  holds to the Python tables.
 
 The encoder validates the document it is handed before any input is read
 (`registry.md` §Validation) and refuses it with the field and value named

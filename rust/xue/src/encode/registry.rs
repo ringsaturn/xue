@@ -31,8 +31,8 @@ use crate::encode::variables::{
 /// The document schema this reader implements.
 pub const REGISTRY_SCHEMA: u64 = 1;
 
-/// The snapshot committed beside the crate: what `xue-encode` reads when no
-/// `--registry` is given.
+/// The snapshot committed beside the crate (`rust/xue/registry.json`), which
+/// the crate's own tests build from.
 pub const EMBEDDED_DOCUMENT: &str = include_str!("../../registry.json");
 
 // -- the closed sets ----------------------------------------------------------

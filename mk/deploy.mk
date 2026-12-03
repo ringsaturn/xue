@@ -19,8 +19,7 @@ deploy-build: ## Build the shell and the documentation site into dist-deploy/
 # docs/api/. The API half reproduces the docs.rs invocation: nightly with
 # --cfg docsrs renders the feature badges, and DOCS_RS makes gdal-sys take
 # its prebuilt bindings, so no GDAL is needed. cargo writes no
-# target/doc/index.html when it documents two roots (--all-features adds
-# the xue-encode binary), hence the redirect.
+# target/doc/index.html, hence the redirect.
 deploy-docs: ## Build the documentation site into dist-deploy/docs/
 	cd site && GOWORK=off HUGO_MODULE_WORKSPACE=off \
 	  hugo --cleanDestinationDir --gc --minify --environment production --printPathWarnings
