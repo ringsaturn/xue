@@ -16,6 +16,8 @@ import json
 import posixpath
 import re
 import zlib
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -671,7 +673,7 @@ def _up(depth: int) -> str:
 
 
 def _item_properties(
-    manifest: dict[str, Any], *, source: SourceSpec, grid: dict[str, Any] | None, bbox: list[float] | None
+    manifest: dict[str, Any], *, source: SourceSpec | CaseSource, grid: dict[str, Any] | None, bbox: list[float] | None
 ) -> tuple[dict[str, Any], list[str]]:
     """The properties block shared by a run's Item and a case's, and the
     extensions it uses."""
@@ -826,13 +828,52 @@ CASE_ROW_FIELDS = (
 )
 
 
-def case_item(entry: dict[str, Any], manifest: dict[str, Any], manifest_crc32: str) -> dict[str, Any]:
+@dataclass(frozen=True)
+class CaseSource:
+    """What a case's Item takes from its source: the id (``xue:source``),
+    whether it is an observation (no forecast fields) and the ``license``
+    (an SPDX id, or ``other``)."""
+
+    id: str
+    observation: bool
+    license: str
+
+
+def _registered_case_source(model_id: str) -> CaseSource:
+    source = source_spec(model_id)
+    return CaseSource(source.id, source.observation, _source_prose(source)["license"])
+
+
+def _given_case_source(model_id: str, given: Any) -> CaseSource:
+    """A source the registry does not hold, as a caller describes it:
+    ``{"id", "observation", "license"}``. A registered id is refused, so a
+    case of a registered source always carries the registry's license."""
+    if model_id in SOURCES:
+        raise StacError(f"source {model_id} is registered; its cases take their identity from the registry")
+    if not isinstance(given, Mapping) or set(given) != {"id", "observation", "license"}:
+        raise StacError(f"source {model_id} must be given as {{id, observation, license}}, not {given!r}")
+    if given["id"] != model_id:
+        raise StacError(f"source {model_id} is given under the id {given['id']!r}")
+    if not isinstance(given["observation"], bool):
+        raise StacError(f"source {model_id}'s observation is {given['observation']!r}, not a boolean")
+    if not isinstance(given["license"], str) or not given["license"].strip():
+        raise StacError(f"source {model_id} needs a license (an SPDX id, or other)")
+    return CaseSource(model_id, given["observation"], given["license"])
+
+
+def case_item(
+    entry: dict[str, Any], manifest: dict[str, Any], manifest_crc32: str, *, source: CaseSource | None = None
+) -> dict[str, Any]:
     """The Item for one showcase case, from its ``showcase.json`` row and its
     manifest. The row carries what the manifest does not — the exact grid
     the case was encoded on, the event time, the eleven-locale prose — so
     the case's ``bbox`` is its ``dataBbox`` and its spatial steps are
-    exact."""
-    source = source_spec(entry["modelId"])
+    exact. ``source`` describes a source the registry does not hold; by
+    default the row's ``modelId`` is looked up in the registry."""
+    if source is None:
+        source = _registered_case_source(entry["modelId"])
+    elif source.id != entry["modelId"]:
+        raise StacError(f"case {entry['id']} is of source {entry['modelId']}, not {source.id}")
     bbox = [float(value) for value in entry["dataBbox"]]
     # The steps off the manifest's metadata are exact (a poster's are the
     # grid's doubled); the row's bbox and dimensions only approximate them.
@@ -848,7 +889,7 @@ def case_item(entry: dict[str, Any], manifest: dict[str, Any], manifest_crc32: s
         {
             "title": entry["title"]["en"],
             "description": entry["summary"]["en"],
-            "license": _source_prose(source)["license"],
+            "license": source.license,
             "xue:case": entry["id"],
             "xue:title": entry["title"],
             "xue:summary": entry["summary"],
@@ -1879,17 +1920,31 @@ def write_point_product_documents(
     }
 
 
-def write_showcase_documents(output_dir: Path, catalog: dict[str, Any]) -> dict[str, Any]:
+def write_showcase_documents(
+    output_dir: Path,
+    catalog: dict[str, Any],
+    *,
+    sources: Mapping[str, Mapping[str, Any]] | None = None,
+    root: bool = True,
+) -> dict[str, Any]:
     """Write one Item per case of ``catalog`` (the ``showcase.json``
     payload) beside its manifest, every one of them again in
-    ``showcase/items.json``, the showcase Collection, and the root catalog.
-    Returns the paths written."""
+    ``showcase/items.json``, the showcase Collection, and, with ``root``,
+    the root catalog and its landing page. Returns the paths written.
+
+    ``sources`` describes the sources the registry does not hold, by
+    ``modelId``: ``{"id", "observation", "license"}``. A showcase published
+    outside this catalog passes its own and ``root=False``, since the root
+    catalog lists this registry's sources."""
+    given = dict(sources or {})
     items: list[tuple[str, dict[str, Any]]] = []
     item_paths: list[str] = []
     for entry in catalog["cases"]:
+        model_id = entry["modelId"]
+        source = _given_case_source(model_id, given[model_id]) if model_id in given else None
         manifest_path = output_dir / entry["manifestPath"]
         manifest_bytes = manifest_path.read_bytes()
-        item = case_item(entry, json.loads(manifest_bytes), _crc32_of(manifest_bytes))
+        item = case_item(entry, json.loads(manifest_bytes), _crc32_of(manifest_bytes), source=source)
         item_path = manifest_path.with_name(ITEM_FILENAME)
         _write_json(item_path, item)
         item_paths.append(str(item_path))
@@ -1902,5 +1957,5 @@ def write_showcase_documents(output_dir: Path, catalog: dict[str, Any]) -> dict[
         "items": item_paths,
         "itemCollection": str(item_collection_path),
         "collection": str(collection_path),
-        **_write_root(output_dir),
+        **(_write_root(output_dir) if root else {}),
     }

@@ -25,6 +25,7 @@ from xuebuild import stac, stacindex
 from xuebuild.airport import schema as airport_schema
 from xuebuild.alerts import schema as alerts_schema
 from xuebuild.aq import schema as aq_schema
+from xuebuild.errors import XueError
 from xuebuild.fire import schema as fire_schema
 from xuebuild.manifest import build_bin_manifest
 from xuebuild.nexrad import schema as nexrad_schema
@@ -892,6 +893,61 @@ class ShowcaseItemCollectionTests(TempRoot, unittest.TestCase):
             },
             showcase_collection["links"],
         )
+
+    def test_a_source_the_registry_does_not_hold_is_described_by_the_caller(self) -> None:
+        rows = [
+            self._write_case("flood-2024", _case_manifest()),
+            self._write_case("ida-2021", _case_manifest()),
+        ]
+        rows[0]["modelId"] = "outside"
+        outside = {"id": "outside", "observation": False, "license": "CC-BY-4.0"}
+        written = stac.write_showcase_documents(
+            self.root, {"schemaVersion": 1, "cases": rows}, sources={"outside": outside}, root=False
+        )
+        foreign, registered = (json.loads(Path(path).read_text(encoding="utf-8")) for path in written["items"])
+        self.assertEqual(foreign["properties"]["xue:source"], "outside")
+        self.assertEqual(foreign["properties"]["license"], "CC-BY-4.0")
+        self.assertIn("forecast:reference_datetime", foreign["properties"])
+        # The registered source still takes the registry's.
+        self.assertEqual(registered["properties"]["xue:source"], "mrms")
+        self.assertEqual(registered["properties"]["license"], stac._source_prose(source_spec("mrms"))["license"])
+        # root=False writes neither the root catalog nor its landing page.
+        self.assertNotIn("catalog", written)
+        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertFalse((self.root / "index.html").exists())
+
+    def test_the_root_catalog_is_written_by_default(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        written = stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows})
+        self.assertEqual(Path(written["catalog"]), self.root / "catalog.json")
+        self.assertTrue((self.root / "catalog.json").exists())
+
+    def test_an_unregistered_source_without_a_description_is_refused(self) -> None:
+        rows = [self._write_case("flood-2024", _case_manifest())]
+        rows[0]["modelId"] = "outside"
+        with self.assertRaisesRegex(XueError, "unsupported model: outside"):
+            stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows}, root=False)
+
+    def test_a_malformed_source_description_is_refused(self) -> None:
+        rows = [self._write_case("flood-2024", _case_manifest())]
+        rows[0]["modelId"] = "outside"
+        good = {"id": "outside", "observation": False, "license": "CC-BY-4.0"}
+        for given, reason in (
+            ({**good, "id": "other"}, "under the id"),
+            ({**good, "observation": "no"}, "not a boolean"),
+            ({**good, "license": ""}, "needs a license"),
+            ({"id": "outside", "observation": False}, "must be given as"),
+        ):
+            with self.subTest(given=given), self.assertRaisesRegex(stac.StacError, reason):
+                stac.write_showcase_documents(
+                    self.root, {"schemaVersion": 1, "cases": rows}, sources={"outside": given}, root=False
+                )
+
+    def test_a_registered_source_cannot_be_described_again(self) -> None:
+        rows = [self._write_case("ida-2021", _case_manifest())]
+        given = {"mrms": {"id": "mrms", "observation": True, "license": "CC0-1.0"}}
+        with self.assertRaisesRegex(stac.StacError, "registered"):
+            stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows}, sources=given)
 
     def test_a_repeated_case_is_refused(self) -> None:
         item = stac.case_item(_case_row(), _case_manifest(), "0badf00d")
