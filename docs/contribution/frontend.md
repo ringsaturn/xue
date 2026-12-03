@@ -1,8 +1,8 @@
 # Frontend
 
 The shell is a static Vite build of `web/` (`index.html`, `showcase.html`,
-`compare.html`, `typhoon.html`, `metrics.html`, `api.html`) over MapLibre
-and WebGL2. Data layout:
+`compare.html`, `typhoon.html`, `metrics.html`, `workbench.html`,
+`api.html`, and the airport pages' script entry) over MapLibre and WebGL2. Data layout:
 [delivery.md](delivery.md), [../zarr-profile.md](../zarr-profile.md).
 Storms, soundings and airports: [point-products.md](point-products.md).
 `web/src/wasm/` comes from `make wasm`; nothing typechecks without it.
