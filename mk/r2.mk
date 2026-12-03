@@ -535,7 +535,7 @@ check-live-run: ## Refuse to write when R2's live pointer is not one this run ma
 	set -- $$relation; \
 	case "$${1:-none}" in \
 		none|agree) ;; \
-		behind) echo "the live Item names $$2 $$3, behind the pointer's $$live: a flip stopped before its Item, which this publish rewrites" ;; \
+		behind) echo "::notice::the live Item names $$2 $$3, behind the pointer's $$live: a flip stopped before its Item, which this publish rewrites" ;; \
 		*) echo "::warning::the live Item names $$2 $$3, a later run than the pointer's $$live: the pointer was moved back without its Item, which this publish rewrites" ;; \
 	esac; \
 	if [ -n "$(LIVE_SEEN)" ]; then [ "$$live" != "$(LIVE_SEEN)" ] || exit 0; \
