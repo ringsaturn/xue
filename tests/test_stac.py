@@ -335,6 +335,42 @@ class RunItemTests(unittest.TestCase):
         self.assertEqual(assets["wind10m"]["file:checksum"], stac.CRC32_MULTIHASH_PREFIX + "0badf00d")
         self.assertNotIn("wind10m-xue", assets)
 
+    def test_assets_carry_what_the_shell_reads(self) -> None:
+        assets = self.item["assets"]
+        self.assertEqual(self.item["properties"]["xue:bundles"], ["tmp2m", "prate", "wind10m", "mystery"])
+        self.assertEqual(assets["tmp2m-half"]["xue:bandwidth"], 7_510_029)
+        self.assertEqual(assets["prate-half"]["xue:bandwidth"], 7_510_029)
+        self.assertNotIn("xue:bandwidth", assets["tmp2m"])
+        # The poster's metadata, parsed, equal to what `metadataJson` parses to.
+        self.assertEqual(
+            assets["tmp2m-poster"]["xue:metadata"], json.loads(self.manifest["bundles"][0]["poster"]["metadataJson"])
+        )
+        # No entry here has a `grid`, so no full-tier asset states one.
+        self.assertNotIn("xue:grid", assets["tmp2m"])
+
+    def test_every_full_tier_asset_states_its_bundle_s_grid(self) -> None:
+        grid = {**LAMBERT_GRID}
+        entry = {**_store_entry("tmp2m"), "path": "tmp2m.xue", "byteLength": 20, "crc32": "0badf00d", "grid": grid}
+        item = stac.run_item(
+            _manifest([entry], model="hrrr", hours=18),
+            "0badf00d",
+            source=source_spec("hrrr"),
+            manifest_relative_path="hrrr.2026110500/manifest.json",
+        )
+        assets = item["assets"]
+        self.assertEqual(assets["tmp2m"]["xue:grid"], grid)
+        self.assertEqual(assets["tmp2m-xue"]["xue:grid"], grid)
+        self.assertEqual(assets["tmp2m-half"]["xue:grid"], {"width": 720, "height": 361})
+
+    def test_a_reduced_tier_without_bandwidth_is_refused(self) -> None:
+        item = json.loads(json.dumps(self.item))
+        del item["assets"]["tmp2m-half"]["xue:bandwidth"]
+        with self.assertRaisesRegex(stac.StacError, "bandwidth"):
+            stac.validate_item(item)
+        item["assets"]["tmp2m"]["xue:bandwidth"] = 1
+        with self.assertRaisesRegex(stac.StacError, "bandwidth"):
+            stac.validate_item(item)
+
     def test_variables_are_the_arrays(self) -> None:
         variables = self.item["properties"]["cube:variables"]
         self.assertEqual(variables["tmp2m"]["unit"], "°C")

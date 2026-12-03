@@ -157,6 +157,53 @@ bare `xue:crc32` on every asset is the artifact's `?v=`.
 store (`MediaType.VND_ZARR`); the `application/vnd+zarr` spelling older
 catalogs carry is the same thing.
 
+### Rebuilding the manifest from the Item
+
+Every manifest field the shell reads is in the run Item, so a viewer can
+open a run from its Item alone and the Item can stand in for the manifest.
+Beside the fields above, the Item carries:
+
+| Field | On | Value | From the manifest |
+|---|---|---|---|
+| `xue:bundles` | properties | the bundle ids in the manifest's order | `bundles[].variable` |
+| `xue:grid` | every full-tier store and container asset of a bundle whose entry has a `grid` | that block, verbatim (bundles of one run may differ, so the Item-level `xue:grid` does not stand for each) | `bundles[].grid` |
+| `xue:bandwidth` | every reduced-tier store and container asset (both, when the tier ships both) | an integer, bits per second | `bundles[].variants[].bandwidth` |
+| `xue:metadata` | every `<bundle>-poster` asset | the poster's bundle metadata, parsed: an object equal to what `metadataJson` parses to (its axis, profile and variables, and the poster's grid) | `bundles[].poster.metadataJson` |
+
+A reader rebuilds the manifest this way. `schemaVersion`, `model`,
+`product`, `runTime` and `forecastHours` are `xue:manifestSchemaVersion`,
+`xue:model`, `xue:product`, `xue:runTime` and `xue:forecastHours`. One
+bundle entry per id of `xue:bundles`, in that order; its assets are those
+whose key is the id or begins with the id and `-` or `@` (a bundle id is
+lower-case letters and digits, so the key's rest is unambiguous):
+
+- the full tier is the assets with `xue:tier` `full`, `xue:kind` `store`
+  or `container` and no `xue:series`. A store is the entry's `zarr`
+  (`path` the href, `byteLength` `file:size`, `crc32` `xue:crc32`), a
+  container its `path`, `byteLength` and `crc32`; `grid` is the asset's
+  `xue:grid` when it carries the block (not the `{width, height}` of a
+  reduced tier);
+- a store cut into segments is one asset per segment, each with
+  `xue:segment`, listed in ascending time order (the manifest's): the
+  entry's `zarr` is `{byteLength, segments}`, `segments` those assets as
+  stores in that order and `byteLength` the sum of their `file:size`;
+- `<bundle>-series` (`xue:series`) is `series`;
+- each reduced tier is a variant, in ascending factor order (`half`,
+  `quarter`, `eighth`): `width` and `height` from its `xue:grid`,
+  `bandwidth` from `xue:bandwidth`, its store (or segments) and its
+  container as for the full tier;
+- `<bundle>-poster` is `poster`: `width` and `height` from `xue:grid`,
+  `path`, `byteLength`, `crc32`, and `metadataJson` the serialization of
+  `xue:metadata`;
+- `columns` is the manifest's `columns`.
+
+Hrefs are relative to the Item, so a reader resolves them against the
+Item's own URL: the live Item's reach into the run's directory
+(`../gfs.2026091512/bundles.zarr`). The retired video block is not
+rebuilt; the shell leaves it unread. What the shell adds in memory and
+never reads off the wire (a borrowed bundle's `borrowed` block) has no
+field here.
+
 ## The source Collection
 
 `<source>/collection.json`. Id: the source id. `title`, `description`,
