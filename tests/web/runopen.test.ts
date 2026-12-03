@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MosaicMember } from "../../web/src/app/rasterslot";
 import { createRunOpener, type RunOpenerDeps } from "../../web/src/app/runopen";
+import { createRunLifetime, Superseded } from "../../web/src/app/scope";
 import { compositionForPrimary, compositionPrimary, type ViewComposition } from "../../web/src/app/viewstate";
 import {
   FORECAST_MODELS,
@@ -87,7 +88,9 @@ interface Options {
  * writes (each write kept in `compositions`), and the fetchers answer at
  * once unless `overrides` hands in others. */
 function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) {
-  const page: RunOpenerDeps["page"] = {
+  // The open counter rides on the page, where a test moves it to stand for a
+  // newer open.
+  const page: RunOpenerDeps["page"] & { initializeSequence: number } = {
     initializeSequence: 1,
     requestedCaseId: options.caseId ?? null,
     activeCase: null,
@@ -146,7 +149,10 @@ function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) 
     syncDerivedTiles: vi.fn(),
     ...overrides,
   };
-  const { openRun } = createRunOpener(deps);
+  const runs = createRunLifetime(page);
+  const opener = createRunOpener(deps);
+  /** Open as the run that began at `sequence`. */
+  const openRun = (sequence: number, frame: boolean) => opener.openRun(runs.at(sequence), frame);
   return { page, view, deps, openRun, compositions, composition: () => composition };
 }
 
@@ -174,7 +180,7 @@ describe("openRun on the live pointer", () => {
     const result = opener.openRun(1, false);
     opener.page.initializeSequence = 2;
     answer.resolve(LIVE_ANSWER);
-    await expect(result).resolves.toBeNull();
+    await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifest).toBeNull();
     expect(withBorrowedBundles).not.toHaveBeenCalled();
   });
@@ -186,7 +192,7 @@ describe("openRun on the live pointer", () => {
     await flush();
     opener.page.initializeSequence = 2;
     borrowed.resolve(LIVE);
-    await expect(result).resolves.toBeNull();
+    await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifestUrl).toBeNull();
     expect(opener.page.manifest).toBeNull();
   });
@@ -274,7 +280,7 @@ describe("openRun on a showcase case", () => {
     const result = opener.openRun(1, true);
     opener.page.initializeSequence = 2;
     catalog.resolve({ cases: [showcase()] });
-    await expect(result).resolves.toBeNull();
+    await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.activeCase).toBeNull();
     expect(opener.deps.applyCaseCamera).not.toHaveBeenCalled();
   });
@@ -287,7 +293,7 @@ describe("openRun on a showcase case", () => {
     expect(opener.page.activeCase).not.toBeNull();
     opener.page.initializeSequence = 2;
     loaded.resolve(CASE_ANSWER);
-    await expect(result).resolves.toBeNull();
+    await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifest).toBeNull();
     expect(opener.page.manifestUrl).toBeNull();
   });
@@ -350,7 +356,7 @@ describe("openRun on a mosaic", () => {
     const result = opener.openRun(1, false);
     opener.page.initializeSequence = 2;
     answer.resolve([member("himawari", "aaaa0001")]);
-    await expect(result).resolves.toBeNull();
+    await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.mosaic).toBeNull();
     expect(opener.page.manifest).toBeNull();
   });

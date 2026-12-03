@@ -2,8 +2,8 @@
 // mosaic's members, or the live run (its STAC Item, else its pointer and
 // manifest: `data/stacfetch.ts`); then the composition
 // and the rail settled on what it ships. When it happens, and what an open
-// resets and commits, is `primaryswitch.ts`'s. Each await is followed by a
-// check of `page.initializeSequence`, so an open a newer one overtook writes
+// resets and commits, is `primaryswitch.ts`'s. Each await is guarded by the
+// open's run scope (`scope.ts`), so an open a newer one overtook writes
 // nothing further to the page.
 import {
   FORECAST_MODELS,
@@ -21,6 +21,7 @@ import { t } from "../ui/i18n/i18n";
 import { formatStamp } from "../ui/timezone";
 import type { PageState } from "./pagestate";
 import type { MosaicMember } from "./rasterslot";
+import type { RunEnd, Scope } from "./scope";
 import { DEFAULT_VARIABLE } from "./urlstate";
 import {
   compositionForPrimary,
@@ -35,10 +36,9 @@ import {
  * chosen. */
 export interface RunOpenerDeps {
   /** The page this writes the run, the case or the mosaic, and the primary
-   * (`selectedVariableId`) into; `initializeSequence` is read after each await. */
+   * (`selectedVariableId`) into. */
   readonly page: Pick<
     PageState,
-    | "initializeSequence"
     | "requestedCaseId"
     | "activeCase"
     | "activeCaseParts"
@@ -118,17 +118,16 @@ export function createRunOpener(deps: RunOpenerDeps) {
 
   /** Find the run to open — a showcase case, a mosaic's members or the live
    * run — and settle the composition and the rail on it, naming the
-   * primary in `page.selectedVariableId`. Null when a newer open overtook
-   * this one. */
-  async function openRun(sequence: number, frame: boolean): Promise<ForecastManifest | null> {
+   * primary in `page.selectedVariableId`. Rejects with `Superseded` when a
+   * newer open overtook this one. */
+  async function openRun(run: Scope<RunEnd>, frame: boolean): Promise<ForecastManifest> {
     // Two ways in, one manifest contract. The live feed reads the source's
     // mutable Item (or pointer) for the current run; a showcase case reads
     // the mutable catalog for its fixed historical one. Either way the
     // artifacts below are immutable and cached via ?v=<crc32>.
     let loadedManifest: ForecastManifest;
     if (page.requestedCaseId !== null) {
-      const catalog = await deps.fetchCatalog(dataBaseUrl());
-      if (sequence !== page.initializeSequence) return null;
+      const catalog = await run.guard(deps.fetchCatalog(dataBaseUrl()));
       const found = catalog.cases.find((item) => item.id === page.requestedCaseId);
       if (!found) throw new Error(t("showcaseCaseMissing", { id: page.requestedCaseId }));
       page.activeCase = found;
@@ -166,8 +165,7 @@ export function createRunOpener(deps: RunOpenerDeps) {
       // Frame the event before any byte lands, so the first painted plane
       // arrives on the region it belongs to rather than on the world view.
       deps.applyCaseCamera(found, frame);
-      const loadedCase = await deps.fetchCaseManifest(dataBaseUrl(), found);
-      if (sequence !== page.initializeSequence) return null;
+      const loadedCase = await run.guard(deps.fetchCaseManifest(dataBaseUrl(), found));
       loadedManifest = loadedCase.manifest;
       page.manifestUrl = loadedCase.manifestUrl;
       page.currentRun = found.run;
@@ -176,8 +174,7 @@ export function createRunOpener(deps: RunOpenerDeps) {
       // the finest-cadence one under the camera is the run below, and the rest
       // follow it from slots of their own (applyMosaicMembers).
       if (frame) deps.frameModelRegion();
-      const members = await deps.openMosaicMembers(page.selectedModelId);
-      if (sequence !== page.initializeSequence) return null;
+      const members = await run.guard(deps.openMosaicMembers(page.selectedModelId));
       const primary = deps.mosaicPrimaryId(members);
       if (primary === null) throw new Error(t("mosaicNoMembers"));
       const lead = members.find((member) => member.id === primary)!;
@@ -193,10 +190,10 @@ export function createRunOpener(deps: RunOpenerDeps) {
       // nothing worth the name: frame its region first, the way a case is
       // framed, but without holding the camera there.
       if (frame) deps.frameModelRegion();
-      const loaded = await deps.fetchManifest(dataBaseUrl(), page.selectedModelId);
-      if (sequence !== page.initializeSequence) return null;
-      loadedManifest = await deps.withBorrowedBundles(page.selectedModelId, loaded.manifest, loaded.latest.run);
-      if (sequence !== page.initializeSequence) return null;
+      const loaded = await run.guard(deps.fetchManifest(dataBaseUrl(), page.selectedModelId));
+      loadedManifest = await run.guard(
+        deps.withBorrowedBundles(page.selectedModelId, loaded.manifest, loaded.latest.run),
+      );
       page.manifestUrl = loaded.manifestUrl;
       page.currentRun = loaded.latest.run;
       page.currentManifestCrc = loaded.latest.manifestCrc32;
