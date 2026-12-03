@@ -3308,15 +3308,17 @@ const { openRun } = createRunOpener({
   syncDerivedTiles,
 });
 
+runs.onEachEnd(({ hold }) => teardown(hold));
+
 /** The primary session's lifecycle: the open, the field switch, the retier
  * (`primaryswitch.ts`). */
 const primarySwitch = createPrimarySwitch({
   page,
+  runs,
   sessionRegistry,
   loadStatus: loadStatusControl,
   linkedTime,
   initialFrameCount: FRAME_COUNT,
-  teardown,
   runOpening: () => {
     updateModelPresentation();
     say(runTime, "awaitingData");
@@ -3334,7 +3336,7 @@ const primarySwitch = createPrimarySwitch({
     openImagery();
     crossSection.runOpened();
   },
-  openRun: (sequence, frame) => openRun(runs.at(sequence), frame),
+  openRun,
   showPoster,
   ensureLayers,
   commit: applyVariable,
