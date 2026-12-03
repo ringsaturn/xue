@@ -3,6 +3,7 @@ import "./workbench.page.css";
 
 import { mountSettingsSheet } from "../../app/settingssheet";
 import { bootPage } from "../../ui/boot";
+import { required } from "../../ui/dom";
 import { mountWorkbench } from "./page";
 
 /**
@@ -13,11 +14,11 @@ import { mountWorkbench } from "./page";
 
 // The page's dictionary before its first render (`i18n.ts`).
 await bootPage({ path: "/workbench" });
-mountWorkbench(document.getElementById("workbench") as HTMLElement);
+mountWorkbench(required<HTMLElement>("workbench"));
 mountSettingsSheet(
-  document.getElementById("settings-toggle")!,
-  document.getElementById("settings-sheet")!,
-  document.getElementById("settings-body")!,
-  document.getElementById("settings-languages")!,
+  required("settings-toggle"),
+  required("settings-sheet"),
+  required("settings-body"),
+  required("settings-languages"),
   { zone: true },
 );
