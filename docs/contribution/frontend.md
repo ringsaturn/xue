@@ -52,7 +52,8 @@ rules and the imports that still break them.
 | `app/runopen.ts` | How a run is found (`createRunOpener`, `openRun`): a showcase case from the catalog (its zone, camera, default layer, volume and imagery on the first entry alone, its radar, fire, river and context layers), a mosaic's members with the primary `mosaicPrimaryId` names, or the live pointer's manifest with the bundles it borrows; then the dataset's wording, the run stamp, the composition resolved against what the run ships (`resolveComposition`), `page.selectedVariableId`, and the rail. Each await is followed by a check of `initializeSequence`, and an overtaken open returns null without writing the page further. The fetchers and the page actions are `Deps` from `main.ts`. |
 | `app/stats.ts` | The data card's "stats for nerds" rows and decode graph, the debug copy and the map's context menu (`createStats`). |
 | `app/budget.ts` | What a view may spend: the connection and device probes, the grid width a zoom can show, the cell budgets `pickBundleVariant` weighs a bundle's, a volume's and a mosaic's tiers against, and the Zarr worker's chunk budget. Pure apart from `navigator`; `main.ts` passes the view bounds. |
-| `data/manifest.ts`, `data/timeaxis.ts` | Fetching the pointer and the manifest, tier picks; it re-exports the modules split from it, so an importer may name it for any of them. The bundle time axis (`frameOffsets`, `axisUnitSeconds`) is in `timeaxis.ts`, which imports nothing, so the decode worker reads it without the manifest module and i18n. |
+| `data/manifest.ts`, `data/timeaxis.ts` | Fetching the pointer and the manifest; it re-exports the modules split from it, so an importer may name it for any of them. The bundle time axis (`frameOffsets`, `axisUnitSeconds`) is in `timeaxis.ts`, which imports nothing, so the decode worker reads it without the manifest module and i18n. |
+| `data/tiers.ts` | Tier selection: `pickBundleVariant` and `settleBundleVariant` (the rung from view, connection and cell budget, with a dead band), `visibleGridShare`, the overlay's preference on a coarse grid. Pure. |
 | `data/runmanifest.ts` | The run manifest and the live pointer: their types (`ForecastManifest`, the bundle, tier, poster and store descriptors, `LatestPointer`) and validators (`validateManifest`, `validateLatestPointer`) after the generated schema check. |
 | `data/models.ts` | `FORECAST_MODELS`: each registry source's identity under the shell's chart knowledge (`MODEL_CHARTS`: rail core, default layer, region, a mosaic's members) and the two views the shell composes; the case-only datasets a showcase admits (`registerCaseDataset`); the datasets the build serves (`VITE_SOURCES`). |
 | `data/bundleids.ts` | The bundle and variable id types (`ForecastBundleId`, `KnownBundleId`), the isobaric levels and `registeredLevels`, the families with chart knowledge (`KNOWN_BUNDLE_IDS`), and the vector, composite and volume bundles, all read off the registry. |
@@ -241,7 +242,7 @@ eviction, whole planes always. It never gates the playhead. It is not a
 `RasterSlot` (those own a `ForecastLayer`); a volume as the field is the
 primary and takes the layer itself, and the overlay empties.
 
-`manifest.ts::pickBundleVariant` chooses the rung from viewport, connection
+`tiers.ts::pickBundleVariant` chooses the rung from viewport, connection
 and the bundle's longitude span, then a cell budget
 (`budget.ts::planeCellBudget`: 2.5 M cells, halved on ≤ 4 GB, quartered on a
 constrained connection) against rung cells × `visibleGridShare`. A full
