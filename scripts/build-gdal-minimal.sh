@@ -20,8 +20,7 @@ set -euo pipefail
 PREFIX="${1:-$(cd "$(dirname "$0")/.." && pwd)/data/work/gdal-minimal}"
 # Sources sit beside the prefix, not inside it: CI caches the prefix, and the
 # unpacked trees are an order of magnitude larger than what they install.
-# build-wheel.sh reads the licence texts back out of here.
-WORK="${XUE_GDAL_SOURCES:-$(dirname "$PREFIX")/gdal-sources}"
+WORK="$(dirname "$PREFIX")/gdal-sources"
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
 # The libraries find each other beside themselves, both in the prefix and once
