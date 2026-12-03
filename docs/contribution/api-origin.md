@@ -29,6 +29,10 @@ exists: `XUE_API_LISTEN` (default `127.0.0.1:8787`), `DATA_ORIGIN`,
 (unset, off), `XUE_API_CLIENT_HEADER` (unset) and
 `XUE_API_INFLIGHT_PER_CLIENT` (0, off; needs the client header).
 
+When a pointer or store descriptor supplies a CRC, the HTTP origin read carries
+`?v=<crc32>`, including byte ranges. This keeps each CDN response on the same
+version as the API's parsed metadata and shard indices during a top-up.
+
 Each origin read is capped at 32 MiB and 20 s, a request at 60 s. The
 response cache counts every entry's body, its key twice, its headers and a
 fixed 256 bytes against `XUE_API_CACHE_MB`, since a client chooses the key's

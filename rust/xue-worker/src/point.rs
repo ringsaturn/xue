@@ -442,7 +442,9 @@ async fn read_bundle_series(
                 let Some(entry) = entry else {
                     return Ok::<_, HttpError>((positions, vec![None; count]));
                 };
-                let payload = data.range(&path, entry.offset, entry.length).await?;
+                let payload = data
+                    .range_versioned(&path, entry.offset, entry.length, version)
+                    .await?;
                 let codes = zarr::decode_inner_chunk(&layout, &payload).map_err(storage_error)?;
                 let mut chunk_values = Vec::with_capacity(count);
                 for &position in &positions {

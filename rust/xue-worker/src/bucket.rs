@@ -56,6 +56,18 @@ pub trait ObjectSource {
         path: &'a str,
         range: Option<ReadRange>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, HttpError>> + 'a>>;
+
+    /// Read an object with its published version, when one is known. An HTTP
+    /// source uses it as the `v` query parameter. A file or bucket source
+    /// can use the object key directly.
+    fn read_with_version<'a>(
+        &'a self,
+        path: &'a str,
+        range: Option<ReadRange>,
+        _version: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, HttpError>> + 'a>> {
+        self.read(path, range)
+    }
 }
 
 /// A handle on the public dataset.
@@ -116,15 +128,17 @@ impl Data {
         self.reads.borrow().clone()
     }
 
-    /// Read an object (or a range of it). A missing object is `404 not_found`;
-    /// callers that need a contract code (`unknown_source`, `unknown_run`) remap
-    /// it.
-    async fn read(&self, path: &str, range: Option<ReadRange>) -> Result<Vec<u8>, HttpError> {
-        self.source.read(path, range).await
+    /// The UTF-8 contents of an object.
+    pub async fn text(&self, path: &str) -> Result<String, HttpError> {
+        self.text_with_version(path, None).await
     }
 
-    pub async fn text(&self, path: &str) -> Result<String, HttpError> {
-        let bytes = self.read(path, None).await?;
+    async fn text_with_version(
+        &self,
+        path: &str,
+        version: Option<&str>,
+    ) -> Result<String, HttpError> {
+        let bytes = self.source.read_with_version(path, None, version).await?;
         String::from_utf8(bytes).map_err(|error| {
             HttpError::new(
                 502,
@@ -152,7 +166,7 @@ impl Data {
         if let Some(value) = cache::text(&key) {
             return Ok(value);
         }
-        let value = self.text(path).await?;
+        let value = self.text_with_version(path, Some(version)).await?;
         cache::put_text(&key, value.clone());
         Ok(value)
     }
@@ -201,7 +215,7 @@ impl Data {
         let text = if hold_text {
             self.text_cached(path, version).await?
         } else {
-            self.text(path).await?
+            self.text_with_version(path, Some(version)).await?
         };
         let value = Rc::new(parse(&text)?);
         cache::put_parsed(&key, value.clone(), text.len());
@@ -233,7 +247,24 @@ impl Data {
 
     /// `length` bytes from `offset`.
     pub async fn range(&self, path: &str, offset: u64, length: u64) -> Result<Vec<u8>, HttpError> {
-        self.read(path, Some(ReadRange::Offset { offset, length }))
+        self.source
+            .read(path, Some(ReadRange::Offset { offset, length }))
+            .await
+    }
+
+    pub(crate) async fn range_versioned(
+        &self,
+        path: &str,
+        offset: u64,
+        length: u64,
+        version: &str,
+    ) -> Result<Vec<u8>, HttpError> {
+        self.source
+            .read_with_version(
+                path,
+                Some(ReadRange::Offset { offset, length }),
+                Some(version),
+            )
             .await
     }
 
@@ -250,14 +281,16 @@ impl Data {
         if let Some(value) = cache::bytes(&key) {
             return Ok(value);
         }
-        let value = self.range(path, offset, length).await?;
+        let value = self.range_versioned(path, offset, length, version).await?;
         cache::put_bytes(&key, value.clone());
         Ok(value)
     }
 
     /// The last `suffix` bytes, without knowing the object's length.
     pub async fn suffix(&self, path: &str, suffix: u64) -> Result<Vec<u8>, HttpError> {
-        self.read(path, Some(ReadRange::Suffix { suffix })).await
+        self.source
+            .read(path, Some(ReadRange::Suffix { suffix }))
+            .await
     }
 
     /// The last `suffix` bytes of an immutable object (a shard index, fixed
@@ -275,7 +308,10 @@ impl Data {
         if let Some(value) = cache::parsed::<T>(&key) {
             return Ok(value);
         }
-        let bytes = self.suffix(path, suffix).await?;
+        let bytes = self
+            .source
+            .read_with_version(path, Some(ReadRange::Suffix { suffix }), Some(version))
+            .await?;
         let value = Rc::new(parse(&bytes)?);
         cache::put_parsed(&key, value.clone(), bytes.len());
         Ok(value)

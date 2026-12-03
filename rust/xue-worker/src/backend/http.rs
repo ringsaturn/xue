@@ -63,8 +63,20 @@ impl ObjectSource for Http {
         path: &'a str,
         range: Option<ReadRange>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, HttpError>> + 'a>> {
+        self.read_with_version(path, range, None)
+    }
+
+    fn read_with_version<'a>(
+        &'a self,
+        path: &'a str,
+        range: Option<ReadRange>,
+        version: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, HttpError>> + 'a>> {
         Box::pin(async move {
-            let url = origin_url(&self.origin, path)?;
+            let mut url = origin_url(&self.origin, path)?;
+            if let Some(version) = version {
+                url.query_pairs_mut().append_pair("v", version);
+            }
             let kind = if range.is_some() { "range" } else { "whole" };
             let started = std::time::Instant::now();
             let mut request = self.client.get(url.clone());
@@ -141,7 +153,7 @@ fn origin_body(bytes: Vec<u8>, range: Option<ReadRange>, status: u16) -> Vec<u8>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Read, Write};
+    use std::io::{BufRead, BufReader, Read, Write};
 
     /// An origin on a loopback port, served from a thread of its own, that
     /// answers one request with `head` and then `body_length` bytes; and the
@@ -170,6 +182,54 @@ mod tests {
 
     fn read(http: &Http) -> impl Future<Output = Result<Vec<u8>, HttpError>> + '_ {
         http.read("gfs/collection.json", None)
+    }
+
+    #[tokio::test]
+    async fn a_live_manifest_is_fetched_at_the_version_in_the_pointer() {
+        use crate::{point::resolve_run, Data};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = listener.local_addr().expect("address");
+        let server = std::thread::spawn(move || {
+            for (path, body) in [
+                ("/gfs/collection.json", r#"{"xue:pointer":"latest.json"}"#),
+                (
+                    "/latest.json",
+                    r#"{"manifestPath":"gfs.2026092506/manifest.json","manifestCrc32":"660d6978"}"#,
+                ),
+                (
+                    "/gfs.2026092506/manifest.json?v=660d6978",
+                    r#"{"bundles":[{"variable":"tmp2m"}]}"#,
+                ),
+            ] {
+                let (mut stream, _) = listener.accept().expect("accept");
+                let mut first = String::new();
+                BufReader::new(&stream)
+                    .read_line(&mut first)
+                    .expect("request line");
+                // An edge can still hold the previous manifest under the bare URL.
+                let body = if first == format!("GET {path} HTTP/1.1\r\n") {
+                    body
+                } else {
+                    r#"{"bundles":[]}"#
+                };
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .expect("response");
+            }
+        });
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .expect("client");
+        let data = Data::from_origin(client, &format!("http://{address}/"));
+        let run = resolve_run(&data, "gfs", None).await.expect("live run");
+        server.join().expect("origin");
+        assert_eq!(run.manifest.bundles.len(), 1);
+        assert_eq!(run.manifest.bundles[0].variable, "tmp2m");
     }
 
     #[tokio::test]
