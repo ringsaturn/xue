@@ -84,10 +84,6 @@ export interface PageState {
    * months, and which month an instant falls in is a question about a
    * zone. */
   timeline: TimelinePlan;
-  /** Bumped as each `initialize` begins a run; the run lifetime's scopes
-   * are built on it (`scope.ts`), and work that began under an older value
-   * drops its result. */
-  initializeSequence: number;
   /** Bumped whenever the frames asked for go stale; a decode answered
    * under an older one is dropped. */
   generation: number;

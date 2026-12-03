@@ -52,9 +52,7 @@ interface Load {
 /** A switch over spies: every `sessionRegistry.load` waits on a deferred the
  * test settles, and `log` records the calls whose order matters. */
 function harness({ linkedTime = null as number | null, frames = 10, imagery = false, storageThrows = false } = {}) {
-  // The open counter rides on the page, where the run lifetime keeps it.
-  const page: Page & { initializeSequence: number } = {
-    initializeSequence: 0,
+  const page: Page = {
     resume: null,
     ready: false,
     switching: false,
@@ -124,7 +122,7 @@ function harness({ linkedTime = null as number | null, frames = 10, imagery = fa
   };
 
   // What every run leaves behind, as the page registers it.
-  const runs = createRunLifetime(page);
+  const runs = createRunLifetime();
   runs.onEachEnd(({ hold }) => spies.teardown(hold));
 
   const deps: PrimarySwitchDeps = {

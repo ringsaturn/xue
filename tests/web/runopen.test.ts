@@ -88,10 +88,7 @@ interface Options {
  * writes (each write kept in `compositions`), and the fetchers answer at
  * once unless `overrides` hands in others. */
 function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) {
-  // The open counter rides on the page, where a test moves it to stand for a
-  // newer open.
-  const page: RunOpenerDeps["page"] & { initializeSequence: number } = {
-    initializeSequence: 1,
+  const page: RunOpenerDeps["page"] = {
     requestedCaseId: options.caseId ?? null,
     activeCase: null,
     activeCaseParts: null,
@@ -149,17 +146,18 @@ function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) 
     syncDerivedTiles: vi.fn(),
     ...overrides,
   };
-  const runs = createRunLifetime(page);
+  // A case begins a newer run to stand for a newer open.
+  const runs = createRunLifetime();
   const opener = createRunOpener(deps);
-  /** Open as the run that began at `sequence`. */
-  const openRun = (sequence: number, frame: boolean) => opener.openRun(runs.at(sequence), frame);
-  return { page, view, deps, openRun, compositions, composition: () => composition };
+  /** Open as the run current now. */
+  const openRun = (frame: boolean) => opener.openRun(runs.current(), frame);
+  return { page, view, deps, runs, openRun, compositions, composition: () => composition };
 }
 
 describe("openRun on the live pointer", () => {
   it("writes the run, frames the region only when asked and returns the manifest", async () => {
     const opener = harness();
-    await expect(opener.openRun(1, false)).resolves.toBe(LIVE);
+    await expect(opener.openRun(false)).resolves.toBe(LIVE);
     expect(opener.page.manifest).toBe(LIVE);
     expect(opener.page.manifestUrl).toBe(LIVE_ANSWER.manifestUrl);
     expect(opener.page.currentRun).toBe("2026120100");
@@ -169,7 +167,7 @@ describe("openRun on the live pointer", () => {
     expect(opener.deps.frameModelRegion).not.toHaveBeenCalled();
 
     const framed = harness();
-    await framed.openRun(1, true);
+    await framed.openRun(true);
     expect(framed.deps.frameModelRegion).toHaveBeenCalledTimes(1);
   });
 
@@ -177,8 +175,8 @@ describe("openRun on the live pointer", () => {
     const answer = deferred<LiveAnswer>();
     const withBorrowedBundles = vi.fn(async (_model: ForecastModelId, own: ForecastManifest) => own);
     const opener = harness({}, { fetchManifest: () => answer.promise, withBorrowedBundles });
-    const result = opener.openRun(1, false);
-    opener.page.initializeSequence = 2;
+    const result = opener.openRun(false);
+    opener.runs.begin();
     answer.resolve(LIVE_ANSWER);
     await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifest).toBeNull();
@@ -188,9 +186,9 @@ describe("openRun on the live pointer", () => {
   it("drops the borrowed bundles when a newer open came first", async () => {
     const borrowed = deferred<ForecastManifest>();
     const opener = harness({}, { withBorrowedBundles: () => borrowed.promise });
-    const result = opener.openRun(1, false);
+    const result = opener.openRun(false);
     await flush();
-    opener.page.initializeSequence = 2;
+    opener.runs.begin();
     borrowed.resolve(LIVE);
     await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifestUrl).toBeNull();
@@ -200,28 +198,28 @@ describe("openRun on the live pointer", () => {
   it("opens on the dataset's default unless the visitor chose a field", async () => {
     const fallback = modelDefaultVariable("gfs", "prate");
     const fresh = harness({ composition: { fill: "tmp2m", lines: null } });
-    await fresh.openRun(1, false);
+    await fresh.openRun(false);
     expect(fresh.composition()).toEqual(compositionForPrimary(fallback, null));
     expect(fresh.page.selectedVariableId).toBe(fallback);
 
     // A choice is kept, and only resolved against what the run ships.
     const chosen = harness({ chosen: true, composition: { fill: "tmp2m", lines: "hgt850" } });
-    await chosen.openRun(1, false);
+    await chosen.openRun(false);
     expect(chosen.composition()).toEqual({ fill: "tmp2m", lines: null });
     expect(chosen.page.selectedVariableId).toBe("tmp2m");
   });
 
   it("stamps the run on a forecast alone", async () => {
     const forecast = harness();
-    await forecast.openRun(1, false);
+    await forecast.openRun(false);
     expect(forecast.deps.stampField).toHaveBeenCalledWith(formatStamp(RUN_TIME, "UTC"));
 
     const observations = harness({ observations: true });
-    await observations.openRun(1, false);
+    await observations.openRun(false);
     expect(observations.deps.stampField).not.toHaveBeenCalled();
 
     const daily = harness({ dailyRecord: true });
-    await daily.openRun(1, false);
+    await daily.openRun(false);
     expect(daily.deps.stampField).not.toHaveBeenCalled();
   });
 });
@@ -239,7 +237,7 @@ describe("openRun on a showcase case", () => {
     ];
     const found = cases[0];
     const opener = harness({ caseId: "heat" }, { fetchCatalog: async () => ({ cases }) });
-    await opener.openRun(1, true);
+    await opener.openRun(true);
     expect(opener.page.activeCase).toBe(found);
     expect(opener.page.activeCaseParts).not.toBeNull();
     expect(opener.page.activeCaseParts).toEqual(caseParts(cases, "heat"));
@@ -254,7 +252,7 @@ describe("openRun on a showcase case", () => {
     // The visitor moves on; entering the case again keeps their field.
     opener.deps.setComposition({ fill: "prate", lines: null });
     opener.compositions.length = 0;
-    await opener.openRun(1, false);
+    await opener.openRun(false);
     expect(opener.compositions.some((item) => item.fill === "tmp2m")).toBe(false);
     expect(opener.composition()).toEqual({ fill: "prate", lines: null });
     expect(opener.page.selectedVariableId).toBe("prate");
@@ -263,22 +261,22 @@ describe("openRun on a showcase case", () => {
 
   it("keeps the field a link named", async () => {
     const opener = harness({ caseId: "heat", fieldRequested: true });
-    await opener.openRun(1, false);
+    await opener.openRun(false);
     expect(opener.compositions.some((item) => item.fill === "tmp2m")).toBe(false);
     expect(opener.page.selectedVariableId).toBe("prate");
   });
 
   it("throws, naming the id, for a case the catalog lacks", async () => {
     const opener = harness({ caseId: "gone" });
-    await expect(opener.openRun(1, false)).rejects.toThrow(/gone/);
+    await expect(opener.openRun(false)).rejects.toThrow(/gone/);
     expect(opener.page.activeCase).toBeNull();
   });
 
   it("drops a catalog that lands after a newer open", async () => {
     const catalog = deferred<{ cases: ShowcaseCase[] }>();
     const opener = harness({ caseId: "heat" }, { fetchCatalog: () => catalog.promise });
-    const result = opener.openRun(1, true);
-    opener.page.initializeSequence = 2;
+    const result = opener.openRun(true);
+    opener.runs.begin();
     catalog.resolve({ cases: [showcase()] });
     await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.activeCase).toBeNull();
@@ -288,10 +286,10 @@ describe("openRun on a showcase case", () => {
   it("drops a case manifest that lands after a newer open", async () => {
     const loaded = deferred<CaseAnswer>();
     const opener = harness({ caseId: "heat" }, { fetchCaseManifest: () => loaded.promise });
-    const result = opener.openRun(1, false);
+    const result = opener.openRun(false);
     await flush();
     expect(opener.page.activeCase).not.toBeNull();
-    opener.page.initializeSequence = 2;
+    opener.runs.begin();
     loaded.resolve(CASE_ANSWER);
     await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.manifest).toBeNull();
@@ -304,24 +302,24 @@ describe("openRun on a showcase case", () => {
     // A case without a picture drops whatever was up.
     const plain = harness({ caseId: "heat" });
     plain.view.imagery = "truecolor";
-    await plain.openRun(1, false);
+    await plain.openRun(false);
     expect(plain.view.imagery).toBeNull();
 
     const first = harness({ caseId: "heat" }, { fetchCatalog });
-    await first.openRun(1, false);
+    await first.openRun(false);
     expect(first.view.imagery).toBe("truecolor");
     // The visitor takes it down; entering again keeps that.
     first.view.imagery = null;
-    await first.openRun(1, false);
+    await first.openRun(false);
     expect(first.view.imagery).toBeNull();
 
     const linkedImagery = harness({ caseId: "heat", imageryFromUrl: true }, { fetchCatalog });
     linkedImagery.view.imagery = "firecolor";
-    await linkedImagery.openRun(1, false);
+    await linkedImagery.openRun(false);
     expect(linkedImagery.view.imagery).toBe("firecolor");
 
     const linkedField = harness({ caseId: "heat", fieldRequested: true }, { fetchCatalog });
-    await linkedField.openRun(1, false);
+    await linkedField.openRun(false);
     expect(linkedField.view.imagery).toBeNull();
   });
 });
@@ -334,7 +332,7 @@ describe("openRun on a mosaic", () => {
       { model: "geo" },
       { openMosaicMembers: async () => members, mosaicPrimaryId: () => "meteosat" },
     );
-    await expect(opener.openRun(1, true)).resolves.toBe(lead.manifest);
+    await expect(opener.openRun(true)).resolves.toBe(lead.manifest);
     expect(opener.page.mosaic).toEqual({ members, primary: "meteosat" });
     expect(opener.page.manifest).toBe(lead.manifest);
     expect(opener.page.manifestUrl).toBe(lead.manifestUrl);
@@ -346,15 +344,15 @@ describe("openRun on a mosaic", () => {
 
   it("throws when no member answers", async () => {
     const opener = harness({ model: "geo" }, { openMosaicMembers: async () => [] });
-    await expect(opener.openRun(1, false)).rejects.toThrow();
+    await expect(opener.openRun(false)).rejects.toThrow();
     expect(opener.page.mosaic).toBeNull();
   });
 
   it("drops members that land after a newer open", async () => {
     const answer = deferred<MosaicMember[]>();
     const opener = harness({ model: "geo" }, { openMosaicMembers: () => answer.promise });
-    const result = opener.openRun(1, false);
-    opener.page.initializeSequence = 2;
+    const result = opener.openRun(false);
+    opener.runs.begin();
     answer.resolve([member("himawari", "aaaa0001")]);
     await expect(result).rejects.toBeInstanceOf(Superseded);
     expect(opener.page.mosaic).toBeNull();
@@ -377,7 +375,7 @@ describe("openRun's close", () => {
       { chosen: true, composition: { fill: "dpt2m", lines: "hgt850" }, buttons: [pressure, other] },
       { withBorrowedBundles: async () => flat },
     );
-    await expect(opener.openRun(1, false)).resolves.toBe(flat);
+    await expect(opener.openRun(false)).resolves.toBe(flat);
     // Neither slot ships, so the dataset's first core bundle (or the
     // default) takes the primary slot.
     const fallback = compositionForPrimary(FORECAST_MODELS.gfs.coreBundles?.[0] ?? "prate", null);
@@ -393,7 +391,7 @@ describe("openRun's close", () => {
     const charts = button("pressure");
     charts.hidden = true;
     const charted = harness({ buttons: [charts] });
-    await charted.openRun(1, false);
+    await charted.openRun(false);
     expect(charts.hidden).toBe(false);
   });
 });

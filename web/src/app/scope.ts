@@ -4,11 +4,6 @@
 // lifetime is still the one it began in (`guard`, `live`), and what a
 // lifetime leaves behind is registered with it (`onEnd`) rather than kept in
 // a list somewhere else.
-//
-// The run's scope is `page.initializeSequence`: a scope is live while the
-// counter still holds the value it began at, so code that reads the counter
-// directly and code that holds a scope agree on which run is current.
-import type { PageState } from "./pagestate";
 
 /** What an overtaken piece of work rejects with. It is an `AbortError`, so
  * every caller that already lets an abort pass quietly lets this pass too. */
@@ -19,8 +14,8 @@ export class Superseded extends DOMException {
 }
 
 export interface Scope<End = void> {
-  /** The counter value the scope began at, for code that still compares
-   * the counter itself. */
+  /** The scope's place among its lifetime's, counted from the first: for a
+   * key that must not outlive the scope. */
   readonly sequence: number;
   /** False once a newer scope of the same lifetime began, or the one it
    * lives inside ended. */
@@ -51,14 +46,11 @@ export interface Lifetime<End = void> {
   current(): Scope<End>;
 }
 
-/** The run lifetime, as a scope for any sequence the counter has held. */
+/** The run lifetime: a run lasts from one `initialize` to the next. */
 export interface RunLifetime extends Lifetime<RunEnd> {
   /** Register a cleanup for the end of every run, the current one
    * included; these run in the order registered, before the run's own. */
   onEachEnd(cleanup: (end: RunEnd) => void): void;
-  /** The scope that began at `sequence`: the current one, or one that is
-   * no longer live. For a caller handed the bare counter value. */
-  at(sequence: number): Scope<RunEnd>;
 }
 
 function makeScope<End>(
@@ -98,28 +90,24 @@ function makeScope<End>(
   return scope;
 }
 
-/** The run lifetime over `page.initializeSequence`. */
-export function createRunLifetime(page: Pick<PageState, "initializeSequence">): RunLifetime {
+/** The run lifetime. Its first scope stands for the page before any run,
+ * so ending it at the first open runs every run's cleanups. */
+export function createRunLifetime(): RunLifetime {
   const each: ((end: RunEnd) => void)[] = [];
-  const make = (sequence: number) => makeScope<RunEnd>(sequence, () => sequence === page.initializeSequence, each);
-  let current = make(page.initializeSequence);
-  /** The counter moves only through `begin`, but a test or a caller not yet
-   * holding a scope may move it; the current scope follows it. */
-  const follow = () => {
-    if (current.sequence !== page.initializeSequence) current = make(page.initializeSequence);
-    return current;
+  let sequence = 0;
+  const make = () => {
+    const own = sequence;
+    return makeScope<RunEnd>(own, () => own === sequence, each);
   };
+  let current = make();
   return {
     begin() {
-      page.initializeSequence += 1;
-      return follow();
+      sequence += 1;
+      current = make();
+      return current;
     },
-    current: follow,
-    at(sequence) {
-      // A scope made for a run long gone has nothing of the page to end.
-      return sequence === page.initializeSequence
-        ? follow()
-        : makeScope<RunEnd>(sequence, () => sequence === page.initializeSequence, []);
+    current() {
+      return current;
     },
     onEachEnd(cleanup) {
       each.push(cleanup);

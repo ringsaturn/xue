@@ -58,7 +58,7 @@ type DepsOverrides = Partial<Omit<SessionRegistryDeps, "page">> & Partial<Sessio
 
 /** The run lifetime of the registry the case built last: an open is handed
  * its current scope, and a case begins a newer run to move the page on. */
-let runs = createRunLifetime({ initializeSequence: 1 });
+let runs = createRunLifetime();
 const currentRun = () => runs.current();
 
 function deps({
@@ -67,7 +67,7 @@ function deps({
   ...overrides
 }: DepsOverrides = {}): SessionRegistryDeps & { bound: VariableSession[] } {
   const bound: VariableSession[] = [];
-  runs = createRunLifetime({ initializeSequence: 1 });
+  runs = createRunLifetime();
   return {
     page: { manifest: run, manifestUrl },
     caseOpen: false,
