@@ -34,7 +34,8 @@ import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
 /**
  * The historical showcase list.
  *
- * A separate, static page: it reads the mutable `showcase.json` catalog and
+ * A separate, static page: it reads the mutable catalog (`showcase/items.json`,
+ * else `showcase.json`: `fetchCatalog`) and
  * renders one card per case, each linking to the case's page, the ordinary
  * viewer at `/showcase/<id>` (`/ja/showcase/<id>` in Japanese). The build
  * writes each language's copy of this page with the cards already in it
