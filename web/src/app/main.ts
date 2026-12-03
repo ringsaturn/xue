@@ -2487,6 +2487,7 @@ const thicknessLabels = createThicknessLabels({
 
 const marksControl = createMarks({
   page,
+  runs,
   map,
   particlesToggle,
   levelRow,
