@@ -1,7 +1,7 @@
 /** The column store session against the committed fixture
  * (tests/prepare_column_golden.py), read through a fetch over the directory. */
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -9,16 +9,7 @@ import { columnBundles, levelSeries } from "../../web/src/decode/columnsource";
 import { type ColumnCodec, ColumnSession } from "../../web/src/decode/zarr/columns";
 import { type FetchLike, ZarrStore } from "../../web/src/decode/zarr/store";
 import { type LocalFetchLog, localFetch, newFetchLog } from "../../web/tooling/localfetch";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 const ROOT = join(repositoryRoot(), "tests/fixtures/column");
 

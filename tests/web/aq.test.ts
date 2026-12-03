@@ -2,7 +2,7 @@
  * stations-table and network-file readers on the committed golden, the
  * marks' PM2.5 colouring and the nearest station a pin reads. */
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -24,16 +24,7 @@ import {
 } from "../../web/src/products/stations/layers";
 import { nearestAq } from "../../web/src/products/stations/nearest";
 import aqPointerJson from "../fixtures/aq/expected/latest-aq.json";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 type Json = Record<string, unknown>;
 

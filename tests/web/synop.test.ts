@@ -2,7 +2,7 @@
  * pointer and network-file readers on the committed golden, the marks, the
  * nearest-station choice by ground height, and the meteogram marks. */
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -29,16 +29,7 @@ import {
   synopTakesRow,
 } from "../../web/src/products/stations/synopobs";
 import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 type Json = Record<string, unknown>;
 type Row = unknown[];
