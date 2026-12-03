@@ -4,9 +4,9 @@
  * cannot be read, its pointer, each with caching disabled; then the index
  * `?v=<crc32>` addressed and data-root-relative. */
 
+import { warnFallback } from "./fallbackwarn";
 import { FetchError } from "./fetcherror";
 import { fetchImmutable } from "./fetchimmutable";
-import { warnFallback } from "./stacfetch";
 
 export interface LoadedIndex<P, I> {
   pointer: P;

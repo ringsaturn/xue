@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
+import { resetFallbackWarnings } from "../../web/src/data/fallbackwarn";
 import { FetchError } from "../../web/src/data/fetcherror";
 import {
   borrowBundles,
@@ -15,7 +16,6 @@ import {
   fetchRunFromItems,
   liveRoute,
   pollLiveRun,
-  resetFallbackWarnings,
   resetLiveRoutes,
 } from "../../web/src/data/stacfetch";
 import { manifestFromItem } from "../../web/src/data/stacitem";

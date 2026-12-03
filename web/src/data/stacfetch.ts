@@ -6,6 +6,7 @@
  * the manifest is rebuilt from (`xue:run` among them) fails the Item schema
  * and is read through the pointer instead. */
 
+import { warnFallback } from "./fallbackwarn";
 import { FetchError } from "./fetcherror";
 import {
   adoptColumns,
@@ -45,24 +46,6 @@ export function liveRoute(model: ForecastModelId): LiveRoute {
 /** Forget every source's route (tests). */
 export function resetLiveRoutes(): void {
   routes.clear();
-}
-
-/** The documents a fallback has been reported for this page load. */
-const warned = new Set<string>();
-
-/** Report once per page load that `document` could not be read and
- * `instead` is read in its place: a fallback is otherwise invisible, and a
- * poll would repeat the same line every minute. */
-export function warnFallback(document: string, error: unknown, instead: string): void {
-  if (warned.has(document)) return;
-  warned.add(document);
-  const reason = error instanceof Error ? error.message : String(error);
-  console.warn(`xue: cannot read ${document} (${reason}); reading ${instead} instead`);
-}
-
-/** Forget which fallbacks were reported (tests). */
-export function resetFallbackWarnings(): void {
-  warned.clear();
 }
 
 /** `<source>/item.json`: a source's catalog directory is its id, gfs's too
