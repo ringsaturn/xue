@@ -16,6 +16,7 @@ import { adoptColumnsAcross, headManifest, type LiveHead, pollLiveRun } from "..
 import { dataBaseUrl } from "../site/site";
 import type { EmbedHub } from "./embed";
 import type { PageState } from "./pagestate";
+import { type RunLifetime, Superseded } from "./scope";
 
 /** What this reads off the page, at call time. */
 export interface RunPollDeps {
@@ -32,7 +33,6 @@ export interface RunPollDeps {
       | "activeCase"
       | "activeFrameIndex"
       | "currentRun"
-      | "initializeSequence"
       | "metadata"
       | "mosaic"
       | "playing"
@@ -41,6 +41,9 @@ export interface RunPollDeps {
     >
   > &
     Pick<PageState, "currentManifestCrc" | "manifest" | "manifestUrl" | "resume">;
+  /** The run lifetime (`scope.ts`): a republish is taken up only into the
+   * run it was read for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly sessionRegistry: { readonly columns: { end(): void } };
   readonly showingObservations: () => boolean;
   readonly slider: HTMLInputElement;
@@ -68,26 +71,21 @@ export function createRunPoll(deps: RunPollDeps) {
    * this build refuses is left to that open, which knows what to do with it. */
   async function adoptRepublishedManifest(model: ForecastModelId, head: LiveHead): Promise<boolean> {
     const { latest } = head;
-    const sequence = deps.page.initializeSequence;
+    const run = deps.runs.current();
     const crc = deps.page.currentManifestCrc;
     const path = deps.page.manifestUrl?.split("?")[0];
     if (latest.run !== deps.page.currentRun || pointedManifestUrl(dataBaseUrl(), latest).href !== path) return false;
     let loaded: LoadedManifest;
     try {
-      loaded = await headManifest(dataBaseUrl(), model, head);
+      loaded = await run.guard(headManifest(dataBaseUrl(), model, head));
     } catch (error) {
-      if (error instanceof ManifestRejectedError) return sequence !== deps.page.initializeSequence;
+      // The page moved on meanwhile, by an open: the next poll asks again.
+      if (error instanceof Superseded) return true;
+      if (error instanceof ManifestRejectedError) return !run.live;
       throw error;
     }
-    // The page moved on meanwhile, by an open or by another poll's answer, or
-    // is between two fields: the next poll asks again.
-    if (
-      sequence !== deps.page.initializeSequence ||
-      model !== deps.page.selectedModelId ||
-      deps.page.currentManifestCrc !== crc ||
-      deps.page.switching
-    )
-      return true;
+    // Or by another poll's answer, or it is between two fields.
+    if (model !== deps.page.selectedModelId || deps.page.currentManifestCrc !== crc || deps.page.switching) return true;
     const adopted = deps.page.manifest && adoptColumnsAcross(deps.page.manifest, loaded.manifest);
     if (!deps.page.manifest || !adopted) return false;
     const moved = !sameColumns(deps.page.manifest, adopted);

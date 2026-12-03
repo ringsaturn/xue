@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
+import { createRunLifetime } from "../../web/src/app/scope";
 import { borrowBundles, type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
 import {
   adoptColumnsAcross,
@@ -183,6 +184,7 @@ describe("the live poll", () => {
       frameValidTime: () => 0,
       initialize: vi.fn(async () => {}),
       page,
+      runs: createRunLifetime(page),
       sessionRegistry: { columns: { end: vi.fn() } },
       showingObservations: () => false,
       slider: { value: "0" },
