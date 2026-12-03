@@ -11,7 +11,12 @@ Storms, soundings and airports: [point-products.md](point-products.md).
 
 Nothing but `style.css` sits at the top of `web/src/`; every module is in a
 directory, and a new one goes into the directory of the layer or feature it
-belongs to.
+belongs to. A module imports from its own layer or a lower one: `schema/`;
+`site/` and `ui/`; `data/`; `decode/` and `render/`; `derive/` and `map/`;
+`features/` and `products/`; `app/` and `pages/`. A worker loads nothing from
+`ui/` or `app/`, and the other pages nothing of the viewer's `app/` but the
+settings sheet and `urlstate.ts`. `tests/web/importgraph.test.ts` holds these
+rules and the imports that still break them.
 
 | Directory | What goes there |
 | --- | --- |
