@@ -271,8 +271,9 @@ prune-r2-rounds: ## Delete a rolling window's old rounds, in clock order
 	item_round=$$(live_item_run "$$item") || { echo "reading the live Item failed, refusing to prune"; exit 1; }; \
 	set -- $$item_round; item_round=$$(dirname "$${2:-.}"); \
 	[ "$$item_round" = . ] || [ "$$item_round" = "$$live" ] || echo "the live Item names round $$item_round, kept too"; \
-	keys=$$($(S3) ls $(R2_ROOT)/$$dir/ --recursive | awk '{print $$4}') \
-		|| { echo "listing $$dir failed, refusing to prune"; exit 1; }; \
+	status=0; listing=$$($(S3) ls $(R2_ROOT)/$$dir/ --recursive) || status=$$?; \
+	[ "$$status" = 0 ] || [ "$$status" = 1 ] || { echo "listing $$dir failed (status $$status), refusing to prune"; exit 1; }; \
+	keys=$$(printf '%s\n' "$$listing" | awk '{print $$4}'); \
 	rounds=$$(printf '%s\n' "$$keys" | awk -v base="$$base" 'index($$0, base) == 1 { print substr($$0, length(base) + 1) }' \
 		| cut -d/ -f1 | grep -E '^[0-9]{4}$$' | sort -u || true); \
 	[ -n "$$rounds" ] || exit 0; \
@@ -502,8 +503,9 @@ cut-columns: ## Cut the assembled run's column store, upload it, write columns.j
 # is how a bad one is rolled back. Without LIVE_SEEN (resolve found no pointer)
 # only an older live run may be replaced. A pointer that cannot be read is an
 # error; a source with no pointer yet is fine. A dry run writes nothing and
-# checks nothing. `s3 ls` exits 1 for no match and 255 for an error, which is how
-# absent and unreadable differ.
+# checks nothing. `s3 ls` exits 1 for no match and another non-zero status for
+# an error (254 for a service error, 255 for an unreachable endpoint), which is
+# how absent and unreadable differ.
 #
 # The live Item is read beside the pointer, before any of that. One that names
 # the pointer's run, or no run (absent, or published before it named its
