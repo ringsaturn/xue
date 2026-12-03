@@ -372,7 +372,9 @@ retires a case.
 
    This writes `web/public/data/showcase/<id>/` (bundles, posters, manifest,
    and a `case.json` sidecar) and rewrites `web/public/data/showcase.json`,
-   the mutable catalog collected from every sidecar on disk. Every bundle
+   the mutable catalog collected from every sidecar on disk, with its STAC
+   face (each case's `item.json`, `showcase/items.json`,
+   `showcase/collection.json`). Every bundle
    is a Zarr store, the way `build-bin` writes a run, and the viewer plays
    the case from the stores; `--xue` also writes each bundle's `.xue`.
 
@@ -386,8 +388,11 @@ retires a case.
    make upload-r2-showcase
    ```
 
-   Cases upload immutable and `?v=<crc32>`-addressed; `showcase.json` is copied
-   last with `no-cache`, and that is what makes a new case visible.
+   Cases upload immutable and `?v=<crc32>`-addressed; then, `no-cache`, each
+   case's `item.json`, `showcase/items.json` (the list the viewer reads, so
+   the one that makes a new case visible), `showcase.json` and the showcase
+   Collection. The build writes those together, and the upload refuses a tree
+   that lacks one or whose `items.json` and `showcase.json` disagree.
 
    The sitemap lists what that catalog holds, read at shell build time, so
    the new case's `/showcase/<id>` pages (one per language) appear in `sitemap.xml` at the next

@@ -538,7 +538,7 @@ when R2's ETag differs from the local MD5 (`put_if_changed` in `mk/r2.mk`).
 ```sh
 make showcase-check                    # validate every definition
 make showcase CASE=zhengzhou-2021      # fetch, crop, encode, index
-make upload-r2-showcase                # cases, then the catalog
+make upload-r2-showcase                # cases, their Items, items.json, showcase.json, the Collection
 ```
 
 On a runner, [`showcase.yml`](../../.github/workflows/showcase.yml) takes
@@ -547,9 +547,16 @@ case ids by dispatch, pulls the live catalog rows first
 lists every case, builds and uploads. The archives sit in AWS us-east-1,
 where a runner is fastest. A case whose inputs exist only on one machine
 (a fire round cut from downloaded granules, a local frame cache) is built
-there and uploaded by hand: its own directory, then a `showcase.json`
-collected after `make live-showcase-catalog`, never a sync of the whole
-local tree. Authoring: [`showcase/README.md`](../../showcase/README.md).
+there and uploaded by hand: its own directory and its Item, then
+`showcase/items.json`, then `showcase.json`, then `showcase/collection.json`,
+the last three rewritten together by `xue showcase catalog` after `make
+live-showcase-catalog`, never a sync of the whole local tree. The shell lists
+the cases from `items.json` and reads `showcase.json` only where that cannot
+be read, so a case uploaded with `showcase.json` alone stays invisible.
+`make upload-r2-showcase` does it in that order and refuses, before uploading
+anything, a tree missing any of the three or whose `items.json` and
+`showcase.json` list different cases. Authoring:
+[`showcase/README.md`](../../showcase/README.md).
 
 ## The shell
 
