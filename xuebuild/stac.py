@@ -1451,11 +1451,26 @@ def source_collection(source: SourceSpec, item: dict[str, Any], item_relative_pa
     return collection
 
 
-def showcase_collection(items: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+_SHOWCASE_IDENTITY: dict[str, Any] = {
+    "title": "Xue showcase cases",
+    "description": (
+        "Historical weather events, each a past run or observation window cropped to the event: "
+        "the archive the viewer keeps when live runs are pruned."
+    ),
+    "providers": [_XUE_PROVIDER],
+}
+
+
+def showcase_collection(
+    items: list[tuple[str, dict[str, Any]]], *, identity: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
     """The Collection of the showcase cases, at ``showcase/collection.json``:
     one ``item`` link per case, an extent that is the union of theirs. The
     cases come from several sources under several licenses, so the
-    Collection's is ``other`` and each Item states its own."""
+    Collection's is ``other`` and each Item states its own. ``identity``
+    (``title``, ``description``, ``providers``) is this catalog's unless a
+    showcase published elsewhere gives its own."""
+    identity = identity or _SHOWCASE_IDENTITY
     bboxes = [item["bbox"] for _, item in items]
     intervals = [[item["properties"]["start_datetime"], item["properties"]["end_datetime"]] for _, item in items]
     collection: dict[str, Any] = {
@@ -1463,14 +1478,11 @@ def showcase_collection(items: list[tuple[str, dict[str, Any]]]) -> dict[str, An
         "stac_version": STAC_VERSION,
         "stac_extensions": [],
         "id": SHOWCASE_COLLECTION_ID,
-        "title": "Xue showcase cases",
-        "description": (
-            "Historical weather events, each a past run or observation window cropped to the event: "
-            "the archive the viewer keeps when live runs are pruned."
-        ),
+        "title": identity["title"],
+        "description": identity["description"],
         "license": "other",
         "keywords": ["weather", "case study", "zarr"],
-        "providers": [_XUE_PROVIDER],
+        "providers": [dict(provider) for provider in identity["providers"]],
         "extent": {
             "spatial": {"bbox": [_union_bbox(bboxes), *bboxes] if bboxes else [[-180.0, -90.0, 180.0, 90.0]]},
             "temporal": {
@@ -1927,22 +1939,108 @@ def write_point_product_documents(
     }
 
 
+_PROVIDER_ROLES = frozenset({"licensor", "producer", "processor", "host"})
+
+
+def _text(value: Any, what: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise StacError(f"{what} must be a non-empty string, not {value!r}")
+    return value.strip()
+
+
+def _given_site(site: Any) -> dict[str, Any]:
+    """A showcase published outside this catalog, as its publisher describes
+    it: ``{"catalog": {"id", "title", "description"}, "collection":
+    {"title", "description", "providers"}}``, each provider a STAC Provider
+    object (``name``; optional ``description``, ``roles``, ``url``)."""
+    if not isinstance(site, Mapping) or set(site) != {"catalog", "collection"}:
+        raise StacError(f"a site is given as {{catalog, collection}}, not {site!r}")
+    catalog, collection = site["catalog"], site["collection"]
+    if not isinstance(catalog, Mapping) or set(catalog) != {"id", "title", "description"}:
+        raise StacError(f"a site's catalog is given as {{id, title, description}}, not {catalog!r}")
+    if not isinstance(collection, Mapping) or set(collection) != {"title", "description", "providers"}:
+        raise StacError(f"a site's collection is given as {{title, description, providers}}, not {collection!r}")
+    if catalog["id"] == CATALOG_ID:
+        raise StacError(f"a site's catalog cannot take this catalog's id {CATALOG_ID!r}")
+    providers = collection["providers"]
+    if not isinstance(providers, list) or not providers:
+        raise StacError("a site's collection names at least one provider")
+    checked = []
+    for provider in providers:
+        if not isinstance(provider, Mapping) or not set(provider) <= {"name", "description", "roles", "url"}:
+            raise StacError(f"a provider is {{name, description?, roles?, url?}}, not {provider!r}")
+        entry: dict[str, Any] = {"name": _text(provider.get("name"), "a provider's name")}
+        if "description" in provider:
+            entry["description"] = _text(provider["description"], "a provider's description")
+        if "roles" in provider:
+            roles = provider["roles"]
+            if not isinstance(roles, list) or not roles or not set(roles) <= _PROVIDER_ROLES:
+                raise StacError(f"a provider's roles are some of {sorted(_PROVIDER_ROLES)}, not {roles!r}")
+            entry["roles"] = list(roles)
+        if "url" in provider:
+            url = _text(provider["url"], "a provider's url")
+            if not url.startswith(("https://", "http://")):
+                raise StacError(f"a provider's url is absolute, not {url!r}")
+            entry["url"] = url
+        checked.append(entry)
+    return {
+        "catalog": {
+            "id": _text(catalog["id"], "a site's catalog id"),
+            "title": _text(catalog["title"], "a site's catalog title"),
+            "description": _text(catalog["description"], "a site's catalog description"),
+        },
+        "collection": {
+            "title": _text(collection["title"], "a site's collection title"),
+            "description": _text(collection["description"], "a site's collection description"),
+            "providers": checked,
+        },
+    }
+
+
+def site_catalog(site: Mapping[str, Any]) -> dict[str, Any]:
+    """The root Catalog of a showcase published outside this catalog: its
+    publisher's id, title and description, and one child, the showcase."""
+    catalog: dict[str, Any] = {
+        "type": "Catalog",
+        "stac_version": STAC_VERSION,
+        "id": site["catalog"]["id"],
+        "title": site["catalog"]["title"],
+        "description": site["catalog"]["description"],
+        "links": [
+            {"rel": "root", "href": f"./{CATALOG_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
+            {
+                "rel": "child",
+                "href": f"{SHOWCASE_COLLECTION_ID}/{COLLECTION_FILENAME}",
+                "type": STAC_JSON_MEDIA_TYPE,
+                "title": site["collection"]["title"],
+            },
+        ],
+    }
+    validate_catalog(catalog)
+    return catalog
+
+
 def write_showcase_documents(
     output_dir: Path,
     catalog: dict[str, Any],
     *,
     sources: Mapping[str, Mapping[str, Any]] | None = None,
+    site: Mapping[str, Any] | None = None,
     root: bool = True,
 ) -> dict[str, Any]:
     """Write one Item per case of ``catalog`` (the ``showcase.json``
     payload) beside its manifest, every one of them again in
     ``showcase/items.json``, the showcase Collection, and, with ``root``,
-    the root catalog and its landing page. Returns the paths written.
+    the root catalog. Returns the paths written.
 
     ``sources`` describes the sources the registry does not hold, by
-    ``modelId``: ``{"id", "observation", "license"}``. A showcase published
-    outside this catalog passes its own and ``root=False``, since the root
-    catalog lists this registry's sources."""
+    ``modelId``: ``{"id", "observation", "license"}``. ``site`` describes a
+    showcase published outside this catalog (`_given_site`): its Collection
+    then carries the site's title, description and providers, and its root
+    catalog is the site's, with the showcase as its one child, in place of
+    this catalog's root and landing page. ``root=False`` writes no root
+    catalog at all, for a publisher that keeps its own."""
+    checked_site = _given_site(site) if site is not None else None
     # Every description is checked, a source no case names included: a
     # misspelt key would otherwise pass unnoticed.
     given = {model_id: _given_case_source(model_id, description) for model_id, description in (sources or {}).items()}
@@ -1961,10 +2059,17 @@ def write_showcase_documents(
     item_collection_path = output_dir / SHOWCASE_COLLECTION_ID / SHOWCASE_ITEMS_FILENAME
     _write_json(item_collection_path, showcase_item_collection(items))
     collection_path = output_dir / SHOWCASE_COLLECTION_ID / COLLECTION_FILENAME
-    _write_json(collection_path, showcase_collection(items))
-    return {
+    identity = checked_site["collection"] if checked_site else None
+    _write_json(collection_path, showcase_collection(items, identity=identity))
+    written: dict[str, Any] = {
         "items": item_paths,
         "itemCollection": str(item_collection_path),
         "collection": str(collection_path),
-        **(_write_root(output_dir) if root else {}),
     }
+    if root and checked_site is not None:
+        catalog_path = output_dir / CATALOG_FILENAME
+        _write_json(catalog_path, site_catalog(checked_site))
+        written["catalog"] = str(catalog_path)
+    elif root:
+        written.update(_write_root(output_dir))
+    return written
