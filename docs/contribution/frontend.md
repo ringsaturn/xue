@@ -236,7 +236,7 @@ metadata in a schema newer than the shell reads is not fallen back from:
 it throws `ManifestRejectedError`, as a refused manifest does, and the
 open reloads the tab once per manifest crc (`reloadForNewerShell`), a poll
 that meets one reopening the run to get there. The same rule opens a mosaic's members, a
-borrowing run's lender (`fetchRunFromItems`: the lender's live Item where it
+borrowing run's lender (`fetchRunFromItems`, its lookups bounded by one 3 s deadline: the lender's live Item where it
 still names the cycle, else the cycle's own `<source>.<run>/item.json`, else
 the manifests), the workbench's and the compare page's runs, the showcase
 list (`showcase/items.json`, else `showcase.json`; a case whose feature

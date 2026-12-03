@@ -184,24 +184,33 @@ export async function fetchPointedManifest(
   return { manifest, latest, manifestUrl: url.href };
 }
 
-/** How long the pointer is waited for before a run's manifest is read
- * without it. */
-const RUN_POINTER_MS = 3000;
+/** How long the lookups that may name a run's manifest under a fresher
+ * crc (the pointer, the Items) are waited for, together, before the
+ * manifest is read by its run. */
+export const RUN_LOOKUP_MS = 3000;
 
-/** A model's pointer where it names `run`; null where it names another, or
- * does not answer. */
-async function livePointerAt(baseUrl: string, model: ForecastModelId, run: string): Promise<LatestPointer | null> {
+/** A deadline: `quiet` resolves null `ms` from now; `cancel` drops it. */
+export function deadlineAfter(ms: number): { quiet: Promise<null>; cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const quiet = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), RUN_POINTER_MS);
+    timer = setTimeout(() => resolve(null), ms);
   });
+  return { quiet, cancel: () => clearTimeout(timer) };
+}
+
+/** A model's pointer where it names `run`; null where it names another, or
+ * does not answer by `quiet`. */
+async function livePointerAt(
+  baseUrl: string,
+  model: ForecastModelId,
+  run: string,
+  quiet: Promise<null>,
+): Promise<LatestPointer | null> {
   try {
     const latest = await Promise.race([fetchLatestPointer(baseUrl, model), quiet]);
     return latest?.run === run ? latest : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -211,13 +220,21 @@ async function livePointerAt(baseUrl: string, model: ForecastModelId, run: strin
  * pointer's crc, since a run's manifest can be published again (a top-up, its
  * column store) and the browser holds the one read before for a year. Past
  * that, the run in the `?v=` keeps this request apart from any other's cache
- * entry. */
+ * entry. The pointer is waited for until `quiet`, by default
+ * `RUN_LOOKUP_MS`. */
 export async function fetchRunManifest(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
+  quiet?: Promise<null>,
 ): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
-  const latest = await livePointerAt(baseUrl, model, run);
+  const own = quiet ? null : deadlineAfter(RUN_LOOKUP_MS);
+  let latest: LatestPointer | null;
+  try {
+    latest = await livePointerAt(baseUrl, model, run, quiet ?? own!.quiet);
+  } finally {
+    own?.cancel();
+  }
   if (latest) {
     try {
       const { manifest, manifestUrl } = await fetchPointedManifest(baseUrl, model, latest);

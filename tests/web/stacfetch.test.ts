@@ -319,6 +319,31 @@ describe("fetchRunFromItems", () => {
     expect(lender.manifestUrl).toBe(`${BASE}gfs.${RUN}/manifest.json?v=${CRC}`);
   });
 
+  it("waits for the items and the pointer together no longer than the pointer alone was", async () => {
+    vi.useFakeTimers();
+    try {
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", (input: string | URL) => {
+        const path = new URL(String(input)).pathname.slice(new URL(BASE).pathname.length);
+        asked.push(path);
+        // The lookups never answer; the manifest by its run does.
+        if (path !== `gfs.${RUN}/manifest.json`) return new Promise<Response>(() => {});
+        return Promise.resolve(new Response(JSON.stringify(fixture("gfs.manifest.json"))));
+      });
+      let lender: { manifestUrl: string } | undefined;
+      void fetchRunFromItems(BASE, "gfs", RUN).then((answer) => {
+        lender = answer;
+      });
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(lender).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(lender?.manifestUrl).toBe(`${BASE}gfs.${RUN}/manifest.json?v=${RUN}`);
+      expect(asked).toEqual(["gfs/item.json", `gfs.${RUN}/item.json`, "latest.json", `gfs.${RUN}/manifest.json`]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("borrows from the lender's item into a run read from its own", async () => {
     serve((path) => (path === "gfs/item.json" ? fixture("gfs.item.json") : null));
     const rebuilt = manifestFromItem(fixture("gfs.item.json"), `${BASE}gfs/item.json`).manifest;
