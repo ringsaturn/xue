@@ -4,7 +4,7 @@ import "./apiconsole.page.css";
 import { FORECAST_MODEL_IDS } from "../../data/manifest";
 import { manifestFromItem } from "../../data/stacitem";
 import { DATA_ORIGIN } from "../../site/site";
-import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
+import { bootPage } from "../../ui/boot";
 import {
   type Cell,
   type CellGrid,
@@ -123,9 +123,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-applyTheme();
-printOnPaper();
-byId("theme-toggle").addEventListener("click", () => toggleTheme());
+await bootPage({ localized: false, print: true });
 
 const apiInput = byId<HTMLInputElement>("api-base");
 const routeSelect = byId<HTMLSelectElement>("api-route");

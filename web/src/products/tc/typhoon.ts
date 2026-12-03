@@ -19,11 +19,12 @@ import { grid, onMapPrefsChange } from "../../map/mapprefs";
 import { guardContextLoss } from "../../render/glguard";
 import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
+import { bootPage } from "../../ui/boot";
 import { cardPopup } from "../../ui/cardpopup";
 import { element } from "../../ui/dom";
 import { formatUtcHour } from "../../ui/format";
-import { applyStaticMessages, basemapLang, locale, localeReady, onLocaleChange, t } from "../../ui/i18n/i18n";
-import { applyTheme, isDark, onThemeChange } from "../../ui/theme";
+import { applyStaticMessages, basemapLang, locale, onLocaleChange, t } from "../../ui/i18n/i18n";
+import { isDark, onThemeChange } from "../../ui/theme";
 import { convertDistance, formatPressure, formatWind, onUnitsChange, units } from "../../ui/units";
 import { agencyCode, TC_AGENCIES, TC_MODELS } from "./agencies";
 import {
@@ -86,9 +87,7 @@ import {
 
 setWorkerUrl(maplibreWorkerUrl);
 // The page's dictionary before its first render (`i18n.ts`).
-await localeReady;
-applyStaticMessages();
-applyTheme();
+await bootPage();
 
 const LEADS = [0, 24, 48, 72, 96, 120] as const;
 const SOURCE_ORDER = [...Object.keys(TC_AGENCIES), ...Object.keys(TC_MODELS)];

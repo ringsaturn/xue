@@ -100,6 +100,7 @@ rules and the imports that still break them.
 | `products/gibs/gibs.ts` | NASA GIBS daily corrected reflectance, a dataset of its own (`/gibs?gibs=`): one raster source and layer, tiles straight from GIBS's WMTS. |
 | `products/gibs/gibsview.ts` | The imagery's controller (`createGibsView`): the colour tiles, the platform chips, the headline, a case's picture in place of its field, and the raster drawn under the field on the playhead's day. `main.ts::openImagery` opens the dataset. |
 | `ui/i18n/i18n.ts` + `ui/i18n/locales/`, `ui/theme.ts`, `ui/timezone.ts` | Locale, appearance, display zone. |
+| `ui/boot.ts` | `bootPage`, what every page entry does first: the static copy in the visitor's locale once its dictionary is in (not on the English-only API console), the theme, the print theme on the scrolling pages, the page's head when its path is fixed, and the header's theme toggle and language picker where the markup has them. The map pages mount their settings sheet themselves. |
 | `site/pagemeta.ts`, `site/site.ts`, `site/modelpage.ts` | Per-view metadata; the only place production hostnames appear; a dataset page's head (title, description, `Dataset`). |
 | `app/embed.ts` | The embed API, `window.xueViewer` (see "Embedding"). |
 | `pages/compare/compare.ts` + `pages/compare/`, `pages/showcase/showcase.ts` | Comparison page; case list page. |
@@ -1269,7 +1270,7 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   against `en.ts`, the source of truth and the only one with design notes.
   Only English is bundled; every other dictionary is a chunk of its own
   (`i18n.ts::loadLocale`), the page's one fetched as `i18n.ts` evaluates
-  and awaited by each page entry (`await localeReady`) before its first
+  and awaited by each page entry (`localeReady`, through `bootPage`) before its first
   render, so `t` stays synchronous and reads English for a dictionary that
   is not in. `setLocale` loads, then swaps; a failed load leaves the page in
   its language. The build tooling imports `alllocales.ts`, which registers

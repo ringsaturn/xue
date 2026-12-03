@@ -92,6 +92,7 @@ import { modelPageHead } from "../site/modelpage";
 import { applyPageMeta } from "../site/pagemeta";
 import { dataBaseUrl } from "../site/site";
 import { casePathname, localizedPath } from "../site/sitepaths";
+import { bootPage } from "../ui/boot";
 import { escapes } from "../ui/escapestack";
 import {
   applyStaticMessages,
@@ -99,13 +100,12 @@ import {
   intlLocale,
   LANGUAGE_PATHS,
   locale,
-  localeReady,
   onLocaleChange,
   t,
 } from "../ui/i18n/i18n";
 import { DEFAULT_FPS, defaultFpsForLoop, nextFps, parseStoredFps } from "../ui/playback";
 import { createSheet } from "../ui/sheet";
-import { applyTheme, onThemeChange } from "../ui/theme";
+import { onThemeChange } from "../ui/theme";
 import {
   displayZone,
   formatClockStamp,
@@ -202,10 +202,9 @@ import {
 } from "./viewstate";
 
 // Rewrite the static shell into the detected locale and appearance before
-// anything renders, once the locale's dictionary is in (`i18n.ts`).
-await localeReady;
-applyStaticMessages();
-applyTheme();
+// anything renders, once the locale's dictionary is in (`i18n.ts`). The
+// head follows the view and is written once there is one to name.
+await bootPage();
 
 /** What the page has loaded and is showing (`pagestate.ts`). Fields whose
  * first value needs more of the page than exists here are set where that
