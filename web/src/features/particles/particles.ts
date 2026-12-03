@@ -4,6 +4,7 @@ import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, type LambertDomain, setDo
 import { type GeoGrid, type GridForm, geoGrid, gridForm, gridMapFor } from "../../data/gridmap";
 import type { BundleMetadata, LinearQuantization } from "../../data/manifest";
 import { type BundleVariable, type DataVariableId, WIND_COMPONENT_IDS } from "../../data/manifest";
+import { buildProgramInfo, type ProgramInfo } from "../../render/glprogram";
 import { mercatorY } from "../../render/mercator";
 import { buildWindSpeedPalette, WIND_SPEED_MAX } from "../../render/palettes";
 import {
@@ -432,11 +433,6 @@ void main() {
   out_color = vec4(color.rgb * color.a, color.a);
 }`;
 
-interface ProgramInfo {
-  program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-}
-
 function isLinear(quantization: BundleVariable["quantization"]): quantization is LinearQuantization {
   return quantization.type === "linear";
 }
@@ -850,28 +846,7 @@ export class WindParticleLayer implements CustomLayerInterface {
     uniformNames: string[],
     attributes: Record<string, number> = {},
   ): ProgramInfo {
-    const program = gl.createProgram();
-    for (const [kind, source] of [
-      [gl.VERTEX_SHADER, vertex],
-      [gl.FRAGMENT_SHADER, fragment],
-    ] as const) {
-      const shader = gl.createShader(kind);
-      if (!shader) throw new Error("failed to create shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        throw new Error(`wind shader compile failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
-      }
-      gl.attachShader(program, shader);
-    }
-    for (const [name, location] of Object.entries(attributes)) gl.bindAttribLocation(program, location, name);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`wind program link failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
-    }
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of uniformNames) uniforms[name] = gl.getUniformLocation(program, name);
-    return { program, uniforms };
+    return buildProgramInfo(gl, vertex, fragment, uniformNames, attributes, "wind");
   }
 
   private stateDefines(): string[] {

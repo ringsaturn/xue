@@ -15,6 +15,7 @@ import { SITE_TEMPERATURE_GLSL } from "../derive/lapse";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { PhaseField } from "../features/precipphase/precipphase";
 import { t } from "../ui/i18n/i18n";
+import { buildProgram, buildProgramInfo, uniformLocations } from "./glprogram";
 import {
   bindSurfaceTile,
   createLinearSampler,
@@ -1102,11 +1103,9 @@ export class ForecastLayer implements CustomLayerInterface {
     this.uploadOrography();
     this.uploadColumn();
     this.program = null;
-    const smoothProgram = buildProgram(gl, SMOOTH_VERTEX_SHADER, SMOOTH_FRAGMENT_SHADER);
+    const smoothProgram = buildProgram(gl, SMOOTH_VERTEX_SHADER, SMOOTH_FRAGMENT_SHADER, POSITION_ATTRIBUTES);
     this.smoothProgram = smoothProgram;
-    for (const name of ["u_source", "u_size", "u_axis", "u_wrap", "u_cover", "u_radius", "u_weights"]) {
-      this.smoothUniforms[name] = gl.getUniformLocation(smoothProgram, name);
-    }
+    this.smoothUniforms = uniformLocations(gl, smoothProgram, SMOOTH_UNIFORM_NAMES);
 
     // The smoothing pass draws one quad; its clip space keeps the [0, 1]
     // part. (The map pass draws the meshes above.)
@@ -1603,16 +1602,13 @@ export class ForecastLayer implements CustomLayerInterface {
     const cached = this.surfacePrograms.get(key);
     if (cached) return cached;
     const defines = terrain ? ["XUE_TERRAIN"] : [];
-    const program = buildProgram(
+    const built = buildProgramInfo(
       gl,
       withDefines(surfaceVertexShader(projectionPrelude(args)), defines),
       withDefines(FRAGMENT_SHADER, defines),
+      [...MAP_UNIFORM_NAMES, ...PROJECTION_UNIFORM_NAMES, ...TERRAIN_UNIFORM_NAMES],
+      POSITION_ATTRIBUTES,
     );
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of [...MAP_UNIFORM_NAMES, ...PROJECTION_UNIFORM_NAMES, ...TERRAIN_UNIFORM_NAMES]) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
-    const built = { program, uniforms };
     this.surfacePrograms.set(key, built);
     return built;
   }
@@ -2032,28 +2028,9 @@ export function uploadMesh(
  * serves the map pass and the smoothing pass alike. */
 const POSITION_ATTRIBUTE = 0;
 
-function buildProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string): WebGLProgram {
-  const program = gl.createProgram();
-  for (const [kind, source] of [
-    [gl.VERTEX_SHADER, vertexSource],
-    [gl.FRAGMENT_SHADER, fragmentSource],
-  ] as const) {
-    const shader = gl.createShader(kind);
-    if (!shader) throw new Error("failed to create shader");
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      throw new Error(`shader compile failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
-    }
-    gl.attachShader(program, shader);
-  }
-  gl.bindAttribLocation(program, POSITION_ATTRIBUTE, "a_position");
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`program link failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
-  }
-  return program;
-}
+const POSITION_ATTRIBUTES = { a_position: POSITION_ATTRIBUTE };
+
+const SMOOTH_UNIFORM_NAMES = ["u_source", "u_size", "u_axis", "u_wrap", "u_cover", "u_radius", "u_weights"];
 
 /** MapLibre v4 passed a mat4 directly; v5 wraps it in projection data. */
 export function extractMatrix(args: unknown): Float32Array | number[] | null {

@@ -29,8 +29,8 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
 import { DOMAIN_GLSL, DOMAIN_UNIFORM_NAMES, GRID_GLSL, GRID_TABLE_GLSL, setDomainUniforms } from "../../data/domain";
 import type { LinearQuantization, LogQuantization } from "../../data/manifest";
+import { buildProgramInfo, type ProgramInfo } from "../../render/glprogram";
 import type { ScalarColorTextures } from "../../render/layer";
-
 import { mercatorX, mercatorY } from "../../render/mercator";
 import {
   bindSurfaceTile,
@@ -286,11 +286,6 @@ const UNIFORM_NAMES = [
   ...TERRAIN_UNIFORM_NAMES,
 ] as const;
 
-interface ProgramInfo {
-  program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-}
-
 interface GroupMesh {
   /** The instances, kept so the GL objects can be rebuilt after a context
    * swap (a layer removed and added again). */
@@ -525,31 +520,14 @@ export class RiverLayer implements CustomLayerInterface {
     const cached = this.programs.get(key);
     if (cached) return cached;
     const defines = terrain ? ["XUE_TERRAIN"] : [];
-    const program = gl.createProgram();
-    for (const [kind, source] of [
-      [gl.VERTEX_SHADER, withDefines(vertexShader(projectionPrelude(args)), defines)],
-      [gl.FRAGMENT_SHADER, withDefines(FRAGMENT_SHADER, defines)],
-    ] as const) {
-      const shader = gl.createShader(kind);
-      if (!shader) throw new Error("river: failed to create shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        throw new Error(`river shader compile failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
-      }
-      gl.attachShader(program, shader);
-    }
-    gl.bindAttribLocation(program, CORNER_ATTRIBUTE, "a_corner");
-    gl.bindAttribLocation(program, START_ATTRIBUTE, "a_start");
-    gl.bindAttribLocation(program, END_ATTRIBUTE, "a_end");
-    gl.bindAttribLocation(program, FEATURE_ATTRIBUTE, "a_feature");
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`river program link failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
-    }
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of UNIFORM_NAMES) uniforms[name] = gl.getUniformLocation(program, name);
-    const info = { program, uniforms };
+    const info = buildProgramInfo(
+      gl,
+      withDefines(vertexShader(projectionPrelude(args)), defines),
+      withDefines(FRAGMENT_SHADER, defines),
+      UNIFORM_NAMES,
+      { a_corner: CORNER_ATTRIBUTE, a_start: START_ATTRIBUTE, a_end: END_ATTRIBUTE, a_feature: FEATURE_ATTRIBUTE },
+      "river",
+    );
     this.programs.set(key, info);
     return info;
   }

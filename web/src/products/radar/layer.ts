@@ -18,7 +18,7 @@
  * 3D terrain. */
 
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from "maplibre-gl";
-
+import { buildProgramInfo, type ProgramInfo } from "../../render/glprogram";
 import {
   mercatorYUnclamped,
   PROJECTION_UNIFORM_NAMES,
@@ -140,11 +140,6 @@ const UNIFORMS = [
   ...PROJECTION_UNIFORM_NAMES,
 ] as const;
 
-interface Program {
-  program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-}
-
 export interface RadarDraw {
   latitude: number;
   longitude: number;
@@ -212,7 +207,7 @@ export class RadarLayer implements CustomLayerInterface {
   readonly renderingMode = "2d" as const;
   private map: MaplibreMap | null = null;
   private gl: WebGL2RenderingContext | null = null;
-  private programs = new Map<string, Program>();
+  private programs = new Map<string, ProgramInfo>();
   private vao: WebGLVertexArrayObject | null = null;
   private vertices: WebGLBuffer | null = null;
   private texture: WebGLTexture | null = null;
@@ -251,28 +246,11 @@ export class RadarLayer implements CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
-  private program(gl: WebGL2RenderingContext, args: CustomRenderMethodInput): Program {
+  private program(gl: WebGL2RenderingContext, args: CustomRenderMethodInput): ProgramInfo {
     const variant = args.shaderData.variantName;
     const cached = this.programs.get(variant);
     if (cached) return cached;
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error(`radar shader compile failed: ${gl.getShaderInfoLog(shader) ?? "unknown"}`);
-      return shader;
-    };
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX(projectionPrelude(args))));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.bindAttribLocation(program, 0, "a_position");
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(`radar program link failed: ${gl.getProgramInfoLog(program) ?? "unknown"}`);
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of UNIFORMS) uniforms[name] = gl.getUniformLocation(program, name);
-    const entry = { program, uniforms };
+    const entry = buildProgramInfo(gl, VERTEX(projectionPrelude(args)), FRAGMENT, UNIFORMS, { a_position: 0 }, "radar");
     this.programs.set(variant, entry);
     return entry;
   }
