@@ -9,6 +9,8 @@ import {
   VOLUME_BUNDLE_LEVELS,
   validateManifest,
 } from "../../data/manifest";
+import { fetchStacJson } from "../../data/stacfetch";
+import { casesFromItemCollection, manifestFromItem } from "../../data/stacitem";
 import { gibsLayer } from "../../products/gibs/gibs";
 import { latitudeOf, longitudeOf, mercatorX, mercatorY, worldPixels, zoomForSpan } from "../../render/mercator";
 import { isKnownZone } from "../../ui/timezone";
@@ -17,9 +19,11 @@ import { isKnownZone } from "../../ui/timezone";
  * The historical showcase catalog: a list of past weather events, each one a
  * spatially cropped slice of one archived forecast run.
  *
- * Delivery mirrors the live feed. `showcase.json` is the only mutable object
- * — it is the list page's index and the viewer's case lookup — while every
- * per-case `manifest.json` it names is immutable and addressed with
+ * Delivery mirrors the live feed. The list is one mutable document — the
+ * list page's index and the viewer's case lookup — `showcase/items.json`
+ * (every case's STAC Item, docs/stac.md "The showcase"), else
+ * `showcase.json` where that cannot be read; a case is opened from its Item,
+ * else from the immutable per-case `manifest.json` its row names under
  * `?v=<crc32>`, exactly like a run manifest behind `latest.json`.
  *
  * A case manifest is an ordinary schema v5 manifest, so the viewer reuses the
@@ -558,6 +562,13 @@ interface ShowcaseCatalog {
 
 export const CATALOG_FILENAME = "showcase.json";
 
+/** The case Items as one STAC ItemCollection, each relocated to `showcase/`. */
+export const ITEMS_FILENAME = "showcase/items.json";
+
+/** The Item each case listed from `showcase/items.json` was read from, and
+ * the URL its hrefs resolve against: what the case is opened from. */
+const caseItems = new WeakMap<ShowcaseCase, { item: unknown; itemUrl: string }>();
+
 function object(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("showcase catalog node must be an object");
@@ -599,7 +610,9 @@ function modelIdForManifestString(model: string): ForecastModelId | null {
   return null;
 }
 
-function validateCase(input: unknown): ShowcaseCase {
+/** One case row, held to the catalog's case rules: a `showcase.json` row, or
+ * the row a case Item carries (`caseFromItem`). */
+export function validateCase(input: unknown): ShowcaseCase {
   const value = object(input);
   const id = text(value.id, "id");
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error("showcase case id must be a slug");
@@ -754,7 +767,34 @@ export function validateCatalog(input: unknown): ShowcaseCatalog {
   return { schemaVersion: 1, generatedAt: String(value.generatedAt ?? ""), cases };
 }
 
+/** The catalog from `showcase/items.json` at `url`: each feature's row held
+ * to the case rules, a case it refuses dropped with a warning, as
+ * `validateCatalog` drops a row. */
+export function catalogFromItems(input: unknown, url: string): ShowcaseCatalog {
+  const cases: ShowcaseCase[] = [];
+  for (const entry of casesFromItemCollection(input, url)) {
+    try {
+      const showcaseCase = validateCase(entry.row);
+      caseItems.set(showcaseCase, { item: entry.item, itemUrl: entry.itemUrl });
+      cases.push(showcaseCase);
+    } catch (error) {
+      console.warn(
+        `showcase: skipping case ${String(entry.row.id)}: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+  return { schemaVersion: 1, generatedAt: "", cases };
+}
+
+/** The catalog: `showcase/items.json`, else `showcase.json` where the
+ * ItemCollection is missing or not one this shell reads. */
 export async function fetchCatalog(baseUrl: string): Promise<ShowcaseCatalog> {
+  try {
+    const itemsUrl = new URL(`${baseUrl}${ITEMS_FILENAME}`, document.baseURI);
+    return catalogFromItems(await fetchStacJson(itemsUrl), itemsUrl.href);
+  } catch {
+    // The rows of showcase.json, as before the Items.
+  }
   const url = new URL(`${baseUrl}${CATALOG_FILENAME}`, document.baseURI);
   const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`showcase catalog request failed (${response.status})`);
@@ -809,20 +849,50 @@ interface LoadedCase {
   manifestUrl: string;
 }
 
-/** Load one case's manifest. The catalog entry plays the part `latest.json`
- * plays for a live run: it names the immutable manifest and its crc32. */
+/** A case's manifest rebuilt from its Item: the one it was listed from, else
+ * `showcase/<case>/item.json`. Throws where the Item cannot be read or names
+ * another manifest than the row. */
+async function caseManifestFromItem(
+  baseUrl: string,
+  showcaseCase: ShowcaseCase,
+): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
+  let held = caseItems.get(showcaseCase);
+  if (!held) {
+    const url = new URL(`${baseUrl}showcase/${showcaseCase.id}/item.json`, document.baseURI);
+    held = { item: await fetchStacJson(url), itemUrl: url.href };
+  }
+  const rebuilt = manifestFromItem(held.item, held.itemUrl, {
+    model: showcaseCase.modelId,
+    requireCoreVariables: false,
+  });
+  // A row and an Item of two publishes of the case would pair one's view
+  // with the other's data.
+  if (rebuilt.manifestCrc32 !== showcaseCase.manifestCrc32) throw new Error("case item names another manifest");
+  return { manifest: rebuilt.manifest, manifestUrl: rebuilt.manifestUrl };
+}
+
+/** Load one case's manifest: from its Item, else the manifest its row names.
+ * The catalog entry plays the part `latest.json` plays for a live run: it
+ * names the immutable manifest and its crc32. */
 export async function fetchCaseManifest(baseUrl: string, showcaseCase: ShowcaseCase): Promise<LoadedCase> {
-  const url = new URL(showcaseCase.manifestPath, new URL(baseUrl, document.baseURI));
-  url.searchParams.set("v", showcaseCase.manifestCrc32);
-  const response = await fetchImmutable(url);
-  if (!response.ok) throw new Error(`showcase manifest request failed (${response.status})`);
-  const manifest = validateManifest(await response.json(), showcaseCase.modelId, { requireCoreVariables: false });
+  let loaded: { manifest: ForecastManifest; manifestUrl: string };
+  try {
+    loaded = await caseManifestFromItem(baseUrl, showcaseCase);
+  } catch {
+    const url = new URL(showcaseCase.manifestPath, new URL(baseUrl, document.baseURI));
+    url.searchParams.set("v", showcaseCase.manifestCrc32);
+    const response = await fetchImmutable(url);
+    if (!response.ok) throw new Error(`showcase manifest request failed (${response.status})`);
+    const manifest = validateManifest(await response.json(), showcaseCase.modelId, { requireCoreVariables: false });
+    loaded = { manifest, manifestUrl: url.href };
+  }
+  const { manifest, manifestUrl } = loaded;
   for (const variable of showcaseCase.variables) {
     if (!manifest.bundles.some((bundle) => bundle.variable === variable)) {
       throw new Error(`showcase case ${showcaseCase.id} is missing its ${variable} bundle`);
     }
   }
-  return { case: showcaseCase, manifest, manifestUrl: url.href };
+  return { case: showcaseCase, manifest, manifestUrl };
 }
 
 /** How much breathing room a case's region keeps around the viewport edge. */
