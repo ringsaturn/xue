@@ -9,6 +9,7 @@
 import { FetchError } from "./fetcherror";
 import {
   adoptColumns,
+  deadlineAfter,
   type ForecastManifest,
   type ForecastModelId,
   fetchLatestPointer,
@@ -17,6 +18,7 @@ import {
   type LatestPointer,
   type LoadedManifest,
   ManifestRejectedError,
+  RUN_LOOKUP_MS,
   validateLatestPointer,
 } from "./manifest";
 import { manifestFromItem } from "./stacitem";
@@ -165,45 +167,62 @@ export async function headManifest(baseUrl: string, model: ForecastModelId, head
   return head.loaded ?? fetchPointedManifest(baseUrl, model, head.latest);
 }
 
-/** How long the live Item is waited for before a run is read by its own. */
-const RUN_ITEM_MS = 3000;
-
 /** The live Item where it names `run`; null where it names another, cannot
- * be read, or does not answer. */
-async function liveItemAt(baseUrl: string, model: ForecastModelId, run: string): Promise<LoadedManifest | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const quiet = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), RUN_ITEM_MS);
-  });
+ * be read, or does not answer by `quiet`. */
+async function liveItemAt(
+  baseUrl: string,
+  model: ForecastModelId,
+  run: string,
+  quiet: Promise<null>,
+): Promise<LoadedManifest | null> {
   try {
     const loaded = await Promise.race([fetchLiveItem(baseUrl, model), quiet]);
     return loaded?.latest.run === run ? loaded : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
+  }
+}
+
+/** The run's own Item where it reads; null where it cannot be read, or
+ * does not answer by `quiet`. */
+async function runItemAt(
+  baseUrl: string,
+  model: ForecastModelId,
+  run: string,
+  quiet: Promise<null>,
+): Promise<LoadedManifest | null> {
+  const url = new URL(`${baseUrl}${model}.${run}/item.json`, document.baseURI);
+  const read = async () => runFromItem(await fetchStacJson(url), url, baseUrl, model);
+  try {
+    const loaded = await Promise.race([read(), quiet]);
+    return loaded?.latest.run === run ? loaded : null;
+  } catch (error) {
+    warnFallback(url.href, error, "the run's manifest");
+    return null;
   }
 }
 
 /** One cycle of a source, named by its run, from Items: the live Item where
  * it still names the run, else the run's own beside its manifest
  * (`<source>.<run>/item.json`, rewritten in place by a top-up, so read
- * `no-cache`), else the pointer and the manifests (`fetchRunManifest`). */
+ * `no-cache`), else the pointer and the manifests (`fetchRunManifest`).
+ * The three lookups share one `RUN_LOOKUP_MS` deadline, so a slow root
+ * delays a borrowing run no longer than the pointer alone would; past it
+ * the manifest is read by its run. */
 export async function fetchRunFromItems(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
 ): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
-  const live = await liveItemAt(baseUrl, model, run);
-  if (live) return { manifest: live.manifest, manifestUrl: live.manifestUrl };
-  const url = new URL(`${baseUrl}${model}.${run}/item.json`, document.baseURI);
+  const deadline = deadlineAfter(RUN_LOOKUP_MS);
   try {
-    const loaded = runFromItem(await fetchStacJson(url), url, baseUrl, model);
-    if (loaded.latest.run === run) return { manifest: loaded.manifest, manifestUrl: loaded.manifestUrl };
-  } catch (error) {
-    warnFallback(url.href, error, "the run's manifest");
+    const found =
+      (await liveItemAt(baseUrl, model, run, deadline.quiet)) ?? (await runItemAt(baseUrl, model, run, deadline.quiet));
+    if (found) return { manifest: found.manifest, manifestUrl: found.manifestUrl };
+    return await fetchRunManifest(baseUrl, model, run, deadline.quiet);
+  } finally {
+    deadline.cancel();
   }
-  return fetchRunManifest(baseUrl, model, run);
 }
 
 /** A manifest with each poster's metadata parsed: a rebuilt manifest's
