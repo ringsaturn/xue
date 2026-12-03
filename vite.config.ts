@@ -78,8 +78,8 @@ export default defineConfig(({ mode }) => {
         modelIds,
       }),
     ],
-    // Every worker is spawned `{ type: "module" }`, and the decode worker
-    // reaches i18n (through data/manifest.ts), whose dictionaries are lazy
+    // Every worker is spawned `{ type: "module" }`, and the Zarr workers
+    // reach i18n (through data/manifest.ts), whose dictionaries are lazy
     // chunks: a worker bundle must be able to split, which IIFE cannot.
     worker: { format: "es" },
     build: {
