@@ -1505,6 +1505,7 @@ const { updateTransport, restartCadence, setPlaybackFps, stopPlayback, startPlay
 
 const probePanelControl = createProbePanel({
   page,
+  runs,
   accumulationOn,
   frameLeads,
   map,
