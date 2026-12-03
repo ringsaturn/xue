@@ -568,7 +568,13 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
     for bundle in manifest["bundles"]:
         bundle_id = bundle["variable"]
         title = _bundle_title(bundle_id)
-        assets.update(_data_assets(bundle, bundle_id, bundle_id=bundle_id, tier="full", title=title, roles=["data"]))
+        full = _data_assets(bundle, bundle_id, bundle_id=bundle_id, tier="full", title=title, roles=["data"])
+        if "grid" in bundle:
+            # The bundle's own full grid, verbatim: the bundles of one run
+            # may differ, so the Item-level `xue:grid` cannot stand for each.
+            for asset in full.values():
+                asset["xue:grid"] = bundle["grid"]
+        assets.update(full)
         series = bundle.get("series")
         if series is not None:
             # The series companion (`docs/zarr-profile.md`, "Series store"):
@@ -596,6 +602,8 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
             )
             for asset in reduced.values():
                 asset["xue:grid"] = {"width": variant["width"], "height": variant["height"]}
+                # What a viewer picks a tier by on a slow connection.
+                asset["xue:bandwidth"] = variant["bandwidth"]
             assets.update(reduced)
         poster = bundle.get("poster")
         if poster is not None:
@@ -607,6 +615,10 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
                 "xue:kind": "poster",
                 "xue:grid": {"width": poster["width"], "height": poster["height"]},
                 **_file_fields(poster["byteLength"], poster["crc32"], single_file=True),
+                # The bundle's own metadata (its axis, profile, variables and
+                # the poster's grid), parsed: what a viewer configures a layer
+                # by before any byte of the bundle arrives.
+                "xue:metadata": json.loads(poster["metadataJson"]),
             }
         video = bundle.get("video")
         if video is not None:
@@ -681,6 +693,9 @@ def _item_properties(
         "xue:observation": source.observation,
         "xue:manifestSchemaVersion": manifest["schemaVersion"],
         "xue:frameCount": len(leads) if from_metadata else None,
+        # The bundles in the manifest's order, which a reader rebuilding the
+        # manifest keeps; every bundle's assets are keyed by its id.
+        "xue:bundles": [bundle["variable"] for bundle in manifest["bundles"]],
         "cube:dimensions": dimensions,
         "cube:variables": _variables_of(manifest, ["time", "y", "x"] if grid is not None else ["time"]),
     }
@@ -1554,6 +1569,39 @@ def validate_item(item: dict[str, Any]) -> None:
                 checksum == CRC32_MULTIHASH_PREFIX + crc32,
                 f"asset {key} file:checksum must be its crc32 as a multihash",
             )
+        _validate_shell_fields(key, asset)
+    bundles = properties.get("xue:bundles")
+    if bundles is not None:
+        _require(
+            isinstance(bundles, list) and all(isinstance(bundle, str) for bundle in bundles),
+            "xue:bundles must be a list of bundle ids",
+        )
+        _require(len(set(bundles)) == len(bundles), "xue:bundles must not repeat a bundle")
+
+
+def _validate_shell_fields(key: str, asset: dict[str, Any]) -> None:
+    """The fields a viewer rebuilds a manifest from: a reduced tier's
+    bandwidth, a poster's metadata, a full tier's grid block."""
+    tier = asset.get("xue:tier")
+    bandwidth = asset.get("xue:bandwidth")
+    if bandwidth is not None:
+        _require(tier not in (None, "full"), f"asset {key} xue:bandwidth belongs to a reduced tier")
+        _require(
+            isinstance(bandwidth, int) and not isinstance(bandwidth, bool) and bandwidth > 0,
+            f"asset {key} xue:bandwidth must be a positive integer",
+        )
+    elif tier not in (None, "full") and asset.get("xue:kind") in ("store", "container"):
+        _require(False, f"asset {key} is a reduced tier without xue:bandwidth")
+    metadata = asset.get("xue:metadata")
+    if metadata is not None:
+        _require(asset.get("xue:kind") == "poster", f"asset {key} xue:metadata belongs to a poster")
+        _require(isinstance(metadata, dict), f"asset {key} xue:metadata must be an object")
+    grid = asset.get("xue:grid")
+    if grid is not None:
+        _require(
+            isinstance(grid, dict) and isinstance(grid.get("width"), int) and isinstance(grid.get("height"), int),
+            f"asset {key} xue:grid needs a width and a height",
+        )
 
 
 def validate_collection(collection: dict[str, Any]) -> None:
