@@ -40,7 +40,8 @@ Background: [`docs/contribution/frontend.md`](../../docs/contribution/frontend.m
   English. Long-lived status copy goes through `say()`. Showcase `title` /
   `summary` carry all thirteen locales (`tests/fixtures/locales.json`).
 - **URL state** is parsed only in `urlstate.ts` (`?lang=` in `i18n.ts`,
-  `?theme=` in `theme.ts`, `?units=` in `units.ts`). Unknown values fall
+  `?theme=` in `theme.ts`, `?units=` in `units.ts`, `?grid=` in
+  `map/grid/gridstate.ts`). Unknown values fall
   back to defaults. The camera is in the fragment (`#map=`). A new
   parameter also goes into `web/public/llms.txt`.
 - What is on screen is one `ViewState` (`viewstate.ts`). The rail, the level
