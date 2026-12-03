@@ -126,7 +126,7 @@ unit-neutral axis (`unitSeconds` + `firstFrameOffset` + `frameStep` |
   `SourceFrame.lead_seconds`).
 - Must agree: `metadata.py::build_metadata`,
   `binformat.py::_parse_metadata`, `rust/xue/src/decode/metadata.rs`,
-  `web/src/data/manifest.ts::parseBundleMetadata`.
+  `web/src/data/bundlemetadata.ts::parseBundleMetadata`.
 
 ## Decoder
 
