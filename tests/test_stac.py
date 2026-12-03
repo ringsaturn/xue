@@ -355,6 +355,7 @@ class RunItemTests(unittest.TestCase):
         with self.assertRaisesRegex(stac.StacError, "names no bundle"):
             stac.validate_item(unnamed)
         # No entry here has a `grid`, so no full-tier asset states one.
+        self.assertNotIn("xue:bundleGrid", assets["tmp2m"])
         self.assertNotIn("xue:grid", assets["tmp2m"])
 
     def test_every_full_tier_asset_states_its_bundle_s_grid(self) -> None:
@@ -367,9 +368,15 @@ class RunItemTests(unittest.TestCase):
             manifest_relative_path="hrrr.2026110500/manifest.json",
         )
         assets = item["assets"]
-        self.assertEqual(assets["tmp2m"]["xue:grid"], grid)
-        self.assertEqual(assets["tmp2m-xue"]["xue:grid"], grid)
+        self.assertEqual(assets["tmp2m"]["xue:bundleGrid"], grid)
+        self.assertEqual(assets["tmp2m-xue"]["xue:bundleGrid"], grid)
+        self.assertNotIn("xue:grid", assets["tmp2m"], "xue:grid is a reduced tier's size")
         self.assertEqual(assets["tmp2m-half"]["xue:grid"], {"width": 720, "height": 361})
+        self.assertNotIn("xue:bundleGrid", assets["tmp2m-half"])
+        misplaced = json.loads(json.dumps(item))
+        misplaced["assets"]["tmp2m-half"]["xue:bundleGrid"] = grid
+        with self.assertRaisesRegex(stac.StacError, "bundleGrid"):
+            stac.validate_item(misplaced)
 
     def test_a_reduced_tier_without_bandwidth_is_refused(self) -> None:
         item = json.loads(json.dumps(self.item))
@@ -1439,7 +1446,7 @@ def _manifest_from_item(item: dict) -> dict:
         data = [asset for asset in own if asset.get("xue:kind") in ("store", "container")]
         entry: dict = {"variable": bundle_id}
         full = [asset for asset in data if asset["xue:tier"] == "full" and not asset.get("xue:series")]
-        grids = [asset["xue:grid"] for asset in full if "xue:grid" in asset]
+        grids = [asset["xue:bundleGrid"] for asset in full if "xue:bundleGrid" in asset]
         if grids:
             entry["grid"] = grids[0]
         deliveries(entry, full)
