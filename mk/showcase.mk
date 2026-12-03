@@ -28,22 +28,38 @@ live-showcase-catalog: ## Pull the published cases' sidecars, manifests, radar, 
 showcase-refresh: ## Rewrite built cases' catalog rows from their definitions
 	$(PYTHON) -m xuebuild showcase refresh --cases-dir $(CASES_DIR) $(CASE)
 
-# showcase.json is the mutable index and goes last: it makes a new case visible.
-upload-r2-showcase: ## Upload built cases, then showcase.json
-	@set -e; \
-	[ -d web/public/data/showcase ] || { echo "no built cases at web/public/data/showcase"; exit 1; }; \
-	$(S3) sync web/public/data/showcase $(R2_ROOT)/showcase/ --no-progress $(DRY_RUN) \
+# The shell lists the cases from showcase/items.json and reads showcase.json
+# only where that cannot be read, so the two are one set: `showcase build`,
+# `refresh` and `catalog` write both from the same rows, and an upload holding
+# one without the other, or the two listing different cases, is refused before
+# anything goes up. Order: the case directories (immutable), each case's Item,
+# items.json (what makes a new case visible to the shell), showcase.json, the
+# Collection.
+upload-r2-showcase: ## Upload built cases, then showcase/items.json and showcase.json
+	@set -e; data=web/public/data; \
+	[ -d $$data/showcase ] || { echo "no built cases at $$data/showcase"; exit 1; }; \
+	for document in showcase.json showcase/$(STAC_ITEMS) showcase/$(STAC_COLLECTION); do \
+		[ -f $$data/$$document ] || { \
+			echo "no $$data/$$document: showcase.json, showcase/$(STAC_ITEMS) and showcase/$(STAC_COLLECTION) go up together;"; \
+			echo "rewrite them from the built cases with '$(PYTHON) -m xuebuild showcase catalog' (after make live-showcase-catalog)"; \
+			exit 1; }; \
+	done; \
+	listed=$$(jq -c '[.cases[].id]' $$data/showcase.json); \
+	items=$$(jq -c '[.features[].id]' $$data/showcase/$(STAC_ITEMS)); \
+	[ "$$listed" = "$$items" ] || { \
+		echo "showcase.json lists $$listed but showcase/$(STAC_ITEMS) holds $$items;"; \
+		echo "rewrite both from the built cases with '$(PYTHON) -m xuebuild showcase catalog'"; exit 1; }; \
+	$(S3) sync $$data/showcase $(R2_ROOT)/showcase/ --no-progress $(DRY_RUN) \
 		--exclude "$(STAC_COLLECTION)" --exclude "$(STAC_ITEMS)" --exclude "*/$(STAC_ITEM)" --exclude "$(STORE_PARTS)" \
 		--cache-control "public, max-age=31536000, immutable"; \
-	for item in web/public/data/showcase/*/$(STAC_ITEM); do \
+	for item in $$data/showcase/*/$(STAC_ITEM); do \
 		[ -f "$$item" ] || continue; \
 		$(S3) cp "$$item" $(R2_ROOT)/showcase/$$(basename $$(dirname "$$item"))/$(STAC_ITEM) --no-progress $(DRY_RUN) \
 			--content-type application/geo+json --cache-control "no-cache"; \
 	done; \
-	[ ! -f web/public/data/showcase/$(STAC_ITEMS) ] || \
-	$(S3) cp web/public/data/showcase/$(STAC_ITEMS) $(R2_ROOT)/showcase/$(STAC_ITEMS) --no-progress $(DRY_RUN) \
+	echo "Uploading showcase/$(STAC_ITEMS) and showcase.json (publish the case list)..."; \
+	$(S3) cp $$data/showcase/$(STAC_ITEMS) $(R2_ROOT)/showcase/$(STAC_ITEMS) --no-progress $(DRY_RUN) \
 		--content-type application/geo+json --cache-control "no-cache"; \
-	echo "Uploading showcase.json (publishes the case list)..."; \
-	$(S3) cp web/public/data/showcase.json $(R2_ROOT)/showcase.json --no-progress $(DRY_RUN) \
+	$(S3) cp $$data/showcase.json $(R2_ROOT)/showcase.json --no-progress $(DRY_RUN) \
 		--content-type application/json --cache-control "no-cache"; \
 	$(MAKE) --no-print-directory upload-r2-stac-collection MODEL=showcase DRY_RUN=$(DRY_RUN)
