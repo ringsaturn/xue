@@ -247,6 +247,10 @@ manifest crc is not the row's is passed over) and the point products
 (`data/pointerindex.ts`: the live Item's `index` asset, else the pointer).
 Each fallback names the document it could not read, and why, in one
 `console.warn` per document per page load (`data/fallbackwarn.ts`, which imports nothing, so a point product's page does not pull in the run readers).
+The fallbacks are transitional: they go once every live source, showcase
+case and point product publishes an Item the shell reads, and a showcase
+published outside this catalog publishes `showcase/items.json` too. Build
+nothing new on the pointer and manifest path.
 
 New runs: a changed `manifestCrc32` on a polled Item (its `manifest`
 asset's `xue:crc32`) or pointer is a new run, unless the run and the

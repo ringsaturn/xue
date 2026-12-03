@@ -417,7 +417,8 @@ registry does not have; its publisher describes each such source to
 source cannot be described again. Such a showcase writes no root catalog
 (`root=False`): this one lists only the registry's sources, and the cases'
 `root` links then name whatever catalog the publisher keeps beside its
-`showcase/`.
+`showcase/`. Its `showcase/items.json` is what the shell lists the cases
+from; `showcase.json` is read only while the shell still falls back to it.
 
 `showcase/items.json` is every case Item in one document, so a reader
 lists the cases (the viewer's showcase page) in one request: a static

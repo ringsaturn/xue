@@ -30,7 +30,8 @@ Background: [`docs/contribution/delivery.md`](../../docs/contribution/delivery.m
   names another run, `check-live-run` refuses an Item it cannot read and
   warns when the Item and the pointer differ (the publish rewrites both),
   and every prune keeps a run either one names
-  (`xue live-item`, [`publishing.md`](../../docs/contribution/publishing.md#the-pointer-and-the-live-item)).
+  (`xue live-item`, [`publishing.md`](../../docs/contribution/publishing.md#the-pointer-and-the-live-item);
+  `tests/test_r2_recipes.py` holds the recipes to it).
   The same holds for a point product's pointer and live Item, and for
   `showcase.json` and `showcase/items.json`.
 - Everything else is immutable and addressed with `?v=<crc32>`. **Never
