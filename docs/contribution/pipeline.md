@@ -14,7 +14,7 @@ axis as `(last_hour, step)` segments ending at `horizon_hours` (the
 `--hours` default), `cycle_hours`, inputs, published bundles, grid, ladder,
 fetch concurrency. Adding a model starts here; the native encoder reads
 `rust/xue/registry.json`, and the shell's mirror is `FORECAST_MODELS` in
-`web/src/data/manifest.ts`.
+`web/src/data/models.ts`.
 
 **`variables.py`** — one entry per variable in GRIB2 terms (triple, surface,
 label, unit) plus matching hints (`.idx` phrase, ECMWF param,
