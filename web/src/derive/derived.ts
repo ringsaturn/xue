@@ -16,7 +16,7 @@ import {
 } from "../app/urlstate";
 import { setupInView, type ViewState } from "../app/viewstate";
 import type { LambertDomain } from "../data/domain";
-import { gridMapFor } from "../data/gridmap";
+import { geoGrid, gridMapFor } from "../data/gridmap";
 import { setupFlowMembers } from "../data/levels";
 import {
   type BundleMetadata,
@@ -30,7 +30,6 @@ import {
 } from "../data/manifest";
 import { contourSmoothingCells } from "../data/pressure";
 import type { WindParticleLayer } from "../features/particles/particles";
-import { geoGrid } from "../features/probe/probe";
 import { type ContourStyle, ForecastLayer } from "../render/layer";
 import type { MessageKey } from "../ui/i18n/i18n";
 import { DERIVED_MAX_CODE, frontPalette, inflowPalette, thermalFrontZone, warmMoistInflow } from "./composite";

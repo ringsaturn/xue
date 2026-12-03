@@ -14,7 +14,7 @@ import {
   relativeHumidity,
 } from "../../web/src/derive/firewx";
 import { backgroundStatistics, dayMask, glintMask, HOTSPOT_THRESHOLDS, hotspots } from "../../web/src/derive/hotspot";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 
 function linear(id: string, unit: string, offset: number, scale: number, maximumCode = 253): BundleVariable {
   const quantization: LinearQuantization = {

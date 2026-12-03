@@ -13,7 +13,7 @@ import {
   thicknessCode,
   thicknessPlane,
 } from "../../web/src/derive/thickness";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 
 function linear(id: string, offset: number, scale: number): BundleVariable {
   const quantization: LinearQuantization = {

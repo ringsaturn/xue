@@ -28,9 +28,6 @@ import type { BundleMetadata, BundleVariable } from "../../data/manifest";
 import { decodeValue, readingValue } from "../../render/palettes";
 import { normalizeLongitude } from "../../ui/format";
 
-export type { GeoGrid } from "../../data/gridmap";
-export { geoGrid, wrap };
-
 /** The grid cell a probe reads, and the coordinates of its center. */
 export interface ProbeCell {
   column: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 import {
   computeLabels,
   type Field,
