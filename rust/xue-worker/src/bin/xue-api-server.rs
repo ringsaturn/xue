@@ -1,4 +1,4 @@
-//! The data API off the Workers runtime; see `server.rs`.
+//! The data API as a native HTTP server; see `server.rs`.
 
 fn main() -> std::process::ExitCode {
     xue_worker::server::main()

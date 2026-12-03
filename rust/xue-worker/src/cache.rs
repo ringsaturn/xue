@@ -1,11 +1,11 @@
-//! Isolate-level cache for immutable objects.
+//! In-process cache for immutable objects.
 //!
 //! A store's group and array documents and its shard index are immutable for a
 //! run — every read is `?v=<crc32>` addressed — and a live manifest is
-//! immutable for a given pointer crc, so an isolate serving repeated queries
-//! can answer them without going back to R2. Mutable documents (the Collection
-//! and the live pointer) are never cached here. An isolate is ephemeral and a
-//! cold one simply reads again, so this is an optimization, never a source of
+//! immutable for a given pointer crc, so a process serving repeated queries
+//! can answer them without going back to the origin. Mutable documents (the
+//! Collection and the live pointer) are never cached here. A restarted
+//! process simply reads again, so this is an optimization, never a source of
 //! truth.
 //!
 //! A document or shard index is held parsed, so a hit hands back the value a

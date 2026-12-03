@@ -1,9 +1,10 @@
-//! The HTTP framing of an answer, independent of the runtime.
+//! The HTTP framing of an answer.
 //!
-//! Handlers produce a [`Reply`] (status, headers, body); the Workers entry
-//! point (`runtime.rs`) and the native server (`server.rs`) each turn it into
-//! their own response type, so the CORS set, `Content-Type` and `x-xue-api`
-//! are written once.
+//! Handlers produce a [`Reply`] (status, headers, body), which the server
+//! (`server.rs`) turns into its response for every path that answers (a hit,
+//! a miss, a preflight, an error), so the CORS set, `Content-Type` and
+//! `x-xue-api` are written once. It needs no HTTP stack, so the handlers and
+//! their tests build without the `server` feature.
 
 use crate::error::{self, HttpError};
 

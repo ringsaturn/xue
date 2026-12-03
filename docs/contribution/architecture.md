@@ -133,9 +133,9 @@ unit-neutral axis (`unitSeconds` + `firstFrameOffset` + `frameStep` |
 `rust/xue/src/decode/`: `Bundle` (whole file) and `StreamingBundle`
 (structural prefix, payloads fed in as ranges arrive) in `bundle.rs`, over
 `metadata.rs` → `structure.rs` → `core.rs` (residual replay; its
-`decode_chunk` is also the Zarr decode path in browser and Worker). All
-arithmetic on file values is checked; nothing is allocated from a file value
-before validation.
+`decode_chunk` is also the Zarr decode path in the browser and the data
+API). All arithmetic on file values is checked; nothing is allocated from a
+file value before validation.
 
 `rust/xue/src/format.rs` holds the byte layout and nothing else. The decoder
 unpacks and the native encoder packs through it, so fields cannot drift.

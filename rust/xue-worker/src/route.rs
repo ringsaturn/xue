@@ -1,8 +1,7 @@
-//! Routing, shared by both runtimes: the Worker (`runtime.rs`) and the native
-//! server (`server.rs`) parse the request, call [`dispatch`] and frame its
-//! [`Answer`] in their own response type. Edge caching, CORS and the error
-//! document are the framing's job; which handler answers a path, and for how
-//! long the answer may be cached, are decided here once.
+//! Routing: the server (`server.rs`) parses the request, calls [`dispatch`]
+//! and frames its [`Answer`]. Response caching, CORS and the error document
+//! are the framing's job; which handler answers a path, and for how long the
+//! answer may be cached, are decided here.
 
 use serde_json::Value;
 use url::Url;
@@ -56,7 +55,7 @@ pub fn normalize(path: &str) -> &str {
 }
 
 /// Whether a `GET` of this path may be served from a response cache: every
-/// data answer, but not the contract, which is generated and held per isolate.
+/// data answer, but not the contract, which is generated and held per process.
 pub fn cacheable(path: &str) -> bool {
     path.starts_with("/v1/") && path != "/v1/openapi.json"
 }

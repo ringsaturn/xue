@@ -9,7 +9,7 @@ play (``tests/prepare_web_fixture.py``), a rolling window cut into segments
 (``tests/test_segments.py``'s round), a polar store from the nexrad
 fixture's sweeps, a tropical cyclone archive with its scores, and an
 alerts archive folded from the alerts goldens' rounds. They are what the
-shell's, the Rust decoder's and the API worker's tests read, so
+shell's, the Rust decoder's and the data API's tests read, so
 this is where the three meet the one contract."""
 
 from __future__ import annotations

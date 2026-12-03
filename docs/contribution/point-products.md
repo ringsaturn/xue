@@ -68,7 +68,7 @@ normative in [../tc.md](../tc.md), [../airport.md](../airport.md),
   (`make schemas`, `web/tooling/schemagen.ts` → `web/src/schema/generated/`,
   held to a fresh run by `tests/web/schemagen.test.ts`), and a product's
   `schema.ts` runs its version gate, the generated check, then the same
-  invariants; the API worker reads the same goldens in its tests, and
+  invariants; the data API reads the same goldens in its tests, and
   each of its readers ties the fields and columns it takes by name to the
   committed schema (`include_str!`). Positional rows name their columns in
   a `columns` array (airport and alerts indexes, aq and synop stations

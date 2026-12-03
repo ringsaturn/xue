@@ -1,4 +1,6 @@
-//! The Xue data API as a Cloudflare Worker.
+//! The Xue data API, served by the `xue-api-server` binary (`server.rs`, the
+//! `server` feature) from a self-hosted origin behind a Cloudflare Tunnel;
+//! `docs/contribution/api-origin.md` is how it is deployed.
 //!
 //! An additional read layer, not part of the pipeline: it resolves a run the
 //! way the STAC catalog does (Collection → live pointer → manifest), reads the
@@ -12,20 +14,9 @@
 //! part of.
 //!
 //! The read paths are cached twice: immutable documents and shard indices in
-//! an isolate (module state, `cache.rs`), and whole 200 responses in
-//! Cloudflare's edge cache (`Cache::default`). A repeated query is then served
-//! from the data center the request landed in, with no R2 round trip and
-//! almost no Worker execution.
-//!
-//! The same routes also run as a native binary, `xue-api-server` (the
-//! `server` feature, `server.rs`), for a self-hosted origin behind a
-//! Cloudflare Tunnel; `docs/contribution/api-origin.md` is how it is deployed.
-//!
-//! Placement is deliberately left to the request's own data center: a
-//! placement hint would forward every request — cached or not — to another
-//! region, which costs more on a cache hit than it saves on a miss. The R2
-//! binding and the `DATA_SOURCE=cdn` fallback both read the objects from
-//! wherever the Worker runs.
+//! the process (`cache.rs`), and whole 200 responses in the server's response
+//! cache for their `max-age`, which the Cloudflare edge in front honours too.
+//! A repeated query is then served without reading the origin again.
 
 mod airport;
 mod alerts;
@@ -34,15 +25,13 @@ mod bucket;
 mod cache;
 mod docs;
 mod error;
-#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
+#[cfg(feature = "server")]
 mod metrics;
 mod point;
 mod products;
 pub mod reply;
 mod route;
-#[cfg(target_arch = "wasm32")]
-mod runtime;
-#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
+#[cfg(feature = "server")]
 pub mod server;
 mod sounding;
 mod source;
@@ -52,12 +41,10 @@ mod timezone;
 
 // What a binary serving its own data source needs: `server::serve` takes a
 // `Data`, and `Data::from_source` wraps an `ObjectSource`.
-#[cfg(not(target_arch = "wasm32"))]
 pub use bucket::{Data, ObjectSource, ReadRange};
 pub use error::HttpError;
 // What a caller's own `server::Routes` answers with, and the API's own
 // routes for an answer built on them.
-#[cfg(not(target_arch = "wasm32"))]
 pub use route::{cacheable, dispatch, normalize, Answer};
 
 #[cfg(test)]

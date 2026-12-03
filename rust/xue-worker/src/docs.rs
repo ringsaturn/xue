@@ -1,7 +1,7 @@
 //! The machine-readable contract.
 //!
 //! `static/openapi.json` is the base OpenAPI document, compiled into the
-//! Worker with `include_str!`. It is enriched at serve time from the live
+//! server with `include_str!`. It is enriched at serve time from the live
 //! dataset: the `source` parameter's enum becomes the live Collections, and
 //! `variables` becomes a comma-separated array (no enum — the vocabulary is
 //! per source and a union would be hundreds of entries). The exact per-source
@@ -9,11 +9,10 @@
 //! /v1/sources/{source}` is the same truth at a URL. OpenAPI cannot vary one
 //! parameter's enum by another, so this is the closest a single document gets
 //! to "the bundles of the source you picked". The enriched document is held
-//! briefly per isolate and cached a minute, so a docs request does not re-read
+//! in the process and cached a minute, so a docs request does not re-read
 //! every source.
 //!
-//! The Swagger UI itself (`public/`) is served as a Worker static asset, not
-//! compiled into the wasm; the native server embeds it (`server.rs`).
+//! The Swagger UI itself (`public/`) is embedded by the server (`server.rs`).
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,7 +25,7 @@ use crate::error::HttpError;
 
 const OPENAPI: &str = include_str!("../static/openapi.json");
 
-/// How long an isolate reuses a generated contract.
+/// How long the process reuses a generated contract.
 const SPEC_TTL_MS: f64 = 60_000.0;
 
 thread_local! {
@@ -35,7 +34,7 @@ thread_local! {
 
 /// The contract, with the live `source` enum and bundle vocabulary filled in.
 /// The embedded document is served as-is when the dataset cannot be read.
-/// `now` is milliseconds since the epoch, from whichever runtime serves it.
+/// `now` is milliseconds since the epoch.
 pub async fn openapi(data: &Data, now: f64) -> String {
     if let Some((generated, spec)) = SPEC.with(|cell| cell.borrow().clone()) {
         if now - generated < SPEC_TTL_MS {
@@ -121,7 +120,7 @@ async fn enrich(data: &Data) -> Result<String, HttpError> {
 /// The contract `spec` with each of `extra` (OpenAPI documents of a native
 /// server's own routes, `server::Routes::openapi`) merged in: their `tags`
 /// appended, their `paths` and every `components` section added by name.
-#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
+#[cfg(feature = "server")]
 pub(crate) fn merge(spec: &[u8], extra: &[&str]) -> Result<Vec<u8>, HttpError> {
     let internal = |error: serde_json::Error| HttpError::new(502, "internal", error.to_string());
     let mut spec: Value = serde_json::from_slice(spec).map_err(internal)?;
@@ -149,7 +148,7 @@ pub(crate) fn merge(spec: &[u8], extra: &[&str]) -> Result<Vec<u8>, HttpError> {
     serde_json::to_vec_pretty(&spec).map_err(internal)
 }
 
-#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
+#[cfg(feature = "server")]
 fn add(into: &mut Value, entries: &serde_json::Map<String, Value>) {
     if !into.is_object() {
         *into = json!({});
@@ -161,7 +160,7 @@ fn add(into: &mut Value, entries: &serde_json::Map<String, Value>) {
     }
 }
 
-#[cfg(all(test, feature = "server", not(target_arch = "wasm32")))]
+#[cfg(all(test, feature = "server"))]
 mod tests {
     use super::*;
 

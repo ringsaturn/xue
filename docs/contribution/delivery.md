@@ -125,15 +125,12 @@ products'.
 
 ## Data API (`rust/xue-worker`)
 
-The endpoint contract is [api.md](../api.md). Production runs the crate as
-the native `xue-api-server` on a self-hosted origin behind a Cloudflare
-Tunnel ([api-origin.md](api-origin.md)); no Worker is deployed, and the
-Workers build runs only under `wrangler dev`. What follows is how the crate
-is built; the Worker-specific parts (R2 binding, `wrangler dev`, upload
-size) apply to that build only.
+The endpoint contract is [api.md](../api.md). The crate is the native
+`xue-api-server`, run on a self-hosted origin behind a Cloudflare Tunnel
+([api-origin.md](api-origin.md)). What follows is how the crate is built.
 
-- Resolves Collection → pointer → manifest, reads stores by R2 range
-  (`DATA` binding) and decodes with the crate's `decode_chunk`.
+- Resolves Collection → pointer → manifest, reads stores by ranged GETs of
+  the public origin and decodes with the crate's `decode_chunk`.
 - The point products go through `products.rs` (pointer → index, the
   `issue=` pin, the spatial selection, one cached range read per station)
   and a module per product (`sounding.rs`, `airport.rs`, `synop.rs`,
@@ -148,19 +145,12 @@ size) apply to that build only.
   code (`rust/xue-wasm/src/zarr.rs`); it keeps the requests and the cache of
   compressed chunks. A point read and the browser's series share the cell
   arithmetic (`tile_cell`) and the chunk decode (`decode_inner_chunk`).
-- The binding is `remote: true` (honoured by `wrangler dev` only), so
-  `make api-dev` runs locally against the real bucket; `make api-dev-cdn`
-  (`DATA_SOURCE=cdn`) reads the public origin when the network blocks that.
 - `timezone.rs` answers the point's IANA zone from `tzf-rs` with its
-  bundled polygon file compiled into the wasm. That file is most of the
-  upload (4.8 MiB uncompressed per `wrangler deploy --dry-run`, against a
-  64 MiB limit on every plan; only the uncompressed size counts). The
-  finder opens on the first point request of an isolate, not at startup,
-  so the 1 s startup limit is untouched.
-- Only `runtime.rs` and the framing half of `error.rs` touch the Workers
-  runtime; `route.rs` and the handlers return plain values, so `cargo test
-  -p xue-worker` runs them natively over the web fixtures through an
-  in-memory `Data` that logs every read.
+  bundled polygon file compiled into the binary. The finder opens on the
+  first point request, not at startup.
+- `route.rs` and the handlers return plain values and only `server.rs`
+  frames them, so `cargo test -p xue-worker` runs them over the web
+  fixtures through an in-memory `Data` that logs every read.
 
 ## Uploads to R2 (`scripts/aws-config`)
 

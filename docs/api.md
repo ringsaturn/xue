@@ -21,7 +21,7 @@ and index, one station per ranged read, and answers in physical units. It
 writes nothing. The viewer does not depend on it, so the site and the
 catalog work when it is down.
 
-This document is the contract (how the same routes run on a self-hosted
+This document is the contract (how the API is served from a self-hosted
 origin, and why, is in
 [`contribution/api-origin.md`](contribution/api-origin.md)). `rust/xue-worker/static/openapi.json` is
 its machine copy, served at `/v1/openapi.json` with the live source list
@@ -206,7 +206,7 @@ shape on the bucket — a mutable `latest-<product>.json` naming an immutable
 `<product>.<issue>/index.json`, the records beside it addressed by byte
 span — and one shape here: a list route that answers the index, and a
 record route that answers one station or storm. Each read costs the
-pointer, the index (held in the isolate by its crc) and, for a record, one
+pointer, the index (held in the process by its crc) and, for a record, one
 ranged request of exactly that record's bytes.
 
 Every product answer opens with the same four fields:
@@ -477,17 +477,17 @@ Errors are not cached.
 
 - A `200` from any `/v1/` data route is stored in the edge cache of the
   data center that served it, keyed by the full URL, for its `max-age`.
-  A self-hosted origin also keeps it for that long and answers a repeat
-  with the remaining lifetime as `max-age`, so the two layers together
-  never hold an answer longer than one would.
+  The origin also keeps it for that long and answers a repeat with the
+  remaining lifetime as `max-age`, so the two layers together never hold
+  an answer longer than one would.
 - A live answer can therefore lag a new run by up to 30 s (60 s for the
   catalog, the source summaries and the point products), and two data
   centers can briefly answer from different runs. Pin `run=` or `issue=`
   for a stable answer; it caches for a day because a run's or an issue's
   objects never change under it. `/v1/cell` always pins its run.
-- Inside an isolate (or the origin process), the manifest and a product's index are held by their
-  pointer's crc, store documents and shard indices by `path#crc32`, and a
-  station's byte span by `path#crc32:offset+length`. The Collection and
+- Inside the origin process, the manifest and a product's index are held
+  by their pointer's crc, store documents and shard indices by
+  `path#crc32`, and a station's byte span by `path#crc32:offset+length`. The Collection and
   the pointer are read on every uncached request, so the API never names a
   run or an issue the prune jobs have deleted.
 

@@ -361,7 +361,7 @@ fn a_bundle_a_shared_store_does_not_hold_is_502_upstream_failed() {
         .expect("xue_bundles")
         .remove("prate");
     put_json(&mut objects, &key, &group);
-    // A crc of its own, so the isolate cache cannot answer with the whole group.
+    // A crc of its own, so the process cache cannot answer with the whole group.
     let manifest_key = format!("{RUN}/manifest.json");
     let mut manifest: Value = serde_json::from_slice(&objects[&manifest_key]).expect("manifest");
     for entry in manifest["bundles"].as_array_mut().expect("bundles") {
@@ -704,7 +704,7 @@ fn a_broken_store_is_502_upstream_failed() {
         format!("{RUN}/tmp2m.series.zarr/zarr.json"),
         b"{not json".to_vec(),
     );
-    // A crc no other test uses, so the isolate cache cannot answer for the
+    // A crc no other test uses, so the process cache cannot answer for the
     // broken document with the good one.
     let key = format!("{RUN}/manifest.json");
     let mut manifest: Value = serde_json::from_slice(&objects[&key]).expect("manifest");
@@ -992,7 +992,7 @@ fn bundles_on_different_axes_share_the_union_axis() {
     let mut group: Value = serde_json::from_slice(&objects[&key]).expect("group");
     group["attributes"]["xue"]["time"]["firstFrameOffset"] = json!(1);
     put_json(&mut objects, &key, &group);
-    // A crc of its own, so the isolate cache cannot answer with the old group.
+    // A crc of its own, so the process cache cannot answer with the old group.
     let manifest_key = format!("{RUN}/manifest.json");
     let mut manifest: Value = serde_json::from_slice(&objects[&manifest_key]).expect("manifest");
     for entry in manifest["bundles"].as_array_mut().expect("bundles") {
@@ -1097,7 +1097,7 @@ fn a_uint16_array_under_an_8_bit_codebook_is_502() {
         .expect("tmp2m in the series group")["quantization"] = json!({"type": "linear", "offset": -60.0,
         "scale": 0.5, "minimumCode": 0, "maximumCode": 220, "nodataCode": 255});
     put_json(&mut objects, &group_key, &group);
-    // A crc of its own, so the isolate cache cannot answer with the store as written.
+    // A crc of its own, so the process cache cannot answer with the store as written.
     let manifest_key = format!("{RUN}/manifest.json");
     let mut manifest: Value = serde_json::from_slice(&objects[&manifest_key]).expect("manifest");
     for entry in manifest["bundles"].as_array_mut().expect("bundles") {

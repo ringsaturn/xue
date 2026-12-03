@@ -1,7 +1,7 @@
 //! The IANA time zone of a point, from the `tzf-rs` polygon index embedded
-//! in the Worker. The finder is opened once per isolate over the bytes in
-//! the wasm's data segment (no copy, no decode), so the first lookup costs
-//! the file's validation pass and every later one a few microseconds.
+//! in the binary. The finder is opened once per thread over the embedded
+//! bytes (no copy, no decode), so the first lookup costs the file's
+//! validation pass and every later one a few microseconds.
 
 use std::cell::OnceCell;
 
