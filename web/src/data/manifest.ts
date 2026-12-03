@@ -1,11 +1,11 @@
 /**
  * Reading a run: the live pointer, the manifest it names, and a cycle's
  * manifest by its run. The rest of what the shell knows about published
- * runs lives in the modules re-exported below, which import no i18n; this
- * one does, for its request errors.
+ * runs lives in the modules re-exported below. A request answered outside
+ * 2xx throws a `FetchError` (`fetcherror.ts`), which the page words.
  */
 
-import { t } from "../ui/i18n/i18n";
+import { FetchError } from "./fetcherror";
 import { fetchImmutable } from "./fetchimmutable";
 import { FORECAST_MODELS, type ForecastModelId } from "./models";
 import { type ForecastManifest, type LatestPointer, validateLatestPointer, validateManifest } from "./runmanifest";
@@ -125,7 +125,9 @@ export async function fetchLatestPointer(baseUrl: string, model: ForecastModelId
   if (latestFilename === undefined) throw new Error(`${model} has no live feed`);
   const url = new URL(`${baseUrl}${latestFilename}`, document.baseURI);
   const response = await fetch(url, { cache: "no-cache" });
-  if (!response.ok) throw new Error(t("pointerRequestFailed", { status: response.status }));
+  if (!response.ok) {
+    throw new FetchError("pointer", url.href, response.status, `live pointer request returned HTTP ${response.status}`);
+  }
   return validateLatestPointer(await response.json(), model);
 }
 
@@ -169,7 +171,9 @@ export async function fetchPointedManifest(
   const url = pointedManifestUrl(baseUrl, latest);
   url.searchParams.set("v", latest.manifestCrc32);
   const response = await fetchImmutable(url);
-  if (!response.ok) throw new Error(t("manifestRequestFailed", { status: response.status }));
+  if (!response.ok) {
+    throw new FetchError("manifest", url.href, response.status, `manifest request returned HTTP ${response.status}`);
+  }
   const payload: unknown = await response.json();
   let manifest: ForecastManifest;
   try {
@@ -225,6 +229,8 @@ export async function fetchRunManifest(
   const url = new URL(`${model}.${run}/manifest.json`, new URL(baseUrl, document.baseURI));
   url.searchParams.set("v", run);
   const response = await fetchImmutable(url);
-  if (!response.ok) throw new Error(t("manifestRequestFailed", { status: response.status }));
+  if (!response.ok) {
+    throw new FetchError("manifest", url.href, response.status, `manifest request returned HTTP ${response.status}`);
+  }
   return { manifest: validateManifest(await response.json(), model), manifestUrl: url.href };
 }
