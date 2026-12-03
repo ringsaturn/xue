@@ -3222,10 +3222,10 @@ function applySetupPalette(): void {
   slotFor(session.id).layer.setPalette(scalarPalette(session));
 }
 
-/** Everything the run on screen leaves behind when another opens; `hold`
- * keeps the map's picture through the open (a case an embedding page steps
- * on to). */
-function teardown(hold: boolean): void {
+/** Everything a run leaves behind when the next opens (the page before the
+ * first run included); `hold` keeps the map's picture through the open (a
+ * case an embedding page steps on to). One cleanup, in this order. */
+runs.onEachEnd(({ hold }) => {
   decodeQueue.reset();
   planeCache.reset();
   frameSelection.forgetPacked();
@@ -3266,7 +3266,7 @@ function teardown(hold: boolean): void {
   setTransportEnabled(false);
   setLoopExportEnabled(false);
   exportSheetControl.loopExport?.abort();
-}
+});
 
 /** How a run is found: a case, a mosaic or the live pointer (`runopen.ts`). */
 const { openRun } = createRunOpener({
@@ -3308,8 +3308,6 @@ const { openRun } = createRunOpener({
   syncFieldTiles,
   syncDerivedTiles,
 });
-
-runs.onEachEnd(({ hold }) => teardown(hold));
 
 /** The primary session's lifecycle: the open, the field switch, the retier
  * (`primaryswitch.ts`). */
