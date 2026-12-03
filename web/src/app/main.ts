@@ -154,6 +154,7 @@ import { createRail } from "./railview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import { createRunOpener } from "./runopen";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
+import { createRunLifetime } from "./scope";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
   artifactUrl,
@@ -239,6 +240,9 @@ const page: PageState = {
   switching: false,
   resume: null,
 };
+
+/** The run lifetime over `page.initializeSequence` (`scope.ts`). */
+const runs = createRunLifetime(page);
 
 const MP4_SIZE_KEY = "xue-mp4-size";
 const EXPORT_FORMAT_KEY = "xue-export-format";
@@ -3330,7 +3334,7 @@ const primarySwitch = createPrimarySwitch({
     openImagery();
     crossSection.runOpened();
   },
-  openRun,
+  openRun: (sequence, frame) => openRun(runs.at(sequence), frame),
   showPoster,
   ensureLayers,
   commit: applyVariable,
