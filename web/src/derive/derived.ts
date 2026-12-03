@@ -4,7 +4,7 @@
 // their planes and feeds the layers.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
-import type { RunLifetime } from "../app/scope";
+import type { RunEnd, RunLifetime, Scope } from "../app/scope";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import {
   DERIVED_FIRE_IDS,
@@ -88,7 +88,7 @@ export interface DerivedDeps {
   readonly syncUrl: () => void;
   readonly loadVariable: (
     variableId: ForecastBundleId,
-    sequence: number,
+    run: Scope<RunEnd>,
     role: "overlay",
     member?: null,
     options?: { tier?: VariantDescriptor | null },
@@ -485,7 +485,7 @@ export function createDerived(deps: DerivedDeps) {
     for (const id of new Set([FLUX_ID, WARMTH_ID, flowId])) {
       if (composite.inputs.has(id) || setupLoading.has(id) || !hasBundle(deps.page.manifest, id)) continue;
       setupLoading.add(id);
-      loadVariable(id, scope.sequence, "overlay")
+      loadVariable(id, scope, "overlay")
         .then((session) => {
           if (!scope.live) return;
           setupLoading.delete(id);
@@ -774,7 +774,7 @@ export function createDerived(deps: DerivedDeps) {
     for (const id of wanted) {
       if (fireDerived.inputs.has(id)) continue;
       const tier = fireInputTier(id);
-      loadVariable(id, scope.sequence, "overlay", null, tier === undefined ? {} : { tier })
+      loadVariable(id, scope, "overlay", null, tier === undefined ? {} : { tier })
         .then((session) => {
           if (!scope.live) return;
           fireDerived.inputs.set(id, session);
@@ -898,7 +898,7 @@ export function createDerived(deps: DerivedDeps) {
     for (const id of THICKNESS_INPUTS) {
       if (thickness.inputs.has(id) || thicknessLoading.has(id)) continue;
       thicknessLoading.add(id);
-      loadVariable(id, scope.sequence, "overlay")
+      loadVariable(id, scope, "overlay")
         .then((session) => {
           if (!scope.live) return;
           thicknessLoading.delete(id);

@@ -231,7 +231,7 @@ export function createMosaic(deps: MosaicDeps) {
       const resident = deps.sessionRegistry.member(member.id, wanted);
       const stale = resident && !deps.sameTier(resident.variant, tier) ? resident : null;
       deps.sessionRegistry
-        .load(wanted, scope.sequence, "overlay", member, { replace: stale !== null, tier })
+        .load(wanted, scope, "overlay", member, { replace: stale !== null, tier })
         .then((session) => {
           if (!scope.live || !deps.page.ready) return;
           if (member.wanted !== key || member.slot !== slot) return;

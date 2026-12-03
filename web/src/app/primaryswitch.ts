@@ -67,7 +67,7 @@ export interface PrimarySwitchDeps {
    * open overtook it. */
   readonly openRun: (run: Scope<RunEnd>, frame: boolean) => Promise<ForecastManifest>;
   /** Paint a bundle's poster while it opens (never awaited). */
-  readonly showPoster: (variableId: ForecastBundleId, sequence: number) => Promise<void>;
+  readonly showPoster: (variableId: ForecastBundleId, run: Scope<RunEnd>) => Promise<void>;
   /** The slot layers, on the map before the first session commits. */
   readonly ensureLayers: () => void;
   /** Put a session on screen as the primary (`applyVariable`). */
@@ -148,7 +148,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     const run = runs.current();
     try {
       const replacement = await run.guard(
-        sessionRegistry.load(session.id, run.sequence, "primary", null, {
+        sessionRegistry.load(session.id, run, "primary", null, {
           replace: true,
           tier: wanted,
         }),
@@ -192,15 +192,15 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     // The lock is this switch's: a newer open clears it and ends the
     // switch, and a switch begun after that open holds a lock of its own.
     const change = switches.begin();
-    const { sequence } = runs.current();
+    const run = runs.current();
     page.switching = true;
     const wasPlaying = page.playing;
     deps.stopPlayback();
     loadStatus.markLoading(deps.frameCount());
     page.selectedVariableId = variableId;
-    void deps.showPoster(variableId, sequence);
+    void deps.showPoster(variableId, run);
     try {
-      const session = await change.guard(sessionRegistry.load(variableId, sequence));
+      const session = await change.guard(sessionRegistry.load(variableId, run));
       deps.commit(session);
       loadStatus.markReady(deps.frameCount());
       if (wasPlaying && !deps.reducedMotion()) deps.startPlayback();
@@ -247,9 +247,9 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       await run.guard(deps.openRun(run, frame));
 
       // Paint the poster while the bundle opens (never blocks the load).
-      void deps.showPoster(page.selectedVariableId, run.sequence);
+      void deps.showPoster(page.selectedVariableId, run);
 
-      const session = await run.guard(sessionRegistry.load(page.selectedVariableId, run.sequence));
+      const session = await run.guard(sessionRegistry.load(page.selectedVariableId, run));
 
       deps.ensureLayers();
       // If a poster is on screen, keep it: ensureSlotGrid() switches the

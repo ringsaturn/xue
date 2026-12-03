@@ -53,7 +53,7 @@ import {
 } from "../render/tiles";
 import { type MessageKey, t } from "../ui/i18n/i18n";
 import type { PageState } from "./pagestate";
-import { type RunEnd, type RunLifetime, type Scope, Superseded } from "./scope";
+import { type RunEnd, type Scope, Superseded } from "./scope";
 import type { DecodeChannel, PointSession, VariableSession } from "./session";
 import type { DataBackend } from "./urlstate";
 
@@ -88,15 +88,11 @@ export type StreamMessage = {
 };
 
 /** What the registry reads off the page: the run (live, through getters),
- * the run lifetime an open is guarded by, the view's tier policy, and the
- * page's channel plumbing — the handshake and the binding route a channel's
+ * the view's tier policy, and the page's channel plumbing — the handshake and the binding route a channel's
  * messages into the frame cache and the probe, which stay with `main.ts`. */
 export interface SessionRegistryDeps {
   /** The page state this controller reads (`pagestate.ts`). */
   readonly page: Readonly<Pick<PageState, "manifest" | "manifestUrl">>;
-  /** The run lifetime (`scope.ts`): an open given the sequence of a run
-   * that has since ended rejects with `Superseded` at its next await. */
-  readonly runs: Pick<RunLifetime, "at">;
   /** A showcase case is open: a store it cannot open is an error, never a
    * reason to reload for a newer shell. */
   readonly caseOpen: boolean;
@@ -119,10 +115,10 @@ export interface SessionRegistryDeps {
     channel: DecodeChannel,
     initMessage: unknown,
     transfer: Transferable[],
-    sequence: number,
+    run: Scope<RunEnd>,
     signal: AbortSignal,
   ) => Promise<{ worker: DecodeChannel; metadata: BundleMetadata; tiles: TileGeometry | null }>;
-  readonly bindChannel: (session: VariableSession, sequence: number) => void;
+  readonly bindChannel: (session: VariableSession, run: Scope<RunEnd>) => void;
 }
 
 /** A live run's store this shell could not open (`load`): carried
@@ -428,7 +424,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
    * bundle id, and the series store's is ended. */
   function load(
     variableId: ForecastBundleId,
-    sequence: number,
+    scope: Scope<RunEnd>,
     role: SessionRole = "primary",
     member: SessionMember | null = null,
     options: SessionLoadOptions = {},
@@ -444,10 +440,9 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
     if (resident) return Promise.resolve(resident);
     const pending = memberKey !== null ? memberSessionLoads.get(memberKey) : sessionLoads.get(variableId);
     if (pending) {
-      return pending.then((session) => (usable(session) ? session : load(variableId, sequence, role, member, options)));
+      return pending.then((session) => (usable(session) ? session : load(variableId, scope, role, member, options)));
     }
     const displaced = held && !usable(held) && !options.replace ? held : null;
-    const scope = deps.runs.at(sequence);
     const run = member?.manifest ?? deps.page.manifest;
     const runUrl = member?.manifestUrl ?? deps.page.manifestUrl;
     // The session's cache identity, taken now so the channel's progress can
@@ -548,7 +543,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       const handshake = new AbortController();
       handshakes.add(handshake);
       try {
-        opened = await deps.initializeChannel(channel, initMessage, transfer, sequence, handshake.signal);
+        opened = await deps.initializeChannel(channel, initMessage, transfer, scope, handshake.signal);
       } catch (error) {
         // A channel that never opened is nobody's: nothing would end it, and
         // a pin that asks again opens another. On a hub this closes the
@@ -649,7 +644,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       if (displaced) release(displaced);
       streamSessions.set(variableKey, session);
       sessionWorker.onerror = (event) => deps.showError(event.message || t("workerStartFailed"));
-      deps.bindChannel(session, sequence);
+      deps.bindChannel(session, scope);
       return session;
     })();
     // An open can outlive `endRun` (a range probe or a download is not
