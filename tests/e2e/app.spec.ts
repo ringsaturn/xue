@@ -823,9 +823,9 @@ test("URL entry /gfs?type=wind opens the wind layer directly", async ({ page }) 
   await expect(page).toHaveURL(/\/gfs\?type=wind/);
 });
 
-// The shell moves an old link to the dataset's path, the rest of the query
-// kept.
-test("an old ?model= link moves to the dataset's path", async ({ page }) => {
+// The shell moves a home's `?model=` to the dataset's path, the rest of the
+// query kept.
+test("a ?model= link moves to the dataset's path", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await routeManifest(page);
   await routeBundle(page);
@@ -1128,14 +1128,13 @@ test("/zh/ renders the Chinese UI and the picker switches back", async ({ page }
   );
 });
 
-// An old `?lang=` link moves to its language's prefix: the same page, a
-// different dictionary and a different <html lang>.
-test("an old ?lang=ja link renders the Japanese UI under /ja/", async ({ page }) => {
+// The language's prefix: the same page, a different dictionary and a
+// different <html lang>.
+test("/ja/ renders the Japanese UI", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await routeManifest(page);
   await routeBundle(page);
-  await page.goto("/?lang=ja");
-  await expect(page).toHaveURL(/\/ja\/(\?|$)/);
+  await page.goto("/ja/");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.locator("#preload-state")).toHaveText("バンドルをすべて保持しました", { timeout: 20_000 });
   await expect(page.locator('button[data-variable="tmp2m"] small')).toHaveText("気温");

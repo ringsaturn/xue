@@ -1,12 +1,11 @@
-/** Which dataset a viewer URL names, and where a URL naming it the old way
- * belongs.
+/** Which dataset a viewer URL names, and where a URL naming it as
+ * `?model=` belongs.
  *
  * The live viewer's dataset is the first path segment after the language
  * prefix (`sitepaths.ts`) — `/hrrr?type=wind`, `/ja/himawari` — with `/`
- * (`/ja/`) the home on the default model. A link from before
- * names it as `?model=<alias>` on `/`; the shell moves it to the path with
- * `replaceState` on boot (`main.ts`, through `legacyModelLocation` below),
- * after `i18n.ts` has placed `?lang=` and `?case=`.
+ * (`/ja/`) the home on the default model. A link that names it as
+ * `?model=<id>` on `/` is moved to the path with `replaceState` on boot
+ * (`main.ts`, through `legacyModelLocation` below).
  *
  * Nothing here imports the manifest at run time: `i18n.ts` reads this
  * module, and the manifest reads `i18n.ts`. */
@@ -57,104 +56,18 @@ export const FORECAST_MODEL_IDS: readonly ForecastModelId[] = [
   "gibs",
 ];
 
-/** Accepted spellings for each model in `?model=`. The target is the
- * canonical id, the only spelling a URL (and a path) is written with.
- * Matching is case-insensitive. */
-export const MODEL_ALIASES: Readonly<Record<string, ForecastModelId>> = {
-  gfs: "gfs",
-  ecmwf: "ecmwf",
-  ifs: "ifs",
-  "ifs-0p1": "ifs",
-  aifs: "aifs",
-  "aifs-single": "aifs",
-  ifshres: "ifshres",
-  hres: "ifshres",
-  ifs9km: "ifshres",
-  cfs: "cfs",
-  cfsv2: "cfs",
-  sflux: "sflux",
-  "gfs-sflux": "sflux",
-  hrrr: "hrrr",
-  rrfs: "rrfs",
-  woofnam: "woofnam",
-  "woof-nam": "woofnam",
-  iconeu: "iconeu",
-  "icon-eu": "iconeu",
-  arpege: "arpege",
-  gsm: "gsm",
-  "jma-gsm": "gsm",
-  cmageps: "cmageps",
-  "cma-geps": "cmageps",
-  // The WOOF nest is cases only; its spellings are known so a link naming
-  // it beside `?case=` reads as the case, not as a bad model.
-  woof: "woof",
-  wrf: "woof",
-  // The two EFAS runs are cases only too, for the same reason.
-  efas: "efas",
-  "efas-v5": "efas",
-  efaswb: "efaswb",
-  "efas-wb": "efaswb",
-  "efas-v5-wb": "efaswb",
-  // And the ERA5 reanalysis and the CAMS aerosol analyses.
-  era5: "era5",
-  cams: "cams",
-  gefsaero: "gefsaero",
-  "gefs-aerosols": "gefsaero",
-  gefsaerosols: "gefsaero",
-  "gefs-chem": "gefsaero",
-  cmadust: "cmadust",
-  "cma-dust": "cmadust",
-  "cma-cw-dust": "cmadust",
-  silam: "silam",
-  "silam-aq": "silam",
-  mrms: "mrms",
-  mrms3d: "mrms3d",
-  "mrms-3d": "mrms3d",
-  jma: "jma",
-  hrpns: "jma",
-  hkonowcast: "hkonowcast",
-  "hko-nowcast": "hkonowcast",
-  hko: "hkonowcast",
-  cwa: "cwa",
-  "cwa-radar": "cwa",
-  cma: "cma",
-  "cma-radar": "cma",
-  radar: "cma",
-  himawari: "himawari",
-  "himawari-9": "himawari",
-  himawari9: "himawari",
-  ahi: "himawari",
-  himawarijp: "himawarijp",
-  "himawari-jp": "himawarijp",
-  "himawari-japan": "himawarijp",
-  goeseast: "goeseast",
-  "goes-east": "goeseast",
-  "goes-19": "goeseast",
-  goes19: "goeseast",
-  goeswest: "goeswest",
-  "goes-west": "goeswest",
-  "goes-18": "goeswest",
-  goes18: "goeswest",
-  meteosat: "meteosat",
-  "meteosat-12": "meteosat",
-  meteosat12: "meteosat",
-  mtg: "meteosat",
-  "mtg-i1": "meteosat",
-  fci: "meteosat",
-  aurora: "aurora",
-  ovation: "aurora",
-  // The geostationary mosaic, a view over the imagers above.
-  geo: "geo",
-  mosaic: "geo",
-  gibs: "gibs",
-  worldview: "gibs",
-  geostationary: "geo",
-};
+/** The datasets reached only through their showcase cases: no live
+ * pointer and no page. A `?model=` naming one beside `?case=` reads as the
+ * case, not as a bad model. */
+const CASE_ONLY_MODEL_IDS: readonly ForecastModelId[] = ["woof", "efas", "efaswb", "era5", "cams"];
 
-/** The canonical id a spelling names, or null for one no dataset owns. */
-export function modelForAlias(alias: string): ForecastModelId | null {
-  const key = alias.trim().toLowerCase();
-  return Object.hasOwn(MODEL_ALIASES, key) ? MODEL_ALIASES[key]! : null;
+const KNOWN_MODEL_IDS: ReadonlySet<string> = new Set([...FORECAST_MODEL_IDS, ...CASE_ONLY_MODEL_IDS]);
+
+/** The dataset a `?model=` value names (its canonical id, case-insensitive),
+ * or null for one no dataset owns. */
+export function modelFromParam(value: string): ForecastModelId | null {
+  const key = value.trim().toLowerCase();
+  return KNOWN_MODEL_IDS.has(key) ? (key as ForecastModelId) : null;
 }
 
 /** Live datasets with no page of their own, reached as `/?model=<id>` on
@@ -188,10 +101,10 @@ export function modelPathname(model: ForecastModelId): string {
  *
  * Only the home reads the parameter: `/?model=hrrr&type=wind` belongs at
  * `/hrrr?type=wind`, `/ja/?model=hrrr` at `/ja/hrrr`. A dataset with no page (`NO_PAGE_MODEL_IDS`) is
- * opened by the parameter itself, so its link is left alone. A spelling of
- * any other dataset outside `pathIds` — unknown, or one reached only
- * through its cases — belongs at `/` without it, where the default opens,
- * as it always did. A case (`?case=`) pins its own dataset and ignores
+ * opened by the parameter itself, so its link is left alone. Any other
+ * value — an unknown id, or a dataset outside `pathIds` such as one
+ * reached only through its cases — belongs at `/` without it, where the
+ * default opens. A case (`?case=`) pins its own dataset and ignores
  * `model`, so a case link is left alone. Every other parameter is kept in
  * order; the fragment is the browser's to keep. */
 export function legacyModelLocation(pathname: string, search: string, pathIds: ReadonlySet<string>): string | null {
@@ -200,7 +113,7 @@ export function legacyModelLocation(pathname: string, search: string, pathIds: R
   const params = new URLSearchParams(search);
   const model = params.get("model");
   if (model === null || params.has("case")) return null;
-  const id = modelForAlias(model);
+  const id = modelFromParam(model);
   if (id !== null && !hasModelPage(id)) return null;
   params.delete("model");
   const rest = params.toString();

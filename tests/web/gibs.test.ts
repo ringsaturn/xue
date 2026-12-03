@@ -104,6 +104,5 @@ describe("the GIBS dataset", () => {
 
   it("is a model the URL can name", () => {
     expect(parseModelFromSearch("?model=gibs")).toBe("gibs");
-    expect(parseModelFromSearch("?model=Worldview")).toBe("gibs");
   });
 });

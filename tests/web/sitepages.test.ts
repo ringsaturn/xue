@@ -1,7 +1,6 @@
 /** Every page in every language (`/ja/hrrr`, `/showcase/<id>`): the path
- * mapping the shell and the build share, the language chooser, the
- * move of old `?lang=` / `?case=` links, and the copies
- * the build writes. */
+ * mapping the shell and the build share, the language chooser and the
+ * copies the build writes. */
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,7 +16,6 @@ import {
   LANGUAGE_CHOOSER,
   LOCALE_CODES,
   type Locale,
-  legacyLocaleLocation,
   localizedPath,
   relocalizePath,
   splitLocalePath,
@@ -103,27 +101,6 @@ describe("the language in the path", () => {
   });
 });
 
-describe("the move of an old link", () => {
-  it("moves ?lang= to the language's prefix, keeping the rest of the query", () => {
-    expect(legacyLocaleLocation("/", "?lang=ja")).toBe("/ja/");
-    expect(legacyLocaleLocation("/showcase", "?lang=zh-TW")).toBe("/zh-hant/showcase");
-    expect(legacyLocaleLocation("/compare", "?lat=1&lang=en&lon=2")).toBe("/compare?lat=1&lon=2");
-    expect(legacyLocaleLocation("/ja/hrrr", "?lang=de&type=wind")).toBe("/de/hrrr?type=wind");
-    // A tag naming no locale is dropped; the page keeps its language.
-    expect(legacyLocaleLocation("/ko/compare", "?lang=klingon")).toBe("/ko/compare");
-  });
-
-  it("moves /?case= to the case's page", () => {
-    expect(legacyLocaleLocation("/", "?case=ida-2021&type=radar")).toBe("/showcase/ida-2021?type=radar");
-    expect(legacyLocaleLocation("/index.html", "?case=ida-2021&lang=zh")).toBe("/zh/showcase/ida-2021");
-    // Not a slug: the parameter goes, the home stays.
-    expect(legacyLocaleLocation("/", "?case=..%2Fx")).toBe("/");
-    // Only the home read it.
-    expect(legacyLocaleLocation("/hrrr", "?case=ida-2021")).toBeNull();
-    expect(legacyLocaleLocation("/", "?type=wind")).toBeNull();
-  });
-});
-
 describe("the language chooser", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -168,11 +145,10 @@ describe("the language chooser", () => {
     }
   });
 
-  it("leaves a crawler, an English reader, a prefixed page and an old ?lang= link alone", () => {
+  it("leaves a crawler, an English reader and a prefixed page alone", () => {
     expect(choose("/", ["ja"], null, "Mozilla/5.0 (compatible; Googlebot/2.1)")).toBeNull();
     expect(choose("/", ["en-US"])).toBeNull();
     expect(choose("/ja/hrrr", ["de"])).toBeNull();
-    expect(choose("/?lang=en", ["ja"])).toBeNull();
   });
 });
 

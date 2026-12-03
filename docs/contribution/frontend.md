@@ -1180,8 +1180,6 @@ checkout without history (shallow, or no git) writes no date but the
 catalog's, so the deploy job checks out the whole history; the pages appear with the next Pages
 deploy after a catalog upload, and a build without a catalog writes none
 (the dev and preview servers still serve the viewer at any case's path).
-The case pages of #223 (`/cases/…`) are redirected by `web/public/_redirects`
-(`/:lang/cases/:id` → `/:lang/showcase/:id`).
 
 Airport pages: `web/tooling/airportpages.ts` writes one static page per
 airport in `web/tooling/airports.json` and an index grouped by country
@@ -1290,7 +1288,7 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   browser's zone, UTC or any IANA zone instead (`xue-zone` in storage, not
   in the URL). Run cycles and showcase cards stay UTC.
 - Query state is parsed in `urlstate.ts`, except the language (the path's
-  prefix, and an old `?lang=`: `i18n.ts`),
+  prefix, or `?lang=` on a build with no language copies: `i18n.ts`),
   `?theme=` (`theme.ts`), `?units=` (`units.ts`) and `?grid=`
   (`map/grid/gridstate.ts`); the table below lists
   every parameter of the main page. Unknown values fall back to defaults.
@@ -1378,8 +1376,8 @@ path (`sitepaths.ts`, no runtime imports): English at the root (and the
   right after `<meta charset>` of every page by the `languageChooser`
   plugin (dev and build) and dropped from the other languages' copies,
   sends a reader whose stored (`xue-locale`) or browser language is
-  another locale to its prefix, path, query and fragment kept; a crawler, a
-  prefixed page and a link still carrying `?lang=` stay. Switching in place
+  another locale to its prefix, path, query and fragment kept; a crawler and a
+  prefixed page stay. Switching in place
   (`setLocale`) stores the choice and moves the prefix with
   `replaceState`; `applyStaticMessages` re-points every link to a shell
   page (`localizedHref`).
@@ -1387,13 +1385,9 @@ path (`sitepaths.ts`, no runtime imports): English at the root (and the
   [building-on-xue.md](building-on-xue.md)) has neither the copies nor the
   chooser: `LANGUAGE_PATHS` is false there, the locale is `?lang=`, else
   stored, else the browser's, and a case stays `?case=<id>` on the page.
-- Old links, moved by the shell with `replaceState` on boot:
-  `?lang=<tag>` on any page goes to that prefix without the parameter;
-  `/?case=<id>[&lang=]` to `/<prefix>/showcase/<id>`; then `?model=` on a
-  home to the dataset's path (`/?model=hrrr&lang=ja` → `/ja/hrrr`).
-  `i18n.ts` places the language and the case, `main.ts` the dataset. The
-  deployment is static files alone: no Pages Function.
-  `web/public/_redirects` moves #223's `/cases/…` pages to `/showcase/…`.
+- `?model=` on a home is moved to the dataset's path with `replaceState`
+  on boot (`/ja/?model=hrrr` → `/ja/hrrr`, by `main.ts`). The deployment is
+  static files alone: no Pages Function and no redirects.
 - Agent discovery: `web/public/_headers` puts `Link` headers (llms.txt,
   sitemap, API catalog) on `/`, serves `llms.txt` as `text/markdown` and
   `/.well-known/api-catalog` (RFC 9727, pointing at the API's OpenAPI
@@ -1425,8 +1419,8 @@ dataset; a case is at `/showcase/<id>`.
   with no page and the home while it shows the default and no dataset was
   chosen. `searchForVariable` drops `model` from the query;
   `searchForLiveModel` puts it back for a dataset with no page.
-- Old links: `legacyModelLocation` (`modelpaths.ts`) maps
-  `/?model=<alias>` (`/ja/?model=` alike) to `/<id>?<rest>`, a case-only or
+- `?model=` on a home: `legacyModelLocation` (`modelpaths.ts`) maps
+  `/?model=<id>` (`/ja/?model=` alike) to `/<id>?<rest>`, a case-only or
   unknown dataset to `/` without the parameter, and leaves a dataset with
   no page alone; it is the last of the steps above.
 - Pages: `sitepages.ts::renderModelPage` writes `<id>.html` (and
@@ -1474,8 +1468,8 @@ link says nothing; the link always outranks storage. A switch accepts
 
 | Parameter | Values | Default | URL | Stored | Notes |
 |---|---|---|---|---|---|
-| `model` | dataset id or alias (`MODEL_ALIASES`) | — | moved to the path; written for a dataset with no page | — | An old link's: redirected to `/<id>` ([Dataset paths](#dataset-paths)); a case-only or unserved id goes to `/`; `mrms3d` stays as given. |
-| `case` | showcase case id | — | moved to the path | — | An old link's: redirected to `/showcase/<id>` ([Language paths](#language-paths)). Written only by a build with no case pages. |
+| `model` | dataset id (`modelFromParam`) | — | moved to the path; written for a dataset with no page | — | On a home, moved to `/<id>` ([Dataset paths](#dataset-paths)); a case-only or unserved id goes to `/`; `mrms3d` stays as given. |
+| `case` | showcase case id | — | — | — | Read and written only by a build with no case pages ([Language paths](#language-paths)); the site's case is the path. |
 | `type` | field alias, bundle id, pressure surface, or `precipsetup` | dataset default | written | — | The primary; a pressure surface is the lines alone. `precipsetup` is the [precipitation setup](#precipitation-setup) on `prate`. |
 | `lines` | pressure surface, or `none` in the setup | none (setup: `prmsl`) | written | — | Lines over a filled field. |
 | `flow` | `qflux<level>` or `wind<level>` | `qflux850` | written | — | The setup's particle flow; dropped outside the setup. |
@@ -1500,7 +1494,7 @@ link says nothing; the link always outranks storage. A switch accepts
 | `tcmembers` | switch | off | written | — | Ensemble members. |
 | `grid` | comma list of `mgrs`, `utm`, `gars`, `bng`, `latlon`, or `off` | none | written | `xue-grid` | Reference grids (settings sheet). |
 | `units` | preset and overrides (`units.ts`) | `auto` (region) | read once | `xue-units` | The settings sheet writes storage, not the link. |
-| `lang` | locale code | the path's prefix | moved to the path | `xue-locale` | An old link's: redirected to that locale's prefix. Read only by a build with no language copies. |
+| `lang` | locale code | the path's prefix | — | `xue-locale` | Read only by a build with no language copies; the site's language is the path's prefix. |
 | `theme` | `light`, `dark` | system | written on switch | `xue-theme` | |
 | `res` | `auto`, `half` / `low`, `full` / `high` | `auto` | read once | — | Pins a resolution tier for the session. |
 | `backend` | `xue`, `zarr` | `zarr` | read once | — | Comparison switch: the `.xue` container where a run ships one. |

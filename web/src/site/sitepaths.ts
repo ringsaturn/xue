@@ -10,10 +10,6 @@
  * browser language is another one is sent to its prefix; a prefixed page
  * never moves.
  *
- * A link from before names the language as `?lang=` and a case as
- * `/?case=<id>`; `legacyLocaleLocation` says where such a link belongs, and
- * the shell applies it with `replaceState` on boot (`i18n.ts`).
- *
  * Nothing here imports at run time: `i18n.ts` and the build read it without
  * the shell's graph. */
 
@@ -128,45 +124,16 @@ export function isHomePath(path: string): boolean {
   return path === "/" || path === "/index.html";
 }
 
-/** Where a link naming its language as `?lang=` or its case as
- * `/?case=<id>` belongs, as a root-relative path and query, or null when it
- * is fine where it is.
- *
- * `?lang=<tag>` moves the page under that locale's prefix (English: none)
- * and leaves the query without it; a tag that names none of the thirteen is
- * dropped and the page stays in the language of its path. `?case=<id>` on
- * the home is the case's page, `/<prefix>/showcase/<id>`. Every other
- * parameter is kept in order; the fragment is the browser's to keep. */
-export function legacyLocaleLocation(pathname: string, search: string): string | null {
-  const params = new URLSearchParams(search);
-  const lang = params.get("lang");
-  const caseId = params.get("case");
-  const split = splitLocalePath(pathname);
-  const movesCase = caseId !== null && isHomePath(split.path);
-  if (lang === null && !movesCase) return null;
-  const locale = lang === null ? split.locale : (normalizeLocale(lang) ?? split.locale);
-  params.delete("lang");
-  let path = split.path;
-  if (movesCase) {
-    params.delete("case");
-    if (CASE_ID.test(caseId!)) path = casePathname(caseId!);
-  }
-  const rest = params.toString();
-  return `${localizedPath(locale, path)}${rest === "" ? "" : `?${rest}`}`;
-}
-
 /** The language chooser on an unprefixed (English) page, as an inline
  * script for the head: before anything loads, a reader whose stored choice
  * (`xue-locale`) or browser language is another of the thirteen is sent to
  * that locale's copy of the same page, the query and fragment kept. A
- * crawler stays (its own `User-Agent`, and no storage), as does a link
- * still carrying `?lang=`, which the mapping above places, and a page
+ * crawler stays (its own `User-Agent`, and no storage), as does a page
  * already under a prefix (the dev server serves every language from the
  * source page). The tag rules are `normalizeLocale`'s. */
 export const LANGUAGE_CHOOSER = `(function () {
   try {
     if (/bot|crawl|spider|slurp/i.test(navigator.userAgent)) return;
-    if (/[?&]lang=/.test(location.search)) return;
     var prefixes = ${JSON.stringify(Object.fromEntries(LOCALE_CODES.map((code) => [code, LOCALE_PREFIXES[code]])))};
     var first = "/" + location.pathname.split("/")[1];
     for (var code in prefixes) if (prefixes[code] === first) return;

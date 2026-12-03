@@ -370,16 +370,10 @@ prefix; a crawler stays.
   (the path, e.g. `/ecmwf?type=wind850`; `/` is GFS) — which live source.
   `/?model=mrms3d` (the MRMS 3D volume, its live publishing paused) has no
   path of its own and stays a query on `/`.
-  An older link's `?model=<id>` on `/` is redirected (301) to `/<id>`,
-  the rest of its query kept, and `?model=` still accepts the aliases
-  (`ifs-0p1` is an alias of `ifs`, `aifs-single` of
-  `aifs`, `hres` / `ifs9km` of `ifshres`, `cfsv2` of `cfs`, `icon-eu` of `iconeu`, `cma-dust` / `cma-cw-dust` of `cmadust`, `silam-aq` of `silam`, `hrpns` of `jma`, `hko` / `hko-nowcast` of `hkonowcast`, `cwa-radar` of `cwa`, `radar` of `cma`, `himawari-9` / `ahi` of
-  `himawari`, `himawari-jp` of `himawarijp`, `goes-19` / `goes-18` of
-  `goeseast` / `goeswest`, `mtg` /
-  `meteosat-12` of `meteosat`, `mosaic` / `geostationary` of `geo`, the
-  mosaic of every geostationary disk). `woof` (`wrf`), `efas`,
-  `efaswb`, `era5` and `cams` are known but have no live run and no path,
-  so `?model=` naming one goes to `/`; a case (`/showcase/<id>`) pins its
+  `?model=<id>` on `/` (a canonical id from the list above, any case) is
+  moved to `/<id>`, the rest of its query kept. `woof`, `efas`, `efaswb`,
+  `era5` and `cams` are known but have no live run and no path, so
+  `?model=` naming one goes to `/`; a case (`/showcase/<id>`) pins its
   own dataset.
 - `?type=` — the filled layer: `temp` (2 m temperature), `precip`, `wind`
   (10 m), `solar` (sflux only), `pressure` (sea level pressure as isobars),
@@ -424,8 +418,6 @@ prefix; a crawler stays.
   wide and 10 for a wider one. With the terrain on, the terrain's own
   exaggeration multiplies it, so the volume stays registered to the
   relief.
-- `?case=<id>` — an older link's case, redirected (301) to
-  `/showcase/<id>` with the rest of its query.
 - `?res=half|full` — pin the resolution tier instead of choosing it from the
   viewport and connection.
 - `?accum=<window>` — with `type=precip`, draw the precipitation total over
@@ -479,8 +471,7 @@ prefix; a crawler stays.
   the hour in UTC, e.g. `/gfs?time=2026-11-27T18Z`; dropped from the address
   once read. Ignored in a showcase case.
 - `?theme=light|dark` — otherwise the colour scheme decides. The language
-  is the path's prefix; an older link's `?lang=<code>` is redirected (301)
-  to that prefix.
+  is the path's prefix.
 - `?units=auto|metric|imperial[,<unit>…]` — display units, a preset then
   any per-quantity units (`c|f`, `ms|kmh|kt|mph`, `hpa|kpa|inhg|mmhg`,
   `mm|in`, `m|ft`, `km|mi|nmi`), e.g. `?units=metric,kt`. Display only;
