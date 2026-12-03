@@ -9,6 +9,7 @@ import type { createDecodeQueue } from "../../app/decodequeue";
 import type { PageState } from "../../app/pagestate";
 import type { createPlaneCache } from "../../app/planecache";
 import { cacheKey } from "../../app/planecache";
+import type { RunLifetime } from "../../app/scope";
 import type { VariableSession } from "../../app/session";
 import type { createSessionRegistry } from "../../app/sessions";
 import { sessionOffsetForLead } from "../../app/sessions";
@@ -35,13 +36,13 @@ export interface VolumeViewDeps {
   >;
   readonly decodeQueue: Pick<ReturnType<typeof createDecodeQueue>, "request">;
   readonly frameLeadSeconds: (index: number) => number;
+  /** The run lifetime (`scope.ts`): the volume's field is taken up
+   * only into the run it was opened for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly measureTool: Pick<MeasureTool, "arm"> | null;
   readonly page: Readonly<
-    Pick<
-      PageState,
-      "activeFrameIndex" | "activeSession" | "initializeSequence" | "manifest" | "ready" | "requestedFrameIndex"
-    >
+    Pick<PageState, "activeFrameIndex" | "activeSession" | "manifest" | "ready" | "requestedFrameIndex">
   >;
   readonly planeCache: Pick<ReturnType<typeof createPlaneCache>, "get" | "refresh" | "sendPrefetchWindow">;
   readonly refreshViewportTiles: () => void;
@@ -329,16 +330,16 @@ export function createVolumeView(deps: VolumeViewDeps) {
       return;
     }
     detachVolumeOverlay();
-    const sequence = deps.page.initializeSequence;
+    const scope = deps.runs.current();
     deps.sessionRegistry
-      .load(wanted, sequence, "overlay")
+      .load(wanted, scope.sequence, "overlay")
       .then((session) => {
-        if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
+        if (!scope.live || !deps.page.ready) return;
         if (volumeOverField(deps.view) !== wanted || !session.volume) return;
         attachVolumeOverlay(session);
       })
       .catch((error: unknown) => {
-        if (sequence !== deps.page.initializeSequence) return;
+        if (!scope.live) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
         deps.showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
       });
