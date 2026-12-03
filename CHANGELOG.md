@@ -11,7 +11,9 @@ changes are in `git log`.
   bundle order (`xue:bundles`), the pointer's run id (`xue:run`), each bundle's full grid on its full-tier
   assets (`xue:bundleGrid`), each reduced tier's `xue:bandwidth`, and each
   poster's bundle metadata (`xue:metadata`); `docs/stac.md` says how a
-  reader rebuilds the manifest from them. Every asset of a bundle names
+  reader rebuilds the manifest from them (segments ordered by
+  `xue:segment`, the manifest asset's `?v=` checked against its
+  `xue:crc32`). Every asset of a bundle names
   it in `xue:bundle`, not only a shared store's. Additive: no field
   changes meaning.
 - A showcase case's Item carries the rest of its `showcase.json` row

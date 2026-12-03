@@ -1628,6 +1628,12 @@ def validate_item(item: dict[str, Any]) -> None:
         isinstance(assets, dict) and ("manifest" in assets or "index" in assets),
         "assets must include the manifest or the index",
     )
+    manifest = assets.get("manifest")
+    if manifest is not None:
+        _require(
+            isinstance(manifest.get("href"), str) and manifest["href"].endswith(f"?v={manifest.get('xue:crc32')}"),
+            "the manifest asset's ?v= must be its xue:crc32",
+        )
     for key, asset in assets.items():
         _require(isinstance(asset, dict) and isinstance(asset.get("href"), str), f"asset {key} needs an href")
         _require(not asset["href"].startswith(("/", "http:", "https:")), f"asset {key} href must be relative")

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/stac-item.schema.json",
   "title": "StacRunItem",
-  "description": "The part of a run's or a showcase case's STAC Item (docs/stac.md, \"The run Item\", \"The showcase\") a viewer opens the run from in place of its manifest: the run's identity, the bundle order, and one asset per artifact with the fields the manifest's entries carry (docs/stac.md, \"Rebuilding the manifest from the Item\"). Not the STAC specification's own schema, which a reader applies separately; a point product's Item is not one of these. The readers' own checks: that every id of xue:bundles has a full-tier store or container asset, that every asset but the manifest and the column store names a bundle of xue:bundles in xue:bundle (a reader selects a bundle's assets by it, never by parsing a key), that a segmented tier's segments are in ascending xue:segment order, that a reduced tier carries xue:bandwidth and xue:grid on every one of its assets, that xue:metadata parses as the bundle's metadata (bundle-metadata.schema.json), and the manifest's own (manifest.schema.json).",
+  "description": "The part of a run's or a showcase case's STAC Item (docs/stac.md, \"The run Item\", \"The showcase\") a viewer opens the run from in place of its manifest: the run's identity, the bundle order, and one asset per artifact with the fields the manifest's entries carry (docs/stac.md, \"Rebuilding the manifest from the Item\"). Not the STAC specification's own schema, which a reader applies separately; a point product's Item is not one of these. The readers' own checks: that every id of xue:bundles has a full-tier store or container asset, that every asset but the manifest and the column store names a bundle of xue:bundles in xue:bundle (a reader selects a bundle's assets by it, never by parsing a key), that a manifest asset's ?v= is its xue:crc32, that a reader orders a tier's segments by xue:segment (the strings sort chronologically) rather than by the order of the keys, that a reduced tier carries xue:bandwidth and xue:grid on every one of its assets, that xue:metadata parses as the bundle's metadata (bundle-metadata.schema.json), and the manifest's own (manifest.schema.json).",
   "type": "object",
   "required": ["type", "stac_version", "id", "properties", "assets", "links"],
   "properties": {
@@ -13,7 +13,7 @@
     "collection": {"type": "string", "minLength": 1},
     "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
     "properties": {"$ref": "#/$defs/Properties"},
-    "assets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Asset"}},
+    "assets": {"type": "object", "required": ["manifest"], "properties": {"manifest": {"$ref": "#/$defs/ManifestAsset"}}, "additionalProperties": {"$ref": "#/$defs/Asset"}},
     "links": {"type": "array", "items": {"$ref": "#/$defs/Link"}}
   },
   "$defs": {
@@ -30,6 +30,8 @@
         "start_datetime": {"$ref": "#/$defs/Instant"},
         "end_datetime": {"$ref": "#/$defs/Instant"},
         "title": {"type": "string"},
+        "description": {"type": "string"},
+        "license": {"type": "string"},
         "xue:model": {"description": "The manifest's model.", "type": "string", "minLength": 1},
         "xue:product": {"description": "The manifest's product.", "type": "string", "minLength": 1},
         "xue:source": {"description": "The source id; a case row's modelId.", "type": "string", "minLength": 1},
@@ -37,6 +39,8 @@
         "xue:forecastHours": {"type": "integer", "minimum": 1, "maximum": 8760},
         "xue:observation": {"type": "boolean"},
         "xue:manifestSchemaVersion": {"type": "integer", "const": 5},
+        "xue:frameCount": {"description": "The frames of the union of the bundles' axes; null on a manifest without metadata.", "type": ["integer", "null"], "minimum": 1},
+        "xue:grid": {"description": "On a run Item the run's full grid (the first bundle grid the manifest carries, else read off its metadata; docs/stac.md, \"The run Item\"), in the manifest's grid shape; on a case Item the row's {width, height}.", "anyOf": [{"$ref": "manifest.schema.json#/$defs/Grid"}, {"$ref": "#/$defs/TierGrid"}]},
         "xue:bundles": {"description": "The bundle ids in the manifest's order.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/BundleId"}},
         "xue:case": {"type": "string", "pattern": "^[a-z0-9-]+$"},
         "xue:title": {"$ref": "#/$defs/Localized"},
@@ -87,6 +91,18 @@
         "xue:bundleGrid": {"description": "A full tier's bundle grid, the manifest entry's grid block verbatim.", "$ref": "manifest.schema.json#/$defs/Grid"},
         "xue:metadata": {"$ref": "bundle-metadata.schema.json"},
         "xue:codec": {"type": "string"}
+      }
+    },
+    "ManifestAsset": {
+      "description": "The manifest under the ?v= a viewer fetches it with, which is its xue:crc32 (a reader checks the two agree).",
+      "type": "object",
+      "required": ["href", "roles", "xue:kind", "xue:crc32"],
+      "properties": {
+        "href": {"type": "string", "pattern": "^(?![/]|https?:)(?:[^?]*/)?manifest\\.json\\?v=[0-9a-f]{8}$"},
+        "type": {"const": "application/json"},
+        "roles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "xue:kind": {"const": "manifest"},
+        "xue:crc32": {"$ref": "manifest.schema.json#/$defs/Crc32"}
       }
     },
     "TierGrid": {

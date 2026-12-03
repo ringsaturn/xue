@@ -177,7 +177,10 @@ Beside the fields above, the Item carries:
 | `xue:bandwidth` | every reduced-tier store and container asset (both, when the tier ships both) | an integer, bits per second | `bundles[].variants[].bandwidth` |
 | `xue:metadata` | every `<bundle>-poster` asset | the poster's bundle metadata, parsed: an object equal to what `metadataJson` parses to (its axis, profile and variables, and the poster's grid) | `bundles[].poster.metadataJson` |
 
-A reader rebuilds the manifest this way. `schemaVersion`, `model`,
+A reader rebuilds the manifest this way. It first checks that the
+`manifest` asset's href carries the `?v=` its `xue:crc32` states, the same
+check a viewer makes of a pointer and the manifest it names; an Item where
+the two differ is refused. `schemaVersion`, `model`,
 `product`, `runTime` and `forecastHours` are `xue:manifestSchemaVersion`,
 `xue:model`, `xue:product`, `xue:runTime` and `xue:forecastHours`. One
 bundle entry per id of `xue:bundles`, in that order; its assets are those
@@ -192,9 +195,12 @@ never by parsing a key.
   container its `path`, `byteLength` and `crc32`; `grid` is the asset's
   `xue:bundleGrid` when it carries one;
 - a store cut into segments is one asset per segment, each with
-  `xue:segment`, listed in ascending time order (the manifest's): the
-  entry's `zarr` is `{byteLength, segments}`, `segments` those assets as
-  stores in that order and `byteLength` the sum of their `file:size`;
+  `xue:segment`. The writer lists them in ascending time order (the
+  manifest's), but a reader orders them by `xue:segment`, whose
+  `YYYYMMDDHHMM` strings sort chronologically, and never by the order of
+  the keys: the entry's `zarr` is `{byteLength, segments}`, `segments`
+  those assets as stores in that order and `byteLength` the sum of their
+  `file:size`;
 - the asset with `xue:series` is `series`;
 - each reduced tier is a variant, in ascending factor order (`half`,
   `quarter`, `eighth`): `width` and `height` from its `xue:grid`,
