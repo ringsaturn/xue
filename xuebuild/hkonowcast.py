@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, timezone
@@ -53,10 +52,7 @@ LOG = logging.getLogger(__name__)
 
 MODEL = "hkonowcast"
 
-URL = os.environ.get(
-    "XUE_HKO_NOWCAST_URL",
-    "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast.csv",
-)
+URL = "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast.csv"
 
 #: Hong Kong time, in which the file stamps every time.
 HKT = timezone(timedelta(hours=8))

@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -64,10 +63,7 @@ LOG = logging.getLogger(__name__)
 
 MODEL = "cwa"
 
-HISTORY_URL = os.environ.get(
-    "XUE_CWA_RADAR_HISTORY_URL",
-    "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/history/Observation/",
-)
+HISTORY_URL = "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/history/Observation/"
 DATASET_ID = "O-A0059-001"
 #: The time zone the history paths are named in.
 TAIWAN = timezone(timedelta(hours=8))
