@@ -66,6 +66,7 @@ import type { createSheet } from "../ui/sheet";
 import { displayZone, formatCompactStamp } from "../ui/timezone";
 import { onUnitsChange } from "../ui/units";
 import type { PageState } from "./pagestate";
+import type { RunLifetime } from "./scope";
 import type { VariableSession } from "./session";
 import type { StationsUrlState } from "./urlstate";
 import type { ViewState } from "./viewstate";
@@ -95,7 +96,6 @@ export interface MarksDeps {
       | "activeFrameIndex"
       | "activeSession"
       | "generation"
-      | "initializeSequence"
       | "layersAdded"
       | "manifest"
       | "mapStyleReady"
@@ -105,6 +105,9 @@ export interface MarksDeps {
       | "requestedFrameIndex"
     >
   >;
+  /** The run lifetime (`scope.ts`): the case's wind is taken up only into
+   * the run it was asked for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly particlesToggle: HTMLButtonElement;
   readonly levelRow: HTMLElement;
@@ -718,15 +721,14 @@ export function createMarks(deps: MarksDeps) {
     const own = hasBundle(run, "wind10m");
     const lender = own ? undefined : showcaseCase.wind?.case;
     if (!own && lender === undefined) return;
-    const sequence = deps.page.initializeSequence;
+    const scope = deps.runs.current();
     void (async () => {
       let member: BorrowedRun | null = null;
       if (lender !== undefined) {
         const catalog = await fetchCatalog(dataBaseUrl());
         const other = catalog.cases.find((item) => item.id === lender);
         if (!other) throw new Error(`case ${lender} is not in the catalog`);
-        const loaded = await fetchCaseManifest(dataBaseUrl(), other);
-        if (sequence !== deps.page.initializeSequence) return;
+        const loaded = await scope.guard(fetchCaseManifest(dataBaseUrl(), other));
         member = {
           id: other.modelId,
           manifest: loaded.manifest,
@@ -738,8 +740,7 @@ export function createMarks(deps: MarksDeps) {
           wanted: null,
         };
       }
-      const session = await loadVariable("wind10m", sequence, "overlay", member);
-      if (sequence !== deps.page.initializeSequence) return;
+      const session = await scope.guard(loadVariable("wind10m", scope.sequence, "overlay", member));
       fireWind.session = session;
       fireWind.borrowed = member !== null;
       if (member) {
@@ -753,7 +754,7 @@ export function createMarks(deps: MarksDeps) {
       }
       syncFireWindArrow();
     })().catch((error: unknown) => {
-      if (sequence !== deps.page.initializeSequence) return;
+      if (!scope.live) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       console.warn("fire: case wind unavailable:", error instanceof Error ? error.message : error);
     });
