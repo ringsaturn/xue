@@ -3072,17 +3072,17 @@ function applyOverlays(): void {
     return;
   }
   if (slot.session) detachSlot(slot);
-  const sequence = page.initializeSequence;
+  const scope = runs.current();
   sessionRegistry
-    .load(wanted, sequence, "overlay")
+    .load(wanted, scope.sequence, "overlay")
     .then((session) => {
-      if (sequence !== page.initializeSequence || !page.ready) return;
+      if (!scope.live || !page.ready) return;
       // The composition may have moved on while this loaded.
       if (view.field === null || view.lines !== wanted) return;
       attachOverlay(slot, session);
     })
     .catch((error: unknown) => {
-      if (sequence !== page.initializeSequence) return;
+      if (!scope.live) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
     });
