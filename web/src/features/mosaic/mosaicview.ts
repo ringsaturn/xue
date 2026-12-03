@@ -13,12 +13,11 @@ import {
   FORECAST_MODELS,
   type ForecastBundleId,
   type ForecastModelId,
-  fetchLatestPointer,
-  fetchManifest,
   hasBundle,
   mosaicMembers,
   type VariantDescriptor,
 } from "../../data/manifest";
+import { fetchLiveRun, headManifest, pollLiveRun } from "../../data/stacfetch";
 import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
 import { dataBaseUrl } from "../../site/site";
 import { bandContains, mosaicBands, primaryMember } from "./mosaic";
@@ -79,12 +78,13 @@ export const MOSAIC_MEMBER_CREDITS: Partial<Record<ForecastModelId, string>> = {
   meteosat: "meteosat",
 } as Partial<Record<ForecastModelId, string>>;
 
-/** Read every member's pointer and manifest at once; a member whose
- * pointer is missing, whose manifest this shell refuses, or whose feed
- * fails outright is left out — the mosaic never fails on one disk. */
+/** Read every member's live run at once (its Item, else its pointer and
+ * manifest); a member with neither, whose manifest this shell refuses, or
+ * whose feed fails outright is left out — the mosaic never fails on one
+ * disk. */
 export async function openMosaicMembers(model: ForecastModelId): Promise<MosaicMember[]> {
   const infos = mosaicMembers(model);
-  const settled = await Promise.allSettled(infos.map((info) => fetchManifest(dataBaseUrl(), info.id)));
+  const settled = await Promise.allSettled(infos.map((info) => fetchLiveRun(dataBaseUrl(), info.id)));
   const members: MosaicMember[] = [];
   for (const [index, result] of settled.entries()) {
     const info = infos[index]!;
@@ -277,22 +277,23 @@ export function createMosaic(deps: MosaicDeps) {
     return deps.frameAxis().map((_, index) => deps.memberOffsetForFrame(session, index) ?? -1);
   }
 
-  /** Poll the members' pointers: a changed primary reopens the view as any
+  /** Poll the members' live runs (each through the route it was read
+   * through): a changed primary reopens the view as any
    * new run does; a changed other member swaps its own sessions alone; a
    * member that has appeared changes the bands. */
   async function checkMosaicForNewRuns(): Promise<void> {
     if (!deps.page.mosaic || document.hidden || deps.page.switching) return;
     const current = deps.page.mosaic;
     const infos = mosaicMembers(deps.page.selectedModelId);
-    const settled = await Promise.allSettled(infos.map((info) => fetchLatestPointer(dataBaseUrl(), info.id)));
+    const settled = await Promise.allSettled(infos.map((info) => pollLiveRun(dataBaseUrl(), info.id)));
     if (deps.page.mosaic !== current || !deps.page.ready) return;
     let bandsChanged = false;
     for (const [index, result] of settled.entries()) {
       const info = infos[index]!;
       const member = current.members.find((item) => item.id === info.id);
       if (result.status === "rejected") continue;
-      const latest = result.value;
-      if (member && latest.manifestCrc32 === member.manifestCrc) continue;
+      const head = result.value;
+      if (member && head.latest.manifestCrc32 === member.manifestCrc) continue;
       if (member?.id === current.primary) {
         // The primary's run moved: the ordinary new-run path, keeping the
         // playhead by observation time.
@@ -300,7 +301,7 @@ export function createMosaic(deps: MosaicDeps) {
         return;
       }
       try {
-        const loaded = await fetchManifest(dataBaseUrl(), info.id);
+        const loaded = await headManifest(dataBaseUrl(), info.id, head);
         if (deps.page.mosaic !== current || !deps.page.ready) return;
         if (member) {
           member.manifest = loaded.manifest;

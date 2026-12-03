@@ -1,5 +1,6 @@
 // How a run is found (`openRun`): a showcase case from the catalog, a
-// mosaic's members, or the live pointer's manifest; then the composition
+// mosaic's members, or the live run (its STAC Item, else its pointer and
+// manifest: `data/stacfetch.ts`); then the composition
 // and the rail settled on what it ships. When it happens, and what an open
 // resets and commits, is `primaryswitch.ts`'s. Each await is followed by a
 // check of `page.initializeSequence`, so an open a newer one overtook writes
@@ -116,14 +117,14 @@ export function createRunOpener(deps: RunOpenerDeps) {
   let caseImageryApplied = false;
 
   /** Find the run to open — a showcase case, a mosaic's members or the live
-   * pointer's — and settle the composition and the rail on it, naming the
+   * run — and settle the composition and the rail on it, naming the
    * primary in `page.selectedVariableId`. Null when a newer open overtook
    * this one. */
   async function openRun(sequence: number, frame: boolean): Promise<ForecastManifest | null> {
-    // Two ways in, one manifest contract. The live feed reads the mutable
-    // pointer for the current run; a showcase case reads the mutable catalog
-    // for its fixed historical one. Either way the manifest and everything
-    // below it are immutable and cached via ?v=<crc32>.
+    // Two ways in, one manifest contract. The live feed reads the source's
+    // mutable Item (or pointer) for the current run; a showcase case reads
+    // the mutable catalog for its fixed historical one. Either way the
+    // artifacts below are immutable and cached via ?v=<crc32>.
     let loadedManifest: ForecastManifest;
     if (page.requestedCaseId !== null) {
       const catalog = await deps.fetchCatalog(dataBaseUrl());
