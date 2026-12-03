@@ -33,7 +33,6 @@ describe("WOOF-NAM", () => {
 
   it("is told apart from the WOOF nest in a link", () => {
     expect(parseModelFromSearch("?model=woofnam")).toBe("woofnam");
-    expect(parseModelFromSearch("?model=WOOF-NAM")).toBe("woofnam");
     // The nest is cases only, so a bare link naming it falls back.
     expect(parseModelFromSearch("?model=woof")).toBe("gfs");
   });

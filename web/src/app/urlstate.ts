@@ -10,7 +10,13 @@ import {
   type ResolutionPreference,
   VOLUME_BUNDLE_LEVELS,
 } from "../data/manifest";
-import { hasModelPage, legacyModelLocation, modelForAlias, modelFromPathname, modelPathname } from "../data/modelpaths";
+import {
+  hasModelPage,
+  legacyModelLocation,
+  modelFromParam,
+  modelFromPathname,
+  modelPathname,
+} from "../data/modelpaths";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableIds, variableSpec } from "../data/variables";
 import type { SectionLine } from "../features/crosssection/types";
@@ -132,7 +138,7 @@ export function modelPathIds(): ReadonlySet<string> {
 export function parseModelFromSearch(search: string): ForecastModelId {
   const model = new URLSearchParams(search).get("model");
   if (model === null) return DEFAULT_MODEL;
-  const id = modelForAlias(model);
+  const id = modelFromParam(model);
   return id !== null && liveIds().has(id) ? id : DEFAULT_MODEL;
 }
 
@@ -172,10 +178,9 @@ export function searchForLiveModel(search: string, model: ForecastModelId): stri
 }
 
 /** Showcase case requested by the page URL (`/showcase/<id>`,
- * `/ja/showcase/<id>`), or null for the live feed. On the site a link from
- * before (`/?case=<id>`) has been moved to the path on boot (`i18n.ts`);
- * a build with no case pages (`i18n.ts::LANGUAGE_PATHS`) names the case
- * in the query, read here second. A case pins its own model and run, so
+ * `/ja/showcase/<id>`), or null for the live feed. A build with no case
+ * pages (`i18n.ts::LANGUAGE_PATHS`) names the case in the query, read here
+ * second. A case pins its own model and run, so
  * `model` is ignored while one is open. */
 export function parseCaseFromLocation(pathname: string, search: string): string | null {
   const fromPath = caseFromPath(splitLocalePath(pathname).path);
@@ -494,7 +499,7 @@ export function parseBackendFromSearch(search: string): DataBackend {
 export function parseVariableFromSearch(search: string): ForecastBundleId | null {
   const params = new URLSearchParams(search);
   const model = params.get("model");
-  if (model !== null && modelForAlias(model) === null) return null;
+  if (model !== null && modelFromParam(model) === null) return null;
   const type = params.get("type");
   if (type === null) return null;
   return resolveType(type);

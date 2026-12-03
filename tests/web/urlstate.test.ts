@@ -239,70 +239,21 @@ describe("parseModelFromSearch", () => {
     for (const id of Object.keys(FORECAST_MODELS) as ForecastModelId[]) {
       expect(parseModelFromSearch(`?model=${id}`)).toBe(isCaseOnlyModel(id) ? "gfs" : id);
     }
-    expect(parseModelFromSearch("?model=OVATION")).toBe("aurora");
   });
 
-  it("resolves served models and their aliases, case-insensitively", () => {
-    expect(parseModelFromSearch("?model=gfs")).toBe("gfs");
+  it("reads the canonical id case-insensitively", () => {
     expect(parseModelFromSearch("?model=ECMWF")).toBe("ecmwf");
-    expect(parseModelFromSearch("?model=ifs")).toBe("ifs");
-    expect(parseModelFromSearch("?model=IFS-0p1")).toBe("ifs");
-    expect(parseModelFromSearch("?model=aifs")).toBe("aifs");
-    expect(parseModelFromSearch("?model=AIFS-Single")).toBe("aifs");
-    expect(parseModelFromSearch("?model=ifshres")).toBe("ifshres");
-    expect(parseModelFromSearch("?model=HRES")).toBe("ifshres");
-    expect(parseModelFromSearch("?model=ifs9km")).toBe("ifshres");
-    expect(parseModelFromSearch("?model=cfs")).toBe("cfs");
-    expect(parseModelFromSearch("?model=CFSv2")).toBe("cfs");
-    expect(parseModelFromSearch("?model=sflux")).toBe("sflux");
-    expect(parseModelFromSearch("?model=GFS-SFLUX")).toBe("sflux");
-    expect(parseModelFromSearch("?model=hrrr")).toBe("hrrr");
-    expect(parseModelFromSearch("?model=iconeu")).toBe("iconeu");
-    expect(parseModelFromSearch("?model=ICON-EU")).toBe("iconeu");
-    expect(parseModelFromSearch("?model=arpege")).toBe("arpege");
-    expect(parseModelFromSearch("?model=ARPEGE")).toBe("arpege");
-    expect(parseModelFromSearch("?model=gsm")).toBe("gsm");
-    expect(parseModelFromSearch("?model=JMA-GSM")).toBe("gsm");
-    expect(parseModelFromSearch("?model=cmadust")).toBe("cmadust");
-    expect(parseModelFromSearch("?model=CMA-CW-DUST")).toBe("cmadust");
-    expect(parseModelFromSearch("?model=silam")).toBe("silam");
-    expect(parseModelFromSearch("?model=SILAM")).toBe("silam");
-    expect(parseModelFromSearch("?model=silam-aq")).toBe("silam");
-    expect(parseModelFromSearch("?model=MRMS")).toBe("mrms");
-    expect(parseModelFromSearch("?model=mrms3d")).toBe("mrms3d");
+    expect(parseModelFromSearch("?model=MRMS3D")).toBe("mrms3d");
+    expect(parseModelFromSearch("?model=GoesEast")).toBe("goeseast");
     // The WOOF nest has no live feed: a bare link to it opens the default,
     // and a case pins its own model regardless.
-    expect(parseModelFromSearch("?model=woof")).toBe("gfs");
-    expect(parseModelFromSearch("?model=WRF")).toBe("gfs");
-    expect(parseModelFromSearch("?model=MRMS-3D")).toBe("mrms3d");
-    expect(parseModelFromSearch("?model=jma")).toBe("jma");
-    expect(parseModelFromSearch("?model=hrpns")).toBe("jma");
-    expect(parseModelFromSearch("?model=hkonowcast")).toBe("hkonowcast");
-    expect(parseModelFromSearch("?model=HKO")).toBe("hkonowcast");
-    expect(parseModelFromSearch("?model=cwa")).toBe("cwa");
-    expect(parseModelFromSearch("?model=CWA-RADAR")).toBe("cwa");
-    expect(parseModelFromSearch("?model=himawari")).toBe("himawari");
-    expect(parseModelFromSearch("?model=Himawari-9")).toBe("himawari");
-    expect(parseModelFromSearch("?model=himawarijp")).toBe("himawarijp");
-    expect(parseModelFromSearch("?model=HIMAWARI-JP")).toBe("himawarijp");
-    expect(parseModelFromSearch("?model=goeseast")).toBe("goeseast");
-    expect(parseModelFromSearch("?model=GOES-19")).toBe("goeseast");
-    expect(parseModelFromSearch("?model=goes-west")).toBe("goeswest");
-    expect(parseModelFromSearch("?model=goes18")).toBe("goeswest");
-    expect(parseModelFromSearch("?model=meteosat")).toBe("meteosat");
-    expect(parseModelFromSearch("?model=Meteosat-12")).toBe("meteosat");
-    expect(parseModelFromSearch("?model=mtg")).toBe("meteosat");
-    expect(parseModelFromSearch("?model=MTG-I1")).toBe("meteosat");
-    expect(parseModelFromSearch("?model=geo")).toBe("geo");
-    expect(parseModelFromSearch("?model=mosaic")).toBe("geo");
-    expect(parseModelFromSearch("?model=geostationary")).toBe("geo");
-    expect(parseModelFromSearch("?model=cma")).toBe("cma");
-    expect(parseModelFromSearch("?model=CMA-RADAR")).toBe("cma");
-    expect(parseModelFromSearch("?model=radar")).toBe("cma");
+    expect(parseModelFromSearch("?model=WOOF")).toBe("gfs");
   });
 
   it("falls back to the default on unknown or missing model", () => {
     expect(parseModelFromSearch("?model=icon")).toBe("gfs");
+    // Only the canonical id names a dataset.
+    expect(parseModelFromSearch("?model=goes-east")).toBe("gfs");
     expect(parseModelFromSearch("")).toBe("gfs");
   });
 });
@@ -348,7 +299,7 @@ describe("the dataset in the path", () => {
     expect(parseModelFromLocation("/mrms3d", "")).toBe("gfs");
     // Its link is left as it is: no redirect, the parameter kept.
     expect(legacyModelUrl("/", "?model=mrms3d&type=refl3d")).toBeNull();
-    expect(legacyModelUrl("/", "?model=MRMS-3D")).toBeNull();
+    expect(legacyModelUrl("/", "?model=MRMS3D")).toBeNull();
   });
 
   it("reads only the canonical id in the path, the one Pages serves a page at", () => {
@@ -357,7 +308,7 @@ describe("the dataset in the path", () => {
     expect(parseModelFromLocation("/himawari.html", "")).toBe("gfs");
   });
 
-  it("prefers the path to an old ?model=, and that to the default", () => {
+  it("prefers the path to ?model=, and that to the default", () => {
     expect(parseModelFromLocation("/hrrr", "?model=ecmwf")).toBe("hrrr");
     expect(parseModelFromLocation("/", "?model=ecmwf")).toBe("ecmwf");
     expect(parseModelFromLocation("/", "")).toBe("gfs");
@@ -380,13 +331,14 @@ describe("the dataset in the path", () => {
     expect(livePathname("hrrr", "/")).toBe("/hrrr");
   });
 
-  it("moves an old ?model= link to the path, keeping every other param", () => {
+  it("moves a ?model= link to the path, keeping every other param", () => {
     expect(legacyModelUrl("/", "?model=HRRR&type=wind&units=si")).toBe("/hrrr?type=wind&units=si");
-    expect(legacyModelUrl("/", "?type=wind&model=goes-east")).toBe("/goeseast?type=wind");
+    expect(legacyModelUrl("/", "?type=wind&model=goeseast")).toBe("/goeseast?type=wind");
     expect(legacyModelUrl("/index.html", "?model=gfs")).toBe("/gfs");
     // A case-only or unknown dataset belongs at the home, without the param.
     expect(legacyModelUrl("/", "?model=woof&type=temp")).toBe("/?type=temp");
     expect(legacyModelUrl("/", "?model=icon")).toBe("/");
+    expect(legacyModelUrl("/", "?model=goes-east")).toBe("/");
     // A case pins its own dataset; a path is already right; nothing named.
     expect(legacyModelUrl("/", "?case=ida-2021&model=hrrr")).toBeNull();
     expect(legacyModelUrl("/hrrr", "?model=ecmwf")).toBeNull();

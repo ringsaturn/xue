@@ -143,9 +143,7 @@ test("a short case axis opens at a slower frame rate", async ({ page }) => {
 test("an explicit ?type= overrides the case's own default layer", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await routeShowcase(page);
-  // An old `/?case=` link: moved to the case's page on boot.
-  await page.goto("/?case=demo-typhoon&type=precip");
-  await expect(page).toHaveURL(/\/showcase\/demo-typhoon\?/);
+  await page.goto("/showcase/demo-typhoon?type=precip");
   await expect(page.locator("#preload-state")).toHaveText("Bundle fully buffered", { timeout: 20_000 });
   await expect(page.locator("body")).toHaveAttribute("data-variable", "prate");
   // Switching layers keeps the case in the address bar and drops the model.

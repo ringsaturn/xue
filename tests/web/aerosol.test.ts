@@ -259,7 +259,6 @@ describe("the aerosol families", () => {
     expect(FORECAST_MODELS.gefsaero.defaultVariable).toBe("aod");
     expect(FORECAST_MODELS.gefsaero.coreBundles).toEqual(["aod"]);
     expect(parseModelFromSearch("?model=gefsaero")).toBe("gefsaero");
-    expect(parseModelFromSearch("?model=GEFS-Aerosols")).toBe("gefsaero");
   });
 
   it("gives the surface particulates a meteogram row, and the column its own", () => {
