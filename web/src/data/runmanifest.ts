@@ -3,8 +3,18 @@
  * shell's side of the three that must agree (docs/zarr-profile.md).
  */
 
-import { checkRunManifest } from "../schema/generated/manifest";
-import { FORECAST_VARIABLE_IDS, type ForecastBundleId, isBundleVariableId } from "./bundleids";
+import {
+  type Bundle,
+  type ColumnStore,
+  checkRunManifest,
+  type MapStore,
+  type Poster,
+  type SegmentedStore,
+  type SeriesStore,
+  type Variant,
+  type Zarr,
+} from "../schema/generated/manifest";
+import { FORECAST_VARIABLE_IDS, type ForecastBundleId } from "./bundleids";
 import { type ForecastModelId, modelForManifestString } from "./models";
 
 export interface PosterDescriptor {
@@ -195,8 +205,7 @@ function relativePath(
   return value;
 }
 
-function metadataJsonField(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.length === 0) throw new Error(`invalid ${label} metadata`);
+function metadataJsonField(value: string, label: string): string {
   try {
     JSON.parse(value);
   } catch {
@@ -205,11 +214,15 @@ function metadataJsonField(value: unknown, label: string): string {
   return value;
 }
 
+// Everything below runs on a manifest `checkRunManifest` admitted, so each
+// field present already has the schema's type, range and path syntax: what
+// is left is what a schema cannot say.
+
 /** The `.xue` container fields of a bundle or a variant: `path`,
  * `byteLength` and `crc32` are one unit. Since the Zarr store the unit may
  * be absent as a whole — an entry names the container, the store, or both,
- * never neither — and a `path` that is present is still held to `.xue`. */
-function validateContainerFields(entry: Record<string, unknown>, paths: Set<string>, label: string): void {
+ * never neither. */
+function validateContainerFields(entry: Bundle | Variant, paths: Set<string>, label: string): void {
   if (entry.path === undefined) {
     if (entry.byteLength !== undefined || entry.crc32 !== undefined) {
       throw new Error(`${label} carries container fields without a path`);
@@ -218,60 +231,29 @@ function validateContainerFields(entry: Record<string, unknown>, paths: Set<stri
     return;
   }
   relativePath(entry.path, BUNDLE_SUFFIX, paths, label);
-  if (typeof entry.byteLength !== "number" || !Number.isInteger(entry.byteLength) || entry.byteLength <= 0) {
-    throw new Error(`invalid ${label} byteLength`);
-  }
-  if (typeof entry.crc32 !== "string" || !/^[0-9a-f]{8}$/.test(entry.crc32)) {
-    throw new Error(`invalid ${label} crc32`);
-  }
-}
-
-function validateStoreFields(store: Record<string, unknown>): void {
-  if (typeof store.byteLength !== "number" || !Number.isInteger(store.byteLength) || store.byteLength <= 0) {
-    throw new Error("invalid zarr store byteLength");
-  }
-  if (typeof store.crc32 !== "string" || !/^[0-9a-f]{8}$/.test(store.crc32)) {
-    throw new Error("invalid zarr store crc32");
-  }
+  if (entry.byteLength === undefined) throw new Error(`invalid ${label} byteLength`);
+  if (entry.crc32 === undefined) throw new Error(`invalid ${label} crc32`);
 }
 
 /** A map store (`suffix` `.zarr`, which may be shared) or a series store
  * (`.series.zarr`, one bundle's own, never shared). */
-function validateStoreDescriptor(input: unknown, paths: Set<string>, suffix: string): ZarrStoreDescriptor {
-  const store = object(input);
+function validateStoreDescriptor(
+  store: MapStore | SeriesStore | ColumnStore,
+  paths: Set<string>,
+  suffix: string,
+): ZarrStoreDescriptor {
   const map = suffix === ".zarr";
   relativePath(store.path, suffix, paths, map ? "zarr store" : "series store", map);
-  validateStoreFields(store);
-  return store as unknown as ZarrStoreDescriptor;
+  return store;
 }
 
-const COLUMN_STORE_NAME = "columns.zarr";
-
-/** The run's column store: one store of its own, `<dir>/columns.zarr`. */
-function validateColumnsDescriptor(input: unknown, paths: Set<string>): void {
-  const store = validateStoreDescriptor(input, paths, ".zarr");
-  if (store.path.slice(store.path.lastIndexOf("/") + 1) !== COLUMN_STORE_NAME)
-    throw new Error("invalid column store path");
-}
-
-/** The most `..` components a segment's path may begin with: a round's
- * manifest sits two directories below the data root
- * (`<model>.<run>/<round>/`) and the segments under `<model>.segments/`
- * beside the runs, so two climb out of the round and no further. */
-const SEGMENT_MAX_CLIMB = 2;
-
-/** A segment's store path: a relative `.zarr` path that may climb out of
- * the manifest's directory with leading `..` components only, never one
- * after a named component. A shared segment is named by every bundle of its
- * tier, so it repeats across entries, but never within one segment list
- * (`own`). */
-function segmentPath(value: unknown, paths: Set<string>, own: Set<string>): string {
-  if (typeof value !== "string") throw new Error("invalid zarr segment path");
-  const parts = value.split("/");
-  let climb = 0;
-  while (parts[climb] === "..") climb += 1;
-  if (climb > SEGMENT_MAX_CLIMB) throw new Error("invalid zarr segment path");
-  relativePath(parts.slice(climb).join("/"), ".zarr", new Set<string>(), "zarr segment");
+/** A segment's store path, which may climb out of the manifest's directory
+ * by up to two leading `..` (a round's manifest sits two directories below
+ * the data root, `<model>.<run>/<round>/`, and the segments under
+ * `<model>.segments/` beside the runs; the schema's pattern holds the
+ * climb). A shared segment is named by every bundle of its tier, so it
+ * repeats across entries, but never within one segment list (`own`). */
+function segmentPath(value: string, paths: Set<string>, own: Set<string>): string {
   if (own.has(value)) throw new Error("duplicate bundle path");
   own.add(value);
   if (isSharedStorePath(value)) return value;
@@ -284,57 +266,39 @@ function segmentPath(value: unknown, paths: Set<string>, own: Set<string>): stri
  * segment stores, and a `byteLength` that is exactly their sum, which is
  * what the shell budgets the tier by. Time order is checked when the
  * segments are opened, since only their metadata carries the axis. */
-function validateSegmentedDescriptor(store: Record<string, unknown>, paths: Set<string>): SegmentedStoreDescriptor {
+function validateSegmentedDescriptor(
+  store: SegmentedStore & Partial<MapStore>,
+  paths: Set<string>,
+): SegmentedStoreDescriptor {
   if (store.path !== undefined || store.crc32 !== undefined) {
     throw new Error("a segmented zarr store carries no path or crc32 of its own");
   }
-  if (!Array.isArray(store.segments) || store.segments.length === 0) throw new Error("invalid zarr segment list");
   let sum = 0;
   const own = new Set<string>();
-  for (const item of store.segments) {
-    const segment = object(item);
+  for (const segment of store.segments) {
     segmentPath(segment.path, paths, own);
-    validateStoreFields(segment);
-    sum += segment.byteLength as number;
+    sum += segment.byteLength;
   }
-  if (typeof store.byteLength !== "number" || store.byteLength !== sum) {
-    throw new Error("zarr segment byteLengths do not sum to the store's");
-  }
-  return store as unknown as SegmentedStoreDescriptor;
+  if (store.byteLength !== sum) throw new Error("zarr segment byteLengths do not sum to the store's");
+  return store;
 }
 
 /** A bundle's or a tier's `zarr` field: one store, or segments. */
-function validateZarrDescriptor(input: unknown, paths: Set<string>): ZarrDescriptor {
-  const store = object(input);
-  if (store.segments !== undefined) return validateSegmentedDescriptor(store, paths);
-  return validateStoreDescriptor(store, paths, ".zarr");
+function validateZarrDescriptor(store: Zarr, paths: Set<string>): ZarrDescriptor {
+  if ("segments" in store && store.segments !== undefined) return validateSegmentedDescriptor(store, paths);
+  return validateStoreDescriptor(store as MapStore, paths, ".zarr");
 }
 
-function validateVariantDescriptor(input: unknown, paths: Set<string>): VariantDescriptor {
-  const variant = object(input);
+function validateVariantDescriptor(variant: Variant, paths: Set<string>): VariantDescriptor {
   validateContainerFields(variant, paths, "variant");
-  for (const key of ["width", "height", "bandwidth"] as const) {
-    if (typeof variant[key] !== "number" || !Number.isInteger(variant[key]) || (variant[key] as number) <= 0) {
-      throw new Error(`invalid variant ${key}`);
-    }
-  }
   if (variant.zarr !== undefined) validateZarrDescriptor(variant.zarr, paths);
-  return variant as unknown as VariantDescriptor;
+  return variant;
 }
 
-function validatePosterDescriptor(input: unknown, paths: Set<string>): PosterDescriptor {
-  const poster = object(input);
+function validatePosterDescriptor(poster: Poster, paths: Set<string>): PosterDescriptor {
   relativePath(poster.path, ".poster.bin", paths, "poster");
-  for (const key of ["width", "height", "byteLength"] as const) {
-    if (typeof poster[key] !== "number" || !Number.isInteger(poster[key]) || (poster[key] as number) <= 0) {
-      throw new Error(`invalid poster ${key}`);
-    }
-  }
-  if (typeof poster.crc32 !== "string" || !/^[0-9a-f]{8}$/.test(poster.crc32)) {
-    throw new Error("invalid poster crc32");
-  }
   metadataJsonField(poster.metadataJson, "poster");
-  return poster as unknown as PosterDescriptor;
+  return poster;
 }
 
 interface ManifestValidationOptions {
@@ -358,57 +322,32 @@ export function validateManifest(
   // container unit, segment sums and the core set.
   if (value.schemaVersion !== 5) throw new Error("unsupported manifest schema version");
   checkRunManifest(value, "manifest");
+  // The schema's forecastHours ceiling (a year) is a sanity bound on a
+  // number the shell sizes readouts from. Widening it is a two-sided
+  // deploy: an old cached shell refuses the new range, so the shell goes
+  // out before a run in it does.
   const modelInfo = modelForManifestString(value.model);
   if (!modelInfo || value.product !== modelInfo.product) throw new Error("unsupported manifest product");
   if (expectedModel !== undefined && modelInfo.id !== expectedModel)
     throw new Error("manifest model does not match the request");
-  // A year of lead time. The bound is a sanity check on a number the shell
-  // sizes readouts from, not a statement about what a run may publish: it
-  // was 384 while the deepest horizon was a 16-day medium-range run, and
-  // the seasonal model reaches 6552 hours (39 weeks) in one run. Widening
-  // it is a two-sided deploy — an old cached shell refuses the new range —
-  // so the shell goes out before a run in it does.
-  if (
-    typeof value.forecastHours !== "number" ||
-    !Number.isInteger(value.forecastHours) ||
-    value.forecastHours <= 0 ||
-    value.forecastHours > 8760
-  ) {
-    throw new Error("invalid manifest forecast range");
-  }
-  timestamp(value.runTime, "runTime");
 
-  if (!Array.isArray(value.bundles) || value.bundles.length === 0) throw new Error("manifest has no bundle list");
   const variables: string[] = [];
   const paths = new Set<string>();
-  for (const item of value.bundles) {
-    const bundle = object(item);
+  for (const bundle of value.bundles) {
     // Structural, not a registry lookup: a name this build has never seen is
     // a layer it renders generically, not a manifest it refuses. Order is
     // not constrained either — the rail has its own.
-    if (!isBundleVariableId(bundle.variable)) throw new Error("malformed bundle variable name");
     if (variables.includes(bundle.variable)) throw new Error("manifest contains duplicate variable bundles");
     validateContainerFields(bundle, paths, "bundle");
-    if (bundle.variants !== undefined) {
-      if (!Array.isArray(bundle.variants) || bundle.variants.length === 0) {
-        throw new Error("invalid bundle variant list");
-      }
-      for (const variant of bundle.variants) validateVariantDescriptor(variant, paths);
-    }
+    for (const variant of bundle.variants ?? []) validateVariantDescriptor(variant, paths);
     // A `video` block (the retired H.264 companion, docs/format.md) is
     // left unread: published runs and cases still carry it.
-    if (bundle.poster !== undefined) {
-      validatePosterDescriptor(bundle.poster, paths);
-    }
-    if (bundle.zarr !== undefined) {
-      validateZarrDescriptor(bundle.zarr, paths);
-    }
-    if (bundle.series !== undefined) {
-      validateStoreDescriptor(bundle.series, paths, ".series.zarr");
-    }
+    if (bundle.poster !== undefined) validatePosterDescriptor(bundle.poster, paths);
+    if (bundle.zarr !== undefined) validateZarrDescriptor(bundle.zarr, paths);
+    if (bundle.series !== undefined) validateStoreDescriptor(bundle.series, paths, ".series.zarr");
     variables.push(bundle.variable);
   }
-  if (value.columns !== undefined) validateColumnsDescriptor(value.columns, paths);
+  if (value.columns !== undefined) validateStoreDescriptor(value.columns, paths, ".zarr");
   // The shell's own field: on the wire it would name a store past every check
   // on a path above.
   delete (value as Record<string, unknown>).borrowed;
