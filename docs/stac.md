@@ -37,6 +37,7 @@ pointers:
 | `<product>.<issue>/item.json` | one Item per issue, beside its `index.json` | no | same |
 | `showcase/collection.json` | the Collection of the historical cases | yes | `showcase build` / `refresh` / `catalog` |
 | `showcase/<case>/item.json` | one Item per case, beside its manifest | rewritten by `showcase refresh` | same |
+| `showcase/items.json` | a static ItemCollection: every case Item, relocated to `showcase/` | yes | same |
 | `index.html` | not a STAC object: the root's landing page for a reader arriving in a browser, naming `catalog.json` and these documents, listing every Collection with its licence (`xuebuild/stacindex.py`, from the registry and the prose, so a pure function like the catalog); the live run and extent are read from each Collection in the browser | yes (with the catalog) | wherever the catalog is, uploaded with it |
 
 Mutable documents are served `no-cache`, like the pointer; an Item is too,
@@ -353,7 +354,8 @@ Collection and the live Item follow the pointer, as a source's do.
 ## The showcase
 
 `showcase/collection.json` lists one `item` link per case in
-`showcase.json`'s order (newest event first); its extent is the union of
+`showcase.json`'s order (newest event first), and an `items` link to
+`showcase/items.json`; its extent is the union of
 theirs (first) followed by each case's own, and its `license` is `other`
 because the cases come from several sources; each Item states its own
 under `license`. `showcase/<case>/item.json` derives from the case's
@@ -381,6 +383,19 @@ manifest's (`xue:model`, …), `bbox` `xue:bbox`, `grid` `xue:grid` (the
 row's `{width, height}`), `manifestPath` `showcase/<id>/manifest.json`, and
 `manifestCrc32` the `manifest` asset's `xue:crc32`.
 
+`showcase/items.json` is every case Item in one document, so a reader
+lists the cases (the viewer's showcase page) in one request: a static
+STAC ItemCollection (`{"type": "FeatureCollection", "features", "links"}`)
+whose features are the case Items in `showcase.json`'s order, each
+relocated from `showcase/<case>/` to `showcase/` (`relocate_item`: the
+same Item, its hrefs reaching the same objects, `<case>/bundles.zarr`,
+`../catalog.json`), and whose links are `root` (`../catalog.json`) and
+`parent` (`collection.json`). The Collection names it with rel `items`,
+type `application/geo+json`: the rel OGC API Features and the STAC API
+give a Collection's items endpoint, which here is one static file rather
+than a paged search. It is written with the Collection and served
+`no-cache` like it.
+
 ## Producing it
 
 `xuebuild build-bin` for a whole run and `xuebuild assemble-run` for one
@@ -388,8 +403,8 @@ built in pieces write the run's Item, the live Item, the Collection and the
 catalog right after the manifest and the pointer (the report's `stac` names
 the four files); a piece of a fanned-out publish (`build-bin --bundles`)
 writes none, since an Item describes a whole run. `showcase build`,
-`refresh` and `catalog` write the cases' documents whenever they rewrite
-`showcase.json`. The run's Item is uploaded with the manifest; the live
+`refresh` and `catalog` write the cases' documents (the Items,
+`items.json`, the Collection) whenever they rewrite `showcase.json`. The run's Item is uploaded with the manifest; the live
 Item, the Collection and the catalog with the pointer, the Item first, so
 the Collection never names a live Item that is not there yet; the
 showcase's with the showcase. Which targets do it is in

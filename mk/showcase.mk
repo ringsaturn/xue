@@ -33,13 +33,16 @@ upload-r2-showcase: ## Upload built cases, then showcase.json
 	@set -e; \
 	[ -d web/public/data/showcase ] || { echo "no built cases at web/public/data/showcase"; exit 1; }; \
 	$(S3) sync web/public/data/showcase $(R2_ROOT)/showcase/ --no-progress $(DRY_RUN) \
-		--exclude "$(STAC_COLLECTION)" --exclude "*/$(STAC_ITEM)" --exclude "$(STORE_PARTS)" \
+		--exclude "$(STAC_COLLECTION)" --exclude "$(STAC_ITEMS)" --exclude "*/$(STAC_ITEM)" --exclude "$(STORE_PARTS)" \
 		--cache-control "public, max-age=31536000, immutable"; \
 	for item in web/public/data/showcase/*/$(STAC_ITEM); do \
 		[ -f "$$item" ] || continue; \
 		$(S3) cp "$$item" $(R2_ROOT)/showcase/$$(basename $$(dirname "$$item"))/$(STAC_ITEM) --no-progress $(DRY_RUN) \
 			--content-type application/geo+json --cache-control "no-cache"; \
 	done; \
+	[ ! -f web/public/data/showcase/$(STAC_ITEMS) ] || \
+	$(S3) cp web/public/data/showcase/$(STAC_ITEMS) $(R2_ROOT)/showcase/$(STAC_ITEMS) --no-progress $(DRY_RUN) \
+		--content-type application/geo+json --cache-control "no-cache"; \
 	echo "Uploading showcase.json (publishes the case list)..."; \
 	$(S3) cp web/public/data/showcase.json $(R2_ROOT)/showcase.json --no-progress $(DRY_RUN) \
 		--content-type application/json --cache-control "no-cache"; \

@@ -14,6 +14,8 @@ LATEST_FILE = $(if $(filter gfs,$(MODEL)),latest.json,latest-$(MODEL).json)
 STAC_CATALOG = catalog.json
 STAC_COLLECTION = collection.json
 STAC_ITEM = item.json
+# The showcase's ItemCollection: every case Item in one document.
+STAC_ITEMS = items.json
 STAC_INDEX = index.html
 # The catalog directory `upload-r2-stac-collection` pushes: a model, `showcase`
 # or a point product.

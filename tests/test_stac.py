@@ -612,32 +612,49 @@ class CollectionAndCatalogTests(unittest.TestCase):
                     )
 
 
+def _case_row(**overrides: object) -> dict:
+    """A ``showcase.json`` row of an MRMS case, as ``showcase.py`` writes one."""
+    entry = {
+        "id": "ida-2021",
+        "title": {"en": "Hurricane Ida on radar", "zh": "艾达"},
+        "summary": {"en": "Landfall.", "zh": "登陆。"},
+        "modelId": "mrms",
+        "model": source_spec("mrms").manifest_model,
+        "product": source_spec("mrms").product,
+        "run": "2021082912",
+        "runTime": "2021-08-29T12:00:00Z",
+        "forecastHours": 12,
+        "bbox": [-95.0, 27.0, -85.0, 33.0],
+        "dataBbox": [-95.01, 26.99, -84.99, 33.01],
+        "grid": {"width": 501, "height": 301},
+        "variables": ["cref"],
+        "defaultVariable": "cref",
+        "manifestPath": "showcase/ida-2021/manifest.json",
+        "manifestCrc32": "0badf00d",
+        "byteLength": 1,
+        "eventTime": "2021-08-29T16:55:00Z",
+        "tags": ["hurricane", "radar"],
+        "credit": "NOAA MRMS",
+    }
+    entry.update(overrides)
+    return entry
+
+
+def _case_manifest(*bundles: dict) -> dict:
+    source = source_spec("mrms")
+    return build_bin_manifest(
+        datetime(2021, 8, 29, 12, tzinfo=UTC),
+        bundles=list(bundles) or [_container_entry("cref")],
+        expected_hours=12,
+        model=source.manifest_model,
+        product=source.product,
+        require_core_variables=False,
+    )
+
+
 class CaseItemTests(unittest.TestCase):
     def _entry(self, **overrides: object) -> dict:
-        entry = {
-            "id": "ida-2021",
-            "title": {"en": "Hurricane Ida on radar", "zh": "艾达"},
-            "summary": {"en": "Landfall.", "zh": "登陆。"},
-            "modelId": "mrms",
-            "model": source_spec("mrms").manifest_model,
-            "product": source_spec("mrms").product,
-            "run": "2021082912",
-            "runTime": "2021-08-29T12:00:00Z",
-            "forecastHours": 12,
-            "bbox": [-95.0, 27.0, -85.0, 33.0],
-            "dataBbox": [-95.01, 26.99, -84.99, 33.01],
-            "grid": {"width": 501, "height": 301},
-            "variables": ["cref"],
-            "defaultVariable": "cref",
-            "manifestPath": "showcase/ida-2021/manifest.json",
-            "manifestCrc32": "0badf00d",
-            "byteLength": 1,
-            "eventTime": "2021-08-29T16:55:00Z",
-            "tags": ["hurricane", "radar"],
-            "credit": "NOAA MRMS",
-        }
-        entry.update(overrides)
-        return entry
+        return _case_row(**overrides)
 
     def test_the_case_is_an_item_of_the_showcase(self) -> None:
         source = source_spec("mrms")
@@ -785,6 +802,67 @@ class WritingTests(TempRoot, unittest.TestCase):
         part.write_text(json.dumps(_gfs_manifest()), encoding="utf-8")
         with self.assertRaises(stac.StacError):
             stac.write_run_documents(self.root, source=source_spec("gfs"), manifest_path=part)
+
+
+class ShowcaseItemCollectionTests(TempRoot, unittest.TestCase):
+    root_prefix = "xue-stac-showcase-"
+
+    def _write_case(self, case_id: str, manifest: dict) -> dict:
+        path = self.root / "showcase" / case_id / "manifest.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        return _case_row(id=case_id, manifestPath=f"showcase/{case_id}/manifest.json")
+
+    def test_items_json_holds_every_case_item_relocated(self) -> None:
+        rows = [
+            self._write_case("ida-2021", _case_manifest(_store_entry("cref"))),
+            self._write_case("ida-2021-early", _case_manifest()),
+        ]
+        written = stac.write_showcase_documents(self.root, {"schemaVersion": 1, "cases": rows})
+        path = Path(written["itemCollection"])
+        self.assertEqual(path, self.root / "showcase" / "items.json")
+        collection = json.loads(path.read_text(encoding="utf-8"))
+        stac.validate_item_collection(collection)
+        self.assertEqual(collection["type"], "FeatureCollection")
+        self.assertEqual(
+            {link["rel"]: link["href"] for link in collection["links"]},
+            {"root": "../catalog.json", "parent": "collection.json"},
+        )
+        # showcase.json's order.
+        self.assertEqual([item["id"] for item in collection["features"]], ["ida-2021", "ida-2021-early"])
+
+        def resolve(base: Path, href: str) -> Path:
+            return (base / href.split("?")[0]).resolve()
+
+        showcase = self.root / "showcase"
+        for feature, item_path in zip(collection["features"], written["items"], strict=True):
+            own = json.loads(Path(item_path).read_text(encoding="utf-8"))
+            self.assertEqual(feature["properties"], own["properties"])
+            self.assertEqual(list(feature["assets"]), list(own["assets"]))
+            # Every href, rebased, names the object the case's own Item names.
+            pairs = [
+                *zip(feature["assets"].values(), own["assets"].values(), strict=True),
+                *zip(feature["links"], own["links"], strict=True),
+            ]
+            for new, old in pairs:
+                self.assertEqual(resolve(showcase, new["href"]), resolve(Path(item_path).parent, old["href"]))
+        self.assertEqual(collection["features"][0]["assets"]["cref"]["href"], "ida-2021/cref.zarr")
+        # The Collection names it.
+        showcase_collection = json.loads(Path(written["collection"]).read_text(encoding="utf-8"))
+        self.assertIn(
+            {
+                "rel": "items",
+                "href": "items.json",
+                "type": "application/geo+json",
+                "title": "Every case Item, in showcase.json's order",
+            },
+            showcase_collection["links"],
+        )
+
+    def test_a_repeated_case_is_refused(self) -> None:
+        item = stac.case_item(_case_row(), _case_manifest(), "0badf00d")
+        with self.assertRaisesRegex(stac.StacError, "repeat"):
+            stac.showcase_item_collection([("ida-2021/item.json", item), ("ida-2021/item.json", item)])
 
 
 class LandingPageTests(unittest.TestCase):

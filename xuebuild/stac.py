@@ -36,6 +36,7 @@ COLLECTION_FILENAME = "collection.json"
 ITEM_FILENAME = "item.json"
 INDEX_FILENAME = "index.json"
 SHOWCASE_COLLECTION_ID = "showcase"
+SHOWCASE_ITEMS_FILENAME = "items.json"
 
 FORECAST_EXTENSION = "https://stac-extensions.github.io/forecast/v0.2.0/schema.json"
 DATACUBE_EXTENSION = "https://stac-extensions.github.io/datacube/v2.3.0/schema.json"
@@ -1430,6 +1431,16 @@ def showcase_collection(items: list[tuple[str, dict[str, Any]]]) -> dict[str, An
         "links": [
             {"rel": "root", "href": f"../{CATALOG_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
             {"rel": "parent", "href": f"../{CATALOG_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
+            # Every case Item in one document, for a reader that lists them
+            # all (the viewer's showcase page) in one request. `items` is the
+            # rel OGC API Features and the STAC API give a Collection's items
+            # endpoint; here it is one static FeatureCollection.
+            {
+                "rel": "items",
+                "href": SHOWCASE_ITEMS_FILENAME,
+                "type": GEOJSON_MEDIA_TYPE,
+                "title": "Every case Item, in showcase.json's order",
+            },
             *(
                 {"rel": "item", "href": href, "type": GEOJSON_MEDIA_TYPE, "title": item["properties"]["title"]}
                 for href, item in items
@@ -1437,6 +1448,31 @@ def showcase_collection(items: list[tuple[str, dict[str, Any]]]) -> dict[str, An
         ],
     }
     validate_collection(collection)
+    return collection
+
+
+def showcase_item_collection(items: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    """Every case Item in ``showcase.json``'s order as one static STAC
+    ItemCollection at ``showcase/items.json``: each the Item beside its
+    manifest (``items`` pairs ``<case>/item.json`` with it), relocated to
+    ``showcase/`` so its hrefs reach the same objects from there."""
+    features = [
+        relocate_item(
+            item,
+            from_dir=f"{SHOWCASE_COLLECTION_ID}/{posixpath.dirname(href)}",
+            to_dir=SHOWCASE_COLLECTION_ID,
+        )
+        for href, item in items
+    ]
+    collection: dict[str, Any] = {
+        "type": "FeatureCollection",
+        "features": features,
+        "links": [
+            {"rel": "root", "href": f"../{CATALOG_FILENAME}", "type": STAC_JSON_MEDIA_TYPE},
+            {"rel": "parent", "href": COLLECTION_FILENAME, "type": STAC_JSON_MEDIA_TYPE},
+        ],
+    }
+    validate_item_collection(collection)
     return collection
 
 
@@ -1654,6 +1690,22 @@ def validate_collection(collection: dict[str, Any]) -> None:
     _validate_links(collection, "root", "parent")
 
 
+def validate_item_collection(collection: dict[str, Any]) -> None:
+    _require(collection.get("type") == "FeatureCollection", "type must be FeatureCollection")
+    features = collection.get("features")
+    _require(isinstance(features, list), "features must be a list")
+    for item in features:
+        validate_item(item)
+    ids = [item["id"] for item in features]
+    _require(len(set(ids)) == len(ids), "an item collection must not repeat an id")
+    links = collection.get("links")
+    _require(isinstance(links, list), "links must be a list")
+    rels = [link.get("rel") for link in links if isinstance(link, dict)]
+    _require(len(rels) == len(links), "a link must be an object")
+    for rel in ("root", "parent"):
+        _require(rel in rels, f"an item collection needs a {rel} link")
+
+
 def validate_catalog(catalog: dict[str, Any]) -> None:
     _validate_common(catalog, "Catalog")
     _require(isinstance(catalog.get("description"), str) and bool(catalog["description"]), "description is required")
@@ -1806,8 +1858,9 @@ def write_point_product_documents(
 
 def write_showcase_documents(output_dir: Path, catalog: dict[str, Any]) -> dict[str, Any]:
     """Write one Item per case of ``catalog`` (the ``showcase.json``
-    payload) beside its manifest, the showcase Collection, and the root
-    catalog. Returns the paths written."""
+    payload) beside its manifest, every one of them again in
+    ``showcase/items.json``, the showcase Collection, and the root catalog.
+    Returns the paths written."""
     items: list[tuple[str, dict[str, Any]]] = []
     item_paths: list[str] = []
     for entry in catalog["cases"]:
@@ -1818,6 +1871,13 @@ def write_showcase_documents(output_dir: Path, catalog: dict[str, Any]) -> dict[
         _write_json(item_path, item)
         item_paths.append(str(item_path))
         items.append((f"{item_path.parent.name}/{ITEM_FILENAME}", item))
+    item_collection_path = output_dir / SHOWCASE_COLLECTION_ID / SHOWCASE_ITEMS_FILENAME
+    _write_json(item_collection_path, showcase_item_collection(items))
     collection_path = output_dir / SHOWCASE_COLLECTION_ID / COLLECTION_FILENAME
     _write_json(collection_path, showcase_collection(items))
-    return {"items": item_paths, "collection": str(collection_path), **_write_root(output_dir)}
+    return {
+        "items": item_paths,
+        "itemCollection": str(item_collection_path),
+        "collection": str(collection_path),
+        **_write_root(output_dir),
+    }

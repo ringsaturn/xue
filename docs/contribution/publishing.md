@@ -524,7 +524,9 @@ product's build, and `xue stac --model <m> --run <r> [--round HHMM]` or
 with its manifest; the Collection, the live Item, the root catalog and its
 `index.html` (`xuebuild/stacindex.py`) with the pointer
 (`upload-r2-pointer`, `upload-r2-stac-collection`); the showcase's with
-`upload-r2-showcase`; `make upload-r2` / `upload-r2-manifest` copy the
+`upload-r2-showcase` (the case Items, then `showcase/items.json`, both
+`no-cache` and held out of the immutable sync, then `showcase.json`, then
+the Collection); `make upload-r2` / `upload-r2-manifest` copy the
 run's Item. A point product's `upload-r2-<product>` copies the issue's Item
 with its index, then the pointer, then the live Item, the Collection and
 the catalog through `upload-r2-stac-collection STAC_DIR=<product>`. The root catalog and `index.html` change only with the
