@@ -175,7 +175,6 @@ import {
   DEFAULT_VARIABLE,
   type DerivedFireId,
   FIRE_FIELD_ANCHOR,
-  legacyModelUrl,
   livePathname,
   parseBackendFromSearch,
   parseCameraFromHash,
@@ -210,8 +209,7 @@ await bootPage();
 
 /** What the page has loaded and is showing (`pagestate.ts`). Fields whose
  * first value needs more of the page than exists here are set where that
- * is ready: the model after the legacy URL rewrite, the case beside it, and
- * the primary bundle once the view is parsed. */
+ * is ready: the case, and the primary bundle once the view is parsed. */
 const page: PageState = {
   playbackFps: DEFAULT_FPS,
   appliedBasemapStyle: buildBasemapStyle(),
@@ -1121,15 +1119,6 @@ const volumeState: VolumeState = {
   tool: null,
   overlay: { session: null, wantedKeys: new Set(), shownKeys: [] },
 };
-// An old link (`/?model=ecmwf&type=wind`) is moved to its dataset's path
-// before anything reads the model (`i18n.ts` has placed the language and the
-// case by now).
-{
-  const legacy = legacyModelUrl(window.location.pathname, window.location.search);
-  if (legacy !== null) window.history.replaceState(null, "", `${legacy}${window.location.hash}`);
-}
-// Read again past the rewrite, which the page's first value came before.
-page.selectedModelId = parseModelFromLocation(window.location.pathname, window.location.search);
 page.requestedCaseId = parseCaseFromLocation(window.location.pathname, window.location.search);
 /** Which channel a session reads its bundle through. `zarr` — the default
  * — is the Zarr store a run publishes, for the bundles that have one, and

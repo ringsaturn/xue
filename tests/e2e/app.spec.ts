@@ -823,18 +823,6 @@ test("URL entry /gfs?type=wind opens the wind layer directly", async ({ page }) 
   await expect(page).toHaveURL(/\/gfs\?type=wind/);
 });
 
-// The shell moves a home's `?model=` to the dataset's path, the rest of the
-// query kept.
-test("a ?model= link moves to the dataset's path", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await routeManifest(page);
-  await routeBundle(page);
-  await page.goto("/?model=GFS&type=wind");
-  await expect(page.locator("body")).toHaveAttribute("data-variable", "wind10m", { timeout: 20_000 });
-  await expect(page).toHaveURL(/\/gfs\?type=wind/);
-  await expect(page).not.toHaveURL(/model=/);
-});
-
 // `vorticity` is a well-formed bundle name, so the URL parser passes it
 // through rather than rejecting it — the shell is not the registry of what
 // exists. What decides is the manifest: this run does not ship it, so the

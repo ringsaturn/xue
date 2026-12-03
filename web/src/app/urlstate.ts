@@ -10,13 +10,7 @@ import {
   type ResolutionPreference,
   VOLUME_BUNDLE_LEVELS,
 } from "../data/manifest";
-import {
-  hasModelPage,
-  legacyModelLocation,
-  modelFromParam,
-  modelFromPathname,
-  modelPathname,
-} from "../data/modelpaths";
+import { hasModelPage, modelFromParam, modelFromPathname, modelPathname } from "../data/modelpaths";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableIds, variableSpec } from "../data/variables";
 import type { SectionLine } from "../features/crosssection/types";
@@ -143,17 +137,10 @@ export function parseModelFromSearch(search: string): ForecastModelId {
 }
 
 /** Model requested by the page URL: the path's (`/hrrr`, `/ja/hrrr`) first, then
- * `?model=` — a dataset with no page (`NO_PAGE_MODEL_IDS`), or an old link
- * not yet moved to its path (`legacyModelUrl`) —
- * then the default. */
+ * `?model=` (a dataset with no page, `NO_PAGE_MODEL_IDS`, lives there), then
+ * the default. */
 export function parseModelFromLocation(pathname: string, search: string): ForecastModelId {
   return modelFromPathname(splitLocalePath(pathname).path, modelPathIds()) ?? parseModelFromSearch(search);
-}
-
-/** The address an old `?model=` link is rewritten to on boot
- * (`modelpaths.ts`), or null when the URL is fine as it is. */
-export function legacyModelUrl(pathname: string, search: string): string | null {
-  return legacyModelLocation(pathname, search, modelPathIds());
 }
 
 /** The path a live view of `model` is written at within the page's

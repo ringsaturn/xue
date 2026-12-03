@@ -1,6 +1,5 @@
-/** The datasets' pages (`/hrrr`): the path mapping, where a
- * `?model=` link moves, the head each page is built with and the names the
- * build refuses. */
+/** The datasets' pages (`/hrrr`): the path mapping, the head each page is
+ * built with and the names the build refuses. */
 
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -10,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import { FORECAST_MODELS, type ForecastModelId, isCaseOnlyModel, liveModelIds } from "../../web/src/data/manifest";
 import {
   FORECAST_MODEL_IDS,
-  legacyModelLocation,
   modelFromParam,
   modelFromPathname,
   NO_PAGE_MODEL_IDS,
@@ -73,35 +71,6 @@ describe("the dataset paths", () => {
     expect(modelFromPathname("/gfs", ids)).toBeNull();
     expect(modelFromPathname("/", ids)).toBeNull();
     expect(modelFromPathname("/tc/2026/", ids)).toBeNull();
-  });
-});
-
-describe("the move of a ?model= link", () => {
-  const ids = new Set(FORECAST_MODEL_IDS);
-
-  it("moves a live dataset to its path and keeps the rest of the query", () => {
-    expect(legacyModelLocation("/", "?model=ECMWF&type=wind850&lang=zh", ids)).toBe("/ecmwf?type=wind850&lang=zh");
-    expect(legacyModelLocation("/index.html", "?model=himawari", ids)).toBe("/himawari");
-    expect(legacyModelLocation("/ja/", "?model=goeseast&type=ir", ids)).toBe("/ja/goeseast?type=ir");
-    expect(legacyModelLocation("/", "?model=gibs&gibs=aqua", ids)).toBe("/gibs?gibs=aqua");
-  });
-
-  it("sends a case-only or unknown dataset home without the parameter", () => {
-    expect(legacyModelLocation("/", "?model=era5&type=temp", ids)).toBe("/?type=temp");
-    expect(legacyModelLocation("/", "?model=nope", ids)).toBe("/");
-    expect(legacyModelLocation("/", "?model=goes-east", ids)).toBe("/");
-    // An id outside a build's served set goes home too.
-    expect(legacyModelLocation("/", "?model=hrrr", new Set(["gfs"]))).toBe("/");
-  });
-
-  it("leaves a case, a path and a link without the parameter alone", () => {
-    expect(legacyModelLocation("/", "?case=ida-2021&model=gfs", ids)).toBeNull();
-    expect(legacyModelLocation("/hrrr", "?model=gfs", ids)).toBeNull();
-    expect(legacyModelLocation("/showcase", "?model=gfs", ids)).toBeNull();
-    expect(legacyModelLocation("/", "?type=wind", ids)).toBeNull();
-    // A dataset with no page is opened by the parameter: its link stays.
-    expect(legacyModelLocation("/", "?model=mrms3d&type=refl3d", ids)).toBeNull();
-    expect(legacyModelLocation("/", "?model=MRMS3D", new Set(["gfs"]))).toBeNull();
   });
 });
 
