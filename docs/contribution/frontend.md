@@ -235,7 +235,9 @@ asks the Item first again. The same rule opens a mosaic's members, a
 borrowing run's lender (`fetchRunFromItems`: the lender's live Item where it
 still names the cycle, else the cycle's own `<source>.<run>/item.json`, else
 the manifests), the workbench's and the compare page's runs, the showcase
-list (`showcase/items.json`, else `showcase.json`), a case (the Item it was
+list (`showcase/items.json`, else `showcase.json`; a case whose feature
+the shell refuses keeps its place in the collection's order with its
+`showcase.json` row), a case (the Item it was
 listed from or `showcase/<case>/item.json`, else its manifest; an Item whose
 manifest crc is not the row's is passed over) and the point products
 (`data/pointerindex.ts`: the live Item's `index` asset, else the pointer).

@@ -63,6 +63,27 @@ describe("the showcase list", () => {
     expect((await fetchCatalog(BASE)).cases).toEqual([]);
   });
 
+  it("takes a case whose feature it refuses from showcase.json, in the collection's order", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const items = fixture("stac/items.json") as Json & { features: Json[] };
+    const broken = { type: "Feature", id: "broken" };
+    items.features.unshift(broken);
+    const brokenRow = { ...fixture("stac/case.row.json"), id: "broken" };
+    const rows = { ...catalog(), cases: [fixture("stac/case.row.json"), brokenRow] };
+    const asked = serve((path) => (path === "showcase/items.json" ? items : path === "showcase.json" ? rows : null));
+    const { cases } = await fetchCatalog(BASE);
+    expect(asked).toEqual(["showcase/items.json", "showcase.json"]);
+    expect(cases.map((entry) => entry.id)).toEqual(["broken", CASE]);
+  });
+
+  it("keeps the cases it read from items.json where showcase.json is missing too", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const items = fixture("stac/items.json") as Json & { features: Json[] };
+    items.features.push({ type: "Feature" });
+    serve((path) => (path === "showcase/items.json" ? items : null));
+    expect((await fetchCatalog(BASE)).cases.map((entry) => entry.id)).toEqual([CASE]);
+  });
+
   it("lists the cases from showcase.json where items.json is missing or unreadable", async () => {
     for (const items of [null, { type: "FeatureCollection" }]) {
       const asked = serve((path) =>
