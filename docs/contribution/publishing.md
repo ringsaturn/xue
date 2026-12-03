@@ -325,7 +325,9 @@ the hour in progress and whatever hour just closed, not the window.
 `make prune-r2-segments` then reads every round left on the bucket and
 deletes the segment directories none of them names; it finds them with
 one recursive listing of `<model>.segments/`, not a listing per segment
-start. `prune-r2` never counts `<model>.segments/` as a run.
+start. A failed manifest download is retried up to twice. If any listed
+round's manifest still cannot be read or parsed, the prune stops before
+deleting any segments. `prune-r2` never counts `<model>.segments/` as a run.
 
 Every window workflow except MRMS resolves its encoder at job time: it
 takes `native` when the installed wheel's `native.knows_source` has the

@@ -37,6 +37,11 @@ AWS_RESPONSE_CHECKSUM_VALIDATION ?= when_required
 AWS_CONFIG_FILE ?= $(CURDIR)/scripts/aws-config
 export AWS_DEFAULT_REGION AWS_REQUEST_CHECKSUM_CALCULATION AWS_RESPONSE_CHECKSUM_VALIDATION AWS_CONFIG_FILE
 
+define RETRY_SHELL
+retry() { n=1; while :; do "$$@" && return 0; [ "$$n" -lt 3 ] || return 1; \
+	echo "attempt $$n failed; retrying in $$((n * 20)) s" >&2; sleep $$((n * 20)); n=$$((n + 1)); done; };
+endef
+
 # Prints the CRC32 of the file it is given, as the pointers carry it.
 CRC32 = $(PYTHON) -c "import sys, zlib; print(f'{zlib.crc32(open(sys.argv[1], \"rb\").read()) & 0xFFFFFFFF:08x}')"
 MD5 = $(PYTHON) -c "import sys, hashlib; print(hashlib.md5(open(sys.argv[1], 'rb').read()).hexdigest())"
@@ -320,6 +325,7 @@ endef
 export segments_stale
 prune-r2-segments: ## Delete a rolling window's segments that no remaining round names
 	@set -e; \
+	$(RETRY_SHELL) \
 	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	listing=$$($(S3) ls $(R2_ROOT)/) || { echo "listing the bucket failed, refusing to prune"; exit 1; }; \
 	printf '%s\n' "$$listing" | awk '/ PRE /{print $$2}' | sed 's:/$$::' | grep -q "^$(MODEL)\.segments$$" || exit 0; \
@@ -328,7 +334,8 @@ prune-r2-segments: ## Delete a rolling window's segments that no remaining round
 		rounds=$$($(S3) ls $(R2_ROOT)/$$run/) || { echo "listing $$run failed, refusing to prune"; exit 1; }; \
 		for round in $$(printf '%s\n' "$$rounds" | awk '/ PRE /{print $$2}' | sed 's:/$$::' | grep -E '^[0-9]{4}$$' || true); do \
 			file=$$tmp/$$run.$$round.json; \
-			$(S3) cp $(R2_ROOT)/$$run/$$round/manifest.json $$file --only-show-errors 2>/dev/null || continue; \
+			retry $(S3) cp $(R2_ROOT)/$$run/$$round/manifest.json "$$file" --only-show-errors \
+				|| { echo "reading $$run/$$round/manifest.json failed, refusing to prune" >&2; exit 1; }; \
 			manifests="$$manifests $$run/$$round=$$file"; \
 		done; \
 	done; \
@@ -336,7 +343,9 @@ prune-r2-segments: ## Delete a rolling window's segments that no remaining round
 	objects=$$($(S3) ls $(R2_ROOT)/$(MODEL).segments/ --recursive) || { echo "listing the segments failed, refusing to prune"; exit 1; }; \
 	held=$$(printf '%s\n' "$$objects" | awk '{print $$4}' \
 		| sed -n -E 's:^$(if $(R2_PREFIX),$(R2_PREFIX)/)($(MODEL)\.segments/[^/]+/[^/]+)/.+$$:\1:p' | sort -u); \
-	for stale in $$(printf '%s\n' $$held | $(PYTHON) -c "$$segments_stale" $$manifests); do \
+	stale_segments=$$(printf '%s\n' $$held | $(PYTHON) -c "$$segments_stale" $$manifests) \
+		|| { echo "reading segment references failed, refusing to prune" >&2; exit 1; }; \
+	for stale in $$stale_segments; do \
 		echo "Deleting $$stale..."; \
 		$(S3) rm $(R2_ROOT)/$$stale/ --recursive --only-show-errors $(DRY_RUN); \
 	done
@@ -437,8 +446,7 @@ COLUMNS_WARM_TIMEOUT ?= timeout 10m
 # ?v=, never a rewrite); `fetch_inputs LIST` downloads each run-relative object
 # of LIST into the run directory at the same path.
 define COLUMNS_SHELL
-retry() { n=1; while :; do "$$@" && return 0; [ "$$n" -lt 3 ] || return 1; \
-	echo "attempt $$n failed; retrying in $$((n * 20)) s" >&2; sleep $$((n * 20)); n=$$((n + 1)); done; }; \
+$(RETRY_SHELL) \
 upload_store() { \
 	$(S3) cp "$$dir/columns.zarr" $(R2_ROOT)/$(MODEL).$(RUN)/columns.zarr/ --recursive --no-progress $(DRY_RUN) \
 		--exclude "*zarr.json" --content-type application/octet-stream \
