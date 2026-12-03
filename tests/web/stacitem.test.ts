@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
+import { type ForecastManifest, ManifestRejectedError, validateManifest } from "../../web/src/data/manifest";
 import { caseFromItem, casesFromItemCollection, manifestFromItem } from "../../web/src/data/stacitem";
 
 type Json = Record<string, unknown>;
@@ -136,8 +136,19 @@ describe("manifestFromItem", () => {
   it("refuses a poster's metadata of a version no reader reads", () => {
     const item = gfsItem();
     const poster = item.assets["tmp2m-poster"]!;
-    poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 9 };
+    poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 0 };
     expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/xue:metadata/);
+  });
+
+  it("refuses an item in a schema newer than this shell reads as a refused manifest", () => {
+    const newerManifest = gfsItem();
+    (newerManifest.properties as Json)["xue:manifestSchemaVersion"] = 6;
+    const newerMetadata = gfsItem();
+    const poster = newerMetadata.assets["tmp2m-poster"]!;
+    poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 5 };
+    for (const item of [newerManifest, newerMetadata]) {
+      expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(ManifestRejectedError);
+    }
   });
 
   it("refuses a bundle without a full tier", () => {

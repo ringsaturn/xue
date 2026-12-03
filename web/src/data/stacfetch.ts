@@ -16,6 +16,7 @@ import {
   fetchRunManifest,
   type LatestPointer,
   type LoadedManifest,
+  ManifestRejectedError,
   validateLatestPointer,
 } from "./manifest";
 import { manifestFromItem } from "./stacitem";
@@ -115,14 +116,16 @@ export async function fetchLiveItem(baseUrl: string, model: ForecastModelId): Pr
 
 /** A source's live run: its Item, else its pointer and manifest. Every
  * failure of the Item (missing, refused by the schema, published before the
- * fields the manifest is rebuilt from) falls back; a failure of the pointer
- * path is the caller's, a `ManifestRejectedError` included. */
+ * fields the manifest is rebuilt from) falls back, but one in a schema newer
+ * than this shell reads, which throws `ManifestRejectedError` as a refused
+ * manifest does; a failure of the pointer path is the caller's. */
 export async function fetchLiveRun(baseUrl: string, model: ForecastModelId): Promise<LiveRun> {
   try {
     const run = await fetchLiveItem(baseUrl, model);
     routes.set(model, "item");
     return { ...run, route: "item" };
   } catch (error) {
+    if (error instanceof ManifestRejectedError) throw error;
     warnFallback(liveItemUrl(baseUrl, model).href, error, "the pointer and the manifest");
     routes.set(model, "pointer");
     const pointer = await fetchLatestPointer(baseUrl, model);
@@ -141,13 +144,14 @@ export interface LiveHead {
 
 /** Poll a source through the route its run was read through. An Item that
  * stops reading moves the source onto its pointer for this poll and the
- * next. */
+ * next; one in a newer schema throws `ManifestRejectedError`. */
 export async function pollLiveRun(baseUrl: string, model: ForecastModelId): Promise<LiveHead> {
   if (liveRoute(model) === "item") {
     try {
       const loaded = await fetchLiveItem(baseUrl, model);
       return { latest: loaded.latest, loaded, route: "item" };
     } catch (error) {
+      if (error instanceof ManifestRejectedError) throw error;
       warnFallback(liveItemUrl(baseUrl, model).href, error, "the pointer");
       routes.set(model, "pointer");
     }
