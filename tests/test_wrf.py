@@ -372,6 +372,59 @@ class SyntheticRunTests(unittest.TestCase):
         with self.assertRaisesRegex(XueError, "--force"):
             convert_run(self.run_dir, "d02", out, step=0.05)
 
+    def test_convert_preserves_netcdf_masks_in_series(self) -> None:
+        import netCDF4
+
+        from xuebuild.wrf import convert_run
+
+        paths = sorted((self.run_dir / "run" / "wrfout").iterdir())
+        with netCDF4.Dataset(paths[1], "r+") as ds:
+            ds["T2"].missing_value = np.float32(-999)
+            ds["T2"][0, :, :3] = -999
+            ds["RAINNC"][0, :, :3] = netCDF4.default_fillvals["f4"]
+            ds["HGT"][0, :, :3] = netCDF4.default_fillvals["f4"]
+        out = self.root / "out"
+        convert_run(self.run_dir, "d02", out, step=0.05)
+        for name in ("tmp2m", "apcp", "prmsl", "ugrd80m", "clw1000"):
+            with self.subTest(name=name), netCDF4.Dataset(out / f"woof.2026101006.{name}.nc") as ds:
+                mask = np.ma.getmaskarray(ds[name][:])
+                self.assertTrue(mask[0, :, 0].all())
+                self.assertFalse(mask[0, :, -1].any())
+                # The missing rain endpoint affects both adjacent hours.
+                self.assertEqual(bool(mask[1, :, 0].all()), name == "apcp")
+
+    def test_convert_recovers_each_rain_bucket_before_differencing(self) -> None:
+        import netCDF4
+
+        from xuebuild.wrf import convert_run
+
+        paths = sorted((self.run_dir / "run" / "wrfout").iterdir())
+        for hour, path in enumerate(paths):
+            with netCDF4.Dataset(path, "r+") as ds:
+                ds["RAINNC"][0] = (98, 3, 6)[hour]
+                ds["RAINC"][0] = (99, 99.5, 0.5)[hour]
+                ds["RAINSH"][0] = 0.5 * hour
+                for name, counts in (("I_RAINNC", (0, 1, 1)), ("I_RAINC", (0, 0, 1))):
+                    counter = ds.createVariable(name, "i4", ds["RAINC"].dimensions)
+                    counter[0] = counts[hour]
+        out = self.root / "out"
+        with self.assertRaisesRegex(XueError, "nonzero I_RAINNC"):
+            convert_run(self.run_dir, "d02", out, step=0.05)
+        self.assertEqual(list(out.iterdir()), [])
+        for attribute in (False, True):
+            if attribute:
+                for path in paths:
+                    with netCDF4.Dataset(path, "r+") as ds:
+                        ds.BUCKET_MM = 100.0
+            convert_run(self.run_dir, "d02", out, step=0.05, bucket_mm=None if attribute else 100.0, force=True)
+            with netCDF4.Dataset(out / "woof.2026101006.apcp.nc") as ds:
+                np.testing.assert_allclose(ds["apcp"][0], 6.0)
+                np.testing.assert_allclose(ds["apcp"][1], 4.5)
+        with netCDF4.Dataset(paths[1], "r+") as ds:
+            ds.renameVariable("I_RAINC", "hidden_I_RAINC")
+        with self.assertRaisesRegex(XueError, "needs I_RAINC"):
+            convert_run(self.run_dir, "d02", out, step=0.05, force=True)
+
     def test_refuses_a_missing_hour_and_a_run_without_its_analysis(self) -> None:
         from xuebuild.wrf.reader import open_run
 

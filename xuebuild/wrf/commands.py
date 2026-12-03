@@ -18,6 +18,7 @@ def add_arguments(command: str, wrf_series: argparse.ArgumentParser) -> None:
         "--step", type=float, default=0.005, help="cell size of the regular grid in degrees (default 0.005)"
     )
     wrf_series.add_argument("--force", action="store_true", help="replace series files already in --out")
+    wrf_series.add_argument("--bucket-mm", type=float, help="WRF namelist bucket size in mm if wrfout omits BUCKET_MM")
 
 
 def run(arguments: argparse.Namespace, argv: list[str]) -> None:
@@ -27,6 +28,7 @@ def run(arguments: argparse.Namespace, argv: list[str]) -> None:
         arguments.out,
         step=arguments.step,
         force=arguments.force,
+        bucket_mm=arguments.bucket_mm,
         command=shlex.join(["xue", *argv]),
     ):
         print(summary.line())

@@ -157,7 +157,14 @@ def write_series(
 
 
 def convert_run(
-    run_dir: Path, domain: str, out: Path, *, step: float = 0.005, force: bool = False, command: str = "xue wrf-series"
+    run_dir: Path,
+    domain: str,
+    out: Path,
+    *,
+    step: float = 0.005,
+    force: bool = False,
+    command: str = "xue wrf-series",
+    bucket_mm: float | None = None,
 ) -> list[SeriesSummary]:
     """Turn one domain of a run into ``<out>/woof.<YYYYMMDDHH>.<id>.nc``,
     one per :data:`VARIABLE_IDS`, with forecast hours 1..N. The analysis
@@ -178,7 +185,7 @@ def convert_run(
     planes: dict[str, list[np.ndarray]] = {variable_id: [] for variable_id in VARIABLE_IDS}
     lead_hours: list[int] = []
     for index, path in enumerate(run.files):
-        valid, fields = read_frame(path)
+        valid, fields = read_frame(path, bucket_mm=bucket_mm)
         expected = run.grid.start + timedelta(hours=index)
         if valid != expected:
             raise WrfError(f"{path} is valid at {valid.isoformat()}, its name says {expected.isoformat()}")
@@ -221,6 +228,7 @@ def convert_run(
     for variable_id in VARIABLE_IDS:
         frames = np.stack(planes[variable_id])
         write_series(paths[variable_id], variable_id, run.grid.start, lead_hours, sampler, frames, attributes)
+        all_missing = np.isnan(frames).all()
         summaries.append(
             SeriesSummary(
                 variable_id,
@@ -228,8 +236,8 @@ def convert_run(
                 len(lead_hours),
                 sampler.width,
                 sampler.height,
-                float(np.nanmin(frames)),
-                float(np.nanmax(frames)),
+                float("nan") if all_missing else float(np.nanmin(frames)),
+                float("nan") if all_missing else float(np.nanmax(frames)),
             )
         )
     return summaries

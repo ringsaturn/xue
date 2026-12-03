@@ -101,7 +101,13 @@ def read_grid(path: Path) -> WrfGrid:
         )
 
 
-def read_frame(path: Path) -> tuple[datetime, dict[str, np.ndarray]]:
+def _read_field(variable: Any) -> np.ndarray:
+    # netCDF4 masks both _FillValue and missing_value, including in packed
+    # integer variables. Convert before filling so NaN is representable.
+    return np.ma.asarray(variable[0], dtype=np.float64).filled(np.nan)
+
+
+def read_frame(path: Path, *, bucket_mm: float | None = None) -> tuple[datetime, dict[str, np.ndarray]]:
     """The valid time and every field of :data:`FIELDS` at the file's first
     (its only) output time, as float64 arrays with the ``Time`` axis gone."""
     with _netcdf4().Dataset(path) as dataset:
@@ -111,7 +117,32 @@ def read_frame(path: Path) -> tuple[datetime, dict[str, np.ndarray]]:
         for name in FIELDS:
             if name not in dataset.variables:
                 raise WrfError(f"{path} carries no {name}")
-            fields[name] = np.asarray(dataset.variables[name][0], dtype=np.float64)
+            fields[name] = _read_field(dataset.variables[name])
+
+        if bucket_mm is not None and (not np.isfinite(bucket_mm) or bucket_mm <= 0):
+            raise WrfError("--bucket-mm must be a positive finite size in mm")
+        if "BUCKET_MM" in dataset.ncattrs():
+            declared = float(dataset.getncattr("BUCKET_MM"))
+            if not np.isfinite(declared):
+                raise WrfError(f"{path} carries an invalid BUCKET_MM")
+            if bucket_mm is not None and not np.isclose(declared, bucket_mm):
+                raise WrfError(f"{path}: BUCKET_MM={declared} conflicts with --bucket-mm={bucket_mm}")
+            bucket_mm = declared
+
+        # WRF rolls over the grid-scale and cumulus accumulators separately.
+        # RAINSH has no associated bucket.
+        for name in ("RAINNC", "RAINC"):
+            counter = f"I_{name}"
+            if bucket_mm is not None and bucket_mm > 0:
+                if counter not in dataset.variables:
+                    raise WrfError(f"{path}: BUCKET_MM={bucket_mm} needs {counter} to recover {name}")
+                fields[name] += _read_field(dataset.variables[counter]) * bucket_mm
+            elif counter in dataset.variables:
+                count = _read_field(dataset.variables[counter])
+                if np.any(np.isfinite(count) & (count != 0)):
+                    raise WrfError(f"{path}: nonzero {counter} needs a positive BUCKET_MM (use --bucket-mm if absent)")
+                if bucket_mm is None:
+                    fields[name][np.isnan(count)] = np.nan
     return valid, fields
 
 

@@ -638,6 +638,13 @@ path unchanged. Published are eleven surface scalars and `prmsl`, the
 Frames start at f001 (`first_hour = 1`: f000 is the GFS analysis on the
 nest, dropped by the tool) and `apcp` is on every frame, so nothing is
 analysis-optional; `prate` is the interval rate (`interval_precipitation`).
+For runs with a positive `BUCKET_MM`, the reader restores each full
+accumulation by adding `I_RAINNC × BUCKET_MM` to `RAINNC` and
+`I_RAINC × BUCKET_MM` to `RAINC` before differencing hours. `RAINSH`
+contributes directly. If the wrfout files omit the bucket size, pass
+the run's positive `bucket_mm` from its WRF physics namelist with
+`--bucket-mm`. Unbucketed files need no counters. NetCDF fill values
+are carried into the CF series as missing wherever a calculation needs them.
 The 24 cloud water levels ship as one volume bundle, `cloud3d`
 (a `volume` in `bundles.py`, after MRMS's `refl3d`), in g/kg on the linear `clw`
 codebook; the NaN under the terrain is filled as 0 g/kg, so the volume

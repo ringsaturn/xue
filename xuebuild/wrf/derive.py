@@ -63,9 +63,11 @@ def cloud_covers(cldfra: np.ndarray, z_mass: np.ndarray) -> dict[str, np.ndarray
     column's levels."""
     clear = np.prod(1.0 - cldfra, axis=0)
     covers = {"tcdc": 100.0 * (1.0 - clear)}
+    known_heights = np.all(np.isfinite(z_mass), axis=0)
     for variable_id, (bottom, top) in zip(("lcdc", "mcdc", "hcdc"), CLOUD_LAYERS):
         inside = (z_mass >= bottom) & (z_mass < top)
-        covers[variable_id] = 100.0 * np.max(np.where(inside, cldfra, 0.0), axis=0)
+        maximum = np.max(np.where(inside, cldfra, 0.0), axis=0)
+        covers[variable_id] = np.where(known_heights, 100.0 * maximum, np.nan)
     return covers
 
 
@@ -91,6 +93,7 @@ def altitude_levels(values: np.ndarray, z_mass: np.ndarray, terrain: np.ndarray,
         interpolated = v0 + (level - z0) / (z1 - z0) * (v1 - v0)
         out[k] = np.where(upper == 0, v[0], np.where(upper == nz, 0.0, interpolated))
     out[np.asarray(levels, dtype=np.float64)[:, None] < terrain.reshape(1, -1)] = np.nan
+    out[:, ~np.all(np.isfinite(z), axis=0) | ~np.isfinite(terrain.ravel())] = np.nan
     return out.reshape((len(levels), *values.shape[1:]))
 
 
@@ -110,6 +113,7 @@ def above_ground_level(values: np.ndarray, z_mass: np.ndarray, terrain: np.ndarr
     v0, v1 = v[above - 1, columns], v[above, columns]
     interpolated = v0 + (height - z0) / (z1 - z0) * (v1 - v0)
     out = np.where(upper == 0, v[0], np.where(upper == nz, v[-1], interpolated))
+    out[~np.all(np.isfinite(z), axis=0)] = np.nan
     return out.reshape(values.shape[1:])
 
 

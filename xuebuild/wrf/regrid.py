@@ -65,6 +65,8 @@ class MassGrid:
 def place_grid(grid: WrfGrid, xlat: np.ndarray, xlong: np.ndarray) -> MassGrid:
     """The mass grid located from the header's center, held to the
     latitude/longitude the model wrote for every mass point."""
+    if not np.isfinite(xlat).all() or not np.isfinite(xlong).all():
+        raise WrfError(f"{grid.domain}: missing XLAT/XLONG prevents checking the mass grid")
     projection = LambertConformal(
         radius=WRF_SPHERE_RADIUS,
         standard_parallel_1=grid.truelat1,
