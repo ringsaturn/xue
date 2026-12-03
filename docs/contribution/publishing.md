@@ -156,9 +156,11 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   later run than the one it attaches to, and holds the Item, like the
   pointer, to what it was at the start at each of its checks.
 
-`tests/test_r2_recipes.py` runs these recipes through the Makefile against
-a stand-in `aws` that serves a scratch directory as the bucket, one case
-per state above, so a change to one of them is held to the same decisions.
+`tests/test_r2_recipes.py` runs `check-live-run`, `live-item-run`,
+`prune-r2` and `prune-r2-rounds` through the Makefile against a stand-in
+`aws` that serves a scratch directory as the bucket, a case per state those
+four decide. The upload-side checks and `publish-columns` have no such
+cases.
 
 ### Column store
 
