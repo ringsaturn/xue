@@ -19,6 +19,7 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 
+from tests import jsonschemas
 from tests._support import FIXTURES, TempRoot
 from xuebuild import stac, stacindex
 from xuebuild.airport import schema as airport_schema
@@ -359,6 +360,19 @@ class RunItemTests(unittest.TestCase):
         # No entry here has a `grid`, so no full-tier asset states one.
         self.assertNotIn("xue:bundleGrid", assets["tmp2m"])
         self.assertNotIn("xue:grid", assets["tmp2m"])
+
+    def test_a_poster_carries_any_metadata_version_a_manifest_may(self) -> None:
+        # A manifest's poster may hold metadata v1 or v2, which readers read
+        # forever, so the Item rebuilt from it may too.
+        item = json.loads((FIXTURES / "stac" / "gfs.item.json").read_text(encoding="utf-8"))
+        poster = item["assets"]["tmp2m-poster"]
+        for version in (1, 2):
+            with self.subTest(version=version):
+                poster["xue:metadata"] = {"schemaVersion": version}
+                stac.validate_item(item)
+                jsonschemas.check("stac-item", item)
+        poster["xue:metadata"] = {"schemaVersion": 9}
+        self.assertTrue(jsonschemas.errors("stac-item", item))
 
     def test_every_full_tier_asset_states_its_bundle_s_grid(self) -> None:
         grid = {**LAMBERT_GRID}

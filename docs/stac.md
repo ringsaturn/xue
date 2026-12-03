@@ -182,7 +182,7 @@ Beside the fields above, the Item carries:
 | `xue:run` | properties | the live pointer's `run` (`2026120218`): the hour of `runTime` as `YYYYMMDDHH`, for a rolling round too (on a case Item, the row's `run`), so no reader parses the Item id | `runTime` |
 | `xue:bundleGrid` | every full-tier store and container asset of a bundle whose entry has a `grid` | that block, verbatim (bundles of one run may differ, so the Item-level `xue:grid` does not stand for each; an asset's `xue:grid` stays a tier's `{width, height}`) | `bundles[].grid` |
 | `xue:bandwidth` | every reduced-tier store and container asset (both, when the tier ships both) | an integer, bits per second | `bundles[].variants[].bandwidth` |
-| `xue:metadata` | every `<bundle>-poster` asset | the poster's bundle metadata, parsed: an object equal to what `metadataJson` parses to (its axis, profile and variables, and the poster's grid) | `bundles[].poster.metadataJson` |
+| `xue:metadata` | every `<bundle>-poster` asset | the poster's bundle metadata, parsed: an object equal to what `metadataJson` parses to (its axis, profile and variables, and the poster's grid), of any `schemaVersion` a manifest's poster may hold (1 and 2 included, which readers read forever) | `bundles[].poster.metadataJson` |
 
 A reader rebuilds the manifest this way. It first checks that the
 `manifest` asset's href carries the `?v=` its `xue:crc32` states, the same
