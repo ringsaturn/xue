@@ -22,6 +22,8 @@ export interface ItemManifest {
   /** The manifest asset's `xue:crc32`: what a pointer's `manifestCrc32` says,
    * the value a republish under the same path changes. */
   manifestCrc32: string;
+  /** `xue:run`, the `YYYYMMDDHH` a pointer's `run` says. */
+  run: string;
 }
 
 interface ManifestFromItemOptions {
@@ -70,14 +72,17 @@ function required<T>(value: T | undefined, key: string, field: string): T {
   return value;
 }
 
-/** The width and height of an asset's `xue:grid`, whichever block it is. */
+/** A tier's or a poster's `{width, height}`. */
 function gridSize(asset: Asset, key: string): { width: number; height: number } {
   const grid = required(asset["xue:grid"], key, "xue:grid");
   return { width: grid.width, height: grid.height };
 }
 
+type Keyed = readonly [key: string, asset: Asset];
+
 /** Rebuilds one manifest from one Item: hrefs resolve against `itemUrl` and
- * come back relative to the manifest asset's URL. */
+ * come back relative to the manifest asset's URL. Assets are selected by
+ * their fields alone; a key names an asset in an error and nothing else. */
 class Rebuild {
   readonly manifestUrl: URL;
 
@@ -85,9 +90,7 @@ class Rebuild {
     readonly item: StacRunItem,
     readonly itemUrl: string,
   ) {
-    const asset = item.assets.manifest;
-    if (asset === undefined || asset["xue:kind"] !== "manifest") fail("has no manifest asset");
-    this.manifestUrl = resolve(asset.href, itemUrl, "manifest", true);
+    this.manifestUrl = resolve(item.assets.manifest.href, itemUrl, "manifest", true);
   }
 
   path(asset: Asset, key: string): string {
@@ -106,35 +109,21 @@ class Rebuild {
   tier(
     id: string,
     tier: string,
-    assets: ReadonlyArray<readonly [string, Asset]>,
+    assets: readonly Keyed[],
   ): { zarr?: ZarrDescriptor; path?: string; byteLength?: number; crc32?: string } {
-    const base = tier === "full" ? id : `${id}-${tier}`;
-    const stores: Array<readonly [string, Asset]> = [];
-    let container: readonly [string, Asset] | undefined;
-    for (const entry of assets) {
-      const [key, asset] = entry;
-      if (asset["xue:kind"] === "container") {
-        if (key !== base && key !== `${base}-xue`) fail(`asset ${key} is not named for its tier`);
-        if (container !== undefined) fail(`bundle ${id} has two ${tier} containers`);
-        container = entry;
-      } else {
-        const segment = asset["xue:segment"];
-        if (key !== (segment === undefined ? base : `${base}@${segment}`)) {
-          fail(`asset ${key} is not named for its tier`);
-        }
-        stores.push(entry);
-      }
-    }
+    const containers = assets.filter(([, asset]) => asset["xue:kind"] === "container");
+    const stores = assets.filter(([, asset]) => asset["xue:kind"] === "store");
+    if (containers.length > 1) fail(`bundle ${id} has two ${tier} containers`);
     const out: { zarr?: ZarrDescriptor; path?: string; byteLength?: number; crc32?: string } = {};
-    if (container !== undefined) {
-      const [key, asset] = container;
+    if (containers.length === 1) {
+      const [key, asset] = containers[0]!;
       Object.assign(out, this.store(asset, key));
     }
     if (stores.length > 0) out.zarr = this.zarr(id, tier, stores);
     return out;
   }
 
-  zarr(id: string, tier: string, stores: ReadonlyArray<readonly [string, Asset]>): ZarrDescriptor {
+  zarr(id: string, tier: string, stores: readonly Keyed[]): ZarrDescriptor {
     const segmented = stores.filter(([, asset]) => asset["xue:segment"] !== undefined);
     if (segmented.length === 0) {
       if (stores.length > 1) fail(`bundle ${id} has two ${tier} stores`);
@@ -142,38 +131,33 @@ class Rebuild {
       return this.store(asset, key);
     }
     if (segmented.length !== stores.length) fail(`bundle ${id} mixes a ${tier} store with segments`);
-    const segments: ZarrStoreDescriptor[] = [];
-    let previous = "";
-    for (const [key, asset] of stores) {
-      // A segment is named for its start, YYYYMMDDHHMM, so string order is
-      // time order; the manifest lists them ascending and so does the Item.
-      const start = asset["xue:segment"]!;
-      if (start <= previous) fail(`bundle ${id}'s ${tier} segments are not in ascending order`);
-      previous = start;
-      segments.push(this.store(asset, key));
+    // A segment is named for its start, YYYYMMDDHHMM, so string order is
+    // time order, the manifest's; the order of the keys is no field.
+    const ordered = [...segmented].sort(([, a], [, b]) => (a["xue:segment"]! < b["xue:segment"]! ? -1 : 1));
+    for (let index = 1; index < ordered.length; index += 1) {
+      if (ordered[index]![1]["xue:segment"] === ordered[index - 1]![1]["xue:segment"]) {
+        fail(`bundle ${id} has two ${tier} segments from one start`);
+      }
     }
+    const segments = ordered.map(([key, asset]) => this.store(asset, key));
     return { byteLength: segments.reduce((sum, segment) => sum + segment.byteLength, 0), segments };
   }
 
   poster(asset: Asset, key: string): PosterDescriptor {
     const metadata = required(asset["xue:metadata"], key, "xue:metadata");
-    const container = this.store(asset, key);
-    return { ...container, ...gridSize(asset, key), metadataJson: JSON.stringify(metadata) };
+    return { ...this.store(asset, key), ...gridSize(asset, key), metadataJson: JSON.stringify(metadata) };
   }
 
-  bundle(id: string): Record<string, unknown> {
-    const own = Object.entries(this.item.assets).filter(
-      ([key]) => key === id || key.startsWith(`${id}-`) || key.startsWith(`${id}@`),
-    );
+  bundle(id: string, own: readonly Keyed[]): Record<string, unknown> {
     const entry: Record<string, unknown> = { variable: id };
-    const tiers = new Map<string, Array<readonly [string, Asset]>>();
+    const tiers = new Map<string, Keyed[]>();
     for (const [key, asset] of own) {
       const kind = asset["xue:kind"];
       if (kind === "poster") {
-        if (key !== `${id}-poster`) fail(`asset ${key} is not named for its poster`);
+        if (entry.poster !== undefined) fail(`bundle ${id} has two posters`);
         entry.poster = this.poster(asset, key);
       } else if (kind === "store" && asset["xue:series"] === true) {
-        if (key !== `${id}-series`) fail(`asset ${key} is not named for its series store`);
+        if (entry.series !== undefined) fail(`bundle ${id} has two series stores`);
         entry.series = this.store(asset, key);
       } else if (kind === "store" || kind === "container") {
         const tier = required(asset["xue:tier"], key, "xue:tier");
@@ -186,15 +170,8 @@ class Rebuild {
     }
     const full = tiers.get("full");
     if (full === undefined) fail(`bundle ${id} has no full-tier store or container`);
-    for (const [, asset] of full) {
-      const grid = asset["xue:grid"];
-      // The bundle's own grid block, which `wrapLongitude` tells from the
-      // bare `{width, height}` a reduced tier carries.
-      if (grid !== undefined && "wrapLongitude" in grid) {
-        entry.grid = grid;
-        break;
-      }
-    }
+    const grid = full.find(([, asset]) => asset["xue:bundleGrid"] !== undefined)?.[1]["xue:bundleGrid"];
+    if (grid !== undefined) entry.grid = grid;
     Object.assign(entry, this.tier(id, "full", full));
     const variants: VariantDescriptor[] = [];
     for (const tier of REDUCED_TIERS) {
@@ -220,16 +197,26 @@ class Rebuild {
 
   manifest(): Record<string, unknown> {
     const properties = this.item.properties;
+    const ids = properties["xue:bundles"];
+    const owned = new Map<string, Keyed[]>(ids.map((id) => [id, []]));
+    for (const entry of Object.entries(this.item.assets)) {
+      const id = (entry[1] as Asset)["xue:bundle"];
+      if (id === undefined) continue;
+      const list = owned.get(id);
+      if (list === undefined) fail(`asset ${entry[0]} names a bundle the item does not list`);
+      list.push(entry as Keyed);
+    }
     const manifest: Record<string, unknown> = {
       schemaVersion: properties["xue:manifestSchemaVersion"],
       model: properties["xue:model"],
       product: properties["xue:product"],
       runTime: properties["xue:runTime"],
       forecastHours: properties["xue:forecastHours"],
-      bundles: properties["xue:bundles"].map((id) => this.bundle(id)),
+      bundles: ids.map((id) => this.bundle(id, owned.get(id)!)),
     };
-    const columns = Object.entries(this.item.assets).find(([, asset]) => asset["xue:columns"] === true);
-    if (columns !== undefined) manifest.columns = this.store(columns[1], columns[0]);
+    const columns = Object.entries(this.item.assets).filter(([, asset]) => (asset as Asset)["xue:columns"] === true);
+    if (columns.length > 1) fail("has two column stores");
+    if (columns.length === 1) manifest.columns = this.store(columns[0]![1] as Asset, columns[0]![0]);
     return manifest;
   }
 }
@@ -240,14 +227,14 @@ class Rebuild {
 export function manifestFromItem(item: unknown, itemUrl: string, options: ManifestFromItemOptions = {}): ItemManifest {
   checkStacRunItem(item, "item");
   const rebuild = new Rebuild(item, itemUrl);
-  const manifestCrc32 = required(item.assets.manifest!["xue:crc32"], "manifest", "xue:crc32");
+  const manifestCrc32 = item.assets.manifest["xue:crc32"];
   if (rebuild.manifestUrl.searchParams.get("v") !== manifestCrc32) {
     fail("manifest asset's ?v= is not its xue:crc32");
   }
   const manifest = validateManifest(rebuild.manifest(), options.model, {
     requireCoreVariables: options.requireCoreVariables,
   });
-  return { manifest, manifestUrl: rebuild.manifestUrl.href, manifestCrc32 };
+  return { manifest, manifestUrl: rebuild.manifestUrl.href, manifestCrc32, run: item.properties["xue:run"] };
 }
 
 /** Row fields a case Item carries verbatim under `xue:<field>`. */
@@ -290,8 +277,7 @@ export function caseFromItem(item: unknown): Record<string, unknown> {
   const properties = item.properties as Record<string, unknown>;
   const id = item.id;
   if (properties["xue:case"] !== id) fail(`case ${id} is not named for its id`);
-  const manifestCrc32 = item.assets.manifest?.["xue:crc32"];
-  if (manifestCrc32 === undefined) fail(`case ${id} has no manifest asset`);
+  const manifestCrc32 = item.assets.manifest["xue:crc32"];
   const row: Record<string, unknown> = {
     id,
     modelId: properties["xue:source"],
