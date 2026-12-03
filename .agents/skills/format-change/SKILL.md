@@ -14,7 +14,7 @@ first.
 |---|---|---|
 | New optional metadata block (like `band`, `producer`, `aerosol`, `ensemble`) | all three validate it when present; old readers ignore it | one-sided: data may ship any time |
 | New required field, new `schemaVersion`, container version bump | all three must implement it **and keep reading every older version** | **shell first**, then data |
-| Manifest schema widened | `manifest.py`, `encode/manifest.rs`, `manifest.ts` | **shell first** |
+| Manifest schema widened | `manifest.py`, `encode/manifest.rs`, `runmanifest.ts` | **shell first** |
 | Encoding change with no schema change (codebook, predictor, chunking) | encoders only; golden fixtures move | either, but goldens regenerate |
 
 A reader rejects an over-declared `schemaVersion`. Write the *lowest*
@@ -35,7 +35,7 @@ version that fits, so each file keeps exactly one valid encoding.
 4. **Rust**: `rust/xue/src/format.rs` (byte layout only),
    `decode/metadata.rs`, `zarr.rs`, and the native encoder under
    `rust/xue/src/encode/` (`metadata.rs`, `binformat.rs`, `manifest.rs`).
-5. **Frontend**: `web/src/data/manifest.ts::parseBundleMetadata` and the manifest
+5. **Frontend**: `web/src/data/bundlemetadata.ts::parseBundleMetadata` and the manifest
    validator. A grid store is read by `rust/xue/src/zarr.rs` through
    `rust/xue-wasm/src/zarr.rs`; `web/src/decode/zarr/documents.ts` only runs the
    generated validators in front of it.

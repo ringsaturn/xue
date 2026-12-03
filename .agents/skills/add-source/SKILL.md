@@ -56,7 +56,7 @@ code: open access only, and record the attribution the licence requires.
    core bundles and cadence reach `FORECAST_MODELS` and `ForecastModelId`
    from the regenerated `web/src/data/registry.ts`; nothing of that is typed by
    hand. What the shell needs beyond it is chart knowledge: the source's
-   `MODEL_CHARTS` row in `web/src/data/manifest.ts` (the type check fails
+   `MODEL_CHARTS` row in `web/src/data/models.ts` (the type check fails
    without one: `railCore`, `defaultVariable`, `region` / `domain` for a
    regional grid, `subLongitude` for an imager), and for a new quantity a
    `web/src/data/variables.ts` row, a palette in `palettes.ts`, a chart ceiling
