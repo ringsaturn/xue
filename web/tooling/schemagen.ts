@@ -1,6 +1,6 @@
 /** Generates the shell's validators from the normative JSON Schemas under
- * `docs/schemas/` (draft 2020-12): one module per schema in
- * `web/src/schema/generated/`, each a type and a `check…` function that
+ * `docs/schemas/` (draft 2020-12): one module per schema the shell reads in
+ * `web/src/schema/generated/` (`SHELL_UNREAD` names the others), each a type and a `check…` function that
  * throws an `Error` naming the refused field, written as calls to the
  * helpers of `web/src/schema/check.ts`. The output is plain TypeScript, so
  * the shell gains no runtime dependency.
@@ -52,6 +52,17 @@ const TYPES = new Set(["object", "array", "string", "integer", "number", "boolea
 
 export const SCHEMA_SUFFIX = ".schema.json";
 
+/** Schemas the shell never reads, so no module is written for them: the
+ * alerts archive (the shell reads the live index and lines alone) and the
+ * radar's polar group (the radar reader opens its store without it). A
+ * schema the shell does read may not `$ref` one of these. */
+export const SHELL_UNREAD: ReadonlySet<string> = new Set([
+  "alerts-archive-catalog",
+  "alerts-archive-index",
+  "alerts-archive-line",
+  "polar-group",
+]);
+
 /** `fire-index` → `FireIndex`. */
 function pascal(name: string): string {
   return name
@@ -82,6 +93,11 @@ class Generator {
   private readonly schemas: ReadonlyMap<string, Schema>;
   /** What the module imports from other generated modules, by module. */
   private readonly imports = new Map<string, Set<string>>();
+
+  /** The other generated modules this one imports, once `module` ran. */
+  get importedModules(): string[] {
+    return [...this.imports.keys()];
+  }
 
   constructor(name: string, root: Schema, schemas: ReadonlyMap<string, Schema> = new Map()) {
     this.name = name;
@@ -436,8 +452,9 @@ class Generator {
   }
 }
 
-/** Every schema's module, keyed by its file name under `generated/`. */
-export function generate(schemaDirectory: string): Map<string, string> {
+/** Every module the shell reads (each schema's but `unread`), keyed by its
+ * file name under `generated/`. */
+export function generate(schemaDirectory: string, unread: ReadonlySet<string> = SHELL_UNREAD): Map<string, string> {
   const modules = new Map<string, string>();
   const names = readdirSync(schemaDirectory)
     .filter((name) => name.endsWith(SCHEMA_SUFFIX))
@@ -448,8 +465,13 @@ export function generate(schemaDirectory: string): Map<string, string> {
       JSON.parse(readFileSync(join(schemaDirectory, file), "utf8")) as Schema,
     ]),
   );
-  for (const [name, schema] of schemas)
-    modules.set(`${name}.ts`, new Generator(name, schema, schemas).module(`docs/schemas/${name}${SCHEMA_SUFFIX}`));
+  for (const [name, schema] of schemas) {
+    if (unread.has(name)) continue;
+    const generator = new Generator(name, schema, schemas);
+    modules.set(`${name}.ts`, generator.module(`docs/schemas/${name}${SCHEMA_SUFFIX}`));
+    for (const module of generator.importedModules)
+      if (unread.has(module)) throw new Error(`${name}: imports ${module}, which is in SHELL_UNREAD`);
+  }
   return modules;
 }
 

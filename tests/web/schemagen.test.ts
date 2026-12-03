@@ -1,8 +1,9 @@
 /** The generated validators (`web/src/schema/generated/`) are a pure
- * function of `docs/schemas/`: regenerating on an unchanged tree is a no-op,
- * the generator refuses a keyword it does not implement, and what it does
- * implement behaves as JSON Schema says: a closed block refuses an unknown
- * field, and a `$ref` into another schema calls that schema's check. */
+ * function of `docs/schemas/` less `SHELL_UNREAD`: regenerating on an
+ * unchanged tree is a no-op, the generator refuses a keyword it does not
+ * implement, and what it does implement behaves as JSON Schema says: a
+ * closed block refuses an unknown field, and a `$ref` into another schema
+ * calls that schema's check. */
 
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkTime } from "../../web/src/schema/generated/bundle-metadata";
 import { checkStoreGroup } from "../../web/src/schema/generated/store-group";
-import { GENERATED_DIRECTORY, generate, SCHEMA_DIRECTORY } from "../../web/tooling/schemagen";
+import { GENERATED_DIRECTORY, generate, SCHEMA_DIRECTORY, SHELL_UNREAD } from "../../web/tooling/schemagen";
 
 const REPO_ROOT = resolve(__dirname, "../..");
 
@@ -70,6 +71,19 @@ describe("schemagen", () => {
     );
     expect(modules.get("x.ts")).toContain('import { checkA, type A } from "./y";');
     expect(modules.get("x.ts")).toContain('checkA(v1, at + ".a");');
+  });
+
+  it("writes no module for a schema the shell does not read, and refuses a reference to one", () => {
+    const directory = write({ x: { type: "object" }, y: { $defs: { A: { type: "integer" } } } });
+    expect([...generate(directory, new Set(["y"])).keys()]).toEqual(["x.ts"]);
+    const referring = write({
+      x: { type: "object", properties: { a: { $ref: "y.schema.json#/$defs/A" } } },
+      y: { $defs: { A: { type: "integer" } } },
+    });
+    expect(() => generate(referring, new Set(["y"]))).toThrow(/x: imports y, which is in SHELL_UNREAD/);
+    // Every name on the list is a schema that exists.
+    const schemas = readdirSync(join(REPO_ROOT, SCHEMA_DIRECTORY));
+    for (const name of SHELL_UNREAD) expect(schemas, name).toContain(`${name}.schema.json`);
   });
 
   it("closes the blocks the format closes, and only those", () => {
