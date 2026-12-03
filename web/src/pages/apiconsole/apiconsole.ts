@@ -3,7 +3,7 @@ import "./apiconsole.page.css";
 
 import { FORECAST_MODEL_IDS } from "../../data/manifest";
 import { manifestFromItem } from "../../data/stacitem";
-import { DATA_ORIGIN } from "../../site/site";
+import { API_ORIGIN, DATA_ORIGIN } from "../../site/site";
 import { bootPage } from "../../ui/boot";
 import { required } from "../../ui/dom";
 import {
@@ -33,8 +33,6 @@ import {
  * English only, like the API's own documentation: parameter names, codes
  * and JSON are the content here.
  */
-
-const DEFAULT_API = "https://xue-api.ringsaturn.me";
 
 interface Param {
   name: string;
@@ -144,7 +142,7 @@ let route: Route = CELL_ROUTE;
 
 function readQuery(): void {
   const params = new URLSearchParams(window.location.search);
-  apiInput.value = params.get("api") || DEFAULT_API;
+  apiInput.value = params.get("api") || API_ORIGIN;
   route = ROUTES.find((candidate) => candidate.path === params.get("route")) ?? CELL_ROUTE;
   for (const [key, value] of params) if (key !== "api" && key !== "route") values.set(key, value);
   if (!values.has("source")) values.set("source", "gfs");
@@ -158,7 +156,7 @@ function readQuery(): void {
  * (`route=/v1/cell`, `variables=tmp2m,wind10m`). */
 function writeQuery(): void {
   const pairs: [string, string][] = [["route", route.path]];
-  if (apiInput.value.trim() !== DEFAULT_API) pairs.push(["api", apiInput.value.trim()]);
+  if (apiInput.value.trim() !== API_ORIGIN) pairs.push(["api", apiInput.value.trim()]);
   const keys = new Set(route.params.map((param) => param.name));
   if (route.locator) for (const key of LOCATOR_KEYS) keys.add(key);
   for (const key of keys) {
@@ -170,7 +168,7 @@ function writeQuery(): void {
 }
 
 function apiBase(): string {
-  return apiInput.value.trim().replace(/\/+$/, "") || DEFAULT_API;
+  return apiInput.value.trim().replace(/\/+$/, "") || API_ORIGIN;
 }
 
 // ---------------------------------------------------------------------------
