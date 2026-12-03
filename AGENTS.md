@@ -58,7 +58,7 @@ Single tests and the full matrix: [`.claude/rules/workflow.md`](.claude/rules/wo
    [`cross-implementation.md`](.claude/rules/cross-implementation.md).
 2. **Decoders never drop a version.** Published `.xue` (v1/v2) and older
    metadata schemas stay readable forever.
-3. **Pointer last, never overwrite under an unchanged `?v=`**
+3. **Pointer and live Item last, together; never overwrite under an unchanged `?v=`**
    ([`delivery-and-deploy.md`](.claude/rules/delivery-and-deploy.md#the-data-contract)).
 4. **Shell before data**, for a widened schema or a new source id
    ([`delivery-and-deploy.md`](.claude/rules/delivery-and-deploy.md#two-sided-deploys-shell-first)).
