@@ -14,7 +14,7 @@ PROFILE ?= balanced
 ROUND ?=
 RUN_DIR = $(MODEL).$(RUN)$(if $(ROUND),/$(ROUND))
 
-.PHONY: check help install lint fmt wasm schemas api-worker api-dev api-dev-cdn test test-rust test-e2e encoder-rust encoder-rust-test encoder-wheel encoder-py mvp serve
+.PHONY: check help install lint fmt wasm schemas api-worker api-dev api-dev-cdn test test-rust test-e2e encoder-rust-test encoder-wheel encoder-py mvp serve
 
 check: ## Verify Python / GDAL / node / wasm-pack versions
 	$(PYTHON) scripts/check_dependencies.py
@@ -77,9 +77,6 @@ test-e2e: ## Playwright end-to-end tests
 # the `encoder` profile keeps it at opt-level 3 (see rust/Cargo.toml).
 ENCODER = cd rust && PKG_CONFIG_PATH="$$(gdal-config --prefix)/lib/pkgconfig" cargo
 ENCODER_ARGS = --profile encoder --features encoder
-
-encoder-rust: ## Build the native encoder from source
-	$(ENCODER) build $(ENCODER_ARGS) --bin xue-encode
 
 # The golden test demands the exact bytes the reference encoder just wrote.
 encoder-rust-test: ## Native encoder unit tests and byte-identity golden test

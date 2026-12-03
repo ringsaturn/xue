@@ -44,11 +44,6 @@ encoder = [
     "serde_json/preserve_order",
 ]
 
-[[bin]]
-name = "xue-encode"
-path = "src/bin/xue-encode.rs"
-required-features = ["encoder"]
-
 [dependencies]
 # Level 3 radar symbology is bzip2. The default backend is libbz2-rs-sys, a
 # pure-Rust port, so the decoder still needs no C toolchain and builds for wasm.

@@ -32,7 +32,7 @@
 - AWS CLI v2 and `jq` for publishing only.
 
 `make check` verifies versions and commands, and reports which encoder a
-build would take. The native encoder from source (`make encoder-rust`)
+build would take. The native encoder from source (`make encoder-py`)
 also needs libclang.
 
 `web/src/wasm/` is generated and gitignored: run `make wasm` before the
