@@ -26,6 +26,7 @@ import { geoGrid, gridMapFor, wrap } from "../../data/gridmap";
 import { identifyBundle } from "../../data/identity";
 import type { BundleMetadata, BundleVariable } from "../../data/manifest";
 import { decodeValue, readingValue } from "../../render/palettes";
+import { normalizeLongitude } from "../../ui/format";
 
 export type { GeoGrid } from "../../data/gridmap";
 export { geoGrid, wrap };
@@ -38,11 +39,6 @@ export interface ProbeCell {
   index: number;
   longitude: number;
   latitude: number;
-}
-
-/** Longitude in [-180, 180), the form the readout shows. */
-export function normalizeLongitude(longitude: number): number {
-  return wrap(longitude + 180, 360) - 180;
 }
 
 /** The cell containing a point, or null when the point is off the grid — a

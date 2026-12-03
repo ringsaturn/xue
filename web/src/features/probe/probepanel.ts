@@ -75,7 +75,7 @@ import type {
 import { synopObservedValue, synopRowObservations, synopTakesRow } from "../../products/stations/synopobs";
 import { decodeValue } from "../../render/palettes";
 import { escapes } from "../../ui/escapestack";
-import { formatPointDegrees } from "../../ui/format";
+import { formatPointDegrees, normalizeLongitude } from "../../ui/format";
 import { shellPath, t } from "../../ui/i18n/i18n";
 import { createSheet } from "../../ui/sheet";
 import type { TimelineSegment } from "../../ui/timeline";
@@ -116,7 +116,6 @@ import {
   bilinearCells,
   blendValues,
   geoGrid,
-  normalizeLongitude,
   ProbeSeries,
   type ProbeValue,
   type ProbeVariable,
