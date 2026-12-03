@@ -27,7 +27,9 @@ NEXRAD_SITES ?= all
 point_dir = $(if $(filter tc sounding airport synop aq alerts,$(1)),$(1)/$(shell printf '%s' '$(2)' | cut -c1-4)/$(shell printf '%s' '$(2)' | cut -c5-6)/$(shell printf '%s' '$(2)' | cut -c7-8)/$(1).$(2),$(1).$(2))
 
 # $(call point_pointer_check,product,id,noun,pass hint,why no pointer): the
-# pointer on disk must name this issue and carry its index's CRC32.
+# pointer on disk must name this issue and carry its index's CRC32, and the
+# live Item and Collection that go up after it must be there, so a failed
+# upload never leaves the pointer up without them.
 define point_pointer_check
 [ "$(2)" != "now" ] || { echo "$(4)"; exit 1; }; \
 	rel=$(call point_dir,$(1),$(2)); \
@@ -38,7 +40,12 @@ define point_pointer_check
 	[ "$$pointer_path" = "$$rel/index.json" ] || { echo "latest-$(1).json names $$pointer_path, not $$rel"; exit 1; }; \
 	pointer_crc=$$(jq -r .crc32 web/public/data/latest-$(1).json); \
 	index_crc=$$($(CRC32) $$dir/index.json); \
-	[ "$$pointer_crc" = "$$index_crc" ] || { echo "latest-$(1).json carries CRC32 $$pointer_crc but $$dir/index.json is $$index_crc"; exit 1; }
+	[ "$$pointer_crc" = "$$index_crc" ] || { echo "latest-$(1).json carries CRC32 $$pointer_crc but $$dir/index.json is $$index_crc"; exit 1; }; \
+	for document in $(STAC_ITEM) $(STAC_COLLECTION); do \
+		[ -f web/public/data/$(1)/$$document ] || { \
+			echo "no $(1)/$$document: the live Item and the Collection go up with latest-$(1).json,"; \
+			echo "and the build that wrote the pointer writes them; rebuild the $(3)"; exit 1; }; \
+	done
 endef
 
 # The size R2 reports for a key, or nothing.

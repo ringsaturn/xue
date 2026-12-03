@@ -4,7 +4,7 @@ paths:
   - "Makefile"
   - "mk/**"
   - "scripts/**"
-  - "xuebuild/{manifest,stac,stacindex,assemble,native}.py"
+  - "xuebuild/{manifest,stac,stacindex,assemble,native,liveitem}.py"
   - "rust/xue-worker/**"
   - "rust/**/Cargo.toml"
   - "pyproject.toml"
@@ -19,10 +19,19 @@ Background: [`docs/contribution/delivery.md`](../../docs/contribution/delivery.m
 
 ## The data contract
 
-- Per source, the only mutable object is the live pointer
-  (`latest.json` for GFS, `latest-<model>.json` otherwise). Uploading it is
-  what takes a run live, so it is **always written last**, after every
-  artifact and the manifest it names.
+- Per source, two mutable objects take a run live: the live pointer
+  (`latest.json` for GFS, `latest-<model>.json` otherwise) and the live
+  STAC Item (`<source>/item.json`, with its Collection). The shell opens a
+  run from the Item first and from the pointer only where the Item cannot
+  be read, so the two must name the same run. They are **always written
+  last**, back to back (the pointer, then the Item and the Collection),
+  after every artifact and the manifest they name. Never upload one
+  without the other: `upload-r2-pointer` refuses a pointer whose local Item
+  names another run, `check-live-run` refuses to publish over an Item ahead
+  of its pointer, and every prune keeps a run either one names
+  (`xue live-item`, [`publishing.md`](../../docs/contribution/publishing.md#the-pointer-and-the-live-item)).
+  The same holds for a point product's pointer and live Item, and for
+  `showcase.json` and `showcase/items.json`.
 - Everything else is immutable and addressed with `?v=<crc32>`. **Never
   overwrite an object under an unchanged `?v=`**: viewers' range requests
   would decode the wrong bytes. Rolling windows publish each rebuild under

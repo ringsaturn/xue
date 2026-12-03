@@ -57,6 +57,12 @@ COMMANDS: tuple[tuple[str, str, str], ...] = (
         "item.json, and the root catalog.json",
     ),
     (
+        "live-item",
+        "xuebuild.commands.liveitem",
+        "print the run (run, manifest path, CRC32) a source's live STAC Item names and, with --pointer, how it "
+        "stands to the live pointer (mk/r2.mk reads both before an upload, a check or a prune)",
+    ),
+    (
         "bundle-groups",
         "xuebuild.commands.run",
         "print the bundle groups a fanned-out publish builds, as a GitHub Actions matrix (JSON)",

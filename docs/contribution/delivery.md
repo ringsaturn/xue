@@ -165,9 +165,11 @@ All uploads go through the AWS CLI (`$(S3)` in `mk/r2.mk`).
   workflows' credential probe is a `head-object` (Class B), not a listing.
 - **Order:** `upload-r2-bundles` (artifacts), then `upload-r2-manifest`
   (`check-pointer`, manifest + run Item, then `upload-r2-pointer`);
-  `upload-r2` is both. The pointer goes last because it takes the run live;
-  `check-pointer` refuses a pointer that names another run or whose CRC32
-  disagrees with the manifest on disk.
+  `upload-r2` is both. The pointer and the live Item go last because they
+  take the run live; `check-pointer` refuses a pointer that names another run
+  or whose CRC32 disagrees with the manifest on disk, or whose live Item on
+  disk is missing or names another run (`check-live-item`,
+  [publishing.md](publishing.md#the-pointer-and-the-live-item)).
 - **`columns.zarr`** goes up by `make cut-columns` in the run's `columns` job,
   before finalize: the store's objects (immutable; the group document carries
   every shard's CRC-32, so a changed cut is a new `?v=`) and their edge

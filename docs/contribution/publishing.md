@@ -14,9 +14,11 @@ Class A operation instead of one per part.
 
 Rules that hold everywhere:
 
-- The pointer goes last, and nothing is overwritten under an unchanged
-  `?v=` (which is why rolling windows build each round into its own
-  directory): [`delivery-and-deploy.md`](../../.claude/rules/delivery-and-deploy.md#the-data-contract).
+- The pointer and the live Item go last, together, and nothing is
+  overwritten under an unchanged `?v=` (which is why rolling windows build
+  each round into its own directory):
+  [`delivery-and-deploy.md`](../../.claude/rules/delivery-and-deploy.md#the-data-contract),
+  [below](#the-pointer-and-the-live-item).
 - The Pages shell deploys before widened or new-source data
   ([releasing](releasing.md#deploy-order)).
 
@@ -28,7 +30,8 @@ make prune-r2  MODEL=gfs                  # delete the runs it superseded
 ```
 
 `prune-r2` considers only `<model>.<run>/` directories, so showcase cases
-are never removed. Between the assets and the pointer, `upload-r2` runs
+are never removed, and never deletes the run the pointer or the live Item
+names ([below](#the-pointer-and-the-live-item)). Between the assets and the pointer, `upload-r2` runs
 `make warm-r2` (`scripts/warm_edge_cache.sh`): one GET of every artifact
 through the public hostname with the site's `Origin`, so the edge and the
 tiered cache hold the run before its first viewer (a cold fill from R2 is
@@ -88,6 +91,47 @@ make upload-r2-manifest MODEL=gfs RUN=2026081600
 A live run published before shared stores names none, so `live-stores`
 stays empty and the top-up's bundles start the run's shared store beside
 the live one-bundle stores.
+
+### The pointer and the live Item
+
+A source has two mutable documents: the pointer and the live STAC Item
+(`<source>/item.json`, [`docs/stac.md`](../stac.md)). The shell opens a run
+from the Item first and reads the pointer only where the Item cannot be
+read, so an Item naming a pruned run sends viewers to deleted objects with
+no fallback. Every publish writes both from the same manifest
+(`write_run_documents`) and uploads them back to back, the pointer then the
+Item and the Collection (`upload-r2-pointer`). The targets hold them to one
+run, read through `xue live-item` (`xuebuild/liveitem.py`), which prints
+the run, manifest path and CRC-32 an Item's `manifest` asset names (`xue:run`
+is checked where the Item has it, not required: a feed that stopped before
+the field existed keeps an Item without it) and how it stands to a pointer:
+`agree`, `behind`, `ahead` or `none`.
+
+- **Before an upload.** `check-pointer` (inside `upload-r2` and
+  `upload-r2-manifest`) and `upload-r2-pointer` itself run `check-live-item`:
+  the local `<source>/item.json` and `collection.json` must exist and the Item
+  must name the local pointer's run, manifest path and CRC-32. A pointer is
+  never uploaded alone. To roll a source back by hand, rewrite the older run's
+  documents from its manifest (`xue stac --model <m> --run <r>`, with the
+  pointer for that run on disk) and upload them together with
+  `make upload-r2-pointer MODEL=<m> RUN=<r>`. `upload-r2-stac-collection`
+  fails on a missing Collection or live Item (the showcase has no live Item;
+  `upload-r2-showcase` holds its own set). A point product's upload checks
+  for its live Item and Collection before its pointer the same way.
+- **Before a publish writes.** `check-live-run` reads R2's live Item beside
+  the pointer. `agree` and `none` (no Item, or one with no `manifest` asset)
+  pass; `behind` (an earlier run or round, or the pointer's manifest under an
+  older CRC-32: a flip that stopped between the two) passes with a note,
+  since this publish rewrites the Item and refusing would wedge every later
+  publish; `ahead` naming a run other than this one (the pointer was moved
+  back without its Item) fails the job until the two are made one again. An
+  Item that cannot be read fails it, as a pointer does.
+- **Prunes.** `prune-r2` keeps the run the pointer names and the run the live
+  Item names, beyond `KEEP`; `prune-r2-rounds` keeps the round each names. An
+  Item that cannot be read stops the prune.
+- **Attach.** `publish-columns` stops with a notice when the live Item names a
+  later run than the one it attaches to, and holds the Item, like the
+  pointer, to what it was at the start at each of its checks.
 
 ### Column store
 
@@ -155,7 +199,8 @@ attach path below is the exception.
   job exits 1. Publishing an older run by hand, which is how a bad one is rolled
   back, passes, since resolve saw the newer pointer. A pointer that cannot be
   read is an error, an absent one (a first publish) is fine, and a dry run checks
-  nothing. Prune only runs after a successful finalize, so a refused one deletes
+  nothing. The live Item is read too
+  ([above](#the-pointer-and-the-live-item)). Prune only runs after a successful finalize, so a refused one deletes
   nothing.
 - **Attach mode** (resolve said skip: R2 serves this run without its store).
   `make publish-columns` cuts from R2's own objects (each map store's group
@@ -164,7 +209,7 @@ attach path below is the exception.
   the Item, the manifest's warm-up, the pointer last. The live pointer must
   still name this run, manifest path and manifest CRC-32 the job started from
   after the cut, after the store, before the manifest and again before the
-  pointer (the warm-ups take minutes). If `prune-r2` ran or a newer run went
+  pointer (the warm-ups take minutes), and the live Item likewise. If `prune-r2` ran or a newer run went
   live it prints a notice and exits 0, the pointer untouched: the store is
   unreferenced and goes with its run. A pointer that cannot be read is an
   error (exit 1), never taken for one that moved. Inner timeout 52 minutes.
@@ -241,8 +286,8 @@ A round: compare the newest upstream frame with the live `window.json`
 upload into `<model>.<run>/<HHMM>/` with `make upload-r2 … ROUND=HHMM`
 (`WARM=false`), then prune: `make prune-r2-rounds` keeps the live run's
 newest two rounds (clock order; it lists only the run directory the
-pointer names), and on a run change `make prune-r2 KEEP=2` drops older
-runs. One log line per round records the newest frame's age and each
+pointer names) and the rounds the pointer and the live Item name, and on a
+run change `make prune-r2 KEEP=2` drops older runs. One log line per round records the newest frame's age and each
 step's seconds.
 
 With `SEGMENTS=true` a round's stores are cut into clock-aligned segments
@@ -521,9 +566,10 @@ write the same bytes. Writers: `build-bin` for a whole run,
 `assemble-run`, `showcase build` / `refresh` / `catalog`, each point
 product's build, and `xue stac --model <m> --run <r> [--round HHMM]` or
 `xue stac --product <p> --issue <i>` to rewrite one. Uploads: a run's Item
-with its manifest; the Collection, the live Item, the root catalog and its
-`index.html` (`xuebuild/stacindex.py`) with the pointer
-(`upload-r2-pointer`, `upload-r2-stac-collection`); the showcase's with
+with its manifest; the live Item, the Collection, the root catalog and its
+`index.html` (`xuebuild/stacindex.py`) right after the pointer
+(`upload-r2-pointer`, `upload-r2-stac-collection`), never without it
+([above](#the-pointer-and-the-live-item)); the showcase's with
 `upload-r2-showcase` (the case Items, then `showcase/items.json`, both
 `no-cache` and held out of the immutable sync, then `showcase.json`, then
 the Collection); `make upload-r2` / `upload-r2-manifest` copy the
