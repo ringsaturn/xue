@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 import type { BundleVariable, LogQuantization } from "../../web/src/data/manifest";
 import {
   DERIVED_MAX_CODE,
@@ -16,7 +17,6 @@ import {
   WARM_MOIST_INFLOW,
   warmMoistInflow,
 } from "../../web/src/derive/composite";
-import type { GeoGrid } from "../../web/src/data/gridmap";
 import { decodeValue, precipitationColor } from "../../web/src/render/palettes";
 
 function linear(id: string, offset: number, scale: number, unit = ""): BundleVariable {

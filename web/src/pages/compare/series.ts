@@ -18,6 +18,7 @@
  */
 
 import { domainContains, lambertCone } from "../../data/domain";
+import { wrap } from "../../data/gridmap";
 import { type BundleIdentity, identifyBundle } from "../../data/identity";
 import {
   axisUnitSeconds,
@@ -32,7 +33,6 @@ import {
   parseBundleMetadata,
 } from "../../data/manifest";
 import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
-import { wrap } from "../../data/gridmap";
 import { type ProbeCell, probeCell } from "../../features/probe/probe";
 import { decodeValue } from "../../render/palettes";
 

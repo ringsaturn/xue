@@ -2,8 +2,9 @@
 // (stations/, aq/), fire detections (fire/) and warning areas (alerts/).
 // Those directories hold the layers, cards and fetches; this is the
 // controller that loads, draws and follows the playhead.
-import { firstSymbolLayerId } from "../render/projection";
+
 import type { Map as MaplibreMap, Popup } from "maplibre-gl";
+import { geoGrid } from "../data/gridmap";
 import {
   axisUnitSeconds,
   type BundleVariable,
@@ -17,7 +18,6 @@ import type { CaseMarkerLayers } from "../features/case/casemarkers";
 import { fetchCaseManifest, fetchCatalog } from "../features/case/showcase-catalog";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { WindParticleLayer } from "../features/particles/particles";
-import { geoGrid } from "../data/gridmap";
 import type { ProbePanel } from "../features/probe/probepanel";
 import { onMapPrefsChange } from "../map/mapprefs";
 import { buildAlertsCard } from "../products/alerts/card";
@@ -57,6 +57,7 @@ import { renderTcPanel } from "../products/tc/panel";
 import type { TcIndexEntry, TcStorm } from "../products/tc/schema";
 import { fetchTcIndex, fetchTcStorm, type LoadedTcIndex, resolveTcStormId, stormBounds } from "../products/tc/tracks";
 import { decodeValue } from "../render/palettes";
+import { firstSymbolLayerId } from "../render/projection";
 import type { TileRect } from "../render/tiles";
 import { dataBaseUrl } from "../site/site";
 import { cardPopup } from "../ui/cardpopup";

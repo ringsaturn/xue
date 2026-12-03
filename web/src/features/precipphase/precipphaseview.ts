@@ -3,7 +3,7 @@
 // from the 0 °C isotherm's height over the ground, their labels and the
 // legend's key. The planes and the field are `precipphase.ts`; this is the
 // controller, wired up by `main.ts`.
-import { firstSymbolLayerId } from "../../render/projection";
+
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { cacheKey } from "../../app/planecache";
@@ -25,6 +25,7 @@ import { contourSmoothingCells } from "../../data/pressure";
 import { steppedPhaseGradient, steppedPhasePalette } from "../../derive/composite";
 import { type ContourStyle, ForecastLayer } from "../../render/layer";
 import { buildPhasePalette, phaseLegendGradient } from "../../render/palettes";
+import { firstSymbolLayerId } from "../../render/projection";
 import type { TileRect } from "../../render/tiles";
 import { type MessageKey, t } from "../../ui/i18n/i18n";
 import { isDark } from "../../ui/theme";

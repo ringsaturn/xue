@@ -585,11 +585,11 @@ export function isCaseOnlyModel(model: ForecastModelId): boolean {
   return info.latestFilename === undefined && info.mosaic !== true && info.imagery !== true;
 }
 
+export type { BundleTimeAxis } from "./timeaxis";
+export { axisUnitSeconds, DAY_SECONDS, frameOffsets, HOUR_SECONDS, sameTimeAxis } from "./timeaxis";
 /** The datasets in the model switch's order (`modelpaths.ts`, which
  * `i18n.ts` reads without this module's graph). */
 export { FORECAST_MODEL_IDS };
-export type { BundleTimeAxis } from "./timeaxis";
-export { axisUnitSeconds, DAY_SECONDS, frameOffsets, HOUR_SECONDS, sameTimeAxis } from "./timeaxis";
 
 /** The datasets this build offers: `VITE_SOURCES`, comma-separated ids, for
  * a deployment that publishes only some of them; empty offers every one. */

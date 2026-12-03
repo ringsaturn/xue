@@ -3,6 +3,7 @@
  * dry-and-gusty alert (firewx.ts) on synthetic surface fields. */
 
 import { describe, expect, it } from "vitest";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
 import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import {
@@ -14,7 +15,6 @@ import {
   relativeHumidity,
 } from "../../web/src/derive/firewx";
 import { backgroundStatistics, dayMask, glintMask, HOTSPOT_THRESHOLDS, hotspots } from "../../web/src/derive/hotspot";
-import type { GeoGrid } from "../../web/src/data/gridmap";
 
 function linear(id: string, unit: string, offset: number, scale: number, maximumCode = 253): BundleVariable {
   const quantization: LinearQuantization = {

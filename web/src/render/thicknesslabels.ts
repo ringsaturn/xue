@@ -6,7 +6,6 @@
  * high or low is no chart feature.
  */
 
-import { firstSymbolLayerId } from "./projection";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
@@ -18,6 +17,7 @@ import { THICKNESS_INTERVAL, THICKNESS_OFFSET, THICKNESS_SCALE } from "../derive
 import { viewportCellWindow } from "./contourlabels";
 import { type LabelRequest, strideFor } from "./isolines";
 import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker";
+import { firstSymbolLayerId } from "./projection";
 import { WHOLE_PLANE_COVERAGE } from "./tiles";
 
 export interface ThicknessLabelsDeps {
