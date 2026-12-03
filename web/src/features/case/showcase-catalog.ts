@@ -1,3 +1,4 @@
+import { warnFallback } from "../../data/fallbackwarn";
 import { fetchImmutable } from "../../data/fetchimmutable";
 import {
   FORECAST_MODELS,
@@ -9,7 +10,7 @@ import {
   VOLUME_BUNDLE_LEVELS,
   validateManifest,
 } from "../../data/manifest";
-import { fetchStacJson, warnFallback } from "../../data/stacfetch";
+import { fetchStacJson } from "../../data/stacfetch";
 import { casesFromItemCollection, featureId, manifestFromItem } from "../../data/stacitem";
 import { gibsLayer } from "../../products/gibs/gibs";
 import { latitudeOf, longitudeOf, mercatorX, mercatorY, worldPixels, zoomForSpan } from "../../render/mercator";
