@@ -1,16 +1,12 @@
-/** Which dataset a viewer URL names, and where a URL naming it as
- * `?model=` belongs.
+/** Which dataset a viewer URL names.
  *
  * The live viewer's dataset is the first path segment after the language
  * prefix (`sitepaths.ts`) — `/hrrr?type=wind`, `/ja/himawari` — with `/`
- * (`/ja/`) the home on the default model. A link that names it as
- * `?model=<id>` on `/` is moved to the path with `replaceState` on boot
- * (`main.ts`, through `legacyModelLocation` below).
+ * (`/ja/`) the home on the default model.
  *
  * Nothing here imports the manifest at run time: `i18n.ts` reads this
  * module, and the manifest reads `i18n.ts`. */
 
-import { isHomePath, localizedPath, splitLocalePath } from "../site/sitepaths";
 import type { ForecastModelId } from "./models";
 
 /** The datasets in the model switch's order: the twelve live forecasts, the
@@ -94,29 +90,4 @@ export function modelFromPathname(pathname: string, pathIds: ReadonlySet<string>
 /** The path a live view of `model` is written at. */
 export function modelPathname(model: ForecastModelId): string {
   return `/${model}`;
-}
-
-/** Where a link naming its dataset as `?model=` belongs, as a
- * root-relative path and query, or null when it is fine where it is.
- *
- * Only the home reads the parameter: `/?model=hrrr&type=wind` belongs at
- * `/hrrr?type=wind`, `/ja/?model=hrrr` at `/ja/hrrr`. A dataset with no page (`NO_PAGE_MODEL_IDS`) is
- * opened by the parameter itself, so its link is left alone. Any other
- * value — an unknown id, or a dataset outside `pathIds` such as one
- * reached only through its cases — belongs at `/` without it, where the
- * default opens. A case (`?case=`) pins its own dataset and ignores
- * `model`, so a case link is left alone. Every other parameter is kept in
- * order; the fragment is the browser's to keep. */
-export function legacyModelLocation(pathname: string, search: string, pathIds: ReadonlySet<string>): string | null {
-  const { locale, path } = splitLocalePath(pathname);
-  if (!isHomePath(path)) return null;
-  const params = new URLSearchParams(search);
-  const model = params.get("model");
-  if (model === null || params.has("case")) return null;
-  const id = modelFromParam(model);
-  if (id !== null && !hasModelPage(id)) return null;
-  params.delete("model");
-  const rest = params.toString();
-  const query = rest === "" ? "" : `?${rest}`;
-  return localizedPath(locale, id !== null && pathIds.has(id) ? `${modelPathname(id)}${query}` : `/${query}`);
 }

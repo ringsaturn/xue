@@ -64,7 +64,7 @@ rules and the imports that still break them.
 | `data/identity.ts`, `data/sessionkeys.ts` | Variable identity from the GRIB2 `parameter` block (and the `band`, `aerosol`, `producer` and `ensemble` blocks beside it); session-scoped keys. |
 | `data/statistics.ts` | An `ensemble` block folded into one statistic key (`q75`, `mean`, `spread`, `p3:10:`), which statistics chart as their quantity, the spread families, and the probe's note. |
 | `data/variables.ts`, `data/levels.ts`, `data/charts.ts`, `data/pressure.ts` | Variable table; family registry; chart knowledge per chart family (`CHARTS`: the ramp, legend span and ticks, vector ceiling, wave and soil kinds, one row per `ChartFamily`, which `palettes.ts` and the legend read); contour intervals. |
-| `app/viewstate.ts`, `app/urlstate.ts`, `data/modelpaths.ts` | `ViewState`; path, query and camera-hash parsing; the dataset ids, their spellings and the old-`?model=` mapping. |
+| `app/viewstate.ts`, `app/urlstate.ts`, `data/modelpaths.ts` | `ViewState`; path, query and camera-hash parsing; the dataset ids, their spellings and their paths. |
 | `decode/worker.ts`, `decode/zarr/` | The two decode channels (`.xue`, store). |
 | `decode/columnsource.ts`, `decode/zarr/columns.ts` | The run's column store (`columns` in the manifest) as a pinned point reads it: `decode/zarr/columns.ts` reads the group once and a cell's index and chunk per array on a hub worker, `columnsource.ts` serves per-bundle series from it as point sessions. A manifest without `columns`, or a failed open or read, leaves the per-bundle path as it was. |
 | `data/gridmap.ts` | The one parser of a bundle's `grid` block and the one way between a point and a cell (`gridMapFor`, `GridMap`): regular, Gaussian and Lambert. See "Native grids" below. |
@@ -1387,9 +1387,8 @@ path (`sitepaths.ts`, no runtime imports): English at the root (and the
   [building-on-xue.md](building-on-xue.md)) has neither the copies nor the
   chooser: `LANGUAGE_PATHS` is false there, the locale is `?lang=`, else
   stored, else the browser's, and a case stays `?case=<id>` on the page.
-- `?model=` on a home is moved to the dataset's path with `replaceState`
-  on boot (`/ja/?model=hrrr` → `/ja/hrrr`, by `main.ts`). The deployment is
-  static files alone: no Pages Function and no redirects.
+- The deployment is static files alone: no Pages Function and no
+  redirects.
 - Agent discovery: `web/public/_headers` puts `Link` headers (llms.txt,
   sitemap, API catalog) on `/`, serves `llms.txt` as `text/markdown` and
   `/.well-known/api-catalog` (RFC 9727, pointing at the API's OpenAPI
@@ -1421,10 +1420,6 @@ dataset; a case is at `/showcase/<id>`.
   with no page and the home while it shows the default and no dataset was
   chosen. `searchForVariable` drops `model` from the query;
   `searchForLiveModel` puts it back for a dataset with no page.
-- `?model=` on a home: `legacyModelLocation` (`modelpaths.ts`) maps
-  `/?model=<id>` (`/ja/?model=` alike) to `/<id>?<rest>`, a case-only or
-  unknown dataset to `/` without the parameter, and leaves a dataset with
-  no page alone; it is the last of the steps above.
 - Pages: `sitepages.ts::renderModelPage` writes `<id>.html` (and
   `<prefix>/<id>.html`) with the head from `modelpage.ts`, in the page's
   language (title, description, canonical, hreflang, social card), and the

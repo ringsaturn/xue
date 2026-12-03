@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  legacyModelUrl,
   livePathname,
   parseBackendFromSearch,
   parseCameraFromHash,
@@ -297,9 +296,6 @@ describe("the dataset in the path", () => {
     // Read back from the query, not from a path.
     expect(parseModelFromLocation("/", "?type=refl3d&model=mrms3d")).toBe("mrms3d");
     expect(parseModelFromLocation("/mrms3d", "")).toBe("gfs");
-    // Its link is left as it is: no redirect, the parameter kept.
-    expect(legacyModelUrl("/", "?model=mrms3d&type=refl3d")).toBeNull();
-    expect(legacyModelUrl("/", "?model=MRMS3D")).toBeNull();
   });
 
   it("reads only the canonical id in the path, the one Pages serves a page at", () => {
@@ -331,28 +327,12 @@ describe("the dataset in the path", () => {
     expect(livePathname("hrrr", "/")).toBe("/hrrr");
   });
 
-  it("moves a ?model= link to the path, keeping every other param", () => {
-    expect(legacyModelUrl("/", "?model=HRRR&type=wind&units=si")).toBe("/hrrr?type=wind&units=si");
-    expect(legacyModelUrl("/", "?type=wind&model=goeseast")).toBe("/goeseast?type=wind");
-    expect(legacyModelUrl("/index.html", "?model=gfs")).toBe("/gfs");
-    // A case-only or unknown dataset belongs at the home, without the param.
-    expect(legacyModelUrl("/", "?model=woof&type=temp")).toBe("/?type=temp");
-    expect(legacyModelUrl("/", "?model=icon")).toBe("/");
-    expect(legacyModelUrl("/", "?model=goes-east")).toBe("/");
-    // A case pins its own dataset; a path is already right; nothing named.
-    expect(legacyModelUrl("/", "?case=ida-2021&model=hrrr")).toBeNull();
-    expect(legacyModelUrl("/hrrr", "?model=ecmwf")).toBeNull();
-    expect(legacyModelUrl("/", "?type=wind")).toBeNull();
-  });
-
   it("reads and writes the dataset after a language's prefix", () => {
     expect(parseModelFromLocation("/ja/hrrr", "")).toBe("hrrr");
     expect(parseModelFromLocation("/zh-hant/", "")).toBe("gfs");
     expect(parseModelFromLocation("/ja/showcase", "")).toBe("gfs");
     expect(livePathname("gfs", "/ja/")).toBe("/");
     expect(livePathname("gfs", "/ja/hrrr")).toBe("/gfs");
-    expect(legacyModelUrl("/ja/", "?model=hrrr&type=wind")).toBe("/ja/hrrr?type=wind");
-    expect(legacyModelUrl("/de/hrrr", "?model=ecmwf")).toBeNull();
   });
 });
 
