@@ -7,6 +7,7 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { type MosaicMember, makeSlot, type RasterSlot } from "../../app/rasterslot";
+import type { RunLifetime } from "../../app/scope";
 import type { VariableSession } from "../../app/session";
 import type { createSessionRegistry } from "../../app/sessions";
 import {
@@ -29,7 +30,6 @@ export interface MosaicDeps {
       PageState,
       | "activeFrameIndex"
       | "activeSession"
-      | "initializeSequence"
       | "layersAdded"
       | "ready"
       | "requestedFrameIndex"
@@ -38,6 +38,9 @@ export interface MosaicDeps {
     >
   > &
     Pick<PageState, "mosaic">;
+  /** The run lifetime (`scope.ts`): a member's session is taken up only
+   * into the run it was opened for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly slots: { readonly fill: RasterSlot };
   readonly slider: HTMLInputElement;
@@ -212,7 +215,7 @@ export function createMosaic(deps: MosaicDeps) {
   function applyMosaicMembers(): void {
     if (!deps.page.mosaic || !deps.page.activeSession || !deps.page.layersAdded) return;
     const wanted = deps.page.activeSession.id;
-    const sequence = deps.page.initializeSequence;
+    const scope = deps.runs.current();
     for (const member of deps.page.mosaic.members) {
       if (member.id === deps.page.mosaic.primary) continue;
       const slot = ensureMemberSlot(member);
@@ -228,9 +231,9 @@ export function createMosaic(deps: MosaicDeps) {
       const resident = deps.sessionRegistry.member(member.id, wanted);
       const stale = resident && !deps.sameTier(resident.variant, tier) ? resident : null;
       deps.sessionRegistry
-        .load(wanted, sequence, "overlay", member, { replace: stale !== null, tier })
+        .load(wanted, scope.sequence, "overlay", member, { replace: stale !== null, tier })
         .then((session) => {
-          if (sequence !== deps.page.initializeSequence || !deps.page.ready) return;
+          if (!scope.live || !deps.page.ready) return;
           if (member.wanted !== key || member.slot !== slot) return;
           attachMember(slot, session);
           if (stale && stale !== session) deps.disposeSession(stale);
@@ -242,7 +245,7 @@ export function createMosaic(deps: MosaicDeps) {
           }
         })
         .catch((error: unknown) => {
-          if (sequence !== deps.page.initializeSequence) return;
+          if (!scope.live) return;
           if (error instanceof DOMException && error.name === "AbortError") return;
           console.warn(`mosaic: ${member.id} ${wanted} not opened:`, error instanceof Error ? error.message : error);
         });

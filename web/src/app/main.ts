@@ -2974,6 +2974,7 @@ const { syncLapse, requestColumnFrame, acceptReliefPlane, acceptColumnPlane } = 
 
 const mosaicControl = createMosaic({
   page,
+  runs,
   map,
   slots,
   slider,
