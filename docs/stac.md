@@ -407,6 +407,18 @@ manifest's (`xue:model`, …), `bbox` `xue:bbox`, `grid` `xue:grid` (the
 row's `{width, height}`), `manifestPath` `showcase/<id>/manifest.json`, and
 `manifestCrc32` the `manifest` asset's `xue:crc32`.
 
+A case's `xue:source`, whether it declares the forecast fields, and its
+`license` come from the registry's entry for the row's `modelId`. A
+showcase published outside this catalog may hold cases of a source the
+registry does not have; its publisher describes each such source to
+`write_showcase_documents` (`sources`, by `modelId`: `id`, the same
+`modelId`; `observation`, a boolean; `license`, an SPDX license id, or
+`other` with the terms linked from its own pages), and a registered
+source cannot be described again. Such a showcase writes no root catalog
+(`root=False`): this one lists only the registry's sources, and the cases'
+`root` links then name whatever catalog the publisher keeps beside its
+`showcase/`.
+
 `showcase/items.json` is every case Item in one document, so a reader
 lists the cases (the viewer's showcase page) in one request: a static
 STAC ItemCollection (`{"type": "FeatureCollection", "features", "links"}`)
