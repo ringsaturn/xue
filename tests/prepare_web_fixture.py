@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from xuebuild import binformat, columns, zarrstore, zstdcli
+from xuebuild import binformat, columns, stac, zarrstore, zstdcli
 from xuebuild.binconvert import _bundle_chunks, _store_source, series_widened_ids
 from xuebuild.bundles import WIND_COMPONENT_IDS
 from xuebuild.columnarrays import ColumnArraySpec
@@ -451,6 +451,24 @@ def _entry(
     )
 
 
+def _write_live_item(source_id: str, manifest_bytes: bytes, manifest_path: str) -> None:
+    """The live STAC Item the shell opens a run from, at ``<source>/item.json``:
+    the run's Item for the manifest at ``manifest_path`` (from the data root,
+    as the pointer names it), relocated there. The fixture keeps each run's
+    files flat, so the run's own copy beside its manifest is not written."""
+    item = stac.run_item(
+        json.loads(manifest_bytes),
+        f"{zlib.crc32(manifest_bytes) & 0xFFFFFFFF:08x}",
+        source=source_spec(source_id),
+        manifest_relative_path=manifest_path,
+    )
+    live = stac.relocate_item(item, from_dir=str(Path(manifest_path).parent), to_dir=source_id)
+    (WEB_FIXTURE_ROOT / source_id).mkdir(parents=True, exist_ok=True)
+    (WEB_FIXTURE_ROOT / source_id / stac.ITEM_FILENAME).write_text(
+        json.dumps(live, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
 def prepare_web_fixture() -> Path:
     WEB_FIXTURE_ROOT.mkdir(parents=True, exist_ok=True)
     grid = GridInfo(
@@ -682,6 +700,7 @@ def prepare_web_fixture() -> Path:
         manifest_crc32=f"{zlib.crc32(manifest_bytes) & 0xFFFFFFFF:08x}",
     )
     (WEB_FIXTURE_ROOT / "latest.json").write_text(json.dumps(pointer, indent=2) + "\n", encoding="utf-8")
+    _write_live_item("gfs", manifest_bytes, "gfs.2026081506/manifest.json")
 
     _prepare_ecmwf_fixture(grid, level)
     _prepare_sflux_fixture(grid, level)
@@ -741,6 +760,7 @@ def _prepare_ecmwf_fixture(grid: GridInfo, level: int) -> None:
         product="ifs-0p25",
     )
     (WEB_FIXTURE_ROOT / "latest-ecmwf.json").write_text(json.dumps(pointer, indent=2) + "\n", encoding="utf-8")
+    _write_live_item("ecmwf", manifest_bytes, "ecmwf.2026081500/manifest.json")
 
 
 def _prepare_sflux_fixture(grid: GridInfo, level: int) -> None:
@@ -790,6 +810,8 @@ def _prepare_sflux_fixture(grid: GridInfo, level: int) -> None:
         product="sfluxgrb",
     )
     (WEB_FIXTURE_ROOT / "latest-sflux.json").write_text(json.dumps(pointer, indent=2) + "\n", encoding="utf-8")
+    # No live Item for sflux: the shell reads it through its pointer and
+    # manifest, as it reads a source whose Item predates the fields it needs.
 
 
 def _native_planes(width: int, height: int, variable_id: str) -> dict[int, dict[str, np.ndarray]]:
@@ -972,6 +994,9 @@ def _prepare_showcase_fixture(level: int) -> None:
     (WEB_FIXTURE_ROOT / "showcase.json").write_text(
         json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    # The case's Item beside its manifest, `showcase/items.json`, the
+    # showcase Collection and the root catalog, as `showcase build` writes them.
+    stac.write_showcase_documents(WEB_FIXTURE_ROOT, catalog)
 
 
 if __name__ == "__main__":
