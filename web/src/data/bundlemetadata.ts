@@ -6,8 +6,8 @@
  */
 
 import { checkBundleMetadataV3 } from "../schema/generated/bundle-metadata";
+import type { DataVariableId } from "./bundleids";
 import { parseGrid } from "./gridmap";
-import type { DataVariableId } from "./manifest";
 import { type BundleTimeAxis, HOUR_SECONDS } from "./timeaxis";
 
 function object(value: unknown): Record<string, unknown> {
