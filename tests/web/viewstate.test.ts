@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-
-import type { ForecastManifest } from "../../web/src/data/manifest";
-
 import { parseCaseFromLocation, parseTimeFromSearch } from "../../web/src/app/urlstate";
 import {
   compositionForPrimary,
@@ -13,6 +10,7 @@ import {
   type ViewDefaults,
   volumeOverField,
 } from "../../web/src/app/viewstate";
+import type { ForecastManifest } from "../../web/src/data/manifest";
 
 const SETUP_LAYERS = { inflow: true, front: true };
 const DEFAULTS: ViewDefaults = { field: "prate", lines: null, particles: true, setupLayers: SETUP_LAYERS };
