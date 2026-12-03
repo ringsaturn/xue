@@ -1421,6 +1421,8 @@ def _manifest_from_item(item: dict) -> dict:
     shell's reader of an Item does, in Python, so the writer is held to the
     rule the reader follows."""
     properties, assets = item["properties"], item["assets"]
+    manifest_asset = assets["manifest"]
+    assert manifest_asset["href"].endswith(f"?v={manifest_asset['xue:crc32']}"), "the ?v= is the manifest's crc32"
 
     def as_store(asset: dict) -> dict:
         return {"path": asset["href"], "byteLength": asset["file:size"], "crc32": asset["xue:crc32"]}
@@ -1429,7 +1431,8 @@ def _manifest_from_item(item: dict) -> dict:
         if not stores:
             return None
         if "xue:segment" in stores[0]:
-            segments = [as_store(asset) for asset in stores]
+            # By the field, which sorts chronologically, not by key order.
+            segments = [as_store(asset) for asset in sorted(stores, key=lambda asset: asset["xue:segment"])]
             return {"byteLength": sum(segment["byteLength"] for segment in segments), "segments": segments}
         (store,) = stores
         return as_store(store)
@@ -1572,6 +1575,20 @@ class ManifestFromItemTests(unittest.TestCase):
         item = self.assertRoundTrips(_segmented_manifest(), "mrms", "mrms.2026081406/0815/manifest.json")
         segments = [asset["xue:segment"] for key, asset in item["assets"].items() if key.startswith("cref@")]
         self.assertEqual(segments, sorted(segments), "segments are listed in ascending time order")
+        # A reader orders them by xue:segment, so the keys' order is moot.
+        shuffled = {**item, "assets": dict(reversed(list(item["assets"].items())))}
+        self.assertEqual(_shell_view(_manifest_from_item(shuffled)), _shell_view(_segmented_manifest()))
+
+    def test_a_manifest_href_off_its_crc32_is_refused(self) -> None:
+        item = stac.run_item(
+            _gfs_manifest(),
+            "dbf3a790",
+            source=source_spec("gfs"),
+            manifest_relative_path="gfs.2026081406/manifest.json",
+        )
+        item["assets"]["manifest"]["xue:crc32"] = "0badf00d"
+        with self.assertRaisesRegex(stac.StacError, r"\?v="):
+            stac.validate_item(item)
 
     def test_a_projected_grid_and_a_column_store(self) -> None:
         tmp2m = {**_store_entry("tmp2m"), "grid": LAMBERT_GRID}
