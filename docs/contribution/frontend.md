@@ -231,7 +231,11 @@ missing, fails `stac-item.schema.json` (one published before `xue:run` and
 the fields the manifest is rebuilt from), or rebuilds a manifest the
 validator refuses, the shell reads the pointer and the manifest instead,
 and polls that source through its pointer until a new run is opened, which
-asks the Item first again. The same rule opens a mosaic's members, a
+asks the Item first again. An Item declaring a manifest or a poster's
+metadata in a schema newer than the shell reads is not fallen back from:
+it throws `ManifestRejectedError`, as a refused manifest does, and the
+open reloads the tab once per manifest crc (`reloadForNewerShell`), a poll
+that meets one reopening the run to get there. The same rule opens a mosaic's members, a
 borrowing run's lender (`fetchRunFromItems`: the lender's live Item where it
 still names the cycle, else the cycle's own `<source>.<run>/item.json`, else
 the manifests), the workbench's and the compare page's runs, the showcase

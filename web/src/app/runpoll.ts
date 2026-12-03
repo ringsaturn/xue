@@ -145,7 +145,16 @@ export function createRunPoll(deps: RunPollDeps) {
         };
       }
       void deps.initialize();
-    } catch {
+    } catch (error) {
+      // An Item for a newer shell: the open refuses it too and reloads the
+      // tab, once per manifest, as for a refused manifest.
+      if (
+        error instanceof ManifestRejectedError &&
+        error.manifestCrc32 !== deps.page.currentManifestCrc &&
+        !deps.page.activeCase
+      ) {
+        void deps.initialize();
+      }
       // Transient poll failures never disturb the running app.
     }
   }

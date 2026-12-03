@@ -3,6 +3,7 @@ import { checkStacItemCollection } from "../schema/generated/stac-itemcollection
 import {
   type ForecastManifest,
   type ForecastModelId,
+  ManifestRejectedError,
   type PosterDescriptor,
   type VariantDescriptor,
   validateManifest,
@@ -221,10 +222,40 @@ class Rebuild {
   }
 }
 
+/** The newest manifest schema and bundle metadata schema this shell reads. */
+const NEWEST_MANIFEST_SCHEMA = 5;
+const NEWEST_METADATA_SCHEMA = 4;
+
+/** Refuse an Item that declares a manifest or a poster's metadata in a
+ * schema newer than this shell reads, as the manifest's own reader refuses
+ * a manifest: a run published for a newer shell, which the pointer would
+ * not open either, so the cure is a reload (`ManifestRejectedError`), not
+ * a fallback. An Item without a crc to name is left to the schema. */
+function refuseNewer(item: unknown): void {
+  const { properties, assets } = (item ?? {}) as {
+    properties?: Record<string, unknown>;
+    assets?: Record<string, Record<string, unknown> | null>;
+  };
+  const crc = assets?.manifest?.["xue:crc32"];
+  if (typeof crc !== "string") return;
+  const manifestVersion = properties?.["xue:manifestSchemaVersion"];
+  if (typeof manifestVersion === "number" && manifestVersion > NEWEST_MANIFEST_SCHEMA) {
+    throw new ManifestRejectedError(`stac item: unsupported manifest schema version ${manifestVersion}`, crc);
+  }
+  for (const [key, asset] of Object.entries(assets ?? {})) {
+    const version = (asset?.["xue:metadata"] as { schemaVersion?: unknown } | undefined)?.schemaVersion;
+    if (typeof version === "number" && version > NEWEST_METADATA_SCHEMA) {
+      throw new ManifestRejectedError(`stac item: asset ${key} has bundle metadata schema version ${version}`, crc);
+    }
+  }
+}
+
 /** A run's (or a case's) manifest from its STAC Item at `itemUrl`. The Item
  * is held to `stac-item.schema.json`, the rebuilt manifest to everything
- * `validateManifest` holds a fetched one to. */
+ * `validateManifest` holds a fetched one to. Throws `ManifestRejectedError`
+ * for an Item in a schema newer than this shell reads. */
 export function manifestFromItem(item: unknown, itemUrl: string, options: ManifestFromItemOptions = {}): ItemManifest {
+  refuseNewer(item);
   checkStacRunItem(item, "item");
   const rebuild = new Rebuild(item, itemUrl);
   const manifestCrc32 = item.assets.manifest["xue:crc32"];

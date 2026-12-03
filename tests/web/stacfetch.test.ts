@@ -3,7 +3,12 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
 import { FetchError } from "../../web/src/data/fetcherror";
-import { borrowBundles, type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
+import {
+  borrowBundles,
+  type ForecastManifest,
+  ManifestRejectedError,
+  validateManifest,
+} from "../../web/src/data/manifest";
 import {
   adoptColumnsAcross,
   fetchLiveRun,
@@ -66,6 +71,14 @@ function serve(answers: (path: string, url: URL) => unknown): string[] {
   return asked;
 }
 
+/** The gfs Item published for a newer shell: a manifest schema this one
+ * does not read, under another crc. */
+function newer(crc = "0000beef"): ItemJson {
+  const item = republished(crc);
+  item.properties["xue:manifestSchemaVersion"] = 6;
+  return item;
+}
+
 /** The pointer route's two documents. */
 function pointerRoute(path: string): unknown {
   if (path === "latest.json") return pointer();
@@ -116,6 +129,14 @@ describe("fetchLiveRun", () => {
       expect(liveRoute("gfs")).toBe("pointer");
     });
   }
+
+  it("refuses an item for a newer shell as a refused manifest, without the pointer", async () => {
+    const asked = serve((path) => (path === "gfs/item.json" ? newer() : pointerRoute(path)));
+    const failure = await fetchLiveRun(BASE, "gfs").catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ManifestRejectedError);
+    expect((failure as ManifestRejectedError).manifestCrc32).toBe("0000beef");
+    expect(asked).toEqual(["gfs/item.json"]);
+  });
 
   it("says once per page load which document it fell back from", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -227,6 +248,20 @@ describe("the live poll", () => {
     serve((path) => (path === "gfs/item.json" ? item : null));
     await poll.checkForNewRun();
     expect(deps.initialize).toHaveBeenCalledOnce();
+  });
+
+  it("reopens, to reload, where the item is one for a newer shell", async () => {
+    const { deps, poll } = harness(validateManifest(fixture("gfs.manifest.json"), "gfs"));
+    serve((path) => (path === "gfs/item.json" ? newer() : null));
+    await poll.checkForNewRun();
+    expect(deps.initialize).toHaveBeenCalledOnce();
+  });
+
+  it("does not reopen for a newer shell's item under the crc on screen", async () => {
+    const { deps, poll } = harness(validateManifest(fixture("gfs.manifest.json"), "gfs"));
+    serve((path) => (path === "gfs/item.json" ? newer(CRC) : null));
+    await poll.checkForNewRun();
+    expect(deps.initialize).not.toHaveBeenCalled();
   });
 
   it("leaves an unchanged crc alone", async () => {
