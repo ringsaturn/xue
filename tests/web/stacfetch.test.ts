@@ -10,6 +10,7 @@ import {
   fetchRunFromItems,
   liveRoute,
   pollLiveRun,
+  resetFallbackWarnings,
   resetLiveRoutes,
 } from "../../web/src/data/stacfetch";
 import { manifestFromItem } from "../../web/src/data/stacitem";
@@ -74,6 +75,7 @@ function pointerRoute(path: string): unknown {
 
 beforeEach(() => {
   resetLiveRoutes();
+  resetFallbackWarnings();
 });
 
 afterEach(() => {
@@ -114,6 +116,16 @@ describe("fetchLiveRun", () => {
       expect(liveRoute("gfs")).toBe("pointer");
     });
   }
+
+  it("says once per page load which document it fell back from", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve((path) => (path === "gfs/item.json" ? null : pointerRoute(path)));
+    await fetchLiveRun(BASE, "gfs");
+    await pollLiveRun(BASE, "gfs");
+    await fetchLiveRun(BASE, "gfs");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${BASE}gfs/item.json`));
+  });
 
   it("names the item a static host answers with a page as missing", async () => {
     vi.stubGlobal("fetch", async (input: string | URL) => {
