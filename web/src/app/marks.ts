@@ -2,6 +2,7 @@
 // (stations/, aq/), fire detections (fire/) and warning areas (alerts/).
 // Those directories hold the layers, cards and fetches; this is the
 // controller that loads, draws and follows the playhead.
+import { firstSymbolLayerId } from "../render/projection";
 import type { Map as MaplibreMap, Popup } from "maplibre-gl";
 import {
   axisUnitSeconds,
@@ -67,12 +68,6 @@ import type { PageState } from "./pagestate";
 import type { VariableSession } from "./session";
 import type { StationsUrlState } from "./urlstate";
 import type { ViewState } from "./viewstate";
-
-/** Mark layers go under the basemap's first symbol layer, so the place
- * labels stay readable over them. */
-export function firstSymbolLayerId(map: MaplibreMap): string | undefined {
-  return (map.getStyle().layers ?? []).find((entry) => entry.type === "symbol")?.id;
-}
 
 /** A case's borrowed wind run, opened like a mosaic member that never
  * takes a slot of its own. */
