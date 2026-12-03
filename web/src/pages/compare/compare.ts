@@ -13,6 +13,7 @@ import { buildPalette, precipitationColor } from "../../render/palettes";
 import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
 import { bootPage } from "../../ui/boot";
+import { required } from "../../ui/dom";
 import { formatPointDegrees, formatUtcHour } from "../../ui/format";
 import { applyStaticMessages, intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 import { onThemeChange } from "../../ui/theme";
@@ -197,18 +198,18 @@ let scrolledToNow = false;
 // ---------------------------------------------------------------------------
 // The DOM.
 
-const controls = document.getElementById("compare-controls") as HTMLFormElement;
-const latInput = document.getElementById("compare-lat") as HTMLInputElement;
-const lonInput = document.getElementById("compare-lon") as HTMLInputElement;
-const locateButton = document.getElementById("compare-locate") as HTMLButtonElement;
-const spanGroup = document.getElementById("compare-spans") as HTMLDivElement;
-const fieldGroup = document.getElementById("compare-fields") as HTMLDivElement;
-const status = document.getElementById("compare-status") as HTMLParagraphElement;
-const scroll = document.getElementById("compare-scroll") as HTMLDivElement;
-const blocks = document.getElementById("compare-blocks") as HTMLDivElement;
-const hiddenSection = document.getElementById("compare-hidden") as HTMLElement;
-const hiddenList = document.getElementById("compare-hidden-list") as HTMLUListElement;
-const mapLink = document.getElementById("compare-map-link") as HTMLAnchorElement;
+const controls = required<HTMLFormElement>("compare-controls");
+const latInput = required<HTMLInputElement>("compare-lat");
+const lonInput = required<HTMLInputElement>("compare-lon");
+const locateButton = required<HTMLButtonElement>("compare-locate");
+const spanGroup = required<HTMLDivElement>("compare-spans");
+const fieldGroup = required<HTMLDivElement>("compare-fields");
+const status = required<HTMLParagraphElement>("compare-status");
+const scroll = required<HTMLDivElement>("compare-scroll");
+const blocks = required<HTMLDivElement>("compare-blocks");
+const hiddenSection = required<HTMLElement>("compare-hidden");
+const hiddenList = required<HTMLUListElement>("compare-hidden-list");
+const mapLink = required<HTMLAnchorElement>("compare-map-link");
 
 function say(text: string | null, error = false): void {
   status.hidden = text === null;

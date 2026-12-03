@@ -18,6 +18,7 @@ import { applyPageMeta, pageUrl } from "../../site/pagemeta";
 import { dataBaseUrl, SITE_NAME } from "../../site/site";
 import { casePathname } from "../../site/sitepaths";
 import { bootPage } from "../../ui/boot";
+import { required } from "../../ui/dom";
 import { formatBytes, formatRegion, formatUtcHour } from "../../ui/format";
 import { caseHref, locale, type MessageKey, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 
@@ -44,8 +45,8 @@ import { caseHref, locale, type MessageKey, onLocaleChange, shellPath, t } from 
 // carried over rather than fetched again.
 await bootPage({ path: "/showcase", print: true });
 
-const list = document.getElementById("showcase-list") as HTMLUListElement;
-const status = document.getElementById("showcase-status") as HTMLParagraphElement;
+const list = required<HTMLUListElement>("showcase-list");
+const status = required<HTMLParagraphElement>("showcase-status");
 
 function definition(label: string, value: string, wide = false): HTMLElement {
   const item = document.createElement("div");

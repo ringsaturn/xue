@@ -21,7 +21,7 @@ import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
 import { bootPage } from "../../ui/boot";
 import { cardPopup } from "../../ui/cardpopup";
-import { element } from "../../ui/dom";
+import { element, required } from "../../ui/dom";
 import { formatUtcHour } from "../../ui/format";
 import { applyStaticMessages, basemapLang, locale, onLocaleChange, t } from "../../ui/i18n/i18n";
 import { isDark, onThemeChange } from "../../ui/theme";
@@ -94,32 +94,32 @@ const SOURCE_ORDER = [...Object.keys(TC_AGENCIES), ...Object.keys(TC_MODELS)];
 const PROTOMAPS_KEY = import.meta.env.VITE_PROTOMAPS_KEY || "249bb192fefe0a77";
 const KNOT = 0.514444;
 
-const status = document.getElementById("typhoon-status") as HTMLParagraphElement;
-const stormSection = document.getElementById("typhoon-storm") as HTMLElement;
-const seasonsGroup = document.getElementById("typhoon-seasons") as HTMLDivElement;
-const basinsGroup = document.getElementById("typhoon-basins") as HTMLDivElement;
-const stormList = document.getElementById("typhoon-list") as HTMLUListElement;
-const seasonNote = document.getElementById("typhoon-season-note") as HTMLParagraphElement;
-const qualityNote = document.getElementById("typhoon-quality-note") as HTMLParagraphElement;
-const provenance = document.getElementById("typhoon-provenance") as HTMLElement;
-const legend = document.getElementById("typhoon-legend") as HTMLDivElement;
-const seasonLink = document.getElementById("typhoon-season-link") as HTMLAnchorElement;
-const seasonHint = document.getElementById("typhoon-season-hint") as HTMLParagraphElement;
-const seasonBack = document.getElementById("typhoon-season-back") as HTMLButtonElement;
-const stormLink = document.getElementById("typhoon-storm-link") as HTMLAnchorElement;
-const titleNode = document.getElementById("typhoon-title") as HTMLSpanElement;
-const codeNode = document.getElementById("typhoon-code") as HTMLSpanElement;
-const facts = document.getElementById("typhoon-facts") as HTMLDListElement;
-const slider = document.getElementById("typhoon-slider") as HTMLInputElement;
-const issueLabel = document.getElementById("typhoon-issue-time") as HTMLOutputElement;
-const sourcesGroup = document.getElementById("typhoon-sources") as HTMLDivElement;
-const truthsGroup = document.getElementById("typhoon-truths") as HTMLDivElement;
-const table = document.getElementById("typhoon-errors") as HTMLTableElement;
+const status = required<HTMLParagraphElement>("typhoon-status");
+const stormSection = required<HTMLElement>("typhoon-storm");
+const seasonsGroup = required<HTMLDivElement>("typhoon-seasons");
+const basinsGroup = required<HTMLDivElement>("typhoon-basins");
+const stormList = required<HTMLUListElement>("typhoon-list");
+const seasonNote = required<HTMLParagraphElement>("typhoon-season-note");
+const qualityNote = required<HTMLParagraphElement>("typhoon-quality-note");
+const provenance = required<HTMLElement>("typhoon-provenance");
+const legend = required<HTMLDivElement>("typhoon-legend");
+const seasonLink = required<HTMLAnchorElement>("typhoon-season-link");
+const seasonHint = required<HTMLParagraphElement>("typhoon-season-hint");
+const seasonBack = required<HTMLButtonElement>("typhoon-season-back");
+const stormLink = required<HTMLAnchorElement>("typhoon-storm-link");
+const titleNode = required<HTMLSpanElement>("typhoon-title");
+const codeNode = required<HTMLSpanElement>("typhoon-code");
+const facts = required<HTMLDListElement>("typhoon-facts");
+const slider = required<HTMLInputElement>("typhoon-slider");
+const issueLabel = required<HTMLOutputElement>("typhoon-issue-time");
+const sourcesGroup = required<HTMLDivElement>("typhoon-sources");
+const truthsGroup = required<HTMLDivElement>("typhoon-truths");
+const table = required<HTMLTableElement>("typhoon-errors");
 mountSettingsSheet(
-  document.getElementById("settings-toggle")!,
-  document.getElementById("settings-sheet")!,
-  document.getElementById("settings-body")!,
-  document.getElementById("settings-languages")!,
+  required("settings-toggle"),
+  required("settings-sheet"),
+  required("settings-body"),
+  required("settings-languages"),
 );
 
 // --- the address ----------------------------------------------------------
@@ -512,8 +512,8 @@ function renderIssue(): void {
   issueLabel.title = issue && !forecastsAt(loaded.records, issue) ? t("tcPageNoForecast") : "";
   issueLabel.classList.toggle("is-quiet", Boolean(issue) && !forecastsAt(loaded.records, issue!));
   slider.value = String(issueIndex);
-  (document.getElementById("typhoon-prev") as HTMLButtonElement).disabled = issueIndex <= 0;
-  (document.getElementById("typhoon-next") as HTMLButtonElement).disabled = issueIndex >= loaded.issues.length - 1;
+  required<HTMLButtonElement>("typhoon-prev").disabled = issueIndex <= 0;
+  required<HTMLButtonElement>("typhoon-next").disabled = issueIndex >= loaded.issues.length - 1;
 }
 
 function setIssue(index: number): void {
@@ -565,9 +565,9 @@ slider.addEventListener("input", () => {
  * second, so a storm's fortnight of six-hourly times plays in about fifteen
  * seconds. */
 const HOLD_MS = 250;
-const playButton = document.getElementById("typhoon-play") as HTMLButtonElement;
-const mp4Button = document.getElementById("typhoon-mp4") as HTMLButtonElement;
-const exportStatus = document.getElementById("typhoon-export-status") as HTMLSpanElement;
+const playButton = required<HTMLButtonElement>("typhoon-play");
+const mp4Button = required<HTMLButtonElement>("typhoon-mp4");
+const exportStatus = required<HTMLSpanElement>("typhoon-export-status");
 let playTimer: number | null = null;
 let exporting: AbortController | null = null;
 

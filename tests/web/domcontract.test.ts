@@ -75,11 +75,20 @@ function closure(entry: string): Set<string> {
 const LOOKUP_HELPER =
   /(?:function\s+(\w+)|const\s+(\w+)\s*=)\s*(?:<[^>]*>)?\s*\(\s*id\s*:\s*string\s*\)[^{]*\{?[^}]*?getElementById\(\s*id\s*\)/g;
 
+function lookupHelpers(source: string): string[] {
+  return [...source.matchAll(LOOKUP_HELPER)].map((match) => (match[1] ?? match[2])!);
+}
+
+/** The shared wrappers (`required`), lookups in every module that imports
+ * them. */
+const DOM_MODULE = resolve(SRC, "ui/dom.ts");
+const SHARED_HELPERS = lookupHelpers(readFileSync(DOM_MODULE, "utf8"));
+
 /** The ids a module looks up by a literal. */
 function lookedUp(file: string): string[] {
   const source = readFileSync(file, "utf8");
-  const names = ["getElementById"];
-  for (const match of source.matchAll(LOOKUP_HELPER)) names.push((match[1] ?? match[2])!);
+  const names = ["getElementById", ...lookupHelpers(source)];
+  if (imports(file).includes(DOM_MODULE)) names.push(...SHARED_HELPERS);
   const call = new RegExp(`\\b(?:${names.join("|")})\\s*(?:<[^>]*>)?\\(\\s*["'\`]([\\w-]+)["'\`]\\s*\\)`, "g");
   const ids = [...source.matchAll(call)].map((match) => match[1]!);
   for (const match of source.matchAll(/querySelector(?:All)?\s*(?:<[^>]*>)?\(\s*["'`]#([\w-]+)["'`]\s*\)/g)) {
@@ -148,6 +157,7 @@ describe("DOM contract", () => {
       }
     }
     // The scan itself is what the case trusts: it must see the viewer's lookups.
+    expect(SHARED_HELPERS).toContain("required");
     expect(checked).toBeGreaterThan(150);
     expect(unreached).toEqual([]);
     expect(missing).toEqual([]);

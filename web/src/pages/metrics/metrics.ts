@@ -4,6 +4,7 @@ import "./metrics.page.css";
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
 import { dataBaseUrl } from "../../site/site";
 import { bootPage } from "../../ui/boot";
+import { required } from "../../ui/dom";
 import { type MessageKey, onLocaleChange, t } from "../../ui/i18n/i18n";
 import {
   buildTimeline,
@@ -41,10 +42,10 @@ import {
 // The page's dictionary before its first render (`i18n.ts`).
 await bootPage({ path: "/metrics", print: true });
 
-const status = document.getElementById("metrics-status") as HTMLParagraphElement;
-const generated = document.getElementById("metrics-generated") as HTMLParagraphElement;
-const sourcesSection = document.getElementById("metrics-sources") as HTMLElement;
-const deadlinesSection = document.getElementById("metrics-deadlines") as HTMLElement;
+const status = required<HTMLParagraphElement>("metrics-status");
+const generated = required<HTMLParagraphElement>("metrics-generated");
+const sourcesSection = required<HTMLElement>("metrics-sources");
+const deadlinesSection = required<HTMLElement>("metrics-deadlines");
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The strip's drawing space; the SVG stretches it to the card's width. */

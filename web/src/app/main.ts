@@ -93,6 +93,7 @@ import { applyPageMeta } from "../site/pagemeta";
 import { dataBaseUrl } from "../site/site";
 import { casePathname, localizedPath } from "../site/sitepaths";
 import { bootPage } from "../ui/boot";
+import { required } from "../ui/dom";
 import { escapes } from "../ui/escapestack";
 import {
   applyStaticMessages,
@@ -1279,12 +1280,6 @@ function viewComposition(): ViewComposition {
 function setComposition(next: ViewComposition): void {
   view.field = next.fill;
   view.lines = next.lines;
-}
-
-function required<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`missing element #${id}`);
-  return element as T;
 }
 
 /** A valid time, in the display zone — the browser's, or the pinned

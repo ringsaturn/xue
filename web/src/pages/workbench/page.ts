@@ -33,7 +33,7 @@ import { formatDistance } from "../../map/measure";
 import { altitude, windText } from "../../products/sounding/summary";
 import { guardContextLoss } from "../../render/glguard";
 import { dataBaseUrl } from "../../site/site";
-import { element } from "../../ui/dom";
+import { element, required } from "../../ui/dom";
 import { intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 import { isDark, onThemeChange } from "../../ui/theme";
 import {
@@ -91,13 +91,12 @@ const PLAY_WAIT_MS = 3000;
 type Status = { kind: "opening" | "reading" | "ready" | "failed" } | { kind: "none"; reason: SectionUnavailable };
 
 export function mountWorkbench(root: HTMLElement): void {
-  const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-  const modelNode = byId<HTMLElement>("wb-model");
-  const runNode = byId<HTMLElement>("wb-run");
-  const noticeNode = byId<HTMLElement>("wb-notice");
-  const action = byId<HTMLButtonElement>("wb-action");
-  const copy = byId<HTMLButtonElement>("wb-copy");
-  const openMap = byId<HTMLAnchorElement>("wb-open-map");
+  const modelNode = required<HTMLElement>("wb-model");
+  const runNode = required<HTMLElement>("wb-run");
+  const noticeNode = required<HTMLElement>("wb-notice");
+  const action = required<HTMLButtonElement>("wb-action");
+  const copy = required<HTMLButtonElement>("wb-copy");
+  const openMap = required<HTMLAnchorElement>("wb-open-map");
 
   let state: WorkbenchState = parseState(window.location.search);
   if (state.line && validateLine(state.line)) state.line = null;

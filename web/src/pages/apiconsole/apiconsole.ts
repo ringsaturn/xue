@@ -5,6 +5,7 @@ import { FORECAST_MODEL_IDS } from "../../data/manifest";
 import { manifestFromItem } from "../../data/stacitem";
 import { DATA_ORIGIN } from "../../site/site";
 import { bootPage } from "../../ui/boot";
+import { required } from "../../ui/dom";
 import {
   type Cell,
   type CellGrid,
@@ -108,10 +109,6 @@ const ROUTES: readonly Route[] = [
  * parameters of the request. */
 const LOCATOR_KEYS = ["lat", "lon"] as const;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
@@ -125,18 +122,18 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 await bootPage({ localized: false, print: true });
 
-const apiInput = byId<HTMLInputElement>("api-base");
-const routeSelect = byId<HTMLSelectElement>("api-route");
-const fieldsBox = byId<HTMLDivElement>("api-fields");
-const bundlesBox = byId<HTMLDivElement>("api-bundles");
-const locatorBox = byId<HTMLElement>("api-locator");
-const requestUrl = byId<HTMLAnchorElement>("api-request-url");
-const sendButton = byId<HTMLButtonElement>("api-send");
-const copyUrlButton = byId<HTMLButtonElement>("api-copy-url");
-const copyCurlButton = byId<HTMLButtonElement>("api-copy-curl");
-const formError = byId<HTMLParagraphElement>("api-form-error");
-const responseBox = byId<HTMLElement>("api-response");
-const docsLink = byId<HTMLAnchorElement>("api-docs-link");
+const apiInput = required<HTMLInputElement>("api-base");
+const routeSelect = required<HTMLSelectElement>("api-route");
+const fieldsBox = required<HTMLDivElement>("api-fields");
+const bundlesBox = required<HTMLDivElement>("api-bundles");
+const locatorBox = required<HTMLElement>("api-locator");
+const requestUrl = required<HTMLAnchorElement>("api-request-url");
+const sendButton = required<HTMLButtonElement>("api-send");
+const copyUrlButton = required<HTMLButtonElement>("api-copy-url");
+const copyCurlButton = required<HTMLButtonElement>("api-copy-curl");
+const formError = required<HTMLParagraphElement>("api-form-error");
+const responseBox = required<HTMLElement>("api-response");
+const docsLink = required<HTMLAnchorElement>("api-docs-link");
 
 for (const route of ROUTES) routeSelect.append(new Option(route.path, route.path));
 
@@ -630,7 +627,7 @@ apiInput.addEventListener("change", () => {
   void fillSources();
   update();
 });
-byId<HTMLFormElement>("api-form").addEventListener("submit", (event) => {
+required<HTMLFormElement>("api-form").addEventListener("submit", (event) => {
   event.preventDefault();
   void send();
 });
@@ -641,7 +638,7 @@ copyCurlButton.addEventListener("click", () => void copy(copyCurlButton, curlCom
  * the gridded sources the viewer knows, not the point products (soundings,
  * airports, stations, storms, fire detections); any id can still be typed. */
 async function fillSources(): Promise<void> {
-  const list = byId<HTMLDataListElement>("api-source-list");
+  const list = required<HTMLDataListElement>("api-source-list");
   const { sources } = await loadCatalog();
   const grids = new Set<string>(FORECAST_MODEL_IDS);
   const offered = route.locator ? sources.filter((source) => grids.has(source.id)) : sources;
