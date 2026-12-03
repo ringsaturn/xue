@@ -4,9 +4,9 @@
 The shell opens a run from the Item first and from the pointer only where
 the Item cannot be read, so either one can send viewers to a run's objects.
 The delivery targets (mk/r2.mk) read both through this module: an upload
-refuses a pointer whose Item names another run, a check refuses a bucket
-where the two disagree in a way a publish must not paper over, and a prune
-keeps every run either one names.
+refuses a pointer whose Item names another run, a publish warns when R2's
+two disagree (it rewrites both), and a prune keeps every run either one
+names.
 
 Standard library only: the prune job runs on a runner with nothing but a
 checkout and the system ``python3``."""

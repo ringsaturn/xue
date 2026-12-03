@@ -2,8 +2,8 @@
 (`xuebuild.liveitem`, `xue live-item`).
 
 The delivery targets (mk/r2.mk) refuse to upload a pointer whose Item names
-another run, refuse to publish over an Item ahead of its pointer and keep
-every run either names when they prune; these hold the reading those
+another run, warn before publishing over an Item that differs from its
+pointer and keep every run either names when they prune; these hold the reading those
 decisions rest on to documents the writers produce, and to the shapes an
 older or hand-edited Item can take.
 """

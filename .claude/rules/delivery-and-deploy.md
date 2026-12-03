@@ -27,8 +27,9 @@ Background: [`docs/contribution/delivery.md`](../../docs/contribution/delivery.m
   last**, back to back (the pointer, then the Item and the Collection),
   after every artifact and the manifest they name. Never upload one
   without the other: `upload-r2-pointer` refuses a pointer whose local Item
-  names another run, `check-live-run` refuses to publish over an Item ahead
-  of its pointer, and every prune keeps a run either one names
+  names another run, `check-live-run` refuses an Item it cannot read and
+  warns when the Item and the pointer differ (the publish rewrites both),
+  and every prune keeps a run either one names
   (`xue live-item`, [`publishing.md`](../../docs/contribution/publishing.md#the-pointer-and-the-live-item)).
   The same holds for a point product's pointer and live Item, and for
   `showcase.json` and `showcase/items.json`.

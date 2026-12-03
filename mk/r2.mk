@@ -510,14 +510,16 @@ cut-columns: ## Cut the assembled run's column store, upload it, write columns.j
 # manifest), passes; one behind the pointer (an earlier run or round, or the
 # pointer's manifest under an older CRC32) is a flip that stopped between the
 # pointer and the Item, which this publish's own Item repairs, so it passes
-# with a note: refusing it would wedge every later publish of the source. One
-# ahead of the pointer, naming a run other than this one, means the pointer was
-# moved back without its Item and viewers on the Item still read the later run:
-# the job stops until the two are made one again. An Item that cannot be read
+# with a note. One ahead of the pointer means the pointer was moved back (a
+# rollback) and the Item did not follow, so viewers on the Item still read the
+# later run; it passes with a warning too. Every publish that passes this
+# check rewrites both documents, so it is the one write that makes them one
+# again, and refusing would wedge the rerun of the rollback and every later
+# publish of the source while protecting nothing. An Item that cannot be read
 # is an error, like the pointer.
 LIVE_SEEN ?=
 ABOUT_MANIFEST ?=
-check-live-run: ## Refuse to write when R2's live pointer or live Item is not one this run may replace
+check-live-run: ## Refuse to write when R2's live pointer is not one this run may replace, or its live Item cannot be read
 	@set -eu; [ -z "$(DRY_RUN)" ] || exit 0; \
 	status=0; $(S3) ls $(R2_ROOT)/$(LATEST_FILE) > /dev/null || status=$$?; \
 	[ "$$status" != 1 ] || { echo "no live pointer for $(MODEL) yet"; exit 0; }; \
@@ -534,9 +536,7 @@ check-live-run: ## Refuse to write when R2's live pointer or live Item is not on
 	case "$${1:-none}" in \
 		none|agree) ;; \
 		behind) echo "the live Item names $$2 $$3, behind the pointer's $$live: a flip stopped before its Item, which this publish rewrites" ;; \
-		*) [ "$$2" = "$(RUN)" ] || { \
-			echo "the live Item names run $$2 ($$3), ahead of the pointer's $$live: the pointer was moved without its Item;"; \
-			echo "upload the Item that goes with the pointer (make upload-r2-pointer) before publishing over it"; exit 1; } ;; \
+		*) echo "::warning::the live Item names $$2 $$3, a later run than the pointer's $$live: the pointer was moved back without its Item, which this publish rewrites" ;; \
 	esac; \
 	if [ -n "$(LIVE_SEEN)" ]; then [ "$$live" != "$(LIVE_SEEN)" ] || exit 0; \
 	else [ "$${live%%:*}" -ge "$(RUN)" ] || exit 0; fi; \
