@@ -222,7 +222,7 @@ class Rebuild {
   }
 }
 
-/** The newest manifest schema and bundle metadata schema this shell reads. */
+/** The newest manifest schema this shell reads. */
 const NEWEST_MANIFEST_SCHEMA = 5;
 
 /** Refuse an Item that stands for a manifest in a schema newer than this
