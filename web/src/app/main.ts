@@ -201,6 +201,7 @@ import {
   compositionForPrimary,
   compositionPrimary,
   parseView,
+  resolveComposition,
   searchForView,
   type ViewComposition,
   type ViewState,
@@ -1131,16 +1132,6 @@ const volumeState: VolumeState = {
 }
 // Read again past the rewrite, which the page's first value came before.
 page.selectedModelId = parseModelFromLocation(window.location.pathname, window.location.search);
-/** The composition the manifest can actually serve. A slot the run does not
- * ship empties rather than errors — a showcase case carries only the layers
- * its event is about — and if that empties both, the dataset's own default
- * takes the primary slot. */
-function resolveComposition(view: ViewComposition, run: ForecastManifest, fallback: ForecastBundleId): ViewComposition {
-  const fill = view.fill !== null && hasBundle(run, view.fill) ? view.fill : null;
-  const lines = view.lines !== null && hasBundle(run, view.lines) ? view.lines : null;
-  if (fill === null && lines === null) return compositionForPrimary(fallback, null);
-  return { fill, lines };
-}
 page.requestedCaseId = parseCaseFromLocation(window.location.pathname, window.location.search);
 /** Which channel a session reads its bundle through. `zarr` — the default
  * — is the Zarr store a run publishes, for the bundles that have one, and

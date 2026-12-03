@@ -20,7 +20,7 @@
  * every parameter the shell understands.
  */
 
-import { type ForecastBundleId, VOLUME_BUNDLE_LEVELS } from "../data/manifest";
+import { type ForecastBundleId, type ForecastManifest, hasBundle, VOLUME_BUNDLE_LEVELS } from "../data/manifest";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import type { SectionLine } from "../features/crosssection/types";
 import type { Accumulation } from "../features/totals/accumulation";
@@ -169,6 +169,17 @@ interface ParsedView {
  * lines alone, anything else is the fill with `lines` kept over it. */
 export function compositionForPrimary(primary: ForecastBundleId, lines: PressureBundleId | null): ViewComposition {
   return isPressureBundle(primary) ? { fill: null, lines: primary } : { fill: primary, lines };
+}
+
+/** The composition the manifest can actually serve. A slot the run does not
+ * ship empties rather than errors — a showcase case carries only the layers
+ * its event is about — and if that empties both, the dataset's own default
+ * takes the primary slot. */
+export function resolveComposition(view: ViewComposition, run: ForecastManifest, fallback: ForecastBundleId): ViewComposition {
+  const fill = view.fill !== null && hasBundle(run, view.fill) ? view.fill : null;
+  const lines = view.lines !== null && hasBundle(run, view.lines) ? view.lines : null;
+  if (fill === null && lines === null) return compositionForPrimary(fallback, null);
+  return { fill, lines };
 }
 
 /** The primary of a composition: the fill, else the lines, else `fallback`
