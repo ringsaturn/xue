@@ -3,8 +3,8 @@
 // from the 0 °C isotherm's height over the ground, their labels and the
 // legend's key. The planes and the field are `precipphase.ts`; this is the
 // controller, wired up by `main.ts`.
+import { firstSymbolLayerId } from "../../render/projection";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { firstSymbolLayerId } from "../../app/marks";
 import type { PageState } from "../../app/pagestate";
 import { cacheKey } from "../../app/planecache";
 import { makeSlot, type RasterSlot } from "../../app/rasterslot";

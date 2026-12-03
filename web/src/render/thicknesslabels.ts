@@ -6,9 +6,9 @@
  * high or low is no chart feature.
  */
 
+import { firstSymbolLayerId } from "./projection";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { firstSymbolLayerId } from "../app/marks";
 import type { PageState } from "../app/pagestate";
 import type { LambertDomain } from "../data/domain";
 import { gridMapFor } from "../data/gridmap";

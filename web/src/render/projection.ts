@@ -469,6 +469,12 @@ export function isGlobeProjection(map: MaplibreMap): boolean {
   return (map.getProjection()?.type ?? "mercator") !== "mercator";
 }
 
+/** The basemap's first symbol layer. Layers drawn under it leave the
+ * place labels readable over them. */
+export function firstSymbolLayerId(map: MaplibreMap): string | undefined {
+  return (map.getStyle().layers ?? []).find((entry) => entry.type === "symbol")?.id;
+}
+
 /** The plane's floor: below z0 the world is narrower than a viewport and
  * the field, drawn over three world copies, would leave the rest bare. */
 export const PLANE_MIN_ZOOM = 0;
