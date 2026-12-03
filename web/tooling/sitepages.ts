@@ -806,7 +806,7 @@ export const PAGE_SOURCES = {
     HEAD_WRITER,
     "web/tooling/modelpages.ts",
     "web/src/site/modelpage.ts",
-    "web/src/data/manifest.ts",
+    "web/src/data/models.ts",
     "web/src/data/modelpaths.ts",
     "xuebuild/stac_prose.json",
   ],

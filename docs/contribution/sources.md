@@ -5,7 +5,7 @@ differs, and what the rest of the system relies on. What a source publishes
 (grid, axis, cadence, variables) is in [`docs/sources.md`](../sources.md).
 `xuebuild/sources.py` (`SourceSpec`) is the registry; the native encoder
 reads it as `rust/xue/registry.json`, and the shell's mirror is
-`FORECAST_MODELS` in `web/src/data/manifest.ts`. The conversion itself is in
+`FORECAST_MODELS` in `web/src/data/models.ts`. The conversion itself is in
 [pipeline.md](pipeline.md), the delivery contract in
 [delivery.md](delivery.md), and the satellite fetch stage in
 [../satellite.md](../satellite.md).
