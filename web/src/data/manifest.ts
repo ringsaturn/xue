@@ -189,25 +189,40 @@ export async function fetchPointedManifest(
  * manifest is read by its run. */
 export const RUN_LOOKUP_MS = 3000;
 
-/** A deadline: `quiet` resolves null `ms` from now; `cancel` drops it. */
-export function deadlineAfter(ms: number): { quiet: Promise<null>; cancel: () => void } {
+/** A deadline several lookups share. */
+export interface Deadline {
+  /** Resolves null when the deadline passes: what a lookup races. */
+  readonly quiet: Promise<null>;
+  /** True once it passed: a lookup not yet begun then asks nothing. */
+  passed(): boolean;
+  /** Drop the timer. */
+  cancel(): void;
+}
+
+/** A deadline `ms` from now. */
+export function deadlineAfter(ms: number): Deadline {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let passed = false;
   const quiet = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
+    timer = setTimeout(() => {
+      passed = true;
+      resolve(null);
+    }, ms);
   });
-  return { quiet, cancel: () => clearTimeout(timer) };
+  return { quiet, passed: () => passed, cancel: () => clearTimeout(timer) };
 }
 
 /** A model's pointer where it names `run`; null where it names another, or
- * does not answer by `quiet`. */
+ * does not answer by the deadline, without a request once that passed. */
 async function livePointerAt(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
-  quiet: Promise<null>,
+  deadline: Deadline,
 ): Promise<LatestPointer | null> {
+  if (deadline.passed()) return null;
   try {
-    const latest = await Promise.race([fetchLatestPointer(baseUrl, model), quiet]);
+    const latest = await Promise.race([fetchLatestPointer(baseUrl, model), deadline.quiet]);
     return latest?.run === run ? latest : null;
   } catch {
     return null;
@@ -220,18 +235,18 @@ async function livePointerAt(
  * pointer's crc, since a run's manifest can be published again (a top-up, its
  * column store) and the browser holds the one read before for a year. Past
  * that, the run in the `?v=` keeps this request apart from any other's cache
- * entry. The pointer is waited for until `quiet`, by default
- * `RUN_LOOKUP_MS`. */
+ * entry. The pointer is waited for until `deadline`, by default
+ * `RUN_LOOKUP_MS` from now. */
 export async function fetchRunManifest(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
-  quiet?: Promise<null>,
+  deadline?: Deadline,
 ): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
-  const own = quiet ? null : deadlineAfter(RUN_LOOKUP_MS);
+  const own = deadline ? null : deadlineAfter(RUN_LOOKUP_MS);
   let latest: LatestPointer | null;
   try {
-    latest = await livePointerAt(baseUrl, model, run, quiet ?? own!.quiet);
+    latest = await livePointerAt(baseUrl, model, run, deadline ?? own!);
   } finally {
     own?.cancel();
   }

@@ -10,6 +10,7 @@ import { warnFallback } from "./fallbackwarn";
 import { FetchError } from "./fetcherror";
 import {
   adoptColumns,
+  type Deadline,
   deadlineAfter,
   type ForecastManifest,
   type ForecastModelId,
@@ -152,15 +153,17 @@ export async function headManifest(baseUrl: string, model: ForecastModelId, head
 }
 
 /** The live Item where it names `run`; null where it names another, cannot
- * be read, or does not answer by `quiet`. */
+ * be read, or does not answer by the deadline, without a request once that
+ * passed. */
 async function liveItemAt(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
-  quiet: Promise<null>,
+  deadline: Deadline,
 ): Promise<LoadedManifest | null> {
+  if (deadline.passed()) return null;
   try {
-    const loaded = await Promise.race([fetchLiveItem(baseUrl, model), quiet]);
+    const loaded = await Promise.race([fetchLiveItem(baseUrl, model), deadline.quiet]);
     return loaded?.latest.run === run ? loaded : null;
   } catch {
     return null;
@@ -168,17 +171,18 @@ async function liveItemAt(
 }
 
 /** The run's own Item where it reads; null where it cannot be read, or
- * does not answer by `quiet`. */
+ * does not answer by the deadline, without a request once that passed. */
 async function runItemAt(
   baseUrl: string,
   model: ForecastModelId,
   run: string,
-  quiet: Promise<null>,
+  deadline: Deadline,
 ): Promise<LoadedManifest | null> {
+  if (deadline.passed()) return null;
   const url = new URL(`${baseUrl}${model}.${run}/item.json`, document.baseURI);
   const read = async () => runFromItem(await fetchStacJson(url), url, baseUrl, model);
   try {
-    const loaded = await Promise.race([read(), quiet]);
+    const loaded = await Promise.race([read(), deadline.quiet]);
     return loaded?.latest.run === run ? loaded : null;
   } catch (error) {
     warnFallback(url.href, error, "the run's manifest");
@@ -200,10 +204,9 @@ export async function fetchRunFromItems(
 ): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
   const deadline = deadlineAfter(RUN_LOOKUP_MS);
   try {
-    const found =
-      (await liveItemAt(baseUrl, model, run, deadline.quiet)) ?? (await runItemAt(baseUrl, model, run, deadline.quiet));
+    const found = (await liveItemAt(baseUrl, model, run, deadline)) ?? (await runItemAt(baseUrl, model, run, deadline));
     if (found) return { manifest: found.manifest, manifestUrl: found.manifestUrl };
-    return await fetchRunManifest(baseUrl, model, run, deadline.quiet);
+    return await fetchRunManifest(baseUrl, model, run, deadline);
   } finally {
     deadline.cancel();
   }

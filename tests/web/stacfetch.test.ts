@@ -347,7 +347,8 @@ describe("fetchRunFromItems", () => {
       expect(lender).toBeUndefined();
       await vi.advanceTimersByTimeAsync(1);
       expect(lender?.manifestUrl).toBe(`${BASE}gfs.${RUN}/manifest.json?v=${RUN}`);
-      expect(asked).toEqual(["gfs/item.json", `gfs.${RUN}/item.json`, "latest.json", `gfs.${RUN}/manifest.json`]);
+      // Past the deadline the run's own item and the pointer are not asked.
+      expect(asked).toEqual(["gfs/item.json", `gfs.${RUN}/manifest.json`]);
     } finally {
       vi.useRealTimers();
     }
