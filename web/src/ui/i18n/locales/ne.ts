@@ -205,7 +205,6 @@ export const ne: Record<MessageKey, string> = {
   modelGroupPages: "विमानस्थल र चक्रवात",
   airportIndexHeading: "विमानस्थलको मौसम",
   fieldGroupOther: "अन्य",
-  fieldGroupImagery: "दैनिक चित्र: NASA GIBS",
   gibsTrueColor: "वास्तविक",
   gibsFalseColor: "आगो",
   gibsTipTrue: "वास्तविक रङ",
@@ -598,7 +597,6 @@ export const ne: Record<MessageKey, string> = {
   varLabelRelvAtLevel: "{level} hPa सापेक्ष भोर्टिसिटी",
   varLabelThetaeAtLevel: "{level} hPa समतुल्य सम्भाव्य तापक्रम",
   varLabelCatAtLevel: "{level} hPa सफा आकाशको टर्बुलेन्स (EDR)",
-  legendSubtropicalHigh: "588 रेखा",
   webglUnavailable: "यो ब्राउजरले WebGL2 सन्दर्भ दिँदैन",
   pointerRequestFailed: "प्रत्यक्ष पोइन्टर अनुरोधले HTTP {status} फर्कायो",
   manifestRequestFailed: "म्यानिफेस्ट अनुरोधले HTTP {status} फर्कायो",
@@ -634,11 +632,7 @@ export const ne: Record<MessageKey, string> = {
   showcaseLink: "केसहरू",
   showcaseBack: "← सबै केस",
   showcaseHome: "प्रत्यक्ष पूर्वानुमान",
-  showcaseTitle: "प्रदर्शन केसहरू",
   showcaseHeading: "मौसमी घटनाहरू, फेरि हेर्नुहोस्",
-  showcaseArchive: "अभिलेख",
-  showcaseIntro:
-    "हरेक केस विगतको एउटा मौसमी घटनाको अंश हो — अभिलेखित पूर्वानुमान रन वा अवलोकन — उही इन्कोडरबाट, घटना भएको क्षेत्र र घण्टामा काटिएको।",
   showcaseMetaDescription:
     "विगतका मौसमी घटनाहरूको पुनःप्रदर्शन: आँधी, भारी वर्षा, तातो लहर लगायतका लागि काटिएका पूर्वानुमान र रडार डेटासेट",
   showcaseLoading: "केस सूची लोड हुँदै",
@@ -653,7 +647,6 @@ export const ne: Record<MessageKey, string> = {
   showcaseRegionLabel: "क्षेत्र",
   showcaseGridLabel: "ग्रिड",
   showcaseSizeLabel: "आकार",
-  showcaseVariablesLabel: "क्षेत्रहरू",
   showcaseHours: "{count} घण्टा",
   showcaseCaseAria: "केस {title} खोल्नुहोस्",
   showcaseListAria: "प्रदर्शन केसको सूची",
@@ -695,7 +688,6 @@ export const ne: Record<MessageKey, string> = {
     "आधुनिक भू-उपग्रह युगअघि (IBTrACS मा 1980) मार्ग र तीव्रता कम निश्चित छन्। यस मौसममा हावाको गति नभएका आँधी: {count} मध्ये {missing}।",
   tcHistoryDuplicateNote:
     "IBTrACS ले 1950 अघिका केही आँधी मिलान नभएको चेतावनी दिन्छ, त्यसैले एउटै आँधी धेरै पटक देखिन सक्छ र संख्या बढी हुन्छ।",
-  tcPageTitle: "विगतको उष्णकटिबन्धीय चक्रवात",
   tcPageMetaDescription:
     "विगतको एउटा उष्णकटिबन्धीय चक्रवात: केन्द्रहरूका उत्कृष्ट मार्ग, त्यसका लागि गरिएका सबै अभिलेखित पूर्वानुमान, र हरेकले कति चुक्यो।",
   tcPageLoading: "आँधी लोड हुँदै",
@@ -747,7 +739,6 @@ export const ne: Record<MessageKey, string> = {
   radarTileTip: "एकल स्टेसन रडार",
   varRadarSite: "स्टेसन",
   glyphRadarSite: "D",
-  radarProductAria: "रडार उत्पादन",
   radarLatest: "पछिल्लो",
   radarCloseAria: "मोजाइकमा फर्कनुहोस्",
   radarReflectivity: "परावर्तकता",
@@ -921,7 +912,6 @@ export const ne: Record<MessageKey, string> = {
   compareLink: "तुलना",
   compareTitle: "पूर्वानुमान तुलना",
   compareHeading: "मोडेल तुलना",
-  compareEyebrow: "बिन्दु",
   compareIntro:
     "एउटै बिन्दुमा, एउटै घडीमा सबै प्रत्यक्ष पूर्वानुमान मोडेल: आगामी घण्टाहरूका लागि हरेक रनले के भन्छ, नजिकको विमानस्थलका आफ्नै रिपोर्टसँगै।",
   compareMetaDescription:
@@ -930,7 +920,6 @@ export const ne: Record<MessageKey, string> = {
   compareLongitude: "देशान्तर",
   compareLocate: "मेरो स्थान प्रयोग गर्नुहोस्",
   compareLocateFailed: "स्थान उपलब्ध छैन",
-  compareOnMap: "नक्सामा",
   compareSpan5: "5 दिन",
   compareSpan15: "15 दिन",
   compareFieldsAria: "तुलना गर्ने क्षेत्रहरू",
@@ -945,14 +934,12 @@ export const ne: Record<MessageKey, string> = {
   compareHidden: "लुकाइएका मोडेल",
   compareRun: "रन",
   compareObservationsFrom: "{icao} का रिपोर्टहरू",
-  compareNoAirport: "40 km भित्र कुनै विमानस्थल छैन",
   compareHours: "घण्टा",
   compareNow: "अहिले",
   compareCells: "हरेक मान बिन्दुको सबैभन्दा नजिकको मोडेलकै ग्रिड सेलको हो, कहिल्यै इन्टरपोलेसन होइन; समय तपाईंको क्षेत्रमा देखाइन्छ।",
   metricsMetaDescription:
     "हरेक Xue पूर्वानुमान रन कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोबाट मापन गरिएको: चक्र समयपछिको ढिलाइ, छुटेका चक्र, र ERCOT day-ahead बन्द हुँदा के प्रत्यक्ष थियो।",
   metricsHeading: "रन आगमन",
-  metricsEyebrow: "मापन गरिएको",
   metricsIntro:
     "हरेक पूर्वानुमान रन यस साइटमा कहिले प्रत्यक्ष भयो, प्रकाशन वर्कफ्लोका आफ्नै अभिलेखबाट पढिएको: प्रत्यक्ष पोइन्टर लेखिएको क्षण, र त्यो मोडेलको चक्र समयभन्दा कति पछि थियो।",
   metricsNotSla: "यी मापन हुन्, सेवा स्तर होइनन्: Xue ले उपलब्धताको कुनै प्रतिबद्धता गर्दैन।",

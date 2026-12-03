@@ -351,7 +351,6 @@ export const en = {
   modelGroupPages: "Airports & storms",
   airportIndexHeading: "Airport weather",
   fieldGroupOther: "Other",
-  fieldGroupImagery: "Daily imagery: NASA GIBS",
   gibsTrueColor: "TRUE",
   gibsFalseColor: "FIRE",
   gibsTipTrue: "True colour",
@@ -938,9 +937,6 @@ export const en = {
   varLabelRelvAtLevel: "{level} hPa relative vorticity",
   varLabelThetaeAtLevel: "{level} hPa equivalent potential temperature",
   varLabelCatAtLevel: "{level} hPa clear-air turbulence (EDR)",
-  // The 5880 gpm contour, "588" on a Chinese chart — the line the western
-  // Pacific subtropical high is defined by.
-  legendSubtropicalHigh: "588 line",
   webglUnavailable: "This browser does not provide a WebGL2 context",
   pointerRequestFailed: "Live pointer request returned HTTP {status}",
   manifestRequestFailed: "Manifest request returned HTTP {status}",
@@ -1008,12 +1004,7 @@ export const en = {
   showcaseLink: "Cases",
   showcaseBack: "← All cases",
   showcaseHome: "Live forecast",
-  showcaseTitle: "Showcase cases",
   showcaseHeading: "Weather events, replayed",
-  /** The italic sub-title beside the heading. */
-  showcaseArchive: "archive",
-  showcaseIntro:
-    "Each case is a slice of one past weather event — an archived forecast run, or observations — through the same encoder, cropped to the region and hours it happened in.",
   showcaseMetaDescription:
     "Replays of past weather events: cropped forecast and radar datasets for typhoons, rainstorms, heatwaves and more",
   showcaseLoading: "Loading case catalog",
@@ -1028,7 +1019,6 @@ export const en = {
   showcaseRegionLabel: "Region",
   showcaseGridLabel: "Grid",
   showcaseSizeLabel: "Size",
-  showcaseVariablesLabel: "Fields",
   showcaseHours: "{count} h",
   showcaseCaseAria: "Open case {title}",
   showcaseListAria: "Showcase case list",
@@ -1088,7 +1078,6 @@ export const en = {
     "Before the modern satellite era (1980 in IBTrACS), tracks and intensities are less certain. Storms with no wind speed this season: {missing} of {count}.",
   tcHistoryDuplicateNote:
     "IBTrACS warns that some storms before 1950 were not matched, so one storm can appear several times and the count runs high.",
-  tcPageTitle: "Past tropical cyclone",
   tcPageMetaDescription:
     "A past tropical cyclone: the centres' best tracks, every archived forecast made for it, and how far each one missed.",
   tcPageLoading: "Loading storm",
@@ -1154,7 +1143,6 @@ export const en = {
   radarTileTip: "Single-site radar",
   varRadarSite: "SITE",
   glyphRadarSite: "D",
-  radarProductAria: "Radar product",
   radarLatest: "newest",
   radarCloseAria: "Back to the mosaic",
   radarReflectivity: "Reflectivity",
@@ -1448,7 +1436,6 @@ export const en = {
   compareLink: "Compare",
   compareTitle: "Compare forecasts",
   compareHeading: "Model comparison",
-  compareEyebrow: "point",
   compareIntro:
     "Every live forecast model at one point, on one clock: what each run says for the hours ahead, beside the nearest airport's own reports.",
   compareMetaDescription:
@@ -1457,7 +1444,6 @@ export const en = {
   compareLongitude: "Longitude",
   compareLocate: "Use my location",
   compareLocateFailed: "Location unavailable",
-  compareOnMap: "On the map",
   compareSpan5: "5 days",
   compareSpan15: "15 days",
   compareFieldsAria: "Fields to compare",
@@ -1472,7 +1458,6 @@ export const en = {
   compareHidden: "Hidden models",
   compareRun: "Run",
   compareObservationsFrom: "Reports from {icao}",
-  compareNoAirport: "No airport within 40 km",
   compareHours: "Hours",
   compareNow: "now",
   compareCells:
@@ -1493,7 +1478,6 @@ export const en = {
   metricsMetaDescription:
     "When each Xue forecast run went live, measured from the publish workflows: latency after the cycle time, missing cycles, and what was live at the ERCOT day-ahead close.",
   metricsHeading: "Run arrival",
-  metricsEyebrow: "measured",
   metricsIntro:
     "When each forecast run went live on this site, read from the publish workflows' own records: the moment the live pointer was written, and how long after the model's cycle time that was.",
   metricsNotSla: "These are measurements, not a service level: Xue makes no availability commitment.",
