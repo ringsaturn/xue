@@ -59,8 +59,9 @@ code: open access only, and record the attribution the licence requires.
    `MODEL_CHARTS` row in `web/src/data/models.ts` (the type check fails
    without one: `railCore`, `defaultVariable`, `region` / `domain` for a
    regional grid, `subLongitude` for an imager), and for a new quantity a
-   `web/src/data/variables.ts` row, a palette in `palettes.ts`, a chart ceiling
-   in `levels.ts` where it needs one, and copy in every locale under
+   `web/src/data/variables.ts` row, a `CHARTS` row in `web/src/data/charts.ts`
+   for a new chart family (its ramp, legend span and ticks; a ramp of its own
+   goes into `palettes.ts::RAMPS`), and copy in every locale under
    `web/src/ui/i18n/locales/` (`en.ts` first); `identity.ts` needs a rule
    only when the quantity's parameter block is one no existing rule reads.
    `tests/web/registries.test.ts` fails for a published bundle with no

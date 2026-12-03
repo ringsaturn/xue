@@ -1,6 +1,6 @@
+import { type ChartRamp, chartRow } from "../data/charts";
 import { identityForBundleId, type VariableIdentity } from "../data/identity";
 import {
-  aerosolChart,
   CAPE_CHART_MAX,
   CAT_CLASSES,
   CIN_CHART_RANGE,
@@ -10,11 +10,6 @@ import {
   GUST_SPEED_MAX,
   ICE_THICKNESS_CHART_MAX,
   isobaricRange,
-  isSoilMoisture,
-  isSoilTemperature,
-  isWaveDirection,
-  isWaveHeight,
-  isWavePeriod,
   OMEGA_PALETTE_MAX,
   PBL_CHART_MAX,
   PTYPE_CLASSES,
@@ -473,7 +468,7 @@ const PROBABILITY_STOPS: Stop[] = [
 // where the members agree, a cool grey-blue rising to violet where they
 // part, so the spread reads as an absence of confidence, never as the
 // quantity it is the spread of. Remapped onto each surface's own top
-// (`levels.ts::spreadChartMax`).
+// (`charts.ts::spreadChartMax`).
 const SPREAD_UNIT_STOPS: Stop[] = [
   [0, 150, 170, 200, 0],
   [0.1, 150, 170, 200, 60],
@@ -522,7 +517,7 @@ const DISCHARGE_STOPS: Stop[] = [
   [10000, 135, 30, 160, 255],
 ];
 
-// The return-period classes (`levels.ts::DISRP_CLASSES`), a stop on each
+// The return-period classes (`charts.ts::DISRP_CLASSES`), a stop on each
 // class code: the field is drawn cell by cell and never blended between
 // classes, so every code that reaches the palette is a class. Code 0 is
 // no class (not a river, or not evaluated) and is painted as nothing.
@@ -546,7 +541,7 @@ const UPSTREAM_STOPS: Stop[] = [
   [100000, 50, 50, 50, 255],
 ];
 
-// Clear-air turbulence as stepped intensity classes (`levels.ts::CAT_CLASSES`):
+// Clear-air turbulence as stepped intensity classes (`charts.ts::CAT_CLASSES`):
 // each class edge is two stops at the same value, so every code inside a
 // class takes the class's one colour and nil is transparent. The edge sits
 // a hair to the side of the threshold its class says is inclusive or not,
@@ -1051,7 +1046,7 @@ export function windFieldStops(maxSpeed = WIND_SPEED_MAX): Stop[] {
  * speed the last entry stands for; the ramp and its transparency stretch
  * with it, so an isobaric wind with a higher ceiling keeps the same colours
  * at the same fraction of its own scale. The 100 m pair is a wind at hub
- * height and takes the 10 m wind's own 40 m/s ceiling (`levels.ts::
+ * height and takes the 10 m wind's own 40 m/s ceiling (`charts.ts::
  * vectorMaxMagnitude`), so a speed is the same colour on both. */
 export function buildWindFieldPalette(maxSpeed = WIND_SPEED_MAX): Uint8Array {
   const palette = buildWindSpeedPalette(maxSpeed);
@@ -1119,14 +1114,78 @@ function codebookRange(quantization: LinearQuantization): readonly [number, numb
   return [quantization.offset, quantization.offset + quantization.scale * quantization.maximumCode];
 }
 
+/** Each ramp of `charts.ts`'s table as stops in physical units, given the
+ * surface the field is on and its codebook when that is linear. */
+type RampStops = (level: number | null, linear: LinearQuantization | null) => Stop[];
+
+/** The ramp of a family with none of its own (the vectors, whose magnitude
+ * the wind, vapour flux and wave palettes draw, and the composites) and of
+ * a family name outside the table: the temperature ramp on a linear
+ * codebook, the precipitation ramp on a logarithmic one. */
+const codebookStops: RampStops = (_level, linear) => (linear ? TEMPERATURE_STOPS : PRECIPITATION_STOPS);
+
+const RAMPS: Readonly<Record<ChartRamp, RampStops>> = {
+  codebook: codebookStops,
+  // The pressure family reads its codebook.
+  pressure: (level, linear) => (linear ? pressureStops(linear) : codebookStops(level, linear)),
+  temperature: () => TEMPERATURE_STOPS,
+  temperatureOnLevel: (level) => remapStops(TEMPERATURE_STOPS, [-60, 50], temperaturePaletteDomain(level)),
+  humidity: () => HUMIDITY_STOPS,
+  specificHumidity: (level, linear) => {
+    const range = isobaricRange("spfh", level);
+    return range ? remapStops(SPECIFIC_HUMIDITY_UNIT_STOPS, [0, 1], [0, range[1]]) : codebookStops(level, linear);
+  },
+  omega: () => OMEGA_STOPS,
+  thetaE: (level) => remapStops(THETA_E_UNIT_STOPS, [0, 1], thetaEPaletteDomain(level)),
+  turbulence: () => catStops(),
+  vorticity: () => VORTICITY_STOPS,
+  precipitation: () => PRECIPITATION_STOPS,
+  solar: () => SOLAR_STOPS,
+  reflectivity: () => REFLECTIVITY_STOPS,
+  orography: () => OROGRAPHY_STOPS,
+  // The gust borrows the wind speed ramp, stretched to its own ceiling.
+  gust: () => windFieldStops(GUST_SPEED_MAX),
+  cloud: () => CLOUD_STOPS,
+  cape: () => CAPE_STOPS,
+  cin: () => CIN_STOPS,
+  visibility: () => VISIBILITY_STOPS,
+  dewPoint: () => DEW_POINT_STOPS,
+  pwat: () => PWAT_STOPS,
+  pbl: () => PBL_STOPS,
+  ptype: () => PTYPE_STOPS,
+  ptypeEcmwf: () => PTYPE_ECMWF_STOPS,
+  frozenPercent: () => FROZEN_PERCENT_STOPS,
+  freezingLevel: () => FREEZING_LEVEL_STOPS,
+  iceCover: () => ICE_COVER_STOPS,
+  iceThickness: () => ICE_THICKNESS_STOPS,
+  waveHeight: () => WAVE_HEIGHT_STOPS,
+  wavePeriod: () => WAVE_PERIOD_STOPS,
+  waveDirection: () => WAVE_DIRECTION_STOPS,
+  brightnessTemperature: () => BRIGHTNESS_TEMPERATURE_STOPS,
+  shortwaveWindow: () => SHORTWAVE_WINDOW_STOPS,
+  dustConfidence: () => DUST_CONFIDENCE_STOPS,
+  opticalDepth: () => AEROSOL_OPTICAL_DEPTH_STOPS,
+  fineParticulate: () => FINE_PARTICULATE_STOPS,
+  coarseParticulate: () => COARSE_PARTICULATE_STOPS,
+  dustConcentration: () => DUST_CONCENTRATION_STOPS,
+  aurora: () => AURORA_STOPS,
+  cloudWater: () => CLOUD_WATER_STOPS,
+  discharge: () => DISCHARGE_STOPS,
+  returnPeriod: () => DISRP_STOPS,
+  upstream: () => UPSTREAM_STOPS,
+  heightSpread: (level) => remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, spreadChartMax(level)]),
+  temperatureSpread: () => remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, TEMPERATURE_SPREAD_CHART_MAX]),
+  probability: () => PROBABILITY_STOPS,
+  soilTemperature: () => SOIL_TEMPERATURE_STOPS,
+  soilMoisture: () => SOIL_MOISTURE_STOPS,
+};
+
 /** Color stops for one variable's physical values, chosen by what the field
- * *is* (identity.ts) rather than by what it is called: dswrf, cref, cloud
- * cover and CAPE carry their own ramps, the gust borrows the wind speed
- * ramp, the pressure family reads its codebook, and the isobaric fills take
- * theirs from the family and the level. A field this build does not
- * recognize gets the temperature ramp spread over its own codebook, so it
- * is at least legible — or, on a logarithmic codebook, the precipitation
- * ramp, the one ramp drawn in that shape before the aerosols. */
+ * *is* (identity.ts) rather than by what it is called: the family's ramp in
+ * `charts.ts`'s table. A field this build does not recognize gets the
+ * temperature ramp spread over its own codebook, so it is at least legible
+ * — or, on a logarithmic codebook, the precipitation ramp, the one ramp
+ * drawn in that shape before the aerosols. */
 function stopsFor(variable: BundleVariable, identity: VariableIdentity | null): Stop[] {
   const host = hostPaletteStops(variable.id);
   if (host) return host;
@@ -1134,70 +1193,8 @@ function stopsFor(variable: BundleVariable, identity: VariableIdentity | null): 
   if (identity === null) {
     return linear ? remapStops(TEMPERATURE_STOPS, [-60, 50], codebookRange(linear)) : PRECIPITATION_STOPS;
   }
-  const { family, level } = identity;
-  if (family === "pop") return PROBABILITY_STOPS;
-  if (family === "hgtsd") return remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, spreadChartMax(level)]);
-  if (family === "tmpsd") return remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, TEMPERATURE_SPREAD_CHART_MAX]);
-  if (family === "prate") return PRECIPITATION_STOPS;
-  if (aerosolChart(family)) {
-    if (family === "pm25" || family === "smokesfc" || family === "dustfine") return FINE_PARTICULATE_STOPS;
-    if (family === "pm10" || family === "pm10dust" || family === "dustcoarse") return COARSE_PARTICULATE_STOPS;
-    if (family === "dustsfc") return DUST_CONCENTRATION_STOPS;
-    return AEROSOL_OPTICAL_DEPTH_STOPS;
-  }
-  if (family === "dswrf") return SOLAR_STOPS;
-  if (family === "cref") return REFLECTIVITY_STOPS;
-  if (family === "orog") return OROGRAPHY_STOPS;
-  if (family === "gust") return windFieldStops(GUST_SPEED_MAX);
-  if (family === "tcdc" || family === "lcdc" || family === "mcdc" || family === "hcdc") return CLOUD_STOPS;
-  if (family === "cape") return CAPE_STOPS;
-  if (family === "cin") return CIN_STOPS;
-  if (family === "pwat") return PWAT_STOPS;
-  if (family === "hpbl") return PBL_STOPS;
-  // Precipitation type is categorical: the palette steps on its class codes
-  // and its legend is a swatch key (`levels.ts::PTYPE_CLASSES`).
-  if (family === "ptype") return PTYPE_STOPS;
-  if (family === "ptypeec") return PTYPE_ECMWF_STOPS;
-  if (family === "cpofp") return FROZEN_PERCENT_STOPS;
-  if (family === "fzlvl") return FREEZING_LEVEL_STOPS;
-  if (family === "vis") return VISIBILITY_STOPS;
-  if (family === "dpt2m") return DEW_POINT_STOPS;
-  // The 2 m humidity is the isobaric humidity's quantity: its ramp, so 80 %
-  // at the ground is the colour 80 % at 850 hPa is.
-  if (family === "rh2m") return HUMIDITY_STOPS;
-  // The apparent temperature is a temperature: the same ramp, so 30 °C
-  // "feels like" is the same orange as 30 °C is.
-  if (family === "aptmp2m") return TEMPERATURE_STOPS;
-  if (family === "vvel") return OMEGA_STOPS;
-  if (family === "cat") return catStops();
-  if (family === "relv") return VORTICITY_STOPS;
-  if (family === "thetae") return remapStops(THETA_E_UNIT_STOPS, [0, 1], thetaEPaletteDomain(level));
-  // The skin temperature is a temperature: the 2 m ramp, so the sea
-  // surface reads in the same colours as the air over it.
-  if (family === "tmpsfc") return TEMPERATURE_STOPS;
-  if (family === "icec") return ICE_COVER_STOPS;
-  if (family === "icetk") return ICE_THICKNESS_STOPS;
-  if (isWaveHeight(family)) return WAVE_HEIGHT_STOPS;
-  if (isWavePeriod(family)) return WAVE_PERIOD_STOPS;
-  if (isWaveDirection(family)) return WAVE_DIRECTION_STOPS;
-  if (family === "ir104") return BRIGHTNESS_TEMPERATURE_STOPS;
-  if (family === "ir039") return SHORTWAVE_WINDOW_STOPS;
-  if (family === "dustcf" || family === "zhouye") return DUST_CONFIDENCE_STOPS;
-  if (family === "aurora") return AURORA_STOPS;
-  if (family === "clw") return CLOUD_WATER_STOPS;
-  if (family === "dis06") return DISCHARGE_STOPS;
-  if (family === "disrp") return DISRP_STOPS;
-  if (family === "upstream") return UPSTREAM_STOPS;
-  if (isSoilTemperature(family)) return SOIL_TEMPERATURE_STOPS;
-  if (isSoilMoisture(family)) return SOIL_MOISTURE_STOPS;
-  if (family === "hgt" && linear) return pressureStops(linear);
-  if (family === "tmp") return remapStops(TEMPERATURE_STOPS, [-60, 50], temperaturePaletteDomain(level));
-  if (family === "rh") return HUMIDITY_STOPS;
-  if (family === "spfh") {
-    const range = isobaricRange("spfh", level);
-    if (range) return remapStops(SPECIFIC_HUMIDITY_UNIT_STOPS, [0, 1], [0, range[1]]);
-  }
-  return linear ? TEMPERATURE_STOPS : PRECIPITATION_STOPS;
+  const row = chartRow(identity.family);
+  return RAMPS[row?.ramp ?? "codebook"](identity.level, linear);
 }
 
 /** One code in a variable's own codebook, or null for the reserved codes

@@ -177,7 +177,7 @@ export interface LegendSwatch {
  * differences with no unit to tick. The order is the one a forecaster
  * reads it in — the signal first, then what it is told apart from. */
 /** The precipitation type's key: one swatch per class, the colours its
- * categorical palette paints (`levels.ts::PTYPE_CLASSES`, `palettes.ts`).
+ * categorical palette paints (`charts.ts::PTYPE_CLASSES`, `palettes.ts`).
  * Code 0 (no precipitation) is transparent and is no swatch. Built on
  * demand, like the table, so a locale switch reaches it. */
 function ptypeKey(): readonly { color: string; labelKey: MessageKey }[] {
@@ -197,7 +197,7 @@ function ptypeEcmwfKey(): readonly { color: string; labelKey: MessageKey }[] {
 
 /** The clear-air turbulence's key: one swatch per intensity class, the
  * strongest first like a ramp's top tick, each named by its intensity word
- * and the EDR span that opens and closes it (`levels.ts::CAT_CLASSES`).
+ * and the EDR span that opens and closes it (`charts.ts::CAT_CLASSES`).
  * The numbers are instrument values and stay as written in every locale;
  * the unit line above the key says what they are in. Nil is transparent
  * and is no swatch. Built on demand like `ptypeKey`. */
@@ -215,7 +215,7 @@ function catKey(): readonly LegendSwatch[] {
 
 /** The return-period class's key: one swatch per class, the highest
  * first like a ramp's top tick, the colours its palette paints
- * (`levels.ts::DISRP_CLASSES`). Built on demand like `ptypeKey`. */
+ * (`charts.ts::DISRP_CLASSES`). Built on demand like `ptypeKey`. */
 function disrpKey(): readonly { color: string; labelKey: MessageKey }[] {
   return DISRP_CLASSES.map(({ rgb, alpha, labelKey }) => ({
     color: `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(alpha / 255).toFixed(3)})`,

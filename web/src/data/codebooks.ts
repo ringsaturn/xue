@@ -3,7 +3,7 @@ import { REGISTRY } from "./registry";
 /**
  * The registry's `quality` codebooks as the chart reads them: the span a
  * linear codebook covers and the shape of a logarithmic one. The palette
- * domains and legend ranges in levels.ts and pressure.ts are drawn over
+ * domains and legend ranges in charts.ts and pressure.ts are drawn over
  * these, so a codebook that moves in xuebuild/quantize.py moves the chart
  * with it.
  */

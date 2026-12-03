@@ -5,7 +5,7 @@
  * The ratio is `Q / max(baseflow, 1 m³/s)` — the floor keeps a dry
  * headwater whose usual flow is a trickle from reading as a flood at the
  * first litre — in four classes whose hues are the EFAS return-period
- * classes' (`levels.ts::DISRP_CLASSES`) where they correspond: under twice
+ * classes' (`charts.ts::DISRP_CLASSES`) where they correspond: under twice
  * the usual flow the below-threshold grey, then the 2-year yellow, the
  * 5-year red and the 20-year purple. The width is `log10(Q)` from 1 device
  * pixel at 1 m³/s to 5 at 10 000 m³/s, so a creek stays a hairline and a

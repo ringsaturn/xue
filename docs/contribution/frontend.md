@@ -61,7 +61,7 @@ rules and the imports that still break them.
 | `data/bundlemetadata.ts` | Bundle metadata: its types (`BundleMetadata`, `BundleVariable`, the `parameter`, `band`, `producer`, `aerosol` and `ensemble` blocks, the codebooks) and its one parser, `parseBundleMetadata`. Imports no i18n, so the Zarr workers reach neither `ui/` nor the manifest module. |
 | `data/identity.ts`, `data/sessionkeys.ts` | Variable identity from the GRIB2 `parameter` block (and the `band`, `aerosol`, `producer` and `ensemble` blocks beside it); session-scoped keys. |
 | `data/statistics.ts` | An `ensemble` block folded into one statistic key (`q75`, `mean`, `spread`, `p3:10:`), which statistics chart as their quantity, the spread families, and the probe's note. |
-| `data/variables.ts`, `data/levels.ts`, `data/pressure.ts` | Variable table; family registry; contour intervals. |
+| `data/variables.ts`, `data/levels.ts`, `data/charts.ts`, `data/pressure.ts` | Variable table; family registry; chart knowledge per chart family (`CHARTS`: the ramp, legend span and ticks, vector ceiling, wave and soil kinds, one row per `ChartFamily`, which `palettes.ts` and the legend read); contour intervals. |
 | `app/viewstate.ts`, `app/urlstate.ts`, `data/modelpaths.ts` | `ViewState`; path, query and camera-hash parsing; the dataset ids, their spellings and the old-`?model=` mapping. |
 | `decode/worker.ts`, `decode/zarr/` | The two decode channels (`.xue`, store). |
 | `decode/columnsource.ts`, `decode/zarr/columns.ts` | The run's column store (`columns` in the manifest) as a pinned point reads it: `decode/zarr/columns.ts` reads the group once and a cell's index and chunk per array on a hub worker, `columnsource.ts` serves per-bundle series from it as point sessions. A manifest without `columns`, or a failed open or read, leaves the per-bundle path as it was. |
@@ -294,7 +294,7 @@ and the window shrinks to fit it.
   (`classes`), since the code halfway between two classes is a third.
 - Vectors: `setVectorField` uses RG8 (u red, v green, the packing
   `particles.ts` needs, interleaved once per frame) and colours by
-  `magnitude / levels.ts::vectorMaxMagnitude`. Only the wind pair is
+  `magnitude / charts.ts::vectorMaxMagnitude`. Only the wind pair is
   packed; a composite's guns stay three R8 textures (`FramePlanes`).
 - Contours: `setContours` finds lines per pixel from the dequantized value
   and its screen gradient. It depends on an encoder rule: every pressure
@@ -889,7 +889,7 @@ family lists (`SURFACE_DIAGNOSTIC_IDS`, `OCEAN_IDS`, `SOIL_IDS`,
 vector, composite and volume bundle; the parameter, producer, aerosol and
 ensemble blocks `identity.ts` matches a file against (`ENSEMBLE_IDS` are
 the variables carrying an `ensemble` block); the `quality` codebooks the
-chart ranges in `levels.ts` and `pressure.ts` are drawn over
+chart ranges in `charts.ts` and `pressure.ts` are drawn over
 (`codebooks.ts`); and the storm agencies, models and basins. What stays
 hand-written, keyed by id, is chart knowledge: palettes, ceilings and
 legend steps, contour intervals, the rail's core tiles and families,
