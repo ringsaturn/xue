@@ -48,6 +48,7 @@
     "xue:product": "conus-cref",
     "xue:source": "mrms",
     "xue:runTime": "2021-08-29T12:00:00Z",
+    "xue:run": "2021082912",
     "xue:forecastHours": 12,
     "xue:observation": true,
     "xue:manifestSchemaVersion": 5,
@@ -134,7 +135,6 @@
       "radar"
     ],
     "xue:credit": "NOAA MRMS",
-    "xue:run": "2021082912",
     "xue:dataBbox": [
       -95.01,
       27.01,

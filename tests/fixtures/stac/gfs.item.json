@@ -50,6 +50,7 @@
     "xue:product": "pgrb2.0p25",
     "xue:source": "gfs",
     "xue:runTime": "2026-08-14T06:00:00Z",
+    "xue:run": "2026081406",
     "xue:forecastHours": 6,
     "xue:observation": false,
     "xue:manifestSchemaVersion": 5,

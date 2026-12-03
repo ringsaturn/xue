@@ -49,6 +49,7 @@
     "xue:product": "ahi-fldk-0p04",
     "xue:source": "himawari",
     "xue:runTime": "2026-12-02T20:00:00Z",
+    "xue:run": "2026120220",
     "xue:forecastHours": 2,
     "xue:observation": true,
     "xue:manifestSchemaVersion": 5,
