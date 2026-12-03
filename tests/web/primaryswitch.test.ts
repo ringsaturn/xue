@@ -508,6 +508,35 @@ describe("activateVariable", () => {
     await open;
   });
 
+  it("leaves the lock of a switch begun after a newer open to that switch", async () => {
+    const h = await opened();
+    const overtaken = h.primary.activateVariable("wind");
+    const open = h.primary.initialize();
+    await flush();
+    h.loads[1]!.answer.resolve(session("t2m"));
+    await open;
+    expect(h.page.ready).toBe(true);
+    h.spies.setVariableButtonsDisabled.mockClear();
+
+    const current = h.primary.activateVariable("wind");
+    expect(h.page.switching).toBe(true);
+    // The overtaken switch's load ends only now: it must not unlock the
+    // switch that holds the lock.
+    h.loads[0]!.answer.reject(abort());
+    await overtaken;
+    expect(h.page.switching).toBe(true);
+    expect(h.spies.setVariableButtonsDisabled).not.toHaveBeenCalledWith(false);
+    // So the rail still refuses another switch meanwhile.
+    await h.primary.activateVariable("prate");
+    expect(h.loads).toHaveLength(3);
+
+    h.loads[2]!.answer.resolve(session("wind"));
+    await current;
+    expect(h.page.switching).toBe(false);
+    expect(h.spies.setVariableButtonsDisabled).toHaveBeenLastCalledWith(false);
+    expect(h.page.activeSession?.id).toBe("wind");
+  });
+
   it("does not unlock the switches on a page that is not ready", async () => {
     const h = await opened();
     h.page.ready = false;
