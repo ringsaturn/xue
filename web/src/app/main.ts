@@ -3803,6 +3803,7 @@ volumeTile.addEventListener("click", () => setVolumeShown(volumeOverField(view) 
 /** The live pointer poll (`runpoll.ts`). */
 const runPoll = createRunPoll({
   page,
+  runs,
   slider,
   crossSection,
   sessionRegistry,

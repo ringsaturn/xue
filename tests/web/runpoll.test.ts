@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
+import { createRunLifetime } from "../../web/src/app/scope";
 import { type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
 import { liveRoute, resetLiveRoutes } from "../../web/src/data/stacfetch";
 
@@ -116,6 +117,9 @@ function harness({
     frameValidTime: (index: number) => index * 3_600_000,
     initialize: vi.fn(async () => {}),
     page,
+    // The open counter rides on the page, where a case moves it to stand
+    // for a newer open.
+    runs: createRunLifetime(page),
     sessionRegistry: { columns: { end: vi.fn() } },
     showingObservations: () => observations,
     slider: { value: "4" },
