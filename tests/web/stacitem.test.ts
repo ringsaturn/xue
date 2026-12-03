@@ -78,9 +78,11 @@ describe("manifestFromItem", () => {
       expect(rebuilt.manifestCrc32).toBe(new URL(pair.manifestUrl).searchParams.get("v"));
       expect(rebuilt.run).toBe(pair.run);
       expect(shellView(rebuilt.manifest)).toEqual(shellView(expected));
-      const urls = artifactUrls(rebuilt.manifest, rebuilt.manifestUrl);
+      // Sorted: the rebuilt entries list their keys in another order, which
+      // changes the walk's order but no URL.
+      const urls = artifactUrls(rebuilt.manifest, rebuilt.manifestUrl).sort();
       expect(urls.length).toBeGreaterThan(0);
-      expect(urls).toEqual(artifactUrls(expected, pair.manifestUrl));
+      expect(urls).toEqual(artifactUrls(expected, pair.manifestUrl).sort());
     });
   }
 
