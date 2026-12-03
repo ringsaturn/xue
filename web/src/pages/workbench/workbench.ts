@@ -1,6 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
-import "./workbench.css";
+import "./workbench.page.css";
 
 import { mountSettingsSheet } from "../../app/settingssheet";
 import { applyPageMeta } from "../../site/pagemeta";

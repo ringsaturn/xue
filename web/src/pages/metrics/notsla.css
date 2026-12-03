@@ -1,0 +1,22 @@
+/* ---------------------------------------------------------------------------
+   The run-metrics page (metrics.html): when each forecast run went live.
+
+   One card per source — a facts grid that keeps one column order on a
+   desktop so the cards read down like a table, and wraps on a phone —
+   then a strip of the window's arrivals. The strip is an SVG stretched to
+   the card, its ink taken from the theme tokens, so a theme switch needs
+   no redraw. The deadline tables scroll sideways inside their own box;
+   the page itself never does. */
+
+.metrics-not-sla,
+.metrics-generated {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.metrics-not-sla {
+  color: var(--text);
+}

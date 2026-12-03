@@ -1,0 +1,250 @@
+/* The card a clicked storm point opens: MapLibre's popup with its own
+   chrome removed and the sheet's put on — the same surface, line and
+   lift the capsule has — the centre's color on the code and the class.
+   The tip is MapLibre's; it is inked to match the surface. */
+.tc-popup .maplibregl-popup-content,
+.station-popup .maplibregl-popup-content {
+  padding: 10px 14px 9px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+/* The close button sits in the card's top-right corner; only the card's
+   first row keeps clear of it, so the body and its scrollbar run to the
+   card's edge below the button. MapLibre's own button is restyled, not
+   replaced. */
+.tc-popup .maplibregl-popup-content,
+.station-popup .maplibregl-popup-content {
+  padding-right: 6px;
+}
+
+.tc-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button),
+.station-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button) {
+  padding-right: 8px;
+}
+
+.tc-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button) > :first-child,
+.station-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button) > :first-child {
+  padding-right: 20px;
+}
+
+/* A long card (several warnings in force at one spot) scrolls inside
+   itself, no taller than the room cardpopup.ts finds between its point and
+   the panels; the close button stays in its corner because only the card's
+   body scrolls. */
+.tc-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button),
+.station-popup .maplibregl-popup-content > :not(.maplibregl-popup-close-button) {
+  max-height: var(--card-max-height, 46vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.tc-popup .maplibregl-popup-close-button,
+.station-popup .maplibregl-popup-close-button {
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.tc-popup .maplibregl-popup-close-button:hover,
+.station-popup .maplibregl-popup-close-button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.tc-popup .maplibregl-popup-close-button:focus-visible,
+.station-popup .maplibregl-popup-close-button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.tc-popup .maplibregl-popup-tip,
+.station-popup .maplibregl-popup-tip {
+  border-top-color: var(--sheet);
+  border-bottom-color: var(--sheet);
+}
+
+.tc-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip,
+.station-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--sheet);
+}
+
+.tc-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip,
+.station-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--sheet);
+}
+
+/* The elevation profile under a finished distance (measureprofile.ts):
+   the line and its fill in the measure's ink, the axis numbers muted, the
+   readout above it. */
+.measure-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.measure-profile-readout {
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-profile-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-1);
+}
+
+.measure-profile svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.measure-profile-area {
+  fill: currentColor;
+  opacity: 0.14;
+}
+
+.measure-profile-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.measure-profile-axis,
+.measure-profile-cursor {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.measure-profile-cursor {
+  stroke: var(--muted);
+  stroke-dasharray: 2 2;
+}
+
+.measure-profile-dot {
+  fill: currentColor;
+}
+
+.measure-profile-label {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-card {
+  --card-ink: var(--text);
+  display: flex;
+  min-width: 200px;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tc-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tc-card-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  line-height: 1.1;
+}
+
+.tc-card-code,
+.tc-card-lead,
+.tc-card-extra,
+.tc-card-position,
+.tc-card-radii {
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.tc-card-code {
+  color: var(--card-ink);
+  font-weight: 600;
+}
+
+.tc-card-time {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--fs-1);
+}
+
+.tc-card-lead {
+  color: var(--muted);
+}
+
+.tc-card-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: var(--fs-1);
+}
+
+.tc-card-class {
+  padding: 1px 6px;
+  border-radius: var(--r-s);
+  background: var(--card-ink);
+  color: var(--sheet);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+
+.tc-card-radii {
+  border-collapse: collapse;
+  margin-top: 2px;
+}
+
+.tc-card-radii th,
+.tc-card-radii td {
+  padding: 1px 6px 1px 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: right;
+}
+
+.tc-card-radii th:first-child {
+  padding-right: 10px;
+  color: var(--text);
+  text-align: left;
+}
+
+.tc-card-radii td {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-card-unit {
+  padding-left: 4px;
+  text-align: left !important;
+}
+
+.tc-card-extra,
+.tc-card-position {
+  color: var(--muted);
+}

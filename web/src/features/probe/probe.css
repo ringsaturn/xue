@@ -1,0 +1,474 @@
+/* ---------------------------------------------------------------------------
+   The point probe: a panel docked over the transport capsule at the capsule's
+   own width, so its rows run the length of the track and its playhead sits
+   over the track's. The point it reads is pinned on the map by a ring. */
+
+.probe-panel {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(24px + var(--capsule-height, 90px));
+  left: 50%;
+  width: calc(100% - 28px);
+  max-width: var(--capsule-width);
+  padding: 8px 12px 8px 16px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+  transform: translateX(-50%);
+  backdrop-filter: blur(18px);
+  /* With an ascent and an aerodrome forecast under the rows the panel can
+     outgrow a short viewport; it scrolls inside its own box rather than
+     pushing its header — and the close button on it — above the screen. */
+  max-height: calc(100vh - 40px - var(--capsule-height, 90px));
+  /* The page is as tall as the dynamic viewport, which on a phone with its
+     address bar showing is shorter than 100vh: capped against 100vh the
+     panel's top — the head, the close button — is pushed off the screen. */
+  max-height: calc(100dvh - 40px - var(--capsule-height, 90px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A panel tall enough to reach the credits button covers it rather than
+   having it float over the chart. */
+.probe-panel:not([hidden]) ~ .source-note {
+  z-index: 1;
+}
+
+.probe-panel[hidden] {
+  display: none;
+}
+
+/* The headline is the first row on the panel's two columns: the code over
+   the value in the label column, like a meteogram row's code over its
+   readout; the frame, the cell and the series count on one line of the
+   axis column — wrapping to two where the panel is narrow — with the
+   sparkline under them. */
+.probe-head {
+  /* Sticky, so the point's code and the close button stay in view while a
+     tall panel scrolls under them. */
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--probe-column) minmax(0, 1fr);
+  align-items: center;
+  margin-top: -8px;
+  padding-top: 8px;
+  background: var(--surface);
+  /* The head's ground is translucent, as the panel's is; what scrolls under
+     it is blurred away rather than read through it. */
+  backdrop-filter: blur(18px);
+}
+
+.probe-headline {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.probe-code {
+  /* What the panel reads keeps its width; the airport beside it gives way. */
+  flex: none;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.probe-value {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  line-height: 1.05;
+}
+
+.probe-axis {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.probe-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  /* Room for the close button, which sits in the head's corner rather than
+     in this row: the row wraps when a station adds to it, and the button
+     must not wrap with it. */
+  padding-right: 24px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.probe-coords {
+  margin-left: auto;
+}
+
+.probe-elevation:empty,
+.probe-cell:empty {
+  display: none;
+}
+
+.probe-zone:empty {
+  display: none;
+}
+
+.probe-footer {
+  display: flex;
+  gap: 10px;
+}
+
+.probe-close {
+  /* Pinned to the head's top-right corner (the sticky head is its
+     containing block), whatever the meta row wraps to. */
+  position: absolute;
+  top: 1px;
+  right: -6px;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.probe-close:hover,
+.probe-close:focus-visible {
+  color: var(--text);
+}
+
+/* The sparkline runs under both columns — pulled left by the label column
+   so its range can be written there, to the left of the plot's edge, while
+   the plot itself keeps to the axis column (main.ts reads the same width
+   for its gutter). Under the headline's code and below its value, since
+   the canvas takes the foot of the row. */
+.probe-chart {
+  display: block;
+  width: calc(100% + var(--probe-column));
+  height: 44px;
+  margin-top: 2px;
+  margin-left: calc(-1 * var(--probe-column));
+}
+
+.probe-chart[hidden] {
+  display: none;
+}
+
+/* The pin on the map: a ring in the ink the map is drawn over. */
+.probe-pin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--map-ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+  pointer-events: none;
+}
+
+/* The meteogram under the headline: the row labels and readouts in a text
+   column on the left, the traces on one canvas to the right, both on the row
+   pitch main.ts sets inline so the numbers sit beside their traces. The
+   column is the capsule's, so the traces run over the track. */
+.probe-rows {
+  display: grid;
+  grid-template-columns: var(--probe-column) minmax(0, 1fr);
+  margin-top: 4px;
+  padding-top: 2px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.probe-rows[hidden] {
+  display: none;
+}
+
+.probe-row-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* The closing separator, on the edge the canvas draws its own along. */
+  border-bottom: var(--hair) solid color-mix(in srgb, var(--muted) 22%, transparent);
+}
+
+/* Two lines a row: the code, then the readout with its unit beside it. A
+   readout must never wrap, since the rows' text and the traces beside them
+   share one pitch. The separator the canvas draws between two rows carries
+   on across the label column (same ink, same alpha, on the row's top edge,
+   which is where the canvas puts it), so a label and its trace read as one
+   row rather than the text as a list of its own. */
+.probe-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding-right: 8px;
+  border-top: var(--hair) solid color-mix(in srgb, var(--muted) 22%, transparent);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.probe-row-code {
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 11px;
+  white-space: nowrap;
+}
+
+/* The row the field on screen belongs to, standing in for the sparkline. */
+.probe-row.is-active .probe-row-code {
+  color: var(--text);
+}
+
+.probe-row-line {
+  display: block;
+  overflow: hidden;
+  /* The readouts' own size: a larger inherited strut sits on another
+     baseline than the 12px figures and grows the line past 13px (14.5 in
+     Chrome, enough in Safari to push the readout out of its 30px row). */
+  font-size: var(--fs-1);
+  line-height: 13px;
+  /* One line whatever the width: a wrapped readout would spill into the
+     row under it, since the rows share the traces' fixed pitch. */
+  white-space: nowrap;
+}
+
+.probe-row-value {
+  display: inline;
+  color: var(--text);
+  font-size: var(--fs-1);
+}
+
+.probe-row-note {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 13px;
+}
+
+/* A row still waiting for its series, or one whose bundle never opened. */
+.probe-row[data-state="empty"] .probe-row-value,
+.probe-row[data-state="partial"] .probe-row-value {
+  color: var(--muted);
+}
+
+.probe-rows-chart {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.probe-chart {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+/* The nearest airport beside the code the panel is reading: its ICAO id and
+   the flight category in the category's own ink, the chip the station card
+   uses. Both are instrument text and never wrap. */
+.probe-code-line {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.probe-airport {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 3px;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.probe-airport[hidden] {
+  display: none;
+}
+
+.probe-airport-id {
+  /* On a phone's column the ICAO id is cut short before the flight
+     category is. */
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.probe-airport-category {
+  flex: none;
+  padding: 0 3px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--card-ink, var(--muted)) 22%, transparent);
+  color: var(--card-ink, var(--muted));
+}
+
+.probe-airport-category[hidden] {
+  display: none;
+}
+
+/* The warning chip: its level, then the event, cut short before it
+   crowds the code. */
+.probe-alert span:last-child {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------------------
+   The gauge section: a river case's gauge as a hydrograph under the
+   meteogram rows, on the same two columns — code, name and the two
+   readouts on the left, the chart over the capsule's track on the right,
+   the reported peaks listed under it. */
+
+/* The pin's surface station and its day, on the rows' two columns. */
+.obs-section {
+  margin-top: 4px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.obs-section[hidden] {
+  display: none;
+}
+
+.obs-body {
+  display: grid;
+  grid-template-columns: var(--probe-column) minmax(0, 1fr);
+  padding-bottom: 6px;
+}
+
+.obs-body[hidden] {
+  display: none;
+}
+
+.obs-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+
+.obs-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-1);
+  line-height: 14px;
+  text-overflow: ellipsis;
+}
+
+.obs-source {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 13px;
+  text-overflow: ellipsis;
+}
+
+.obs-plot {
+  min-width: 0;
+}
+
+/* In the panel the charts sit under the section's own border. */
+.obs-plot .station-sparks {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.gauge-section {
+  display: grid;
+  grid-template-columns: var(--probe-column) minmax(0, 1fr);
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.gauge-section[hidden] {
+  display: none;
+}
+
+.gauge-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 8px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.gauge-name {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  line-height: 14px;
+  text-overflow: ellipsis;
+}
+
+.gauge-source {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 11px;
+  text-overflow: ellipsis;
+}
+
+.gauge-plot {
+  min-width: 0;
+}
+
+.gauge-chart {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.gauge-peaks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+.gauge-peaks[hidden] {
+  display: none;
+}
+
+.gauge-peak-value {
+  margin-right: 6px;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.gauge-peak-note {
+  color: var(--muted);
+}

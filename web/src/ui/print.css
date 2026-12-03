@@ -1,0 +1,157 @@
+/* ---------------------------------------------------------------------------
+   Print.
+
+   The document pages (showcase list, compare, metrics, API) print as ink
+   on white paper whatever the screen theme: theme.ts::printOnPaper stamps
+   the light theme for the print so the canvases repaint in dark ink, and
+   these rules drop the paper tint, the cards' fills and the page's own
+   controls. The map viewer prints as a chart instead: printmap.ts fills
+   .print-sheet with a heading, a still of the map, a copy of the legend
+   and the credits, and every control gives way to it. */
+
+.print-sheet {
+  display: none;
+}
+
+@page viewer {
+  size: landscape;
+  margin: 10mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme],
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --bg: #fff;
+    --text: #1b1a17;
+    --muted: #6e6a60;
+    --line: rgba(27, 26, 23, 0.16);
+    --accent: #1b1a17;
+    --accent-rgb: 27, 26, 23;
+    --warning: #b3541e;
+    --warning-rgb: 179, 84, 30;
+    --grid-line: rgba(27, 26, 23, 0.06);
+    --tick-off: rgba(27, 26, 23, 0.25);
+    --surface: transparent;
+    --sheet: #fff;
+    --card: transparent;
+    --row-hover: transparent;
+    --lift: none;
+    --lift-small: none;
+  }
+
+  html:has(.showcase-page),
+  .showcase-page {
+    background: #fff;
+  }
+
+  .showcase-page .showcase-shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .showcase-page :is(.showcase-topbar, .model-sheet, .compare-controls, .compare-hidden, .api-form, .api-actions) {
+    display: none;
+  }
+
+  .showcase-page :is(.compare-scroll, .api-body) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .showcase-page :is(.showcase-card, .metrics-source, .metrics-deadline, .compare-blocks > *) {
+    break-inside: avoid;
+  }
+
+  /* Three cards to a row: two leave half of every sheet blank. */
+  .showcase-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .showcase-page :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  html:has(.app-shell),
+  html:has(.app-shell) body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  body:has(.app-shell) > :not(.app-shell),
+  .app-shell > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  .app-shell {
+    page: viewer;
+    height: auto;
+    background: #fff;
+  }
+
+  .print-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2mm;
+    height: 185mm;
+    color: #1b1a17;
+    font-family: var(--font-ui);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-sheet p {
+    margin: 0;
+  }
+
+  .print-heading {
+    font-size: 14pt;
+  }
+
+  .print-heading span,
+  .print-stamp,
+  .print-credit {
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    color: #4a463e;
+  }
+
+  .print-figure {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 3mm;
+    align-items: center;
+  }
+
+  .print-legend {
+    flex: none;
+  }
+
+  .print-figure img {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .print-figure img:not([src]) {
+    visibility: hidden;
+  }
+
+  .print-legend:empty {
+    display: none;
+  }
+
+  .print-legend .legend {
+    position: static;
+    transform: none;
+    --map-ink: #1b1a17;
+    --map-ink-muted: #4a463e;
+    --label-shadow: none;
+    color: #1b1a17;
+  }
+}

@@ -1,0 +1,389 @@
+/* The station cards (a sounding, an airport) take the storm card's shape:
+   a name and what kind of station it is, the observation time under it,
+   the headline values, then the labelled rows the index carries. */
+
+.station-card {
+  --card-ink: var(--text);
+  display: flex;
+  min-width: 190px;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.station-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.station-card-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  line-height: 1.1;
+}
+
+.station-card-kind,
+.station-card-code,
+.station-card-position,
+.station-card-rows dt {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+/* Range-folded under the single-site radar's scale: a gate with no value,
+   in the quiet tint the sweep draws it in. */
+.legend-folded {
+  color: var(--map-ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.legend-folded::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: var(--r-xs);
+  background: rgb(158 148 179 / 0.45);
+  content: "";
+  vertical-align: -1px;
+}
+
+/* The radar's group on the level row: the site and its sweep, then the
+   products. The caption carries the sweep time, so it does not shrink. */
+.level-group[data-slot="radar"] .level-caption {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .level-group[data-slot="radar"] .level-caption-age {
+    display: none;
+  }
+}
+
+/* A network's credit line, which its terms ask to be shown with the data. */
+.station-card-credit {
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 1.3;
+}
+
+.station-card-time {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: var(--fs-1);
+}
+
+.station-card-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: var(--fs-1);
+}
+
+.station-card-category {
+  padding: 1px 6px;
+  border-radius: var(--r-s);
+  background: var(--card-ink);
+  color: var(--sheet);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+
+.station-card-dew,
+.station-card-wind {
+  color: var(--muted);
+}
+
+/* The card's one action, in the panel buttons' voice. */
+.station-card-action {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.station-card-action:hover {
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* The airport page link sits beside the pin action and reads as one. */
+.station-card-link {
+  display: inline-block;
+  margin-right: 6px;
+  text-decoration: none;
+}
+
+.station-card-rows {
+  display: grid;
+  margin: 2px 0 0;
+  gap: 2px 12px;
+  grid-template-columns: auto auto;
+}
+
+.station-card-rows dd {
+  margin: 0;
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.station-card-rows[hidden] {
+  display: none;
+}
+
+/* A caveat the data's terms ask a display to state (preliminary data). */
+.station-card-note {
+  color: var(--text);
+  font-size: var(--fs-1);
+  font-style: italic;
+  line-height: 1.3;
+}
+
+/* A weather station's 24-hour window: one small chart per quantity on a
+   shared time axis, the second trace (dew point, gust) quieter. */
+.station-sparks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.station-spark-title,
+.station-spark-axis {
+  color: var(--muted);
+  font-size: var(--fs-1);
+}
+
+/* The title carries the time of the report the pointer reads. */
+.station-spark-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.station-spark-when {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A finger dragging across the charts reads them rather than scrolling
+   the card sideways; up and down still scroll. */
+.station-spark-plot {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.station-spark-cursor {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.station-spark-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-1);
+}
+
+.station-spark-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.station-spark-plot {
+  display: block;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+}
+
+.station-spark-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.station-spark-second {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.station-spark-bar {
+  fill: var(--muted);
+}
+
+.station-spark-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+/* The time axis: six-hour marks placed by their time, the window's two
+   ends under them. */
+.station-spark-axis {
+  position: relative;
+  height: 1.3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.station-spark-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.station-spark-day {
+  color: var(--text);
+}
+
+.station-spark-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.alerts-card-hint {
+  color: var(--muted);
+}
+
+/* The warnings card: one entry per warning in force at the spot, highest
+   level first, each led by its level in the level's colour. Long lists
+   scroll inside the card rather than over the map. */
+.alerts-card {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+}
+
+.alerts-card-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+  list-style: none;
+}
+
+.alerts-card-item {
+  display: flex;
+  flex-direction: column;
+  padding-left: 8px;
+  border-left: 3px solid var(--card-ink);
+  gap: 2px;
+}
+
+.alerts-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.alerts-card-event {
+  font-size: var(--fs-2);
+  font-weight: 600;
+}
+
+.alerts-card-headline {
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+/* A headline with a description folds open onto it; the service's line
+   breaks are kept. */
+.alerts-card-text summary {
+  cursor: pointer;
+}
+
+.alerts-card-body {
+  margin: 4px 0 0;
+  font-size: var(--fs-1);
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.alerts-card-item a,
+.alerts-card-set a {
+  color: inherit;
+}
+
+.alerts-card-notice summary {
+  cursor: pointer;
+}
+
+.alerts-card-notice div {
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Map context menu. */
+
+.context-menu {
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  min-width: 200px;
+  flex-direction: column;
+  padding: 6px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--sheet);
+  box-shadow: var(--lift-small);
+}
+
+.context-menu[hidden] {
+  display: none;
+}
+
+.context-menu button {
+  display: flex;
+  /* A minimum, not a height: "Copy debug info" runs to thirty characters in
+     Russian, and a row that has to wrap must grow rather than spill. */
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-align: left;
+}
+
+.context-menu button::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  color: var(--accent);
+}
+
+.context-menu button[aria-checked="true"]::before {
+  content: "✓";
+}
+
+.context-menu button:hover,
+.context-menu button:focus-visible {
+  background: var(--row-hover);
+  outline: none;
+}

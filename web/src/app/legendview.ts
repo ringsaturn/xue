@@ -314,7 +314,7 @@ export function createLegendView(deps: LegendViewDeps) {
     deps.syncDerivedLegend();
     deps.applyPrecipPhase();
     // A fire field names itself over the map; its key is the derived row,
-    // the anchor's colour bar is hidden with the anchor (style.css).
+    // the anchor's colour bar is hidden with the anchor (app/footer.css).
     if (deps.setupOn() && session.chartId === SETUP_ANCHOR) {
       const title = t("varLabelPrecipSetup");
       deps.variableCode.textContent = `${model.label} / SETUP`;

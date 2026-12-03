@@ -1,0 +1,97 @@
+/* ---------------------------------------------------------------------------
+   The title: what is on screen, and the control that changes which run it
+   comes from. */
+
+/* The page heading is also the model control: it names what is on screen,
+   and pressing it opens the run picker. */
+.title-block {
+  top: 24px;
+  left: 20px;
+  max-width: min(560px, calc(100% - 260px));
+  margin: 0;
+  font: inherit;
+}
+
+#model-trigger {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+#model-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: var(--r-xs);
+}
+
+.title-line {
+  display: block;
+  text-shadow: var(--label-shadow);
+}
+
+#variable-title {
+  color: var(--map-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.title-code {
+  margin-left: 8px;
+  color: var(--map-ink-muted);
+  font-weight: 400;
+  font-size: var(--fs-2);
+  white-space: nowrap;
+}
+
+.model-stamp {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  color: var(--map-ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-shadow: var(--label-shadow);
+  white-space: nowrap;
+}
+
+#model-eyebrow,
+#run-time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The stamp darkens under the pointer: that, not a caret, says the title
+   opens the dataset sheet. */
+#model-trigger:hover .model-stamp,
+#model-trigger[aria-expanded="true"] .model-stamp {
+  color: var(--map-ink);
+}
+
+/* A case is one fixed dataset and run: switching model would silently leave
+   the event behind, so the title stops being a control. */
+body.is-showcase #model-trigger {
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------------------
+   The round controls in the top-right corner. */
+
+.top-actions {
+  top: 24px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+}

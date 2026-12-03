@@ -1,5 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
+import "./apiconsole.page.css";
 
 import { FORECAST_MODEL_IDS } from "../../data/manifest";
 import { manifestFromItem } from "../../data/stacitem";

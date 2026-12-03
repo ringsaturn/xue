@@ -1,0 +1,15 @@
+/* The credit ends the right-hand column: a 32px mark centred on the 44px
+   axis the round controls, the zoom tile and the rail share, level with
+   the capsule's bottom edge, and the line to its left on the same baseline —
+   beside the capsule, never under it, which is why the capsule can sit at
+   the bottom. Below 1400px the line no longer fits next to a 960px capsule
+   and folds into the mark, the way a compact map attribution does; the
+   sheet behind the mark carries every source in full at every width. */
+.source-note {
+  right: 26px;
+  bottom: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+}

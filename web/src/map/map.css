@@ -1,0 +1,173 @@
+/* ---------------------------------------------------------------------------
+   MapLibre chrome. */
+
+.maplibregl-ctrl-top-right {
+  top: 80px;
+  right: 20px;
+}
+
+/* MapLibre's own 10px control margin would push the tile off the column
+   the round controls and the rail sit on; between two tiles the gap is the
+   rail's own. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0;
+}
+
+.maplibregl-ctrl-top-right .maplibregl-ctrl + .maplibregl-ctrl {
+  margin-top: 6px;
+}
+
+/* The view tile's middle buttons come and go (viewcontrol.ts), so the
+   tile clips its own corners rather than trusting first/last child. */
+.view-control {
+  overflow: hidden;
+}
+
+.view-control button[hidden] {
+  display: none;
+}
+
+.view-control .maplibregl-ctrl-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A switch that is on is inked, as an active rail tile is; its icon turns
+   over with the ground (the dark theme's icons are already inverted). */
+.view-control button[aria-pressed="true"] {
+  background: var(--text) !important;
+}
+
+.view-control button[aria-pressed="true"] .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+:root[data-theme="dark"] .view-control button[aria-pressed="true"] .maplibregl-ctrl-icon {
+  filter: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .view-control button[aria-pressed="true"] .maplibregl-ctrl-icon {
+    filter: none;
+  }
+}
+
+/* The ruler and the area tool (measure.ts): clicks place vertices, so the
+   pointer is a crosshair over everything the map would otherwise point at. */
+.measuring .maplibregl-canvas {
+  cursor: crosshair !important;
+}
+
+/* The radar volume's drag tools (volumetool.ts): while one is armed, a
+   clear sheet over the canvas takes the drag instead of the map, finger
+   or mouse alike, and draws the box or the line in the ink. */
+.volume-tool-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.volume-tool-shape {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.volume-tool-shape rect,
+.volume-tool-shape line,
+.volume-tool-shape polyline {
+  fill: color-mix(in srgb, var(--text) 8%, transparent);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* A cross-section's line is the great circle, and says its length or why it
+   is refused beside the pointer. */
+.volume-tool-shape polyline {
+  fill: none;
+}
+
+.volume-tool-shape polyline[data-refused] {
+  stroke: var(--warning);
+}
+
+.volume-tool-shape text {
+  fill: var(--map-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-linejoin: round;
+  stroke-width: 3px;
+}
+
+/* Restyled into the rail's language: one blurred tile, two halves. With
+   the 1px border the tile is 44px wide — the rail tile's and the round
+   controls' width, on the same right offset. */
+.maplibregl-ctrl-group {
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: none !important;
+}
+
+.maplibregl-ctrl-group button {
+  width: 42px !important;
+  height: 40px !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+
+.maplibregl-ctrl-group button:first-child {
+  border-radius: var(--r-l) var(--r-l) 0 0 !important;
+}
+
+.maplibregl-ctrl-group button:last-child {
+  border-radius: 0 0 var(--r-l) var(--r-l) !important;
+}
+
+:root[data-theme="dark"] .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .maplibregl-ctrl button .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+
+/* The locate button's states are coloured (blue found, red failed); the
+   dark theme's inversion would turn them orange and cyan. */
+:root[data-theme="dark"]
+  .locate-control
+  button:is(
+    .maplibregl-ctrl-geolocate-active,
+    .maplibregl-ctrl-geolocate-background,
+    .maplibregl-ctrl-geolocate-active-error,
+    .maplibregl-ctrl-geolocate-background-error
+  )
+  .maplibregl-ctrl-icon {
+  filter: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])
+    .locate-control
+    button:is(
+      .maplibregl-ctrl-geolocate-active,
+      .maplibregl-ctrl-geolocate-background,
+      .maplibregl-ctrl-geolocate-active-error,
+      .maplibregl-ctrl-geolocate-background-error
+    )
+    .maplibregl-ctrl-icon {
+    filter: none;
+  }
+}

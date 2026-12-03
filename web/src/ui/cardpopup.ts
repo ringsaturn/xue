@@ -1,6 +1,6 @@
 // The cards the map opens on a mark or an area (storm points, stations,
 // fires, air quality, warnings) are MapLibre popups with the sheet's surface
-// put on (style.css, `.tc-popup` / `.station-popup`). Each carries a close
+// put on (ui/popup.css, `.tc-popup` / `.station-popup`). Each carries a close
 // button: Escape and a click elsewhere also close a card, but a phone has no
 // Escape, and a second click inside a warning area goes on to the point's
 // data rather than closing its card.
