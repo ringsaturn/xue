@@ -4,6 +4,7 @@
 
 import { type Map as MaplibreMap, Marker } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
+import type { RunEnd, RunLifetime, Scope } from "../../app/scope";
 import type { PointSession, VariableSession } from "../../app/session";
 import { linkPoint } from "../../app/urlstate";
 import type { ViewState } from "../../app/viewstate";
@@ -139,7 +140,6 @@ export interface ProbePanelDeps {
       | "activeSession"
       | "activeVariable"
       | "currentRun"
-      | "initializeSequence"
       | "manifest"
       | "metadata"
       | "ready"
@@ -148,6 +148,9 @@ export interface ProbePanelDeps {
   > &
     // A scrub on a chart bumps the generation like a scrub on the track.
     Pick<PageState, "generation">;
+  /** The run lifetime (`scope.ts`): a pin's session is taken up only
+   * into the run it was opened for. */
+  readonly runs: Pick<RunLifetime, "current">;
   readonly map: MaplibreMap;
   readonly view: ViewState;
   readonly slider: HTMLInputElement;
@@ -929,7 +932,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
   const PROBE_OPEN_CONCURRENCY = 6;
   /** The bundles waiting to be opened, in the order asked for, and the
    * ones waiting or opening — so a second ask for one of them is a no-op. */
-  const probeOpenQueue: { id: string; sequence: number }[] = [];
+  const probeOpenQueue: { id: string; scope: Scope<RunEnd> }[] = [];
   const probeOpening = new Set<string>();
   let probeOpenCount = 0;
   /** How often each bundle has failed to open for the pin on screen, by
@@ -951,12 +954,12 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * may hold waits until then. Each session asks for its series the moment it is ready. */
   function ensureProbeSessions(): void {
     if (!probe || !deps.page.manifest || !deps.page.ready) return;
-    const sequence = deps.page.initializeSequence;
+    const scope = deps.runs.current();
     for (const id of probeBundleIds()) {
       const awaiting = columns.awaiting(id);
       if (requestBundleSeries(id) || awaiting || probeOpening.has(id)) continue;
       probeOpening.add(id);
-      probeOpenQueue.push({ id, sequence });
+      probeOpenQueue.push({ id, scope });
     }
     openQueuedProbeSessions();
   }
@@ -967,21 +970,21 @@ export function createProbePanel(deps: ProbePanelDeps) {
   function openQueuedProbeSessions(): void {
     const wanted = new Set(probe && deps.page.manifest ? probeBundleIds() : []);
     while (probeOpenCount < PROBE_OPEN_CONCURRENCY && probeOpenQueue.length > 0) {
-      const { id, sequence } = probeOpenQueue.shift()!;
-      if (sequence !== deps.page.initializeSequence || !wanted.has(id)) {
+      const { id, scope } = probeOpenQueue.shift()!;
+      if (!scope.live || !wanted.has(id)) {
         probeOpening.delete(id);
         continue;
       }
       probeOpenCount += 1;
-      void loadVariable(id, sequence, "probe")
+      void loadVariable(id, scope.sequence, "probe")
         .then((session) => {
-          if (sequence !== deps.page.initializeSequence || !probe) return;
+          if (!scope.live || !probe) return;
           requestProbeSeries(session);
           scheduleProbeRender();
         })
         .catch((error: unknown) => {
           if (error instanceof DOMException && error.name === "AbortError") return;
-          const key = `${sequence}:${id}`;
+          const key = `${scope.sequence}:${id}`;
           const failures = (probeOpenFailures.get(key) ?? 0) + 1;
           probeOpenFailures.set(key, failures);
           // Diagnostics stay English: a row that cannot open is a console
@@ -996,7 +999,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
             // Another point or another dataset since: its own opens are
             // under way. Asking for every wanted bundle again opens the ones
             // that are neither open nor opening, which is this one.
-            if (!pinned || probe !== pinned || sequence !== deps.page.initializeSequence) return;
+            if (!pinned || probe !== pinned || !scope.live) return;
             ensureProbeSessions();
           }, PROBE_OPEN_RETRY_MS * failures);
         })
