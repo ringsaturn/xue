@@ -3,6 +3,7 @@
  * less the lower. */
 
 import { describe, expect, it } from "vitest";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 import type { BundleVariable, LinearQuantization } from "../../web/src/data/manifest";
 import { DERIVED_MAX_CODE } from "../../web/src/derive/composite";
 import {
@@ -13,7 +14,6 @@ import {
   thicknessCode,
   thicknessPlane,
 } from "../../web/src/derive/thickness";
-import type { GeoGrid } from "../../web/src/data/gridmap";
 
 function linear(id: string, offset: number, scale: number): BundleVariable {
   const quantization: LinearQuantization = {

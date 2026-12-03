@@ -12,6 +12,7 @@
  * that own them.
  */
 
+import { GRID_KINDS, type GridKind } from "../map/grid/gridstate";
 import {
   COORDINATE_FORMATS,
   coordinateFormat,
@@ -48,7 +49,6 @@ import {
   unitPrefs,
   units,
 } from "../ui/units";
-import { GRID_KINDS, type GridKind } from "../map/grid/gridstate";
 
 const PRESET_KEYS: Record<UnitPreset, MessageKey> = {
   auto: "unitsAuto",

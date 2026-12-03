@@ -2,7 +2,7 @@
 // radar (radar/) and a case's fire, river and context layers (fire/,
 // river/, casecontext.ts). Those hold the layers and the reads; this is
 // the controller.
-import { firstSymbolLayerId } from "../render/projection";
+
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { fetchImmutable } from "../data/fetchimmutable";
 import type { ForecastBundleId } from "../data/manifest";
@@ -19,6 +19,7 @@ import { RiverCase } from "../products/river/case";
 import { fetchRiverIndex } from "../products/river/index";
 import type { ForecastLayer } from "../render/layer";
 import { buildPalette } from "../render/palettes";
+import { firstSymbolLayerId } from "../render/projection";
 import { applyPageMeta } from "../site/pagemeta";
 import { dataBaseUrl } from "../site/site";
 import { intlLocale, t } from "../ui/i18n/i18n";

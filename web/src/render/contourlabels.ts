@@ -1,4 +1,3 @@
-import { firstSymbolLayerId } from "./projection";
 import type { Feature, FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
@@ -13,6 +12,7 @@ import { t } from "../ui/i18n/i18n";
 import { type CellWindow, type LabelRequest, strideFor } from "./isolines";
 import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker";
 import type { ContourStyle } from "./layer";
+import { firstSymbolLayerId } from "./projection";
 import type { CoverageBox, TileRect } from "./tiles";
 
 /** How far beyond the viewport a trace extends, as a fraction of it, so a

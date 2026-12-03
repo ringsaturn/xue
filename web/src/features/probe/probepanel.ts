@@ -1,13 +1,14 @@
 // The point probe panel: the pin, the series it reads at one cell across the
 // axis, the meteogram rows, the terrain column and the station chips. The
 // arithmetic lives in probe.ts and meteogram.ts; this is the controller.
-import { geoGrid } from "../../data/gridmap";
+
 import { type Map as MaplibreMap, Marker } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import type { PointSession, VariableSession } from "../../app/session";
 import { linkPoint } from "../../app/urlstate";
 import type { ViewState } from "../../app/viewstate";
 import { domainContains, type LambertDomain, lambertCone } from "../../data/domain";
+import { geoGrid } from "../../data/gridmap";
 import { identifyBundle } from "../../data/identity";
 import { disrpClassLabelKey } from "../../data/levels";
 import {
