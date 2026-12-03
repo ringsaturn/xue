@@ -249,8 +249,11 @@ Each fallback names the document it could not read, and why, in one
 `console.warn` per document per page load (`data/fallbackwarn.ts`, which imports nothing, so a point product's page does not pull in the run readers).
 The fallbacks are transitional: they go once every live source, showcase
 case and point product publishes an Item the shell reads, and a showcase
-published outside this catalog publishes `showcase/items.json` too. Build
-nothing new on the pointer and manifest path.
+published outside this catalog publishes `showcase/items.json` too. The
+pointer and the manifest stay published (the delivery targets read the
+pointer, and an Item's `manifest` asset names the manifest); what goes is
+the shell opening a run by reading the pointer and fetching the manifest it
+names, so nothing new in the shell reads that way.
 
 New runs: a changed `manifestCrc32` on a polled Item (its `manifest`
 asset's `xue:crc32`) or pointer is a new run, unless the run and the
