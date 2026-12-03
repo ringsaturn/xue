@@ -32,7 +32,7 @@
  * per tile row, never a dependent index read in between.
  */
 
-import { frameOffsets } from "../../data/manifest";
+import { frameOffsets } from "../../data/timeaxis";
 import type { TileRect } from "../../render/tiles";
 import {
   codeWidth,

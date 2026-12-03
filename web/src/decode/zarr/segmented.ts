@@ -16,7 +16,8 @@
  * segment that holds the frame, in that segment's own offsets.
  */
 
-import { axisUnitSeconds, frameOffsets, HOUR_SECONDS, parseBundleMetadata } from "../../data/manifest";
+import { parseBundleMetadata } from "../../data/manifest";
+import { axisUnitSeconds, frameOffsets, HOUR_SECONDS } from "../../data/timeaxis";
 import type { TileRect } from "../../render/tiles";
 import type { ZarrCodec } from "./documents";
 import { type ChunkKey, PayloadPool, type ZarrReader, ZarrSession } from "./session";
