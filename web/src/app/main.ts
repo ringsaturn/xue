@@ -3820,6 +3820,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopPlayback();
   else {
     void checkForNewRun();
+    // Before the map's load, which reads them first.
+    if (!page.mapStyleReady) return;
     void loadTc();
     void loadStations();
   }
