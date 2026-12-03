@@ -53,6 +53,7 @@ import {
 } from "../render/tiles";
 import { type MessageKey, t } from "../ui/i18n/i18n";
 import type { PageState } from "./pagestate";
+import { type RunEnd, type RunLifetime, type Scope, Superseded } from "./scope";
 import type { DecodeChannel, PointSession, VariableSession } from "./session";
 import type { DataBackend } from "./urlstate";
 
@@ -86,13 +87,16 @@ export type StreamMessage = {
   scope?: unknown;
 };
 
-/** What the registry reads off the page: the run and the open sequence
- * (live, through getters), the view's tier policy, and the page's channel
- * plumbing — the handshake and the binding route a channel's messages into
- * the frame cache and the probe, which stay with `main.ts`. */
+/** What the registry reads off the page: the run (live, through getters),
+ * the run lifetime an open is guarded by, the view's tier policy, and the
+ * page's channel plumbing — the handshake and the binding route a channel's
+ * messages into the frame cache and the probe, which stay with `main.ts`. */
 export interface SessionRegistryDeps {
   /** The page state this controller reads (`pagestate.ts`). */
-  readonly page: Readonly<Pick<PageState, "initializeSequence" | "manifest" | "manifestUrl">>;
+  readonly page: Readonly<Pick<PageState, "manifest" | "manifestUrl">>;
+  /** The run lifetime (`scope.ts`): an open given the sequence of a run
+   * that has since ended rejects with `Superseded` at its next await. */
+  readonly runs: Pick<RunLifetime, "at">;
   /** A showcase case is open: a store it cannot open is an error, never a
    * reason to reload for a newer shell. */
   readonly caseOpen: boolean;
@@ -364,7 +368,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
   /** Downloads and CRC32-verifies one manifest-declared `.xue` bundle. */
   async function downloadBundle(
     descriptor: { path: string; byteLength: number; crc32: string },
-    sequence: number,
+    run: Scope<RunEnd>,
     quiet: boolean,
     base: string | null,
   ): Promise<ArrayBuffer> {
@@ -381,7 +385,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       while (true) {
         const result = await reader.read();
         if (result.done) break;
-        if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
+        run.check();
         const chunk = result.value;
         if (offset + chunk.byteLength > total) throw new Error(t("bundleTooLong"));
         data.set(chunk, offset);
@@ -443,6 +447,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       return pending.then((session) => (usable(session) ? session : load(variableId, sequence, role, member, options)));
     }
     const displaced = held && !usable(held) && !options.replace ? held : null;
+    const scope = deps.runs.at(sequence);
     const run = member?.manifest ?? deps.page.manifest;
     const runUrl = member?.manifestUrl ?? deps.page.manifestUrl;
     // The session's cache identity, taken now so the channel's progress can
@@ -488,7 +493,9 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       const store = seriesStore ?? zarrStoreFor(deps.dataBackend, descriptor, variant);
       const storeStreams =
         store !== undefined && runUrl ? await supportsRangeRequests(zarrProbeUrl(store, runUrl)) : false;
-      if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
+      // Checked whether or not the probe was awaited: an open handed a run
+      // already left goes no further.
+      scope.check();
       if (store !== undefined && runUrl && (storeStreams || !container)) {
         if (!storeStreams && role === "probe") {
           throw new Error("range requests unsupported; a probe session never downloads a whole shard");
@@ -510,8 +517,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         totalBytes = store.byteLength;
       } else if (container) {
         const url = artifactUrl(container.path, container.crc32, runUrl);
-        streaming = await supportsRangeRequests(url);
-        if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
+        streaming = await scope.guard(supportsRangeRequests(url));
         if (streaming) {
           channel = spawnWorker();
           initMessage = {
@@ -524,8 +530,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         } else if (role === "probe") {
           throw new Error("range requests unsupported; a probe session never downloads a whole bundle");
         } else {
-          const initBuffer = await downloadBundle(container, sequence, quiet, runUrl);
-          if (sequence !== deps.page.initializeSequence) throw new DOMException("aborted", "AbortError");
+          const initBuffer = await scope.guard(downloadBundle(container, scope, quiet, runUrl));
           channel = spawnWorker();
           initMessage = { type: "init", buffer: initBuffer };
           transfer = [initBuffer];
@@ -555,7 +560,7 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
           // pin's rows fall back quietly: a pin's worker that never started
           // is said here, as it is once a session is bound. A worker that
           // did not start says nothing about the store.
-          if (role === "probe" && sequence === deps.page.initializeSequence) deps.showError(error.message);
+          if (role === "probe" && scope.live) deps.showError(error.message);
           throw error;
         }
         // A store this shell cannot open on a run newer than itself is, like
@@ -569,9 +574,9 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
         handshakes.delete(handshake);
       }
       const { worker: sessionWorker, metadata: bundleMetadata, tiles } = opened;
-      if (sequence !== deps.page.initializeSequence) {
+      if (!scope.live) {
         sessionWorker.terminate();
-        throw new DOMException("aborted", "AbortError");
+        throw new Superseded();
       }
       if (run && Date.parse(bundleMetadata.runTime) !== Date.parse(run.runTime)) {
         sessionWorker.terminate();

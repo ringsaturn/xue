@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createRunLifetime } from "../../web/src/app/scope";
 import type { DecodeChannel, VariableSession } from "../../web/src/app/session";
 import {
   artifactUrl,
@@ -53,7 +54,8 @@ class FakeWorker implements DecodeChannel {
 }
 
 /** The deps with the page fields given beside the rest. */
-type DepsOverrides = Partial<Omit<SessionRegistryDeps, "page">> & Partial<SessionRegistryDeps["page"]>;
+type DepsOverrides = Partial<Omit<SessionRegistryDeps, "page">> &
+  Partial<SessionRegistryDeps["page"]> & { initializeSequence?: number };
 
 function deps({
   manifest: run = manifest(),
@@ -62,8 +64,12 @@ function deps({
   ...overrides
 }: DepsOverrides = {}): SessionRegistryDeps & { bound: VariableSession[] } {
   const bound: VariableSession[] = [];
+  // The open counter rides on the page, where a case moves it (or makes it a
+  // getter) to stand for a newer open.
+  const page = { manifest: run, manifestUrl, initializeSequence };
   return {
-    page: { manifest: run, manifestUrl, initializeSequence },
+    page,
+    runs: createRunLifetime(page),
     caseOpen: false,
     dataBackend: "zarr",
     pickTier: () => null,

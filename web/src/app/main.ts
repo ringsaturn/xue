@@ -1169,6 +1169,7 @@ const { resetPreloadCard, buildPreloadSegments, updateDownloadProgress } = creat
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
 const sessionRegistry = createSessionRegistry({
   page,
+  runs,
   get caseOpen() {
     return page.activeCase !== null;
   },
