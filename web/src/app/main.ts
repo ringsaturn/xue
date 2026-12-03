@@ -3097,6 +3097,7 @@ function attachOverlay(slot: RasterSlot, session: VariableSession): void {
 
 const derivedControl = createDerived({
   page,
+  runs,
   thicknessLabels,
   map,
   slider,
