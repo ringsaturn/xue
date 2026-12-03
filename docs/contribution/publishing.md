@@ -121,7 +121,8 @@ the field existed keeps an Item without it) and how it stands to a pointer:
 - **Before a publish writes.** `check-live-run` reads R2's live Item beside
   the pointer. `agree` and `none` (no Item, or one with no `manifest` asset)
   pass; `behind` (an earlier run or round, or the pointer's manifest under an
-  older CRC-32: a flip that stopped between the two) passes with a note,
+  older CRC-32: a flip that stopped between the two) passes with a
+  `::notice::`,
   since this publish rewrites the Item and refusing would wedge every later
   publish; `ahead` (the pointer was moved back, by a rollback, without its
   Item) passes with a `::warning::` for the same reason: every publish that
