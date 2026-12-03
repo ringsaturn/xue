@@ -5,6 +5,11 @@ function hemisphere(value: number, axis: "NS" | "EW"): string {
   return axis === "NS" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
 }
 
+/** Longitude in [-180, 180), the form the readouts show. */
+export function normalizeLongitude(longitude: number): number {
+  return ((((longitude + 180) % 360) + 360) % 360) - 180;
+}
+
 /** A bbox corner, in the compact form the instrument panel uses: whole
  * degrees bare, anything else to a tenth. */
 export function formatBboxDegrees(value: number, axis: "NS" | "EW"): string {

@@ -3,12 +3,12 @@ import type { BundleMetadata, BundleVariable } from "../../web/src/data/manifest
 import {
   bilinearCells,
   blendValues,
-  normalizeLongitude,
   ProbeSeries,
   probeCell,
   probeSeriesValues,
   probeWindDirection,
 } from "../../web/src/features/probe/probe";
+import { normalizeLongitude } from "../../web/src/ui/format";
 import { globalGrid } from "./helpers";
 
 /** A showcase crop over the western Pacific: no wrap, and everything outside
