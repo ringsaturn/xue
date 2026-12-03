@@ -194,6 +194,8 @@ class RunItemTests(unittest.TestCase):
         self.assertEqual(self.item["collection"], "gfs")
         self.assertEqual(self.item["stac_version"], stac.STAC_VERSION)
         properties = self.item["properties"]
+        # The pointer's run id, so no reader parses the Item id for it.
+        self.assertEqual(properties["xue:run"], "2026081406")
         self.assertEqual(properties["forecast:reference_datetime"], "2026-08-14T06:00:00Z")
         self.assertEqual(properties["forecast:horizon"], "PT240H")
         self.assertIs(properties["forecast:perturbed"], False)
@@ -433,6 +435,8 @@ class RunItemTests(unittest.TestCase):
         self.assertNotIn(stac.FORECAST_EXTENSION, item["stac_extensions"])
         self.assertNotIn("forecast:reference_datetime", item["properties"])
         self.assertIs(item["properties"]["xue:observation"], True)
+        # A round's run is its run directory's, as the pointer has it.
+        self.assertEqual(item["properties"]["xue:run"], "2026081406")
         self.assertEqual(item["properties"]["cube:dimensions"]["time"]["step"], "PT2M")
         self.assertEqual(item["properties"]["end_datetime"], "2026-08-14T09:52:00Z")
 

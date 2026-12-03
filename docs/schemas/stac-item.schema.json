@@ -24,7 +24,7 @@
     "Properties": {
       "description": "The run's identity, as its manifest states it, and the bundles in the manifest's order; on a case Item also its showcase.json row's fields (docs/stac.md, \"The showcase\").",
       "type": "object",
-      "required": ["datetime", "start_datetime", "end_datetime", "xue:model", "xue:product", "xue:source", "xue:runTime", "xue:forecastHours", "xue:manifestSchemaVersion", "xue:bundles"],
+      "required": ["datetime", "start_datetime", "end_datetime", "xue:model", "xue:product", "xue:source", "xue:runTime", "xue:forecastHours", "xue:manifestSchemaVersion", "xue:bundles", "xue:run"],
       "properties": {
         "datetime": {"$ref": "#/$defs/Instant"},
         "start_datetime": {"$ref": "#/$defs/Instant"},
@@ -43,7 +43,7 @@
         "xue:summary": {"$ref": "#/$defs/Localized"},
         "xue:bbox": {"$ref": "#/$defs/Bounds"},
         "xue:dataBbox": {"$ref": "#/$defs/Bounds"},
-        "xue:run": {"type": "string", "pattern": "^\\d{10}$"},
+        "xue:run": {"description": "The live pointer's run, YYYYMMDDHH; a case row's run.", "type": "string", "pattern": "^\\d{10}$"},
         "xue:variables": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/BundleId"}},
         "xue:defaultVariable": {"$ref": "#/$defs/BundleId"},
         "xue:byteLength": {"type": "integer", "minimum": 0},

@@ -694,6 +694,9 @@ def _item_properties(
         "xue:product": manifest["product"],
         "xue:source": source.id,
         "xue:runTime": manifest["runTime"],
+        # The pointer's `run`: the hour of `runTime`, which the pointer's
+        # validator holds it to, for a rolling round too.
+        "xue:run": run_time.strftime("%Y%m%d%H"),
         "xue:forecastHours": manifest["forecastHours"],
         "xue:observation": source.observation,
         "xue:manifestSchemaVersion": manifest["schemaVersion"],
