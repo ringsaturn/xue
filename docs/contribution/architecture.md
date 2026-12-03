@@ -80,7 +80,7 @@ and [`encoder.md`](../encoder.md).
   [`releasing.md`](releasing.md#deploy-order).
 - **The bundle set is not schema.** The three validators
   (`xuebuild/manifest.py`, `rust/xue/src/encode/manifest.rs`,
-  `web/src/data/manifest.ts`) admit a `variable` by shape alone
+  `web/src/data/runmanifest.ts`) admit a `variable` by shape alone
   (`^[a-z][a-z0-9]*$`, unique). The only closed set is the source's core
   (`SourceSpec.core_bundle_ids`, mirrored as `MODEL_CORE_BUNDLES` and
   `coreBundles`), required on a live run. The shell draws an unknown bundle
