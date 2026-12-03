@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/stac-item.schema.json",
+  "title": "StacRunItem",
+  "description": "The part of a run's or a showcase case's STAC Item (docs/stac.md, \"The run Item\", \"The showcase\") a viewer opens the run from in place of its manifest: the run's identity, the bundle order, and one asset per artifact with the fields the manifest's entries carry (docs/stac.md, \"Rebuilding the manifest from the Item\"). Not the STAC specification's own schema, which a reader applies separately; a point product's Item is not one of these. The readers' own checks: that every id of xue:bundles has a full-tier store or container asset, that an asset's key is its bundle id followed by the suffix its fields name, that a segmented tier's segments are in ascending xue:segment order, that a reduced tier carries xue:bandwidth and xue:grid on every one of its assets, that xue:metadata parses as the bundle's metadata (bundle-metadata.schema.json), and the manifest's own (manifest.schema.json).",
+  "type": "object",
+  "required": ["type", "stac_version", "id", "properties", "assets", "links"],
+  "properties": {
+    "type": {"const": "Feature"},
+    "stac_version": {"const": "1.1.0"},
+    "stac_extensions": {"type": "array", "items": {"type": "string"}},
+    "id": {"type": "string", "minLength": 1},
+    "collection": {"type": "string", "minLength": 1},
+    "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "properties": {"$ref": "#/$defs/Properties"},
+    "assets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Asset"}},
+    "links": {"type": "array", "items": {"$ref": "#/$defs/Link"}}
+  },
+  "$defs": {
+    "Instant": {"description": "An ISO 8601 UTC instant.", "type": "string", "format": "date-time"},
+    "BundleId": {"type": "string", "pattern": "^[a-z][a-z0-9]*$"},
+    "Bounds": {"description": "[west, south, east, north] in degrees; east < west crosses the antimeridian.", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "Localized": {"description": "A string per UI locale.", "type": "object", "additionalProperties": {"type": "string"}},
+    "Properties": {
+      "description": "The run's identity, as its manifest states it, and the bundles in the manifest's order; on a case Item also its showcase.json row's fields (docs/stac.md, \"The showcase\").",
+      "type": "object",
+      "required": ["datetime", "start_datetime", "end_datetime", "xue:model", "xue:product", "xue:source", "xue:runTime", "xue:forecastHours", "xue:manifestSchemaVersion", "xue:bundles"],
+      "properties": {
+        "datetime": {"$ref": "#/$defs/Instant"},
+        "start_datetime": {"$ref": "#/$defs/Instant"},
+        "end_datetime": {"$ref": "#/$defs/Instant"},
+        "title": {"type": "string"},
+        "xue:model": {"description": "The manifest's model.", "type": "string", "minLength": 1},
+        "xue:product": {"description": "The manifest's product.", "type": "string", "minLength": 1},
+        "xue:source": {"description": "The source id; a case row's modelId.", "type": "string", "minLength": 1},
+        "xue:runTime": {"$ref": "manifest.schema.json#/$defs/Timestamp"},
+        "xue:forecastHours": {"type": "integer", "minimum": 1, "maximum": 8760},
+        "xue:observation": {"type": "boolean"},
+        "xue:manifestSchemaVersion": {"type": "integer", "const": 5},
+        "xue:bundles": {"description": "The bundle ids in the manifest's order.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/BundleId"}},
+        "xue:case": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+        "xue:title": {"$ref": "#/$defs/Localized"},
+        "xue:summary": {"$ref": "#/$defs/Localized"},
+        "xue:bbox": {"$ref": "#/$defs/Bounds"},
+        "xue:dataBbox": {"$ref": "#/$defs/Bounds"},
+        "xue:run": {"type": "string", "pattern": "^\\d{10}$"},
+        "xue:variables": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/BundleId"}},
+        "xue:defaultVariable": {"$ref": "#/$defs/BundleId"},
+        "xue:byteLength": {"type": "integer", "minimum": 0},
+        "xue:eventTime": {"$ref": "#/$defs/Instant"},
+        "xue:timeZone": {"type": "string", "minLength": 1},
+        "xue:timeline": {"const": "daily"},
+        "xue:tags": {"type": "array", "items": {"type": "string"}},
+        "xue:credit": {"type": "string"},
+        "xue:view": {"description": "The row's view block, verbatim; the shell's case rules check it.", "type": "object"},
+        "xue:markers": {"description": "The row's markers, verbatim.", "type": "array", "items": {"type": "object"}},
+        "xue:captions": {"description": "The row's captions, verbatim.", "type": "array", "items": {"type": "object"}},
+        "xue:parts": {"description": "The row's parts, verbatim.", "type": "array", "items": {"type": "object"}},
+        "xue:wind": {"type": "object"},
+        "xue:imagery": {"type": "object"},
+        "xue:radar": {"type": "object"},
+        "xue:fire": {"type": "object"},
+        "xue:river": {"type": "object"},
+        "xue:context": {"type": "object"}
+      }
+    },
+    "Asset": {
+      "description": "One artifact. href is relative to the Item. A data asset carries xue:tier; a reduced tier also xue:bandwidth and xue:grid as {width, height}; a full tier the bundle's grid block as xue:grid when its manifest entry has one; a poster its bundle's metadata as xue:metadata.",
+      "type": "object",
+      "required": ["href", "roles"],
+      "properties": {
+        "href": {"type": "string", "pattern": "^(?![/]|https?:)"},
+        "type": {"type": "string"},
+        "title": {"type": "string"},
+        "roles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "xue:kind": {"enum": ["manifest", "store", "container", "poster", "video", "video-index"]},
+        "xue:tier": {"enum": ["full", "half", "quarter", "eighth"]},
+        "xue:bundle": {"$ref": "#/$defs/BundleId"},
+        "xue:segment": {"description": "The YYYYMMDDHHMM a segment's directory is named for.", "type": "string", "pattern": "^\\d{12}$"},
+        "xue:series": {"const": true},
+        "xue:columns": {"const": true},
+        "xue:crc32": {"$ref": "manifest.schema.json#/$defs/Crc32"},
+        "file:size": {"type": "integer", "minimum": 1},
+        "file:checksum": {"type": "string", "pattern": "^b20204[0-9a-f]{8}$"},
+        "xue:bandwidth": {"type": "integer", "minimum": 1},
+        "xue:grid": {"anyOf": [{"$ref": "manifest.schema.json#/$defs/Grid"}, {"$ref": "#/$defs/TierGrid"}]},
+        "xue:metadata": {"$ref": "bundle-metadata.schema.json"},
+        "xue:codec": {"type": "string"}
+      }
+    },
+    "TierGrid": {
+      "description": "A reduced tier's or a poster's grid size.",
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Link": {
+      "type": "object",
+      "required": ["rel", "href"],
+      "properties": {
+        "rel": {"type": "string", "minLength": 1},
+        "href": {"type": "string", "minLength": 1},
+        "type": {"type": "string"},
+        "title": {"type": "string"}
+      }
+    }
+  }
+}

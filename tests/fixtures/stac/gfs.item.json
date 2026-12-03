@@ -1,0 +1,640 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/forecast/v0.2.0/schema.json",
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "gfs.2026081406",
+  "collection": "gfs",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -180.0,
+          -90.0
+        ],
+        [
+          180.0,
+          -90.0
+        ],
+        [
+          180.0,
+          90.0
+        ],
+        [
+          -180.0,
+          90.0
+        ],
+        [
+          -180.0,
+          -90.0
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    -180.0,
+    -90.0,
+    180.0,
+    90.0
+  ],
+  "properties": {
+    "title": "NOAA GFS 0.25° · 2026-08-14 06Z cycle",
+    "datetime": "2026-08-14T06:00:00Z",
+    "start_datetime": "2026-08-14T06:00:00Z",
+    "end_datetime": "2026-08-14T12:00:00Z",
+    "xue:model": "GFS",
+    "xue:product": "pgrb2.0p25",
+    "xue:source": "gfs",
+    "xue:runTime": "2026-08-14T06:00:00Z",
+    "xue:forecastHours": 6,
+    "xue:observation": false,
+    "xue:manifestSchemaVersion": 5,
+    "xue:frameCount": 5,
+    "xue:bundles": [
+      "tmp2m",
+      "prate",
+      "wind10m"
+    ],
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          -180.0,
+          180.0
+        ],
+        "step": 0.25,
+        "reference_system": 4326
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          -90.0,
+          90.0
+        ],
+        "step": 0.25,
+        "reference_system": 4326
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2026-08-14T06:00:00Z",
+          "2026-08-14T12:00:00Z"
+        ],
+        "step": null,
+        "values": [
+          "2026-08-14T06:00:00Z",
+          "2026-08-14T07:00:00Z",
+          "2026-08-14T08:00:00Z",
+          "2026-08-14T09:00:00Z",
+          "2026-08-14T12:00:00Z"
+        ]
+      }
+    },
+    "cube:variables": {
+      "tmp2m": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "2 meter temperature",
+        "unit": "°C",
+        "xue:quantization": {
+          "type": "linear",
+          "offset": -60.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 220,
+          "nodataCode": 255
+        }
+      },
+      "prate": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "Precipitation rate",
+        "unit": "mm/h",
+        "xue:quantization": {
+          "type": "log1p",
+          "trace": 0.01,
+          "scale": 0.05,
+          "maximum": 128.0,
+          "minimumCode": 1,
+          "maximumCode": 253,
+          "zeroCode": 0,
+          "overflowCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "ugrd10m": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "10 meter U wind component",
+        "unit": "m/s",
+        "xue:bundle": "wind10m",
+        "xue:quantization": {
+          "type": "linear",
+          "offset": -63.5,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      },
+      "vgrd10m": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "10 meter V wind component",
+        "unit": "m/s",
+        "xue:bundle": "wind10m",
+        "xue:quantization": {
+          "type": "linear",
+          "offset": -63.5,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 254,
+          "nodataCode": 255
+        }
+      }
+    },
+    "xue:grid": {
+      "width": 1440,
+      "height": 721,
+      "firstLongitude": -180.0,
+      "firstLatitude": 90.0,
+      "longitudeStep": 0.25,
+      "latitudeStep": -0.25,
+      "wrapLongitude": true
+    },
+    "forecast:reference_datetime": "2026-08-14T06:00:00Z",
+    "forecast:horizon": "PT6H",
+    "forecast:perturbed": false
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "manifest": {
+      "href": "../gfs.2026081406/manifest.json?v=e4318141",
+      "type": "application/json",
+      "title": "Xue manifest (schema v5)",
+      "roles": [
+        "metadata"
+      ],
+      "xue:kind": "manifest",
+      "xue:crc32": "e4318141"
+    },
+    "tmp2m": {
+      "href": "../gfs.2026081406/bundles.zarr",
+      "type": "application/vnd.zarr",
+      "title": "2 meter temperature",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:bundle": "tmp2m",
+      "file:size": 9204117,
+      "xue:crc32": "55535049",
+      "xue:grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      }
+    },
+    "tmp2m-series": {
+      "href": "../gfs.2026081406/tmp2m.series.zarr",
+      "type": "application/vnd.zarr",
+      "title": "2 meter temperature (series store)",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:series": true,
+      "file:size": 1840233,
+      "xue:crc32": "2f8e2935"
+    },
+    "tmp2m-half": {
+      "href": "../gfs.2026081406/bundles.half.zarr",
+      "type": "application/vnd.zarr",
+      "title": "2 meter temperature (half resolution)",
+      "roles": [
+        "data",
+        "overview"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "half",
+      "xue:bundle": "tmp2m",
+      "file:size": 3021344,
+      "xue:crc32": "3b1db02c",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "xue:bandwidth": 8488275
+    },
+    "tmp2m-poster": {
+      "href": "../gfs.2026081406/tmp2m.poster.bin",
+      "type": "application/octet-stream",
+      "title": "2 meter temperature (first-frame poster)",
+      "roles": [
+        "overview"
+      ],
+      "xue:kind": "poster",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "file:size": 48211,
+      "xue:crc32": "89bebf08",
+      "file:checksum": "b2020489bebf08",
+      "xue:metadata": {
+        "schemaVersion": 3,
+        "model": "GFS",
+        "product": "pgrb2.0p25",
+        "runTime": "2026-08-14T06:00:00Z",
+        "profile": "quality",
+        "time": {
+          "unitSeconds": 3600,
+          "firstFrameOffset": 0,
+          "frameCount": 5,
+          "frameOffsets": [
+            0,
+            1,
+            2,
+            3,
+            6
+          ]
+        },
+        "grid": {
+          "width": 720,
+          "height": 361,
+          "layout": "row-major",
+          "rowOrder": "north-to-south",
+          "columnOrder": "west-to-east",
+          "firstLongitude": -180.0,
+          "firstLatitude": 90.0,
+          "longitudeStep": 0.5,
+          "latitudeStep": -0.5,
+          "wrapLongitude": true
+        },
+        "variables": [
+          {
+            "numericId": 1,
+            "id": "tmp2m",
+            "label": "2 meter temperature",
+            "unit": "°C",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 0,
+              "parameterNumber": 0,
+              "typeOfFirstFixedSurface": 103,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "scaledValueOfFirstFixedSurface": 2
+            },
+            "quantization": {
+              "type": "linear",
+              "offset": -60.0,
+              "scale": 0.5,
+              "minimumCode": 0,
+              "maximumCode": 220,
+              "nodataCode": 255
+            }
+          }
+        ]
+      }
+    },
+    "prate": {
+      "href": "../gfs.2026081406/bundles.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Precipitation rate",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:bundle": "prate",
+      "file:size": 6100450,
+      "xue:crc32": "55535049",
+      "xue:grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      }
+    },
+    "prate-xue": {
+      "href": "../gfs.2026081406/prate.xue",
+      "type": "application/octet-stream",
+      "title": "Precipitation rate (.xue container)",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "container",
+      "xue:tier": "full",
+      "file:size": 7310002,
+      "xue:crc32": "0badf00d",
+      "file:checksum": "b202040badf00d",
+      "xue:grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      }
+    },
+    "prate-half": {
+      "href": "../gfs.2026081406/bundles.half.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Precipitation rate (half resolution)",
+      "roles": [
+        "data",
+        "overview"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "half",
+      "xue:bundle": "prate",
+      "file:size": 1800120,
+      "xue:crc32": "3b1db02c",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "xue:bandwidth": 5000001
+    },
+    "prate-half-xue": {
+      "href": "../gfs.2026081406/prate.half.xue",
+      "type": "application/octet-stream",
+      "title": "Precipitation rate (half resolution) (.xue container)",
+      "roles": [
+        "data",
+        "overview"
+      ],
+      "xue:kind": "container",
+      "xue:tier": "half",
+      "file:size": 2000003,
+      "xue:crc32": "feedface",
+      "file:checksum": "b20204feedface",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "xue:bandwidth": 5000001
+    },
+    "prate-poster": {
+      "href": "../gfs.2026081406/prate.poster.bin",
+      "type": "application/octet-stream",
+      "title": "Precipitation rate (first-frame poster)",
+      "roles": [
+        "overview"
+      ],
+      "xue:kind": "poster",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "file:size": 48211,
+      "xue:crc32": "c158f7f7",
+      "file:checksum": "b20204c158f7f7",
+      "xue:metadata": {
+        "schemaVersion": 3,
+        "model": "GFS",
+        "product": "pgrb2.0p25",
+        "runTime": "2026-08-14T06:00:00Z",
+        "profile": "quality",
+        "time": {
+          "unitSeconds": 3600,
+          "firstFrameOffset": 1,
+          "frameCount": 4,
+          "frameOffsets": [
+            1,
+            2,
+            3,
+            6
+          ]
+        },
+        "grid": {
+          "width": 720,
+          "height": 361,
+          "layout": "row-major",
+          "rowOrder": "north-to-south",
+          "columnOrder": "west-to-east",
+          "firstLongitude": -180.0,
+          "firstLatitude": 90.0,
+          "longitudeStep": 0.5,
+          "latitudeStep": -0.5,
+          "wrapLongitude": true
+        },
+        "variables": [
+          {
+            "numericId": 1,
+            "id": "prate",
+            "label": "Precipitation rate",
+            "unit": "mm/h",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 1,
+              "parameterNumber": 7,
+              "typeOfFirstFixedSurface": 1,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "scaledValueOfFirstFixedSurface": 0
+            },
+            "quantization": {
+              "type": "log1p",
+              "trace": 0.01,
+              "scale": 0.05,
+              "maximum": 128.0,
+              "minimumCode": 1,
+              "maximumCode": 253,
+              "zeroCode": 0,
+              "overflowCode": 254,
+              "nodataCode": 255
+            }
+          }
+        ]
+      }
+    },
+    "wind10m": {
+      "href": "../gfs.2026081406/wind10m.xue",
+      "type": "application/octet-stream",
+      "title": "10 meter U wind component / 10 meter V wind component",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "container",
+      "xue:tier": "full",
+      "file:size": 12000000,
+      "xue:crc32": "deadbeef",
+      "file:checksum": "b20204deadbeef",
+      "xue:grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      }
+    },
+    "wind10m-poster": {
+      "href": "../gfs.2026081406/wind10m.poster.bin",
+      "type": "application/octet-stream",
+      "title": "10 meter U wind component / 10 meter V wind component (first-frame poster)",
+      "roles": [
+        "overview"
+      ],
+      "xue:kind": "poster",
+      "xue:grid": {
+        "width": 720,
+        "height": 361
+      },
+      "file:size": 48211,
+      "xue:crc32": "c0f26280",
+      "file:checksum": "b20204c0f26280",
+      "xue:metadata": {
+        "schemaVersion": 3,
+        "model": "GFS",
+        "product": "pgrb2.0p25",
+        "runTime": "2026-08-14T06:00:00Z",
+        "profile": "quality",
+        "time": {
+          "unitSeconds": 3600,
+          "firstFrameOffset": 0,
+          "frameCount": 5,
+          "frameOffsets": [
+            0,
+            1,
+            2,
+            3,
+            6
+          ]
+        },
+        "grid": {
+          "width": 720,
+          "height": 361,
+          "layout": "row-major",
+          "rowOrder": "north-to-south",
+          "columnOrder": "west-to-east",
+          "firstLongitude": -180.0,
+          "firstLatitude": 90.0,
+          "longitudeStep": 0.5,
+          "latitudeStep": -0.5,
+          "wrapLongitude": true
+        },
+        "variables": [
+          {
+            "numericId": 1,
+            "id": "ugrd10m",
+            "label": "10 meter U wind component",
+            "unit": "m/s",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 2,
+              "parameterNumber": 2,
+              "typeOfFirstFixedSurface": 103,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "scaledValueOfFirstFixedSurface": 10
+            },
+            "quantization": {
+              "type": "linear",
+              "offset": -63.5,
+              "scale": 0.5,
+              "minimumCode": 0,
+              "maximumCode": 254,
+              "nodataCode": 255
+            }
+          },
+          {
+            "numericId": 2,
+            "id": "vgrd10m",
+            "label": "10 meter V wind component",
+            "unit": "m/s",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 2,
+              "parameterNumber": 3,
+              "typeOfFirstFixedSurface": 103,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "scaledValueOfFirstFixedSurface": 10
+            },
+            "quantization": {
+              "type": "linear",
+              "offset": -63.5,
+              "scale": 0.5,
+              "minimumCode": 0,
+              "maximumCode": 254,
+              "nodataCode": 255
+            }
+          }
+        ]
+      }
+    },
+    "columns": {
+      "href": "../gfs.2026081406/columns.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Column store (a cell's whole profile over the axis)",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:columns": true,
+      "file:size": 22000000,
+      "xue:crc32": "c0105eed"
+    }
+  }
+}

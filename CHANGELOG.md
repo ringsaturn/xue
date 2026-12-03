@@ -18,6 +18,9 @@ changes are in `git log`.
 - New `showcase/items.json`: every case Item in one static STAC
   ItemCollection, named by the showcase Collection's `items` link
   (`docs/stac.md`).
+- New schemas `stac-item` and `stac-itemcollection` (`docs/schemas/`):
+  the shape of a run or case Item a viewer opens a run from, and of
+  `showcase/items.json`.
 
 ## 2026-12-01
 

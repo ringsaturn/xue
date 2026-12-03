@@ -198,6 +198,10 @@ lower-case letters and digits, so the key's rest is unambiguous):
   `xue:metadata`;
 - `columns` is the manifest's `columns`.
 
+The shape a viewer holds such an Item to is
+[`schemas/stac-item.schema.json`](schemas/stac-item.schema.json) (run and
+case Items alike; `schemas/stac-itemcollection.schema.json` for
+`showcase/items.json`), beside the STAC specification's own schemas.
 Hrefs are relative to the Item, so a reader resolves them against the
 Item's own URL: the live Item's reach into the run's directory
 (`../gfs.2026091512/bundles.zarr`). The retired video block is not

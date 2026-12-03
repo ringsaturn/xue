@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/stac-itemcollection.schema.json",
+  "title": "StacItemCollection",
+  "description": "showcase/items.json (docs/stac.md, \"The showcase\"): every case Item in showcase.json's order, each relocated to showcase/, as one static STAC ItemCollection. The readers' own checks: that no two features share an id, and those of stac-item.schema.json.",
+  "type": "object",
+  "required": ["type", "features", "links"],
+  "properties": {
+    "type": {"const": "FeatureCollection"},
+    "features": {"type": "array", "items": {"$ref": "stac-item.schema.json"}},
+    "links": {"type": "array", "items": {"$ref": "stac-item.schema.json#/$defs/Link"}}
+  }
+}

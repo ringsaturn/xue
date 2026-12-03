@@ -13,7 +13,7 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 | [zarr-profile.md](zarr-profile.md) | The Zarr v3 store a bundle is published as, the series companion, the polar store, the column store: what is published today, so read this first |
 | [bundle.md](bundle.md) | What every bundle carries: the metadata JSON (`schemaVersion` 1–4), the codebooks and the residual arithmetic |
 | [format.md](format.md) | The legacy `.xue` container (v1, v2) that runs published before the stores still carry |
-| [schemas/](schemas/) | The JSON Schemas (draft 2020-12) normative for shape: the manifest, bundle metadata v3, a store's group and array documents, the pointer and the point products' files |
+| [schemas/](schemas/) | The JSON Schemas (draft 2020-12) normative for shape: the manifest, bundle metadata v3, a store's group and array documents, the pointer, the point products' files and the run and case STAC Items the shell opens |
 | [stac.md](stac.md) | The STAC catalog: layout, run Items, source Collections, point products, the showcase |
 | [registry.md](registry.md) | The registry document: the variables, bundles and sources an encoder builds, the closed sets of rules it names |
 | [encoder.md](encoder.md) | The native encoder and its parity rule with the reference encoder |
