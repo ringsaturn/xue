@@ -140,15 +140,25 @@ describe("manifestFromItem", () => {
     expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/xue:metadata/);
   });
 
-  it("refuses an item in a schema newer than this shell reads as a refused manifest", () => {
-    const newerManifest = gfsItem();
-    (newerManifest.properties as Json)["xue:manifestSchemaVersion"] = 6;
-    const newerMetadata = gfsItem();
-    const poster = newerMetadata.assets["tmp2m-poster"]!;
+  it("refuses an item in a manifest schema newer than this shell reads as a refused manifest", () => {
+    const item = gfsItem();
+    (item.properties as Json)["xue:manifestSchemaVersion"] = 6;
+    expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(ManifestRejectedError);
+  });
+
+  it("refuses a poster's newer metadata as an unreadable item, not a refused manifest", () => {
+    const item = gfsItem();
+    const poster = item.assets["tmp2m-poster"]!;
     poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 5 };
-    for (const item of [newerManifest, newerMetadata]) {
-      expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(ManifestRejectedError);
+    let failure: unknown;
+    try {
+      manifestFromItem(item, `${BASE}gfs/item.json`);
+    } catch (error) {
+      failure = error;
     }
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(ManifestRejectedError);
+    expect(String(failure)).toMatch(/xue:metadata/);
   });
 
   it("refuses a bundle without a full tier", () => {

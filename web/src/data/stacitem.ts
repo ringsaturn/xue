@@ -224,13 +224,14 @@ class Rebuild {
 
 /** The newest manifest schema and bundle metadata schema this shell reads. */
 const NEWEST_MANIFEST_SCHEMA = 5;
-const NEWEST_METADATA_SCHEMA = 4;
 
-/** Refuse an Item that declares a manifest or a poster's metadata in a
- * schema newer than this shell reads, as the manifest's own reader refuses
- * a manifest: a run published for a newer shell, which the pointer would
- * not open either, so the cure is a reload (`ManifestRejectedError`), not
- * a fallback. An Item without a crc to name is left to the schema. */
+/** Refuse an Item that stands for a manifest in a schema newer than this
+ * shell reads, as `fetchPointedManifest` refuses the manifest itself: the
+ * cure is a reload (`ManifestRejectedError`), not a fallback to a pointer
+ * whose manifest would be refused the same way. A poster's metadata is no
+ * part of this: the manifest's reader leaves it to the bundle's session, so
+ * an Item the schema refuses for it falls back to the pointer and only that
+ * bundle fails. An Item without a crc to name is left to the schema. */
 function refuseNewer(item: unknown): void {
   const { properties, assets } = (item ?? {}) as {
     properties?: Record<string, unknown>;
@@ -241,12 +242,6 @@ function refuseNewer(item: unknown): void {
   const manifestVersion = properties?.["xue:manifestSchemaVersion"];
   if (typeof manifestVersion === "number" && manifestVersion > NEWEST_MANIFEST_SCHEMA) {
     throw new ManifestRejectedError(`stac item: unsupported manifest schema version ${manifestVersion}`, crc);
-  }
-  for (const [key, asset] of Object.entries(assets ?? {})) {
-    const version = (asset?.["xue:metadata"] as { schemaVersion?: unknown } | undefined)?.schemaVersion;
-    if (typeof version === "number" && version > NEWEST_METADATA_SCHEMA) {
-      throw new ManifestRejectedError(`stac item: asset ${key} has bundle metadata schema version ${version}`, crc);
-    }
   }
 }
 

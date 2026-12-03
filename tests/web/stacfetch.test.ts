@@ -138,6 +138,15 @@ describe("fetchLiveRun", () => {
     expect(asked).toEqual(["gfs/item.json"]);
   });
 
+  it("reads the pointer where only a poster's metadata is newer, as the pointer path would", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = fixture("gfs.item.json");
+    const poster = item.assets["tmp2m-poster"]!;
+    poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 5 };
+    serve((path) => (path === "gfs/item.json" ? item : pointerRoute(path)));
+    expect((await fetchLiveRun(BASE, "gfs")).route).toBe("pointer");
+  });
+
   it("says once per page load which document it fell back from", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     serve((path) => (path === "gfs/item.json" ? null : pointerRoute(path)));
