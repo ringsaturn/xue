@@ -13,11 +13,10 @@
  * rain and ice pellets, are the flags'. ECMWF's type names a mixture itself.
  */
 
-import { axesAlign, gridForm, gridMapFor } from "../../data/gridmap";
+import { axesAlign, type GeoGrid, gridForm, gridMapFor } from "../../data/gridmap";
 import type { BundleVariable } from "../../data/manifest";
 import { decodeValue } from "../../render/palettes";
 import type { TileGeometry, TileRect } from "../../render/tiles";
-import type { GeoGrid } from "../probe/probe";
 
 /** The classes, as the rows of the phase palette (`buildPhasePalette`). Each
  * class but rain is a channel of the weights; rain is what they leave over,

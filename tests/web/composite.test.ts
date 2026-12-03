@@ -16,7 +16,7 @@ import {
   WARM_MOIST_INFLOW,
   warmMoistInflow,
 } from "../../web/src/derive/composite";
-import type { GeoGrid } from "../../web/src/features/probe/probe";
+import type { GeoGrid } from "../../web/src/data/gridmap";
 import { decodeValue, precipitationColor } from "../../web/src/render/palettes";
 
 function linear(id: string, offset: number, scale: number, unit = ""): BundleVariable {

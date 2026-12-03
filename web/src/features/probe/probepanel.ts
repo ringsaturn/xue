@@ -1,6 +1,7 @@
 // The point probe panel: the pin, the series it reads at one cell across the
 // axis, the meteogram rows, the terrain column and the station chips. The
 // arithmetic lives in probe.ts and meteogram.ts; this is the controller.
+import { geoGrid } from "../../data/gridmap";
 import { type Map as MaplibreMap, Marker } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import type { PointSession, VariableSession } from "../../app/session";
@@ -115,7 +116,6 @@ import {
 import {
   bilinearCells,
   blendValues,
-  geoGrid,
   ProbeSeries,
   type ProbeValue,
   type ProbeVariable,

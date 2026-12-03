@@ -15,9 +15,8 @@
  * out, 255 reserved.
  */
 
-import { forEachCell, gridMapFor } from "../data/gridmap";
+import { forEachCell, type GeoGrid, gridMapFor } from "../data/gridmap";
 import type { BundleVariable } from "../data/manifest";
-import type { GeoGrid } from "../features/probe/probe";
 import { hourAngle, solarEphemeris } from "../map/shadow/shadow";
 import { DERIVED_MAX_CODE, decodeTable, nearestCell, ramp, sameGrid } from "./composite";
 

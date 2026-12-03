@@ -7,9 +7,8 @@
  * other derived fields (composite.ts).
  */
 
-import { forEachCell } from "../data/gridmap";
+import { forEachCell, type GeoGrid } from "../data/gridmap";
 import type { BundleVariable } from "../data/manifest";
-import type { GeoGrid } from "../features/probe/probe";
 import { DERIVED_MAX_CODE, decodeTable, nearestCell, sameGrid } from "./composite";
 
 /** One decoded scalar plane on its own grid. */

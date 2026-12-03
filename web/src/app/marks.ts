@@ -17,7 +17,7 @@ import type { CaseMarkerLayers } from "../features/case/casemarkers";
 import { fetchCaseManifest, fetchCatalog } from "../features/case/showcase-catalog";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { WindParticleLayer } from "../features/particles/particles";
-import { geoGrid } from "../features/probe/probe";
+import { geoGrid } from "../data/gridmap";
 import type { ProbePanel } from "../features/probe/probepanel";
 import { onMapPrefsChange } from "../map/mapprefs";
 import { buildAlertsCard } from "../products/alerts/card";

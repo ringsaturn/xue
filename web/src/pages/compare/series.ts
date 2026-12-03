@@ -32,7 +32,8 @@ import {
   parseBundleMetadata,
 } from "../../data/manifest";
 import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
-import { type ProbeCell, probeCell, wrap } from "../../features/probe/probe";
+import { wrap } from "../../data/gridmap";
+import { type ProbeCell, probeCell } from "../../features/probe/probe";
 import { decodeValue } from "../../render/palettes";
 
 /** One bundle's series at the point. `codes` is one array per data variable
