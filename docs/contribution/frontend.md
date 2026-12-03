@@ -241,6 +241,8 @@ the shell refuses keeps its place in the collection's order with its
 listed from or `showcase/<case>/item.json`, else its manifest; an Item whose
 manifest crc is not the row's is passed over) and the point products
 (`data/pointerindex.ts`: the live Item's `index` asset, else the pointer).
+Each fallback names the document it could not read, and why, in one
+`console.warn` per document per page load (`warnFallback`).
 
 New runs: a changed `manifestCrc32` on a polled Item (its `manifest`
 asset's `xue:crc32`) or pointer is a new run, unless the run and the

@@ -43,6 +43,24 @@ export function resetLiveRoutes(): void {
   routes.clear();
 }
 
+/** The documents a fallback has been reported for this page load. */
+const warned = new Set<string>();
+
+/** Report once per page load that `document` could not be read and
+ * `instead` is read in its place: a fallback is otherwise invisible, and a
+ * poll would repeat the same line every minute. */
+export function warnFallback(document: string, error: unknown, instead: string): void {
+  if (warned.has(document)) return;
+  warned.add(document);
+  const reason = error instanceof Error ? error.message : String(error);
+  console.warn(`xue: cannot read ${document} (${reason}); reading ${instead} instead`);
+}
+
+/** Forget which fallbacks were reported (tests). */
+export function resetFallbackWarnings(): void {
+  warned.clear();
+}
+
 /** `<source>/item.json`: a source's catalog directory is its id, gfs's too
  * (whose pointer is the bare `latest.json`). */
 export function liveItemUrl(baseUrl: string, model: ForecastModelId): URL {
@@ -104,7 +122,8 @@ export async function fetchLiveRun(baseUrl: string, model: ForecastModelId): Pro
     const run = await fetchLiveItem(baseUrl, model);
     routes.set(model, "item");
     return { ...run, route: "item" };
-  } catch {
+  } catch (error) {
+    warnFallback(liveItemUrl(baseUrl, model).href, error, "the pointer and the manifest");
     routes.set(model, "pointer");
     const pointer = await fetchLatestPointer(baseUrl, model);
     return { ...(await fetchPointedManifest(baseUrl, model, pointer)), route: "pointer" };
@@ -128,7 +147,8 @@ export async function pollLiveRun(baseUrl: string, model: ForecastModelId): Prom
     try {
       const loaded = await fetchLiveItem(baseUrl, model);
       return { latest: loaded.latest, loaded, route: "item" };
-    } catch {
+    } catch (error) {
+      warnFallback(liveItemUrl(baseUrl, model).href, error, "the pointer");
       routes.set(model, "pointer");
     }
   }
@@ -172,12 +192,12 @@ export async function fetchRunFromItems(
 ): Promise<{ manifest: ForecastManifest; manifestUrl: string }> {
   const live = await liveItemAt(baseUrl, model, run);
   if (live) return { manifest: live.manifest, manifestUrl: live.manifestUrl };
+  const url = new URL(`${baseUrl}${model}.${run}/item.json`, document.baseURI);
   try {
-    const url = new URL(`${baseUrl}${model}.${run}/item.json`, document.baseURI);
     const loaded = runFromItem(await fetchStacJson(url), url, baseUrl, model);
     if (loaded.latest.run === run) return { manifest: loaded.manifest, manifestUrl: loaded.manifestUrl };
-  } catch {
-    // Read through the pointer and the manifests, as before Items.
+  } catch (error) {
+    warnFallback(url.href, error, "the run's manifest");
   }
   return fetchRunManifest(baseUrl, model, run);
 }

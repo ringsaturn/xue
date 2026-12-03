@@ -9,7 +9,7 @@ import {
   VOLUME_BUNDLE_LEVELS,
   validateManifest,
 } from "../../data/manifest";
-import { fetchStacJson } from "../../data/stacfetch";
+import { fetchStacJson, warnFallback } from "../../data/stacfetch";
 import { casesFromItemCollection, featureId, manifestFromItem } from "../../data/stacitem";
 import { gibsLayer } from "../../products/gibs/gibs";
 import { latitudeOf, longitudeOf, mercatorX, mercatorY, worldPixels, zoomForSpan } from "../../render/mercator";
@@ -832,17 +832,24 @@ async function fetchRows(baseUrl: string): Promise<ShowcaseCatalog> {
  * collection lists but this shell refuses is taken from `showcase.json`,
  * whose row a shell may read where it cannot read the case's Item. */
 export async function fetchCatalog(baseUrl: string): Promise<ShowcaseCatalog> {
+  const itemsUrl = new URL(`${baseUrl}${ITEMS_FILENAME}`, document.baseURI);
   let items: ItemsCatalog;
   try {
-    const itemsUrl = new URL(`${baseUrl}${ITEMS_FILENAME}`, document.baseURI);
     items = catalogFromItems(await fetchStacJson(itemsUrl), itemsUrl.href);
-  } catch {
+  } catch (error) {
+    warnFallback(itemsUrl.href, error, CATALOG_FILENAME);
     return fetchRows(baseUrl);
   }
   if (items.rejected.length === 0) return items;
+  warnFallback(
+    itemsUrl.href,
+    `refused case ${items.rejected.map((id) => id ?? "?").join(", ")}`,
+    `${CATALOG_FILENAME} for those cases`,
+  );
   try {
     return mergeCatalogs(items, await fetchRows(baseUrl));
-  } catch {
+  } catch (error) {
+    warnFallback(CATALOG_FILENAME, error, `the cases ${ITEMS_FILENAME} carries`);
     return items;
   }
 }
@@ -924,8 +931,9 @@ export async function fetchCaseManifest(baseUrl: string, showcaseCase: ShowcaseC
   let loaded: { manifest: ForecastManifest; manifestUrl: string };
   try {
     loaded = await caseManifestFromItem(baseUrl, showcaseCase);
-  } catch {
+  } catch (error) {
     const url = new URL(showcaseCase.manifestPath, new URL(baseUrl, document.baseURI));
+    warnFallback(`the item of case ${showcaseCase.id}`, error, "its manifest");
     url.searchParams.set("v", showcaseCase.manifestCrc32);
     const response = await fetchImmutable(url);
     if (!response.ok) throw new Error(`showcase manifest request failed (${response.status})`);

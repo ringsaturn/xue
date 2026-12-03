@@ -6,6 +6,7 @@
 
 import { FetchError } from "./fetcherror";
 import { fetchImmutable } from "./fetchimmutable";
+import { warnFallback } from "./stacfetch";
 
 export interface LoadedIndex<P, I> {
   pointer: P;
@@ -86,8 +87,9 @@ export async function loadPointerIndex<P extends { path: string; crc32: string }
   let pointer: P;
   try {
     pointer = await pointerFromItem(baseUrl, what, parsePointer);
-  } catch {
+  } catch (error) {
     const pointerUrl = new URL(`${baseUrl}${filename}`, document.baseURI);
+    warnFallback(new URL(`${baseUrl}${what}/item.json`, document.baseURI).href, error, pointerUrl.href);
     const response = await fetch(pointerUrl, { cache: "no-cache" });
     if (response.status === 404 || response.status === 403) return null;
     if (!response.ok) {
