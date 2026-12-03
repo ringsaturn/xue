@@ -32,8 +32,9 @@ export interface LiveRun extends LoadedManifest {
 }
 
 /** The route each source's live run was last read through. A source whose
- * Item could not be read is polled through its pointer, as before Items
- * existed, until a new run is opened, which asks the Item first again. */
+ * Item could not be read is polled through its pointer, which every publish
+ * still writes, so an unreadable Item costs one failed request per opened
+ * run rather than one per poll; a new run asks the Item first again. */
 const routes = new Map<ForecastModelId, LiveRoute>();
 
 /** The route a source's run is polled through. */
