@@ -1,0 +1,300 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "ida-2021",
+  "collection": "showcase",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -95.01,
+          27.01
+        ],
+        [
+          -84.99,
+          27.01
+        ],
+        [
+          -84.99,
+          33.01
+        ],
+        [
+          -95.01,
+          33.01
+        ],
+        [
+          -95.01,
+          27.01
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    -95.01,
+    27.01,
+    -84.99,
+    33.01
+  ],
+  "properties": {
+    "datetime": "2021-08-29T16:55:00Z",
+    "start_datetime": "2021-08-29T12:00:00Z",
+    "end_datetime": "2021-08-30T00:00:00Z",
+    "xue:model": "NOAA-MRMS",
+    "xue:product": "conus-cref",
+    "xue:source": "mrms",
+    "xue:runTime": "2021-08-29T12:00:00Z",
+    "xue:forecastHours": 12,
+    "xue:observation": true,
+    "xue:manifestSchemaVersion": 5,
+    "xue:frameCount": 7,
+    "xue:bundles": [
+      "cref"
+    ],
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          -95.01,
+          -84.99
+        ],
+        "step": 0.02,
+        "reference_system": 4326
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          27.01,
+          33.01
+        ],
+        "step": 0.02,
+        "reference_system": 4326
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2021-08-29T12:00:00Z",
+          "2021-08-30T00:00:00Z"
+        ],
+        "step": "PT2H"
+      }
+    },
+    "cube:variables": {
+      "cref": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "Composite radar reflectivity",
+        "unit": "dBZ",
+        "xue:quantization": {
+          "type": "linear",
+          "offset": 0.0,
+          "scale": 0.5,
+          "minimumCode": 0,
+          "maximumCode": 160,
+          "nodataCode": 255
+        }
+      }
+    },
+    "xue:grid": {
+      "width": 501,
+      "height": 301
+    },
+    "title": "Hurricane Ida on radar",
+    "description": "Ida's eyewall comes ashore at Port Fourchon.",
+    "license": "other",
+    "xue:case": "ida-2021",
+    "xue:title": {
+      "en": "Hurricane Ida on radar",
+      "zh": "雷达上的飓风艾达"
+    },
+    "xue:summary": {
+      "en": "Ida's eyewall comes ashore at Port Fourchon.",
+      "zh": "艾达的眼墙在福雄港登陆。"
+    },
+    "xue:bbox": [
+      -95.0,
+      27.0,
+      -85.0,
+      33.0
+    ],
+    "xue:defaultVariable": "cref",
+    "xue:eventTime": "2021-08-29T16:55:00Z",
+    "xue:tags": [
+      "hurricane",
+      "radar"
+    ],
+    "xue:credit": "NOAA MRMS",
+    "xue:run": "2021082912",
+    "xue:dataBbox": [
+      -95.01,
+      27.01,
+      -84.99,
+      33.01
+    ],
+    "xue:variables": [
+      "cref"
+    ],
+    "xue:byteLength": 2400000,
+    "xue:timeZone": "America/Chicago",
+    "xue:view": {
+      "center": [
+        -90.2,
+        29.4
+      ],
+      "zoom": 6.5,
+      "pitch": 30,
+      "bearing": 10
+    },
+    "xue:markers": [
+      {
+        "id": "port-fourchon",
+        "kind": "place",
+        "lon": -90.2,
+        "lat": 29.11,
+        "label": {
+          "en": "Port Fourchon",
+          "zh": "福雄港"
+        },
+        "note": {
+          "en": "Landfall.",
+          "zh": "登陆点。"
+        },
+        "sources": [
+          {
+            "title": "NHC report",
+            "url": "https://www.nhc.noaa.gov/data/tcr/AL092021_Ida.pdf"
+          }
+        ]
+      }
+    ]
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "manifest": {
+      "href": "manifest.json?v=6376e7ed",
+      "type": "application/json",
+      "title": "Xue manifest (schema v5)",
+      "roles": [
+        "metadata"
+      ],
+      "xue:kind": "manifest",
+      "xue:crc32": "6376e7ed"
+    },
+    "cref": {
+      "href": "bundles.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Composite radar reflectivity",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:bundle": "cref",
+      "file:size": 2400000,
+      "xue:crc32": "760cef95",
+      "xue:grid": {
+        "width": 501,
+        "height": 301,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -95.01,
+        "firstLatitude": 33.01,
+        "longitudeStep": 0.02,
+        "latitudeStep": -0.02,
+        "wrapLongitude": false
+      }
+    },
+    "cref-poster": {
+      "href": "cref.poster.bin",
+      "type": "application/octet-stream",
+      "title": "Composite radar reflectivity (first-frame poster)",
+      "roles": [
+        "overview"
+      ],
+      "xue:kind": "poster",
+      "xue:grid": {
+        "width": 251,
+        "height": 151
+      },
+      "file:size": 48211,
+      "xue:crc32": "e3f96040",
+      "file:checksum": "b20204e3f96040",
+      "xue:metadata": {
+        "schemaVersion": 3,
+        "model": "NOAA-MRMS",
+        "product": "conus-cref",
+        "runTime": "2021-08-29T12:00:00Z",
+        "profile": "quality",
+        "time": {
+          "unitSeconds": 120,
+          "firstFrameOffset": 0,
+          "frameCount": 7,
+          "frameStep": 60
+        },
+        "grid": {
+          "width": 251,
+          "height": 151,
+          "layout": "row-major",
+          "rowOrder": "north-to-south",
+          "columnOrder": "west-to-east",
+          "firstLongitude": -95.01,
+          "firstLatitude": 33.01,
+          "longitudeStep": 0.04,
+          "latitudeStep": -0.04,
+          "wrapLongitude": false
+        },
+        "variables": [
+          {
+            "numericId": 1,
+            "id": "cref",
+            "label": "Composite radar reflectivity",
+            "unit": "dBZ",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 16,
+              "parameterNumber": 5,
+              "typeOfFirstFixedSurface": 10,
+              "scaleFactorOfFirstFixedSurface": null,
+              "scaledValueOfFirstFixedSurface": null
+            },
+            "quantization": {
+              "type": "linear",
+              "offset": 0.0,
+              "scale": 0.5,
+              "minimumCode": 0,
+              "maximumCode": 160,
+              "nodataCode": 255
+            }
+          }
+        ]
+      }
+    }
+  }
+}

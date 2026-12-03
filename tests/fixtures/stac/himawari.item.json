@@ -1,0 +1,312 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "himawari.2026120220.2210",
+  "collection": "himawari",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          100.0,
+          -9.96
+        ],
+        [
+          179.96,
+          -9.96
+        ],
+        [
+          179.96,
+          50.0
+        ],
+        [
+          100.0,
+          50.0
+        ],
+        [
+          100.0,
+          -9.96
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    100.0,
+    -9.96,
+    179.96,
+    50.0
+  ],
+  "properties": {
+    "title": "Himawari-9 AHI full disk · window from 2026-12-02 20:00Z",
+    "datetime": "2026-12-02T20:00:00Z",
+    "start_datetime": "2026-12-02T20:00:00Z",
+    "end_datetime": "2026-12-02T21:50:00Z",
+    "xue:model": "HIMAWARI",
+    "xue:product": "ahi-fldk-0p04",
+    "xue:source": "himawari",
+    "xue:runTime": "2026-12-02T20:00:00Z",
+    "xue:forecastHours": 2,
+    "xue:observation": true,
+    "xue:manifestSchemaVersion": 5,
+    "xue:frameCount": 12,
+    "xue:bundles": [
+      "ir104"
+    ],
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          100.0,
+          179.96
+        ],
+        "step": 0.04,
+        "reference_system": 4326
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          -9.96,
+          50.0
+        ],
+        "step": 0.04,
+        "reference_system": 4326
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2026-12-02T20:00:00Z",
+          "2026-12-02T21:50:00Z"
+        ],
+        "step": "PT10M"
+      }
+    },
+    "cube:variables": {
+      "ir104": {
+        "dimensions": [
+          "time",
+          "y",
+          "x"
+        ],
+        "type": "data",
+        "description": "Brightness temperature, 10.4 µm",
+        "unit": "K",
+        "xue:quantization": {
+          "type": "linear",
+          "offset": 180.0,
+          "scale": 0.6,
+          "minimumCode": 0,
+          "maximumCode": 253,
+          "nodataCode": 255
+        }
+      }
+    },
+    "xue:grid": {
+      "width": 2000,
+      "height": 1500,
+      "firstLongitude": 100.0,
+      "firstLatitude": 50.0,
+      "longitudeStep": 0.04,
+      "latitudeStep": -0.04,
+      "wrapLongitude": false
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "manifest": {
+      "href": "../himawari.2026120220/2210/manifest.json?v=debf7f56",
+      "type": "application/json",
+      "title": "Xue manifest (schema v5)",
+      "roles": [
+        "metadata"
+      ],
+      "xue:kind": "manifest",
+      "xue:crc32": "debf7f56"
+    },
+    "ir104@202612022000": {
+      "href": "../himawari.segments/202612022000/0a1b2c3d/bundles.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Brightness temperature, 10.4 µm (segment from 202612022000)",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:segment": "202612022000",
+      "xue:bundle": "ir104",
+      "file:size": 4000000,
+      "xue:crc32": "4de82813",
+      "xue:grid": {
+        "width": 2000,
+        "height": 1500,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": 100.0,
+        "firstLatitude": 50.0,
+        "longitudeStep": 0.04,
+        "latitudeStep": -0.04,
+        "wrapLongitude": false
+      }
+    },
+    "ir104@202612022100": {
+      "href": "../himawari.segments/202612022100/4e5f6a7b/bundles.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Brightness temperature, 10.4 µm (segment from 202612022100)",
+      "roles": [
+        "data"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "full",
+      "xue:segment": "202612022100",
+      "xue:bundle": "ir104",
+      "file:size": 4000000,
+      "xue:crc32": "f413f3fb",
+      "xue:grid": {
+        "width": 2000,
+        "height": 1500,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": 100.0,
+        "firstLatitude": 50.0,
+        "longitudeStep": 0.04,
+        "latitudeStep": -0.04,
+        "wrapLongitude": false
+      }
+    },
+    "ir104-half@202612022000": {
+      "href": "../himawari.segments/202612022000/0a1b2c3d/bundles.half.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Brightness temperature, 10.4 µm (half resolution) (segment from 202612022000)",
+      "roles": [
+        "data",
+        "overview"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "half",
+      "xue:segment": "202612022000",
+      "xue:bundle": "ir104",
+      "file:size": 1000000,
+      "xue:crc32": "db369bc9",
+      "xue:grid": {
+        "width": 1000,
+        "height": 750
+      },
+      "xue:bandwidth": 2400000
+    },
+    "ir104-half@202612022100": {
+      "href": "../himawari.segments/202612022100/4e5f6a7b/bundles.half.zarr",
+      "type": "application/vnd.zarr",
+      "title": "Brightness temperature, 10.4 µm (half resolution) (segment from 202612022100)",
+      "roles": [
+        "data",
+        "overview"
+      ],
+      "xue:kind": "store",
+      "xue:tier": "half",
+      "xue:segment": "202612022100",
+      "xue:bundle": "ir104",
+      "file:size": 1000000,
+      "xue:crc32": "be51a08f",
+      "xue:grid": {
+        "width": 1000,
+        "height": 750
+      },
+      "xue:bandwidth": 2400000
+    },
+    "ir104-poster": {
+      "href": "../himawari.2026120220/2210/ir104.poster.bin",
+      "type": "application/octet-stream",
+      "title": "Brightness temperature, 10.4 µm (first-frame poster)",
+      "roles": [
+        "overview"
+      ],
+      "xue:kind": "poster",
+      "xue:grid": {
+        "width": 1000,
+        "height": 750
+      },
+      "file:size": 48211,
+      "xue:crc32": "486dc7d7",
+      "file:checksum": "b20204486dc7d7",
+      "xue:metadata": {
+        "schemaVersion": 3,
+        "model": "HIMAWARI",
+        "product": "ahi-fldk-0p04",
+        "runTime": "2026-12-02T20:00:00Z",
+        "profile": "quality",
+        "time": {
+          "unitSeconds": 600,
+          "firstFrameOffset": 0,
+          "frameCount": 12,
+          "frameStep": 1
+        },
+        "grid": {
+          "width": 1000,
+          "height": 750,
+          "layout": "row-major",
+          "rowOrder": "north-to-south",
+          "columnOrder": "west-to-east",
+          "firstLongitude": 100.0,
+          "firstLatitude": 50.0,
+          "longitudeStep": 0.08,
+          "latitudeStep": -0.08,
+          "wrapLongitude": false
+        },
+        "variables": [
+          {
+            "numericId": 1,
+            "id": "ir104",
+            "label": "Brightness temperature, 10.4 µm",
+            "unit": "K",
+            "parameter": {
+              "discipline": 0,
+              "parameterCategory": 4,
+              "parameterNumber": 4,
+              "typeOfFirstFixedSurface": 8,
+              "scaleFactorOfFirstFixedSurface": null,
+              "scaledValueOfFirstFixedSurface": null
+            },
+            "band": {
+              "satelliteSeries": 0,
+              "satelliteNumber": 174,
+              "instrumentType": 297,
+              "scaleFactorOfCentralWaveNumber": 0,
+              "scaledValueOfCentralWaveNumber": 96086
+            },
+            "quantization": {
+              "type": "linear",
+              "offset": 180.0,
+              "scale": 0.6,
+              "minimumCode": 0,
+              "maximumCode": 253,
+              "nodataCode": 255
+            }
+          }
+        ]
+      }
+    }
+  }
+}

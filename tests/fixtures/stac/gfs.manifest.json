@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 5,
+  "model": "GFS",
+  "product": "pgrb2.0p25",
+  "runTime": "2026-08-14T06:00:00Z",
+  "forecastHours": 6,
+  "bundles": [
+    {
+      "variable": "tmp2m",
+      "grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      },
+      "variants": [
+        {
+          "width": 720,
+          "height": 361,
+          "bandwidth": 8488275,
+          "zarr": {
+            "path": "bundles.half.zarr",
+            "byteLength": 3021344,
+            "crc32": "3b1db02c"
+          }
+        }
+      ],
+      "poster": {
+        "path": "tmp2m.poster.bin",
+        "width": 720,
+        "height": 361,
+        "byteLength": 48211,
+        "crc32": "89bebf08",
+        "metadataJson": "{\"schemaVersion\": 3, \"model\": \"GFS\", \"product\": \"pgrb2.0p25\", \"runTime\": \"2026-08-14T06:00:00Z\", \"profile\": \"quality\", \"time\": {\"unitSeconds\": 3600, \"firstFrameOffset\": 0, \"frameCount\": 5, \"frameOffsets\": [0, 1, 2, 3, 6]}, \"grid\": {\"width\": 720, \"height\": 361, \"layout\": \"row-major\", \"rowOrder\": \"north-to-south\", \"columnOrder\": \"west-to-east\", \"firstLongitude\": -180.0, \"firstLatitude\": 90.0, \"longitudeStep\": 0.5, \"latitudeStep\": -0.5, \"wrapLongitude\": true}, \"variables\": [{\"numericId\": 1, \"id\": \"tmp2m\", \"label\": \"2 meter temperature\", \"unit\": \"\\u00b0C\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 0, \"parameterNumber\": 0, \"typeOfFirstFixedSurface\": 103, \"scaleFactorOfFirstFixedSurface\": 0, \"scaledValueOfFirstFixedSurface\": 2}, \"quantization\": {\"type\": \"linear\", \"offset\": -60.0, \"scale\": 0.5, \"minimumCode\": 0, \"maximumCode\": 220, \"nodataCode\": 255}}]}"
+      },
+      "zarr": {
+        "path": "bundles.zarr",
+        "byteLength": 9204117,
+        "crc32": "55535049"
+      },
+      "series": {
+        "path": "tmp2m.series.zarr",
+        "byteLength": 1840233,
+        "crc32": "2f8e2935"
+      }
+    },
+    {
+      "variable": "prate",
+      "grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      },
+      "path": "prate.xue",
+      "byteLength": 7310002,
+      "crc32": "0badf00d",
+      "variants": [
+        {
+          "width": 720,
+          "height": 361,
+          "bandwidth": 5000001,
+          "path": "prate.half.xue",
+          "byteLength": 2000003,
+          "crc32": "feedface",
+          "zarr": {
+            "path": "bundles.half.zarr",
+            "byteLength": 1800120,
+            "crc32": "3b1db02c"
+          }
+        }
+      ],
+      "poster": {
+        "path": "prate.poster.bin",
+        "width": 720,
+        "height": 361,
+        "byteLength": 48211,
+        "crc32": "c158f7f7",
+        "metadataJson": "{\"schemaVersion\": 3, \"model\": \"GFS\", \"product\": \"pgrb2.0p25\", \"runTime\": \"2026-08-14T06:00:00Z\", \"profile\": \"quality\", \"time\": {\"unitSeconds\": 3600, \"firstFrameOffset\": 1, \"frameCount\": 4, \"frameOffsets\": [1, 2, 3, 6]}, \"grid\": {\"width\": 720, \"height\": 361, \"layout\": \"row-major\", \"rowOrder\": \"north-to-south\", \"columnOrder\": \"west-to-east\", \"firstLongitude\": -180.0, \"firstLatitude\": 90.0, \"longitudeStep\": 0.5, \"latitudeStep\": -0.5, \"wrapLongitude\": true}, \"variables\": [{\"numericId\": 1, \"id\": \"prate\", \"label\": \"Precipitation rate\", \"unit\": \"mm/h\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 1, \"parameterNumber\": 7, \"typeOfFirstFixedSurface\": 1, \"scaleFactorOfFirstFixedSurface\": 0, \"scaledValueOfFirstFixedSurface\": 0}, \"quantization\": {\"type\": \"log1p\", \"trace\": 0.01, \"scale\": 0.05, \"maximum\": 128.0, \"minimumCode\": 1, \"maximumCode\": 253, \"zeroCode\": 0, \"overflowCode\": 254, \"nodataCode\": 255}}]}"
+      },
+      "zarr": {
+        "path": "bundles.zarr",
+        "byteLength": 6100450,
+        "crc32": "55535049"
+      }
+    },
+    {
+      "variable": "wind10m",
+      "grid": {
+        "width": 1440,
+        "height": 721,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -180.0,
+        "firstLatitude": 90.0,
+        "longitudeStep": 0.25,
+        "latitudeStep": -0.25,
+        "wrapLongitude": true
+      },
+      "path": "wind10m.xue",
+      "byteLength": 12000000,
+      "crc32": "deadbeef",
+      "poster": {
+        "path": "wind10m.poster.bin",
+        "width": 720,
+        "height": 361,
+        "byteLength": 48211,
+        "crc32": "c0f26280",
+        "metadataJson": "{\"schemaVersion\": 3, \"model\": \"GFS\", \"product\": \"pgrb2.0p25\", \"runTime\": \"2026-08-14T06:00:00Z\", \"profile\": \"quality\", \"time\": {\"unitSeconds\": 3600, \"firstFrameOffset\": 0, \"frameCount\": 5, \"frameOffsets\": [0, 1, 2, 3, 6]}, \"grid\": {\"width\": 720, \"height\": 361, \"layout\": \"row-major\", \"rowOrder\": \"north-to-south\", \"columnOrder\": \"west-to-east\", \"firstLongitude\": -180.0, \"firstLatitude\": 90.0, \"longitudeStep\": 0.5, \"latitudeStep\": -0.5, \"wrapLongitude\": true}, \"variables\": [{\"numericId\": 1, \"id\": \"ugrd10m\", \"label\": \"10 meter U wind component\", \"unit\": \"m/s\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 2, \"parameterNumber\": 2, \"typeOfFirstFixedSurface\": 103, \"scaleFactorOfFirstFixedSurface\": 0, \"scaledValueOfFirstFixedSurface\": 10}, \"quantization\": {\"type\": \"linear\", \"offset\": -63.5, \"scale\": 0.5, \"minimumCode\": 0, \"maximumCode\": 254, \"nodataCode\": 255}}, {\"numericId\": 2, \"id\": \"vgrd10m\", \"label\": \"10 meter V wind component\", \"unit\": \"m/s\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 2, \"parameterNumber\": 3, \"typeOfFirstFixedSurface\": 103, \"scaleFactorOfFirstFixedSurface\": 0, \"scaledValueOfFirstFixedSurface\": 10}, \"quantization\": {\"type\": \"linear\", \"offset\": -63.5, \"scale\": 0.5, \"minimumCode\": 0, \"maximumCode\": 254, \"nodataCode\": 255}}]}"
+      }
+    }
+  ],
+  "columns": {
+    "path": "columns.zarr",
+    "byteLength": 22000000,
+    "crc32": "c0105eed"
+  }
+}

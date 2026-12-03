@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 5,
+  "model": "HIMAWARI",
+  "product": "ahi-fldk-0p04",
+  "runTime": "2026-12-02T20:00:00Z",
+  "forecastHours": 2,
+  "bundles": [
+    {
+      "variable": "ir104",
+      "grid": {
+        "width": 2000,
+        "height": 1500,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": 100.0,
+        "firstLatitude": 50.0,
+        "longitudeStep": 0.04,
+        "latitudeStep": -0.04,
+        "wrapLongitude": false
+      },
+      "variants": [
+        {
+          "width": 1000,
+          "height": 750,
+          "bandwidth": 2400000,
+          "zarr": {
+            "byteLength": 2000000,
+            "segments": [
+              {
+                "path": "../../himawari.segments/202612022000/0a1b2c3d/bundles.half.zarr",
+                "byteLength": 1000000,
+                "crc32": "db369bc9"
+              },
+              {
+                "path": "../../himawari.segments/202612022100/4e5f6a7b/bundles.half.zarr",
+                "byteLength": 1000000,
+                "crc32": "be51a08f"
+              }
+            ]
+          }
+        }
+      ],
+      "poster": {
+        "path": "ir104.poster.bin",
+        "width": 1000,
+        "height": 750,
+        "byteLength": 48211,
+        "crc32": "486dc7d7",
+        "metadataJson": "{\"schemaVersion\": 3, \"model\": \"HIMAWARI\", \"product\": \"ahi-fldk-0p04\", \"runTime\": \"2026-12-02T20:00:00Z\", \"profile\": \"quality\", \"time\": {\"unitSeconds\": 600, \"firstFrameOffset\": 0, \"frameCount\": 12, \"frameStep\": 1}, \"grid\": {\"width\": 1000, \"height\": 750, \"layout\": \"row-major\", \"rowOrder\": \"north-to-south\", \"columnOrder\": \"west-to-east\", \"firstLongitude\": 100.0, \"firstLatitude\": 50.0, \"longitudeStep\": 0.08, \"latitudeStep\": -0.08, \"wrapLongitude\": false}, \"variables\": [{\"numericId\": 1, \"id\": \"ir104\", \"label\": \"Brightness temperature, 10.4 \\u00b5m\", \"unit\": \"K\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 4, \"parameterNumber\": 4, \"typeOfFirstFixedSurface\": 8, \"scaleFactorOfFirstFixedSurface\": null, \"scaledValueOfFirstFixedSurface\": null}, \"band\": {\"satelliteSeries\": 0, \"satelliteNumber\": 174, \"instrumentType\": 297, \"scaleFactorOfCentralWaveNumber\": 0, \"scaledValueOfCentralWaveNumber\": 96086}, \"quantization\": {\"type\": \"linear\", \"offset\": 180.0, \"scale\": 0.6, \"minimumCode\": 0, \"maximumCode\": 253, \"nodataCode\": 255}}]}"
+      },
+      "zarr": {
+        "byteLength": 8000000,
+        "segments": [
+          {
+            "path": "../../himawari.segments/202612022000/0a1b2c3d/bundles.zarr",
+            "byteLength": 4000000,
+            "crc32": "4de82813"
+          },
+          {
+            "path": "../../himawari.segments/202612022100/4e5f6a7b/bundles.zarr",
+            "byteLength": 4000000,
+            "crc32": "f413f3fb"
+          }
+        ]
+      }
+    }
+  ]
+}

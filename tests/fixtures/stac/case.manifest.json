@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 5,
+  "model": "NOAA-MRMS",
+  "product": "conus-cref",
+  "runTime": "2021-08-29T12:00:00Z",
+  "forecastHours": 12,
+  "bundles": [
+    {
+      "variable": "cref",
+      "grid": {
+        "width": 501,
+        "height": 301,
+        "layout": "row-major",
+        "rowOrder": "north-to-south",
+        "columnOrder": "west-to-east",
+        "firstLongitude": -95.01,
+        "firstLatitude": 33.01,
+        "longitudeStep": 0.02,
+        "latitudeStep": -0.02,
+        "wrapLongitude": false
+      },
+      "poster": {
+        "path": "cref.poster.bin",
+        "width": 251,
+        "height": 151,
+        "byteLength": 48211,
+        "crc32": "e3f96040",
+        "metadataJson": "{\"schemaVersion\": 3, \"model\": \"NOAA-MRMS\", \"product\": \"conus-cref\", \"runTime\": \"2021-08-29T12:00:00Z\", \"profile\": \"quality\", \"time\": {\"unitSeconds\": 120, \"firstFrameOffset\": 0, \"frameCount\": 7, \"frameStep\": 60}, \"grid\": {\"width\": 251, \"height\": 151, \"layout\": \"row-major\", \"rowOrder\": \"north-to-south\", \"columnOrder\": \"west-to-east\", \"firstLongitude\": -95.01, \"firstLatitude\": 33.01, \"longitudeStep\": 0.04, \"latitudeStep\": -0.04, \"wrapLongitude\": false}, \"variables\": [{\"numericId\": 1, \"id\": \"cref\", \"label\": \"Composite radar reflectivity\", \"unit\": \"dBZ\", \"parameter\": {\"discipline\": 0, \"parameterCategory\": 16, \"parameterNumber\": 5, \"typeOfFirstFixedSurface\": 10, \"scaleFactorOfFirstFixedSurface\": null, \"scaledValueOfFirstFixedSurface\": null}, \"quantization\": {\"type\": \"linear\", \"offset\": 0.0, \"scale\": 0.5, \"minimumCode\": 0, \"maximumCode\": 160, \"nodataCode\": 255}}]}"
+      },
+      "zarr": {
+        "path": "bundles.zarr",
+        "byteLength": 2400000,
+        "crc32": "760cef95"
+      }
+    }
+  ]
+}
