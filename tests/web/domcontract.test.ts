@@ -25,7 +25,14 @@ import { en } from "../../web/src/ui/i18n/locales/en";
 const WEB = resolve(import.meta.dirname, "../../web");
 const SRC = resolve(WEB, "src");
 
-const OPTIONAL = new Set<string>([]);
+const OPTIONAL = new Set<string>([
+  // The header's theme toggle and language picker: the scrolling pages carry
+  // them, the map pages keep both in their settings sheet.
+  "src/ui/boot.ts:theme-toggle",
+  "src/ui/boot.ts:lang-toggle",
+  "src/ui/boot.ts:lang-sheet",
+  "src/ui/boot.ts:lang-list",
+]);
 
 const STATIC_IMPORT = /(?:^|[;\n}])\s*(?:import|export)\s+(type\s+)?(?:[\w*{}\s,$]*?\s+from\s+)?["']([^"']+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*["']([^"']+)["']\s*\)/g;

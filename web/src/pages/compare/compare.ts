@@ -12,10 +12,10 @@ import type { AirportStationHistory, Metar } from "../../products/stations/schem
 import { buildPalette, precipitationColor } from "../../render/palettes";
 import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
+import { bootPage } from "../../ui/boot";
 import { formatPointDegrees, formatUtcHour } from "../../ui/format";
-import { applyStaticMessages, intlLocale, localeReady, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
-import { mountLanguagePicker } from "../../ui/sheet";
-import { applyTheme, onThemeChange, printOnPaper, toggleTheme } from "../../ui/theme";
+import { applyStaticMessages, intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
+import { onThemeChange } from "../../ui/theme";
 import { browserZone } from "../../ui/timezone";
 import {
   convertPrecipitation,
@@ -72,11 +72,7 @@ import {
  */
 
 // The page's dictionary before its first render (`i18n.ts`).
-await localeReady;
-applyStaticMessages();
-applyTheme();
-printOnPaper();
-applyPageMeta({ path: "/compare" });
+await bootPage({ path: "/compare", print: true });
 
 // ---------------------------------------------------------------------------
 // The fields the page can compare, in row order. Each names the bundle a
@@ -213,15 +209,6 @@ const blocks = document.getElementById("compare-blocks") as HTMLDivElement;
 const hiddenSection = document.getElementById("compare-hidden") as HTMLElement;
 const hiddenList = document.getElementById("compare-hidden-list") as HTMLUListElement;
 const mapLink = document.getElementById("compare-map-link") as HTMLAnchorElement;
-
-document.getElementById("theme-toggle")?.addEventListener("click", () => toggleTheme());
-
-const langTrigger = document.getElementById("lang-toggle");
-const langSheet = document.getElementById("lang-sheet");
-const langList = document.getElementById("lang-list");
-if (langTrigger && langSheet && langList) {
-  onLocaleChange(mountLanguagePicker(langTrigger, langSheet, langList));
-}
 
 function say(text: string | null, error = false): void {
   status.hidden = text === null;

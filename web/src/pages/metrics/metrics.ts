@@ -2,11 +2,9 @@ import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "./metrics.page.css";
 
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
-import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
-import { applyStaticMessages, localeReady, type MessageKey, onLocaleChange, t } from "../../ui/i18n/i18n";
-import { mountLanguagePicker } from "../../ui/sheet";
-import { applyTheme, printOnPaper, toggleTheme } from "../../ui/theme";
+import { bootPage } from "../../ui/boot";
+import { type MessageKey, onLocaleChange, t } from "../../ui/i18n/i18n";
 import {
   buildTimeline,
   type DeadlineGroup,
@@ -41,20 +39,7 @@ import {
  */
 
 // The page's dictionary before its first render (`i18n.ts`).
-await localeReady;
-applyStaticMessages();
-applyTheme();
-printOnPaper();
-applyPageMeta({ path: "/metrics" });
-
-document.getElementById("theme-toggle")?.addEventListener("click", () => toggleTheme());
-
-const langTrigger = document.getElementById("lang-toggle");
-const langSheet = document.getElementById("lang-sheet");
-const langList = document.getElementById("lang-list");
-if (langTrigger && langSheet && langList) {
-  onLocaleChange(mountLanguagePicker(langTrigger, langSheet, langList));
-}
+await bootPage({ path: "/metrics", print: true });
 
 const status = document.getElementById("metrics-status") as HTMLParagraphElement;
 const generated = document.getElementById("metrics-generated") as HTMLParagraphElement;
