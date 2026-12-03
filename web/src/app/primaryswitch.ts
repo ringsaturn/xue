@@ -1,8 +1,10 @@
 // The primary session's lifecycle: opening a run (`initialize`), switching
 // the field it shows (`activateVariable`), and weighing its resolution tier
 // again once the camera rests (`retierPrimary`). Each of them may be
-// overtaken by a newer open, so each takes `page.initializeSequence` before
-// its first await and drops its result when the sequence has moved on.
+// overtaken by a newer open, so each takes its run's scope (`scope.ts`)
+// before its first await and drops its result once that scope has ended; a
+// field switch has a scope of its own inside the run's, so only the switch
+// that holds the lock releases it.
 // What an open resets, how a run is found, what committing a session
 // means and what follows it are the page's (`main.ts`), passed in.
 import {
@@ -14,6 +16,7 @@ import {
 import { t } from "../ui/i18n/i18n";
 import type { createLoadStatus } from "./loadstatus";
 import type { PageState } from "./pagestate";
+import { createInnerLifetime, type RunEnd, type RunLifetime, type Scope } from "./scope";
 import type { VariableSession } from "./session";
 import { type SessionRegistry, StoreRejectedError } from "./sessions";
 
@@ -23,12 +26,10 @@ type BundleDescriptor = ForecastManifest["bundles"][number];
  * calls exists, so `main.ts` passes the later parts as arrows. */
 export interface PrimarySwitchDeps {
   /** The run and the primary session. This writes the lifecycle flags
-   * (`initializeSequence`, `ready`, `switching`), takes `resume`, sets
-   * `selectedVariableId` on a switch and bumps `generation` before placing
-   * the playhead. */
+   * (`ready`, `switching`), takes `resume`, sets `selectedVariableId` on a
+   * switch and bumps `generation` before placing the playhead. */
   readonly page: Pick<
     PageState,
-    | "initializeSequence"
     | "resume"
     | "ready"
     | "switching"
@@ -50,9 +51,10 @@ export interface PrimarySwitchDeps {
   readonly linkedTime: number | null;
   /** The cells the data card starts an open with, before the run says how many. */
   readonly initialFrameCount: number;
-  /** Everything the run on screen leaves behind when another opens; `hold`
-   * keeps the map's picture through the open. */
-  readonly teardown: (hold: boolean) => void;
+  /** The run lifetime: an open begins a run and ends the one before it,
+   * which runs everything that run leaves behind (`hold` keeps the map's
+   * picture through the open). */
+  readonly runs: Pick<RunLifetime, "begin" | "current">;
   /** The page says a run is on its way: the model line, the run stamp, the
    * imagery tiles it keeps or drops. */
   readonly runOpening: () => void;
@@ -61,8 +63,9 @@ export interface PrimarySwitchDeps {
   readonly openImagery: () => void;
   /** Find the run (a case, a mosaic or the live pointer), settle the
    * composition and the rail on it, and say which bundle is primary
-   * (`page.selectedVariableId`); null when a newer open overtook it. */
-  readonly openRun: (sequence: number, frame: boolean) => Promise<ForecastManifest | null>;
+   * (`page.selectedVariableId`); rejects with `Superseded` when a newer
+   * open overtook it. */
+  readonly openRun: (run: Scope<RunEnd>, frame: boolean) => Promise<ForecastManifest>;
   /** Paint a bundle's poster while it opens (never awaited). */
   readonly showPoster: (variableId: ForecastBundleId, sequence: number) => Promise<void>;
   /** The slot layers, on the map before the first session commits. */
@@ -110,7 +113,9 @@ function isAbort(error: unknown): boolean {
 }
 
 export function createPrimarySwitch(deps: PrimarySwitchDeps) {
-  const { page, sessionRegistry, loadStatus } = deps;
+  const { page, runs, sessionRegistry, loadStatus } = deps;
+  /** Field switches, each live while it is the newest and its run is. */
+  const switches = createInnerLifetime(() => runs.current());
 
   /** The link's time, held until the first run that opens is not a case's. */
   let linkedTime = deps.linkedTime;
@@ -140,13 +145,14 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     const wanted = deps.wantedTier(session, descriptor);
     if (sameTier(wanted, session.variant)) return;
     retiering = true;
-    const sequence = page.initializeSequence;
+    const run = runs.current();
     try {
-      const replacement = await sessionRegistry.load(session.id, sequence, "primary", null, {
-        replace: true,
-        tier: wanted,
-      });
-      if (sequence !== page.initializeSequence) return;
+      const replacement = await run.guard(
+        sessionRegistry.load(session.id, run.sequence, "primary", null, {
+          replace: true,
+          tier: wanted,
+        }),
+      );
       // Whatever the view did meanwhile, the replacement now stands under
       // the bundle id, and the session it replaced is nowhere else.
       if (sessionRegistry.resident(session.id) === replacement) deps.disposeSession(session);
@@ -156,7 +162,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       deps.commit(replacement);
       if (wasPlaying && !deps.reducedMotion()) deps.startPlayback();
     } catch (error) {
-      if (sequence !== page.initializeSequence) return;
+      if (!run.live) return;
       if (isAbort(error)) return;
       // Diagnostics stay English: the session on screen keeps working at
       // the rung it has.
@@ -173,7 +179,6 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
   async function activateVariable(variableId: ForecastBundleId): Promise<void> {
     deps.markChosen();
     if (!page.manifest || !page.layersAdded || page.switching || variableId === page.activeSession?.id) return;
-    const sequence = page.initializeSequence;
     // A pin's series store session may stand under the id; it holds no
     // frames, so the field then opens through `load` like any other.
     const resident = sessionRegistry.drawable(variableId);
@@ -184,6 +189,10 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       loadStatus.markReady(deps.frameCount());
       return;
     }
+    // The lock is this switch's: a newer open clears it and ends the
+    // switch, and a switch begun after that open holds a lock of its own.
+    const change = switches.begin();
+    const { sequence } = runs.current();
     page.switching = true;
     const wasPlaying = page.playing;
     deps.stopPlayback();
@@ -191,18 +200,20 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     page.selectedVariableId = variableId;
     void deps.showPoster(variableId, sequence);
     try {
-      const session = await sessionRegistry.load(variableId, sequence);
-      if (sequence !== page.initializeSequence) return;
+      const session = await change.guard(sessionRegistry.load(variableId, sequence));
       deps.commit(session);
       loadStatus.markReady(deps.frameCount());
       if (wasPlaying && !deps.reducedMotion()) deps.startPlayback();
     } catch (error) {
-      if (sequence !== page.initializeSequence) return;
+      if (!change.live) return;
       if (isAbort(error)) return;
       loadStatus.showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
     } finally {
-      page.switching = false;
-      if (sequence === page.initializeSequence && page.ready) loadStatus.setVariableButtonsDisabled(false);
+      if (change.live) {
+        page.switching = false;
+        if (page.ready) loadStatus.setVariableButtonsDisabled(false);
+      }
+      change.end();
     }
   }
 
@@ -213,7 +224,8 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
    * open frames unless the link fixed the view; a retry or a new run of the
    * same model never moves a camera the viewer has since placed. */
   async function initialize({ frame = false }: { frame?: boolean } = {}): Promise<void> {
-    const sequence = ++page.initializeSequence;
+    const previous = runs.current();
+    const run = runs.begin();
     // Taken here, so a resume the poll asked for never outlives the open it
     // was meant for.
     const resume = page.resume;
@@ -221,7 +233,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     deps.stopPlayback();
     page.ready = false;
     page.switching = false;
-    deps.teardown(resume?.hold === true);
+    previous.end({ hold: resume?.hold === true });
     loadStatus.hideError();
     loadStatus.markLoading(deps.initialFrameCount);
     deps.runOpening();
@@ -231,15 +243,13 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     }
 
     try {
-      if ((await deps.openRun(sequence, frame)) === null) return;
-      // A newer open may have begun while the run's answer was on its way.
-      if (sequence !== page.initializeSequence) return;
+      // A newer open may begin while the run's answer is on its way.
+      await run.guard(deps.openRun(run, frame));
 
       // Paint the poster while the bundle opens (never blocks the load).
-      void deps.showPoster(page.selectedVariableId, sequence);
+      void deps.showPoster(page.selectedVariableId, run.sequence);
 
-      const session = await sessionRegistry.load(page.selectedVariableId, sequence);
-      if (sequence !== page.initializeSequence) return;
+      const session = await run.guard(sessionRegistry.load(page.selectedVariableId, run.sequence));
 
       deps.ensureLayers();
       // If a poster is on screen, keep it: ensureSlotGrid() switches the
@@ -277,7 +287,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       if (!deps.isStaticAxis() && !deps.reducedMotion() && !held && (resume === null || resume.playing))
         deps.startPlayback();
     } catch (error) {
-      if (sequence !== page.initializeSequence) return;
+      if (!run.live) return;
       if (isAbort(error)) return;
       if (error instanceof ManifestRejectedError && reloadForNewerShell(error.manifestCrc32)) return;
       if (
