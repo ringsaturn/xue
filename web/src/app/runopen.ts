@@ -66,7 +66,11 @@ export interface RunOpenerDeps {
   readonly fetchManifest: (
     baseUrl: string,
     model: ForecastModelId,
-  ) => Promise<{ manifest: ForecastManifest; manifestUrl: string; latest: Pick<LatestPointer, "run" | "manifestCrc32"> }>;
+  ) => Promise<{
+    manifest: ForecastManifest;
+    manifestUrl: string;
+    latest: Pick<LatestPointer, "run" | "manifestCrc32">;
+  }>;
   readonly withBorrowedBundles: (
     model: ForecastModelId,
     own: ForecastManifest,
@@ -208,14 +212,17 @@ export function createRunOpener(deps: RunOpenerDeps) {
     // whatever zone the valid times below read in. An observation window's
     // runTime is only where it starts; its line is stamped with the newest
     // frame once the session's axis is known (syncTimeline).
-    if (!deps.showingObservations() && !deps.showingDailyRecord()) deps.stampField(formatStamp(loadedManifest.runTime, "UTC"));
+    if (!deps.showingObservations() && !deps.showingDailyRecord())
+      deps.stampField(formatStamp(loadedManifest.runTime, "UTC"));
 
     // A slot this run does not ship empties; a case names its own default
     // for when that leaves nothing, and a live run always carries its core
     // set — the forecast pair, or the reflectivity on a radar mosaic, which
     // is what a switch onto one opens.
     if (!page.activeCase && !deps.variableChosen()) {
-      deps.setComposition(compositionForPrimary(modelDefaultVariable(page.selectedModelId, DEFAULT_VARIABLE), view.lines));
+      deps.setComposition(
+        compositionForPrimary(modelDefaultVariable(page.selectedModelId, DEFAULT_VARIABLE), view.lines),
+      );
     }
     deps.setComposition(
       resolveComposition(

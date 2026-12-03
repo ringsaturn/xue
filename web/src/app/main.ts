@@ -51,12 +51,7 @@ import { fetchPoster, isPosterSupported } from "../decode/poster";
 import { steppedPrecipitationPalette } from "../derive/composite";
 import { createDerived, type DerivedId, storedSetupLayers } from "../derive/derived";
 import { createCaseView } from "../features/case/caseview";
-import {
-  boundsCentre,
-  fetchCaseManifest,
-  fetchCatalog,
-  type ShowcaseCase,
-} from "../features/case/showcase-catalog";
+import { boundsCentre, fetchCaseManifest, fetchCatalog, type ShowcaseCase } from "../features/case/showcase-catalog";
 import { createCrossSectionShell } from "../features/crosssection/shell";
 import { createExportSheet, sourceCredit } from "../features/export/exportsheet";
 import { type PrintSheetDeps, printMapSheet } from "../features/export/printmap";

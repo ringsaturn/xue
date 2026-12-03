@@ -175,7 +175,11 @@ export function compositionForPrimary(primary: ForecastBundleId, lines: Pressure
  * ship empties rather than errors — a showcase case carries only the layers
  * its event is about — and if that empties both, the dataset's own default
  * takes the primary slot. */
-export function resolveComposition(view: ViewComposition, run: ForecastManifest, fallback: ForecastBundleId): ViewComposition {
+export function resolveComposition(
+  view: ViewComposition,
+  run: ForecastManifest,
+  fallback: ForecastBundleId,
+): ViewComposition {
   const fill = view.fill !== null && hasBundle(run, view.fill) ? view.fill : null;
   const lines = view.lines !== null && hasBundle(run, view.lines) ? view.lines : null;
   if (fill === null && lines === null) return compositionForPrimary(fallback, null);
