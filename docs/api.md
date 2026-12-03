@@ -127,7 +127,10 @@ The response:
   absolute. Below `trace` it is 0; above `maximum` it is `null` (the
   `overflowCode`).
 - `times` are UTC with milliseconds. On an observation window they are the
-  frames' own times; on the aurora window they are valid times about an
+  frames' own times. For a segmented observation window the API joins the
+  frames from each segment on their absolute UTC axis, preserving gaps. A
+  query with `time` selects the nearest frame across the entire window.
+  On the aurora window they are valid times about an
   hour ahead of the clock (`docs/sources.md`).
 - `cell` is the grid cell the point falls in, by the rule the viewer's
   probe and shader use (`xue::zarr::probe_cell`): nearest cell, longitude

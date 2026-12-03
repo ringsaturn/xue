@@ -9,6 +9,8 @@
 //! it as one `map<string, Variable>` whatever it asked for; `null` marks a
 //! missing code.
 
+mod stores;
+
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -54,7 +56,7 @@ pub(crate) struct Manifest {
 #[derive(Debug, Deserialize)]
 pub(crate) struct ManifestBundle {
     pub variable: String,
-    pub zarr: Option<Store>,
+    zarr: Option<stores::MapStore>,
     /// The series companion (`docs/zarr-profile.md`, "Series store"): one
     /// inner chunk is a cell's whole series, preferred over `zarr` when
     /// present because a point read then costs one chunk rather than one per
@@ -580,29 +582,8 @@ async fn read_series(
             .iter()
             .find(|bundle| &bundle.variable == bundle_id)
             .ok_or_else(|| unknown_bundle(source, manifest, bundle_id))?;
-        let store = bundle
-            .series
-            .as_ref()
-            .or(bundle.zarr.as_ref())
-            .ok_or_else(|| {
-                HttpError::new(
-                    404,
-                    "unknown_variable",
-                    format!("bundle {bundle_id} ships no store"),
-                )
-            })?;
-        let store_base = format!("{dir}/{}", store.path);
-        // A shared store holds every bundle of its tier, so the group is
-        // opened for this entry's bundle; a single-bundle store ignores it.
-        let group = data
-            .text_shared_parsed_cached(
-                &format!("{store_base}/zarr.json"),
-                &store.crc32,
-                &format!("group:{bundle_id}"),
-                |text| zarr::parse_group_metadata_for(text, bundle_id).map_err(storage_error),
-            )
-            .await?;
-        let metadata = &group.metadata;
+        let selection = stores::select(data, dir, bundle, run_time.as_deref(), time).await?;
+        let metadata = &selection.group.metadata;
         let bundle_cell = match target {
             Target::Point { lon, lat } => {
                 zarr::probe_cell(&metadata.grid, lon, lat).ok_or_else(|| {
@@ -643,29 +624,28 @@ async fn read_series(
             }
         };
         series.cell.get_or_insert(bundle_cell);
-        let run_time_ref = run_time.as_deref().or(metadata.run_time.as_deref());
-        let indices =
-            zarr::frame_indices(&metadata.offsets, metadata.unit_seconds, run_time_ref, time)
-                .map_err(|error| HttpError::new(400, "invalid_parameter", error.to_string()))?;
-        let times = zarr::axis_times(
-            &metadata.offsets,
-            metadata.unit_seconds,
-            run_time_ref,
-            &indices,
-        );
-        series.unit_seconds.get_or_insert(metadata.unit_seconds);
-
+        series.unit_seconds.get_or_insert(selection.unit_seconds);
         for variable in &metadata.variables {
-            let values = read_bundle_series(
-                data,
-                &store_base,
-                &store.crc32,
-                variable,
-                bundle_cell,
-                &indices,
-            )
-            .await?;
-            read.push((variable.clone(), bundle_id.clone(), times.clone(), values));
+            let mut values = Vec::with_capacity(selection.times.len());
+            for store in &selection.reads {
+                values.extend(
+                    read_bundle_series(
+                        data,
+                        &store.base,
+                        store.version,
+                        variable,
+                        bundle_cell,
+                        &store.indices,
+                    )
+                    .await?,
+                );
+            }
+            read.push((
+                variable.clone(),
+                bundle_id.clone(),
+                selection.times.clone(),
+                values,
+            ));
         }
     }
 

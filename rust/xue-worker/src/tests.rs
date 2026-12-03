@@ -276,6 +276,107 @@ fn without_a_companion_the_map_store_gives_the_same_series_one_chunk_per_time_ch
     assert_eq!(chunk_reads(&data, &map_store("tmp2m")), FRAMES.div_ceil(6));
 }
 
+// Use the fixture's actual chunks twice on two segment-local clocks. The
+// second segment starts after a gap and its frames are ten minutes apart.
+fn segmented_bucket(second_start: &str, change_label: bool) -> HashMap<String, Vec<u8>> {
+    let mut objects = without_series(bucket());
+    let map = map_store("tmp2m");
+    let original = format!("{RUN}/{map}/");
+    let mut segments = Vec::new();
+    for (index, stamp) in ["2026-08-15T06:00:00Z", second_start].iter().enumerate() {
+        let base = format!("gfs.segments/{index}/bundles.zarr");
+        let copies: Vec<_> = objects
+            .iter()
+            .filter_map(|(key, value)| {
+                Some((
+                    format!("{base}/{}", key.strip_prefix(&original)?),
+                    value.clone(),
+                ))
+            })
+            .collect();
+        objects.extend(copies);
+        let key = format!("{base}/zarr.json");
+        let mut group: Value = serde_json::from_slice(&objects[&key]).unwrap();
+        let meta = &mut group["attributes"]["xue_bundles"]["tmp2m"];
+        meta["runTime"] = json!(stamp);
+        if index == 1 {
+            meta["time"]["unitSeconds"] = json!(600);
+            if change_label {
+                meta["variables"][0]["label"] = json!("different field");
+            }
+        }
+        put_json(&mut objects, &key, &group);
+        let crc = xue::format::crc32(&objects[&key]);
+        segments.push(json!({"path": format!("../../{base}"), "crc32": format!("{crc:08x}"), "byteLength": 1}));
+    }
+    put_json(
+        &mut objects,
+        &format!("{RUN}/0130/manifest.json"),
+        &json!({
+            "runTime": "2026-08-15T00:00:00Z",
+            "bundles":[{"variable":"tmp2m","zarr":{"byteLength":2,"segments":segments}}]
+        }),
+    );
+    objects
+}
+
+#[test]
+fn a_segmented_window_joins_its_own_clocks_for_a_point_or_cell() {
+    let data = Data::in_memory(segmented_bucket("2026-08-20T07:20:00Z", false));
+    let query = format!("source=gfs&run={RUN}.0130&lat={LAT}&lon={LON}&variables=tmp2m");
+    let body = ok(&data, &query);
+    let (column, row) = cell(&body);
+    let expected = reference("tmp2m", "tmp2m", column, row);
+    assert_eq!(values(&body, "tmp2m"), expected.repeat(2));
+    assert_eq!(body["time"]["unitSeconds"], 600);
+    assert_eq!(body["time"]["times"][0], "2026-08-15T06:00:00.000Z");
+    assert_eq!(
+        body["time"]["times"][FRAMES - 1],
+        "2026-08-20T06:00:00.000Z"
+    );
+    assert_eq!(body["time"]["times"][FRAMES], "2026-08-20T07:20:00.000Z");
+    assert_eq!(
+        body["time"]["times"][FRAMES + 1],
+        "2026-08-20T07:30:00.000Z"
+    );
+    let cell_query = format!("source=gfs&run={RUN}/0130&row={row}&column={column}&variables=tmp2m");
+    let selected = cell_ok(&data, &format!("{cell_query}&time=2026-08-20T06:40:00Z"));
+    assert_eq!(values(&selected, "tmp2m"), vec![expected[FRAMES - 1]]);
+    assert_eq!(
+        selected["time"]["times"],
+        json!(["2026-08-20T06:00:00.000Z"])
+    );
+    let before = data.reads().len();
+    let next = ok(&data, &format!("{query}&time=2026-08-20T06:41:00Z"));
+    assert_eq!(values(&next, "tmp2m"), vec![expected[0]]);
+    assert_eq!(next["time"]["times"], json!(["2026-08-20T07:20:00.000Z"]));
+    assert!(data.reads()[before..]
+        .iter()
+        .filter(|(_, kind)| *kind == "range")
+        .all(|(path, _)| path.starts_with("gfs.segments/1/")));
+}
+
+#[test]
+fn a_segmented_window_refuses_overlaps_and_changes_of_bundle() {
+    for (start, change_label) in [
+        ("2026-08-20T06:00:00Z", false),
+        ("2026-08-20T07:20:00Z", true),
+    ] {
+        let data = Data::in_memory(segmented_bucket(start, change_label));
+        let error = err(
+            &data,
+            &format!("source=gfs&run={RUN}.0130&lon={LON}&lat={LAT}"),
+        );
+        assert_eq!(error.status, 502);
+        let message = if change_label {
+            "different bundles"
+        } else {
+            "increasing time order"
+        };
+        assert!(error.message.contains(message), "{}", error.message);
+    }
+}
+
 /// Where [`shared`] puts the run's one shared store.
 const SHARED: &str = "repacked/bundles.zarr";
 
