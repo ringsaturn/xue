@@ -157,10 +157,10 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   pointer, to what it was at the start at each of its checks.
 
 `tests/test_r2_recipes.py` runs `check-live-run`, `live-item-run`,
-`prune-r2` and `prune-r2-rounds` through the Makefile against a stand-in
-`aws` that serves a scratch directory as the bucket, a case per state those
-four decide. The upload-side checks and `publish-columns` have no such
-cases.
+`prune-r2`, `prune-r2-rounds` and `prune-r2-segments` through the Makefile
+against a stand-in `aws` that serves a scratch directory as the bucket, a
+case per state those five decide. The upload-side checks and
+`publish-columns` have no such cases.
 
 ### Column store
 
@@ -331,7 +331,9 @@ the hour in progress and whatever hour just closed, not the window.
 `make prune-r2-segments` then reads every round left on the bucket and
 deletes the segment directories none of them names; it finds them with
 one recursive listing of `<model>.segments/`, not a listing per segment
-start. `prune-r2` never counts `<model>.segments/` as a run.
+start. A failed manifest download is retried up to twice. If any listed
+round's manifest still cannot be read or parsed, the prune stops before
+deleting any segments. `prune-r2` never counts `<model>.segments/` as a run.
 
 Every window workflow except MRMS resolves its encoder at job time: it
 takes `native` when the installed wheel's `native.knows_source` has the

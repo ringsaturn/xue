@@ -1,6 +1,7 @@
 """The delivery recipes in mk/r2.mk that read R2's live pointer and live Item
 before they write or delete: `check-live-run`, `live-item-run`, `prune-r2`
-and `prune-r2-rounds`.
+and `prune-r2-rounds`; and `prune-r2-segments`, which reads every round's
+manifest before it deletes a segment.
 
 Each case runs the repository's own Makefile with ``AWS`` pointed at a
 stand-in CLI that serves a scratch directory as the bucket, so the shell in
@@ -29,14 +30,16 @@ PREFIX = "xue"
 # against FAKE_ROOT as s3://dataset/, with the CLI v2's exit statuses and
 # wording where a recipe reads them. A key listed in FAKE_BROKEN fails to
 # read the way an unreachable endpoint does (not a 404): `cp` exits 1,
-# `ls` 255. FAKE_REFUSE_BATCH makes `delete-objects` report every key as
-# an error and delete nothing.
+# `ls` 255. A key listed in FAKE_FLAKY fails its first `cp` that way and
+# reads on the next. FAKE_REFUSE_BATCH makes `delete-objects` report every
+# key as an error and delete nothing.
 FAKE_AWS = r"""
 import json, os, shutil, sys
 from pathlib import Path
 
 root = Path(os.environ["FAKE_ROOT"])
 broken = set(os.environ.get("FAKE_BROKEN", "").split())
+flaky = set(os.environ.get("FAKE_FLAKY", "").split())
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(" ".join(sys.argv[1:]) + "\n")
 args = sys.argv[1:]
@@ -84,7 +87,8 @@ if verb == "cp":
             shutil.copyfile(source, destination)
         sys.exit(0)
     k = key(source)
-    if k in broken:
+    first_read = sum(f" cp {source} " in line for line in open(os.environ["FAKE_LOG"])) == 1
+    if k in broken or (k in flaky and first_read):
         print(f'download failed: {source} to {target} Could not connect to the endpoint URL: '
               f'"https://fake/dataset/{k}"', file=sys.stderr)
         sys.exit(1)
@@ -166,7 +170,14 @@ class RecipeCase(TempRoot, unittest.TestCase):
         fake.write_text(f"#!{sys.executable}\n{FAKE_AWS}")
         fake.chmod(0o755)
         self.aws = fake
+        # A recipe's retry sleeps 20 s and more between attempts; here it
+        # finds a sleep that returns at once.
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        (self.bin / "sleep").write_text("#!/bin/sh\nexit 0\n")
+        (self.bin / "sleep").chmod(0o755)
         self.broken: list[str] = []
+        self.flaky: list[str] = []
         self.refuse_batch = False
 
     def put(self, key: str, document: dict | str) -> None:
@@ -183,6 +194,8 @@ class RecipeCase(TempRoot, unittest.TestCase):
             "FAKE_ROOT": str(self.bucket),
             "FAKE_LOG": str(self.log),
             "FAKE_BROKEN": " ".join(f"{PREFIX}/{k}" for k in self.broken),
+            "FAKE_FLAKY": " ".join(f"{PREFIX}/{k}" for k in self.flaky),
+            "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             "FAKE_REFUSE_BATCH": "1" if self.refuse_batch else "",
         }
         arguments = [f"{name}={value}" for name, value in variables.items()]
@@ -456,6 +469,61 @@ class PruneRoundsTests(RecipeCase):
         self.assertTrue(self.exists("mrms.2026120306/2359/manifest.json"))
         self.assertFalse(self.exists("mrms.2026120305"))
         self.assertEqual(self.remaining(), ["1039", "1044"])
+
+
+class PruneSegmentsTests(RecipeCase):
+    """`prune-r2-segments`: a segment no remaining round names goes, and
+    nothing goes unless every round's manifest was read and parsed."""
+
+    RUN = "himawari.2026120300"
+    SEGMENTS = ("a", "b", "c")
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Round 0000 names segment a and round 0010 segment b; c is left over.
+        for round_name, segment in (("0000", "a"), ("0010", "b")):
+            descriptor = {"path": f"../../himawari.segments/202612030000/{segment}/bundles.zarr"}
+            self.put(self.manifest(round_name), {"bundles": [{"zarr": {"segments": [descriptor]}}]})
+        for segment in self.SEGMENTS:
+            self.put(f"himawari.segments/202612030000/{segment}/bundles.zarr/zarr.json", "{}")
+
+    def manifest(self, round_name: str) -> str:
+        return f"{self.RUN}/{round_name}/manifest.json"
+
+    def remaining(self) -> list[str]:
+        return [s for s in self.SEGMENTS if self.exists(f"himawari.segments/202612030000/{s}")]
+
+    def reads(self, round_name: str) -> int:
+        source = f"s3://{BUCKET}/{PREFIX}/{self.manifest(round_name)}"
+        return sum(f" cp {source} " in line for line in self.log.read_text().splitlines())
+
+    def prune(self) -> subprocess.CompletedProcess[str]:
+        return self.make("prune-r2-segments", MODEL="himawari")
+
+    def test_refuses_when_a_manifest_cannot_be_read(self) -> None:
+        for state in ("unreachable", "missing"):
+            with self.subTest(manifest=state):
+                self.log.write_text("")
+                if state == "unreachable":
+                    self.broken = [self.manifest("0010")]
+                else:
+                    self.broken = []
+                    (self.bucket / PREFIX / self.manifest("0010")).unlink()
+                self.assertRefuses(self.prune(), f"reading {self.RUN}/0010/manifest.json failed, refusing to prune")
+                self.assertEqual(self.reads("0010"), 3)
+                self.assertEqual(self.remaining(), list(self.SEGMENTS))
+
+    def test_refuses_when_a_manifest_cannot_be_parsed(self) -> None:
+        self.put(self.manifest("0010"), "{")
+        self.assertRefuses(self.prune(), "reading segment references failed, refusing to prune")
+        self.assertEqual(self.remaining(), list(self.SEGMENTS))
+
+    def test_retries_a_failed_read_and_deletes_only_the_segment_no_round_names(self) -> None:
+        self.flaky = [self.manifest("0010")]
+        output = self.assertPasses(self.prune())
+        self.assertIn("attempt 1 failed", output)
+        self.assertEqual(self.reads("0010"), 2)
+        self.assertEqual(self.remaining(), ["a", "b"])
 
 
 if __name__ == "__main__":
