@@ -65,7 +65,9 @@ Read `.claude/rules/encoder.md` and
      reach the shell from `web/src/data/registry.ts`: no TS table is edited for
      them.
 5. Frontend chart knowledge: `web/src/data/variables.ts` (one `VariableSpec`
-   row), `levels.ts` for a family member or a chart ceiling, a palette,
+   row), `levels.ts` for a family member, a `CHARTS` row in `charts.ts` for
+   a new chart family (the type check fails without one: its ramp, legend
+   span and ticks; a new ramp goes into `palettes.ts::RAMPS`),
    an i18n label in `web/src/ui/i18n/locales/en.ts` and every other locale
    in that directory;
    `identity.ts` only when no existing rule reads the parameter block. A
