@@ -435,7 +435,8 @@ class SharedStoreAssetsTest(unittest.TestCase):
                 self.assertEqual(assets[f"{bundle_id}-half"]["href"], "bundles.half.zarr")
                 self.assertEqual(assets[f"{bundle_id}-half"]["xue:tier"], "half")
                 self.assertEqual(assets[f"{bundle_id}-half"]["xue:bundle"], bundle_id)
-                self.assertNotIn("xue:bundle", assets[f"{bundle_id}-series"], "a series store is its bundle's own")
+                # A store of one bundle names it too: membership is a field.
+                self.assertEqual(assets[f"{bundle_id}-series"]["xue:bundle"], bundle_id)
 
 
 if __name__ == "__main__":
