@@ -1392,6 +1392,219 @@ class PointProductWritingTests(TempRoot, unittest.TestCase):
             stac.write_point_product_documents(self.root, product="soundings", index_path=self.index_path)
 
 
+_TIERS = ("half", "quarter", "eighth")
+
+
+def _manifest_from_item(item: dict) -> dict:
+    """The manifest a reader rebuilds from an Item beside it alone, by the
+    rule of docs/stac.md, "Rebuilding the manifest from the Item": what the
+    shell's reader of an Item does, in Python, so the writer is held to the
+    rule the reader follows."""
+    properties, assets = item["properties"], item["assets"]
+
+    def as_store(asset: dict) -> dict:
+        return {"path": asset["href"], "byteLength": asset["file:size"], "crc32": asset["xue:crc32"]}
+
+    def zarr_of(stores: list[dict]) -> dict | None:
+        if not stores:
+            return None
+        if "xue:segment" in stores[0]:
+            segments = [as_store(asset) for asset in stores]
+            return {"byteLength": sum(segment["byteLength"] for segment in segments), "segments": segments}
+        (store,) = stores
+        return as_store(store)
+
+    def deliveries(entry: dict, tier_assets: list[dict]) -> None:
+        containers = [asset for asset in tier_assets if asset["xue:kind"] == "container"]
+        if containers:
+            (container,) = containers
+            entry.update(path=container["href"], byteLength=container["file:size"], crc32=container["xue:crc32"])
+        store = zarr_of([asset for asset in tier_assets if asset["xue:kind"] == "store"])
+        if store is not None:
+            entry["zarr"] = store
+
+    bundles = []
+    for bundle_id in properties["xue:bundles"]:
+        own = {
+            key: asset
+            for key, asset in assets.items()
+            if key == bundle_id or key.startswith((f"{bundle_id}-", f"{bundle_id}@"))
+        }
+        data = [asset for asset in own.values() if asset.get("xue:kind") in ("store", "container")]
+        entry: dict = {"variable": bundle_id}
+        full = [asset for asset in data if asset["xue:tier"] == "full" and not asset.get("xue:series")]
+        grids = [asset["xue:grid"] for asset in full if "xue:grid" in asset]
+        if grids:
+            entry["grid"] = grids[0]
+        deliveries(entry, full)
+        variants = []
+        for tier in _TIERS:
+            tier_assets = [asset for asset in data if asset["xue:tier"] == tier]
+            if not tier_assets:
+                continue
+            first = tier_assets[0]
+            variant = {
+                "width": first["xue:grid"]["width"],
+                "height": first["xue:grid"]["height"],
+                "bandwidth": first["xue:bandwidth"],
+            }
+            deliveries(variant, tier_assets)
+            variants.append(variant)
+        if variants:
+            entry["variants"] = variants
+        poster = own.get(f"{bundle_id}-poster")
+        if poster is not None:
+            entry["poster"] = {
+                "path": poster["href"],
+                "width": poster["xue:grid"]["width"],
+                "height": poster["xue:grid"]["height"],
+                "byteLength": poster["file:size"],
+                "crc32": poster["xue:crc32"],
+                "metadataJson": json.dumps(poster["xue:metadata"]),
+            }
+        series = own.get(f"{bundle_id}-series")
+        if series is not None:
+            entry["series"] = as_store(series)
+        bundles.append(entry)
+    manifest = {
+        "schemaVersion": properties["xue:manifestSchemaVersion"],
+        "model": properties["xue:model"],
+        "product": properties["xue:product"],
+        "runTime": properties["xue:runTime"],
+        "forecastHours": properties["xue:forecastHours"],
+        "bundles": bundles,
+    }
+    if "columns" in assets:
+        manifest["columns"] = as_store(assets["columns"])
+    return manifest
+
+
+def _shell_view(manifest: dict) -> dict:
+    """What the shell reads of a manifest: every field but the retired video
+    block, with each poster's metadata parsed (its bytes are not a field)."""
+    view = json.loads(json.dumps(manifest))
+    for bundle in view["bundles"]:
+        bundle.pop("video", None)
+        if "poster" in bundle:
+            bundle["poster"]["metadataJson"] = json.loads(bundle["poster"]["metadataJson"])
+    return view
+
+
+def _segmented_manifest() -> dict:
+    def segments(name: str) -> dict:
+        stores = [
+            {"path": f"../../gfs.segments/{start}/{digest}/{name}", "byteLength": 7, "crc32": crc32}
+            for start, digest, crc32 in (
+                ("202608140600", "0a1b2c3d", "deadbeef"),
+                ("202608140700", "4e5f6a7b", "feedface"),
+                ("202608140800", "8c9d0e1f", "0badf00d"),
+            )
+        ]
+        return {"byteLength": 21, "segments": stores}
+
+    poster = _poster("cref", _metadata(grid=REGIONAL_POSTER_GRID, unit_seconds=120, count=90))
+    entry = {
+        "variable": "cref",
+        "zarr": segments("bundles.zarr"),
+        "variants": [{"width": 611, "height": 263, "bandwidth": 9, "zarr": segments("bundles.half.zarr")}],
+        "poster": poster,
+    }
+    return _manifest([entry], model="mrms", hours=3)
+
+
+class ManifestFromItemTests(unittest.TestCase):
+    """Every manifest field the shell reads comes back from the Item alone
+    (docs/stac.md, "Rebuilding the manifest from the Item"): bundle by
+    bundle, tier by tier, segment by segment, in order."""
+
+    def assertRoundTrips(self, manifest: dict, source: str, relative: str) -> dict:
+        item = stac.run_item(manifest, "0badf00d", source=source_spec(source), manifest_relative_path=relative)
+        self.assertEqual(_shell_view(_manifest_from_item(item)), _shell_view(manifest))
+        return item
+
+    def test_a_run_with_stores_containers_tiers_and_a_retired_video(self) -> None:
+        self.assertRoundTrips(_gfs_manifest(), "gfs", "gfs.2026081406/manifest.json")
+
+    def test_a_ladder_of_three_tiers(self) -> None:
+        rungs = [("half", 1500), ("quarter", 750), ("eighth", 375)]
+        entry = {
+            "variable": "ir104",
+            "zarr": {"path": "ir104.zarr", "byteLength": 170_000_000, "crc32": "760cef95"},
+            "variants": [
+                {
+                    "width": side,
+                    "height": side,
+                    "bandwidth": 1_000 * side,
+                    "path": f"ir104.{tier}.xue",
+                    "byteLength": side,
+                    "crc32": "0badf00d",
+                    **(
+                        {"zarr": {"path": f"ir104.{tier}.zarr", "byteLength": side, "crc32": "feedface"}}
+                        if side > 375
+                        else {}
+                    ),
+                }
+                for tier, side in rungs
+            ],
+        }
+        self.assertRoundTrips(
+            _manifest([entry], model="himawari", hours=6), "himawari", "himawari.2026091703/manifest.json"
+        )
+
+    def test_a_segmented_window(self) -> None:
+        item = self.assertRoundTrips(_segmented_manifest(), "mrms", "mrms.2026081406/0815/manifest.json")
+        segments = [asset["xue:segment"] for key, asset in item["assets"].items() if key.startswith("cref@")]
+        self.assertEqual(segments, sorted(segments), "segments are listed in ascending time order")
+
+    def test_a_projected_grid_and_a_column_store(self) -> None:
+        tmp2m = {**_store_entry("tmp2m"), "grid": LAMBERT_GRID}
+        prate = {**_container_entry("prate"), "grid": LAMBERT_GRID}
+        source = source_spec("hrrr")
+        manifest = build_bin_manifest(
+            datetime(2026, 11, 5, tzinfo=UTC),
+            bundles=[tmp2m, prate],
+            expected_hours=18,
+            model=source.manifest_model,
+            product=source.product,
+            require_core_variables=False,
+            columns={"path": "columns.zarr", "byteLength": 99, "crc32": "c0105eed"},
+        )
+        self.assertRoundTrips(manifest, "hrrr", "hrrr.2026110500/manifest.json")
+
+    def test_the_bundle_order_is_the_manifest_s(self) -> None:
+        manifest = _manifest([_container_entry(name) for name in ("wind10m", "prate", "tmp2m", "hgt500")])
+        item = self.assertRoundTrips(manifest, "gfs", "gfs.2026081406/manifest.json")
+        self.assertEqual(item["properties"]["xue:bundles"], ["wind10m", "prate", "tmp2m", "hgt500"])
+
+    def test_the_committed_fixtures_round_trip(self) -> None:
+        # The live Items reach into the run's directory; rebased back beside
+        # the manifest, they name what it names.
+        for name, run_dir in (("gfs", "gfs.2026081406"), ("himawari", "himawari.2026120220/2210")):
+            with self.subTest(name=name):
+                manifest = json.loads((FIXTURES / "stac" / f"{name}.manifest.json").read_text(encoding="utf-8"))
+                live = json.loads((FIXTURES / "stac" / f"{name}.item.json").read_text(encoding="utf-8"))
+                item = stac.relocate_item(live, from_dir=name, to_dir=run_dir)
+                self.assertEqual(_shell_view(_manifest_from_item(item)), _shell_view(manifest))
+        manifest = json.loads((FIXTURES / "stac" / "case.manifest.json").read_text(encoding="utf-8"))
+        item = json.loads((FIXTURES / "stac" / "case.item.json").read_text(encoding="utf-8"))
+        self.assertEqual(_shell_view(_manifest_from_item(item)), _shell_view(manifest))
+        row = json.loads((FIXTURES / "stac" / "case.row.json").read_text(encoding="utf-8"))
+        for field in stac.CASE_ROW_FIELDS:
+            if field in row:
+                self.assertEqual(item["properties"][f"xue:{field}"], row[field])
+
+    def test_the_committed_fixtures_are_what_the_script_writes(self) -> None:
+        from tests import prepare_stac_fixture
+
+        for name, data in prepare_stac_fixture.fixtures().items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    (FIXTURES / "stac" / name).read_bytes(),
+                    data,
+                    "regenerate with tests/prepare_stac_fixture.py and commit the diff",
+                )
+
+
 @unittest.skipIf(pystac is None, "pystac is not installed")
 class PystacRoundTripTests(unittest.TestCase):
     def test_pystac_reads_what_is_written(self) -> None:
