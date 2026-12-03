@@ -310,11 +310,22 @@ export interface ItemCase {
   itemUrl: string;
 }
 
+/** The id of a feature, or null where it has none. */
+export function featureId(feature: unknown): string | null {
+  const id = (feature as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? id : null;
+}
+
 /** The cases of a showcase ItemCollection at `url`, in its order. A feature
- * this reader cannot make a row of is dropped with a warning, as the catalog
- * drops a row it cannot read, so a new kind of case never empties the page;
+ * this reader cannot make a row of is dropped with a warning and its id
+ * (null where it has none) pushed onto `rejected`, so the caller can read
+ * that case from elsewhere and a new kind of case never empties the page;
  * only the collection's own shape and a repeated id throw. */
-export function casesFromItemCollection(collection: unknown, url: string): ItemCase[] {
+export function casesFromItemCollection(
+  collection: unknown,
+  url: string,
+  rejected: (string | null)[] = [],
+): ItemCase[] {
   if (typeof collection !== "object" || collection === null || Array.isArray(collection)) {
     fail("item collection must be an object");
   }
@@ -326,8 +337,9 @@ export function casesFromItemCollection(collection: unknown, url: string): ItemC
       const row = caseFromItem(feature);
       cases.push({ row, item: feature as StacRunItem, itemUrl: url });
     } catch (error) {
-      const id = typeof (feature as { id?: unknown } | null)?.id === "string" ? (feature as { id: string }).id : "?";
-      console.warn(`showcase: skipping case ${id}: ${error instanceof Error ? error.message : String(error)}`);
+      const id = featureId(feature);
+      rejected.push(id);
+      console.warn(`showcase: skipping case ${id ?? "?"}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   // The rest of the collection's shape, now that each feature has had its

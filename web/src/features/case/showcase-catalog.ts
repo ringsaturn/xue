@@ -10,7 +10,7 @@ import {
   validateManifest,
 } from "../../data/manifest";
 import { fetchStacJson } from "../../data/stacfetch";
-import { casesFromItemCollection, manifestFromItem } from "../../data/stacitem";
+import { casesFromItemCollection, featureId, manifestFromItem } from "../../data/stacitem";
 import { gibsLayer } from "../../products/gibs/gibs";
 import { latitudeOf, longitudeOf, mercatorX, mercatorY, worldPixels, zoomForSpan } from "../../render/mercator";
 import { isKnownZone } from "../../ui/timezone";
@@ -767,38 +767,84 @@ export function validateCatalog(input: unknown): ShowcaseCatalog {
   return { schemaVersion: 1, generatedAt: String(value.generatedAt ?? ""), cases };
 }
 
+/** The catalog from `showcase/items.json`, with what a fallback needs to
+ * stand in for the cases it refused. */
+export interface ItemsCatalog extends ShowcaseCatalog {
+  /** Every feature's id in the collection's order, null for one without. */
+  order: (string | null)[];
+  /** The ids of the features refused, null for one without an id. */
+  rejected: (string | null)[];
+}
+
 /** The catalog from `showcase/items.json` at `url`: each feature's row held
  * to the case rules, a case it refuses dropped with a warning, as
- * `validateCatalog` drops a row. */
-export function catalogFromItems(input: unknown, url: string): ShowcaseCatalog {
+ * `validateCatalog` drops a row, and listed in `rejected`. */
+export function catalogFromItems(input: unknown, url: string): ItemsCatalog {
   const cases: ShowcaseCase[] = [];
-  for (const entry of casesFromItemCollection(input, url)) {
+  const rejected: (string | null)[] = [];
+  for (const entry of casesFromItemCollection(input, url, rejected)) {
     try {
       const showcaseCase = validateCase(entry.row);
       caseItems.set(showcaseCase, { item: entry.item, itemUrl: entry.itemUrl });
       cases.push(showcaseCase);
     } catch (error) {
+      rejected.push(String(entry.row.id));
       console.warn(
         `showcase: skipping case ${String(entry.row.id)}: ${error instanceof Error ? error.message : error}`,
       );
     }
   }
-  return { schemaVersion: 1, generatedAt: "", cases };
+  const order = (input as { features: unknown[] }).features.map(featureId);
+  return { schemaVersion: 1, generatedAt: "", cases, order, rejected };
 }
 
-/** The catalog: `showcase/items.json`, else `showcase.json` where the
- * ItemCollection is missing or not one this shell reads. */
-export async function fetchCatalog(baseUrl: string): Promise<ShowcaseCatalog> {
-  try {
-    const itemsUrl = new URL(`${baseUrl}${ITEMS_FILENAME}`, document.baseURI);
-    return catalogFromItems(await fetchStacJson(itemsUrl), itemsUrl.href);
-  } catch {
-    // The rows of showcase.json, as before the Items.
+/** The Items' cases with each refused one taken from `showcase.json`'s
+ * rows, in the collection's order. A refused feature without an id cannot
+ * be placed, so then every row the collection does not name follows. */
+export function mergeCatalogs(items: ItemsCatalog, rows: ShowcaseCatalog): ShowcaseCatalog {
+  const fromItems = new Map(items.cases.map((entry) => [entry.id, entry]));
+  const fromRows = new Map(rows.cases.map((entry) => [entry.id, entry]));
+  const seen = new Set<string>();
+  const cases: ShowcaseCase[] = [];
+  const add = (entry: ShowcaseCase | undefined) => {
+    if (entry === undefined || seen.has(entry.id)) return;
+    seen.add(entry.id);
+    cases.push(entry);
+  };
+  for (const id of items.order) if (id !== null) add(fromItems.get(id) ?? fromRows.get(id));
+  if (items.rejected.includes(null)) {
+    const named = new Set(items.order);
+    for (const entry of rows.cases) if (!named.has(entry.id)) add(entry);
   }
+  return { schemaVersion: 1, generatedAt: rows.generatedAt, cases };
+}
+
+/** The rows of `showcase.json`. */
+async function fetchRows(baseUrl: string): Promise<ShowcaseCatalog> {
   const url = new URL(`${baseUrl}${CATALOG_FILENAME}`, document.baseURI);
   const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`showcase catalog request failed (${response.status})`);
   return validateCatalog(await response.json());
+}
+
+/** The catalog: `showcase/items.json`, else `showcase.json` where the
+ * ItemCollection is missing or not one this shell reads. A case the
+ * collection lists but this shell refuses is taken from `showcase.json`,
+ * whose row a shell may read where it cannot read the case's Item. */
+export async function fetchCatalog(baseUrl: string): Promise<ShowcaseCatalog> {
+  let items: ItemsCatalog;
+  try {
+    const itemsUrl = new URL(`${baseUrl}${ITEMS_FILENAME}`, document.baseURI);
+    items = catalogFromItems(await fetchStacJson(itemsUrl), itemsUrl.href);
+  } catch {
+    return fetchRows(baseUrl);
+  }
+  if (items.rejected.length === 0) return items;
+  try {
+    return mergeCatalogs(items, await fetchRows(baseUrl));
+  } catch {
+    return items;
+  }
 }
 
 /** The case string for `locale`, falling back rather than rendering an empty
