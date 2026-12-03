@@ -55,7 +55,7 @@ ECMWF_BASE_URLS = tuple(
 )
 if not ECMWF_BASE_URLS:
     raise ValueError("XUE_ECMWF_BASE_URLS must contain at least one URL")
-ECMWF_REQUEST_INTERVAL = float(os.environ.get("XUE_ECMWF_REQUEST_INTERVAL", "0.75"))
+ECMWF_REQUEST_INTERVAL = 0.75
 # Mirrors that answer bursts without throttling, so the pacing below does not
 # apply to them. Google's copy took the whole 22-record set of eight frames
 # four frames at a time — 184 range requests in one burst — with every

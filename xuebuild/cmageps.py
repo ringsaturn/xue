@@ -54,9 +54,9 @@ LOG = logging.getLogger(__name__)
 #: days, read by name under the day each file arrived. Further caches are
 #: further entries (KMA's and DWD's serve the product by name too, but
 #: keep it about a day).
-NOAA_CACHE_URL = os.environ.get("XUE_CMAGEPS_NOAA_CACHE_URL", wis2.NOAA_CACHE_URL).rstrip("/")
+NOAA_CACHE_URL = wis2.NOAA_CACHE_URL
 NOAA_CACHE_PREFIX = "data/cn-cma/data/core/weather/prediction/forecast/medium-range/probabilistic/global/"
-JMA_CACHE_URL = os.environ.get("XUE_CMAGEPS_JMA_CACHE_URL", wis2.JMA_CACHE_URL).rstrip("/")
+JMA_CACHE_URL = wis2.JMA_CACHE_URL
 JMA_CACHE_PREFIX = "wis2/data/cn-cma:data.core.weather.prediction.forecast.medium-range.probabilistic.global/"
 CMA_CACHE_URL = os.environ.get("XUE_CMAGEPS_CMA_CACHE_URL", "https://gc.wis.cma.cn").rstrip("/")
 CACHES: tuple[Cache | NamedCache, ...] = (
