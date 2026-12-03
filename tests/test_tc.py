@@ -141,6 +141,21 @@ class TcwTests(unittest.TestCase):
         self.assertEqual(product.history.points[-1].vmax, 28.3)
         self.assertTrue(product.history.provisional)
 
+    def test_warning_issue_time_precision(self) -> None:
+        warning = (RAW / "jtwc" / "ep1426.tcw").read_text()
+        for stamp, expected in (
+            ("2609121230", utc(2026, 9, 12, 12, 30)),
+            ("260912123059", utc(2026, 9, 12, 12, 30, 59)),
+            ("260912123", None),
+            ("26091212305", None),
+            ("2602311230", None),
+        ):
+            with self.subTest(stamp=stamp):
+                product = tcw.parse_tcw(warning.replace("260912032055", stamp))
+                self.assertEqual(product.issued, expected)
+                assert product.forecast is not None
+                self.assertEqual(product.forecast.issued, expected)
+
     def test_formation_alert(self) -> None:
         product = tcw.parse_tcw((RAW / "jtwc" / "ep9726.tcw").read_text())
         self.assertEqual((product.kind, product.short_id), ("alert", "97X"))

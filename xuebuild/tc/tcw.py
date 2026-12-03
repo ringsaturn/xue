@@ -74,14 +74,16 @@ def _tenths(value: str, hemisphere: str, positive: str) -> float:
     return degrees if hemisphere == positive else -degrees
 
 
-def _stamp(value: str, year: int | None = None) -> datetime | None:
+def _stamp(value: str) -> datetime | None:
     """``260912032055`` (YYMMDDHHMMSS) or ``2609120100`` (YYMMDDHHMM)."""
-    for pattern in ("%y%m%d%H%M%S", "%y%m%d%H%M"):
-        try:
-            return datetime.strptime(value, pattern).replace(tzinfo=UTC)
-        except ValueError:
-            continue
-    return None
+    # strptime accepts single-digit fields, so the stamp's width selects its precision.
+    pattern = {10: "%y%m%d%H%M", 12: "%y%m%d%H%M%S"}.get(len(value))
+    if pattern is None:
+        return None
+    try:
+        return datetime.strptime(value, pattern).replace(tzinfo=UTC)
+    except ValueError:
+        return None
 
 
 def _history(lines: list[str], base: datetime) -> Track:
