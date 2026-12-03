@@ -124,7 +124,7 @@ the field existed keeps an Item without it) and how it stands to a pointer:
      for a manifest already on disk (only a build, `assemble-run` and
      `build-columns` write one); the `publish-report-<model>` artifact of the
      publish that took that run live (kept 14 days) holds `latest*.json`,
-     the manifest and the Items. Take the artifact of the run's last publish
+     the manifest, the run's Item and the Collection. Take the artifact of the run's last publish
      (a top-up's, if it had one) and put the pointer at
      `web/public/data/latest*.json`. Copy the manifest from the bucket, not
      the artifact, to `web/public/data/<m>.<r>/manifest.json`: a column
