@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PageState } from "../../web/src/app/pagestate";
 import { createPrimarySwitch, type PrimarySwitchDeps } from "../../web/src/app/primaryswitch";
-import { createRunLifetime, type RunEnd, type Scope, Superseded } from "../../web/src/app/scope";
 import type { VariableSession } from "../../web/src/app/session";
 import { StoreRejectedError } from "../../web/src/app/sessions";
 import { type ForecastManifest, ManifestRejectedError, type VariantDescriptor } from "../../web/src/data/manifest";
+import { createRunLifetime, type RunEnd, type Scope, Superseded } from "../../web/src/ui/scope";
 
 interface Deferred<T> {
   promise: Promise<T>;

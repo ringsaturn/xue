@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
-import { createRunLifetime } from "../../web/src/app/scope";
 import { FetchError } from "../../web/src/data/fetcherror";
 import { borrowBundles, type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
 import {
@@ -15,6 +14,7 @@ import {
 } from "../../web/src/data/stacfetch";
 import { manifestFromItem } from "../../web/src/data/stacitem";
 import { openMosaicMembers } from "../../web/src/features/mosaic/mosaicview";
+import { createRunLifetime } from "../../web/src/ui/scope";
 
 type Json = Record<string, unknown>;
 type ItemJson = Json & { properties: Json; assets: Record<string, Json> };

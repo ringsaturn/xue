@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRunLifetime } from "../../web/src/app/scope";
 import type { DecodeChannel, VariableSession } from "../../web/src/app/session";
 import {
   artifactUrl,
@@ -15,6 +14,7 @@ import {
 } from "../../web/src/app/sessions";
 import type { BundleMetadata, ForecastManifest } from "../../web/src/data/manifest";
 import { WHOLE_PLANE_COVERAGE } from "../../web/src/render/tiles";
+import { createRunLifetime } from "../../web/src/ui/scope";
 import { globalGrid, registryEntries, registryVariable } from "./helpers";
 
 const RUN_TIME = "2026-08-15T06:00:00Z";

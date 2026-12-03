@@ -13,10 +13,10 @@ import {
   ManifestRejectedError,
   type VariantDescriptor,
 } from "../data/manifest";
+import { createInnerLifetime, type RunEnd, type RunLifetime, type Scope } from "../ui/scope";
 import { errorText } from "./errortext";
 import type { createLoadStatus } from "./loadstatus";
 import type { PageState } from "./pagestate";
-import { createInnerLifetime, type RunEnd, type RunLifetime, type Scope } from "./scope";
 import type { VariableSession } from "./session";
 import { type SessionRegistry, StoreRejectedError } from "./sessions";
 

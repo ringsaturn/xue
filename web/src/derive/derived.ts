@@ -4,7 +4,6 @@
 // their planes and feeds the layers.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
-import type { RunEnd, RunLifetime, Scope } from "../app/scope";
 import type { DecodedFrame, VariableSession } from "../app/session";
 import {
   DERIVED_FIRE_IDS,
@@ -33,6 +32,7 @@ import { contourSmoothingCells } from "../data/pressure";
 import type { WindParticleLayer } from "../features/particles/particles";
 import { type ContourStyle, ForecastLayer } from "../render/layer";
 import type { MessageKey } from "../ui/i18n/i18n";
+import type { RunEnd, RunLifetime, Scope } from "../ui/scope";
 import { DERIVED_MAX_CODE, frontPalette, inflowPalette, thermalFrontZone, warmMoistInflow } from "./composite";
 import { fireWeatherAlert, fireWeatherAlertPalette, fosbergPalette, fosbergPlane } from "./firewx";
 import { hotspotPalette, hotspots } from "./hotspot";

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MosaicMember } from "../../web/src/app/rasterslot";
 import { createRunOpener, type RunOpenerDeps } from "../../web/src/app/runopen";
-import { createRunLifetime, Superseded } from "../../web/src/app/scope";
 import { compositionForPrimary, compositionPrimary, type ViewComposition } from "../../web/src/app/viewstate";
 import {
   FORECAST_MODELS,
@@ -11,6 +10,7 @@ import {
 } from "../../web/src/data/manifest";
 import { PRESSURE_BUNDLE_IDS } from "../../web/src/data/pressure";
 import { caseParts, type ShowcaseCase } from "../../web/src/features/case/showcase-catalog";
+import { createRunLifetime, Superseded } from "../../web/src/ui/scope";
 import { formatStamp } from "../../web/src/ui/timezone";
 
 interface Deferred<T> {

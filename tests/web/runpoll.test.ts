@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
-import { createRunLifetime } from "../../web/src/app/scope";
 import { type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
 import { liveRoute, resetLiveRoutes } from "../../web/src/data/stacfetch";
+import { createRunLifetime } from "../../web/src/ui/scope";
 
 type Json = Record<string, unknown>;
 type ItemJson = Json & { properties: Json; assets: Record<string, Json> };
