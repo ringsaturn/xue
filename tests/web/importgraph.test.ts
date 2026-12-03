@@ -31,7 +31,7 @@ const RANK: Record<string, number> = {
 const UPWARD: Record<string, string[]> = {
   "data/chartpresets.ts": ["derive/thickness.ts"],
   "data/gridmap.ts": ["render/mercator.ts"],
-  "data/manifest.ts": ["render/tiles.ts"],
+  "data/tiers.ts": ["render/tiles.ts"],
   "decode/columnsource.ts": ["app/session.ts", "app/urlstate.ts"],
   "decode/zarr/channel.ts": ["app/session.ts", "app/urlstate.ts"],
   "derive/derived.ts": [
