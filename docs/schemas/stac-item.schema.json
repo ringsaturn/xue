@@ -89,7 +89,13 @@
         "xue:bandwidth": {"type": "integer", "minimum": 1},
         "xue:grid": {"description": "A reduced tier's, a poster's or the retired video's grid size.", "$ref": "#/$defs/TierGrid"},
         "xue:bundleGrid": {"description": "A full tier's bundle grid, the manifest entry's grid block verbatim.", "$ref": "manifest.schema.json#/$defs/Grid"},
-        "xue:metadata": {"$ref": "bundle-metadata.schema.json"},
+        "xue:metadata": {
+          "description": "The poster's metadataJson, parsed: any version a manifest's poster may hold. Versions 1 and 2 are read forever and published by nothing; they are the readers' own checks, as in a manifest.",
+          "anyOf": [
+            {"$ref": "bundle-metadata.schema.json"},
+            {"type": "object", "required": ["schemaVersion"], "properties": {"schemaVersion": {"type": "integer", "enum": [1, 2]}}}
+          ]
+        },
         "xue:codec": {"type": "string"}
       }
     },

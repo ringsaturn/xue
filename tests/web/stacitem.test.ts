@@ -122,6 +122,24 @@ describe("manifestFromItem", () => {
     expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/xue:metadata/);
   });
 
+  it("reads a poster's metadata of every version a manifest's poster may hold", () => {
+    for (const schemaVersion of [1, 2, 3]) {
+      const item = gfsItem();
+      const poster = item.assets["tmp2m-poster"]!;
+      poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion };
+      const { manifest } = manifestFromItem(item, `${BASE}gfs/item.json`);
+      const metadataJson = manifest.bundles.find((bundle) => bundle.variable === "tmp2m")!.poster!.metadataJson;
+      expect(JSON.parse(metadataJson).schemaVersion).toBe(schemaVersion);
+    }
+  });
+
+  it("refuses a poster's metadata of a version no reader reads", () => {
+    const item = gfsItem();
+    const poster = item.assets["tmp2m-poster"]!;
+    poster["xue:metadata"] = { ...(poster["xue:metadata"] as Json), schemaVersion: 9 };
+    expect(() => manifestFromItem(item, `${BASE}gfs/item.json`)).toThrow(/xue:metadata/);
+  });
+
   it("refuses a bundle without a full tier", () => {
     const item = gfsItem();
     delete item.assets.wind10m;
