@@ -18,10 +18,10 @@ import { PRESSURE_BUNDLE_IDS } from "../data/pressure";
 import { caseParts, type ShowcaseCase } from "../features/case/showcase-catalog";
 import { dataBaseUrl } from "../site/site";
 import { t } from "../ui/i18n/i18n";
+import type { RunEnd, Scope } from "../ui/scope";
 import { formatStamp } from "../ui/timezone";
 import type { PageState } from "./pagestate";
 import type { MosaicMember } from "./rasterslot";
-import type { RunEnd, Scope } from "./scope";
 import { DEFAULT_VARIABLE } from "./urlstate";
 import {
   compositionForPrimary,

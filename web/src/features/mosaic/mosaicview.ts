@@ -7,7 +7,6 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { type MosaicMember, makeSlot, type RasterSlot } from "../../app/rasterslot";
-import type { RunLifetime } from "../../app/scope";
 import type { VariableSession } from "../../app/session";
 import type { createSessionRegistry } from "../../app/sessions";
 import {
@@ -21,6 +20,7 @@ import {
 import { fetchLiveRun, headManifest, pollLiveRun } from "../../data/stacfetch";
 import { FIELD_ANCHOR_LAYER } from "../../map/basemap";
 import { dataBaseUrl } from "../../site/site";
+import type { RunLifetime } from "../../ui/scope";
 import { bandContains, mosaicBands, primaryMember } from "./mosaic";
 
 /** What the mosaic reads off the page, at call time. */

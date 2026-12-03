@@ -4,7 +4,6 @@
 
 import { type Map as MaplibreMap, Marker } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
-import type { RunEnd, RunLifetime, Scope } from "../../app/scope";
 import type { PointSession, VariableSession } from "../../app/session";
 import { linkPoint } from "../../app/urlstate";
 import type { ViewState } from "../../app/viewstate";
@@ -80,6 +79,7 @@ import { decodeValue } from "../../render/palettes";
 import { escapes } from "../../ui/escapestack";
 import { formatPointDegrees, normalizeLongitude } from "../../ui/format";
 import { shellPath, t } from "../../ui/i18n/i18n";
+import type { RunEnd, RunLifetime, Scope } from "../../ui/scope";
 import { createSheet } from "../../ui/sheet";
 import type { TimelineSegment } from "../../ui/timeline";
 import { setPinnedZone, zoneAt, zoneDisplayName } from "../../ui/timezone";

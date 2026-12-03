@@ -8,7 +8,6 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { cacheKey } from "../../app/planecache";
 import { makeSlot, type RasterSlot } from "../../app/rasterslot";
-import type { RunEnd, RunLifetime, Scope } from "../../app/scope";
 import type { DecodedFrame, VariableSession } from "../../app/session";
 import { sessionCoverage } from "../../app/sessions";
 import type { DerivedFireId } from "../../app/urlstate";
@@ -29,6 +28,7 @@ import { buildPhasePalette, phaseLegendGradient } from "../../render/palettes";
 import { firstSymbolLayerId } from "../../render/projection";
 import type { TileRect } from "../../render/tiles";
 import { type MessageKey, t } from "../../ui/i18n/i18n";
+import type { RunEnd, RunLifetime, Scope } from "../../ui/scope";
 import { isDark } from "../../ui/theme";
 import { formatTemperature } from "../../ui/units";
 import {

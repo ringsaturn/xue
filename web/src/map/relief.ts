@@ -3,7 +3,6 @@
 // is lapse.ts; the shader side is layer.ts.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
-import type { RunEnd, RunLifetime, Scope } from "../app/scope";
 import type { VariableSession } from "../app/session";
 import { cropGrid, geoGrid, gridMapFor } from "../data/gridmap";
 import {
@@ -22,6 +21,7 @@ import {
   lapseWeight,
 } from "../render/layer";
 import { type TileRect, viewportTileRects } from "../render/tiles";
+import type { RunEnd, RunLifetime, Scope } from "../ui/scope";
 
 /** What the relief correction reads off the page: the map, the run and the
  * primary session (live, through getters), and the session functions it

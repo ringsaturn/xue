@@ -14,9 +14,9 @@ import {
 } from "../data/manifest";
 import { adoptColumnsAcross, headManifest, type LiveHead, pollLiveRun } from "../data/stacfetch";
 import { dataBaseUrl } from "../site/site";
+import { type RunLifetime, Superseded } from "../ui/scope";
 import type { EmbedHub } from "./embed";
 import type { PageState } from "./pagestate";
-import { type RunLifetime, Superseded } from "./scope";
 
 /** What this reads off the page, at call time. */
 export interface RunPollDeps {

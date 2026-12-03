@@ -105,6 +105,7 @@ import {
   t,
 } from "../ui/i18n/i18n";
 import { DEFAULT_FPS, defaultFpsForLoop, nextFps, parseStoredFps } from "../ui/playback";
+import { createRunLifetime, type RunEnd, type Scope } from "../ui/scope";
 import { createSheet } from "../ui/sheet";
 import { onThemeChange } from "../ui/theme";
 import {
@@ -154,7 +155,6 @@ import { createRail } from "./railview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import { createRunOpener } from "./runopen";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
-import { createRunLifetime, type RunEnd, type Scope } from "./scope";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
   artifactUrl,

@@ -52,8 +52,8 @@ import {
   WHOLE_PLANE_COVERAGE,
 } from "../render/tiles";
 import { type MessageKey, t } from "../ui/i18n/i18n";
+import { type RunEnd, type Scope, Superseded } from "../ui/scope";
 import type { PageState } from "./pagestate";
-import { type RunEnd, type Scope, Superseded } from "./scope";
 import type { DecodeChannel, PointSession, VariableSession } from "./session";
 import type { DataBackend } from "./urlstate";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createInnerLifetime, createRunLifetime, Superseded } from "../../web/src/app/scope";
+import { createInnerLifetime, createRunLifetime, Superseded } from "../../web/src/ui/scope";
 
 describe("the run lifetime", () => {
   it("keeps one scope live: the newest, until the next begins", () => {
