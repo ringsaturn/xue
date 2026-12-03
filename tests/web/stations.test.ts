@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseStationsFromSearch, searchWithStations } from "../../web/src/app/urlstate";
@@ -47,20 +47,11 @@ import soundingIndexJson from "../fixtures/sounding/expected/index.json";
 import soundingPointerJson from "../fixtures/sounding/expected/latest-sounding.json";
 import synopPointerJson from "../fixtures/synop/expected/latest-synop.json";
 import synopIndexJson from "../fixtures/synop/expected/synop/2026/10/05/synop.202610050010/index.json";
+import { repositoryRoot } from "./helpers";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the two `.jsonl`
  * goldens — which are not JSON modules and cannot be imported — are found
  * from the working directory, the way `zarr.test.ts` finds its fixtures. */
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
-
 function fixture(path: string): Uint8Array {
   return new Uint8Array(readFileSync(join(repositoryRoot(), "tests/fixtures", path)));
 }

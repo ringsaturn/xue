@@ -1,6 +1,6 @@
 /** The column channel's messages, over the committed fixture. */
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,16 +8,7 @@ vi.mock("../../web/src/decode/zarr/wasm", () => ({ loadWasm: async () => {} }));
 
 import { createColumnEndpoint } from "../../web/src/decode/zarr/columnendpoint";
 import { localFetch } from "../../web/tooling/localfetch";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 const ROOT = join(repositoryRoot(), "tests/fixtures/column");
 

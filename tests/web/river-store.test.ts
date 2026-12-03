@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { type FetchLike, ZarrStore } from "../../web/src/decode/zarr/store";
@@ -14,16 +14,7 @@ import {
   readNetworkArray,
 } from "../../web/src/products/river/store";
 import { buildNetworkStore, fixtureCode, LOG1P_CODEBOOK, type NetworkStoreFixture } from "./fixtures/river";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 let codec: NetworkCodec;
 

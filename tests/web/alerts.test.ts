@@ -3,7 +3,7 @@
  * warnings are joined to their boundary sets, the style the layers add,
  * the card's text choices and the boundary sets' source URL. */
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
@@ -29,16 +29,7 @@ import {
 } from "../../web/src/products/alerts/schema";
 import { pickLanguageTag } from "../../web/src/ui/i18n/langtag";
 import alertsPointerJson from "../fixtures/alerts/expected/latest-alerts.json";
-
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
+import { repositoryRoot } from "./helpers";
 
 type Json = Record<string, unknown>;
 

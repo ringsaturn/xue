@@ -1,5 +1,8 @@
 /** Fixture builders the web unit tests share. */
 
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+
 import registryText from "../../rust/xue/registry.json?raw";
 
 import type {
@@ -188,4 +191,16 @@ export function globalGrid(overrides: Record<string, unknown> = {}): BundleMetad
     },
     variables: [],
   } as unknown as BundleMetadata;
+}
+
+/** The checkout's root: the nearest directory above the working one that
+ * holds `pyproject.toml`. */
+export function repositoryRoot(): string {
+  let directory = process.cwd();
+  while (!existsSync(join(directory, "pyproject.toml"))) {
+    const parent = dirname(directory);
+    if (parent === directory) throw new Error("repository root not found from the working directory");
+    directory = parent;
+  }
+  return directory;
 }

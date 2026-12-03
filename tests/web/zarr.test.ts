@@ -27,7 +27,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { constants as zlibConstants, zstdCompressSync } from "node:zlib";
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -41,19 +41,10 @@ import { ProbeSeries, probeSeriesValues } from "../../web/src/features/probe/pro
 import { decodeLog, decodeValue } from "../../web/src/render/palettes";
 import { type TileRect, viewportTileRects } from "../../web/src/render/tiles";
 import { localFetch, newFetchLog } from "../../web/tooling/localfetch";
+import { repositoryRoot } from "./helpers";
 
 /** Under jsdom `import.meta.url` is not a file URL, so the repository is
  * found from the working directory: the directory holding pyproject.toml. */
-function repositoryRoot(): string {
-  let directory = process.cwd();
-  while (!existsSync(join(directory, "pyproject.toml"))) {
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error("repository root not found from the working directory");
-    directory = parent;
-  }
-  return directory;
-}
-
 const REPOSITORY_ROOT = repositoryRoot();
 const FIXTURE_ROOT = join(REPOSITORY_ROOT, "tests/fixtures/generated/web");
 const WASM_DIR = join(REPOSITORY_ROOT, "web/src/wasm/");

@@ -947,6 +947,9 @@ describe("modelDefaultVariable", () => {
 });
 
 describe("dataset kinds", () => {
+  /** A manifest's bundle entry for a store named by its id. */
+  const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
+
   it("marks the radar mosaics as observations and the forecasts as forecasts", () => {
     // Mirrors SourceSpec.observation in xue/sources.py; the viewer titles its
     // timeline off this (run cycle and lead time vs. series start and elapsed).
@@ -1360,7 +1363,6 @@ describe("dataset kinds", () => {
     }
     // A case: a crop of the 4530 × 2970 grid, the 20-frame axis from +6 h
     // to +120 h, the three river bundles as Zarr stores.
-    const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
     const flood = {
       schemaVersion: 5,
       model: "EFAS-v5",
@@ -1456,7 +1458,6 @@ describe("dataset kinds", () => {
     expect(isCaseOnlyModel("era5")).toBe(true);
     expect(isObservationModel("era5")).toBe(false);
     expect(FORECAST_MODEL_IDS).not.toContain("era5");
-    const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
     const reanalysis = {
       schemaVersion: 5,
       model: "ERA5",
@@ -1487,7 +1488,6 @@ describe("dataset kinds", () => {
     expect(isCaseOnlyModel("cams")).toBe(true);
     expect(isObservationModel("cams")).toBe(false);
     expect(FORECAST_MODEL_IDS).not.toContain("cams");
-    const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
     const analysis = {
       schemaVersion: 5,
       model: "CAMS",
@@ -1503,7 +1503,6 @@ describe("dataset kinds", () => {
   it("admits a CMA-CW-DUST run on its surface dust concentration and refuses one without it", () => {
     // Mirrors the `cmadust` entry of SOURCES: seven days, hourly to F072
     // then three-hourly, two bundles, the dust concentration the core.
-    const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
     const run = {
       schemaVersion: 5,
       model: "CMA-CW-DUST",
@@ -1523,7 +1522,6 @@ describe("dataset kinds", () => {
   it("admits a SILAM run on its surface PM2.5 and refuses one without it", () => {
     // Mirrors the `silam` entry of SOURCES: five days from F001, hourly to
     // F072 then three-hourly, PM2.5 and PM10.
-    const store = (id: string) => ({ zarr: { path: `${id}.zarr`, byteLength: 1, crc32: "00000000" } });
     const run = {
       schemaVersion: 5,
       model: "SILAM",
