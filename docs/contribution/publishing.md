@@ -123,9 +123,12 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   pass; `behind` (an earlier run or round, or the pointer's manifest under an
   older CRC-32: a flip that stopped between the two) passes with a note,
   since this publish rewrites the Item and refusing would wedge every later
-  publish; `ahead` naming a run other than this one (the pointer was moved
-  back without its Item) fails the job until the two are made one again. An
-  Item that cannot be read fails it, as a pointer does.
+  publish; `ahead` (the pointer was moved back, by a rollback, without its
+  Item) passes with a `::warning::` for the same reason: every publish that
+  passes the check rewrites both documents, so refusing would block the
+  rerun of the rollback and every scheduled publish after it, the only
+  writes that repair the state. An Item that cannot be read fails the job,
+  as a pointer does.
 - **Prunes.** `prune-r2` keeps the run the pointer names and the run the live
   Item names, beyond `KEEP`; `prune-r2-rounds` keeps the round each names. An
   Item that cannot be read stops the prune.
