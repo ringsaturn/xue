@@ -66,7 +66,8 @@ normative in [../tc.md](../tc.md), [../airport.md](../airport.md),
   `pointproduct.shaped` (fire, aq and alerts; tc, sounding, airport and
   synop still check the shapes in `schema.py` too); the shell's checks are generated plain TypeScript
   (`make schemas`, `web/tooling/schemagen.ts` → `web/src/schema/generated/`,
-  held to a fresh run by `tests/web/schemagen.test.ts`), and a product's
+  held to a fresh run by `tests/web/schemagen.test.ts`; a schema the shell
+  never reads is listed in `SHELL_UNREAD` and gets no module), and a product's
   `schema.ts` runs its version gate, the generated check, then the same
   invariants; the data API reads the same goldens in its tests, and
   each of its readers ties the fields and columns it takes by name to the
