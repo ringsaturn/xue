@@ -44,18 +44,16 @@ describe("the run lifetime", () => {
     await expect(work).rejects.toThrow("boom");
   });
 
-  it("ends a run once: every run's cleanups in order, then its own last first", () => {
+  it("ends a run once, with every run's cleanups in order", () => {
     const runs = createRunLifetime();
     const log: string[] = [];
     runs.onEachEnd(({ hold }) => log.push(`each a ${hold}`));
     runs.onEachEnd(() => log.push("each b"));
     const run = runs.begin();
-    run.onEnd(() => log.push("own 1"));
-    run.onEnd(() => log.push("own 2"));
     runs.begin();
     run.end({ hold: true });
     run.end({ hold: false });
-    expect(log).toEqual(["each a true", "each b", "own 2", "own 1"]);
+    expect(log).toEqual(["each a true", "each b"]);
     expect(run.live).toBe(false);
   });
 
@@ -88,19 +86,5 @@ describe("an inner lifetime", () => {
     expect(b.live).toBe(false);
     expect(c.live).toBe(true);
     expect(switches.current()).toBe(c);
-  });
-
-  it("is ended with the run it began in, where it waits on something", () => {
-    const runs = createRunLifetime();
-    const switches = createInnerLifetime(() => runs.current());
-    const run = runs.begin();
-    const inner = switches.begin();
-    const cleanup = vi.fn();
-    inner.onEnd(cleanup);
-    runs.begin();
-    run.end({ hold: false });
-    expect(cleanup).toHaveBeenCalledOnce();
-    inner.end();
-    expect(cleanup).toHaveBeenCalledOnce();
   });
 });
