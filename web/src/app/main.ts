@@ -1042,6 +1042,7 @@ const slots: Record<"fill" | "lines", RasterSlot> = {
  * through getters and arrows. */
 const precipPhaseControl = createPrecipPhase({
   page,
+  runs,
   map,
   get view() {
     return view;
