@@ -647,12 +647,19 @@ export function createSessionRegistry(deps: SessionRegistryDeps) {
       deps.bindChannel(session, sequence);
       return session;
     })();
+    // An open can outlive `endRun` (a range probe or a download is not
+    // aborted with it), so it clears only its own entry, never the one the
+    // next run's open filed under the same id.
     if (memberKey !== null) {
       memberSessionLoads.set(memberKey, opening);
-      return opening.finally(() => memberSessionLoads.delete(memberKey));
+      return opening.finally(() => {
+        if (memberSessionLoads.get(memberKey) === opening) memberSessionLoads.delete(memberKey);
+      });
     }
     sessionLoads.set(variableId, opening);
-    return opening.finally(() => sessionLoads.delete(variableId));
+    return opening.finally(() => {
+      if (sessionLoads.get(variableId) === opening) sessionLoads.delete(variableId);
+    });
   }
 
   /** Credit a `progress` / `resident` message to the session its stream key

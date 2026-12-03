@@ -244,6 +244,49 @@ describe("session registry", () => {
     expect(registry.loading("tmp2m")).toBe(false);
   });
 
+  it("keeps the next run's open when an open the run outlived settles", async () => {
+    let sequence = 1;
+    let manifestUrl = "https://example.test/overtaken/manifest.json";
+    // The range probe's answers are remembered by URL across the file, so
+    // the left run's store gets a URL no other case probes, and its answer
+    // waits for the case.
+    let answerProbe!: () => void;
+    const probeAnswered = new Promise<void>((resolve) => (answerProbe = resolve));
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("/overtaken/")) await probeAnswered;
+      return { status: 206, body: { cancel: async () => {} }, arrayBuffer: async () => new ArrayBuffer(1) };
+    });
+    let openChannel!: () => void;
+    const channelOpened = new Promise<void>((resolve) => (openChannel = resolve));
+    const registryDeps = deps({
+      initializeChannel: async (channel) => {
+        await channelOpened;
+        return { worker: channel, metadata: metadata(), tiles: null };
+      },
+    });
+    Object.defineProperty(registryDeps.page, "initializeSequence", { get: () => sequence });
+    Object.defineProperty(registryDeps.page, "manifestUrl", { get: () => manifestUrl });
+    const registry = createSessionRegistry(registryDeps);
+    // The left run's open waits on its range probe, which `endRun` does not abort.
+    const left = registry.load("tmp2m", 1);
+    left.catch(() => {});
+    registry.endRun();
+    sequence = 2;
+    manifestUrl = "https://example.test/next/manifest.json";
+    // The next run's open of the same id is in its handshake.
+    const next = registry.load("tmp2m", 2);
+    answerProbe();
+    await expect(left).rejects.toMatchObject({ name: "AbortError" });
+    // The next run's open is still the one in flight: another caller joins it.
+    expect(registry.loading("tmp2m")).toBe(true);
+    const joined = registry.load("tmp2m", 2);
+    openChannel();
+    const [session, again] = await Promise.all([next, joined]);
+    expect(again).toBe(session);
+    expect(FakeWorker.spawned).toHaveLength(1);
+    expect(registry.drawable("tmp2m")).toBe(session);
+  });
+
   describe("handshake", () => {
     /** A registry whose handshake is the real one, on a sequence the case
      * moves; resolves the channel the handshake runs on once it starts. */
