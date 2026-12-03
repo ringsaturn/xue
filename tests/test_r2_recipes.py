@@ -26,8 +26,11 @@ BUCKET = "dataset"
 PREFIX = "xue"
 
 # The stand-in for `aws`: the subset of `s3` and `s3api` the recipes call,
-# against FAKE_ROOT as s3://dataset/. A key listed in FAKE_BROKEN fails to
-# read the way an unreachable endpoint does (not a 404).
+# against FAKE_ROOT as s3://dataset/, with the CLI v2's exit statuses and
+# wording where a recipe reads them. A key listed in FAKE_BROKEN fails to
+# read the way an unreachable endpoint does (not a 404): `cp` exits 1,
+# `ls` 255. FAKE_REFUSE_BATCH makes `delete-objects` report every key as
+# an error and delete nothing.
 FAKE_AWS = r"""
 import json, os, shutil, sys
 from pathlib import Path
@@ -53,15 +56,21 @@ def key(url):
     assert url.startswith("s3://dataset/"), url
     return url[len("s3://dataset/"):]
 
-def unreachable(k):
+def unreachable(k, status):
     print(f'fatal error: Could not connect to the endpoint URL: "https://fake/dataset/{k}"', file=sys.stderr)
-    sys.exit(255)
+    sys.exit(status)
 
 if service == "s3api" and verb == "delete-objects":
     batch = json.loads(Path(options["--delete"].removeprefix("file://")).read_text())
+    if os.environ.get("FAKE_REFUSE_BATCH"):
+        errors = [{"Key": e["Key"], "Code": "InternalError", "Message": "refused"} for e in batch["Objects"]]
+        print(json.dumps({"Errors": errors}))
+        sys.exit(0)
     for entry in batch["Objects"]:
         (root / entry["Key"]).unlink(missing_ok=True)
-    print(json.dumps({"Deleted": [{"Key": e["Key"]} for e in batch["Objects"]]}))
+    # Quiet: the CLI prints nothing for an empty response.
+    if not batch.get("Quiet"):
+        print(json.dumps({"Deleted": [{"Key": e["Key"]} for e in batch["Objects"]]}))
     sys.exit(0)
 if service != "s3":
     print(f"(fake) unhandled: {sys.argv[1:]}", file=sys.stderr); sys.exit(2)
@@ -76,11 +85,17 @@ if verb == "cp":
         sys.exit(0)
     k = key(source)
     if k in broken:
-        unreachable(k)
+        print(f'download failed: {source} to {target} Could not connect to the endpoint URL: '
+              f'"https://fake/dataset/{k}"', file=sys.stderr)
+        sys.exit(1)
     path = root / k
     if not path.is_file():
-        print(f'fatal error: An error occurred (404) when calling the HeadObject operation: Key "{k}" does not exist',
-              file=sys.stderr)
+        if target == "-":
+            print(f"download failed: {source} to - An error occurred (404) when calling the HeadObject "
+                  "operation: Not Found", file=sys.stderr)
+        else:
+            print(f'fatal error: An error occurred (404) when calling the HeadObject operation: Key "{k}" '
+                  "does not exist", file=sys.stderr)
         sys.exit(1)
     if target == "-":
         sys.stdout.write(path.read_text())
@@ -89,7 +104,7 @@ if verb == "cp":
 elif verb == "ls":
     k = key(rest[0])
     if k in broken:
-        unreachable(k)
+        unreachable(k, 255)
     if "--recursive" in options:
         base = root / k
         files = sorted(p for p in base.rglob("*") if p.is_file()) if base.is_dir() else []
@@ -105,7 +120,9 @@ elif verb == "ls":
 elif verb == "rm":
     k = key(rest[0])
     if "--dryrun" in options:
-        print(f"(dryrun) delete: s3://dataset/{k}")
+        doomed = sorted(p for p in (root / k).rglob("*") if p.is_file()) if "--recursive" in options else [root / k]
+        for p in doomed:
+            print(f"(dryrun) delete: s3://dataset/{p.relative_to(root)}")
     elif "--recursive" in options:
         shutil.rmtree(root / k, ignore_errors=True)
     else:
@@ -150,6 +167,7 @@ class RecipeCase(TempRoot, unittest.TestCase):
         fake.chmod(0o755)
         self.aws = fake
         self.broken: list[str] = []
+        self.refuse_batch = False
 
     def put(self, key: str, document: dict | str) -> None:
         path = self.bucket / PREFIX / key
@@ -165,6 +183,7 @@ class RecipeCase(TempRoot, unittest.TestCase):
             "FAKE_ROOT": str(self.bucket),
             "FAKE_LOG": str(self.log),
             "FAKE_BROKEN": " ".join(f"{PREFIX}/{k}" for k in self.broken),
+            "FAKE_REFUSE_BATCH": "1" if self.refuse_batch else "",
         }
         arguments = [f"{name}={value}" for name, value in variables.items()]
         return subprocess.run(
@@ -319,7 +338,7 @@ class PruneRunsTests(RecipeCase):
 
     def test_a_dry_run_deletes_nothing(self) -> None:
         output = self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="1", DRY_RUN="--dryrun"))
-        self.assertIn("(dryrun) delete: s3://dataset/xue/gfs.2026120212/", output)
+        self.assertIn("(dryrun) delete: s3://dataset/xue/gfs.2026120212/manifest.json", output)
         self.assertEqual(self.remaining(), list(self.RUNS))
 
     def test_refuses_when_the_item_cannot_be_read(self) -> None:
@@ -332,6 +351,25 @@ class PruneRunsTests(RecipeCase):
                 self.put("gfs/item.json", document)
                 self.assertRefuses(self.make("prune-r2", MODEL="gfs", KEEP="1"), "refusing to prune")
                 self.assertEqual(self.remaining(), list(self.RUNS))
+
+    def test_refuses_without_a_pointer(self) -> None:
+        for broken in ([], ["latest.json"]):
+            with self.subTest(broken=broken):
+                self.broken = broken
+                if not broken:
+                    (self.bucket / PREFIX / "latest.json").unlink()
+                self.assertRefuses(self.make("prune-r2", MODEL="gfs", KEEP="1"), "refusing to prune")
+                self.assertEqual(self.remaining(), list(self.RUNS))
+
+    def test_a_dry_run_without_a_pointer_has_nothing_to_prune(self) -> None:
+        (self.bucket / PREFIX / "latest.json").unlink()
+        output = self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="1", DRY_RUN="--dryrun"))
+        self.assertIn("nothing to prune", output)
+
+    def test_refuses_when_the_bucket_cannot_be_listed(self) -> None:
+        self.broken = [""]
+        self.assertRefuses(self.make("prune-r2", MODEL="gfs", KEEP="1"), "listing the bucket failed")
+        self.assertEqual(self.remaining(), list(self.RUNS))
 
 
 class PruneRoundsTests(RecipeCase):
@@ -382,6 +420,42 @@ class PruneRoundsTests(RecipeCase):
         self.broken = ["mrms/item.json"]
         self.assertRefuses(self.prune(), "refusing to prune")
         self.assertEqual(self.remaining(), list(self.ROUNDS))
+
+    def test_deletes_in_one_quiet_batch(self) -> None:
+        self.assertPasses(self.prune())
+        batches = [line for line in self.log.read_text().splitlines() if line.startswith("s3api delete-objects")]
+        self.assertEqual(len(batches), 2)
+        self.assertNotIn(" rm s3://", self.log.read_text())
+
+    def test_a_refused_batch_falls_back_to_a_recursive_remove(self) -> None:
+        self.refuse_batch = True
+        output = self.assertPasses(self.prune())
+        self.assertIn("was refused; removing it with a listing", output)
+        self.assertEqual(self.remaining(), ["1039", "1044"])
+
+    def test_refuses_without_a_pointer(self) -> None:
+        (self.bucket / PREFIX / "latest-mrms.json").unlink()
+        self.assertRefuses(self.prune(), "no live pointer for mrms, refusing to prune")
+        self.assertEqual(self.remaining(), list(self.ROUNDS))
+
+    def test_refuses_when_the_run_cannot_be_listed(self) -> None:
+        self.broken = [f"mrms.{self.RUN}/"]
+        self.assertRefuses(self.prune(), f"listing mrms.{self.RUN} failed")
+        self.assertEqual(self.remaining(), list(self.ROUNDS))
+
+    def test_an_item_on_the_previous_run_keeps_that_run_through_both_prunes(self) -> None:
+        # The pointer moved to the next hour's run; the Item still names the
+        # last round of the one before. prune-r2-rounds lists only the live
+        # run, so prune-r2 is what must keep the previous run directory.
+        self.put("mrms.2026120306/2359/manifest.json", "{}")
+        self.put("mrms.2026120305/2359/manifest.json", "{}")
+        self.put("mrms/item.json", _item("mrms", "mrms.2026120306/2359/manifest.json", "2026120306", "aaaaaaaa"))
+        self.assertPasses(self.prune())
+        output = self.assertPasses(self.make("prune-r2", MODEL="mrms", KEEP="1"))
+        self.assertIn("the live Item names run 2026120306, kept too", output)
+        self.assertTrue(self.exists("mrms.2026120306/2359/manifest.json"))
+        self.assertFalse(self.exists("mrms.2026120305"))
+        self.assertEqual(self.remaining(), ["1039", "1044"])
 
 
 if __name__ == "__main__":
