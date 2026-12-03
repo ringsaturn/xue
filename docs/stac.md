@@ -140,11 +140,16 @@ own. Every asset carries `xue:kind` (`store`, `container`, `poster`,
 `video`, `video-index`, `manifest`), data assets `xue:tier` (`full`, or
 the rung's name `half` / `quarter` / `eighth`, read off the variant's
 file suffix; the manifest lists a bundle's rungs in ascending factor
-order), and reduced ones `xue:grid` (`width`, `height`). A shared store
-(`bundles[.<tier>].zarr`, or a segment of one) is the href of every bundle's
-asset of its tier, one asset per bundle as before; each such asset carries
-`xue:bundle`, the bundle id a reader selects in the group's `xue_bundles`
-(`docs/zarr-profile.md`, "Reading"). Sizes and checksums use the file
+order), and reduced ones `xue:grid` (`width`, `height`). Every asset of a
+bundle (its stores and containers at every tier, its segments, its series
+store, its poster, the retired video and its index) carries `xue:bundle`,
+the bundle's id; only the `manifest` and `columns` assets belong to none. A
+shared store (`bundles[.<tier>].zarr`, or a segment of one) is the href of
+every bundle's asset of its tier, one asset per bundle as before; there
+`xue:bundle` is also the id a reader selects in the group's `xue_bundles`
+(`docs/zarr-profile.md`, "Reading"), whereas a store of one bundle
+(`<bundle>.zarr`, a series store) carries its metadata in
+`attributes.xue`. Sizes and checksums use the file
 extension: `file:size` is the manifest's `byteLength` (for a store, the
 bundle's share of its objects: its arrays and the coordinates it uses), and
 `file:checksum` is
@@ -175,8 +180,10 @@ A reader rebuilds the manifest this way. `schemaVersion`, `model`,
 `product`, `runTime` and `forecastHours` are `xue:manifestSchemaVersion`,
 `xue:model`, `xue:product`, `xue:runTime` and `xue:forecastHours`. One
 bundle entry per id of `xue:bundles`, in that order; its assets are those
-whose key is the id or begins with the id and `-` or `@` (a bundle id is
-lower-case letters and digits, so the key's rest is unambiguous):
+whose `xue:bundle` is the id. The keys follow a grammar (the bundle id,
+then `-xue`, `-series`, `-<tier>`, `-<tier>-xue`, `-poster` or
+`@<segment>`), which is informative only: a reader selects by the fields,
+never by parsing a key.
 
 - the full tier is the assets with `xue:tier` `full`, `xue:kind` `store`
   or `container` and no `xue:series`. A store is the entry's `zarr`
@@ -188,12 +195,12 @@ lower-case letters and digits, so the key's rest is unambiguous):
   `xue:segment`, listed in ascending time order (the manifest's): the
   entry's `zarr` is `{byteLength, segments}`, `segments` those assets as
   stores in that order and `byteLength` the sum of their `file:size`;
-- `<bundle>-series` (`xue:series`) is `series`;
+- the asset with `xue:series` is `series`;
 - each reduced tier is a variant, in ascending factor order (`half`,
   `quarter`, `eighth`): `width` and `height` from its `xue:grid`,
   `bandwidth` from `xue:bandwidth`, its store (or segments) and its
   container as for the full tier;
-- `<bundle>-poster` is `poster`: `width` and `height` from `xue:grid`,
+- the asset with `xue:kind` `poster` is `poster`: `width` and `height` from `xue:grid`,
   `path`, `byteLength`, `crc32`, and `metadataJson` the serialization of
   `xue:metadata`;
 - `columns` is the manifest's `columns`.

@@ -251,6 +251,7 @@
       "xue:kind": "store",
       "xue:tier": "full",
       "xue:series": true,
+      "xue:bundle": "tmp2m",
       "file:size": 1840233,
       "xue:crc32": "2f8e2935"
     },
@@ -281,6 +282,7 @@
         "overview"
       ],
       "xue:kind": "poster",
+      "xue:bundle": "tmp2m",
       "xue:grid": {
         "width": 720,
         "height": 361
@@ -378,6 +380,7 @@
       ],
       "xue:kind": "container",
       "xue:tier": "full",
+      "xue:bundle": "prate",
       "file:size": 7310002,
       "xue:crc32": "0badf00d",
       "file:checksum": "b202040badf00d",
@@ -423,6 +426,7 @@
       ],
       "xue:kind": "container",
       "xue:tier": "half",
+      "xue:bundle": "prate",
       "file:size": 2000003,
       "xue:crc32": "feedface",
       "file:checksum": "b20204feedface",
@@ -440,6 +444,7 @@
         "overview"
       ],
       "xue:kind": "poster",
+      "xue:bundle": "prate",
       "xue:grid": {
         "width": 720,
         "height": 361
@@ -514,6 +519,7 @@
       ],
       "xue:kind": "container",
       "xue:tier": "full",
+      "xue:bundle": "wind10m",
       "file:size": 12000000,
       "xue:crc32": "deadbeef",
       "file:checksum": "b20204deadbeef",
@@ -538,6 +544,7 @@
         "overview"
       ],
       "xue:kind": "poster",
+      "xue:bundle": "wind10m",
       "xue:grid": {
         "width": 720,
         "height": 361

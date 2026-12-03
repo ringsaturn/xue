@@ -239,6 +239,7 @@
         "overview"
       ],
       "xue:kind": "poster",
+      "xue:bundle": "cref",
       "xue:grid": {
         "width": 251,
         "height": 151

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/stac-item.schema.json",
   "title": "StacRunItem",
-  "description": "The part of a run's or a showcase case's STAC Item (docs/stac.md, \"The run Item\", \"The showcase\") a viewer opens the run from in place of its manifest: the run's identity, the bundle order, and one asset per artifact with the fields the manifest's entries carry (docs/stac.md, \"Rebuilding the manifest from the Item\"). Not the STAC specification's own schema, which a reader applies separately; a point product's Item is not one of these. The readers' own checks: that every id of xue:bundles has a full-tier store or container asset, that an asset's key is its bundle id followed by the suffix its fields name, that a segmented tier's segments are in ascending xue:segment order, that a reduced tier carries xue:bandwidth and xue:grid on every one of its assets, that xue:metadata parses as the bundle's metadata (bundle-metadata.schema.json), and the manifest's own (manifest.schema.json).",
+  "description": "The part of a run's or a showcase case's STAC Item (docs/stac.md, \"The run Item\", \"The showcase\") a viewer opens the run from in place of its manifest: the run's identity, the bundle order, and one asset per artifact with the fields the manifest's entries carry (docs/stac.md, \"Rebuilding the manifest from the Item\"). Not the STAC specification's own schema, which a reader applies separately; a point product's Item is not one of these. The readers' own checks: that every id of xue:bundles has a full-tier store or container asset, that every asset but the manifest and the column store names a bundle of xue:bundles in xue:bundle (a reader selects a bundle's assets by it, never by parsing a key), that a segmented tier's segments are in ascending xue:segment order, that a reduced tier carries xue:bandwidth and xue:grid on every one of its assets, that xue:metadata parses as the bundle's metadata (bundle-metadata.schema.json), and the manifest's own (manifest.schema.json).",
   "type": "object",
   "required": ["type", "stac_version", "id", "properties", "assets", "links"],
   "properties": {
@@ -75,7 +75,7 @@
         "roles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "xue:kind": {"enum": ["manifest", "store", "container", "poster", "video", "video-index"]},
         "xue:tier": {"enum": ["full", "half", "quarter", "eighth"]},
-        "xue:bundle": {"$ref": "#/$defs/BundleId"},
+        "xue:bundle": {"description": "The bundle the asset belongs to; on a shared store also the id selected in its group's xue_bundles.", "$ref": "#/$defs/BundleId"},
         "xue:segment": {"description": "The YYYYMMDDHHMM a segment's directory is named for.", "type": "string", "pattern": "^\\d{12}$"},
         "xue:series": {"const": true},
         "xue:columns": {"const": true},

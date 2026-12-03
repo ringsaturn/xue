@@ -244,6 +244,7 @@
         "overview"
       ],
       "xue:kind": "poster",
+      "xue:bundle": "ir104",
       "xue:grid": {
         "width": 1000,
         "height": 750

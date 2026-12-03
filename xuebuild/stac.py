@@ -24,7 +24,7 @@ from typing import Any
 from .bundles import VECTOR_BUNDLES, bundle_variable_ids
 from .errors import ManifestError, XueError
 from .ladder import VARIANT_TIERS
-from .manifest import is_shared_store_path, iso_z
+from .manifest import iso_z
 from .reproject import ProjectedGrid
 from .sources import SOURCES, SourceSpec, source_spec
 from .variables import VARIABLES
@@ -444,15 +444,13 @@ def _data_assets(
     not alternates of one another in the alternate-assets sense — different
     bytes — so each is an asset of its own.
 
-    A shared store (``bundles[.<tier>].zarr``, or a segment of one) is the
-    href of every bundle's asset of its tier; such an asset says which
-    bundle it stands for in ``xue:bundle``, the id a reader selects in the
-    group's ``xue_bundles``, and its ``file:size`` is that bundle's share."""
+    Every asset says which bundle it belongs to in ``xue:bundle``. A shared
+    store (``bundles[.<tier>].zarr``, or a segment of one) is the href of
+    every bundle's asset of its tier; there ``xue:bundle`` is also the id a
+    reader selects in the group's ``xue_bundles``, and ``file:size`` is that
+    bundle's share."""
     assets: dict[str, Any] = {}
     store = entry.get("zarr")
-
-    def bundle_field(path: str) -> dict[str, Any]:
-        return {"xue:bundle": bundle_id} if is_shared_store_path(path) else {}
 
     if store is not None and "segments" in store:
         # A rolling window's store cut by the clock (docs/zarr-profile.md,
@@ -469,7 +467,7 @@ def _data_assets(
                 "xue:kind": "store",
                 "xue:tier": tier,
                 "xue:segment": start,
-                **bundle_field(segment["path"]),
+                "xue:bundle": bundle_id,
                 **_file_fields(segment["byteLength"], segment["crc32"], single_file=False),
             }
     elif store is not None:
@@ -480,7 +478,7 @@ def _data_assets(
             "roles": roles,
             "xue:kind": "store",
             "xue:tier": tier,
-            **bundle_field(store["path"]),
+            "xue:bundle": bundle_id,
             **_file_fields(store["byteLength"], store["crc32"], single_file=False),
         }
     if "path" in entry:
@@ -491,6 +489,7 @@ def _data_assets(
             "roles": roles,
             "xue:kind": "container",
             "xue:tier": tier,
+            "xue:bundle": bundle_id,
             **_file_fields(entry["byteLength"], entry["crc32"], single_file=True),
         }
     return assets
@@ -589,6 +588,7 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
                 "xue:kind": "store",
                 "xue:tier": "full",
                 "xue:series": True,
+                "xue:bundle": bundle_id,
                 **_file_fields(series["byteLength"], series["crc32"], single_file=False),
             }
         for variant in bundle.get("variants", []):
@@ -614,6 +614,7 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
                 "title": f"{title} (first-frame poster)",
                 "roles": ["overview"],
                 "xue:kind": "poster",
+                "xue:bundle": bundle_id,
                 "xue:grid": {"width": poster["width"], "height": poster["height"]},
                 **_file_fields(poster["byteLength"], poster["crc32"], single_file=True),
                 # The bundle's own metadata (its axis, profile, variables and
@@ -629,6 +630,7 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
                 "title": f"{title} (H.264 companion)",
                 "roles": ["data"],
                 "xue:kind": "video",
+                "xue:bundle": bundle_id,
                 "xue:tier": "full",
                 "xue:codec": video["codec"],
                 "xue:grid": {"width": video["width"], "height": video["height"]},
@@ -640,6 +642,7 @@ def manifest_assets(manifest: dict[str, Any], manifest_crc32: str) -> dict[str, 
                 "title": f"{title} (H.264 companion index)",
                 "roles": ["metadata"],
                 "xue:kind": "video-index",
+                "xue:bundle": bundle_id,
             }
     columns = manifest.get("columns")
     if columns is not None:
@@ -1644,6 +1647,11 @@ def validate_item(item: dict[str, Any]) -> None:
             "xue:bundles must be a list of bundle ids",
         )
         _require(len(set(bundles)) == len(bundles), "xue:bundles must not repeat a bundle")
+        # A reader finds a bundle's assets by `xue:bundle`, never by key.
+        for key, asset in assets.items():
+            if asset.get("xue:kind") in ("manifest", None) or asset.get("xue:columns"):
+                continue
+            _require(asset.get("xue:bundle") in bundles, f"asset {key} names no bundle of xue:bundles")
 
 
 def _validate_shell_fields(key: str, asset: dict[str, Any]) -> None:

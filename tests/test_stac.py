@@ -345,6 +345,15 @@ class RunItemTests(unittest.TestCase):
         self.assertEqual(
             assets["tmp2m-poster"]["xue:metadata"], json.loads(self.manifest["bundles"][0]["poster"]["metadataJson"])
         )
+        # Every asset of a bundle names it, whatever its kind and path.
+        for key, asset in assets.items():
+            with self.subTest(asset=key):
+                expected = None if key in ("manifest", "columns") else key.split("-")[0].split("@")[0]
+                self.assertEqual(asset.get("xue:bundle"), expected)
+        unnamed = json.loads(json.dumps(self.item))
+        del unnamed["assets"]["prate-xue"]["xue:bundle"]
+        with self.assertRaisesRegex(stac.StacError, "names no bundle"):
+            stac.validate_item(unnamed)
         # No entry here has a `grid`, so no full-tier asset states one.
         self.assertNotIn("xue:grid", assets["tmp2m"])
 
@@ -1425,12 +1434,9 @@ def _manifest_from_item(item: dict) -> dict:
 
     bundles = []
     for bundle_id in properties["xue:bundles"]:
-        own = {
-            key: asset
-            for key, asset in assets.items()
-            if key == bundle_id or key.startswith((f"{bundle_id}-", f"{bundle_id}@"))
-        }
-        data = [asset for asset in own.values() if asset.get("xue:kind") in ("store", "container")]
+        # By the field alone: the key grammar is informative.
+        own = [asset for asset in assets.values() if asset.get("xue:bundle") == bundle_id]
+        data = [asset for asset in own if asset.get("xue:kind") in ("store", "container")]
         entry: dict = {"variable": bundle_id}
         full = [asset for asset in data if asset["xue:tier"] == "full" and not asset.get("xue:series")]
         grids = [asset["xue:grid"] for asset in full if "xue:grid" in asset]
@@ -1452,7 +1458,7 @@ def _manifest_from_item(item: dict) -> dict:
             variants.append(variant)
         if variants:
             entry["variants"] = variants
-        poster = own.get(f"{bundle_id}-poster")
+        poster = next((asset for asset in own if asset["xue:kind"] == "poster"), None)
         if poster is not None:
             entry["poster"] = {
                 "path": poster["href"],
@@ -1462,7 +1468,7 @@ def _manifest_from_item(item: dict) -> dict:
                 "crc32": poster["xue:crc32"],
                 "metadataJson": json.dumps(poster["xue:metadata"]),
             }
-        series = own.get(f"{bundle_id}-series")
+        series = next((asset for asset in data if asset.get("xue:series")), None)
         if series is not None:
             entry["series"] = as_store(series)
         bundles.append(entry)
