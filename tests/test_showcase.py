@@ -617,6 +617,12 @@ class RefreshSidecarTest(TempRoot, unittest.TestCase):
             [link["href"] for link in collection["links"] if link["rel"] == "item"], ["demo-case/item.json"]
         )
         self.assertIn("showcase/collection.json", [link["href"] for link in catalog["links"]])
+        items = json.loads((self.root / "showcase" / "items.json").read_text(encoding="utf-8"))
+        self.assertEqual([feature["id"] for feature in items["features"]], ["demo-case"])
+        self.assertEqual(
+            items["features"][0]["assets"]["manifest"]["href"],
+            f"demo-case/manifest.json?v={self.entry['manifestCrc32']}",
+        )
 
     def test_a_renamed_source_id_is_carried_onto_the_row(self) -> None:
         # The bytes are identified by the manifest's model string; the

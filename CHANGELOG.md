@@ -15,6 +15,9 @@ changes are in `git log`.
 - A showcase case's Item carries the rest of its `showcase.json` row
   verbatim (`xue:dataBbox`, `xue:timeZone`, `xue:view`, `xue:markers`, …;
   `docs/stac.md`).
+- New `showcase/items.json`: every case Item in one static STAC
+  ItemCollection, named by the showcase Collection's `items` link
+  (`docs/stac.md`).
 
 ## 2026-12-01
 
