@@ -9,6 +9,7 @@
  */
 
 import { crc32Of } from "../data/crc32";
+import { FetchError } from "../data/fetcherror";
 import { fetchImmutable } from "../data/fetchimmutable";
 import type { PosterDescriptor } from "../data/manifest";
 
@@ -53,7 +54,8 @@ export async function decodePosterPlane(payload: Uint8Array, width: number, heig
 /** Download, CRC32-verify, and decode one manifest-declared poster. */
 export async function fetchPoster(url: string, descriptor: PosterDescriptor): Promise<Uint8Array> {
   const response = await fetchImmutable(url);
-  if (!response.ok) throw new Error(`poster request returned HTTP ${response.status}`);
+  if (!response.ok)
+    throw new FetchError("poster", url, response.status, `poster request returned HTTP ${response.status}`);
   const payload = new Uint8Array(await response.arrayBuffer());
   if (payload.byteLength !== descriptor.byteLength) throw new Error("poster length does not match the manifest");
   if (crc32Of(payload) !== descriptor.crc32) throw new Error("poster crc32 mismatch");

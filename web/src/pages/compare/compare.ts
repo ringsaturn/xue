@@ -1,6 +1,7 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "./compare.page.css";
 
+import { fetchErrorText } from "../../app/errortext";
 import { geoGrid, gridMapFor } from "../../data/gridmap";
 import { vectorMaxMagnitude } from "../../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastModelId, type LoadedManifest } from "../../data/manifest";
@@ -710,7 +711,7 @@ async function load(): Promise<void> {
       try {
         result.run = await fetchModelRun(dataBaseUrl(), id);
       } catch (error) {
-        result.error = error instanceof Error ? error.message : String(error);
+        result.error = fetchErrorText(error) ?? (error instanceof Error ? error.message : String(error));
       }
     }),
   );

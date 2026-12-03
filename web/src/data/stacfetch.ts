@@ -6,6 +6,7 @@
  * the manifest is rebuilt from (`xue:run` among them) fails the Item schema
  * and is read through the pointer instead. */
 
+import { FetchError } from "./fetcherror";
 import {
   adoptColumns,
   type ForecastManifest,
@@ -52,7 +53,8 @@ export function liveItemUrl(baseUrl: string, model: ForecastModelId): URL {
  * body, a static host's HTML answer for a missing path included. */
 export async function fetchStacJson(url: URL): Promise<unknown> {
   const response = await fetch(url, { cache: "no-cache" });
-  if (!response.ok) throw new Error(`stac item request failed: ${response.status}`);
+  if (!response.ok)
+    throw new FetchError("item", url.href, response.status, `stac item request failed: ${response.status}`);
   return response.json();
 }
 

@@ -13,7 +13,7 @@ import {
   ManifestRejectedError,
   type VariantDescriptor,
 } from "../data/manifest";
-import { t } from "../ui/i18n/i18n";
+import { errorText } from "./errortext";
 import type { createLoadStatus } from "./loadstatus";
 import type { PageState } from "./pagestate";
 import { createInnerLifetime, type RunEnd, type RunLifetime, type Scope } from "./scope";
@@ -207,7 +207,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
     } catch (error) {
       if (!change.live) return;
       if (isAbort(error)) return;
-      loadStatus.showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
+      loadStatus.showError(errorText(error));
     } finally {
       if (change.live) {
         page.switching = false;
@@ -297,7 +297,7 @@ export function createPrimarySwitch(deps: PrimarySwitchDeps) {
       )
         return;
       deps.runFailed();
-      loadStatus.showError(error instanceof Error ? error.message : t("bundleLoadFailed"));
+      loadStatus.showError(errorText(error));
     }
   }
 

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunPoll, type RunPollDeps } from "../../web/src/app/runpoll";
 import { createRunLifetime } from "../../web/src/app/scope";
+import { FetchError } from "../../web/src/data/fetcherror";
 import { borrowBundles, type ForecastManifest, validateManifest } from "../../web/src/data/manifest";
 import {
   adoptColumnsAcross,
@@ -301,5 +302,30 @@ describe("openMosaicMembers", () => {
     });
     expect(asked).not.toContain("latest-himawari.json");
     expect(asked).toContain("latest-meteosat.json");
+  });
+});
+
+describe("a failed request", () => {
+  it("throws a FetchError naming the pointer, its URL and status, in English", async () => {
+    serve(() => null);
+    const failure = await fetchLiveRun(BASE, "gfs").catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(FetchError);
+    expect(failure).toMatchObject({
+      document: "pointer",
+      url: `${BASE}latest.json`,
+      status: 404,
+      message: "live pointer request returned HTTP 404",
+    });
+  });
+
+  it("throws a FetchError naming the manifest the pointer names", async () => {
+    serve((path) => (path === "latest.json" ? pointer() : null));
+    const failure = await fetchLiveRun(BASE, "gfs").catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(FetchError);
+    expect(failure).toMatchObject({
+      document: "manifest",
+      url: `${BASE}gfs.${RUN}/manifest.json?v=${CRC}`,
+      status: 404,
+    });
   });
 });

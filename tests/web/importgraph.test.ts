@@ -102,9 +102,9 @@ const UPWARD: Record<string, string[]> = {
 const WORKER_REACH: Record<string, string[]> = {};
 
 /** What the pages other than the viewer share with it under `app/`: the
- * settings sheet and the URL codec. Every other `app/` module is the
- * viewer's own. */
-const SHARED_APP = ["app/settingssheet.ts", "app/urlstate.ts"];
+ * settings sheet, the URL codec and the words for a failed read. Every
+ * other `app/` module is the viewer's own. */
+const SHARED_APP = ["app/errortext.ts", "app/settingssheet.ts", "app/urlstate.ts"];
 
 interface Edge {
   to: string;

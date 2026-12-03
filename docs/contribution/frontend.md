@@ -15,7 +15,7 @@ belongs to. A module imports from its own layer or a lower one: `schema/`;
 `site/` and `ui/`; `data/`; `decode/` and `render/`; `derive/` and `map/`;
 `features/` and `products/`; `app/` and `pages/`. A worker loads nothing from
 `ui/` or `app/`, and the other pages nothing of the viewer's `app/` but the
-settings sheet and `urlstate.ts`. `tests/web/importgraph.test.ts` holds these
+settings sheet, `urlstate.ts` and `errortext.ts`. `tests/web/importgraph.test.ts` holds these
 rules and the imports that still break them.
 
 | Directory | What goes there |
@@ -53,7 +53,7 @@ rules and the imports that still break them.
 | `app/runopen.ts` | How a run is found (`createRunOpener`, `openRun`): a showcase case from the catalog (its zone, camera, default layer, volume and imagery on the first entry alone, its radar, fire, river and context layers), a mosaic's members with the primary `mosaicPrimaryId` names, or the live run (`data/stacfetch.ts`: its Item, else its pointer and manifest) with the bundles it borrows; then the dataset's wording, the run stamp, the composition resolved against what the run ships (`resolveComposition`), `page.selectedVariableId`, and the rail. Each await is guarded by the open's run scope, and an overtaken open rejects with `Superseded` without writing the page further. The fetchers and the page actions are `Deps` from `main.ts`. |
 | `app/stats.ts` | The data card's "stats for nerds" rows and decode graph, the debug copy and the map's context menu (`createStats`). |
 | `app/budget.ts` | What a view may spend: the connection and device probes, the grid width a zoom can show, the cell budgets `pickBundleVariant` weighs a bundle's, a volume's and a mosaic's tiers against, and the Zarr worker's chunk budget. Pure apart from `navigator`; `main.ts` passes the view bounds. |
-| `data/manifest.ts`, `data/timeaxis.ts` | Fetching the pointer, the manifest it names and a cycle's manifest by its run; it re-exports the modules split from it, so an importer may name it for any of them. The bundle time axis (`frameOffsets`, `axisUnitSeconds`) is in `timeaxis.ts`, which imports nothing, so the decode worker reads it without the manifest module and i18n. |
+| `data/manifest.ts`, `data/timeaxis.ts` | Fetching the pointer, the manifest it names and a cycle's manifest by its run; it re-exports the modules split from it, so an importer may name it for any of them. A request of the data root answered outside 2xx throws a `FetchError` (`data/fetcherror.ts`: what was asked, its URL and status, an English message); `app/errortext.ts` words it for the page (the pointer's and the manifest's have copy of their own), so `data/` builds no copy for a failure. The bundle time axis (`frameOffsets`, `axisUnitSeconds`) is in `timeaxis.ts`, which imports nothing, so the decode worker reads it without the manifest module and i18n. |
 | `data/runmanifest.ts` | The run manifest and the live pointer: their types (`ForecastManifest`, the bundle, tier, poster and store descriptors, `LatestPointer`) and validators (`validateManifest`, `validateLatestPointer`) after the generated schema check. |
 | `data/borrow.ts` | Manifests combined in memory: the bundles a run borrows from another's (`borrowBundles`), and a newer manifest's column store adopted where that is all it changes (`adoptColumns`, `sameColumns`). |
 | `data/tiers.ts` | Tier selection: `pickBundleVariant` and `settleBundleVariant` (the rung from view, connection and cell budget, with a dead band), `visibleGridShare`, the overlay's preference on a coarse grid. Pure. |

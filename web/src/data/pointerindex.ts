@@ -4,6 +4,7 @@
  * cannot be read, its pointer, each with caching disabled; then the index
  * `?v=<crc32>` addressed and data-root-relative. */
 
+import { FetchError } from "./fetcherror";
 import { fetchImmutable } from "./fetchimmutable";
 
 export interface LoadedIndex<P, I> {
@@ -36,7 +37,9 @@ const SERVED_POINT_PRODUCTS = parsePointProducts(import.meta.env?.VITE_POINT_PRO
 async function pointerFromItem<P>(baseUrl: string, what: string, parsePointer: (input: unknown) => P): Promise<P> {
   const itemUrl = new URL(`${baseUrl}${what}/item.json`, document.baseURI);
   const response = await fetch(itemUrl, { cache: "no-cache" });
-  if (!response.ok) throw new Error(`${what} item request failed: ${response.status}`);
+  if (!response.ok) {
+    throw new FetchError("item", itemUrl.href, response.status, `${what} item request failed: ${response.status}`);
+  }
   const item = (await response.json()) as {
     type?: unknown;
     properties?: Record<string, unknown>;
@@ -87,13 +90,27 @@ export async function loadPointerIndex<P extends { path: string; crc32: string }
     const pointerUrl = new URL(`${baseUrl}${filename}`, document.baseURI);
     const response = await fetch(pointerUrl, { cache: "no-cache" });
     if (response.status === 404 || response.status === 403) return null;
-    if (!response.ok) throw new Error(`${what} pointer request failed: ${response.status}`);
+    if (!response.ok) {
+      throw new FetchError(
+        "pointer",
+        pointerUrl.href,
+        response.status,
+        `${what} pointer request failed: ${response.status}`,
+      );
+    }
     pointer = parsePointer(await response.json());
   }
   const indexUrl = new URL(pointer.path, new URL(baseUrl, document.baseURI));
   indexUrl.searchParams.set("v", pointer.crc32);
   const indexResponse = await fetchImmutable(indexUrl);
-  if (!indexResponse.ok) throw new Error(`${what} index request failed: ${indexResponse.status}`);
+  if (!indexResponse.ok) {
+    throw new FetchError(
+      "index",
+      indexUrl.href,
+      indexResponse.status,
+      `${what} index request failed: ${indexResponse.status}`,
+    );
+  }
   return {
     pointer,
     index: parseIndex(await indexResponse.json()),
