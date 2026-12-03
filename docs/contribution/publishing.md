@@ -111,19 +111,38 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   `upload-r2-manifest`) and `upload-r2-pointer` itself run `check-live-item`:
   the local `<source>/item.json` and `collection.json` must exist and the Item
   must name the local pointer's run, manifest path and CRC-32. A pointer is
-  never uploaded alone. To roll a source back by hand, rewrite the older run's
-  documents from its manifest (`xue stac --model <m> --run <r>`, with the
-  pointer for that run on disk) and upload them together with
-  `make upload-r2-pointer MODEL=<m> RUN=<r>`. `upload-r2-stac-collection`
-  fails on a missing Collection or live Item (the showcase has no live Item;
+  never uploaded alone. To roll a forecast source back by hand:
+  1. Check that the older run is still in the bucket. With `KEEP=1` the
+     `prune` job deletes it about six minutes after the newer run goes live,
+     and past that the only way back is to publish the older run again
+     through the workflow (a dispatch with that run). `upload-r2-pointer`
+     reads only local files, so following these steps after the prune points
+     both documents at deleted objects. A read-only listing settles it
+     (empty, or no `manifest.json`, means pruned):
+     `aws s3 ls --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" s3://dataset/xue/<m>.<r>/ --recursive --summarize | tail -3`.
+  2. Fetch the older run's pointer and manifest. No command writes a pointer
+     for a manifest already on disk (only a build, `assemble-run` and
+     `build-columns` write one); the `publish-report-<model>` artifact of the
+     publish that took that run live (kept 14 days) holds `latest*.json`,
+     the manifest and the Items. Take the artifact of the run's last publish
+     (a top-up's, if it had one) and put the pointer at
+     `web/public/data/latest*.json`. Copy the manifest from the bucket, not
+     the artifact, to `web/public/data/<m>.<r>/manifest.json`: a column
+     attach (`publish-columns`) rewrites it after the publish and keeps no
+     artifact. If its CRC-32 differs from the pointer's `manifestCrc32`, set
+     that field to the manifest's CRC-32, as the attach's own flip does.
+  3. Rewrite the live Item and the Collection from that manifest
+     (`xue stac --model <m> --run <r>`) and upload them with the pointer:
+     `make upload-r2-pointer MODEL=<m> RUN=<r>`.
+
+  `upload-r2-stac-collection` fails on a missing Collection or live Item (the showcase has no live Item;
   `upload-r2-showcase` holds its own set). A point product's upload checks
   for its live Item and Collection before its pointer the same way.
 - **Before a publish writes.** `check-live-run` reads R2's live Item beside
   the pointer. `agree` and `none` (no Item, or one with no `manifest` asset)
   pass; `behind` (an earlier run or round, or the pointer's manifest under an
   older CRC-32: a flip that stopped between the two) passes with a
-  `::notice::`,
-  since this publish rewrites the Item and refusing would wedge every later
+  `::notice::`, since this publish rewrites the Item and refusing would wedge every later
   publish; `ahead` (the pointer was moved back, by a rollback, without its
   Item) passes with a `::warning::` for the same reason: every publish that
   passes the check rewrites both documents, so refusing would block the
