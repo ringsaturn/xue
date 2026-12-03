@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { ForecastManifest } from "../../web/src/data/manifest";
+
 import { parseCaseFromLocation, parseTimeFromSearch } from "../../web/src/app/urlstate";
 import {
   compositionForPrimary,
   compositionPrimary,
   parseView,
+  resolveComposition,
   searchForView,
   setupInView,
   type ViewDefaults,
@@ -218,6 +221,49 @@ describe("composition helpers", () => {
     expect(compositionForPrimary("hgt500", "prmsl")).toEqual({ fill: null, lines: "hgt500" });
     expect(compositionPrimary({ fill: null, lines: null }, "prate")).toBe("prate");
     expect(compositionPrimary({ fill: null, lines: "prmsl" }, "prate")).toBe("prmsl");
+  });
+});
+
+/** A manifest that ships these bundles and nothing else. */
+function shipping(...variables: string[]): ForecastManifest {
+  return { bundles: variables.map((variable) => ({ variable })) } as unknown as ForecastManifest;
+}
+
+describe("resolveComposition", () => {
+  it("keeps the slots the run ships", () => {
+    expect(resolveComposition({ fill: "tmp2m", lines: "prmsl" }, shipping("tmp2m", "prmsl"), "prate")).toEqual({
+      fill: "tmp2m",
+      lines: "prmsl",
+    });
+  });
+
+  it("empties a slot the run does not ship", () => {
+    expect(resolveComposition({ fill: "tmp2m", lines: "prmsl" }, shipping("tmp2m"), "prate")).toEqual({
+      fill: "tmp2m",
+      lines: null,
+    });
+    expect(resolveComposition({ fill: "tmp2m", lines: "prmsl" }, shipping("prmsl"), "prate")).toEqual({
+      fill: null,
+      lines: "prmsl",
+    });
+  });
+
+  it("puts the fallback in the primary slot when both empty", () => {
+    expect(resolveComposition({ fill: "tmp2m", lines: "prmsl" }, shipping("prate"), "prate")).toEqual({
+      fill: "prate",
+      lines: null,
+    });
+    expect(resolveComposition({ fill: null, lines: null }, shipping("prate"), "prate")).toEqual({
+      fill: "prate",
+      lines: null,
+    });
+  });
+
+  it("gives a pressure fallback as the lines alone", () => {
+    expect(resolveComposition({ fill: "tmp2m", lines: null }, shipping("hgt500"), "hgt500")).toEqual({
+      fill: null,
+      lines: "hgt500",
+    });
   });
 });
 
