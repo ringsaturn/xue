@@ -258,6 +258,21 @@ class DerivationTests(unittest.TestCase):
             np.testing.assert_array_equal(out[:, 0, column], expected)
 
 
+class SamplingTests(unittest.TestCase):
+    def test_missing_corner_affects_only_positive_bilinear_weights(self) -> None:
+        from xuebuild.wrf.regrid import Sampler
+
+        axis = np.array([0.0, 0.5, 1.0])
+        fx, fy = np.meshgrid(axis, axis)
+        origin = np.zeros(fx.shape, dtype=np.int64)
+        sampler = Sampler(3, 3, axis, axis, 0.5, column=origin, row=origin, fx=fx, fy=fy)
+        plane = np.array([[1.0, np.nan], [3.0, 5.0]])
+        np.testing.assert_array_equal(
+            sampler.take(plane),
+            [[1.0, np.nan, np.nan], [2.0, np.nan, np.nan], [3.0, 4.0, 5.0]],
+        )
+
+
 @unittest.skipUnless(NETCDF, "netCDF4 is not installed (uv sync --group wrf)")
 class SyntheticRunTests(unittest.TestCase):
     def setUp(self) -> None:

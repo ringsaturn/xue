@@ -120,10 +120,15 @@ class Sampler:
     fy: np.ndarray
 
     def take(self, plane: np.ndarray) -> np.ndarray:
+        def blend(left: np.ndarray, right: np.ndarray, fraction: np.ndarray) -> np.ndarray:
+            # On a gridline a missing neighbour with zero weight contributes nothing.
+            interpolated = left * (1.0 - fraction) + right * fraction
+            return np.where(fraction == 0.0, left, np.where(fraction == 1.0, right, interpolated))
+
         column, row = self.column, self.row
-        south = plane[row, column] * (1.0 - self.fx) + plane[row, column + 1] * self.fx
-        north = plane[row + 1, column] * (1.0 - self.fx) + plane[row + 1, column + 1] * self.fx
-        return south * (1.0 - self.fy) + north * self.fy
+        south = blend(plane[row, column], plane[row, column + 1], self.fx)
+        north = blend(plane[row + 1, column], plane[row + 1, column + 1], self.fx)
+        return blend(south, north, self.fy)
 
 
 def inscribed_rectangle(mass: MassGrid) -> tuple[float, float, float, float]:
