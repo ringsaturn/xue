@@ -73,7 +73,8 @@ async function pointerFromItem<P>(baseUrl: string, what: string, parsePointer: (
  * names. Null when the build does not read the product, without a request, or
  * when the root publishes no such product (no Item, and a pointer answering
  * 404, or 403 from a bucket that so answers a missing key): a shell deployed
- * before the product exists asks once per poll and draws nothing. `what` names
+ * before the product exists asks for both, two requests, once per poll and
+ * draws nothing. `what` names
  * the product, in `VITE_POINT_PRODUCTS` and in the errors, and its directory
  * in the catalog. */
 export async function loadPointerIndex<P extends { path: string; crc32: string }, I>(
