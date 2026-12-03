@@ -37,7 +37,6 @@ import {
   isBundleVariableId,
   isServedModel,
   type KnownBundleId,
-  modelDefaultVariable,
   overlayResolutionPreference,
   parseBundleMetadata,
   pickBundleVariant,
@@ -45,7 +44,7 @@ import {
   sameTimeAxis,
   settleBundleVariant,
 } from "../data/manifest";
-import { isPressureBundle, PRESSURE_BUNDLE_IDS, type PressureBundleId } from "../data/pressure";
+import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableKey } from "../data/sessionkeys";
 import { type Sampling, variableSpec } from "../data/variables";
 import { fetchPoster, isPosterSupported } from "../decode/poster";
@@ -54,7 +53,6 @@ import { createDerived, type DerivedId, storedSetupLayers } from "../derive/deri
 import { createCaseView } from "../features/case/caseview";
 import {
   boundsCentre,
-  caseParts,
   fetchCaseManifest,
   fetchCatalog,
   type ShowcaseCase,
@@ -158,6 +156,7 @@ import { createPreloadCard } from "./preloadcard";
 import { createPrimarySwitch, sameTier } from "./primaryswitch";
 import { createRail } from "./railview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
+import { createRunOpener } from "./runopen";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
@@ -1154,9 +1153,6 @@ function primaryResolutionPreference(variableId: string): ResolutionPreference {
   if (resolutionPreference !== "auto") return resolutionPreference;
   return variableId === "prate" && view.accumulation !== null ? "full" : "auto";
 }
-/** A case's own default layer applies on the first load only; after that the
- * viewer keeps whatever the visitor picked, even across a retry. */
-let caseDefaultApplied = false;
 /** The embed API (`embed.ts`), installed once the map has loaded. */
 let embedHub: EmbedHub | null = null;
 
@@ -2583,9 +2579,6 @@ const {
 /** Whether the link named imagery: a case's own picture then does not
  * override it. */
 const requestedImageryFromUrl = new URLSearchParams(window.location.search).has("gibs");
-/** Whether a case's picture was put up once already: re-entering the case
- * keeps what the viewer chose since. */
-let caseImageryApplied = false;
 
 const overlaysControl = createOverlays({
   page,
@@ -3282,132 +3275,46 @@ function teardown(hold: boolean): void {
   exportSheetControl.loopExport?.abort();
 }
 
-/** Find the run to open — a showcase case, a mosaic's members or the live
- * pointer's — and settle the composition and the rail on it, naming the
- * primary in `page.selectedVariableId`. Null when a newer open overtook
- * this one. */
-async function openRun(sequence: number, frame: boolean): Promise<ForecastManifest | null> {
-  // Two ways in, one manifest contract. The live feed reads the mutable
-  // pointer for the current run; a showcase case reads the mutable catalog
-  // for its fixed historical one. Either way the manifest and everything
-  // below it are immutable and cached via ?v=<crc32>.
-  let loadedManifest: ForecastManifest;
-  if (page.requestedCaseId !== null) {
-    const catalog = await fetchCatalog(dataBaseUrl());
-    if (sequence !== page.initializeSequence) return null;
-    const found = catalog.cases.find((item) => item.id === page.requestedCaseId);
-    if (!found) throw new Error(t("showcaseCaseMissing", { id: page.requestedCaseId }));
-    page.activeCase = found;
-    page.activeCaseParts = caseParts(catalog.cases, found.id);
-    applyCaseZone(found);
-    page.selectedModelId = found.modelId;
-    // The case names the layer its event is about — a heat dome opens on
-    // temperature, not on the app's usual precipitation. Only an explicit
-    // ?type= overrides it.
-    if (!caseDefaultApplied && !requestedView.fieldRequested) {
-      setComposition(compositionForPrimary(found.defaultVariable, view.lines));
-    }
-    // Likewise the volume its view names (a cloud over the mountain), on
-    // the first entry alone.
-    if (!caseDefaultApplied) applyCaseVolume(found.view?.volume);
-    caseDefaultApplied = true;
-    document.body.classList.add("is-showcase");
-    updateCasePresentation(found);
-    void loadCaseRadar(found);
-    void loadCaseFire(found);
-    void loadCaseRiver(found);
-    void loadCaseContext(found);
-    // A case with a picture opens on it unless the link names one or a
-    // field (or the case was entered before); one without drops any it
-    // was handed.
-    if (!found.imagery) view.imagery = null;
-    else if (!requestedImageryFromUrl && !requestedView.fieldRequested && !caseImageryApplied) {
-      view.imagery = found.imagery.layer;
-    }
-    caseImageryApplied = true;
-    syncGibs();
-    refreshParticleInk();
-    syncImageryRail();
-    syncFillSuppressed();
-    // Frame the event before any byte lands, so the first painted plane
-    // arrives on the region it belongs to rather than on the world view.
-    applyCaseCamera(found, frame);
-    const loadedCase = await fetchCaseManifest(dataBaseUrl(), found);
-    if (sequence !== page.initializeSequence) return null;
-    loadedManifest = loadedCase.manifest;
-    page.manifestUrl = loadedCase.manifestUrl;
-    page.currentRun = found.run;
-  } else if (FORECAST_MODELS[page.selectedModelId].mosaic) {
-    // A view over several datasets: whichever members answer are opened,
-    // the finest-cadence one under the camera is the run below, and the rest
-    // follow it from slots of their own (applyMosaicMembers).
-    if (frame) frameModelRegion();
-    const members = await openMosaicMembers(page.selectedModelId);
-    if (sequence !== page.initializeSequence) return null;
-    const primary = mosaicPrimaryId(members);
-    if (primary === null) throw new Error(t("mosaicNoMembers"));
-    const lead = members.find((member) => member.id === primary)!;
-    loadedManifest = lead.manifest;
-    page.manifestUrl = lead.manifestUrl;
-    page.currentRun = lead.run;
-    page.currentManifestCrc = lead.manifestCrc;
-    page.mosaic = { members, primary };
-    applyMosaicBands();
-    updateModelPresentation();
-  } else {
-    // A regional model opened on a view showing little of it would paint
-    // nothing worth the name: frame its region first, the way a case is
-    // framed, but without holding the camera there.
-    if (frame) frameModelRegion();
-    const loaded = await fetchManifest(dataBaseUrl(), page.selectedModelId);
-    if (sequence !== page.initializeSequence) return null;
-    loadedManifest = await withBorrowedBundles(page.selectedModelId, loaded.manifest, loaded.latest.run);
-    if (sequence !== page.initializeSequence) return null;
-    page.manifestUrl = loaded.manifestUrl;
-    page.currentRun = loaded.latest.run;
-    page.currentManifestCrc = loaded.latest.manifestCrc32;
-  }
-  page.manifest = loadedManifest;
-  // The dataset is settled here (a case pins its own), so the timeline can
-  // be titled for what it actually shows.
-  applyDatasetWording();
-  // A case is a fixed past; the live storms and stations have no place
-  // over it.
-  void applyTcView();
-  applyStationView();
-  // The cycle is named in UTC wherever it is stamped (00Z is its name),
-  // whatever zone the valid times below read in. An observation window's
-  // runTime is only where it starts; its line is stamped with the newest
-  // frame once the session's axis is known (syncTimeline).
-  if (!showingObservations() && !showingDailyRecord()) stampField(formatStamp(loadedManifest.runTime, "UTC"));
-
-  // A slot this run does not ship empties; a case names its own default
-  // for when that leaves nothing, and a live run always carries its core
-  // set — the forecast pair, or the reflectivity on a radar mosaic, which
-  // is what a switch onto one opens.
-  if (!page.activeCase && !variableChosen) {
-    setComposition(compositionForPrimary(modelDefaultVariable(page.selectedModelId, DEFAULT_VARIABLE), view.lines));
-  }
-  setComposition(
-    resolveComposition(
-      viewComposition(),
-      loadedManifest,
-      page.activeCase?.defaultVariable ?? FORECAST_MODELS[page.selectedModelId].coreBundles?.[0] ?? DEFAULT_VARIABLE,
-    ),
-  );
-  page.selectedVariableId = compositionPrimary(viewComposition(), DEFAULT_VARIABLE);
-  // The rail for this run: the field section from what it ships and what
-  // is about to be on screen (a showcase case ships only the fields its
-  // event is about, so even the core can be missing), the pressure switch
-  // when it has a surface to chart, the derived tiles on their inputs.
-  for (const button of variableButtons()) {
-    if (button.dataset.group !== "pressure") continue;
-    button.hidden = !PRESSURE_BUNDLE_IDS.some((id) => hasBundle(loadedManifest, id));
-  }
-  syncFieldTiles(loadedManifest);
-  syncDerivedTiles(loadedManifest);
-  return loadedManifest;
-}
+/** How a run is found: a case, a mosaic or the live pointer (`runopen.ts`). */
+const { openRun } = createRunOpener({
+  page,
+  view,
+  requestedView,
+  requestedImageryFromUrl,
+  variableChosen: () => variableChosen,
+  fetchCatalog,
+  fetchCaseManifest,
+  openMosaicMembers,
+  fetchManifest,
+  withBorrowedBundles,
+  mosaicPrimaryId,
+  applyCaseZone,
+  setComposition,
+  viewComposition,
+  applyCaseVolume,
+  updateCasePresentation,
+  loadCaseRadar,
+  loadCaseFire,
+  loadCaseRiver,
+  loadCaseContext,
+  syncGibs,
+  refreshParticleInk,
+  syncImageryRail,
+  syncFillSuppressed,
+  applyCaseCamera,
+  frameModelRegion,
+  applyMosaicBands,
+  updateModelPresentation,
+  applyDatasetWording,
+  applyTcView,
+  applyStationView,
+  showingObservations,
+  showingDailyRecord,
+  stampField,
+  variableButtons,
+  syncFieldTiles,
+  syncDerivedTiles,
+});
 
 /** The primary session's lifecycle: the open, the field switch, the retier
  * (`primaryswitch.ts`). */
