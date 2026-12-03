@@ -1,5 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
+import "./compare.page.css";
 
 import { geoGrid, gridMapFor } from "../../data/gridmap";
 import { vectorMaxMagnitude } from "../../data/levels";

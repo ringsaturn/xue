@@ -1,0 +1,337 @@
+/* ---------------------------------------------------------------------------
+   Xue — design tokens.
+
+   Two grounds: warm paper by day, void by night. Everything else is derived
+   from six colors, so a surface never hard-codes a value that would have to
+   be found again in the other theme.
+
+   The theme is resolved before the first paint and stamped on <html> as
+   data-theme (see src/theme.ts and the inline script in index.html); the
+   toggle restamps it in place. The media query below is what an unstamped
+   document falls back to, which is also what a scraper or a print
+   stylesheet sees.
+
+   --text / --muted / --accent keep their names from the previous skin: the
+   probe chart and the decode graph read them off the computed style to paint
+   into a canvas, and those are the three they ask for. */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f3efe6;
+  --text: #1b1a17;
+  --muted: #6e6a60;
+  --line: rgba(27, 26, 23, 0.16);
+  --surface: rgba(251, 249, 244, 0.88);
+  --sheet: #fbf9f4;
+  --card: #fbf9f4;
+  --row-hover: rgba(27, 26, 23, 0.07);
+  --accent: #1b1a17;
+  --accent-rgb: 27, 26, 23;
+  --warning: #b3541e;
+  --warning-rgb: 179, 84, 30;
+  --grid-line: rgba(27, 26, 23, 0.06);
+  --tick-off: rgba(27, 26, 23, 0.25);
+  --label-shadow: 0 0 3px rgba(243, 239, 230, 0.95), 0 0 9px rgba(243, 239, 230, 0.85);
+  --scrim: rgba(27, 26, 23, 0.28);
+  /* The skew-T's own ink (products/sounding/section.ts reads these at every draw):
+     an opaque paper it is drawn on (the panel is translucent, and a map
+     showing through a chart is a third thing to read), the grid, a faint
+     hue per background family (dry adiabats ochre, pseudoadiabats blue and
+     dashed, isohumes green and dotted), the lifted parcel's violet — a hue
+     neither trace nor any family has — the two areas between that parcel
+     and its surroundings, the model profile, and the crosshair's tags. */
+  --skewt-paper: #f7f4ec;
+  --skewt-grid: rgba(27, 26, 23, 0.16);
+  --skewt-grid-strong: rgba(27, 26, 23, 0.45);
+  --skewt-model: #e8763a;
+  --skewt-parcel: #6a45a8;
+  --skewt-dry: rgba(150, 104, 44, 0.24);
+  --skewt-moist: rgba(44, 104, 168, 0.26);
+  --skewt-mixing: rgba(46, 128, 72, 0.4);
+  --skewt-buoyant: rgba(214, 84, 30, 0.2);
+  --skewt-inhibited: rgba(44, 104, 168, 0.2);
+  --skewt-moist-layer: #0e7c72;
+  --skewt-inversion: rgba(214, 84, 30, 0.28);
+  --skewt-tag: rgba(27, 26, 23, 0.82);
+  --skewt-tag-text: #f3efe6;
+  --skewt-halo: #f7f4ec;
+  /* The two quantities' hues: temperature warm, dew point cool; the model's
+     traces are the same hues a step lighter, and dotted. */
+  --skewt-temperature: #b4441a;
+  --skewt-dew: #0e7c72;
+  --skewt-model-dew: #3bb8a8;
+  /* A lift belongs to what covers the map — the model sheet, the context
+     menu, an error — not to the controls affixed to it, the probe panel now
+     among them: the capsule and the data card sit on the map, and a shadow under them
+     only smudges the ground they are meant to read against. */
+  --lift: 0 8px 24px rgba(27, 26, 23, 0.12);
+  --lift-small: 0 4px 12px rgba(27, 26, 23, 0.1);
+
+  /* The platform's own face: its Latin and its CJK are drawn as one
+     family (SF Pro with PingFang, Segoe UI with Microsoft YaHei), so a
+     mixed line reads as one voice, and the page loads no font for it. */
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Titles are the UI face at weight 600: one family for every word on the
+     page, monospace kept for columns of figures that must line up. */
+  --font-display: var(--font-ui);
+
+  /* Four sizes and no more; nothing on the page reads below 12px. */
+  --fs-1: 12px;
+  --fs-2: 14px;
+  --fs-3: 20px;
+  --fs-4: 32px;
+
+  /* One stroke weight for every rule and outline: a device pixel on a
+     HiDPI screen (see the media query below), a CSS pixel elsewhere. */
+  --hair: 1px;
+
+  /* Corner radii. A box nested in another takes the outer radius less the
+     padding between them, so the two curves share a centre. */
+  --r-xs: 4px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --r-xl: 24px;
+
+  /* The label column the capsule and the probe panel share, so the track
+     and the meteogram traces run on one axis: wide enough for the widest
+     readout with its unit beside it — three overcast layers,
+     "100 · 100 · 100 %", or the wind's "6.5 · 11.0 m/s · 302°". The
+     sparkline's gutter (main.ts) reads it too. */
+  --probe-column: 136px;
+  /* The capsule and the probe panel over it, on a desktop: a 240-hour axis
+     with its meteogram traces earns two thirds of a laptop's width, and
+     the corners' columns (legend left, rail right) still clear it above
+     1100px. */
+  --capsule-width: 960px;
+
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --hair: 0.5px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000;
+    --text: #fff;
+    --muted: rgba(255, 255, 255, 0.62);
+    --line: rgba(255, 255, 255, 0.18);
+    --surface: rgba(0, 0, 0, 0.6);
+    --sheet: #0a0a0a;
+    --card: rgba(255, 255, 255, 0.04);
+    --row-hover: rgba(255, 255, 255, 0.08);
+    --accent: #7fd1ff;
+    --accent-rgb: 127, 209, 255;
+    --warning: #ffc857;
+    --warning-rgb: 255, 200, 87;
+    --grid-line: rgba(255, 255, 255, 0.06);
+    --tick-off: rgba(255, 255, 255, 0.3);
+    --label-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    --scrim: rgba(0, 0, 0, 0.45);
+    --skewt-paper: #151515;
+    --skewt-grid: rgba(255, 255, 255, 0.16);
+    --skewt-grid-strong: rgba(255, 255, 255, 0.5);
+    --skewt-model: #f6a26b;
+    --skewt-parcel: #b99cf4;
+    --skewt-dry: rgba(214, 170, 110, 0.22);
+    --skewt-moist: rgba(120, 176, 240, 0.26);
+    --skewt-mixing: rgba(110, 200, 130, 0.36);
+    --skewt-buoyant: rgba(255, 138, 76, 0.24);
+    --skewt-inhibited: rgba(120, 176, 240, 0.24);
+    --skewt-moist-layer: #3fd6c4;
+    --skewt-inversion: rgba(255, 138, 76, 0.32);
+    --skewt-tag: rgba(235, 235, 235, 0.88);
+    --skewt-tag-text: #000;
+    --skewt-halo: #151515;
+    --skewt-temperature: #ff8a4c;
+    --skewt-dew: #3fd6c4;
+    --skewt-model-dew: #8de6da;
+    --lift: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --lift-small: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000;
+  --text: #fff;
+  --muted: rgba(255, 255, 255, 0.62);
+  --line: rgba(255, 255, 255, 0.18);
+  --surface: rgba(0, 0, 0, 0.6);
+  --sheet: #0a0a0a;
+  --card: rgba(255, 255, 255, 0.04);
+  --row-hover: rgba(255, 255, 255, 0.08);
+  --accent: #7fd1ff;
+  --accent-rgb: 127, 209, 255;
+  --warning: #ffc857;
+  --warning-rgb: 255, 200, 87;
+  --grid-line: rgba(255, 255, 255, 0.06);
+  --tick-off: rgba(255, 255, 255, 0.3);
+  --label-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  --scrim: rgba(0, 0, 0, 0.45);
+  --skewt-paper: #151515;
+  --skewt-grid: rgba(255, 255, 255, 0.16);
+  --skewt-grid-strong: rgba(255, 255, 255, 0.5);
+  --skewt-model: #f6a26b;
+  --skewt-parcel: #b99cf4;
+  --skewt-dry: rgba(214, 170, 110, 0.22);
+  --skewt-moist: rgba(120, 176, 240, 0.26);
+  --skewt-mixing: rgba(110, 200, 130, 0.36);
+  --skewt-buoyant: rgba(255, 138, 76, 0.24);
+  --skewt-inhibited: rgba(120, 176, 240, 0.24);
+  --skewt-moist-layer: #3fd6c4;
+  --skewt-inversion: rgba(255, 138, 76, 0.32);
+  --skewt-tag: rgba(235, 235, 235, 0.88);
+  --skewt-tag-text: #000;
+  --skewt-halo: #151515;
+  --skewt-temperature: #ff8a4c;
+  --skewt-dew: #3fd6c4;
+  --skewt-model-dew: #8de6da;
+  --lift: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --lift-small: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Over-map ink. The chrome — capsule, rail, sheet, cards — always uses the
+   theme's own tokens; the labels that float directly on the map use these,
+   which follow the active layer's ground (main.ts stamps data-ground from the
+   basemap's luminance). In the dark theme the two agree; in the light theme
+   they part company over precipitation, wind, radar and solar, whose fields
+   are painted on a dark slate. */
+body {
+  --map-ink: var(--text);
+  --map-ink-muted: var(--muted);
+}
+
+body[data-ground="dark"] {
+  --map-ink: #fff;
+  --map-ink-muted: rgba(255, 255, 255, 0.72);
+  --label-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+.app-shell,
+#map {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
+  font-family: var(--font-ui);
+}
+
+/* Arabic is the one right-to-left language, and the shell is not mirrored
+   for it: the map, the time axis, the charts and the right-edge controls
+   read left to right in every locale. Its messages carry their own
+   direction (`t` isolates each one), so the boxes keep the left-to-right
+   base; a block of prose is set flush right, where an Arabic reader starts.
+   Prose that does not come through `t` — a case's summary, the copy the
+   build writes into a page — takes its direction from its first strong
+   character, as `dir="auto"` would. A block that holds controls is not
+   listed: a first strong character from a label after its buttons would
+   lay the buttons out right to left too. */
+html:lang(ar) :is(p, li, h1, h2, h3, h4, h5, h6, dt, dd, caption, figcaption, blockquote) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+/* Named for a screen reader, absent from the layout. The rail tiles and the
+   transport buttons show a glyph and carry their code this way. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rail-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+}
+
+/* Mobile browsers collapse their toolbars while scrolling; dvh keeps the
+   bottom panels glued to the visible edge instead of hiding behind them. */
+@supports (height: 100dvh) {
+  .app-shell {
+    height: 100dvh;
+  }
+}
+
+html[data-case-opening] :is(.title-block, .top-actions, .legend, .variable-rail, .timeline-panel) {
+  visibility: hidden;
+}
+
+body.is-data-loading #map {
+  filter: saturate(0.85) brightness(0.96);
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  transition: filter 180ms ease;
+}
+
+/* The instrument grid. The floating controls read against the map itself:
+   the title and the capsule carry their own text shadow and surface, so
+   nothing is faded into the ground at the top or bottom edge. */
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 120px 120px;
+}
+
+/* A coordinate grid on the map replaces it (main.ts, syncInstrumentGrid). */
+body[data-coordinate-grid] .atmosphere {
+  display: none;
+}
+
+.title-block,
+.top-actions,
+.case-banner,
+.data-card,
+.timeline-panel,
+.legend,
+.variable-rail,
+.error-panel,
+.source-note {
+  position: absolute;
+  z-index: 2;
+}

@@ -1,0 +1,206 @@
+/* One ink and no halo: the line sits on whatever field is drawn, and a
+   muted word or a pale halo is what reads worst on a saturated fill. The
+   ink is the map's, white where the layer's ground is dark. */
+.source-line {
+  max-width: calc(50vw - var(--capsule-width) / 2 - 86px);
+  color: var(--map-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.source-line a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.source-line a:hover,
+.source-line a:focus-visible {
+  text-decoration: underline;
+}
+
+/* A dataset's notice is on the line only while that dataset is on screen. */
+.source-credit {
+  display: none;
+}
+
+body[data-model="ecmwf"] .source-credit[data-credit-model="ecmwf"],
+body[data-model="ifs"] .source-credit[data-credit-model="ecmwf"],
+body[data-model="aifs"] .source-credit[data-credit-model="ecmwf"],
+body[data-model="ifshres"] .source-credit[data-credit-model="ifshres"],
+body[data-model="iconeu"] .source-credit[data-credit-model="iconeu"],
+body[data-model="arpege"] .source-credit[data-credit-model="arpege"],
+body[data-model="gsm"] .source-credit[data-credit-model="gsm"],
+body[data-model="cma"] .source-credit[data-credit-model="cma"],
+body[data-model="cmadust"] .source-credit[data-credit-model="cmadust"],
+body[data-model="cmageps"] .source-credit[data-credit-model="cmageps"],
+body[data-model="silam"] .source-credit[data-credit-model="silam"],
+body[data-model="mrms"] .source-credit[data-credit-model="mrms"],
+body[data-model="mrms3d"] .source-credit[data-credit-model="mrms"],
+body[data-model="jma"] .source-credit[data-credit-model="jma"],
+body[data-model="hkonowcast"] .source-credit[data-credit-model="hkonowcast"],
+body[data-model="cwa"] .source-credit[data-credit-model="cwa"],
+body[data-model="himawari"] .source-credit[data-credit-model="himawari"],
+body[data-model="himawarijp"] .source-credit[data-credit-model="himawari"],
+body[data-model="goeseast"] .source-credit[data-credit-model="goes"],
+body[data-model="goeswest"] .source-credit[data-credit-model="goes"],
+body[data-model="meteosat"] .source-credit[data-credit-model="meteosat"],
+body[data-model="efas"] .source-credit[data-credit-model="efas"],
+body[data-model="efaswb"] .source-credit[data-credit-model="efas"],
+body[data-model="era5"] .source-credit[data-credit-model="era5"],
+body[data-wind-credit="era5"] .source-credit[data-credit-model="era5"],
+body[data-model="cams"] .source-credit[data-credit-model="cams"],
+body[data-credits~="himawari"] .source-credit[data-credit-model="himawari"],
+body[data-credits~="goes"] .source-credit[data-credit-model="goes"],
+body[data-credits~="meteosat"] .source-credit[data-credit-model="meteosat"] {
+  display: inline;
+}
+
+/* One radar alone suppresses the field, so only the radar's notice stands. */
+/* The NASA GIBS dataset is a picture, not a field: no scale, no buffer to
+   report on. */
+body.is-imagery #legend,
+body.is-imagery #data-card {
+  display: none;
+}
+
+/* A fire field stands in for its anchor: the anchor's scale goes with it,
+   and the derived row is the key. */
+body.fire-field #legend .legend-scale,
+body.fire-field #legend-unit {
+  display: none;
+}
+
+body.radar-alone .source-credit[data-credit-model] {
+  display: none;
+}
+
+body.radar-alone .source-credit[data-credit-model="nexrad"] {
+  display: inline;
+}
+
+/* The daily imagery under the field is no dataset: its notice follows the
+   underlay (body[data-imagery], gibsview.ts::syncGibs), radar or not. */
+body[data-imagery] .source-credit[data-credit-imagery="gibs"] {
+  display: inline;
+}
+
+/* A river case's credits, while its data is on the map. */
+body[data-river] .source-credit[data-credit-river] {
+  display: inline;
+}
+
+/* A case's context lines' credit, while they are on the map. */
+body[data-context] .source-credit[data-credit-context] {
+  display: inline;
+}
+
+.credits-trigger {
+  display: flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: var(--hair) solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: border-color 160ms ease;
+}
+
+.credits-trigger:hover {
+  border-color: var(--muted);
+}
+
+.credits-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1399px) {
+  .source-line {
+    display: none;
+  }
+}
+
+/* The sources sheet docks to the bottom edge at every width: it is opened
+   from the bottom corner, and lists rows the way the model sheet does.
+   The list has outgrown a short laptop window and a phone: the panel is
+   capped to what the viewport leaves above the safe area, and the list
+   scrolls inside it while the grip and heading stay put. */
+.credits-panel {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-width: 480px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+
+.credits-panel .sheet-grip {
+  display: block;
+}
+
+.credits-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.credits-list a {
+  display: grid;
+  min-height: 56px;
+  align-items: center;
+  gap: 2px 12px;
+  grid-template: "name arrow" auto "detail arrow" auto / 1fr auto;
+  padding: 8px 14px;
+  border-radius: var(--r-l);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.credits-list a:hover,
+.credits-list a:focus-visible {
+  background: var(--row-hover);
+  outline: none;
+}
+
+.credits-name {
+  align-self: end;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-2);
+  grid-area: name;
+  line-height: 1.1;
+}
+
+.credits-list small {
+  align-self: start;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  grid-area: detail;
+}
+
+.credits-arrow {
+  color: var(--muted);
+  font-size: var(--fs-2);
+  grid-area: arrow;
+}

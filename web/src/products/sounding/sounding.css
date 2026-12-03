@@ -1,0 +1,436 @@
+/* ---------------------------------------------------------------------------
+   The sounding section: the nearest ascent as a skew-T under the meteogram
+   rows, behind a disclosure whose header reads like one more row — the code
+   in the label column, the station and its distance on the axis column. */
+
+.sounding-section {
+  margin-top: 4px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.sounding-section[hidden] {
+  display: none;
+}
+
+.sounding-head {
+  display: grid;
+  width: 100%;
+  grid-template-columns: var(--probe-column) minmax(0, 1fr) 16px;
+  align-items: center;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sounding-head:hover,
+.sounding-head:focus-visible {
+  color: var(--text);
+}
+
+.sounding-head-code {
+  padding-right: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sounding-head-line {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sounding-chevron {
+  display: flex;
+  justify-content: flex-end;
+  transition: transform 120ms ease;
+}
+
+.sounding-head[aria-expanded="true"] .sounding-chevron {
+  transform: rotate(180deg);
+}
+
+/* The body is one subtree that lives under the header and, while the full
+   chart is open, inside the sheet (`section.ts::enterSheet`). It is its own
+   size container, so the chart and its notes sit side by side wherever
+   there is the width for both and stack wherever there is not, whichever of
+   the two it is in. */
+.sounding-body {
+  padding-bottom: 6px;
+  container-type: inline-size;
+}
+
+.sounding-body[hidden] {
+  display: none;
+}
+
+/* The station's nominal times, newest first: one press swaps the ascent on
+   the chart and nothing else — the playhead is the run's and stays put. */
+.sounding-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+
+.sounding-times[hidden] {
+  display: none;
+}
+
+.sounding-time {
+  padding: 2px 6px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.sounding-time[aria-current="true"] {
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+  color: var(--text);
+}
+
+/* The synoptic hour a forecaster names the ascent by, after the local time. */
+.sounding-time-hour {
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.sounding-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 16px;
+}
+
+@container (min-width: 780px) {
+  .sounding-layout {
+    grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+  }
+
+  .skewt-sheet-body .sounding-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  }
+}
+
+/* The chart keeps a chart's proportions: an ascent drawn across the whole
+   panel at 320 px tall lies flat, so in the panel it is capped a little
+   wider than it is tall, which is the shape a skew-T is read in. The button
+   that opens the full chart sits under it, inside the same column, so it is
+   one short scroll away on a phone and not under all of the notes. */
+.sounding-figure {
+  width: 100%;
+  min-width: 0;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.skewt-sheet-body .sounding-figure {
+  max-width: none;
+}
+
+/* A drag on the chart is the chart's: the reading is taken at the finger's
+   height, so a vertical drag is exactly the gesture that reads it, and it
+   must not scroll the panel instead. The panel scrolls from anywhere else. */
+.sounding-chart {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-m);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Beside the chart: the reading under the pointer, the legend, the profile
+   in a few sentences, the numbers taken off it and how to read all of it. */
+.sounding-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.sounding-side[data-ready="false"] > :not(.sounding-status) {
+  display: none;
+}
+
+.sounding-status {
+  margin: 0;
+}
+
+.sounding-status[hidden] {
+  display: none;
+}
+
+.sounding-readout {
+  display: flex;
+  min-height: 4.8em; /* three lines, kept when there is no model line */
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  line-height: 1.6;
+}
+
+.sounding-readout-level {
+  color: var(--muted);
+}
+
+.sounding-readout-row {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sounding-readout-source {
+  display: inline-block;
+  min-width: 3.4em;
+  margin-right: 6px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-weight: 400;
+}
+
+.sounding-key {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.sounding-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.sounding-key-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sounding-key-note,
+.sounding-key-quiet {
+  color: var(--muted);
+}
+
+.sounding-key-warning {
+  color: var(--warning);
+}
+
+/* A legend swatch is the line's own stroke: solid, dashed or dotted in the
+   color the chart reads from the same custom property, a filled patch for
+   an area, a bar for the mark on the chart's edge, a wide stroke for the
+   underlay of an inversion. */
+.sounding-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  flex: none;
+  margin-right: 5px;
+  border-top: 2px solid currentColor;
+}
+
+.sounding-swatch[data-kind="dashed"] {
+  border-top-style: dashed;
+}
+
+.sounding-swatch[data-kind="dotted"] {
+  border-top-style: dotted;
+}
+
+.sounding-swatch[data-kind="fill"] {
+  width: 12px;
+  height: 9px;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.sounding-swatch[data-kind="bar"] {
+  width: 4px;
+  height: 11px;
+  border: 0;
+  background: currentColor;
+}
+
+.sounding-swatch[data-kind="glow"] {
+  border-top-width: 6px;
+}
+
+.sounding-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: var(--hair) solid var(--line);
+  color: var(--text);
+  line-height: 1.45;
+  list-style: none;
+}
+
+.sounding-summary[hidden] {
+  display: none;
+}
+
+.sounding-indices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 2px 14px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.sounding-indices:empty {
+  display: none;
+}
+
+/* A name longer than its cell wraps under itself rather than losing its
+   end: the names are the explanation, and they are longer in some languages
+   than in others. */
+.sounding-index {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.sounding-index dd {
+  flex: none;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.sounding-guide {
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.sounding-guide-title {
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sounding-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-left: 1.5em;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.sounding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+/* The projection switch belongs to the full chart; the panel's chart is
+   always a skew-T, and the button that opens the full chart is the panel's. */
+.sounding-projection {
+  display: none;
+  margin-right: auto;
+}
+
+.skewt-sheet-body .sounding-projection {
+  display: inline-flex;
+}
+
+.skewt-sheet-body .sounding-expand {
+  display: none;
+}
+
+.sounding-projection-option,
+.sounding-expand {
+  flex: none;
+  padding: 2px 8px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.sounding-projection-option {
+  font-family: var(--font-mono);
+}
+
+.sounding-projection-option:first-child {
+  border-right: 0;
+  border-radius: var(--r-s) 0 0 var(--r-s);
+}
+
+.sounding-projection-option:last-child {
+  border-radius: 0 var(--r-s) var(--r-s) 0;
+}
+
+.sounding-projection-option[aria-pressed="true"] {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.sounding-projection-option:hover,
+.sounding-projection-option:focus-visible,
+.sounding-expand:hover,
+.sounding-expand:focus-visible {
+  color: var(--text);
+}
+
+/* The full chart: the sheet mechanism the model and sources sheets use,
+   centred rather than hung under a trigger, and wide enough for the chart
+   and its notes side by side. */
+.skewt-panel {
+  top: 50%;
+  left: 50%;
+  width: min(1040px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  transform: translate(-50%, -50%);
+}
+
+.skewt-sheet-body {
+  min-width: 0;
+}
+
+.skewt-sheet-close {
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}

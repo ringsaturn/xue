@@ -186,7 +186,7 @@ async function setStill(image: HTMLImageElement, url: string): Promise<void> {
 
 /** Print the map viewer as a chart: the controls give way to a heading, a
  * still of the map, its legend and the credits (see the print rules in
- * style.css). The still is taken because a WebGL canvas prints blank in
+ * ui/print.css). The still is taken because a WebGL canvas prints blank in
  * some browsers. The browser's own print command fills the sheet in
  * beforeprint, where the still may not decode in time; ⌘P and the export
  * sheet's button prepare it first (prepareChart). */

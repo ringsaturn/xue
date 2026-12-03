@@ -1,0 +1,246 @@
+.showcase-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  margin: 28px 0 40px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cards stack thumbnail over text: the facts row needs the card's full width
+   to stay a row rather than a column of one-line entries. */
+.showcase-card a {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+/* The storm card's second link, over the place a case's tags take: not a
+   card itself, so none of the card link's box. */
+.showcase-card.is-pinned {
+  position: relative;
+}
+
+.showcase-card .showcase-card-link {
+  position: absolute;
+  bottom: 27px;
+  left: 17px;
+  display: inline-flex;
+  height: auto;
+  padding: 4px 10px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  text-decoration: none;
+}
+
+.showcase-card .showcase-card-link:hover,
+.showcase-card .showcase-card-link:focus-visible {
+  border-color: var(--muted);
+  transform: none;
+}
+
+.showcase-card a:hover,
+.showcase-card a:focus-visible {
+  border-color: var(--muted);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+/* The thumbnail is the case's own first frame, painted from its poster. Until
+   it arrives the tile is an empty grid rather than a gap. */
+.showcase-thumb {
+  /* The canvas is absolutely positioned so it fills the tile without feeding
+     its own height back into the aspect ratio. */
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: var(--hair) solid var(--line);
+  background:
+    linear-gradient(0deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px), var(--row-hover);
+  background-size: 28px 28px;
+}
+
+.showcase-thumb canvas {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.showcase-thumb canvas.is-painted {
+  opacity: 0.92;
+}
+
+.showcase-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 7px;
+  border-radius: var(--r-s);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.showcase-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+
+/* A card is a teaser: the title holds two lines and the summary five, the
+   rest clipped (the whole summary is the card's tooltip, and the case's
+   own banner in the viewer), so a row of cards stays one height. */
+.showcase-body h2 {
+  display: -webkit-box;
+  margin: 0 0 8px;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.1;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.showcase-summary {
+  display: -webkit-box;
+  margin: 0 0 14px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 1.55;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Stacked label-over-value cells: these values are dates and coordinate
+   pairs, too long to sit opposite a label in a card column. */
+.showcase-facts {
+  display: grid;
+  gap: 10px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  margin: 0;
+}
+
+.showcase-facts div {
+  display: block;
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.showcase-facts dt {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.showcase-facts dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+/* The region is a coordinate pair; it needs the whole row, not a column. */
+.showcase-facts .is-wide {
+  grid-column: 1 / -1;
+}
+
+/* The tag row sits at the card's foot whatever the summary's length, so a
+   row of cards ends on one line. */
+.showcase-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.showcase-play {
+  display: flex;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.showcase-play::before {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 9px solid currentColor;
+}
+
+/* Links out to projects built on Xue, set as a quiet list between the
+   cards and the credits. */
+.showcase-built-on {
+  margin: 0 0 32px;
+  padding-top: 22px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.showcase-built-on h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+
+.showcase-built-on ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase-built-on a {
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-2);
+}
+
+.showcase-built-on p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 1.55;
+  text-wrap: pretty;
+}

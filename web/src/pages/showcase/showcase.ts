@@ -1,5 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
+import "./showcase.page.css";
 
 import { isObservationModel, type PosterDescriptor, parseBundleMetadata } from "../../data/manifest";
 import { fetchPoster, isPosterSupported } from "../../decode/poster";

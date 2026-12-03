@@ -1,5 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
+import "./metrics.page.css";
 
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
 import { applyPageMeta } from "../../site/pagemeta";

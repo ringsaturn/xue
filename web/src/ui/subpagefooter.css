@@ -1,0 +1,23 @@
+/* A sentence of credits, punctuated as prose, so it flows as text rather
+   than as a row of spaced items. */
+.showcase-page .source-note {
+  position: static;
+  display: block;
+  padding-top: 22px;
+  line-height: 1.6;
+  border-top: var(--hair) solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.showcase-page .source-note a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.showcase-page .source-note a:hover,
+.showcase-page .source-note a:focus-visible {
+  text-decoration: underline;
+}

@@ -1,0 +1,112 @@
+/* ---------------------------------------------------------------------------
+   Historical showcase.
+
+   Two surfaces: the case banner inside the viewer (shown only on a case's page,
+   above), and the standalone list page. The list page is the one place in
+   this app that scrolls, so it undoes the viewer's full-bleed, overflow-hidden
+   shell rather than sharing it. */
+
+.showcase-page,
+html:has(.showcase-page) {
+  height: auto;
+  overflow: auto;
+}
+
+.showcase-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 32px) clamp(16px, 4vw, 40px) 48px;
+}
+
+.showcase-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.showcase-back-link {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 12px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-xl);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.showcase-back-link:hover {
+  border-color: var(--muted);
+}
+
+/* The pill is one line at a fixed height, and "live forecast" is three words
+   in some languages: it keeps to the line and ellipsizes rather than wrapping
+   out of its own border. */
+.showcase-back-link span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* On the list page the round controls sit on the page ground, not over a
+   map, so they drop the translucent surface. */
+.showcase-page .icon-button {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.showcase-header {
+  display: flex;
+  max-width: 60ch;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.showcase-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The compare and metrics pages' one paragraph under the heading. */
+.showcase-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* The storm's code beside its name. */
+.typhoon-code {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.showcase-status {
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.showcase-status.is-error {
+  color: var(--warning);
+}

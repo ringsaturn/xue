@@ -1,0 +1,1649 @@
+/* ---------------------------------------------------------------------------
+   Historical case banner, under the title. */
+
+.case-banner {
+  top: 92px;
+  left: 20px;
+  display: flex;
+  /* Never under the right-hand control column: 44px at 20px, plus a gap. */
+  max-width: min(520px, calc(100% - 20px - 20px - 44px - 12px));
+  flex-direction: column;
+  gap: 8px;
+}
+
+.case-banner[hidden] {
+  display: none;
+}
+
+.case-pill {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 12px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+}
+
+.case-tag {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: var(--r-s);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.case-pill h2 {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.case-back,
+.case-toggle {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.case-toggle + .case-back {
+  margin-left: 0;
+}
+
+.case-back:hover,
+.case-back:focus-visible,
+.case-toggle:hover,
+.case-toggle:focus-visible {
+  color: var(--text);
+}
+
+.case-toggle svg {
+  transition: transform 160ms ease;
+}
+
+/* Folded: the banner line alone, the chevron turned to say there is more. */
+.case-toggle[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+}
+
+.case-banner[data-collapsed] .case-detail {
+  display: none;
+}
+
+/* The summary is a card like the pill above it, not text on the map: a
+   case's field can cover its whole box opaquely (a radar mosaic, a
+   hurricane's rain shield), and a paragraph over that has no ground tone
+   to sit on — a text shadow is not enough. Chrome tokens, like every card. */
+.case-detail {
+  /* Stops above the capsule (bottom 16px) with a margin either side; a
+     river block makes the card tall enough to reach it. The rest scrolls. */
+  max-height: calc(100vh - 144px - var(--capsule-height, 90px) - 32px);
+  max-height: calc(100dvh - 144px - var(--capsule-height, 90px) - 32px);
+  padding: 10px 14px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.case-detail p {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-1);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.case-region {
+  margin-top: 6px !important;
+  color: var(--muted) !important;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+/* The case's caption at the playhead: a subtitle over the capsule, white on
+   a dark scrim in either theme so it reads over cloud and over bare ground.
+   It never takes a click; the probe panel, docked in the same place, covers
+   it. */
+.case-caption {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(28px + var(--capsule-height, 90px));
+  left: 50%;
+  width: max-content;
+  max-width: min(720px, calc(100% - 40px));
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--r-m);
+  background: rgba(10, 12, 16, 0.72);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.case-caption[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .case-caption {
+    bottom: calc(22px + env(safe-area-inset-bottom) + var(--capsule-height, 90px));
+    max-width: calc(100% - 96px);
+    font-size: var(--fs-2);
+  }
+}
+
+/* The case's markers as a row of chips under the region: the same points
+   the map draws, for a reader who does not use the map. */
+.case-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-markers[hidden] {
+  display: none;
+}
+
+.case-markers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.case-markers button:hover,
+.case-markers button:focus-visible {
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* The parts of the event as a row of links under the pill, the open one
+   inked like the case tag; a long row scrolls rather than wraps. */
+.case-parts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.case-parts[hidden] {
+  display: none;
+}
+
+.case-parts a {
+  flex: none;
+  padding: 4px 10px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.case-parts a:hover,
+.case-parts a:focus-visible {
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.case-parts a[aria-current="page"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* The case's river block: the track switch, the key, the extents' switch,
+   then the disclaimer and the credits in the summary's muted ink. */
+.case-river {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+.case-river[hidden] {
+  display: none;
+}
+
+.case-river-heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.case-river-tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.case-river-tracks button,
+.case-river-extents {
+  padding: 3px 8px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.case-river-extents {
+  align-self: flex-start;
+}
+
+.case-river-tracks button[aria-pressed="true"],
+.case-river-extents[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  color: var(--text);
+}
+
+.case-river-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-1);
+}
+
+.case-river-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.case-river-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: var(--r-xs);
+}
+
+.case-river-note,
+.case-river-credits {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-1);
+  line-height: 1.45;
+}
+
+.case-river-credits {
+  font-size: var(--fs-1);
+}
+
+/* The map's two marks in tints that read on either theme's card. */
+.case-markers [data-kind="place"] .case-marker-glyph {
+  color: #5b7fa8;
+}
+
+.case-markers [data-kind="event"] .case-marker-glyph {
+  color: #e0442c;
+}
+
+.marker-card {
+  max-width: 300px;
+}
+
+.marker-card-note {
+  margin: 2px 0;
+  font-size: var(--fs-1);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.marker-card-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+.marker-card-sources a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+  text-underline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   The buffer card, doubling as YouTube-style "stats for nerds": it shows on
+   its own only while data loads (or on error); the map's right-click menu
+   pins it with the extended stats grid (body.stats-visible). */
+
+/* Left of the right-hand column (the zoom tile and the layer rail, 44px at
+   20px from the edge), and clear of the rail below it: the card grows
+   downward and must not slide under either. */
+.data-card {
+  top: 80px;
+  right: 78px;
+  display: none;
+  width: 250px;
+  padding: 12px 14px 12px 16px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  transition: border-color 180ms ease;
+}
+
+body.is-data-loading .data-card,
+body.stats-visible .data-card,
+.data-card.is-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Pinned, the card grows past the layer rail's top edge. It steps aside
+   rather than sliding under it, and stops short of the transport capsule. */
+body.stats-visible .data-card {
+  max-height: calc(100% - 220px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.data-card.is-complete {
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.data-card.is-error {
+  border-color: rgba(var(--warning-rgb), 0.75);
+}
+
+/* One muted line: the axis length, what is being buffered, and the way
+   out. Nothing here competes with the figure below it. */
+.data-card-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.data-card-index {
+  flex: none;
+}
+
+.data-card h2 {
+  overflow: hidden;
+  margin: 0;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-close {
+  display: none;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: -6px -8px -6px auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+body.stats-visible .stats-close {
+  display: flex;
+}
+
+.stats-close:hover,
+.stats-close:focus-visible {
+  color: var(--text);
+}
+
+/* The residency figure: the percentage at display size, the frame count and
+   the bytes behind it as one aside. */
+.data-card-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.data-card-figure output:not(#preload-percent) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#preload-percent {
+  margin-right: 4px;
+  flex: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.data-card.is-error #preload-percent {
+  color: var(--warning);
+}
+
+.preload-state {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+/* One cell per frame, filled as planes become resident. */
+.preload-segments {
+  display: grid;
+  height: 6px;
+  gap: 1px;
+  grid-template-columns: repeat(var(--frame-count, 121), minmax(0, 1fr));
+}
+
+.preload-segments i {
+  display: block;
+  background: var(--line);
+  transition: background-color 160ms ease;
+}
+
+.preload-segments i.is-loaded {
+  background: var(--accent);
+}
+
+.data-card.is-error .preload-segments i.is-loaded {
+  background: var(--warning);
+}
+
+.stats-grid {
+  display: none;
+  gap: 4px 12px;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+}
+
+body.stats-visible .stats-grid {
+  display: grid;
+}
+
+.stats-grid div {
+  display: contents;
+}
+
+.stats-grid dt,
+.stats-grid dd {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.stats-grid dt {
+  color: var(--muted);
+}
+
+.stats-grid dd {
+  overflow: hidden;
+  color: var(--text);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-grid dd output {
+  font: inherit;
+}
+
+/* Rolling decode-activity graph, the YouTube network-activity analog: the
+   download is one-shot, but decode work streams for as long as playback
+   prefetches planes. */
+.stat-graph-wrap {
+  display: none;
+  padding-top: 8px;
+  border-top: var(--hair) solid var(--line);
+}
+
+body.stats-visible .stat-graph-wrap {
+  display: block;
+}
+
+#stat-graph {
+  display: block;
+  width: 100%;
+  height: 54px;
+  border-radius: var(--r-s);
+  background: var(--row-hover);
+}
+
+.preload-state {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-card.is-complete .preload-state {
+  color: var(--accent);
+}
+
+.data-card.is-error .preload-state {
+  color: var(--warning);
+}
+
+/* ---------------------------------------------------------------------------
+   Color scale, on the left edge. */
+
+/* --legend-left moves the legend beside an open case card that would
+   otherwise cover it (main.ts measures the two). */
+.legend {
+  top: 50%;
+  left: var(--legend-left, 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateY(-58%);
+  pointer-events: none;
+}
+
+.legend-unit {
+  color: var(--map-ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-shadow: var(--label-shadow);
+}
+
+.legend-scale {
+  display: flex;
+  height: 180px;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.legend-bar {
+  width: 10px;
+  border: var(--hair) solid var(--map-ink-muted);
+  border-radius: var(--r-s);
+  background: linear-gradient(
+    to bottom,
+    #701441,
+    #b32037,
+    #e65530,
+    #fd9942,
+    #fed976,
+    #eeefb3,
+    #b5e2ae,
+    #6fc9b7,
+    #419bc9,
+    #3767be,
+    #312f95,
+    #271959
+  );
+}
+
+body[data-variable="prate"] .legend-bar {
+  background: linear-gradient(
+    to bottom,
+    #300e54,
+    #76258a,
+    #9b2e85,
+    #cd3d62,
+    #f57048,
+    #ffbe4b,
+    #d5e165,
+    #6fdb9e,
+    #5ad2c8,
+    #60badb,
+    rgba(64, 131, 183, 0.25)
+  );
+}
+
+/* Matches REFLECTIVITY_STOPS in palettes.ts, 75 dBZ at the top. */
+body[data-variable="cref"] .legend-bar {
+  background: linear-gradient(
+    to bottom,
+    #7800b4,
+    #ff00f0,
+    #c00000,
+    #ff0000,
+    #ff9000,
+    #ffff00,
+    #009000,
+    #00d860,
+    #0050ec,
+    #01a0f6,
+    rgba(0, 236, 236, 0.25)
+  );
+}
+
+/* Matches WIND_SPEED_STOPS and WIND_FIELD_ALPHA in palettes.ts, 40 m/s at
+   the top: the field is translucent where calm, so the key is too. */
+body[data-variable="wind10m"] .legend-bar {
+  background: linear-gradient(
+    to bottom,
+    rgba(129, 55, 168, 0.8),
+    rgba(170, 51, 133, 0.78),
+    rgba(212, 60, 87, 0.75),
+    rgba(238, 112, 66, 0.72),
+    rgba(235, 167, 74, 0.7),
+    rgba(191, 205, 92, 0.62),
+    rgba(92, 190, 140, 0.55),
+    rgba(82, 157, 191, 0.48),
+    rgba(110, 124, 195, 0.4)
+  );
+}
+
+/* The pressure family is a line chart: the contours carry the reading, and a
+   filled color key beside them would claim a precision the faint fill under
+   the lines does not have. */
+body.is-pressure .legend {
+  display: none;
+}
+
+.legend-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--map-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1;
+  text-shadow: var(--label-shadow);
+}
+
+/* A key of swatches (the Dust RGB, the precipitation type, the turbulence
+   classes) in the bar's place: the bar and its ticks are hidden while the
+   legend carries one. The unit line stays where the key's numbers have a
+   unit (the turbulence's EDR); a gun or a category has none, and an empty
+   line takes no room. */
+.legend.has-key .legend-scale,
+.legend-unit:empty {
+  display: none;
+}
+
+.legend-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  align-self: flex-start;
+  list-style: none;
+  color: var(--map-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: var(--label-shadow);
+}
+
+.legend-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-key[hidden] {
+  display: none;
+}
+
+/* The derived layers' key: the precipitation setup's two and the fire fields named beside
+   their tints, under the fill's bar, in the same ink as the bar's labels.
+   Left-aligned so the swatches line up under the bar. */
+.legend-derived {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  align-self: flex-start;
+  list-style: none;
+  color: var(--map-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: var(--label-shadow);
+}
+
+.legend-derived li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The flex displays above outrank the hidden attribute, as everywhere else
+   in this sheet, so the key and each of its rows hide by rule. */
+.legend-derived[hidden],
+.legend-derived li[hidden] {
+  display: none;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border: var(--hair) solid var(--map-ink-muted);
+  border-radius: var(--r-xs);
+}
+
+/* The phase key: each class's ramp, light rates to the left. */
+.legend-swatch-phase {
+  width: 28px;
+  height: 8px;
+}
+
+/* The freezing line and the freezing rain zone, in the ink they are drawn in
+   (currentColor, set by main.ts). */
+.legend-swatch-frost {
+  width: 28px;
+  height: 0;
+  border: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+}
+
+.legend-swatch-freezing {
+  width: 28px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+}
+
+/* An outlined region with a wash inside, like the layers themselves:
+   matches derivedContourStyle in main.ts and the palettes in composite.ts. */
+.legend-swatch-inflow {
+  border-color: rgb(204, 69, 38);
+  background: rgba(205, 68, 38, 0.3);
+}
+
+.legend-swatch-front {
+  border-color: rgb(115, 43, 150);
+  background: rgba(116, 44, 150, 0.32);
+}
+
+/* The fire layers (hotspot.ts, firewx.ts): opaque heat for a hotspot cell,
+   the Fosberg ramp's red-flag end, the alert's outlined red wash. */
+.legend-swatch-hotspot {
+  border-color: rgb(255, 120, 0);
+  background: rgb(255, 200, 40);
+}
+
+.legend-swatch-ffwi {
+  border-color: rgb(210, 30, 20);
+  background: linear-gradient(to right, rgba(250, 220, 120, 0.5), rgba(210, 30, 20, 0.8));
+}
+
+.legend-swatch-fwalert {
+  border-color: rgb(225, 30, 40);
+  background: rgba(225, 30, 40, 0.35);
+}
+
+/* ---------------------------------------------------------------------------
+   Layer rail, on the right edge. It shares one 44px column with the round
+   controls above it and the zoom tile between them: same width, same right
+   offset, so the three read as one vertical axis. */
+
+.variable-rail {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  /* The box the column may use: under the zoom tile, down to the credit
+     mark that ends the column. Inside it the tiles sit a third of the way
+     down the slack — where the centred rail of old landed — and a rail
+     taller than the box scrolls (below) instead of running into the
+     controls above or the mark beneath. */
+  top: calc(var(--controls-bottom, 162px) + 10px);
+  right: 16px;
+  bottom: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* The scrolling clips on both axes, so the hover name — which sits to the
+     left of its tile — needs room inside the box, and the focus ring 4px
+     around. The box itself takes no pointer events, so the map still pans
+     under that room; the tiles do, and a wheel or a drag on one scrolls the
+     column all the same. */
+  padding: 4px 4px 4px 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 28px;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+
+.variable-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* A finger has no hover name to make room for, and the scroller has to be
+   hit-testable itself for a drag to scroll it: a touch that lands on a tile
+   inside a box that takes no pointer events pans nothing on iOS, whatever
+   the tile says. So on a touch screen the gutter goes and the box takes the
+   touch — but only while it actually scrolls, so a rail that fits keeps
+   letting the map pan through the gaps and the slack around it. */
+@media (hover: none) {
+  .variable-rail {
+    padding-left: 4px;
+  }
+
+  .variable-rail[data-clipped] {
+    pointer-events: auto;
+  }
+}
+
+/* The slack above and below, one part to two, so a short rail lands where
+   the centred one used to; both collapse to nothing once the tiles fill the
+   box, which is what lets the column scroll from its first tile. */
+.variable-rail::before,
+.variable-rail::after {
+  flex: 1 0 0;
+  content: "";
+}
+
+.variable-rail::after {
+  flex-grow: 2;
+}
+
+/* A column taller than its box fades out at the clipped end instead of
+   cutting a tile in half; main.ts keeps the two lengths in step with the
+   scroll position and marks the rail clipped only while it is — a mask
+   would otherwise cost the tiles their backdrop blur even when it fits. */
+.variable-rail[data-clipped] {
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent 100%
+  );
+}
+
+.variable-rail button {
+  position: relative;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  pointer-events: auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.variable-rail button[hidden] {
+  display: none;
+}
+
+/* The three sections — the fields, the overlays, the marks — each a
+   column of tiles, a short rule between two that show. A section with
+   nothing to show is hidden by main.ts (syncRailSections), and the rule
+   goes with it. In the field section the core tiles come first, the tile
+   of a field on screen that is not a core one after them, and MORE last,
+   whatever order the markup keeps them in. */
+.rail-section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.rail-section[hidden] {
+  display: none;
+}
+
+.rail-section + .rail-section::before {
+  width: 18px;
+  height: 1px;
+  flex: none;
+  align-self: center;
+  margin: 1px 0;
+  background: var(--map-ink-muted);
+  content: "";
+  opacity: 0.6;
+}
+
+.rail-section[data-section="field"] button {
+  order: 1;
+}
+
+.rail-section[data-section="field"] button[data-core] {
+  order: 0;
+}
+
+#field-more {
+  order: 2;
+}
+
+/* A switch tile (an overlay or a mark) carries a small ring in its top
+   right corner, filled while it is on; a sheet trigger (MORE, the storms)
+   a corner chevron in its bottom right. A field tile carries nothing: it
+   is the radio, and pressed is the whole of its state. Neither mark relies
+   on color. */
+.variable-rail button[data-toggle]::before {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border: var(--hair) solid currentColor;
+  border-radius: 50%;
+  content: "";
+  opacity: 0.55;
+}
+
+.variable-rail button[data-toggle][aria-pressed="true"]::before {
+  background: currentColor;
+  opacity: 1;
+}
+
+.variable-rail button[data-dialog]::before {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: "";
+  opacity: 0.55;
+}
+
+/* A rail taller than its box (a laptop's 768px holds ten tiles at 44px,
+   and a run with every product up puts a dozen on it) is marked dense by
+   main.ts, from the tile count against the box's height, and the tiles
+   drop to 36px with a smaller icon. The letter caption stays — on a phone
+   it is the only name a tile has, there being no hover — and what still
+   does not fit its box scrolls. */
+.variable-rail[data-dense],
+.variable-rail[data-dense] .rail-section {
+  gap: 4px;
+}
+
+.variable-rail[data-dense] button {
+  height: 36px;
+  gap: 1px;
+  border-radius: var(--r-m);
+}
+
+.variable-rail[data-dense] .rail-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* The icon carries the tile; the WMO letter sits under it as a caption. */
+.rail-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.rail-glyph {
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The CJK glyphs are single characters and carry more ink than a Latin
+   initial; they need the extra size to read under the icon. The other
+   locales use the Latin WMO symbols and keep the default. */
+html[lang="zh-CN"] .rail-glyph,
+html[lang="zh-TW"] .rail-glyph,
+html[lang="ja"] .rail-glyph {
+  font-size: var(--fs-1);
+  letter-spacing: 0;
+}
+
+/* The full name, to the left of the tile, on hover and keyboard focus. A
+   pseudo-element reading `data-tip` rather than a native title: instant,
+   in the shell's own ink, and never shown twice. Hover-only devices, so a
+   tap on a phone does not leave it standing. */
+.variable-rail button::after {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  z-index: 4;
+  padding: 5px 9px;
+  border-radius: var(--r-s);
+  background: var(--text);
+  color: var(--bg);
+  content: attr(data-tip);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.variable-rail button:not([data-tip])::after {
+  content: none;
+}
+
+@media (hover: hover) {
+  .variable-rail button:hover::after {
+    opacity: 1;
+  }
+}
+
+.variable-rail button:focus-visible::after {
+  opacity: 1;
+}
+
+.variable-rail button[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.variable-rail button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.variable-rail button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------------------
+   The transport capsule. */
+
+.timeline-panel {
+  bottom: 16px;
+  left: 50%;
+  display: grid;
+  width: calc(100% - 28px);
+  max-width: var(--capsule-width);
+  grid-template-columns: var(--probe-column) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  row-gap: 4px;
+  padding: 8px 12px 6px 16px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  transform: translateX(-50%);
+  backdrop-filter: blur(18px);
+}
+
+/* The surfaces of the families on screen, one group per slot (the filled
+   family's levels, then the lines'), on one scrolling row; shown only when a
+   slot has a choice. */
+.level-row {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 14px;
+  margin-right: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* A row wider than the capsule fades out at the clipped end instead of
+     cutting a button in half; main.ts keeps the two lengths in step with the
+     scroll position, and a row that fits has both at zero. */
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent 100%
+  );
+}
+
+.level-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-group + .level-group {
+  padding-left: 14px;
+  border-left: var(--hair) solid var(--line);
+}
+
+.level-row[hidden] {
+  display: none;
+}
+
+.level-row::-webkit-scrollbar {
+  display: none;
+}
+
+.level-caption {
+  flex: none;
+  margin-right: 6px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.level-row button {
+  height: 28px;
+  flex: none;
+  padding: 0 10px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-row button[hidden] {
+  display: none;
+}
+
+.level-row button[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Over a filled field the pressed lines member is also the way to take the
+   lines off again, and says so with the × a removable chip carries. */
+.level-row button.is-removable::after {
+  content: "✕";
+  margin-left: 7px;
+  font-size: var(--fs-1);
+  opacity: 0.7;
+}
+
+/* The lines group's ALONE member is a switch, not a surface: it drops the
+   field and leaves the chart by itself, and pressing it again puts the
+   field back. It carries the rail's switch ring so it does not read as a
+   fifth surface, and sits a step apart from them. */
+.level-row button[data-alone] {
+  margin-left: 6px;
+}
+
+/* The thickness group's switch wears the same ring: on or off, not a
+   surface. */
+.level-row button[data-alone]::before,
+.level-row button[data-switch]::before {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border: var(--hair) solid currentColor;
+  border-radius: 50%;
+  content: "";
+  opacity: 0.6;
+  vertical-align: 1px;
+}
+
+.level-row button[data-alone][aria-pressed="true"]::before,
+.level-row button[data-switch][aria-pressed="true"]::before {
+  background: currentColor;
+  opacity: 1;
+}
+
+/* The precipitation group's typed window: a chip-shaped field beside the
+   presets, outlined in the warning colour while it refuses what was typed. */
+.level-row .level-input {
+  width: 5ch;
+  height: 28px;
+  flex: none;
+  padding: 0 8px;
+  border: var(--hair) dashed var(--line);
+  border-radius: var(--r-l);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.level-row .level-input::placeholder {
+  color: var(--muted);
+}
+
+.level-row .level-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.level-row .level-input[aria-invalid="true"] {
+  border-style: solid;
+  border-color: var(--warning);
+}
+
+.level-row button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.level-row button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+/* The label column, one cell down both rows and centred on the capsule:
+   the caption over the frame over the valid time, on the pitch of a
+   meteogram row's code, value and unit. */
+.timeline-readout {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding-right: 8px;
+  grid-row: 1 / 3;
+}
+
+.control-label {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* The chips, the status and the transport buttons, on the axis column: the
+   chips take what is left, and the buttons keep to the right end even when
+   there are no chips and the status has folded away. */
+.timeline-tools {
+  display: flex;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#forecast-hour {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.readout-meta {
+  min-width: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 12px;
+}
+
+#valid-time {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.load-status {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.load-status::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.load-status.is-loading {
+  color: var(--accent);
+}
+
+.load-status.is-loading::before {
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+.load-status.is-error {
+  color: var(--warning);
+}
+
+.pill-button {
+  height: 28px;
+  flex: none;
+  padding: 0 10px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-button:hover:not(:disabled) {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.pill-button:focus-visible,
+.transport-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-button:disabled,
+.transport-button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+/* The one filled control on the page. 36px, not the 44 of the round
+   controls in the corner: the capsule's height is map the viewer loses, and
+   the button has nothing within a finger's width of it. */
+.transport-button {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.transport-icon {
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  margin-left: 2px;
+}
+
+.transport-button.is-playing .transport-icon {
+  width: 10px;
+  height: 12px;
+  margin-left: 0;
+  border: 0;
+  background: linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px, currentColor 6px 10px);
+}
+
+/* --- the track ----------------------------------------------------------
+   Two strips: the ticks with the playhead over them, and under them one
+   line of labels — NOW and the horizon at the ends, the day marks between
+   (main.ts drops a mark that would run into either end). */
+
+.track-wrap {
+  position: relative;
+  height: 36px;
+  margin-right: 4px;
+}
+
+.track-wrap:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--r-s);
+}
+
+.tick-marks {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 18px;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.tick-marks i {
+  display: block;
+  width: 1px;
+  height: 4px;
+  background: var(--tick-off);
+}
+
+.tick-marks i.major {
+  height: 14px;
+}
+
+.tick-marks i.is-active {
+  background: var(--accent);
+}
+
+/* Where the clock falls on a nowcast's track (timelineview.ts::placeNowMark): a
+   dashed hairline through the ticks, so the frames past it read as ahead. */
+.track-now {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 18px;
+  border-left: var(--hair) dashed var(--text);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.track-now[hidden] {
+  display: none;
+}
+
+/* The precipitation total's range (timelineview.ts::syncRangeBand): a tinted span
+   over the ticks, filled from its start as its frames are summed, and
+   outlined alone while it is being dragged out. */
+.track-range {
+  position: absolute;
+  top: 0;
+  height: 18px;
+  border-inline: 2px solid var(--accent);
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 28%, transparent) var(--range-progress, 100%),
+      transparent 0
+    )
+    color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+
+.track-range.is-dragging {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.track-range[hidden] {
+  display: none;
+}
+
+.track-playhead {
+  position: absolute;
+  top: 0;
+  left: clamp(0px, var(--frame-progress, 0%), calc(100% - 2px));
+  width: 2px;
+  height: 18px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Day labels sit under the ticks, each at the fraction of the axis its
+   boundary falls on — the sparse replacement for a five-column strip. */
+.forecast-days,
+.track-ends {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 18px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+.forecast-day {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  transition: color 120ms linear;
+}
+
+.forecast-day.is-active {
+  color: var(--text);
+}
+
+/* The real control is invisible: the ticks, the playhead and the day labels
+   are the slider's appearance, and this is the hit area and the keyboard
+   target over them. */
+#frame-slider {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  opacity: 0;
+}
+
+#frame-slider:disabled {
+  cursor: wait;
+}
+
+#frame-slider::-webkit-slider-thumb {
+  width: 44px;
+  height: 44px;
+  appearance: none;
+}
+
+#frame-slider::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  opacity: 0;
+}
+
+.frame-tooltip {
+  position: absolute;
+  top: -4px;
+  left: clamp(52px, var(--frame-progress, 0%), calc(100% - 52px));
+  z-index: 4;
+  padding: 4px 7px;
+  border-radius: var(--r-s);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  line-height: 1;
+  transform: translate(-50%, -100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.timeline-panel.is-scrubbing .frame-tooltip,
+.track-wrap:focus-within .frame-tooltip {
+  opacity: 1;
+}
+
+.track-ends {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  font-size: var(--fs-1);
+}

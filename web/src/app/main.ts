@@ -1,5 +1,5 @@
 import "../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../style.css";
+import "./main.page.css";
 
 import {
   GeolocateControl,

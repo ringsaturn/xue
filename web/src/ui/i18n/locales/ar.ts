@@ -2,7 +2,7 @@
  *
  * Modern Standard Arabic, for readers in the Gulf. The shell is not mirrored:
  * the layout reads left to right in every locale, and each text box takes its
- * direction from its own first strong character (`style.css`, `:lang(ar)`).
+ * direction from its own first strong character (`ui/base.css`, `:lang(ar)`).
  * Arabic has no letter case, so the uppercase code glosses are short Arabic
  * words; the rail glyphs keep the Latin WMO symbols and the pressure centers
  * keep H / L, as the NCM's synoptic charts do. A count never inflects its

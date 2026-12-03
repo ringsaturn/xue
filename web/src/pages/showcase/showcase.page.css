@@ -1,0 +1,14 @@
+/* The showcase list's stylesheet (showcase.html):
+   the parts it uses, in the order every page's sheet
+   keeps (tests/web/stylesheets.test.ts). Vite inlines them into this one
+   file, so a part shared with another page is never hoisted ahead of the
+   rest. */
+@import "../../ui/base.css";
+@import "../../ui/iconbutton.css";
+@import "../../ui/sheet.css";
+@import "../../ui/sourcenote.css";
+@import "../../ui/responsive.css";
+@import "../../ui/subpage.css";
+@import "./showcase.css";
+@import "../../ui/subpagefooter.css";
+@import "../../ui/print.css";

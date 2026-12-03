@@ -1,0 +1,306 @@
+@keyframes pulse {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Phones. The corners keep their meaning; everything tightens toward the
+   safe area, and the two blocks that cost the most map — the case detail and
+   the buffer card's prose — fold away. */
+
+/* Under 1100px the capsule (960px wide at most, centred) reaches under the
+   rail's column, so the credit mark moves up over it and the rail's box
+   stops short of the mark: main.ts keeps --capsule-height at the capsule's
+   measured height, level row and all. */
+@media (max-width: 1100px) {
+  .source-note {
+    bottom: calc(28px + var(--capsule-height, 90px));
+  }
+
+  .variable-rail {
+    bottom: calc(68px + var(--capsule-height, 90px));
+  }
+}
+
+@media (max-width: 720px) {
+  /* Pinch gestures replace the +/- control, but no gesture switches the
+     globe or the relief, so the view tile stays: on the column, just under
+     the round controls. */
+  .maplibregl-ctrl-top-right {
+    top: calc(128px + env(safe-area-inset-top));
+    right: 16px;
+  }
+
+  /* The top row has room for four round controls beside the title; the
+     export trigger heads the right-hand column under them instead, and the
+     view tile moves down a slot. */
+  .export-trigger {
+    position: absolute;
+    top: 56px;
+    right: 0;
+  }
+
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group:not(.view-control, .locate-control) {
+    display: none;
+  }
+
+  /* With the zoom tile gone the locate tile heads the column; the view
+     tile keeps the gap under it. */
+  .maplibregl-ctrl-top-right .locate-control {
+    margin-top: 0;
+  }
+
+  .title-block {
+    top: calc(16px + env(safe-area-inset-top));
+    left: 16px;
+    max-width: calc(100% - 160px);
+  }
+
+  #variable-title {
+    font-size: var(--fs-3);
+  }
+
+  /* Three round controls own the right half of the top strip, so the code
+     drops under the name rather than fighting them for the line. */
+  .title-code {
+    display: block;
+    margin-left: 0;
+    font-size: var(--fs-2);
+  }
+
+  .model-stamp {
+    font-size: var(--fs-1);
+  }
+
+  .top-actions {
+    top: calc(16px + env(safe-area-inset-top));
+    right: 16px;
+  }
+
+  .case-banner {
+    top: calc(80px + env(safe-area-inset-top));
+    left: 16px;
+    /* Clear of the view tile's globe button in the right-hand column. */
+    max-width: calc(100% - 16px - 16px - 44px - 10px);
+  }
+
+  /* Folded unless opened: the field is what a phone has room for. */
+  .case-banner:not([data-expanded]) .case-detail {
+    display: none;
+  }
+
+  /* Half the screen at most, so the map stays in view under it. */
+  .case-detail {
+    max-height: min(50vh, calc(100vh - 200px - var(--capsule-height, 90px)));
+    max-height: min(50dvh, calc(100dvh - 200px - env(safe-area-inset-top) - var(--capsule-height, 90px)));
+  }
+
+  /* Opened, the pill says the whole title, on lines of its own under the
+     tag and the buttons. */
+  .case-banner[data-expanded] .case-pill {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 5px;
+    row-gap: 2px;
+  }
+
+  .case-banner[data-expanded] .case-pill h2 {
+    order: 1;
+    flex: 1 0 100%;
+    padding: 0 6px 5px 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* The open card covers the legend's place. Hidden rather than removed, so
+     the legend keeps its box and the printed sheet its copy. */
+  .case-banner[data-expanded]:not([hidden]) ~ .legend {
+    visibility: hidden;
+  }
+
+  .data-card {
+    top: calc(104px + env(safe-area-inset-top));
+    right: 14px;
+    left: 14px;
+    width: auto;
+  }
+
+  body.stats-visible .data-card {
+    right: 66px;
+    max-height: calc(100% - 280px);
+  }
+
+  /* Once the bundle is resident the card fades out entirely; errors and the
+     pinned stats view stay. */
+  body:not(.stats-visible) .data-card.is-complete:not(.is-error) {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 400ms ease 1.6s,
+      visibility 0s linear 2s;
+  }
+
+  body:not(.stats-visible) .preload-state {
+    display: none;
+  }
+
+  .legend {
+    top: max(118px + env(safe-area-inset-top), var(--case-bottom, 0px) + 10px);
+    left: 16px;
+    transform: none;
+  }
+
+  .legend-scale {
+    height: 120px;
+  }
+
+  /* The same column as the round controls above: 44px at 16px, and the box
+     runs from just under the view tile to just over the capsule — a phone's
+     rail is the one most likely to scroll. */
+  .variable-rail {
+    top: calc(var(--controls-bottom, 160px) + 10px);
+    right: 12px;
+    bottom: calc(62px + env(safe-area-inset-bottom) + var(--capsule-height, 90px));
+  }
+
+  .probe-panel {
+    bottom: calc(20px + env(safe-area-inset-bottom) + var(--capsule-height, 90px));
+    width: calc(100% - 24px);
+    max-width: none;
+    max-height: calc(100vh - 36px - env(safe-area-inset-bottom) - var(--capsule-height, 90px));
+    max-height: calc(100dvh - 36px - env(safe-area-inset-bottom) - var(--capsule-height, 90px));
+  }
+
+  /* The head's two controls keep their place and take a finger's worth of
+     room around it: the close button's box grows about its own centre, and
+     the compare link's padding is cancelled by its margin. */
+  .probe-close {
+    top: -5px;
+    right: -12px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .probe-compare {
+    margin: -10px -8px;
+    padding: 10px 8px;
+  }
+
+  /* The label column costs the axis a third of a phone's width, so it
+     narrows as far as the readouts allow at one size down. */
+  :root {
+    --probe-column: 116px;
+  }
+
+  .probe-row-value {
+    font-size: var(--fs-1);
+  }
+
+  #forecast-hour {
+    font-size: var(--fs-3);
+  }
+
+  .probe-row-note {
+    margin-left: 3px;
+    font-size: var(--fs-1);
+  }
+
+  /* The capsule sits on the safe area; nothing is under it. */
+  .timeline-panel {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    max-width: none;
+    padding: 6px 10px 5px 14px;
+  }
+
+  /* The top row has no caption at this width (F000 sitting on the slider
+     needs no label), so the chips take the whole row and the readout sits
+     beside the track alone; the status line only earns its place while
+     something is actually happening. */
+  .control-label {
+    display: none;
+  }
+
+  .timeline-tools {
+    grid-column: 1 / -1;
+  }
+
+  .timeline-readout {
+    grid-row: 2;
+  }
+
+  .load-status:not(.is-loading):not(.is-error) {
+    display: none;
+  }
+
+  /* The credit mark keeps the column's centre (44px at 16px) between the
+     rail and the capsule. */
+  .source-note {
+    right: 22px;
+    bottom: calc(22px + env(safe-area-inset-bottom) + var(--capsule-height, 90px));
+  }
+
+  .error-panel {
+    transform: translate(-50%, -85%);
+  }
+
+  /* The model sheet docks to the bottom edge, where a thumb reaches it. */
+  .model-sheet-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+  }
+
+  /* The language sheet does the same; its desktop rules are more specific
+     than the one above, so they are undone by name. */
+  .lang-sheet .model-sheet-panel,
+  .showcase-page .lang-sheet .model-sheet-panel,
+  .showcase-page .settings-sheet .model-sheet-panel,
+  .tc-sheet .model-sheet-panel,
+  .export-sheet .model-sheet-panel,
+  .settings-sheet .model-sheet-panel,
+  .field-sheet .model-sheet-panel {
+    top: auto;
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+
+  /* The skew-T sheet is centred by a transform on desktop; docked to the
+     bottom it must lose that shift or it lands half off the top-left. Its
+     height is what the viewport leaves above the safe area. */
+  .skewt-panel {
+    max-height: calc(100vh - 24px - env(safe-area-inset-bottom));
+    transform: none;
+  }
+
+  /* Docked to the bottom, the dataset list is capped by what the viewport
+     leaves above the panel's padding, grip and heading, plus 24px of map
+     showing over it. */
+  .model-switch {
+    max-height: calc(100vh - 120px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 120px - env(safe-area-inset-bottom));
+  }
+
+  .sheet-grip {
+    display: block;
+  }
+}

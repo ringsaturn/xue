@@ -1,5 +1,5 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
-import "../../style.css";
+import "./typhoon.page.css";
 
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
 import { Map as MaplibreMap, NavigationControl, Popup, type StyleSpecification, setWorkerUrl } from "maplibre-gl";

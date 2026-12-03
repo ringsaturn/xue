@@ -1,0 +1,140 @@
+/* The daily imagery's two rows (true and false colour): a label then the
+   platforms, each a chip, not indented under a field row's icon. */
+.field-imagery {
+  align-items: center;
+  padding-left: 12px;
+}
+
+.field-imagery-label {
+  min-width: 64px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+/* The check has the model sheet's look but this grid's own cell: the
+   third column, centred on the row. */
+.field-list .model-check {
+  align-self: center;
+  grid-area: auto;
+}
+
+.field-list button[aria-pressed="true"] .model-check::before {
+  content: "✓";
+}
+
+.tc-list {
+  display: flex;
+  max-height: min(64vh, 560px);
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tc-row {
+  display: grid;
+  min-height: 44px;
+  align-items: center;
+  gap: 0 10px;
+  grid-template: "name tag check" auto "detail tag check" auto / 1fr auto auto;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--r-l);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.tc-row:hover,
+.tc-row[aria-pressed="true"] {
+  background: var(--row-hover);
+}
+
+.tc-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tc-row-name {
+  font-size: var(--fs-2);
+  grid-area: name;
+  line-height: 1.25;
+}
+
+.tc-row small {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  grid-area: detail;
+}
+
+.tc-row-tag {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  grid-area: tag;
+  white-space: nowrap;
+}
+
+.tc-row .model-check {
+  grid-area: check;
+}
+
+.tc-row[aria-pressed="true"] .model-check::before {
+  content: "✓";
+}
+
+.tc-group {
+  margin: 10px 0 2px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.tc-empty {
+  margin: 4px 0 8px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: var(--fs-2);
+}
+
+.tc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 12px 8px;
+}
+
+.tc-chip {
+  --chip-ink: var(--text);
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 0 11px;
+  border: var(--hair) solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+
+.tc-chip:hover {
+  background: var(--row-hover);
+}
+
+.tc-chip[aria-pressed="true"] {
+  border-color: var(--chip-ink);
+  color: var(--chip-ink);
+}
+
+.tc-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

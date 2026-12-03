@@ -9,7 +9,7 @@ Storms, soundings and airports: [point-products.md](point-products.md).
 
 ## Module map (`web/src/`)
 
-Nothing but `style.css` sits at the top of `web/src/`; every module is in a
+Nothing sits at the top of `web/src/`; every module is in a
 directory, and a new one goes into the directory of the layer or feature it
 belongs to. A module imports from its own layer or a lower one: `schema/`;
 `site/` and `ui/`; `data/`; `decode/` and `render/`; `derive/` and `map/`;
@@ -1250,6 +1250,18 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
 - The Protomaps key allows the production domains and `localhost`, not
   `127.0.0.1` (Playwright's origin, hence stubbed tiles). See the real
   basemap at `http://localhost:4173`.
+- Stylesheets are parts beside their owners (`ui/base.css` with the
+  tokens, `map/map.css`, `app/chrome.css`, `features/probe/probe.css`,
+  `pages/compare/compare.css`, …) and one sheet per page beside its entry
+  (`app/main.page.css`, `pages/compare/compare.page.css`, …) that imports the
+  parts the page uses; the entry imports its sheet alone, and Vite inlines
+  the parts into the page's one CSS file. Every part has a place in one
+  order (`CASCADE` in `tests/web/stylesheets.test.ts`, the order of the
+  single stylesheet they were cut from) and a sheet imports a subsequence of
+  it, so a page's rules keep one cascade whichever parts it leaves out. Only
+  the three pages with a map (viewer, typhoon, workbench) load MapLibre's
+  own sheet, first. A new rule goes into the part that owns what it styles;
+  a page that starts using a part adds it to its sheet at its place.
 
 ## i18n, time and URL state
 

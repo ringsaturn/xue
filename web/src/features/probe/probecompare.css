@@ -1,0 +1,16 @@
+/* The probe panel's way into the comparison page, on the meta line beside
+   the pinned point's zone: a link styled as the line's other instrument
+   text, underlined on hover only. */
+.probe-compare {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.probe-compare[hidden] {
+  display: none;
+}
+
+.probe-compare:hover,
+.probe-compare:focus-visible {
+  text-decoration: underline;
+}
