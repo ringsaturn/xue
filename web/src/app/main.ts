@@ -1627,6 +1627,7 @@ const crossSection = createCrossSectionShell({
 /** The radar volume's layer, overlay and tools (`volumeview.ts`). */
 const volumeView = createVolumeView({
   page,
+  runs,
   view,
   map,
   slider,
