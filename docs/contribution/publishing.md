@@ -396,7 +396,8 @@ Per-source switches:
 The satellite workflows install `gdal-bin` whichever encoder converts,
 since the wheel's GDAL is a library with no GeoTIFF driver. The frame
 cache is `make pull-r2-frames` before the first build, `push-r2-frames`
-after every upload and `prune-r2-frames` (`MODEL=himawari`; the targets
+after every upload, every `FRAMES_PUSH_MINUTES` (10) while a build runs and
+after a round that fails, and `prune-r2-frames` (`MODEL=himawari`; the targets
 take every variable directory); the three NOAA disks pull the staged
 CAMEL months before the first build (`ANCILLARY=true`, `make
 pull-r2-ancillary`). `publish-meteosat.yml` also proves the runner's GDAL
