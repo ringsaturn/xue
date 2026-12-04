@@ -20,6 +20,7 @@ never touch the network, the way the bucket listings do.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import logging
 import os
@@ -183,6 +184,14 @@ def search(
     return sorted(products, key=lambda product: (product.start, product.updated))
 
 
+# What a request answers when the store or the path to it falters rather than
+# refuses. ``http.client.HTTPException`` is not an ``OSError``: it is how a
+# body cut short arrives (``IncompleteRead``), and how a dropped connection
+# does before any status (``RemoteDisconnected`` is both).
+TRANSIENT_ERRORS = (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException)
+RETRIED_STATUSES = frozenset({500, 502, 503, 504})
+
+
 class TokenCache:
     """One bearer token for the process, renewed before it expires and
     when the store refuses it."""
@@ -207,27 +216,45 @@ class TokenCache:
             self._expires_at = 0.0
 
 
-def request_token(key: str, secret: str, *, opener: Callable[..., object] | None = None) -> tuple[str, float]:
+def request_token(
+    key: str,
+    secret: str,
+    *,
+    opener: Callable[..., object] | None = None,
+    sleep: Callable[[float], None] | None = None,
+    attempts: int = 3,
+) -> tuple[str, float]:
     """``POST /token`` with the consumer key and secret as HTTP Basic: the
-    access token and its lifetime in seconds."""
+    access token and its lifetime in seconds. A refusal is the error; a
+    timeout, a dropped connection or a server error is tried again, since
+    every download of a round waits on this one request."""
     import urllib.request  # noqa: PLC0415
 
     opener = opener or urllib.request.urlopen
+    sleep = sleep or time.sleep
     basic = base64.b64encode(f"{key}:{secret}".encode()).decode("ascii")
-    request = urllib.request.Request(
-        TOKEN_URL,
-        data=b"grant_type=client_credentials",
-        method="POST",
-        headers={"Authorization": f"Basic {basic}", "Content-Type": "application/x-www-form-urlencoded"},
-    )
-    try:
-        response = opener(request, timeout=30)
-        with response:
-            body = response.read()  # type: ignore[attr-defined]
-    except urllib.error.HTTPError as exc:
-        raise DownloadError(f"the EUMETSAT Data Store refused the credentials: HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise DownloadError(f"the EUMETSAT token request failed: {exc}") from exc
+    for attempt in range(attempts):
+        request = urllib.request.Request(
+            TOKEN_URL,
+            data=b"grant_type=client_credentials",
+            method="POST",
+            headers={"Authorization": f"Basic {basic}", "Content-Type": "application/x-www-form-urlencoded"},
+        )
+        try:
+            response = opener(request, timeout=30)
+            with response:
+                body = response.read()  # type: ignore[attr-defined]
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in RETRIED_STATUSES and attempt + 1 < attempts:
+                sleep(min(5.0 * (attempt + 1), 30.0))
+                continue
+            raise DownloadError(f"the EUMETSAT Data Store refused the credentials: HTTP {exc.code}") from exc
+        except TRANSIENT_ERRORS as exc:
+            if attempt + 1 < attempts:
+                sleep(min(5.0 * (attempt + 1), 30.0))
+                continue
+            raise DownloadError(f"the EUMETSAT token request failed: {exc}") from exc
     try:
         document = json.loads(body)
         token = str(document["access_token"])
@@ -295,11 +322,11 @@ def download_bytes(
                 LOG.warning("the EUMETSAT Data Store rate-limited %s, waiting %.0f s", url, delay)
                 sleep(delay)
                 continue
-            if exc.code in {500, 502, 503, 504} and attempt + 1 < attempts:
+            if exc.code in RETRIED_STATUSES and attempt + 1 < attempts:
                 sleep(min(5.0 * (attempt + 1), 30.0))
                 continue
             break
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except TRANSIENT_ERRORS as exc:
             last_error = exc
             if attempt + 1 < attempts:
                 sleep(min(5.0 * (attempt + 1), 30.0))

@@ -18,6 +18,7 @@ window's slots are hourly while the store lists one every ten minutes.
 from __future__ import annotations
 
 import dataclasses
+import http.client
 import io
 import json
 import math
@@ -466,6 +467,73 @@ class ClientTests(unittest.TestCase):
             )
         self.assertEqual([url for url, _ in calls].count(eumetsat.TOKEN_URL), 2)
         self.assertIsNone(eumetsat.retry_after_seconds(b"not json"))
+
+    def test_a_body_cut_short_or_a_token_request_timing_out_is_tried_again(self) -> None:
+        # No network: the opener plays the store, and each request takes the
+        # next answer in its queue.
+        class Response(io.BytesIO):
+            status = 200
+
+        class Truncated(Response):
+            def read(self, *args: object) -> bytes:
+                raise http.client.IncompleteRead(b"partial", 10816141)
+
+        token_answers: list[object] = []
+        file_answers: list[object] = []
+
+        def opener(request, timeout):  # noqa: ANN001
+            queue = token_answers if request.full_url == eumetsat.TOKEN_URL else file_answers
+            answer = queue.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        def token() -> Response:
+            return Response(json.dumps({"access_token": "tok", "expires_in": 3600}).encode())
+
+        token_answers[:] = [
+            TimeoutError("The read operation timed out"),
+            http.client.RemoteDisconnected("gone"),
+            token(),
+        ]
+        file_answers[:] = [Truncated(b""), Response(b"chunk bytes")]
+        waits: list[float] = []
+        environment = {"EUMETSAT_CONSUMER_KEY": "k", "EUMETSAT_CONSUMER_SECRET": "s"}
+        with (
+            mock.patch.dict(os.environ, environment),
+            mock.patch.object(eumetsat.time, "sleep", waits.append),
+        ):
+            body = eumetsat.download_bytes(
+                "https://api.eumetsat.int/data/download/x",
+                opener=opener,
+                tokens=eumetsat.TokenCache(),
+                sleep=waits.append,
+            )
+        self.assertEqual(body, b"chunk bytes")
+        self.assertEqual((token_answers, file_answers), ([], []))
+        # Two waits before the token, one before the second read of the file.
+        self.assertEqual(waits, [5.0, 10.0, 5.0])
+
+    def test_a_token_request_gives_up_after_its_attempts_and_a_refusal_at_once(self) -> None:
+        answers: list[object] = []
+        waits: list[float] = []
+
+        def opener(request, timeout):  # noqa: ANN001
+            raise answers.pop(0)
+
+        answers[:] = [TimeoutError("timed out")] * 3
+        with self.assertRaisesRegex(DownloadError, "token request failed: timed out"):
+            eumetsat.request_token("k", "s", opener=opener, sleep=waits.append)
+        self.assertEqual((answers, waits), ([], [5.0, 10.0]))
+
+        waits.clear()
+        answers[:] = [
+            urllib.error.HTTPError("u", 503, "unavailable", {}, io.BytesIO(b"")),
+            urllib.error.HTTPError("u", 401, "unauthorized", {}, io.BytesIO(b"")),
+        ]
+        with self.assertRaisesRegex(DownloadError, "refused the credentials: HTTP 401"):
+            eumetsat.request_token("k", "s", opener=opener, sleep=waits.append)
+        self.assertEqual((answers, waits), ([], [5.0]))
         self.assertEqual(eumetsat.retry_after_seconds(json.dumps({"message": {"retryAfter": 0}}).encode()), 0.0)
 
 
