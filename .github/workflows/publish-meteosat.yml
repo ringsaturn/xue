@@ -103,11 +103,14 @@ jobs:
     # Scheduled runs on forks would publish into a bucket they cannot reach.
     if: github.event_name != 'schedule' || github.repository == 'ringsaturn/xue'
     runs-on: ubuntu-24.04
-    # One round is a few minutes; a round that has to decode a window's
-    # worth of frames after an outage takes up to half an hour. A looping
-    # dispatch stops at twenty past the next hour on its own (UNTIL_MINUTE
-    # below); this is the backstop for a round that hangs.
-    timeout-minutes: 90
+    # One round is a few minutes. A round that has to decode the whole
+    # window (an outage, or a reader change that invalidates the frame
+    # cache) takes about 3 minutes a slot, some 90 minutes for a day, and
+    # its frames reach the cache only when the round is uploaded: a limit
+    # below that makes every job start the window over. A looping dispatch
+    # stops at twenty past the next hour on its own (UNTIL_MINUTE below);
+    # this is the backstop for a round that hangs.
+    timeout-minutes: 180
     env:
       MODEL: meteosat
       FRAME_CACHE: "true"
