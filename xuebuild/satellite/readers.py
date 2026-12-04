@@ -874,12 +874,14 @@ def _range_top(value: object) -> int | None:
 class FCIRadianceCodes:
     """How a channel's ``effective_radiance`` codes become radiances.
 
-    A channel with a ``valid_cold_range`` attribute (IR 3.8, which has to
-    reach a fire) is read at two gains: codes up to the cold range's top
-    by ``scale_factor`` / ``add_offset``, the codes above it up to the
-    ``valid_range`` top by ``warm_scale_factor`` / ``warm_add_offset``,
-    each applied to the whole code. Read at the cold gain alone, the warm
-    codes fold everything from about 353 K to the top into some 26 K."""
+    Every channel carries a ``valid_cold_range`` and the warm attributes;
+    on all but IR 3.8, which has to reach a fire, the cold range is the
+    whole ``valid_range`` (and the warm gain an identity). Where the valid
+    range reaches past it, codes up to the cold range's top are read by
+    ``scale_factor`` / ``add_offset`` and the codes above it by
+    ``warm_scale_factor`` / ``warm_add_offset``, each applied to the whole
+    code. Read at the cold gain alone, the warm codes fold everything from
+    about 353 K to the top into some 26 K."""
 
     scale: float
     offset: float
@@ -898,15 +900,15 @@ class FCIRadianceCodes:
         attributes = f"/data/{group}/measured/effective_radiance#"
         valid_top = _range_top(metadata.get(attributes + "valid_range", ""))
         cold_top = _range_top(metadata.get(attributes + "valid_cold_range", ""))
-        if cold_top is None:
-            return cls(scale, offset, 4095 if valid_top is None else valid_top, fill)
+        if valid_top is None:
+            valid_top = 4095
+        if cold_top is None or cold_top >= valid_top:
+            return cls(scale, offset, valid_top, fill)
         try:
             warm_scale = float(str(metadata[attributes + "warm_scale_factor"]))
             warm_offset = float(str(metadata[attributes + "warm_add_offset"]))
         except (KeyError, ValueError) as exc:
-            raise ConversionError(f"{name}: {group} has a cold range but no warm calibration") from exc
-        if valid_top is None or valid_top <= cold_top:
-            raise ConversionError(f"{name}: {group}'s valid range does not reach past its cold range")
+            raise ConversionError(f"{name}: {group} has a warm range but no warm calibration") from exc
         if not (math.isfinite(warm_scale) and warm_scale > 0 and math.isfinite(warm_offset)):
             raise ConversionError(f"{name}: {group} has an unusable warm calibration")
         return cls(scale, offset, valid_top, fill, cold_top, warm_scale, warm_offset)
