@@ -631,17 +631,22 @@ class WarmRangeTests(unittest.TestCase):
         # the cold gain carried past it.
         np.testing.assert_allclose(temperature, [353.23, 353.39, 355.83, 496.32], atol=0.01)
 
-    def test_a_channel_without_a_cold_range_has_one_gain(self) -> None:
-        codes = self.codes(valid_range="{0,4095}", valid_cold_range=None, warm_scale_factor=None, warm_add_offset=None)
-        radiance, invalid = codes.radiance(np.array([4095, 4096], dtype=np.uint16))
-        np.testing.assert_array_equal(invalid, [False, True])
-        self.assertAlmostEqual(float(radiance[0]), 4095 * 0.00122879283 - 0.250673741, places=9)
+    def test_a_cold_range_that_is_the_whole_valid_range_is_one_gain(self) -> None:
+        # Every other channel of the fixture: the cold range is the valid
+        # range and the warm gain an identity, which must not be applied.
+        for overrides in (
+            {"valid_range": "{0,4095}", "warm_scale_factor": "1", "warm_add_offset": "0"},
+            {"valid_range": "{0,4095}", "valid_cold_range": None, "warm_scale_factor": None, "warm_add_offset": None},
+        ):
+            with self.subTest(overrides=overrides):
+                radiance, invalid = self.codes(**overrides).radiance(np.array([4095, 4096], dtype=np.uint16))
+                np.testing.assert_array_equal(invalid, [False, True])
+                self.assertAlmostEqual(float(radiance[0]), 4095 * 0.00122879283 - 0.250673741, places=9)
 
-    def test_a_cold_range_without_its_warm_calibration_is_refused(self) -> None:
+    def test_a_warm_range_without_its_warm_calibration_is_refused(self) -> None:
         for overrides, reason in (
             ({"warm_add_offset": None}, "no warm calibration"),
             ({"warm_scale_factor": "0"}, "unusable warm calibration"),
-            ({"valid_range": "{0,4095}"}, "does not reach past its cold range"),
         ):
             with self.subTest(overrides=overrides), self.assertRaisesRegex(ConversionError, reason):
                 self.codes(**overrides)
