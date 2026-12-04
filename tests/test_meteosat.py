@@ -73,6 +73,7 @@ from xuebuild.satellite.readers import (
     FCI_GRIDS,
     FCI_GROUPS,
     FCI_REFL_SCALE,
+    FCIRadianceCodes,
     FCIReader,
     brightness_temperature,
     elevation_angle,
@@ -584,6 +585,88 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(float(temperature[0]), (effective - 0.364399999) / 0.999000013, places=9)
         self.assertGreater(float(temperature[0]), 291.0)
         self.assertLess(float(temperature[0]), 292.0)
+
+
+class WarmRangeTests(unittest.TestCase):
+    """IR 3.8's two gains, on the fixture's ir_38 attributes as GDAL prints
+    them and its Planck coefficients."""
+
+    ATTRIBUTES = "/data/ir_38/measured/effective_radiance#"
+    PLANCK = {
+        "constant_c1": 1.19104279e-05,
+        "constant_c2": 1.43877518,
+        "coefficient_a": 0.996699989,
+        "coefficient_b": 2.25839996,
+        "coefficient_wavenumber": 2644.3291,
+    }
+
+    def codes(self, **overrides: str | None) -> FCIRadianceCodes:
+        metadata = {
+            "valid_range": "{0,8191}",
+            "valid_cold_range": "{0,4095}",
+            "warm_scale_factor": "0.0242868159",
+            "warm_add_offset": "-94.6732788",
+        } | overrides
+        return FCIRadianceCodes.from_metadata(
+            {self.ATTRIBUTES + key: value for key, value in metadata.items() if value is not None},
+            "ir_38",
+            scale=0.00122879283,
+            offset=-0.250673741,
+            fill=65535,
+            name="chunk.nc",
+        )
+
+    def test_codes_above_the_cold_range_take_the_warm_gain(self) -> None:
+        codes = np.array([4095, 4096, 4111, 8191, 8192, 65535], dtype=np.uint16)
+        radiance, invalid = self.codes().radiance(codes)
+        np.testing.assert_array_equal(invalid, [False, False, False, False, True, True])
+        np.testing.assert_allclose(
+            radiance[:4],
+            [4095 * 0.00122879283 - 0.250673741, *(codes[1:4] * 0.0242868159 - 94.6732788)],
+            rtol=1e-12,
+        )
+        temperature = brightness_temperature(radiance[:4], self.PLANCK)
+        # The two gains meet at the cold range's top, and the fixture's
+        # two warm pixels (code 4111) read 355.83 K, not the 353.36 K of
+        # the cold gain carried past it.
+        np.testing.assert_allclose(temperature, [353.23, 353.39, 355.83, 496.32], atol=0.01)
+
+    def test_a_channel_without_a_cold_range_has_one_gain(self) -> None:
+        codes = self.codes(valid_range="{0,4095}", valid_cold_range=None, warm_scale_factor=None, warm_add_offset=None)
+        radiance, invalid = codes.radiance(np.array([4095, 4096], dtype=np.uint16))
+        np.testing.assert_array_equal(invalid, [False, True])
+        self.assertAlmostEqual(float(radiance[0]), 4095 * 0.00122879283 - 0.250673741, places=9)
+
+    def test_a_cold_range_without_its_warm_calibration_is_refused(self) -> None:
+        for overrides, reason in (
+            ({"warm_add_offset": None}, "no warm calibration"),
+            ({"warm_scale_factor": "0"}, "unusable warm calibration"),
+            ({"valid_range": "{0,4095}"}, "does not reach past its cold range"),
+        ):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ConversionError, reason):
+                self.codes(**overrides)
+
+
+@requires_hdf5plugin
+class WarmStripTests(TempRoot, unittest.TestCase):
+    """The fixture chunk's ir_38 holds two codes above its cold range, 4111
+    each, and nothing else above 749: its strip holds those two cells
+    above 300 K, at the warm gain's temperature."""
+
+    root_prefix = "xue-fci-warm-"
+
+    def test_the_ir38_strip_reads_its_warm_codes_at_their_own_gain(self) -> None:
+        reader = FCIReader()
+        environment = hdf5_plugin_environment()
+        channel = METEOSAT.channel("ir039")
+        constants = reader.calibration(CHUNK, channel, environment)
+        vrt = reader.write_strip(CHUNK, channel, constants, self.root / "ir039" / "0020.vrt", environment)
+        self.assertIn("<Offset>300.0</Offset>", vrt.read_text(encoding="utf-8"))
+        strip = np.fromfile(vrt.with_suffix(".bin"), dtype="<i2")
+        kelvin = strip[strip != -32767] * FCI_BT_SCALE + 300.0
+        warm = brightness_temperature(np.array([4111 * 0.0242868159 - 94.6732788]), constants)[0]
+        np.testing.assert_allclose(np.sort(kelvin)[-2:], [warm, warm], atol=FCI_BT_SCALE)
+        self.assertLess(float(np.sort(kelvin)[-3]), 300.0)
 
 
 @requires_hdf5plugin

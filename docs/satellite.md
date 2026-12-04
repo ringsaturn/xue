@@ -137,7 +137,8 @@ that pixel in the bundle:
 - **Its own codebook**, 180–407.7 K at 0.9 K (compact: to 406.8 K at
   1.8 K), where the other windows stop at 331.8 K. Linear like theirs, so
   no reader learns a new codebook type; a hot spot is tens of kelvin, and
-  the coarser step costs it nothing.
+  the coarser step costs it nothing. FCI's IR 3.8 reads further (its warm
+  range, below); a pixel above the codebook takes its top code.
 - **A peak frame.** The published series is warped with GDAL's `max`
   (`fetch.PEAK_RESAMPLING`) — the warmest source pixel under each 0.04°
   cell — instead of the bilinear sample, which spreads a 2 km hot spot
@@ -686,7 +687,7 @@ than a whole day's twenty-four. The `DQF` quality flags are not read
 Data Store collection `EO:EUM:DAT:0662`): one product per ten-minute
 repeat cycle, cut into forty netCDF-4 chunk files, each a strip of some
 140 rows of the 5568 × 5568 2 km grid carrying every channel as
-12-bit radiance codes with a scale and offset
+12-bit radiance codes (13-bit for IR 3.8) with a scale and offset
 (`/data/<channel>/measured/effective_radiance`, mW m⁻² sr⁻¹ (cm⁻¹)⁻¹, fill
 65535). Three things stop GDAL opening a chunk as the other readers'
 files are opened, and the reader does them itself:
@@ -702,9 +703,19 @@ files are opened, and the reader does them itself:
   kind. An infrared channel takes its own Planck coefficients, scalar
   variables of its `measured` group read through `gdalmdiminfo` —
   `BT = (c2 ν / ln(1 + c1 ν³ / L) − b) / a`, the conversion the product
-  documents — into an Int16 strip in steps of 1/128 K above 100 K
-  (`FCI_BT_SCALE` / `FCI_BT_OFFSET`; IR 3.8, which reads past 356 K over a
-  sunlit desert, about 200 K instead). A solar channel takes its
+  documents — into an Int16 strip in steps of 1/128 K about 100 K
+  (`FCI_BT_SCALE` / `FCI_BT_OFFSET`). IR 3.8 has two gains, so that a
+  fire does not saturate it: its `effective_radiance` carries a
+  `valid_cold_range` (codes 0–4095) beside the `valid_range` (0–8191),
+  and a code above the cold range is read by the variable's
+  `warm_scale_factor` / `warm_add_offset` instead of its `scale_factor` /
+  `add_offset`, applied to the whole code (`FCIRadianceCodes`), as
+  EUMETSAT's [FCI Level 1c data guide](https://user.eumetsat.int/resources/user-guides/mtg-fci-level-1c-data-guide#ID-Radiance-encoding)
+  ("Radiance encoding") specifies. Satpy's FCI reader
+  ([`fci_l1c_nc`](https://github.com/pytroll/satpy/blob/v0.60.0/satpy/readers/fci_l1c_nc.py#L755-L765),
+  GPL-3.0, not used or copied here) reads it the same way. The warm
+  range runs from about 353 K to some 496 K, so this channel's strip
+  packs about 300 K. A solar channel takes its
   effective solar irradiance at 1 AU (`channel_effective_solar_irradiance`
   in the same group, mW m⁻² (cm⁻¹)⁻¹) and the mean Earth–Sun distance of
   the chunk's rows (`/state/celestial/earth_sun_distance`, km, over
@@ -737,7 +748,7 @@ files are opened, and the reader does them itself:
   North to south GDAL's row origin is the chunk's, its row step checked
   against the grid. The strip is written west to east and north to south
   whichever way the file runs. A frame's record names the reader version
-  that placed it (`frameVersion`, 3 for FCI), and a cached frame of
+  that placed it (`frameVersion`, 4 for FCI), and a cached frame of
   another version is warped again, its slot's composites recomposed. The
   infrared channels are on a 2 km grid (5568 columns, row step
   5.5887e-5 rad), the solar ones on a 1 km grid (11 136 columns, half the
