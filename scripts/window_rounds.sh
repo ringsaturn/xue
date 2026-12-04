@@ -23,7 +23,11 @@
 # / `push-r2-frames`), so a fresh runner asks the agency only for the
 # frames nobody has fetched yet. A push sends only the frames written since
 # the pull or the last push (a stamp file's mtime), without listing the
-# prefix. The frames older than FRAMES_KEEP_HOURS are pruned by the round
+# prefix. The cache is not what viewers read, so it does not wait for a
+# round to publish: a build also pushes every FRAMES_PUSH_MINUTES while it
+# runs, and a round that fails pushes what it decoded, so a build that a
+# job's time limit cuts off (a whole window decoded again after an outage
+# or a reader change) leaves its frames for the next job. The frames older than FRAMES_KEEP_HOURS are pruned by the round
 # that supersedes a run, once an hour, rather than by every job: on a
 # five-minute cron every job is one round, and each prune lists the prefix.
 #
@@ -56,6 +60,7 @@
 # round even when the live one is current), DRY_RUN (--dryrun previews the
 # uploads and prunes), ONCE (true runs one round and exits — a manual
 # check), FRAME_CACHE (true syncs the decoded-frame cache with the bucket),
+# FRAMES_PUSH_MINUTES (10: how often a running build pushes its frames),
 # FRAMES_KEEP_HOURS (168: a week; the satellite workflows keep a window and a
 # little slack, since their agencies archive the scans), ANCILLARY (true
 # pulls the staged CAMEL months before the first build), HANDOVER_CHECK (a
@@ -71,6 +76,7 @@ set -u
 
 model=${MODEL:-mrms}
 frame_cache=${FRAME_CACHE:-false}
+frames_push_seconds=$(( ${FRAMES_PUSH_MINUTES:-10} * 60 ))
 frames_keep_hours=${FRAMES_KEEP_HOURS:-168}
 ancillary=${ANCILLARY:-false}
 round_minutes=${ROUND_MINUTES:-5}
@@ -104,6 +110,48 @@ if [ "$frame_cache" = true ]; then
   frames_stamp=$raw/.frames-pushed
   mkdir -p "$raw" && touch "$frames_stamp"
 fi
+
+# Pushes the frames written since the stamp, and moves the stamp only once
+# the push has gone through, so a frame that failed to go up is sent again
+# by the next push. $1 backdates the new stamp by that many seconds: a push
+# beside a running build can miss a frame that is still being written (its
+# temporary is skipped) and is then renamed with an older mtime, and the
+# overlap sends it next time instead.
+push_frames() {
+  touch "$frames_stamp.next"
+  if [ "${1:-0}" -gt 0 ]; then
+    $python -c "import os, sys, time; t = time.time() - int(sys.argv[2]); os.utime(sys.argv[1], (t, t))" \
+      "$frames_stamp.next" "$1"
+  fi
+  make push-r2-frames MODEL=$model SINCE="$frames_stamp" DRY_RUN="$dry_run" || return 1
+  [ -n "$dry_run" ] || mv "$frames_stamp.next" "$frames_stamp"
+}
+
+# A background loop that pushes every frames_push_seconds while a build
+# runs; stop_pusher asks it to end and waits for a push in flight.
+pusher=""
+pusher_stop=$raw/.frames-pusher-stop
+start_pusher() {
+  rm -f "$pusher_stop"
+  (
+    waited=0
+    while [ ! -e "$pusher_stop" ]; do
+      sleep 10
+      waited=$(( waited + 10 ))
+      if [ "$waited" -ge "$frames_push_seconds" ] && [ ! -e "$pusher_stop" ]; then
+        push_frames 120 || echo "::warning::pushing the frame cache during the build failed; the next push tries again"
+        waited=0
+      fi
+    done
+  ) &
+  pusher=$!
+}
+stop_pusher() {
+  [ -n "$pusher" ] || return 0
+  touch "$pusher_stop"
+  wait "$pusher" 2>/dev/null || true
+  pusher=""
+}
 if [ "$ancillary" = true ]; then
   make pull-r2-ancillary || echo "::warning::pulling the staged ancillary failed; a slot's confidence cannot be composed without it"
 fi
@@ -143,9 +191,14 @@ while :; do
       make -s live-manifest MODEL=$model > live-manifest.json 2>/dev/null || : > live-manifest.json
       segment_args="--segments --live-pointer live-pointer.json --live-manifest live-manifest.json"
     fi
+    [ "$frame_cache" != true ] || start_pusher
+    built_ok=true
     # shellcheck disable=SC2086 # segment_args is a list of words
-    if $python -m xuebuild -v build-bin --model $model --run latest --hours "$hours" \
-        --profile "$profile" --round "$round" --raw-dir $raw --output-dir $data $segment_args > build-report.json; then
+    $python -m xuebuild -v build-bin --model $model --run latest --hours "$hours" \
+      --profile "$profile" --round "$round" --raw-dir $raw --output-dir $data $segment_args > build-report.json \
+      || built_ok=false
+    [ "$frame_cache" != true ] || stop_pusher
+    if [ "$built_ok" = true ]; then
       run=$(jq -r .run build-report.json)
       built=$(jq -r .window.latestSlot build-report.json)
       build_seconds=$(( $(date -u +%s) - t0 ))
@@ -163,14 +216,7 @@ while :; do
         pointer_at=$(date -u +%s)
         t0=$pointer_at
         if [ "$frame_cache" = true ]; then
-          # The stamp moves only once a push has gone through, so a frame
-          # that failed to go up is sent again by the next round.
-          touch "$frames_stamp.next"
-          if make push-r2-frames MODEL=$model SINCE="$frames_stamp" DRY_RUN="$dry_run"; then
-            [ -n "$dry_run" ] || mv "$frames_stamp.next" "$frames_stamp"
-          else
-            echo "::warning::pushing the frame cache failed; the next round tries again"
-          fi
+          push_frames || echo "::warning::pushing the frame cache failed; the next round tries again"
           if [ "$pruned_frames" != true ] && { [ "$run" != "$prev_run" ] || [ -n "$dry_run" ]; }; then
             make prune-r2-frames MODEL=$model FRAMES_KEEP_HOURS="$frames_keep_hours" DRY_RUN="$dry_run" && pruned_frames=true \
               || echo "::warning::pruning the frame cache failed; the round that supersedes the next run tries again"
@@ -216,6 +262,11 @@ while :; do
       fi
     else
       ok=false
+      # The frames this round decoded are good whether or not the rest of
+      # the build was; keep them for the next round and the next job.
+      if [ "$frame_cache" = true ]; then
+        push_frames || echo "::warning::pushing the frame cache failed; the next round tries again"
+      fi
     fi
   fi
 
