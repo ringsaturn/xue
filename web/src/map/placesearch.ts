@@ -1,5 +1,5 @@
 import type { IControl, LngLatBoundsLike, Map as MaplibreMap } from "maplibre-gl";
-import { PLACE_SEARCH_MODULE, PLACES_FILE } from "../site/site";
+import { API_ORIGIN, PLACE_SEARCH_MODULE, PLACES_FILE } from "../site/site";
 import { escapes } from "../ui/escapestack";
 import { basemapLang, onLocaleChange, t } from "../ui/i18n/i18n";
 
@@ -21,6 +21,12 @@ import { basemapLang, onLocaleChange, t } from "../ui/i18n/i18n";
  * and live outside the data root: the module is imported at run time from
  * `VITE_PLACE_SEARCH_URL` else `PLACE_SEARCH_MODULE` (it is not on npm), the
  * file is read from `VITE_PLACES_URL` else `PLACES_FILE`.
+ *
+ * The file holds only the larger places, so each query also asks the data
+ * API's `/v1/places/search`, which answers from a fuller set. The module's
+ * hits show at once; the API's join them when they arrive, merged by
+ * `mergeHits`. The API is optional: the search works without it, and
+ * `VITE_PLACE_SEARCH_API=none` leaves it out.
  */
 
 /** One suggestion, as the module returns it (the fields this page reads). */
@@ -36,6 +42,8 @@ export interface PlaceHit {
    * dependency (Hong Kong, Puerto Rico) has its own level, and `country` is
    * then the country it belongs to. */
   chain: Partial<Record<PlaceHit["level"], { id: string; name: string }>>;
+  /** How the name matched: 0 exact, 1 variant, 2 prefix, 3–4 fuzzy. */
+  match?: number;
 }
 
 export interface PlaceSearcher {
@@ -44,6 +52,9 @@ export interface PlaceSearcher {
 
 const SUGGESTIONS = 8;
 const DEBOUNCE_MS = 120;
+/** The API is asked from two characters on, and given this long. */
+const REMOTE_MIN_CHARS = 2;
+const REMOTE_TIMEOUT_MS = 2500;
 
 /** The zoom a place opens at: a country whole, a region, a city and its
  * weather; as the locate button, never closer than a city. */
@@ -77,6 +88,40 @@ export function placeBounds(hit: PlaceHit): LngLatBoundsLike | null {
   ];
 }
 
+/** A hit from the API that this page can show and fly to: a level it
+ * knows, a name and a box of four numbers. The API passes the service's
+ * answer on unread, so the page checks it. */
+export function usableHit(value: unknown): value is PlaceHit {
+  if (typeof value !== "object" || value === null) return false;
+  const hit = value as Partial<PlaceHit>;
+  return (
+    typeof hit.id === "string" &&
+    typeof hit.name === "string" &&
+    typeof hit.level === "string" &&
+    hit.level in LEVEL_ZOOM &&
+    Array.isArray(hit.bbox) &&
+    hit.bbox.length === 4 &&
+    hit.bbox.every(Number.isFinite) &&
+    typeof hit.chain === "object" &&
+    hit.chain !== null
+  );
+}
+
+/** The module's hits and the API's as one list: each place once (the
+ * module's copy first, it is already on screen), the closer matches first
+ * and, within a match, the order they came in; at most `limit`. */
+export function mergeHits(local: readonly PlaceHit[], remote: readonly unknown[], limit: number): PlaceHit[] {
+  const seen = new Set<string>();
+  const merged: PlaceHit[] = [];
+  for (const hit of [...local, ...remote.filter(usableHit)]) {
+    if (seen.has(hit.id)) continue;
+    seen.add(hit.id);
+    merged.push(hit);
+  }
+  const rank = (hit: PlaceHit) => hit.match ?? Number.POSITIVE_INFINITY;
+  return merged.sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+}
+
 /** The line under a suggestion's name: its two nearest parents from the
  * region up, the place's own name left out ("神奈川県 · 日本", a Hong Kong
  * district's "香港 · 中国"). */
@@ -100,6 +145,12 @@ function moduleBase(): string {
 
 function placesUrl(): string {
   return import.meta.env.VITE_PLACES_URL || PLACES_FILE;
+}
+
+/** The API's search route, or null when it is turned off. */
+function placesApiUrl(): string | null {
+  const url = import.meta.env.VITE_PLACE_SEARCH_API || `${API_ORIGIN}/v1/places/search`;
+  return url === "none" ? null : url;
 }
 
 let searcher: Promise<PlaceSearcher | null> | null = null;
@@ -144,6 +195,7 @@ export class PlaceSearchControl implements IControl {
   private hits: PlaceHit[] = [];
   private active = -1;
   private timer = 0;
+  private remote: AbortController | null = null;
   private unlisten: (() => void) | null = null;
   private readonly surface = {
     isOpen: () => this.isOpen(),
@@ -230,8 +282,8 @@ export class PlaceSearchControl implements IControl {
     this.input.focus();
     this.input.select();
     void loadSearcher().then((found) => {
-      if (!found) this.status("placeSearchFailed");
-      else if (this.input?.value.trim()) void this.run();
+      if (this.input?.value.trim()) void this.run();
+      else if (!found && !placesApiUrl()) this.status("placeSearchFailed");
     });
   }
 
@@ -239,6 +291,8 @@ export class PlaceSearchControl implements IControl {
     if (!this.panel || !this.button) return;
     window.clearTimeout(this.timer);
     this.timer = 0;
+    this.remote?.abort();
+    this.remote = null;
     this.panel.hidden = true;
     this.button.setAttribute("aria-expanded", "false");
     escapes.forget(this.surface);
@@ -266,25 +320,59 @@ export class PlaceSearchControl implements IControl {
 
   private async run(): Promise<void> {
     const query = this.input?.value.trim() ?? "";
+    this.remote?.abort();
+    this.remote = null;
     if (!query) {
       this.show([]);
       return;
     }
+    const remote = this.ask(query);
     const found = await loadSearcher();
-    if (!found) {
-      this.status("placeSearchFailed");
-      return;
-    }
     // The field may have moved on while the module loaded.
-    if ((this.input?.value.trim() ?? "") !== query) return;
-    let hits: PlaceHit[] = [];
+    if (this.query() !== query) return;
+    let local: PlaceHit[] = [];
     try {
-      hits = found.search(query, { lang: basemapLang, limit: SUGGESTIONS, fuzzy: true });
+      local = found?.search(query, { lang: basemapLang, limit: SUGGESTIONS, fuzzy: true }) ?? [];
     } catch (error) {
       console.warn("place search failed", error);
     }
-    if (hits.length === 0) this.status("placeSearchEmpty");
-    else this.show(hits);
+    // The module's hits at once; an empty list until the API answers.
+    this.show(local);
+    const merged = mergeHits(local, await remote, SUGGESTIONS);
+    if (this.query() !== query) return;
+    if (merged.length > 0) this.show(merged, this.hits[this.active]?.id);
+    else this.status(found || placesApiUrl() ? "placeSearchEmpty" : "placeSearchFailed");
+  }
+
+  private query(): string {
+    return this.input?.value.trim() ?? "";
+  }
+
+  /** The API's hits for `query`, unchecked; none when it is off, the query
+   * is short, or it fails, is slow or is superseded. */
+  private async ask(query: string): Promise<unknown[]> {
+    const base = placesApiUrl();
+    if (!base || [...query].length < REMOTE_MIN_CHARS) return [];
+    const controller = new AbortController();
+    this.remote = controller;
+    const timer = window.setTimeout(() => controller.abort(), REMOTE_TIMEOUT_MS);
+    try {
+      const url = new URL(base, location.href);
+      url.searchParams.set("q", query);
+      url.searchParams.set("lang", basemapLang);
+      url.searchParams.set("limit", String(SUGGESTIONS));
+      url.searchParams.set("fuzzy", "1");
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) return [];
+      const body: unknown = await response.json();
+      const hits = (body as { hits?: unknown } | null)?.hits;
+      return Array.isArray(hits) ? hits : [];
+    } catch {
+      return [];
+    } finally {
+      window.clearTimeout(timer);
+      if (this.remote === controller) this.remote = null;
+    }
   }
 
   private status(key: "placeSearchEmpty" | "placeSearchFailed"): void {
@@ -296,10 +384,13 @@ export class PlaceSearchControl implements IControl {
     this.list.append(row);
   }
 
-  private show(hits: PlaceHit[]): void {
+  /** List `hits`, the one whose id is `keep` still highlighted when it is
+   * among them (the API's hits arrive while the reader may be choosing). */
+  private show(hits: PlaceHit[], keep?: string): void {
     if (!this.list || !this.input) return;
     this.hits = hits;
-    this.active = hits.length > 0 ? 0 : -1;
+    const kept = keep === undefined ? -1 : hits.findIndex((hit) => hit.id === keep);
+    this.active = kept >= 0 ? kept : hits.length > 0 ? 0 : -1;
     this.list.replaceChildren(
       ...hits.map((hit, index) => {
         const row = document.createElement("li");
