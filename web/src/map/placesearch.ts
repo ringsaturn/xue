@@ -23,9 +23,9 @@ import { basemapLang, onLocaleChange, t } from "../ui/i18n/i18n";
  * file is read from `VITE_PLACES_URL` else `PLACES_FILE`.
  *
  * The file holds only the larger places, so each query also asks the data
- * API's `/v1/places/search`, which answers from a fuller set. The module's
- * hits show at once; the API's join them when they arrive, merged by
- * `mergeHits`. The API is optional: the search works without it, and
+ * API's `/v1/places/search`, which answers from a fuller set ranked by the
+ * same rules. The module's hits show at once; when the API's arrive they
+ * lead, merged by `mergeHits`. The API is optional: the search works without it, and
  * `VITE_PLACE_SEARCH_API=none` leaves it out.
  */
 
@@ -88,17 +88,27 @@ export function placeBounds(hit: PlaceHit): LngLatBoundsLike | null {
   ];
 }
 
+/** The service's level names that the module reports as another: it names
+ * a hit's level by the division's Overture subtype. */
+const LEVEL_ALIASES: Record<string, PlaceHit["level"]> = {
+  macroregion: "region",
+  macrocounty: "county",
+  localadmin: "local_admin",
+};
+
 /** A hit from the API as this page reads it, or null when it cannot show
  * it and fly to it: a level it knows, a name and a box of four numbers.
  * The API passes the service's answer on unread, and the service writes a
  * chain flat (`region: "神奈川県"`, `region_id: "…"`) where the module
- * writes `region: {id, name}`; both are read. */
+ * writes `region: {id, name}`, and a level as its subtype (`localadmin`);
+ * both are read. */
 export function toHit(value: unknown): PlaceHit | null {
   if (typeof value !== "object" || value === null) return null;
   const hit = value as Record<string, unknown>;
-  const { id, name, level, bbox, chain } = hit;
+  const { id, name, bbox, chain } = hit;
   if (typeof id !== "string" || typeof name !== "string") return null;
-  if (typeof level !== "string" || !(level in LEVEL_ZOOM)) return null;
+  const level = typeof hit.level === "string" ? (LEVEL_ALIASES[hit.level] ?? hit.level) : null;
+  if (level === null || !(level in LEVEL_ZOOM)) return null;
   if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) return null;
   if (typeof chain !== "object" || chain === null) return null;
   const links = chain as Record<string, unknown>;
@@ -129,20 +139,21 @@ export function toHit(value: unknown): PlaceHit | null {
   };
 }
 
-/** The module's hits and the API's as one list: each place once (the
- * module's copy first, it is already on screen), the closer matches first
- * and, within a match, the order they came in; at most `limit`. */
+/** The module's hits and the API's as one list, each place once and at
+ * most `limit`: the API's in its order, then the module's it left out. The
+ * two rank with the same rules, the API over every place, so its order is
+ * the one to keep; `match` is not an order of its own (a Chinese or
+ * Japanese name matched without its suffix ranks with an exact one). */
 export function mergeHits(local: readonly PlaceHit[], remote: readonly unknown[], limit: number): PlaceHit[] {
   const seen = new Set<string>();
   const merged: PlaceHit[] = [];
   const checked = remote.map(toHit).filter((hit): hit is PlaceHit => hit !== null);
-  for (const hit of [...local, ...checked]) {
+  for (const hit of [...checked, ...local]) {
     if (seen.has(hit.id)) continue;
     seen.add(hit.id);
     merged.push(hit);
   }
-  const rank = (hit: PlaceHit) => hit.match ?? Number.POSITIVE_INFINITY;
-  return merged.sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+  return merged.slice(0, limit);
 }
 
 /** The line under a suggestion's name: its two nearest parents from the

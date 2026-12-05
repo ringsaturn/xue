@@ -114,7 +114,7 @@ Unset means the default.
 | `VITE_BASEMAP_TILES` | Vector tile template of a basemap mirror, absolute | Protomaps' API |
 | `VITE_BASEMAP_ASSETS` | Root holding Protomaps' `fonts/` and `sprites/`, absolute | `protomaps.github.io/basemaps-assets` |
 | `VITE_BASEMAP_HIDE` | `labels` (every name, and the peaks), `boundaries`, or both | nothing hidden |
-| `VITE_PLACE_SEARCH_URL` | The place search's WebAssembly module: a xiangshan release directory holding `xiangshan_search_wasm.js` and its `.wasm`, imported at run time and readable from the page's origin | `dataset.ringsaturn.me/xiangshan/place-search/v0.1.1/` |
+| `VITE_PLACE_SEARCH_URL` | The place search's WebAssembly module: a xiangshan release directory holding `xiangshan_search_wasm.js` and its `.wasm`, imported at run time and readable from the page's origin | `dataset.ringsaturn.me/xiangshan/place-search/v0.1.2/` |
 | `VITE_PLACE_SEARCH_API` | The data API route the place search also asks, for places the search file leaves out; `none` leaves it out | `xue-api.ringsaturn.me/v1/places/search` |
 | `VITE_PLACES_URL` | The place search's names: a xiangshan lite search file (`.xs-search-lite`), absolute or root-absolute, readable from the page's origin | a build under `dataset.ringsaturn.me/xiangshan/place-search-data/`, which only the shell's origins may read |
 | `VITE_TERRAIN_TILE_URL` | Tile template of a Mapterhorn mirror | `tiles.mapterhorn.com` |
