@@ -20,7 +20,30 @@
 /* The view tile's middle buttons come and go (viewcontrol.ts), so the
    tile clips its own corners rather than trusting first/last child. */
 .view-control {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+/* The ways back are the tile's children and the drawer's buttons are not
+   (viewcontrol.ts), so the column is ordered here: the globe and the relief
+   switches, the ways back, the tools, then a phone's drawer button. */
+/* Not a button's next sibling, so without MapLibre's line above. */
+.view-control.view-control .maplibregl-ctrl-compass,
+.view-control.view-control .view-control-flat {
+  order: 1;
+  border-top: var(--hair) solid var(--line);
+}
+
+.view-control-box,
+.view-control-section,
+.view-control-distance,
+.view-control-area {
+  order: 2;
+}
+
+.view-control .view-control-more {
+  order: 3;
 }
 
 .view-control button[hidden] {
