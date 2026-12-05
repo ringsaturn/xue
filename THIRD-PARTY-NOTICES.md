@@ -9,7 +9,7 @@ Nothing here is legal advice; each licence's own text governs.
 
 | Distributed as | Carries | Licence texts |
 |---|---|---|
-| The viewer (`xue.ringsaturn.me`, built by `make deploy-build`) | about 40 JS packages (BSD-3-Clause, BSD-2-Clause, ISC, MIT), the wasm decoder's crates, IBM Plex Mono (OFL-1.1), `tzf-wasm` with its own crates and its time-zone data (ODbL-1.0) | [`/third-party-licenses`](https://xue.ringsaturn.me/third-party-licenses) (and `.txt`) beside the site, written by `scripts/third-party-licenses.mjs`, linked from the credits sheet |
+| The viewer (`xue.ringsaturn.me`, built by `make deploy-build`) | about 40 JS packages (BSD-3-Clause, BSD-2-Clause, ISC, MIT), the wasm decoder's crates, IBM Plex Mono (OFL-1.1), `tzf-wasm` with its own crates and its time-zone data (ODbL-1.0); xiangshan's place search module (MIT) with its crates, imported at run time from its release directory on the dataset bucket rather than bundled | [`/third-party-licenses`](https://xue.ringsaturn.me/third-party-licenses) (and `.txt`) beside the site, written by `scripts/third-party-licenses.mjs`, linked from the credits sheet |
 | `xue-api-server` (the `api-server` prerelease) | about 95 crates (MIT, Apache-2.0, ISC, BSD-3-Clause, Unicode-3.0, CDLA-Permissive-2.0 for `webpki-roots`, bzip2-1.0.6) and the time-zone data (ODbL-1.0) | `xue-api-server-x86_64-linux-gnu.third-party-licenses.txt`, an asset of the same release |
 | The `xuepy` wheel | GDAL, PROJ (with `proj.db`), HDF5, netCDF-C, OpenJPEG, libaec, on Linux SQLite; the crates linked into `_native` | `xue/licenses/` inside the wheel: each C library's own file, `rust-crates.txt`, `proj.EPSG-terms.txt` |
 | Source, crates.io | source only | each file's own header and `LICENSE-*` |
@@ -17,7 +17,11 @@ Nothing here is legal advice; each licence's own text governs.
 The crate lists come from [cargo-about](https://github.com/EmbarkStudios/cargo-about)
 (`rust/about.toml`, `rust/licenses/about.hbs`); the three JS packages that
 publish no licence file to npm have their upstream text in
-`scripts/licenses/`. None of the shipped dependencies carries an Apache
+`scripts/licenses/`. The place search module is not on npm and its source
+is not public: the page takes its licence and its crates from the
+`LICENSE` and `THIRD_PARTY_NOTICES.md` in the release directory
+`web/src/site/site.ts` pins, checked against that directory's
+`manifest.json`. None of the shipped dependencies carries an Apache
 `NOTICE` file, so there is no NOTICE to reproduce.
 
 The `licenses` workflow keeps every crate (`rust/deny.toml`, through

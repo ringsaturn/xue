@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 // The site's third-party licence page, and the check that keeps its inputs
 // permissive.
 //
@@ -11,10 +12,12 @@
 //     the JS packages with their licence texts (from node_modules), the fonts
 //     in web/src/fonts,
 //     the crates compiled into the wasm decoder and into tzf-wasm
-//     (cargo-about, rust/about.toml), and the data embedded in tzf-wasm.
+//     (cargo-about, rust/about.toml), the data embedded in tzf-wasm, and
+//     xiangshan's place search module with the crates compiled into it
+//     (from its release directory, the one web/src/site/site.ts pins).
 //
 // The allow-list matches rust/deny.toml, plus OFL-1.1 for a font package.
-import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -123,6 +126,55 @@ async function tzfWasmGroups(version) {
   }
 }
 
+/** xiangshan's place search module, which the viewer imports at run time
+ * from the release directory `PLACE_SEARCH_MODULE` in web/src/site/site.ts
+ * names. It is not on npm and its source is not public, so its licence and
+ * its crates come from the LICENSE and THIRD_PARTY_NOTICES.md published in
+ * that directory, checked against its manifest.json. */
+async function placeSearchSection() {
+  const site = readFileSync(join(ROOT, "web/src/site/site.ts"), "utf8");
+  const base = /PLACE_SEARCH_MODULE\s*=\s*"([^"]+)"/.exec(site)?.[1];
+  if (!base) throw new Error("PLACE_SEARCH_MODULE not found in web/src/site/site.ts");
+  const get = async (file) => {
+    const response = await fetch(new URL(file, base));
+    if (!response.ok) throw new Error(`${base}${file}: ${response.status}`);
+    return Buffer.from(await response.arrayBuffer());
+  };
+  const manifest = JSON.parse((await get("manifest.json")).toString("utf8"));
+  const read = async (file) => {
+    const bytes = await get(file);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (digest !== manifest.files?.[file]?.sha256)
+      throw new Error(`${base}${file}: SHA-256 does not match manifest.json`);
+    return bytes.toString("utf8");
+  };
+  const module = `xiangshan-search-wasm ${manifest.version}`;
+  const groups = new Map();
+  const add = (spdx, crate, text) => {
+    const group = groups.get(spdx) ?? { licence: spdx, spdx, crates: [], texts: [] };
+    group.crates.push(crate);
+    group.texts.push({ crates: [crate], text });
+    groups.set(spdx, group);
+  };
+  add(manifest.license, module, (await read("LICENSE")).trim());
+  // One "## <crate> <version>" section per crate: a "License:" line, then
+  // the text in a fence. A section without a fence is a note of its own.
+  for (const section of (await read("THIRD_PARTY_NOTICES.md")).split(/^## /m).slice(1)) {
+    const [head, ...rest] = section.split("\n");
+    const body = rest.join("\n");
+    const spdx = /^License:\s*(.+)$/m.exec(body)?.[1].trim();
+    const fenced = /```\n([\s\S]*?)\n```/.exec(body)?.[1];
+    if (spdx && fenced) add(spdx, head.trim(), fenced.trim());
+    else add("Notice", head.trim(), body.trim());
+  }
+  return {
+    id: "place-search",
+    title: `Rust crates · ${module}`,
+    note: `Compiled into the place search, which the viewer loads from ${base}.`,
+    groups: [...groups.values()].sort((a, b) => b.crates.length - a.crates.length),
+  };
+}
+
 const TZ_DATA = {
   name: "Time-zone boundaries",
   version: "",
@@ -193,6 +245,7 @@ async function collect() {
       groups: await tzfWasmGroups(tzf.version),
     });
   }
+  sections.push(await placeSearchSection());
   return sections;
 }
 
@@ -238,7 +291,15 @@ function count(section) {
 function renderHtml(sections) {
   const stats = [
     ["JavaScript packages", count(sections.find((s) => s.id === "javascript"))],
-    ["Rust crates", new Set(sections.filter((s) => s.groups).flatMap((s) => s.groups.flatMap((g) => g.crates))).size],
+    [
+      "Rust crates",
+      // A notice (the place search's Unicode tables) is listed but is not a crate.
+      new Set(
+        sections
+          .filter((s) => s.groups)
+          .flatMap((s) => s.groups.filter((g) => g.spdx !== "Notice").flatMap((g) => g.crates)),
+      ).size,
+    ],
     ["Fonts", count(sections.find((s) => s.id === "fonts"))],
     ["Databases", count(sections.find((s) => s.id === "data"))],
   ];
