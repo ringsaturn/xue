@@ -54,7 +54,8 @@
     right: 0;
   }
 
-  .maplibregl-ctrl-top-right .maplibregl-ctrl-group:not(.view-control, .locate-control) {
+  /* The place search stays too: no gesture finds a place by name. */
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group:not(.view-control, .locate-control, .place-search) {
     display: none;
   }
 
