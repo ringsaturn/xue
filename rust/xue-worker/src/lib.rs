@@ -27,6 +27,8 @@ mod docs;
 mod error;
 #[cfg(feature = "server")]
 mod metrics;
+#[cfg(feature = "server")]
+mod places;
 mod point;
 mod products;
 pub mod reply;

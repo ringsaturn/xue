@@ -16,6 +16,7 @@ load is a slow or unavailable API, never a metered bill.
 | Overload | `XUE_API_INFLIGHT` requests computed at once, then `503 overloaded` with `Retry-After` |
 | Rate | optionally a global budget, `XUE_API_RATE_PER_MIN` computed answers a minute, then `429 rate_limited`; Cloudflare's free rate-limit rules count per IP only, so a global cap has to live here |
 | Behind an authenticating proxy | optionally `XUE_API_REQUIRE_HEADER` (`name: value`): every request but `/health` without it is `403 forbidden`, so only the proxy is served even if the hostname is reached around it; `XUE_API_CLIENT_HEADER` + `XUE_API_INFLIGHT_PER_CLIENT` cap the requests computed at once per value of a header the proxy sets (a client id), above which that client alone gets `503 overloaded` |
+| Place search | optionally `XUE_API_PLACES_UPSTREAM`, the base URL of a place-name service on the same machine: `/v1/places/search` forwards `q`, `lang`, `limit` and `fuzzy` to its `search` and answers its status, `Content-Type` and body unchanged, within 2 s or `502 upstream_failed`; unset, the route is `404 not_found` |
 | Swagger UI | the files under `public/`, compiled into the binary |
 | Compression | gzip for a client that takes it (Cloudflare does), `Vary: accept-encoding`; a point answer goes out at about a sixth of its size |
 
@@ -26,8 +27,9 @@ Configuration is the environment, read from `/etc/xue-api/env` when it
 exists: `XUE_API_LISTEN` (default `127.0.0.1:8787`), `DATA_ORIGIN`,
 `XUE_API_INFLIGHT` (32), `XUE_API_CACHE_MB` (64), `XUE_API_RATE_PER_MIN`
 (0, off), `XUE_API_METRICS_LISTEN` (unset, off), `XUE_API_REQUIRE_HEADER`
-(unset, off), `XUE_API_CLIENT_HEADER` (unset) and
-`XUE_API_INFLIGHT_PER_CLIENT` (0, off; needs the client header).
+(unset, off), `XUE_API_CLIENT_HEADER` (unset),
+`XUE_API_INFLIGHT_PER_CLIENT` (0, off; needs the client header) and
+`XUE_API_PLACES_UPSTREAM` (unset, off).
 
 Each origin read is capped at 32 MiB and 20 s, a request at 60 s. The
 response cache counts every entry's body, its key twice, its headers and a
@@ -60,7 +62,7 @@ connects to it.
 
 | Metric | What |
 |---|---|
-| `xue_api_requests_total{route,outcome,status}` | answers, by route template (`/v1/soundings/{station}`, `other` for anything else), outcome (`hit`, `miss`, `error`, `asset`, `preflight`) and status |
+| `xue_api_requests_total{route,outcome,status}` | answers, by route template (`/v1/soundings/{station}`, `other` for anything else), outcome (`hit`, `miss`, `error`, `asset`, `preflight`, `upstream` for a place search answer passed back as it came) and status |
 | `xue_api_request_duration_seconds{route,outcome}` | histogram, request to response |
 | `xue_api_response_bytes_total{route}` | body bytes sent, after gzip |
 | `xue_api_upstream_requests_total{kind,result}` | reads of the dataset origin (`whole`, `range`; `ok`, `not_found`, `error`) |

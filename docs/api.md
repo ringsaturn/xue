@@ -63,6 +63,7 @@ ignored.
 | `GET /v1/alerts/{id}` | one alert's full record | same |
 | `GET /v1/storms` | the tropical systems of the live issue (§ Storms) | same |
 | `GET /v1/storms/{storm}` | one storm's tracks | same |
+| `GET /v1/places/search` | places by name, from the origin's place-name service (§ Places) | a day |
 
 Every response carries `x-xue-api` (the build) and `x-xue-ms` (the
 server's own wall time, a diagnostic, not part of the contract). A point
@@ -442,6 +443,22 @@ a lead at which a member has no position is left out of its track, so a
 member that never found the system has an empty `points`. Deterministic
 forecasts and best tracks are passed through as the product writes them.
 
+## Places
+
+`GET /v1/places/search` forwards to a place-name service on the origin's
+own machine. It passes on `q` (the name, required), `lang`, `limit`
+(1 … 100) and `fuzzy` (`1` for near matches) and drops every other
+parameter. The service's status, `Content-Type` and body come back
+unchanged: a `200` is its JSON, `{hits: [...], …}`, and a refused query
+is its own `400` with a plain-text body, not the error document below.
+This API neither reads nor reorders the hits, and their fields are the
+service's, not part of this contract.
+
+An origin without the service (`XUE_API_PLACES_UPSTREAM` unset) answers
+`404 not_found`. One that cannot reach it within 2 s answers
+`502 upstream_failed`. A `200` is cached for a day, since a result changes
+only with the service's data; anything else is `no-store`.
+
 ## Errors
 
 ```json
@@ -462,11 +479,11 @@ forecasts and best tracks are passed through as the product writes them.
 | 404 | `unknown_network` | `network=` names no network of the issue (`detail.available` lists them) |
 | 404 | `unknown_alert` | the issue has no alert in force by that id (`detail.ended` says how it left, when it left with this round) |
 | 404 | `unknown_storm` | no storm, crosswalk entry or alias by that id (`detail.available` lists the storms) |
-| 404 | `not_found` | no such route |
+| 404 | `not_found` | no such route, or `/v1/places/search` on an origin without a place-name service |
 | 403 | `forbidden` | a self-hosted origin set to answer only its proxy (`XUE_API_REQUIRE_HEADER`) was reached without it |
 | 405 | `method_not_allowed` | anything but `GET`, `HEAD`, `OPTIONS` |
 | 422 | `point_off_grid` | the point is outside a regional grid (HRRR, a satellite disk) |
-| 502 | `upstream_failed` | a bucket read failed, or a document in it is not what the profile says |
+| 502 | `upstream_failed` | a bucket read failed, or a document in it is not what the profile says; the place-name service is unreachable or slower than 2 s |
 | 429 | `rate_limited` | a self-hosted origin's request budget is spent; retry after `Retry-After` seconds (also `detail.retryAfter`). Cached answers are not limited |
 | 503 | `overloaded` | too many requests are being computed at once (on a self-hosted origin, possibly only this client's, `XUE_API_INFLIGHT_PER_CLIENT`); retry after `Retry-After` seconds |
 | 504 | `upstream_timeout` | a self-hosted origin took longer than 60 s to compute the answer; ask for fewer variables or retry |
@@ -509,6 +526,13 @@ Errors are not cached.
   [tzf-dist](https://github.com/ringsaturn/tzf-dist) → `tzf-rs`, which
   compiles it into the server; every link is ODbL. A client that shows or
   republishes those zones keeps that notice with them.
+- `/v1/places/search` answers from a derived database of
+  [Overture Maps](https://docs.overturemaps.org/attribution/) divisions
+  under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/),
+  © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+  Overture Maps Foundation, with populations © Kontur
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). A client
+  that shows its names keeps that notice with them.
 
 ## Not in this contract
 

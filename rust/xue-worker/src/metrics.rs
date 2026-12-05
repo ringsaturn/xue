@@ -88,7 +88,7 @@ thread_local! {
 
 /// The route template a normalized path answers on: a bounded label.
 pub fn route_label(path: &str) -> &'static str {
-    const EXACT: [&str; 11] = [
+    const EXACT: [&str; 12] = [
         "/",
         "/health",
         "/openapi.json",
@@ -100,6 +100,7 @@ pub fn route_label(path: &str) -> &'static str {
         "/v1/airports",
         "/v1/synop",
         "/v1/storms",
+        "/v1/places/search",
     ];
     if let Some(route) = EXACT.iter().find(|route| **route == path) {
         return route;
@@ -126,7 +127,8 @@ pub fn route_label(path: &str) -> &'static str {
 }
 
 /// One answered request. `outcome` is the server's own (`hit`, `miss`,
-/// `error`, `asset`, `preflight`).
+/// `error`, `asset`, `preflight`, `upstream` for a place search answer
+/// passed back as it came).
 pub fn request(
     route: &'static str,
     outcome: &'static str,
