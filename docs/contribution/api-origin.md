@@ -16,7 +16,7 @@ load is a slow or unavailable API, never a metered bill.
 | Overload | `XUE_API_INFLIGHT` requests computed at once, then `503 overloaded` with `Retry-After` |
 | Rate | optionally a global budget, `XUE_API_RATE_PER_MIN` computed answers a minute, then `429 rate_limited`; Cloudflare's free rate-limit rules count per IP only, so a global cap has to live here |
 | Behind an authenticating proxy | optionally `XUE_API_REQUIRE_HEADER` (`name: value`): every request but `/health` without it is `403 forbidden`, so only the proxy is served even if the hostname is reached around it; `XUE_API_CLIENT_HEADER` + `XUE_API_INFLIGHT_PER_CLIENT` cap the requests computed at once per value of a header the proxy sets (a client id), above which that client alone gets `503 overloaded` |
-| Place search | optionally `XUE_API_PLACES_UPSTREAM`, the base URL of a place-name service on the same machine: `/v1/places/search` forwards `q`, `lang`, `limit` and `fuzzy` to its `search` and answers its status, `Content-Type` and body unchanged, within 2 s or `502 upstream_failed`; unset, the route is `404 not_found` |
+| Place search | optionally `XUE_API_PLACES_UPSTREAM`, the base URL of a place-name service on the same machine: `/v1/places/search` forwards `q`, `lang`, `limit` and `fuzzy` to its `search` and answers its status, `Content-Type` and body unchanged, within 2 s or `502 upstream_failed`; unset, the route is `404 not_found`. It holds a slot like any request but does not draw on `XUE_API_RATE_PER_MIN`, a budget sized for decoding data |
 | Swagger UI | the files under `public/`, compiled into the binary |
 | Compression | gzip for a client that takes it (Cloudflare does), `Vary: accept-encoding`; a point answer goes out at about a sixth of its size |
 
