@@ -10,6 +10,7 @@
       "scripts/**/*.mjs",
       "*.config.ts",
       "!web/src/wasm",
+      "!web/src/vendor",
       "!web/src/schema/generated",
       "!web/src/data/registry.ts",
       "!web/src/map/terrain/terraincoverage.ts",

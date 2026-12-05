@@ -235,6 +235,8 @@ export const zh: Record<MessageKey, string> = {
   creditsPeaks: "山峰名称与海拔：CC0",
   creditsTimezones:
     "固定点与案例的时区：© OpenStreetMap 贡献者，经 timezone-boundary-builder、tzf-dist、tzf-rs、tzf-wasm（ODbL）",
+  creditsPlaces:
+    "地点搜索：Overture Maps 行政区划（ODbL），© OpenStreetMap 贡献者、Overture Maps Foundation；人口来自 Kontur（CC BY 4.0）",
   creditsDocs: "规格、开发者文档与 Rust API（英文）",
   creditsCode: "源代码：ringsaturn/xue",
   creditsLicences: "随附软件与数据的许可",
@@ -325,6 +327,10 @@ export const zh: Record<MessageKey, string> = {
   coordsLatlon: "经纬度",
   viewLocateAria: "显示我的位置",
   viewLocateFailed: "无法获取位置",
+  placeSearchAria: "查找地点",
+  placeSearchPlaceholder: "城市、省份或国家",
+  placeSearchEmpty: "没有找到地点",
+  placeSearchFailed: "地点搜索不可用",
   viewGlobeAria: "地球视图",
   viewTerrainAria: "三维地形",
   viewContoursAria: "地形等高线",

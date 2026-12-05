@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+
+import { LEVEL_ZOOM, type PlaceHit, placeBounds, placeCamera, placeContext } from "../../web/src/map/placesearch";
+
+const yokohama: PlaceHit = {
+  id: "yokohama",
+  name: "横浜市",
+  level: "locality",
+  country: "JP",
+  center: [139.634, 35.45],
+  bbox: [139.47, 139.79, 35.31, 35.6],
+  chain: {
+    country: { id: "jp", name: "日本" },
+    region: { id: "kanagawa", name: "神奈川県" },
+    locality: { id: "yokohama", name: "横浜市" },
+  },
+};
+
+describe("place search", () => {
+  it("flies to the center at the level's zoom", () => {
+    expect(placeCamera(yokohama)).toEqual({ center: [139.634, 35.45], zoom: LEVEL_ZOOM.locality });
+    expect(placeCamera({ ...yokohama, level: "country" }).zoom).toBe(LEVEL_ZOOM.country);
+  });
+
+  it("falls back to the middle of the box without a center", () => {
+    const { center } = placeCamera({ ...yokohama, center: undefined, bbox: [0, 2, 10, 20] });
+    expect(center).toEqual([1, 15]);
+  });
+
+  it("frames a country by its box, anything smaller by its center", () => {
+    const japan: PlaceHit = { ...yokohama, id: "jp", level: "country", bbox: [122.9, 153.99, 20.4, 45.6] };
+    expect(placeBounds(japan)).toEqual([
+      [122.9, 20.4],
+      [153.99, 45.6],
+    ]);
+    expect(placeBounds(yokohama)).toBeNull();
+  });
+
+  it("flies to the capital of a country whose box spans the antimeridian", () => {
+    const russia: PlaceHit = { ...yokohama, id: "ru", level: "country", bbox: [-180, 180, 41.2, 81.9] };
+    expect(placeBounds(russia)).toBeNull();
+    const point: PlaceHit = { ...yokohama, id: "va", level: "country", bbox: [12.45, 12.45, 41.9, 41.9] };
+    expect(placeBounds(point)).toBeNull();
+  });
+
+  it("names the parents, not the place", () => {
+    expect(placeContext(yokohama)).toBe("神奈川県 · 日本");
+    const country: PlaceHit = {
+      ...yokohama,
+      id: "jp",
+      name: "日本",
+      level: "country",
+      chain: { country: { id: "jp", name: "日本" } },
+    };
+    expect(placeContext(country)).toBe("");
+  });
+
+  it("names a dependency and the country it belongs to", () => {
+    const district: PlaceHit = {
+      ...yokohama,
+      id: "ytm",
+      name: "油尖旺區",
+      level: "region",
+      chain: {
+        country: { id: "cn", name: "中国" },
+        dependency: { id: "hk", name: "香港" },
+        region: { id: "ytm", name: "油尖旺區" },
+      },
+    };
+    expect(placeContext(district)).toBe("香港 · 中国");
+    const hk: PlaceHit = {
+      ...district,
+      id: "hk",
+      name: "香港",
+      level: "dependency",
+      chain: { country: { id: "cn", name: "中国" }, dependency: { id: "hk", name: "香港" } },
+    };
+    expect(placeContext(hk)).toBe("中国");
+    expect(placeCamera(hk).zoom).toBe(LEVEL_ZOOM.dependency);
+  });
+
+  it("reads a county and a region of one name once", () => {
+    const paris: PlaceHit = {
+      ...yokohama,
+      id: "paris",
+      name: "Paris",
+      chain: {
+        country: { id: "fr", name: "France" },
+        region: { id: "idf", name: "Île-de-France" },
+        county: { id: "paris-dep", name: "Paris" },
+        local_admin: { id: "paris-la", name: "Paris" },
+        locality: { id: "paris", name: "Paris" },
+      },
+    };
+    expect(placeContext(paris)).toBe("Île-de-France · France");
+  });
+});

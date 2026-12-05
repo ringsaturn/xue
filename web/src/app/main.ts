@@ -74,6 +74,7 @@ import { createMapDecor } from "../map/mapdecor";
 import { grid, onMapPrefsChange } from "../map/mapprefs";
 import type { MeasureKind, MeasureTool } from "../map/measure";
 import { PeakLabels } from "../map/peaks";
+import { PlaceSearchControl } from "../map/placesearch";
 import { createRelief } from "../map/relief";
 import { TERRAIN_CAMERA_MAX_ZOOM, TERRAIN_MESH_SOURCE } from "../map/terrain/terrain";
 import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
@@ -495,6 +496,19 @@ const locateControl = new GeolocateControl({
 });
 map.addControl(locateControl, "top-right");
 locateControl._container.classList.add("locate-control");
+
+// Under the locate button, the place search (placesearch.ts): its module
+// and names load on the first press. A chosen place is pinned as the
+// located position is, so its data opens where the camera lands.
+map.addControl(
+  new PlaceSearchControl({
+    onPlace: (longitude, latitude) => {
+      closeStationCard();
+      if (!imageryMode()) setProbe(longitude, latitude);
+    },
+  }),
+  "top-right",
+);
 
 /** MapLibre names the button from the map's UI strings, at setup and again
  * when the position fails, so the strings follow the page's language and

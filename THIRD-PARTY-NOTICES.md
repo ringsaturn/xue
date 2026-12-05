@@ -51,6 +51,17 @@ added it to both lists.
   their [SIL Open Font License 1.1](https://openfontlicense.org) text.
   They are not subset: the OFL counts a subset as a Modified Version, which
   may not carry the Reserved Font Name.
+- **Place names.** The place search reads xiangshan's lite search file
+  (`divisions.xs-search-lite`), a derived database of
+  [Overture Maps](https://docs.overturemaps.org/attribution/) divisions,
+  whose OpenStreetMap part is under the
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/)
+  (© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+  Overture Maps Foundation), ranked with populations from [Kontur](https://www.kontur.io/portfolio/population-dataset/)
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file
+  is published under the ODbL, its `LICENSE` and `NOTICE.md` beside it in
+  each build directory under `dataset.ringsaturn.me/xiangshan/place-search-data/`,
+  and the credits sheet names all three.
 - **Mountain peaks.** The viewer's `peaks.json` is drawn from
   [Wikidata](https://www.wikidata.org), whose structured data is CC0; the
   map credits it as "Wikidata".

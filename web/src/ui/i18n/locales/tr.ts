@@ -246,6 +246,8 @@ export const tr: Record<MessageKey, string> = {
   creditsPeaks: "Zirve adları ve yükseklikleri: CC0",
   creditsTimezones:
     "Sabitlenen noktaların ve vakaların saat dilimleri: © OpenStreetMap katkıcıları; timezone-boundary-builder, tzf-dist, tzf-rs ve tzf-wasm üzerinden (ODbL)",
+  creditsPlaces:
+    "Yer arama: Overture Maps idari bölümleri (ODbL), © OpenStreetMap katkıcıları, Overture Maps Foundation; nüfus Kontur (CC BY 4.0)",
   creditsDocs: "Belirtimler, geliştirici notları ve Rust API (İngilizce)",
   creditsCode: "Kaynak kodu: ringsaturn/xue",
   creditsLicences: "Dahil edilen yazılım ve verilerin lisansları",
@@ -336,6 +338,10 @@ export const tr: Record<MessageKey, string> = {
   coordsLatlon: "Enlem / boylam",
   viewLocateAria: "Konumumu kullan",
   viewLocateFailed: "Konum alınamadı",
+  placeSearchAria: "Yer ara",
+  placeSearchPlaceholder: "Şehir, bölge veya ülke",
+  placeSearchEmpty: "Yer bulunamadı",
+  placeSearchFailed: "Yer arama kullanılamıyor",
   viewGlobeAria: "Küre",
   viewTerrainAria: "3B arazi",
   viewContoursAria: "Eş yükselti eğrileri",
