@@ -7,7 +7,7 @@ import {
   placeBounds,
   placeCamera,
   placeContext,
-  usableHit,
+  toHit,
 } from "../../web/src/map/placesearch";
 
 const yokohama: PlaceHit = {
@@ -104,13 +104,31 @@ describe("place search", () => {
   });
 
   it("takes from the API only hits it can show and fly to", () => {
-    expect(usableHit(yokohama)).toBe(true);
-    expect(usableHit({ ...yokohama, level: "neighborhood" })).toBe(false);
-    expect(usableHit({ ...yokohama, bbox: [1, 2, 3] })).toBe(false);
-    expect(usableHit({ ...yokohama, bbox: [1, 2, 3, Number.NaN] })).toBe(false);
-    expect(usableHit({ ...yokohama, chain: undefined })).toBe(false);
-    expect(usableHit(null)).toBe(false);
-    expect(usableHit("横浜")).toBe(false);
+    expect(toHit(yokohama)).toEqual(yokohama);
+    expect(toHit({ ...yokohama, level: "neighborhood" })).toBeNull();
+    expect(toHit({ ...yokohama, bbox: [1, 2, 3] })).toBeNull();
+    expect(toHit({ ...yokohama, bbox: [1, 2, 3, Number.NaN] })).toBeNull();
+    expect(toHit({ ...yokohama, chain: undefined })).toBeNull();
+    expect(toHit(null)).toBeNull();
+    expect(toHit("横浜")).toBeNull();
+  });
+
+  it("reads the service's flat chain as the module's", () => {
+    const flat = {
+      ...yokohama,
+      chain: {
+        country: "日本",
+        region: "神奈川県",
+        locality: "横浜市",
+        country_id: "jp",
+        region_id: "kanagawa",
+        locality_id: "yokohama",
+      },
+      key: "横浜",
+    };
+    const hit = toHit(flat);
+    expect(hit?.chain).toEqual(yokohama.chain);
+    expect(hit && placeContext(hit)).toBe("神奈川県 · 日本");
   });
 
   it("lists each place once, the module's copy first, closer matches first", () => {
