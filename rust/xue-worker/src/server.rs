@@ -33,6 +33,10 @@
 //! `XUE_API_CLIENT_HEADER` with `XUE_API_INFLIGHT_PER_CLIENT` (default 0, off)
 //! caps the requests computed at once per value of a header the proxy sets,
 //! above which that client alone gets `503 overloaded`.
+//!
+//! `XUE_API_PLACES_UPSTREAM` (default unset) is the base URL of a place-name
+//! service on the same machine, which `/v1/places/search` forwards to
+//! (`places.rs`); unset, that route answers `404 not_found`.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
@@ -54,7 +58,7 @@ use tokio::net::TcpListener;
 use crate::bucket::Data;
 use crate::error::HttpError;
 use crate::reply::{self, Reply};
-use crate::{docs, metrics, route};
+use crate::{docs, metrics, places, route};
 
 const DEFAULT_ORIGIN: &str = "https://dataset.ringsaturn.me/xue/";
 
@@ -123,6 +127,7 @@ pub struct Config {
     require_header: Option<(HeaderName, HeaderValue)>,
     client_header: Option<HeaderName>,
     inflight_per_client: usize,
+    places_upstream: Option<String>,
 }
 
 /// `name: value` of `XUE_API_REQUIRE_HEADER`.
@@ -187,6 +192,7 @@ impl Config {
                 .transpose()?,
             client_header,
             inflight_per_client,
+            places_upstream: var("XUE_API_PLACES_UPSTREAM"),
         })
     }
 }
@@ -305,6 +311,9 @@ struct State {
     rate: Option<RefCell<Bucket>>,
     require_header: Option<(HeaderName, HeaderValue)>,
     client_header: Option<HeaderName>,
+    /// The place-name service `/v1/places/search` forwards to, and the
+    /// client that asks it.
+    places: Option<(reqwest::Client, String)>,
 }
 
 /// Requests being computed: at most `limit` at once, and at most
@@ -493,6 +502,17 @@ async fn serve_routes(
     data: Data,
     routes: Option<Box<dyn Routes>>,
 ) -> Result<(), String> {
+    let places = match config.places_upstream {
+        Some(upstream) => {
+            let client = reqwest::Client::builder()
+                .user_agent(concat!("xue-api/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(places::TIMEOUT)
+                .build()
+                .map_err(|error| error.to_string())?;
+            Some((client, upstream))
+        }
+        None => None,
+    };
     let state = Rc::new(State {
         data,
         routes,
@@ -502,6 +522,7 @@ async fn serve_routes(
             .then(|| RefCell::new(Bucket::new(config.rate_per_minute))),
         require_header: config.require_header,
         client_header: config.client_header,
+        places,
 
         responses: RefCell::new(Responses {
             map: HashMap::new(),
@@ -818,6 +839,13 @@ async fn handle(
             return Ok((hyper_response(reply), "hit"));
         }
     }
+    if path == places::ROUTE && state.places.is_none() {
+        return Err(HttpError::new(
+            404,
+            "not_found",
+            "this origin has no place search",
+        ));
+    }
     // Only computing a response holds a slot or draws on the rate; cache hits
     // and assets never wait behind a slow upstream.
     if let (Some(rate), true) = (&state.rate, path != "/health") {
@@ -831,6 +859,25 @@ async fn handle(
         }
     }
     let slot = Slot::take(&state.slots, client)?;
+    if let (places::ROUTE, Some((http, upstream))) = (path, &state.places) {
+        let forwarded = places::forward(http, upstream, &url).await;
+        drop(slot);
+        let forwarded = forwarded?;
+        // A JSON `200` is cached like any answer: a result changes only
+        // with the service's data. Anything else goes back as it came.
+        if forwarded.status != 200 || !forwarded.content_type.starts_with("application/json") {
+            let reply = reply::body(
+                forwarded.body,
+                &forwarded.content_type,
+                forwarded.status,
+                "no-store",
+                &[],
+            );
+            return Ok((hyper_response(reply), "upstream"));
+        }
+        let answer = route::Answer::bytes(forwarded.body, reply::JSON, "public, max-age=86400");
+        return Ok((store(state, target, cacheable, answer), "miss"));
+    }
     let computing = async {
         match state
             .routes
@@ -861,6 +908,12 @@ async fn handle(
             answer.body = docs::merge(&answer.body, &extra)?;
         }
     }
+    Ok((store(state, target, cacheable, answer), "miss"))
+}
+
+/// Frame a `200` answer, and keep it in the response cache for its
+/// `max-age` when its route is cacheable.
+fn store(state: &State, target: &str, cacheable: bool, answer: route::Answer) -> Response<Body> {
     let reply = reply::body(
         answer.body,
         answer.content_type,
@@ -881,7 +934,7 @@ async fn handle(
             );
         }
     }
-    Ok((hyper_response(reply), "miss"))
+    hyper_response(reply)
 }
 
 /// `max-age` of a `Cache-Control` the router wrote, when it allows caching.

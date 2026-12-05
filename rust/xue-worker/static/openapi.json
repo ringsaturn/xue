@@ -17,7 +17,8 @@
     { "name": "data", "description": "One cell's series." },
     { "name": "stations", "description": "The point products: radiosonde soundings, airport reports, surface and air-quality stations. Each is a list of stations and one station's record." },
     { "name": "alerts", "description": "The weather warnings in force: the alerts of the live snapshot and one alert's full record." },
-    { "name": "storms", "description": "The tropical cyclone product: the live systems and one storm's tracks." }
+    { "name": "storms", "description": "The tropical cyclone product: the live systems and one storm's tracks." },
+    { "name": "places", "description": "Places by name, forwarded to the origin's place-name service." }
   ],
   "paths": {
     "/health": {
@@ -578,6 +579,34 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StormResponse" } } }
           },
           "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "429": { "$ref": "#/components/responses/ErrorResponse" },
+          "502": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/places/search": {
+      "get": {
+        "tags": ["places"],
+        "operationId": "placesSearch",
+        "summary": "Places by name, from the origin's place-name service.",
+        "description": "Forwards `q`, `lang`, `limit` and `fuzzy` to a place-name service on the origin's own machine and answers its status, `Content-Type` and body unchanged. A refused query is the service's own `400` with a plain-text body. The hits' fields are the service's, not part of this contract. An origin without the service answers `404 not_found`. Names: Overture Maps divisions (ODbL), © OpenStreetMap contributors, Overture Maps Foundation; populations © Kontur (CC BY 4.0).",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "description": "The name to look for.", "schema": { "type": "string" }, "example": "横浜" },
+          { "name": "lang", "in": "query", "required": false, "description": "The language names are answered in (`en`, `zh-Hans`, `ja`, …).", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "required": false, "description": "How many hits, 1 … 100.", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } },
+          { "name": "fuzzy", "in": "query", "required": false, "description": "`1` to include near matches.", "schema": { "type": "string", "enum": ["1"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service's answer, unchanged.",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "hits": { "type": "array", "items": { "type": "object" } } } } } }
+          },
+          "400": {
+            "description": "The service refused the query: its own plain-text body.",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          },
           "404": { "$ref": "#/components/responses/ErrorResponse" },
           "429": { "$ref": "#/components/responses/ErrorResponse" },
           "502": { "$ref": "#/components/responses/ErrorResponse" },
