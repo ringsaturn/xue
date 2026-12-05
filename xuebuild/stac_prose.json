@@ -444,7 +444,7 @@
     },
     "iconeu": {
       "title": "DWD ICON-EU 0.0625°",
-      "description": "The European nest of the Deutscher Wetterdienst's ICON model on its regular 0.0625° grid (23.5°W to 62.5°E, 29.5°N to 70.5°N), hourly to 78 hours and three-hourly to 120, from the 00/06/12/18Z cycles; only the newest is kept. The precipitation rate is the mean over the step ending at each frame and the gust the maximum over it. Source: Deutscher Wetterdienst; based on data from Deutscher Wetterdienst, gridded data quantized and reproduced graphically.",
+      "description": "The European nest of the Deutscher Wetterdienst's ICON model, mapped from its native triangular grid to a regular 0.0625° grid (23.5°W to 62.5°E, 29.5°N to 70.5°N) by the nearest cell centre, hourly to 78 hours and three-hourly to 120, from the 00/06/12/18Z cycles; only the newest is kept. The precipitation rate is the mean over the step ending at each frame and the gust the maximum over it. Source: Deutscher Wetterdienst; based on data from Deutscher Wetterdienst, gridded data regridded, quantized and reproduced graphically.",
       "license": "CC-BY-4.0",
       "providers": [
         {

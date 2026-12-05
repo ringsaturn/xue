@@ -1,9 +1,10 @@
-"""The ICON-EU source: DWD's European nest of ICON at 0.0625°, a regular
+"""The ICON-EU source: DWD's European nest of ICON on a regular 0.0625°
 latitude/longitude grid from 23.5°W to 62.5°E and 29.5°N to 70.5°N, so
-nothing is resampled. DWD's open data server writes one bzip2-compressed,
-CCSDS-packed GRIB2 field per parameter and step with no index; the fetch
-names each by the registry's ``dwd_param``, decompresses, joins and
-repacks one frame per step.
+the encoders resample nothing. DWD's open data server writes one
+CCSDS-packed GRIB2 field per parameter and step on ICON's native
+triangular grid with no index; the fetch names each by the registry's
+``dwd_param``, maps it onto the regular grid by the nearest cell centre
+(``xuebuild.fetch.icon``), joins and repacks one frame per step.
 
 Nothing is new to the encoders: every record is matched under an
 existing identity or alternate — the run-total ``TOT_PREC`` is AIFS's
@@ -22,11 +23,13 @@ analysis (no gust there, the terrain only there) and seven at the step.
 
 from __future__ import annotations
 
-import bz2
 import json
 import unittest
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest import mock
+
+import numpy as np
 
 from tests._support import (
     FIXTURES,
@@ -40,8 +43,8 @@ from tests._support import (
 from xuebuild import grib2, http, quantize
 from xuebuild.discover import analysis_optional_ids, published_bundle_ids
 from xuebuild.errors import DownloadError
-from xuebuild.fetch import dwd
-from xuebuild.fetch.dwd import icon_eu_object_url
+from xuebuild.fetch import dwd, icon
+from xuebuild.fetch.dwd import ICON_EU_GRID, icon_eu_object_url
 from xuebuild.fetch.runs import _run_is_complete, model_object_url, resolve_run
 from xuebuild.model import GfsRun
 from xuebuild.sources import source_spec
@@ -54,6 +57,11 @@ RUN = GfsRun(datetime(2026, 10, 25, 12, tzinfo=UTC))
 
 #: The reference build every class here reads (tests/_support.py).
 REFERENCE = ReferenceBuild("iconeu", "2026102512", FIXTURE_FRAMES)
+
+
+def section(number: int, body: bytes) -> bytes:
+    """A GRIB2 section: its length, its number and ``body``."""
+    return (5 + len(body)).to_bytes(4, "big") + bytes((number,)) + body
 
 
 def tearDownModule() -> None:
@@ -112,15 +120,13 @@ class FetchTests(unittest.TestCase):
     def test_one_object_per_parameter_and_step(self) -> None:
         self.assertEqual(
             icon_eu_object_url(RUN, 81, "tp"),
-            "https://opendata.dwd.de/weather/nwp/icon-eu/grib/12/tot_prec/"
-            "icon-eu_europe_regular-lat-lon_single-level_2026102512_081_TOT_PREC.grib2.bz2",
+            "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/TOT_PREC/r/2026-10-25T12%3A00/s/PT081H00M.grib2",
         )
         self.assertEqual(model_object_url(RUN, 3, "iconeu"), icon_eu_object_url(RUN, 3, "tmp2m"))
-        # The terrain is one time-invariant object per cycle, named by no step.
+        # The terrain is written at the analysis, whatever the hour.
         self.assertEqual(
-            icon_eu_object_url(RUN, 0, "orog"),
-            "https://opendata.dwd.de/weather/nwp/icon-eu/grib/12/hsurf/"
-            "icon-eu_europe_regular-lat-lon_time-invariant_2026102512_HSURF.grib2.bz2",
+            icon_eu_object_url(RUN, 6, "orog"),
+            "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/HSURF/r/2026-10-25T12%3A00/s/PT000H00M.grib2",
         )
         with self.assertRaises(DownloadError):
             icon_eu_object_url(RUN, 3, "cape")
@@ -133,36 +139,106 @@ class FetchTests(unittest.TestCase):
             return True
 
         self.assertTrue(_run_is_complete(RUN, 120, "iconeu", exists))
-        # Seven inputs at the analysis (no gust record there, the terrain
-        # only there), seven at the end.
-        self.assertEqual(len(probed), 14)
-        self.assertEqual(sum("time-invariant" in url for url in probed), 1)
-        self.assertFalse(any("_000_VMAX_10M" in url for url in probed))
-        self.assertTrue(any("_120_VMAX_10M" in url for url in probed))
+        # The cell centres, seven inputs at the analysis (no gust there, the
+        # terrain only there) and seven at the end.
+        self.assertEqual(len(probed), 16)
+        self.assertTrue(any("/CLAT/" in url for url in probed))
+        self.assertTrue(any("/CLON/" in url for url in probed))
+        self.assertEqual(sum("/HSURF/" in url for url in probed), 1)
+        self.assertFalse(any("/VMAX_10M/" in url and "PT000H" in url for url in probed))
+        self.assertTrue(any("/VMAX_10M/" in url and "PT120H" in url for url in probed))
         self.assertFalse(_run_is_complete(RUN, 120, "iconeu", lambda url: "CLCT" not in url))
+        self.assertFalse(_run_is_complete(RUN, 120, "iconeu", lambda url: "CLON" not in url))
 
     def test_latest_walks_back_to_a_complete_cycle(self) -> None:
         now = datetime(2026, 10, 25, 14, 0, tzinfo=UTC)
-        run = resolve_run("latest", hours=120, now=now, exists=lambda url: "/grib/06/" in url, model="iconeu")
+        run = resolve_run("latest", hours=120, now=now, exists=lambda url: "T06%3A00" in url, model="iconeu")
         self.assertEqual(run.id, "2026102506")
 
-    def test_a_frame_is_the_decompressed_fields_in_source_order(self) -> None:
+    def test_a_frame_is_the_regridded_fields_in_source_order(self) -> None:
         requested: list[str] = []
+        uuid = "00" * 16
 
         def get_ok(url: str, **_: object) -> bytes:
             requested.append(url)
-            return bz2.compress(f"<{url}>".encode())
+            return f"<{url}>".encode()
 
-        def fields(hour: int, *variable_ids: str) -> bytes:
-            return b"".join(f"<{icon_eu_object_url(RUN, hour, variable_id)}>".encode() for variable_id in variable_ids)
+        def decode_fields(payload: bytes, workdir: object) -> list[icon.Field]:
+            # One field per object, its values naming the object's order.
+            urls = payload.decode().strip("<>").split("><")
+            return [
+                icon.Field(0, 6, section(1, b""), section(4, f"{number}".encode()), uuid, np.full(4, float(number)))
+                for number, _ in enumerate(urls)
+            ]
 
-        with mock.patch.object(http, "get_ok", get_ok):
-            analysis = dwd.download_icon_eu_payload(RUN, 0, ICONEU)
-            step = dwd.download_icon_eu_payload(RUN, 1, ICONEU, ("tmp2m", "gust"))
+        index = np.zeros(ICON_EU_GRID.width * ICON_EU_GRID.height, dtype=np.int32)
+        with (
+            mock.patch.object(http, "get_ok", get_ok),
+            mock.patch.object(icon, "decode_fields", decode_fields),
+            mock.patch.object(icon, "nearest_index", return_value=index) as nearest,
+        ):
+            analysis = dwd.download_icon_eu_payload(RUN, 0, ICONEU, Path("unused"))
+            step = dwd.download_icon_eu_payload(RUN, 1, ICONEU, Path("unused"), ("tmp2m", "gust"))
+        self.assertEqual(nearest.call_args.args[:2], (uuid, ICON_EU_GRID))
+
+        def products(payload: bytes) -> list[bytes]:
+            return [icon._sections(message)[4] for message in icon._messages(payload)]
+
         # No gust at the analysis: its interval is empty there.
-        self.assertEqual(analysis, fields(0, "tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc", "orog"))
-        self.assertEqual(step, fields(1, "tmp2m", "gust"))
-        self.assertEqual(len(requested), 9)
+        self.assertEqual(products(analysis), [section(4, f"{number}".encode()) for number in range(7)])
+        self.assertEqual(products(step), [section(4, b"0"), section(4, b"1")])
+        self.assertEqual(
+            requested,
+            [
+                icon_eu_object_url(RUN, 0, variable_id)
+                for variable_id in ("tmp2m", "tp", "ugrd10m", "vgrd10m", "prmsl", "tcdc", "orog")
+            ]
+            + [icon_eu_object_url(RUN, 1, variable_id) for variable_id in ("tmp2m", "gust")],
+        )
+
+
+class RegridTests(unittest.TestCase):
+    GRID = icon.RegularGrid(west=-2.0, south=40.0, step=0.5, width=9, height=7)
+
+    def test_the_nearest_cell_is_the_brute_force_one(self) -> None:
+        rng = np.random.default_rng(7)
+        # Cells scattered over and past the grid, about one per point.
+        latitudes = rng.uniform(39.0, 44.0, 70)
+        longitudes = rng.uniform(-3.0, 3.0, 70)
+        index = icon._nearest(latitudes, longitudes, self.GRID)
+        rows, columns = np.divmod(np.arange(self.GRID.width * self.GRID.height), self.GRID.width)
+        target_latitude = self.GRID.south + self.GRID.step * rows
+        target_longitude = self.GRID.west + self.GRID.step * columns
+        scale = np.cos(np.radians(target_latitude))
+        distance = (latitudes[None, :] - target_latitude[:, None]) ** 2 + (
+            (longitudes[None, :] - target_longitude[:, None]) * scale[:, None]
+        ) ** 2
+        np.testing.assert_array_equal(index, np.argmin(distance, axis=1))
+        # Longitudes past 180 are the same cells.
+        np.testing.assert_array_equal(icon._nearest(latitudes, longitudes % 360.0, self.GRID), index)
+
+    def test_a_regular_message_round_trips(self) -> None:
+        values = np.arange(self.GRID.width * self.GRID.height, dtype=np.float64) * 0.5
+        field = icon.Field(0, 6, section(1, b""), section(4, b""), "ab" * 16, values[::-1].copy())
+        index = np.arange(values.size, dtype=np.int32)[::-1].copy()
+        message = icon.regular_message(field, index, self.GRID)
+        sections = icon._sections(message)
+        self.assertEqual(len(message), int.from_bytes(message[8:16], "big"))
+        grid = sections[3]
+        self.assertEqual(len(grid), 72)
+        self.assertEqual(int.from_bytes(grid[12:14], "big"), 0)
+        self.assertEqual((int.from_bytes(grid[30:34], "big"), int.from_bytes(grid[34:38], "big")), (9, 7))
+        # The first point 40°N 358°E, the last 43°N 2°E, steps of 0.5°,
+        # rows south to north.
+        self.assertEqual(
+            [int.from_bytes(grid[offset : offset + 4], "big") for offset in (46, 50, 55, 59, 63, 67)],
+            [40_000_000, 358_000_000, 43_000_000, 2_000_000, 500_000, 500_000],
+        )
+        self.assertEqual(grid[71], 0x40)
+        np.testing.assert_array_equal(np.frombuffer(sections[7], dtype=">f4", offset=5), values)
+
+    def test_a_negative_latitude_is_sign_and_magnitude(self) -> None:
+        self.assertEqual(icon._micro_degrees(-1.5), (0x80000000 | 1_500_000).to_bytes(4, "big"))
 
 
 class MatcherTests(unittest.TestCase):
