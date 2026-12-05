@@ -372,6 +372,7 @@ export const ar: Record<MessageKey, string> = {
   placeSearchEmpty: "لم يُعثر على أي مكان",
   placeSearchFailed: "البحث عن الأماكن غير متاح",
   viewGlobeAria: "الكرة الأرضية",
+  viewMoreAria: "المزيد من أدوات الخريطة",
   viewTerrainAria: "تضاريس ثلاثية الأبعاد",
   viewContoursAria: "خطوط الكنتور",
   viewResetNorthAria: "إعادة الاتجاه إلى الشمال",

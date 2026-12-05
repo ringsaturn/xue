@@ -360,6 +360,7 @@ export const ne: Record<MessageKey, string> = {
   placeSearchEmpty: "कुनै ठाउँ भेटिएन",
   placeSearchFailed: "ठाउँ खोज उपलब्ध छैन",
   viewGlobeAria: "ग्लोब",
+  viewMoreAria: "थप नक्सा उपकरणहरू",
   viewTerrainAria: "3D भू-बनोट",
   viewContoursAria: "समोच्च रेखा",
   viewResetNorthAria: "उत्तरतिर फर्काउनुहोस्",

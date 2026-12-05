@@ -340,6 +340,7 @@ export const de: Record<MessageKey, string> = {
   placeSearchEmpty: "Kein Ort gefunden",
   placeSearchFailed: "Ortssuche nicht verfügbar",
   viewGlobeAria: "Globus",
+  viewMoreAria: "Weitere Kartenwerkzeuge",
   viewTerrainAria: "3D-Gelände",
   viewContoursAria: "Höhenlinien",
   viewResetNorthAria: "Nach Norden ausrichten",

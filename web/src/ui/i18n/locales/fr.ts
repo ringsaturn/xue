@@ -341,6 +341,7 @@ export const fr: Record<MessageKey, string> = {
   placeSearchEmpty: "Aucun lieu trouvé",
   placeSearchFailed: "Recherche de lieux indisponible",
   viewGlobeAria: "Globe",
+  viewMoreAria: "Plus d’outils de carte",
   viewTerrainAria: "Relief 3D",
   viewContoursAria: "Courbes de niveau",
   viewResetNorthAria: "Réorienter au nord",

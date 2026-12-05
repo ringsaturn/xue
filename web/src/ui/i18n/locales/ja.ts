@@ -336,6 +336,7 @@ export const ja: Record<MessageKey, string> = {
   placeSearchEmpty: "見つかりません",
   placeSearchFailed: "地名検索を利用できません",
   viewGlobeAria: "地球儀表示",
+  viewMoreAria: "その他の地図ツール",
   viewTerrainAria: "3D 地形",
   viewContoursAria: "等高線",
   viewResetNorthAria: "北を上に戻す",

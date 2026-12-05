@@ -343,6 +343,7 @@ export const ru: Record<MessageKey, string> = {
   placeSearchEmpty: "Ничего не найдено",
   placeSearchFailed: "Поиск мест недоступен",
   viewGlobeAria: "Глобус",
+  viewMoreAria: "Другие инструменты карты",
   viewTerrainAria: "3D-рельеф",
   viewContoursAria: "Горизонтали",
   viewResetNorthAria: "Сбросить на север",

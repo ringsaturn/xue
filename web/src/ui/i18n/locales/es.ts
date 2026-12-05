@@ -342,6 +342,7 @@ export const es: Record<MessageKey, string> = {
   placeSearchEmpty: "No se encontró ningún lugar",
   placeSearchFailed: "Búsqueda de lugares no disponible",
   viewGlobeAria: "Globo",
+  viewMoreAria: "Más herramientas del mapa",
   viewTerrainAria: "Relieve 3D",
   viewContoursAria: "Curvas de nivel",
   viewResetNorthAria: "Orientar al norte",

@@ -631,6 +631,9 @@ export const en = {
   placeSearchEmpty: "No place found",
   placeSearchFailed: "Place search unavailable",
   viewGlobeAria: "Globe",
+  /** The view tile's last button on a phone (map/viewcontrol.ts): it opens
+   * the switches folded behind the globe. */
+  viewMoreAria: "More map tools",
   viewTerrainAria: "3D terrain",
   viewContoursAria: "Contour lines",
   viewResetNorthAria: "Reset to north",
