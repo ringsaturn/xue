@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { LEVEL_ZOOM, type PlaceHit, placeBounds, placeCamera, placeContext } from "../../web/src/map/placesearch";
+import {
+  LEVEL_ZOOM,
+  mergeHits,
+  type PlaceHit,
+  placeBounds,
+  placeCamera,
+  placeContext,
+  usableHit,
+} from "../../web/src/map/placesearch";
 
 const yokohama: PlaceHit = {
   id: "yokohama",
@@ -93,5 +101,40 @@ describe("place search", () => {
       },
     };
     expect(placeContext(paris)).toBe("Île-de-France · France");
+  });
+
+  it("takes from the API only hits it can show and fly to", () => {
+    expect(usableHit(yokohama)).toBe(true);
+    expect(usableHit({ ...yokohama, level: "neighborhood" })).toBe(false);
+    expect(usableHit({ ...yokohama, bbox: [1, 2, 3] })).toBe(false);
+    expect(usableHit({ ...yokohama, bbox: [1, 2, 3, Number.NaN] })).toBe(false);
+    expect(usableHit({ ...yokohama, chain: undefined })).toBe(false);
+    expect(usableHit(null)).toBe(false);
+    expect(usableHit("横浜")).toBe(false);
+  });
+
+  it("lists each place once, the module's copy first, closer matches first", () => {
+    const local: PlaceHit[] = [
+      { ...yokohama, match: 3 },
+      { ...yokohama, id: "kanagawa", name: "神奈川県", level: "region", match: 2 },
+    ];
+    const remote: unknown[] = [
+      { ...yokohama, name: "横浜市 (API)", match: 0 },
+      { ...yokohama, id: "naka", name: "中区", level: "county", match: 0 },
+      { ...yokohama, id: "bad", level: "neighborhood", match: 0 },
+      { ...yokohama, id: "late", name: "後", match: 4 },
+    ];
+    const merged = mergeHits(local, remote, 8);
+    expect(merged.map((hit) => hit.id)).toEqual(["naka", "kanagawa", "yokohama", "late"]);
+    expect(merged.find((hit) => hit.id === "yokohama")?.name).toBe("横浜市");
+    expect(mergeHits(local, remote, 2).map((hit) => hit.id)).toEqual(["naka", "kanagawa"]);
+  });
+
+  it("keeps the module's order when the API answers nothing", () => {
+    const local: PlaceHit[] = [
+      { ...yokohama, id: "a" },
+      { ...yokohama, id: "b" },
+    ];
+    expect(mergeHits(local, [], 8).map((hit) => hit.id)).toEqual(["a", "b"]);
   });
 });
