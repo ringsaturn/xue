@@ -233,6 +233,30 @@ test("initial load downloads only the selected variable's bundle", async ({ page
   expect(counters.prate).toBe(1);
 });
 
+test("the view tile keeps the globe in the column; a phone folds the rest behind its last button", async ({
+  page,
+}, testInfo) => {
+  await routeManifest(page);
+  await routeBundle(page, { tmp2m: 0, prate: 0 });
+  await page.goto("/");
+  await waitForReady(page);
+  const tile = page.locator(".maplibregl-ctrl-top-right .view-control");
+  await expect(tile.locator(".maplibregl-ctrl-globe")).toBeVisible();
+  const terrain = tile.locator(".maplibregl-ctrl-terrain");
+  const more = tile.locator(".view-control-more");
+  if (testInfo.project.name === "desktop") {
+    await expect(terrain).toBeVisible();
+    await expect(more).toBeHidden();
+    return;
+  }
+  await expect(terrain).toBeHidden();
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(terrain).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(terrain).toBeHidden();
+});
+
 test("stats panel opens from the map context menu and closes from the card", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await routeManifest(page);
