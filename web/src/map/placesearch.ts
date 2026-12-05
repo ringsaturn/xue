@@ -88,23 +88,45 @@ export function placeBounds(hit: PlaceHit): LngLatBoundsLike | null {
   ];
 }
 
-/** A hit from the API that this page can show and fly to: a level it
- * knows, a name and a box of four numbers. The API passes the service's
- * answer on unread, so the page checks it. */
-export function usableHit(value: unknown): value is PlaceHit {
-  if (typeof value !== "object" || value === null) return false;
-  const hit = value as Partial<PlaceHit>;
-  return (
-    typeof hit.id === "string" &&
-    typeof hit.name === "string" &&
-    typeof hit.level === "string" &&
-    hit.level in LEVEL_ZOOM &&
-    Array.isArray(hit.bbox) &&
-    hit.bbox.length === 4 &&
-    hit.bbox.every(Number.isFinite) &&
-    typeof hit.chain === "object" &&
-    hit.chain !== null
-  );
+/** A hit from the API as this page reads it, or null when it cannot show
+ * it and fly to it: a level it knows, a name and a box of four numbers.
+ * The API passes the service's answer on unread, and the service writes a
+ * chain flat (`region: "神奈川県"`, `region_id: "…"`) where the module
+ * writes `region: {id, name}`; both are read. */
+export function toHit(value: unknown): PlaceHit | null {
+  if (typeof value !== "object" || value === null) return null;
+  const hit = value as Record<string, unknown>;
+  const { id, name, level, bbox, chain } = hit;
+  if (typeof id !== "string" || typeof name !== "string") return null;
+  if (typeof level !== "string" || !(level in LEVEL_ZOOM)) return null;
+  if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) return null;
+  if (typeof chain !== "object" || chain === null) return null;
+  const links = chain as Record<string, unknown>;
+  const read: PlaceHit["chain"] = {};
+  for (const key of Object.keys(LEVEL_ZOOM) as PlaceHit["level"][]) {
+    const link = links[key];
+    if (typeof link === "string") {
+      const linkId = links[`${key}_id`];
+      read[key] = { id: typeof linkId === "string" ? linkId : "", name: link };
+    } else if (typeof link === "object" && link !== null) {
+      const { id: linkId, name: linkName } = link as Record<string, unknown>;
+      if (typeof linkName === "string") read[key] = { id: typeof linkId === "string" ? linkId : "", name: linkName };
+    }
+  }
+  const center = hit.center;
+  return {
+    id,
+    name,
+    level: level as PlaceHit["level"],
+    country: typeof hit.country === "string" ? hit.country : undefined,
+    center:
+      Array.isArray(center) && center.length === 2 && center.every(Number.isFinite)
+        ? [center[0], center[1]]
+        : undefined,
+    bbox: [bbox[0], bbox[1], bbox[2], bbox[3]],
+    chain: read,
+    match: typeof hit.match === "number" ? hit.match : undefined,
+  };
 }
 
 /** The module's hits and the API's as one list: each place once (the
@@ -113,7 +135,8 @@ export function usableHit(value: unknown): value is PlaceHit {
 export function mergeHits(local: readonly PlaceHit[], remote: readonly unknown[], limit: number): PlaceHit[] {
   const seen = new Set<string>();
   const merged: PlaceHit[] = [];
-  for (const hit of [...local, ...remote.filter(usableHit)]) {
+  const checked = remote.map(toHit).filter((hit): hit is PlaceHit => hit !== null);
+  for (const hit of [...local, ...checked]) {
     if (seen.has(hit.id)) continue;
     seen.add(hit.id);
     merged.push(hit);
