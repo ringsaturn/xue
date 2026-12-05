@@ -14,7 +14,7 @@ export const DATA_ORIGIN = "https://dataset.ringsaturn.me/xue/";
 /** The place search's WebAssembly module (map/placesearch.ts), imported at
  * run time from xiangshan's immutable release directory: the module is not
  * on npm, and its types are vendored in web/src/vendor/xiangshan-search. */
-export const PLACE_SEARCH_MODULE = "https://dataset.ringsaturn.me/xiangshan/place-search/v0.1.0/";
+export const PLACE_SEARCH_MODULE = "https://dataset.ringsaturn.me/xiangshan/place-search/v0.1.1/";
 /** The place search's names: xiangshan's lite search
  * file, on the same bucket beside xue's data, not under its root. A build's
  * directory is immutable, so new names are a new build number here. */

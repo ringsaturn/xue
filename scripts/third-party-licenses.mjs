@@ -158,14 +158,21 @@ async function placeSearchSection() {
   };
   add(manifest.license, module, (await read("LICENSE")).trim());
   // One "## <crate> <version>" section per crate: a "License:" line, then
-  // the text in a fence. A section without a fence is a note of its own.
+  // each licence text in a fence, a line naming it before every one after
+  // the first ("Unicode-3.0:"). A section without a "License:" line is a
+  // note, its texts under "###" headings. The page keeps every text and
+  // its label, without the Markdown around them.
   for (const section of (await read("THIRD_PARTY_NOTICES.md")).split(/^## /m).slice(1)) {
     const [head, ...rest] = section.split("\n");
     const body = rest.join("\n");
     const spdx = /^License:\s*(.+)$/m.exec(body)?.[1].trim();
-    const fenced = /```\n([\s\S]*?)\n```/.exec(body)?.[1];
-    if (spdx && fenced) add(spdx, head.trim(), fenced.trim());
-    else add("Notice", head.trim(), body.trim());
+    const text = body
+      .replace(/^License:.*$/m, "")
+      .replace(/^```.*$/gm, "")
+      .replace(/^###\s+/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    add(spdx ?? "Notice", head.trim(), text);
   }
   return {
     id: "place-search",
