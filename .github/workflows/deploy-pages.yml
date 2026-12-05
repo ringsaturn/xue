@@ -38,6 +38,10 @@ on:
       - wrangler.jsonc
       - Makefile
       - mk/**
+      # make deploy-build writes the third-party licence page with it, from
+      # the licence texts kept beside it.
+      - scripts/third-party-licenses.mjs
+      - scripts/licenses/**
       - .github/workflows/deploy-pages.yml
   workflow_dispatch:
   # The storm pages (web/tooling/stormpages.ts) are built from the published
