@@ -848,7 +848,9 @@ async fn handle(
     }
     // Only computing a response holds a slot or draws on the rate; cache hits
     // and assets never wait behind a slow upstream.
-    if let (Some(rate), true) = (&state.rate, path != "/health") {
+    // A place search is a millisecond lookup on this machine, asked as the
+    // reader types: it would spend a budget sized for decoding data.
+    if let (Some(rate), true) = (&state.rate, path != "/health" && path != places::ROUTE) {
         if let Err(seconds) = rate.borrow_mut().take(Instant::now()) {
             return Err(HttpError::new(
                 429,

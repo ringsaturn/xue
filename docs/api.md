@@ -484,7 +484,7 @@ only with the service's data; anything else is `no-store`.
 | 405 | `method_not_allowed` | anything but `GET`, `HEAD`, `OPTIONS` |
 | 422 | `point_off_grid` | the point is outside a regional grid (HRRR, a satellite disk) |
 | 502 | `upstream_failed` | a bucket read failed, or a document in it is not what the profile says; the place-name service is unreachable or slower than 2 s |
-| 429 | `rate_limited` | a self-hosted origin's request budget is spent; retry after `Retry-After` seconds (also `detail.retryAfter`). Cached answers are not limited |
+| 429 | `rate_limited` | a self-hosted origin's request budget is spent; retry after `Retry-After` seconds (also `detail.retryAfter`). Cached answers and `/v1/places/search` are not limited |
 | 503 | `overloaded` | too many requests are being computed at once (on a self-hosted origin, possibly only this client's, `XUE_API_INFLIGHT_PER_CLIENT`); retry after `Retry-After` seconds |
 | 504 | `upstream_timeout` | a self-hosted origin took longer than 60 s to compute the answer; ask for fewer variables or retry |
 
