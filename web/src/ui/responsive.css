@@ -69,15 +69,18 @@
 
   .view-control .view-control-more {
     display: block;
+    border-top: var(--hair) solid var(--line);
   }
 
   .view-control-drawer {
     display: none;
   }
 
+  /* Out of the tile's border box, the row's frame lines up with the
+     tile's own. */
   .view-control.expanded .view-control-drawer {
     position: absolute;
-    top: 0;
+    top: calc(-1 * var(--hair));
     right: calc(100% + 8px);
     display: flex;
     flex-flow: row-reverse wrap;
@@ -91,7 +94,7 @@
     -webkit-backdrop-filter: blur(12px);
   }
 
-  .view-control-drawer > button {
+  .view-control.view-control .view-control-drawer > button {
     border-top: none !important;
   }
 

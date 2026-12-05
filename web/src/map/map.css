@@ -35,7 +35,9 @@
   display: contents;
 }
 
-.view-control-drawer > button {
+/* Doubled class: MapLibre's first- and last-child corners carry the
+   same weight and would round the drawer's ends. */
+.view-control.view-control .view-control-drawer > button {
   border-top: var(--hair) solid var(--line) !important;
   border-radius: 0 !important;
 }
@@ -61,7 +63,10 @@
   position: relative;
 }
 
-.view-control .maplibregl-ctrl-icon {
+/* Centred, the drawn icons sit where MapLibre's background icons do;
+   MapLibre's own rule (a button's icon is a block) outweighs a single
+   class. */
+.view-control.view-control .maplibregl-ctrl-icon {
   display: flex;
   align-items: center;
   justify-content: center;
