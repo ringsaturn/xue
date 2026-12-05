@@ -59,8 +59,9 @@
     display: none;
   }
 
-  /* The view tile keeps only the globe in the column; the rest folds into
-     a drawer its last button opens to the left, as a row that wraps before
+  /* The view tile keeps the globe in the column, and the ways back while
+     the camera is turned or tilted; the switches and tools fold into a
+     drawer its last button opens to the left, as a row that wraps before
      it reaches the screen's edge (viewcontrol.ts). The column is then short
      enough to leave the variable rail its room. */
   .view-control {

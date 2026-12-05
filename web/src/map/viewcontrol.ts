@@ -17,10 +17,12 @@ import { type MessageKey, onLocaleChange, t } from "../ui/i18n/i18n";
  * then reads as a stack of unrelated tiles.
  *
  * On a phone the column is short of room for the variable rail under it, so
- * the tile keeps only the globe there: everything after it sits in a drawer
- * that the tile's last button opens to the left, as a row, and a touch on
- * the map or Escape closes. The stylesheet decides where the drawer shows:
- * on a wide screen it is part of the column and the button is not there.
+ * the tile keeps the globe there, and the two ways back while they are
+ * offered: the switches and tools sit in a drawer that the tile's last
+ * button opens to the left, as a row, and a touch on the map or Escape
+ * closes. The ways back are the tile's own children, after the drawer; the
+ * stylesheet orders the column, and decides where the drawer shows: on a
+ * wide screen it is part of the column and the button is not there.
  */
 
 /** Below these the camera counts as facing north and as flat. */
@@ -126,7 +128,7 @@ export class ViewControl implements IControl {
       map.setProjection(globe ? globeProjection(map.getTerrain() !== null) : { type: "mercator" });
       this.options.onProjection?.(globe);
     });
-    // Everything after the globe: the drawer a phone folds away.
+    // The switches and tools: the drawer a phone folds away.
     const drawer = document.createElement("div");
     drawer.className = "view-control-drawer";
     drawer.id = "view-control-drawer";
@@ -137,11 +139,11 @@ export class ViewControl implements IControl {
     });
     this.contours = this.button(drawer, "view-control-contours", "viewContoursAria", () => this.options.onContours?.());
     this.contours.querySelector(".maplibregl-ctrl-icon")!.innerHTML = CONTOURS_ICON;
-    this.north = this.button(drawer, "maplibregl-ctrl-compass", "viewResetNorthAria", () => {
+    this.north = this.button(tile, "maplibregl-ctrl-compass", "viewResetNorthAria", () => {
       map.easeTo({ bearing: 0 });
     });
     this.needle = this.north.querySelector<HTMLElement>(".maplibregl-ctrl-icon");
-    this.flat = this.button(drawer, "view-control-flat", "viewResetPitchAria", () => {
+    this.flat = this.button(tile, "view-control-flat", "viewResetPitchAria", () => {
       map.easeTo({ pitch: 0 });
     });
     this.flat.querySelector(".maplibregl-ctrl-icon")!.innerHTML = PITCH_ICON;
