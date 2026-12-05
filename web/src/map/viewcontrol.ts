@@ -127,43 +127,41 @@ export class ViewControl implements IControl {
       this.options.onProjection?.(globe);
     });
     // Everything after the globe: the drawer a phone folds away.
-    const container = document.createElement("div");
-    container.className = "view-control-drawer";
-    container.id = "view-control-drawer";
-    tile.append(container);
-    this.terrain = this.button(container, "maplibregl-ctrl-terrain", "viewTerrainAria", () => {
+    const drawer = document.createElement("div");
+    drawer.className = "view-control-drawer";
+    drawer.id = "view-control-drawer";
+    tile.append(drawer);
+    this.terrain = this.button(drawer, "maplibregl-ctrl-terrain", "viewTerrainAria", () => {
       if (map.getTerrain()) map.setTerrain(null);
       else map.setTerrain({ source: this.options.terrainSource, exaggeration: this.options.exaggeration() });
     });
-    this.contours = this.button(container, "view-control-contours", "viewContoursAria", () =>
-      this.options.onContours?.(),
-    );
+    this.contours = this.button(drawer, "view-control-contours", "viewContoursAria", () => this.options.onContours?.());
     this.contours.querySelector(".maplibregl-ctrl-icon")!.innerHTML = CONTOURS_ICON;
-    this.north = this.button(container, "maplibregl-ctrl-compass", "viewResetNorthAria", () => {
+    this.north = this.button(drawer, "maplibregl-ctrl-compass", "viewResetNorthAria", () => {
       map.easeTo({ bearing: 0 });
     });
     this.needle = this.north.querySelector<HTMLElement>(".maplibregl-ctrl-icon");
-    this.flat = this.button(container, "view-control-flat", "viewResetPitchAria", () => {
+    this.flat = this.button(drawer, "view-control-flat", "viewResetPitchAria", () => {
       map.easeTo({ pitch: 0 });
     });
     this.flat.querySelector(".maplibregl-ctrl-icon")!.innerHTML = PITCH_ICON;
-    this.box = this.button(container, "view-control-box", "viewBoxAria", () => this.options.onVolumeTool?.("box"));
+    this.box = this.button(drawer, "view-control-box", "viewBoxAria", () => this.options.onVolumeTool?.("box"));
     this.box.querySelector(".maplibregl-ctrl-icon")!.innerHTML = BOX_ICON;
-    this.section = this.button(container, "view-control-section", "viewSectionAria", () =>
+    this.section = this.button(drawer, "view-control-section", "viewSectionAria", () =>
       this.options.onVolumeTool?.("section"),
     );
     this.section.querySelector(".maplibregl-ctrl-icon")!.innerHTML = SECTION_ICON;
-    this.distance = this.button(container, "view-control-distance", "viewDistanceAria", () =>
+    this.distance = this.button(drawer, "view-control-distance", "viewDistanceAria", () =>
       this.options.onMeasure?.("distance"),
     );
     this.distance.querySelector(".maplibregl-ctrl-icon")!.innerHTML = DISTANCE_ICON;
-    this.area = this.button(container, "view-control-area", "viewAreaAria", () => this.options.onMeasure?.("area"));
+    this.area = this.button(drawer, "view-control-area", "viewAreaAria", () => this.options.onMeasure?.("area"));
     this.area.querySelector(".maplibregl-ctrl-icon")!.innerHTML = AREA_ICON;
     this.more = this.button(tile, "view-control-more", "viewMoreAria", () =>
       tile.classList.contains("expanded") ? this.fold() : this.unfold(),
     );
     this.more.querySelector(".maplibregl-ctrl-icon")!.innerHTML = MORE_ICON;
-    this.more.setAttribute("aria-controls", container.id);
+    this.more.setAttribute("aria-controls", drawer.id);
     this.more.setAttribute("aria-expanded", "false");
     this.setMeasure(null);
     this.box.hidden = true;
@@ -182,7 +180,7 @@ export class ViewControl implements IControl {
     }
     this.label();
     this.sync();
-    return container;
+    return tile;
   }
 
   onRemove(): void {
