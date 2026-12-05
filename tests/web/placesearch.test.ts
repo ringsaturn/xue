@@ -113,6 +113,12 @@ describe("place search", () => {
     expect(toHit("横浜")).toBeNull();
   });
 
+  it("reads the service's subtype levels as the module's levels", () => {
+    expect(toHit({ ...yokohama, level: "localadmin" })?.level).toBe("local_admin");
+    expect(toHit({ ...yokohama, level: "macroregion" })?.level).toBe("region");
+    expect(toHit({ ...yokohama, level: "macrocounty" })?.level).toBe("county");
+  });
+
   it("reads the service's flat chain as the module's", () => {
     const flat = {
       ...yokohama,
@@ -131,21 +137,23 @@ describe("place search", () => {
     expect(hit && placeContext(hit)).toBe("神奈川県 · 日本");
   });
 
-  it("lists each place once, the module's copy first, closer matches first", () => {
+  it("lists the API's hits in its order, then the module's it left out", () => {
     const local: PlaceHit[] = [
-      { ...yokohama, match: 3 },
+      { ...yokohama, match: 1 },
       { ...yokohama, id: "kanagawa", name: "神奈川県", level: "region", match: 2 },
     ];
+    // The API's order is kept even where `match` would sort it otherwise:
+    // a name matched without its suffix ranks with an exact one.
     const remote: unknown[] = [
-      { ...yokohama, name: "横浜市 (API)", match: 0 },
-      { ...yokohama, id: "naka", name: "中区", level: "county", match: 0 },
+      { ...yokohama, id: "naka", name: "中区", level: "localadmin", match: 1 },
+      { ...yokohama, id: "village", name: "横浜村", match: 0 },
+      { ...yokohama, match: 1 },
       { ...yokohama, id: "bad", level: "neighborhood", match: 0 },
-      { ...yokohama, id: "late", name: "後", match: 4 },
     ];
     const merged = mergeHits(local, remote, 8);
-    expect(merged.map((hit) => hit.id)).toEqual(["naka", "kanagawa", "yokohama", "late"]);
-    expect(merged.find((hit) => hit.id === "yokohama")?.name).toBe("横浜市");
-    expect(mergeHits(local, remote, 2).map((hit) => hit.id)).toEqual(["naka", "kanagawa"]);
+    expect(merged.map((hit) => hit.id)).toEqual(["naka", "village", "yokohama", "kanagawa"]);
+    expect(merged[0]?.level).toBe("local_admin");
+    expect(mergeHits(local, remote, 2).map((hit) => hit.id)).toEqual(["naka", "village"]);
   });
 
   it("keeps the module's order when the API answers nothing", () => {
