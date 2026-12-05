@@ -246,6 +246,8 @@ export const ru: Record<MessageKey, string> = {
   creditsPeaks: "Названия и высоты вершин: CC0",
   creditsTimezones:
     "Часовые пояса закреплённых точек и кейсов: © участники OpenStreetMap через timezone-boundary-builder, tzf-dist, tzf-rs и tzf-wasm (ODbL)",
+  creditsPlaces:
+    "Поиск мест: административное деление Overture Maps (ODbL), © участники OpenStreetMap, Overture Maps Foundation; население — Kontur (CC BY 4.0)",
   creditsDocs: "Спецификации, заметки для разработчиков и Rust API (на английском)",
   creditsCode: "Исходный код: ringsaturn/xue",
   creditsLicences: "Лицензии встроенного ПО и данных",
@@ -336,6 +338,10 @@ export const ru: Record<MessageKey, string> = {
   coordsLatlon: "Широта / долгота",
   viewLocateAria: "Моё местоположение",
   viewLocateFailed: "Местоположение недоступно",
+  placeSearchAria: "Найти место",
+  placeSearchPlaceholder: "Город, регион или страна",
+  placeSearchEmpty: "Ничего не найдено",
+  placeSearchFailed: "Поиск мест недоступен",
   viewGlobeAria: "Глобус",
   viewTerrainAria: "3D-рельеф",
   viewContoursAria: "Горизонтали",

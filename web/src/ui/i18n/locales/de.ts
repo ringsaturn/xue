@@ -242,6 +242,8 @@ export const de: Record<MessageKey, string> = {
   creditsPeaks: "Gipfelnamen & Höhen: CC0",
   creditsTimezones:
     "Zeitzonen gepinnter Punkte und Fallbeispiele: © OpenStreetMap-Mitwirkende über timezone-boundary-builder, tzf-dist, tzf-rs und tzf-wasm (ODbL)",
+  creditsPlaces:
+    "Ortssuche: Verwaltungsgebiete von Overture Maps (ODbL), © OpenStreetMap-Mitwirkende, Overture Maps Foundation; Einwohnerzahlen von Kontur (CC BY 4.0)",
   creditsDocs: "Spezifikationen, Entwicklerdokumentation und Rust-API (Englisch)",
   creditsCode: "Quellcode: ringsaturn/xue",
   creditsLicences: "Lizenzen der mitgelieferten Software und Daten",
@@ -333,6 +335,10 @@ export const de: Record<MessageKey, string> = {
   coordsLatlon: "Breite / Länge",
   viewLocateAria: "Meinen Standort verwenden",
   viewLocateFailed: "Standort nicht verfügbar",
+  placeSearchAria: "Ort suchen",
+  placeSearchPlaceholder: "Stadt, Region oder Land",
+  placeSearchEmpty: "Kein Ort gefunden",
+  placeSearchFailed: "Ortssuche nicht verfügbar",
   viewGlobeAria: "Globus",
   viewTerrainAria: "3D-Gelände",
   viewContoursAria: "Höhenlinien",

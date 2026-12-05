@@ -241,6 +241,8 @@ export const ko: Record<MessageKey, string> = {
   creditsPeaks: "산 이름과 고도: CC0",
   creditsTimezones:
     "고정한 지점과 사례의 시간대: © OpenStreetMap 기여자, timezone-boundary-builder·tzf-dist·tzf-rs·tzf-wasm 경유 (ODbL)",
+  creditsPlaces:
+    "장소 검색: Overture Maps 행정구역(ODbL), © OpenStreetMap 기여자, Overture Maps Foundation; 인구 Kontur(CC BY 4.0)",
   creditsDocs: "사양, 개발자 문서, Rust API(영어)",
   creditsCode: "소스 코드: ringsaturn/xue",
   creditsLicences: "포함된 소프트웨어와 데이터의 라이선스",
@@ -331,6 +333,10 @@ export const ko: Record<MessageKey, string> = {
   coordsLatlon: "위경도",
   viewLocateAria: "내 위치 사용",
   viewLocateFailed: "위치를 가져올 수 없습니다",
+  placeSearchAria: "장소 찾기",
+  placeSearchPlaceholder: "도시, 지역 또는 국가",
+  placeSearchEmpty: "장소를 찾을 수 없습니다",
+  placeSearchFailed: "장소 검색을 사용할 수 없습니다",
   viewGlobeAria: "지구본 보기",
   viewTerrainAria: "3D 지형",
   viewContoursAria: "등고선",

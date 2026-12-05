@@ -225,9 +225,11 @@ const listeners = new Set<() => void>();
 
 /** Run `listener` after every language switch, once the dictionary and the
  * static markup already read in the new language; the listener rewrites
- * whatever copy it composed itself. */
-export function onLocaleChange(listener: () => void): void {
+ * whatever copy it composed itself. Returns the call that stops it, for a
+ * part that can be taken off the page. */
+export function onLocaleChange(listener: () => void): () => void {
   listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 /** The quantities copy names with a unit, in the viewer's units

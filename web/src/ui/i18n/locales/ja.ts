@@ -238,6 +238,8 @@ export const ja: Record<MessageKey, string> = {
   creditsPeaks: "山名と標高：CC0",
   creditsTimezones:
     "ピン留めした地点と事例のタイムゾーン：© OpenStreetMap contributors、timezone-boundary-builder・tzf-dist・tzf-rs・tzf-wasm 経由（ODbL）",
+  creditsPlaces:
+    "地名検索：Overture Maps の行政区域（ODbL）、© OpenStreetMap 寄稿者、Overture Maps Foundation。人口は Kontur（CC BY 4.0）",
   creditsDocs: "仕様、開発者向け資料、Rust API（英語）",
   creditsCode: "ソースコード：ringsaturn/xue",
   creditsLicences: "同梱ソフトウェアとデータのライセンス",
@@ -329,6 +331,10 @@ export const ja: Record<MessageKey, string> = {
   coordsLatlon: "緯度経度",
   viewLocateAria: "現在地を表示",
   viewLocateFailed: "位置情報を取得できません",
+  placeSearchAria: "地名を検索",
+  placeSearchPlaceholder: "都市・地域・国",
+  placeSearchEmpty: "見つかりません",
+  placeSearchFailed: "地名検索を利用できません",
   viewGlobeAria: "地球儀表示",
   viewTerrainAria: "3D 地形",
   viewContoursAria: "等高線",

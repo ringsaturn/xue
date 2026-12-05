@@ -263,6 +263,8 @@ export const ne: Record<MessageKey, string> = {
   creditsPeaks: "हिमशिखरका नाम र उचाइ: CC0",
   creditsTimezones:
     "पिन गरिएका बिन्दु र केसहरूको समय क्षेत्र: © OpenStreetMap योगदानकर्ता, timezone-boundary-builder, tzf-dist, tzf-rs र tzf-wasm मार्फत (ODbL)",
+  creditsPlaces:
+    "ठाउँ खोज: Overture Maps का प्रशासनिक विभाजन (ODbL), © OpenStreetMap योगदानकर्ता, Overture Maps Foundation; जनसंख्या Kontur (CC BY 4.0)",
   creditsDocs: "विशिष्टता, विकासकर्ता टिप्पणी र Rust API (अङ्ग्रेजीमा)",
   creditsCode: "स्रोत कोड: ringsaturn/xue",
   creditsLicences: "समावेश गरिएका सफ्टवेयर र डेटाका इजाजतपत्र",
@@ -353,6 +355,10 @@ export const ne: Record<MessageKey, string> = {
   coordsLatlon: "अक्षांश / देशान्तर",
   viewLocateAria: "मेरो स्थान प्रयोग गर्नुहोस्",
   viewLocateFailed: "स्थान उपलब्ध छैन",
+  placeSearchAria: "ठाउँ खोज्नुहोस्",
+  placeSearchPlaceholder: "सहर, प्रदेश वा देश",
+  placeSearchEmpty: "कुनै ठाउँ भेटिएन",
+  placeSearchFailed: "ठाउँ खोज उपलब्ध छैन",
   viewGlobeAria: "ग्लोब",
   viewTerrainAria: "3D भू-बनोट",
   viewContoursAria: "समोच्च रेखा",

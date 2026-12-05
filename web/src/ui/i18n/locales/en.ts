@@ -478,6 +478,12 @@ export const en = {
    * the notice to sit where the zone is used. */
   creditsTimezones:
     "Time zones of pinned points and cases: © OpenStreetMap contributors via timezone-boundary-builder, tzf-dist, tzf-rs and tzf-wasm (ODbL)",
+  /** The place search's names and centers are Overture Maps divisions,
+   * whose OpenStreetMap part is ODbL, ranked with Kontur populations
+   * (CC BY 4.0) where Overture has none; the data's NOTICE.md asks for
+   * OpenStreetMap, the Overture Maps Foundation and Kontur by name. */
+  creditsPlaces:
+    "Place search: Overture Maps divisions (ODbL), © OpenStreetMap contributors, Overture Maps Foundation; populations from Kontur (CC BY 4.0)",
   /** The documentation site under /docs/: written in English only, which
    * the row says in every language. */
   creditsDocs: "Specifications, developer notes and the Rust API (English)",
@@ -617,6 +623,13 @@ export const en = {
    * the reader's position; the second name replaces it when that fails. */
   viewLocateAria: "Show my location",
   viewLocateFailed: "Location unavailable",
+  /** The place search on the map's control column (map/placesearch.ts):
+   * the magnifier's name and the field's, the field's hint, and the
+   * one row shown when nothing matches or the search could not load. */
+  placeSearchAria: "Find a place",
+  placeSearchPlaceholder: "City, region or country",
+  placeSearchEmpty: "No place found",
+  placeSearchFailed: "Place search unavailable",
   viewGlobeAria: "Globe",
   viewTerrainAria: "3D terrain",
   viewContoursAria: "Contour lines",

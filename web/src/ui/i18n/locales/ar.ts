@@ -275,6 +275,8 @@ export const ar: Record<MessageKey, string> = {
   creditsPeaks: "أسماء القمم الجبلية وارتفاعاتها: CC0",
   creditsTimezones:
     "المناطق الزمنية للنقاط المثبّتة والحالات: © مساهمو OpenStreetMap عبر timezone-boundary-builder وtzf-dist وtzf-rs وtzf-wasm ‏(ODbL)",
+  creditsPlaces:
+    "البحث عن الأماكن: التقسيمات الإدارية من Overture Maps (ODbL)، © مساهمو OpenStreetMap، Overture Maps Foundation؛ السكان من Kontur (CC BY 4.0)",
   creditsDocs: "المواصفات وملاحظات المطورين وواجهة Rust البرمجية (بالإنجليزية)",
   creditsCode: "الشيفرة المصدرية: ringsaturn/xue",
   creditsLicences: "تراخيص البرمجيات والبيانات المضمّنة",
@@ -365,6 +367,10 @@ export const ar: Record<MessageKey, string> = {
   coordsLatlon: "عرض / طول",
   viewLocateAria: "إظهار موقعي",
   viewLocateFailed: "الموقع غير متاح",
+  placeSearchAria: "ابحث عن مكان",
+  placeSearchPlaceholder: "مدينة أو منطقة أو بلد",
+  placeSearchEmpty: "لم يُعثر على أي مكان",
+  placeSearchFailed: "البحث عن الأماكن غير متاح",
   viewGlobeAria: "الكرة الأرضية",
   viewTerrainAria: "تضاريس ثلاثية الأبعاد",
   viewContoursAria: "خطوط الكنتور",
