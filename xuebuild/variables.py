@@ -179,8 +179,8 @@ class VariableSpec:
     series too."""
     dwd_param: str = ""
     """The parameter name DWD's open data server files this quantity under
-    (``T_2M``, ``TOT_PREC``): the directory (lower case) and the file name
-    of one field per step under ``icon-eu/grib/<HH>/``. Empty when the
+    (``T_2M``, ``TOT_PREC``): the directory of one field per step under
+    ``icon-eu/p/``. Empty when the
     variable is not fetched from DWD. Another centre's spelling, read by
     the fetch alone, like :attr:`ecmwf_param`."""
     mrms_product: str = ""

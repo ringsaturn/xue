@@ -197,7 +197,8 @@ class EcmwfOpenData(FrameFeed):
 
 
 class DwdIconEu(FrameFeed):
-    """DWD open data: one bzip2 object per field and step."""
+    """DWD open data: one object per field and step on ICON's native grid,
+    mapped onto the source's regular grid."""
 
     def object_url(self, spec: SourceSpec, run: GfsRun, forecast_hour: int) -> str:
         # One object per field: the temperature's names the frame.
@@ -211,7 +212,7 @@ class DwdIconEu(FrameFeed):
     def frame_payload(
         self, spec: SourceSpec, run: GfsRun, forecast_hour: int, destination: Path, input_ids: InputIds
     ) -> bytes:
-        return dwd.download_icon_eu_payload(run, forecast_hour, spec, input_ids)
+        return dwd.download_icon_eu_payload(run, forecast_hour, spec, destination, input_ids)
 
 
 class MeteoFranceArpege(FrameFeed):

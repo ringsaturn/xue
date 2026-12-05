@@ -426,17 +426,29 @@ family (`CFS_PGB_IDS`) is a companion file on its own 1° grid (360 × 181).
 The shell's manifest ceiling on `forecastHours` is 8760 for this axis.
 `tests/test_cfs.py`.
 
-**iconeu.** DWD's ICON-EU, the European nest of ICON, on its regular 0.0625°
-grid (1377 × 657, centres 23.5°W to 62.5°E and 29.5°N to 70.5°N), so
-nothing is resampled and the power-of-two step passes the regional snap
-unchanged; the shell has a `region` for it and no `domain`. DWD's open data
-server (`XUE_DWD_BASE_URL`) writes one bzip2-compressed, CCSDS-packed GRIB2
-field per parameter and step under `icon-eu/grib/<HH>/<param>/`, with no
-index, and keeps only about a day of cycles. The fetch names each field by
-the registry's `dwd_param` (`VariableSpec.dwd_param`, the document's
-`dwdParam`), decompresses and joins a frame's fields in source order and
-repacks the frame to grid_simple with eccodes, as for the ECMWF open data;
-a run is complete when every input is there at both ends. The 00/06/12/18Z
+**iconeu.** DWD's ICON-EU, the European nest of ICON, on a regular 0.0625°
+grid (1377 × 657, centres 23.5°W to 62.5°E and 29.5°N to 70.5°N), so the
+encoders resample nothing and the power-of-two step passes the regional
+snap unchanged; the shell has a `region` for it and no `domain`. DWD's open
+data server (`XUE_DWD_BASE_URL`, `opendata.dwd.de/weather/nwp/v1/m`) writes
+one CCSDS-packed GRIB2 field per parameter and step under
+`icon-eu/p/<param>/r/<cycle ISO time>/s/PT<hhh>H00M.grib2`, with no index,
+and keeps only about a day of cycles. The fields are on ICON's native
+triangular grid (grid template 3.101, a grid number and UUID and no
+coordinates), which GDAL does not read; the cell centres are the cycle's
+`CLAT` and `CLON` fields at `PT000H00M`. The fetch (`xuebuild/fetch/icon.py`)
+decodes the fields through an eccodes repack to IEEE, maps each onto the
+regular grid by the nearest cell centre (the local equirectangular
+distance; an index built once per native grid UUID and kept in the run's
+raw directory as `.icon-nearest-<uuid>-1377x657.npy`), and writes a regular
+latitude/longitude message carrying the field's own identification and
+product sections, which the frame repack turns into grid_simple as for the
+ECMWF open data. A nearest cell keeps every value one the model wrote (a
+cloud cover within 0..100, the model's own terrain), and the regular grid is
+DWD's own regular grid for the nest. The fetch names each field by the
+registry's `dwd_param` (`VariableSpec.dwd_param`, the document's
+`dwdParam`) and joins a frame's fields in source order; a run is complete
+when the cell centres and every input at both ends are there. The 00/06/12/18Z
 cycles run to F120 and land about 3.5 h after the cycle (the 03/09/15/21Z
 ones stop at F30 and are not published). A basic set: `TOT_PREC` is the
 run total as the WMO 0/1/52 in kg/m² (AIFS's `tp` alternate), `VMAX_10M`
@@ -444,9 +456,8 @@ the maximum gust over the step on the 10 m surface (ECMWF's gust
 alternate; an empty interval at the analysis, so optional there) and
 `CLCT` the WMO 0/6/1 in percent on the ground surface (AIFS's `tcdc`
 alternate) and the terrain `HSURF` the geometric height 0/3/6 in metres
-(the `orog` alternate beside ECMWF's geopotential), one time-invariant
-object per cycle (`icon-eu_europe_regular-lat-lon_time-invariant_<run>_HSURF`)
-fetched at the analysis alone. `tests/test_iconeu.py`.
+(the `orog` alternate beside ECMWF's geopotential), written at each
+cycle's `PT000H00M` and fetched at the analysis alone. `tests/test_iconeu.py`.
 
 **arpege.** Météo-France's ARPEGE on its 0.25° GLOB025 grid, the GFS grid,
 from the data.gouv.fr dataset "Paquets Arpège - Résolution 0,25°"

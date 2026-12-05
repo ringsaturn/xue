@@ -5,7 +5,9 @@ Météo-France ARPEGE messages are CCSDS/AEC packed (DRS template 5.42) and
 CMA GRAPES GEPS ones JPEG2000 packed (5.40), which many GDAL builds cannot
 decode, so ``grib_set`` repacks the downloaded messages to ``grid_simple``
 before GDAL reads them (and writes the zero accumulation ARPEGE lacks at
-the analysis). And the tropical cyclone product
+the analysis); DWD's ICON-EU fields, on ICON's native grid, are decoded
+through a repack to IEEE before the fetch maps them onto a regular grid.
+And the tropical cyclone product
 (``xuebuild.tc``): ECMWF's track files are BUFR, and ``bufr_dump`` is how
 they become JSON.
 """
@@ -24,6 +26,16 @@ def repack_grid_simple(source: Path, destination: Path) -> None:
     run_command(
         [require_command("grib_set"), "-r", "-s", "packingType=grid_simple", str(source), str(destination)],
         description=f"repack {source} to grid_simple",
+    )
+
+
+def repack_grid_ieee(source: Path, destination: Path) -> None:
+    """IEEE values (template 5.4) a reader can take straight off the data
+    section: how the ICON fetch decodes fields on ICON's native grid, which
+    GDAL does not read (:mod:`xuebuild.fetch.icon`)."""
+    run_command(
+        [require_command("grib_set"), "-r", "-s", "packingType=grid_ieee", str(source), str(destination)],
+        description=f"repack {source} to grid_ieee",
     )
 
 
