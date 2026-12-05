@@ -338,6 +338,7 @@ export const ko: Record<MessageKey, string> = {
   placeSearchEmpty: "장소를 찾을 수 없습니다",
   placeSearchFailed: "장소 검색을 사용할 수 없습니다",
   viewGlobeAria: "지구본 보기",
+  viewMoreAria: "지도 도구 더 보기",
   viewTerrainAria: "3D 지형",
   viewContoursAria: "등고선",
   viewResetNorthAria: "북쪽으로 재설정",

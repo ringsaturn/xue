@@ -27,6 +27,40 @@
   display: none;
 }
 
+/* The switches after the globe (viewcontrol.ts). On a wide screen the
+   drawer is part of the column and its first button has the line above it
+   that a button following another has; the tile clips the corners. The
+   button that opens it is a phone's (responsive.css). */
+.view-control-drawer {
+  display: contents;
+}
+
+.view-control-drawer > button {
+  border-top: var(--hair) solid var(--line) !important;
+  border-radius: 0 !important;
+}
+
+.view-control .view-control-more {
+  display: none;
+}
+
+/* Something in the folded drawer is on: a dot under the button's icon. */
+.view-control-more[data-on="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.view-control-more {
+  position: relative;
+}
+
 .view-control .maplibregl-ctrl-icon {
   display: flex;
   align-items: center;

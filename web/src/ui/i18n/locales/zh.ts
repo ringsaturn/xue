@@ -332,6 +332,7 @@ export const zh: Record<MessageKey, string> = {
   placeSearchEmpty: "没有找到地点",
   placeSearchFailed: "地点搜索不可用",
   viewGlobeAria: "地球视图",
+  viewMoreAria: "更多地图工具",
   viewTerrainAria: "三维地形",
   viewContoursAria: "地形等高线",
   viewResetNorthAria: "重置为正北",

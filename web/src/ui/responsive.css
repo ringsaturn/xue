@@ -59,6 +59,46 @@
     display: none;
   }
 
+  /* The view tile keeps only the globe in the column; the rest folds into
+     a drawer its last button opens to the left, as a row that wraps before
+     it reaches the screen's edge (viewcontrol.ts). The column is then short
+     enough to leave the variable rail its room. */
+  .view-control {
+    overflow: visible;
+  }
+
+  .view-control .view-control-more {
+    display: block;
+  }
+
+  .view-control-drawer {
+    display: none;
+  }
+
+  .view-control.expanded .view-control-drawer {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 8px);
+    display: flex;
+    flex-flow: row-reverse wrap;
+    width: max-content;
+    max-width: calc(100vw - 96px);
+    overflow: hidden;
+    border: var(--hair) solid var(--line);
+    border-radius: var(--r-l);
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .view-control-drawer > button {
+    border-top: none !important;
+  }
+
+  .view-control-drawer > button + button {
+    border-right: var(--hair) solid var(--line) !important;
+  }
+
   /* With the zoom tile gone the locate tile heads the column; the view
      tile keeps the gap under it. */
   .maplibregl-ctrl-top-right .locate-control {

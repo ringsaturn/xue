@@ -343,6 +343,7 @@ export const tr: Record<MessageKey, string> = {
   placeSearchEmpty: "Yer bulunamadı",
   placeSearchFailed: "Yer arama kullanılamıyor",
   viewGlobeAria: "Küre",
+  viewMoreAria: "Diğer harita araçları",
   viewTerrainAria: "3B arazi",
   viewContoursAria: "Eş yükselti eğrileri",
   viewResetNorthAria: "Kuzeye sıfırla",
