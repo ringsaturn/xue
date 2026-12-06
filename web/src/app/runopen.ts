@@ -18,7 +18,7 @@ import { PRESSURE_BUNDLE_IDS } from "../data/pressure";
 import { caseParts, type ShowcaseCase } from "../features/case/showcase-catalog";
 import { dataBaseUrl } from "../site/site";
 import { t } from "../ui/i18n/i18n";
-import type { RunEnd, Scope } from "../ui/scope";
+import { type RunEnd, type Scope, Superseded } from "../ui/scope";
 import { formatStamp } from "../ui/timezone";
 import type { PageState } from "./pagestate";
 import type { MosaicMember } from "./rasterslot";
@@ -40,6 +40,7 @@ export interface RunOpenerDeps {
   readonly page: Pick<
     PageState,
     | "requestedCaseId"
+    | "requestedRun"
     | "activeCase"
     | "activeCaseParts"
     | "selectedModelId"
@@ -72,6 +73,16 @@ export interface RunOpenerDeps {
     manifestUrl: string;
     latest: Pick<LatestPointer, "run" | "manifestCrc32">;
   }>;
+  /** One kept cycle of a source, by its run (`fetchRunFromItems`): what a
+   * pinned run (`page.requestedRun`) opens. */
+  readonly fetchPinnedRun: (
+    baseUrl: string,
+    model: ForecastModelId,
+    run: string,
+  ) => Promise<{ manifest: ForecastManifest; manifestUrl: string }>;
+  /** A pinned run could not be opened (the bucket no longer keeps it): the
+   * live run opens instead, and this says so. */
+  readonly pinnedRunDropped: (run: string, live: string) => void;
   readonly withBorrowedBundles: (
     model: ForecastModelId,
     own: ForecastManifest,
@@ -191,11 +202,28 @@ export function createRunOpener(deps: RunOpenerDeps) {
       // framed, but without holding the camera there.
       if (frame) deps.frameModelRegion();
       const loaded = await run.guard(deps.fetchManifest(dataBaseUrl(), page.selectedModelId));
-      loadedManifest = await run.guard(
-        deps.withBorrowedBundles(page.selectedModelId, loaded.manifest, loaded.latest.run),
-      );
-      page.manifestUrl = loaded.manifestUrl;
-      page.currentRun = loaded.latest.run;
+      let own: { manifest: ForecastManifest; manifestUrl: string } = loaded;
+      let ownRun = loaded.latest.run;
+      // A pinned cycle is read beside the live one, which names the cycle
+      // the poll compares against (`currentManifestCrc` stays the live
+      // run's): a pin on the live run is no pin at all, and one the bucket
+      // dropped opens the live run instead.
+      const pinned = page.requestedRun;
+      if (pinned !== null && (pinned === ownRun || FORECAST_MODELS[page.selectedModelId].observation)) {
+        page.requestedRun = null;
+      } else if (pinned !== null) {
+        try {
+          own = await run.guard(deps.fetchPinnedRun(dataBaseUrl(), page.selectedModelId, pinned));
+          ownRun = pinned;
+        } catch (error) {
+          if (error instanceof Superseded) throw error;
+          page.requestedRun = null;
+          deps.pinnedRunDropped(pinned, ownRun);
+        }
+      }
+      loadedManifest = await run.guard(deps.withBorrowedBundles(page.selectedModelId, own.manifest, ownRun));
+      page.manifestUrl = own.manifestUrl;
+      page.currentRun = ownRun;
       page.currentManifestCrc = loaded.latest.manifestCrc32;
     }
     page.manifest = loadedManifest;

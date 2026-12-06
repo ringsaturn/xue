@@ -234,3 +234,27 @@ export function adoptColumnsAcross(current: ForecastManifest, next: ForecastMani
   const { columns: _, ...rest } = current;
   return next.columns === undefined ? rest : { ...rest, columns: next.columns };
 }
+
+/** The runs a source's Collection lists in `xue:runs` (docs/stac.md), live
+ * first, as run ids (`2026120600`): the cycles the bucket keeps, which the
+ * run picker offers. Entries that are not `<source>.<YYYYMMDDHH>` are
+ * dropped; a Collection without the field (one published before it) lists
+ * nothing. Throws where the Collection cannot be read. */
+export async function fetchSourceRuns(baseUrl: string, model: ForecastModelId): Promise<string[]> {
+  const collection = await fetchStacJson(new URL(`${baseUrl}${model}/collection.json`, document.baseURI));
+  return sourceRuns(collection, model);
+}
+
+/** `fetchSourceRuns`'s reading of a Collection already fetched. */
+export function sourceRuns(collection: unknown, model: ForecastModelId): string[] {
+  const runs = (collection as { "xue:runs"?: unknown } | null)?.["xue:runs"];
+  if (!Array.isArray(runs)) return [];
+  const prefix = `${model}.`;
+  const found: string[] = [];
+  for (const entry of runs) {
+    if (typeof entry !== "string" || !entry.startsWith(prefix)) continue;
+    const run = entry.slice(prefix.length);
+    if (/^[0-9]{10}$/.test(run) && !found.includes(run)) found.push(run);
+  }
+  return found;
+}

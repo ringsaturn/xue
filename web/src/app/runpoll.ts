@@ -21,6 +21,9 @@ import type { PageState } from "./pagestate";
 /** What this reads off the page, at call time. */
 export interface RunPollDeps {
   readonly checkMosaicForNewRuns: () => Promise<void>;
+  /** The poll of a pinned run (`runpicker.ts`): it stays on screen while
+   * the bucket keeps it, and gives way to the live run when it does not. */
+  readonly checkPinnedRun: () => Promise<void>;
   readonly crossSection: { runOpened(): void };
   readonly embedHub: Pick<EmbedHub, "emitSource"> | null;
   readonly ensureProbeSessions: () => void;
@@ -36,6 +39,7 @@ export interface RunPollDeps {
       | "metadata"
       | "mosaic"
       | "playing"
+      | "requestedRun"
       | "selectedModelId"
       | "switching"
     >
@@ -121,6 +125,15 @@ export function createRunPoll(deps: RunPollDeps) {
         await deps.checkMosaicForNewRuns();
       } catch {
         // Transient poll failures never disturb the running app.
+      }
+      return;
+    }
+    // A pinned cycle does not follow the live run (its viewer chose it).
+    if (deps.page.requestedRun !== null) {
+      try {
+        await deps.checkPinnedRun();
+      } catch {
+        // As below: a failed poll leaves the page as it is.
       }
       return;
     }
