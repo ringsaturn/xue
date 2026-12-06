@@ -602,7 +602,17 @@ class CollectionRunsTests(unittest.TestCase):
     def test_keep_must_be_positive_and_the_field_well_formed(self) -> None:
         with self.assertRaisesRegex(stac.StacError, "keep"):
             stac.retain_runs(_gfs_collection(), None, keep=0)
-        for bad in ([], [""], "gfs.2026081406", [1]):
+        live = "gfs.2026081406"
+        for bad in (
+            [],
+            [""],
+            live,
+            [1],
+            [live, "../../etc"],
+            [live, "gfs.2026081406/item.json"],
+            [live, live],
+            ["gfs.2026081400", live],
+        ):
             with self.subTest(runs=bad), self.assertRaisesRegex(XueError, "xue:runs"):
                 stac.collection_runs({**_gfs_collection(), "xue:runs": bad})
 
