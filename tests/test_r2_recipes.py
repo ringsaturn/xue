@@ -198,7 +198,11 @@ class RecipeCase(TempRoot, unittest.TestCase):
                 "R2_ENDPOINT=https://fake",
                 f"R2_BUCKET={BUCKET}",
                 f"R2_PREFIX={PREFIX}",
-                f"PYTHON={sys.executable}",
+                # No site-packages: the prune job runs these recipes on a bare
+                # checkout with the system python3, so a recipe that reaches
+                # a third-party module (numpy through the STAC writer) fails
+                # here as it fails there.
+                f"PYTHON={sys.executable} -S",
             ],
             env=env,
             capture_output=True,
