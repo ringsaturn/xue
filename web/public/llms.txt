@@ -217,8 +217,9 @@ Facts worth getting right:
   Names
   are `<family><level>`; the level is in hPa, `2m`/`10m` are heights above
   ground, `prmsl` is mean sea level pressure.
-- Only the newest run per source is kept online. Runs are pruned when
-  superseded; historical events survive only as cases (below).
+- A forecast source keeps its live run and the one before it online; its
+  STAC Collection lists both in `xue:runs` (live first). Older runs are
+  pruned; historical events survive only as cases (below).
 - The site is entirely static: Cloudflare Pages for the shell, a public R2
   bucket for data, HTTP Range requests for streaming. No account, no cookies.
 - An experimental read-only JSON API (no compatibility, reliability or

@@ -116,9 +116,10 @@ the field existed keeps an Item without it) and how it stands to a pointer:
      keeps two runs (`KEEP=2`): the `prune` job deletes the third newest
      about six minutes after a newer run goes live, and past that the only
      way back is to publish the older run again through the workflow (a
-     dispatch with that run). `upload-r2-pointer`
-     reads only local files, so following these steps after the prune points
-     both documents at deleted objects. A read-only listing settles it
+     dispatch with that run). `upload-r2-pointer` uploads the local pointer,
+     Item and Collection (it reads only the bucket's Collection, for its run
+     list), so following these steps after the prune points them at deleted
+     objects. A read-only listing settles it
      (empty, or no `manifest.json`, means pruned):
      `aws s3 ls --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" s3://dataset/xue/<m>.<r>/ --recursive --summarize | tail -3`.
   2. Fetch the older run's pointer and manifest. No command writes a pointer
