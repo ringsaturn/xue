@@ -75,7 +75,12 @@ class JsonLdCase(unittest.TestCase):
     def test_every_source_once(self) -> None:
         ids = json_ld_ids()
         self.assertEqual(len(ids), len(set(ids)), "an id is named twice")
-        self.assertEqual(sorted(ids), sorted(prose_licences()))
+        # A paused source (its prose says "paused": true) is off the viewer,
+        # so the page's data sources leave it out.
+        prose = json.loads(PROSE.read_text(encoding="utf-8"))
+        paused = {ident for ident, entry in prose["sources"].items() if entry.get("paused")}
+        self.assertEqual(paused, {"ifshres"})
+        self.assertEqual(sorted(ids), sorted(set(prose_licences()) - paused))
 
 
 if __name__ == "__main__":
