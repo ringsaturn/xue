@@ -210,6 +210,7 @@ describe("the live poll", () => {
       metadata: null,
       mosaic: null,
       playing: false,
+      requestedRun: null,
       selectedModelId: "gfs",
       switching: false,
       currentManifestCrc: CRC,
@@ -219,6 +220,7 @@ describe("the live poll", () => {
     };
     const deps = {
       checkMosaicForNewRuns: vi.fn(async () => {}),
+      checkPinnedRun: vi.fn(async () => {}),
       crossSection: { runOpened: vi.fn() },
       embedHub: null,
       ensureProbeSessions: vi.fn(),
