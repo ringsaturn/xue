@@ -24,9 +24,9 @@ import {
 } from "../../web/src/app/urlstate";
 import type { KnownBundleId } from "../../web/src/data/manifest";
 import {
+  FORECAST_MODEL_IDS,
   FORECAST_MODELS,
   type ForecastModelId,
-  isCaseOnlyModel,
   liveModelIds,
   pageModelIds,
 } from "../../web/src/data/manifest";
@@ -233,11 +233,13 @@ describe("the fields' own ?type= spellings", () => {
 
 describe("parseModelFromSearch", () => {
   it("resolves every model the shell serves by its own id", () => {
-    // A dataset with no live feed (the WOOF nest) has nothing to open
-    // outside a case, so its own id falls back like an unknown one.
+    // A dataset the switch does not offer — one with no live feed (the
+    // WOOF nest), reached through its cases, or a paused one (`ifshres`) —
+    // has nothing to open, so its own id falls back like an unknown one.
     for (const id of Object.keys(FORECAST_MODELS) as ForecastModelId[]) {
-      expect(parseModelFromSearch(`?model=${id}`)).toBe(isCaseOnlyModel(id) ? "gfs" : id);
+      expect(parseModelFromSearch(`?model=${id}`)).toBe(FORECAST_MODEL_IDS.includes(id) ? id : "gfs");
     }
+    expect(parseModelFromSearch("?model=ifshres")).toBe("gfs");
   });
 
   it("reads the canonical id case-insensitively", () => {
