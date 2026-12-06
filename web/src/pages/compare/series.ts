@@ -29,6 +29,7 @@ import {
   type ForecastModelId,
   frameOffsets,
   type LoadedManifest,
+  liveModelIds,
   parseBundleMetadata,
 } from "../../data/manifest";
 import { fetchLiveRun } from "../../data/stacfetch";
@@ -77,13 +78,14 @@ export function seriesDirections(series: PointSeries): (number | null)[] {
   });
 }
 
-/** The forecast models the page compares: every live source that is a
- * weather forecast (observations and the satellite mosaic have no lead
- * time to compare; a forecast whose core is another quantity — the
- * aerosol run, with no temperature or precipitation — has nothing on the
- * page's rows), in the registry's order. */
+/** The forecast models the page compares: every dataset the viewer offers
+ * (`liveModelIds`: a paused source, still in the registry with a pointer
+ * name, is not one) that is a weather forecast (observations and the
+ * satellite mosaic have no lead time to compare; a forecast whose core is
+ * another quantity — the aerosol run, with no temperature or precipitation
+ * — has nothing on the page's rows), in the switch's order. */
 export function comparableModels(): ForecastModelId[] {
-  return (Object.keys(FORECAST_MODELS) as ForecastModelId[]).filter((id) => {
+  return liveModelIds().filter((id) => {
     const info = FORECAST_MODELS[id];
     return info.latestFilename !== undefined && !info.observation && !info.mosaic && info.coreBundles === undefined;
   });
