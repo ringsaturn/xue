@@ -28,9 +28,9 @@ on:
         options: [balanced, quality, compact]
         default: balanced
       keep:
-        description: "Published runs to keep on R2 (1 = live run only)"
+        description: "Published runs to keep on R2 (2 = the live run and the one before it)"
         type: string
-        default: "1"
+        default: "2"
       force:
         description: "Rebuild even when R2 already serves this run"
         type: boolean
@@ -58,7 +58,7 @@ jobs:
       model: ifs
       run: ${{ inputs.run || 'latest' }}
       profile: ${{ inputs.profile || 'balanced' }}
-      keep: ${{ inputs.keep || '1' }}
+      keep: ${{ inputs.keep || '2' }}
       force: ${{ inputs.force || false }}
       dry_run: ${{ inputs.dry_run || false }}
       # As for ecmwf: the paced mirrors answer bursts with 503 Slow Down and
