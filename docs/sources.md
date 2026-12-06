@@ -90,7 +90,8 @@ thickness or wave period.
 
 ### ECMWF IFS HRES via Open-Meteo (`ifshres`, aliases `hres`, `ifs9km`)
 
-In the viewer: [`/ifshres`](https://xue.ringsaturn.me/ifshres).
+Paused: nothing publishes it, its runs are off the bucket and the viewer
+does not offer it. The encoders still build it.
 
 0.1° global, hourly to F090, 3-hourly to F144, 6-hourly to F360, from the
 00Z and 12Z cycles only (complete about 6.5 h after the cycle). ECMWF's

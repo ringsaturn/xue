@@ -98,8 +98,9 @@ table as `calendar` with its `version` (§8).
 
 ### 4.1 One run: `features/<source>/<yyyy-mm>.jsonl`
 
-Sources: `gfs`, `ecmwf`, `aifs` (0.25° grid) and `ifshres` (0.1° grid),
-each read from its live pointer. Inputs are the `tmp2m` (°C) and `prate`
+Sources: `gfs`, `ecmwf` and `aifs` (0.25° grid), each read from its live
+pointer. `ifshres` (0.1° grid) is still read when named, but its publishing
+is paused and it is out of the default set; its earlier months stay. Inputs are the `tmp2m` (°C) and `prate`
 (mm/h) bundles. A temperature frame is an instant; a rate frame is taken to
 hold over the step that ends at it (`(previous offset, offset]`, the first
 from the run time). GFS's rate is instantaneous and the others' a mean

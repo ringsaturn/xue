@@ -731,10 +731,14 @@ class CollectionAndCatalogTests(unittest.TestCase):
         children = [link["href"] for link in catalog["links"] if link["rel"] == "child"]
         self.assertEqual(
             children,
-            [f"{source.id}/collection.json" for source in SOURCES.values() if source.live]
+            [f"{source.id}/collection.json" for source in SOURCES.values() if stac.catalogued(source)]
             + [f"{product}/collection.json" for product in stac.CATALOGUED_POINT_PRODUCTS]
             + ["showcase/collection.json"],
         )
+        # A paused source keeps its feed in the registry but leaves the catalog.
+        self.assertTrue(source_spec("ifshres").live)
+        self.assertNotIn("ifshres/collection.json", children)
+        self.assertIn("ecmwf/collection.json", children)
         self.assertEqual(stac.root_catalog(), catalog, "a pure function of the registry")
 
     def test_every_source_has_catalog_prose(self) -> None:
