@@ -16,7 +16,6 @@ lists what the catalog serves now.
 | `ecmwf` | ECMWF IFS open data | 0.25° global | 00/06/12/18Z | 3-hourly to F144, 6-hourly to F240 (65) | ~7–8 h | 1000/925/850/700/600/500/400/300/250/200/150/100 |
 | `ifs` | ECMWF IFS open data at 0.1° | 0.1° global, 3600×1801 | 00/06/12/18Z | as `ecmwf` (65) | ~2 h after `ecmwf` | as `ecmwf` |
 | `aifs` | ECMWF AIFS Single (data-driven) | 0.25° global | 00/06/12/18Z | 6-hourly to F360 (61) | ~5.5 h | 850/700/500/250 height, 925/850/500 T, no RH |
-| `ifshres` | ECMWF IFS HRES 9 km via Open-Meteo | 0.1° global, 3600×1801 | 00/12Z only | hourly to F90, 3-hourly to F144, 6-hourly to F360 (145) | ~6.5 h | none |
 | `sflux` | GFS surface fluxes | ~0.117° Gaussian | 00/06/12/18Z | as GFS | ~4 h | none |
 | `hrrr` | NOAA HRRR 3 km | 3 km Lambert conformal over CONUS, 1799×1059, no wrap (runs published earlier: 0.03°, 2441×1051) | every hour | hourly to F18 (19) | ~1.5 h | 925/850/700/500 heights and temps |
 | `rrfs` | NOAA RRFS 3 km | HRRR's grid | 00/06/12/18Z | hourly to F84 (85) | ~3.5 h | 850/700/500/250 height, 925/850/500 T |
@@ -37,7 +36,6 @@ Bundles (store keys) per model:
 - **ECMWF** (88): `hgt tmp rh wind` on its 12 levels; surface `tmp2m dpt2m prate ptypeec prmsl gust tcdc cape tmpsfc icetk orog`; `vvel850 vvel700 vvel500 thetae850 cat300 cat250 cat200`; `htsgw perpw` + `wave`; soil 1–4; `wind10m qflux850`; and from the ensemble the spreads `prmslsd hgt500sd tmp850sd` and the 24 h precipitation probabilities `apcp24gt1 apcp24gt5 apcp24gt10 apcp24gt25 apcp24gt50 apcp24gt100`. Its `gust` is the interval maximum ending at the frame and has no analysis frame; `cape` is most-unstable CAPE; `perpw` is the peak period.
 - **IFS 0.1°** (79): ECMWF less the nine ensemble bundles (spreads and probabilities).
 - **AIFS** (32): `tmp2m dpt2m prate prmsl hgt850 hgt700 hgt500 hgt250 tmp925 tmp850 tmp500 tcdc lcdc mcdc hcdc vvel850 vvel700 vvel500 thetae850 tmpsfc htsgw tsoil1 tsoil2 soilw1 soilw2 orog` + vectors `wind10m wind925 wind850 wind250 qflux850 wave`. `prate` is a six-hour mean rate.
-- **IFS HRES** (15): `tmp2m prate dswrf prmsl gust tcdc lcdc mcdc hcdc cape vis dpt2m tmpsfc icetk wind10m`. `prate`, `dswrf`, `gust` have no analysis frame (series starts at F1).
 - **SFLUX** (5): `tmp2m prate dswrf orog wind10m`.
 - **HRRR** (26): `tmp2m prate prmsl hgt850 hgt700 hgt500 tmp925 tmp850 tmp500 gust tcdc lcdc mcdc hcdc cape vis dpt2m cpofp fzlvl cref orog` + `wind10m wind80m wind925 wind850 wind250`. `cref` is *forecast* composite reflectivity. Winds are east and north. On a run published on the older regular grid, corners of the rectangle outside the Lambert domain repeat the edge cell and are not forecast.
 - **RRFS** (31): HRRR's set plus `hgt250`, and the smoke and dust the model carries inline: near-surface `smokesfc`, `dustfine` (under 2.5 µm), `dustcoarse` (2.5–10 µm), µg/m³, and the column optical thickness `aotk` (no species or wavelength, so not `aod`). Its `prmsl` is NCEP's Shuell reduction (`MSLET`).
@@ -57,16 +55,16 @@ Which model to use:
   they disagree; that is the confidence statement. ARPEGE and GSM are
   further independent global opinions over shorter or coarser axes; CMA
   GEPS gives an ensemble spread and rain probabilities to day 15.
-- Beyond day 10: AIFS, IFS HRES, CMA GEPS and GSM reach F264–F360. AIFS is
-  smoother (data-driven) and has no RH or CAPE; IFS HRES has no upper air.
+- Beyond day 10: AIFS, CMA GEPS and GSM reach F264–F360. AIFS is
+  smoother (data-driven) and has no RH or CAPE.
   CFS is a single seasonal member: use it only for week-scale tendencies.
 - Surface detail (coastal wind, temperature in terrain, precipitation
-  gradients): IFS HRES and `ifs` at 0.1°, ICON-EU at 0.0625° over Europe,
+  gradients): `ifs` at 0.1°, ICON-EU at 0.0625° over Europe,
   and HRRR / RRFS at 3 km over the US (RRFS to F84). WOOF-NAM covers North
   America to F84 at 12 km.
 - Dust, smoke and air quality: GEFS-Aerosols (global), CMA-CW/DUST (Asian
   dust), SILAM (global PM), RRFS (US smoke and dust).
-- Solar radiation: SFLUX, IFS HRES and CFS.
+- Solar radiation: SFLUX and CFS.
 
 ## Observations (rolling windows, `xue:observation: true`)
 
@@ -127,8 +125,7 @@ is paused).
 
 NOAA GFS / GEFS-Aerosols / CFS / HRRR / RRFS / MRMS / GOES / SWPC aurora:
 public domain, name the source. ECMWF open data (`ecmwf`, `ifs`) and AIFS:
-CC BY 4.0, "Contains modified ECMWF open data". IFS HRES: "Adapted from
-ECMWF IFS by ECMWF, licensed under CC BY 4.0", via Open-Meteo. ICON-EU:
+CC BY 4.0, "Contains modified ECMWF open data". ICON-EU:
 "Source: Deutscher Wetterdienst", CC BY 4.0. ARPEGE: Météo-France,
 Licence Ouverte / Etalab 2.0. GSM: Japan Meteorological Agency, via GISC
 Tokyo. WOOF-NAM: "WOOF-NAM by Recast", CC BY 4.0, not an official NOAA

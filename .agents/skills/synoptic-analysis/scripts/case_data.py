@@ -4,7 +4,7 @@ routine diagnostics on it offline.
 
   case_data.py fetch DIR --box 22 48 125 155 --times 2026-09-21T00Z,2026-09-21T12Z \
       [--sources gfs,ecmwf] [--bundles prmsl,hgt500,...] \
-      [--point 35.55 139.78] [--point-sources gfs,ecmwf,ifshres] \
+      [--point 35.55 139.78] [--point-sources gfs,ecmwf,ifs] \
       [--storm WP242026] [--soundings 47646,47678 | --soundings-near 35.55,139.78,12] \
       [--airport RJTT] [--satellite himawari[:ir104]] [--radar jma] [--nowcast-box S N W E]
       [--fires [FROM,TO]] [--columns] [--section LAT1,LON1,LAT2,LON2[,NAME] ...] [--column-source gfs]
@@ -720,7 +720,7 @@ def main(argv=None):
     p.add_argument("--sources", default="gfs,ecmwf")
     p.add_argument("--bundles", default=",".join(DEFAULT_BUNDLES))
     p.add_argument("--point", type=float, nargs=2, metavar=("LAT", "LON"))
-    p.add_argument("--point-sources", default="gfs,ecmwf,ifshres")
+    p.add_argument("--point-sources", default="gfs,ecmwf,ifs")
     p.add_argument("--point-bundles", default=",".join(DEFAULT_POINT_BUNDLES))
     p.add_argument("--storm")
     p.add_argument("--soundings")
