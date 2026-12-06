@@ -112,10 +112,11 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   the local `<source>/item.json` and `collection.json` must exist and the Item
   must name the local pointer's run, manifest path and CRC-32. A pointer is
   never uploaded alone. To roll a forecast source back by hand:
-  1. Check that the older run is still in the bucket. With `KEEP=1` the
-     `prune` job deletes it about six minutes after the newer run goes live,
-     and past that the only way back is to publish the older run again
-     through the workflow (a dispatch with that run). `upload-r2-pointer`
+  1. Check that the older run is still in the bucket. A forecast source
+     keeps two runs (`KEEP=2`): the `prune` job deletes the third newest
+     about six minutes after a newer run goes live, and past that the only
+     way back is to publish the older run again through the workflow (a
+     dispatch with that run). `upload-r2-pointer`
      reads only local files, so following these steps after the prune points
      both documents at deleted objects. A read-only listing settles it
      (empty, or no `manifest.json`, means pruned):
@@ -133,7 +134,9 @@ the field existed keeps an Item without it) and how it stands to a pointer:
      that field to the manifest's CRC-32, as the attach's own flip does.
   3. Rewrite the live Item and the Collection from that manifest
      (`xue stac --model <m> --run <r>`) and upload them with the pointer:
-     `make upload-r2-pointer MODEL=<m> RUN=<r>`.
+     `make upload-r2-pointer MODEL=<m> RUN=<r> KEEP=2`. The upload puts the
+     runs the bucket's Collection lists behind this one into `xue:runs`
+     (`xue collection-runs`), cut to `KEEP`.
 
   `upload-r2-stac-collection` fails on a missing Collection or live Item (the showcase has no live Item;
   `upload-r2-showcase` holds its own set). A point product's upload checks
@@ -149,9 +152,17 @@ the field existed keeps an Item without it) and how it stands to a pointer:
   rerun of the rollback and every scheduled publish after it, the only
   writes that repair the state. An Item that cannot be read fails the job,
   as a pointer does.
-- **Prunes.** `prune-r2` keeps the run the pointer names and the run the live
-  Item names, beyond `KEEP`; `prune-r2-rounds` keeps the round each names. An
-  Item that cannot be read stops the prune.
+- **Prunes.** `prune-r2` keeps the run the pointer names, the run the live
+  Item names and every run the live Collection lists in `xue:runs`, beyond
+  `KEEP`; `prune-r2-rounds` keeps the round the pointer and the Item name. An
+  Item or a Collection that cannot be read stops the prune.
+- **The Collection's runs.** `upload-r2-pointer` reads the Collection on R2
+  before it writes anything and, for a run with an Item of its own, writes
+  the runs it lists into the local Collection behind the run going live, cut
+  to `KEEP` (`docs/stac.md`, §"The source Collection"). A Collection that
+  cannot be read (other than a 404) stops the upload before the pointer. The
+  finalize job passes the workflow's `keep`; a column attach publishes the
+  run that is already live, which leaves the list as it is.
 - **Attach.** `publish-columns` stops with a notice when the live Item names a
   later run than the one it attaches to, and holds the Item, like the
   pointer, to what it was at the start at each of its checks.

@@ -76,6 +76,15 @@ live_item_run() { [ -s "$$1" ] || return 0; \
 	else $(PYTHON) -m xuebuild live-item --dir $(MODEL) --item "$$1"; fi; };
 endef
 
+# The source's Collection on R2 into the file $1, empty on a 404 (a source's
+# first publish); any other failure fails, like the Item's.
+define LIVE_COLLECTION_SHELL
+live_collection_json() { \
+	error=$$($(S3) cp $(R2_ROOT)/$(MODEL)/$(STAC_COLLECTION) "$$1" --only-show-errors 2>&1 > /dev/null) && return 0; \
+	case "$$error" in *"(404)"*) : > "$$1"; return 0 ;; esac; \
+	echo "reading $(MODEL)/$(STAC_COLLECTION) failed: $$error" >&2; return 1; };
+endef
+
 # A shared store's group document (docs/zarr-profile.md): named by every
 # entry of its tier and rewritten by a top-up under a new ?v=, so it goes up
 # with the manifest, never with a fanned-out job's arrays.
@@ -188,6 +197,14 @@ check-live-item:
 upload-r2-pointer: ## Upload the live pointer, then its live Item and STAC Collection
 	@set -e; \
 	$(MAKE) --no-print-directory check-live-item MODEL=$(MODEL) RUN=$(RUN) ROUND=$(ROUND); \
+	if [ -f web/public/data/$(RUN_DIR)/$(STAC_ITEM) ]; then \
+		$(LIVE_COLLECTION_SHELL) \
+		previous=$$(mktemp); trap 'rm -f "$$previous"' EXIT; \
+		live_collection_json "$$previous" || { echo "reading the live Collection failed, refusing to take the run live"; exit 1; }; \
+		runs=$$($(PYTHON) -m xuebuild collection-runs --collection web/public/data/$(MODEL)/$(STAC_COLLECTION) \
+			--previous "$$previous" --keep $(KEEP)); \
+		echo "$(MODEL)/$(STAC_COLLECTION) lists" $$runs; \
+	fi; \
 	echo "Uploading $(LATEST_FILE) (takes $(MODEL) run $(RUN) live)..."; \
 	$(S3) cp web/public/data/$(LATEST_FILE) $(R2_ROOT)/$(LATEST_FILE) --no-progress $(DRY_RUN) \
 		--content-type application/json --cache-control "no-cache"; \
@@ -218,8 +235,13 @@ warm-r2: ## GET every artifact of an uploaded run through the CDN
 # the shell opens a run from the Item first, so a run either names is kept,
 # whatever KEEP says (the two differ only for the minute between the pointer
 # and the Item going up, or after a hand rollback of one without the other).
-prune-r2: ## Delete a model's runs beyond the newest KEEP, never one the pointer or the live Item names
+# Every run the live Collection lists in xue:runs is kept too: a client
+# follows those links, and the list is cut to KEEP only when a new run goes
+# live, so it can name a run older than the newest KEEP (a run that never
+# went live sorts in between, or KEEP was lowered).
+prune-r2: ## Delete a model's runs beyond the newest KEEP, never one the pointer, the live Item or the Collection names
 	@set -e; \
+	$(LIVE_COLLECTION_SHELL) \
 	live=$$($(MAKE) -s --no-print-directory live-run MODEL=$(MODEL)); \
 	if [ -z "$$live" ] && [ -n "$(DRY_RUN)" ]; then \
 		echo "no live pointer for $(MODEL); a dry run of a source's first publish has nothing to prune"; exit 0; \
@@ -229,10 +251,17 @@ prune-r2: ## Delete a model's runs beyond the newest KEEP, never one the pointer
 	item=$$($(MAKE) -s --no-print-directory live-item-run MODEL=$(MODEL)) \
 		|| { echo "reading the live Item failed, refusing to prune"; exit 1; }; \
 	[ -z "$$item" ] || [ "$$item" = "$$live" ] || echo "the live Item names run $$item, kept too"; \
+	collection=$$(mktemp); trap 'rm -f "$$collection"' EXIT; \
+	live_collection_json "$$collection" || { echo "reading the live Collection failed, refusing to prune"; exit 1; }; \
+	listed=$$($(PYTHON) -m xuebuild collection-runs --collection "$$collection") \
+		|| { echo "reading the live Collection failed, refusing to prune"; exit 1; }; \
+	listed=$$(printf '%s' "$$listed" | tr '\n' ' '); \
+	[ -z "$$listed" ] || echo "the live Collection lists $$listed"; \
 	listing=$$($(S3) ls $(R2_ROOT)/) \
 		|| { echo "listing the bucket failed, refusing to prune"; exit 1; }; \
 	for run in $$(printf '%s\n' "$$listing" | awk '/ PRE /{print $$2}' \
 		| sed 's:/$$::' | grep "^$(MODEL)\." | grep -v "^$(MODEL)\.segments$$" | sort -r | tail -n +$$(($(KEEP) + 1))); do \
+		case " $$listed " in *" $$run "*) continue ;; esac; \
 		if [ "$$run" != "$(MODEL).$$live" ] && [ "$$run" != "$(MODEL).$$item" ]; then \
 			echo "Deleting $$run..."; \
 			$(S3) rm $(R2_ROOT)/$$run/ --recursive --only-show-errors $(DRY_RUN); \

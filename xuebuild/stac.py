@@ -1451,6 +1451,85 @@ def source_collection(source: SourceSpec, item: dict[str, Any], item_relative_pa
     return collection
 
 
+RUNS_FIELD = "xue:runs"
+
+
+def _own_item_href(directory: str) -> str:
+    return f"../{directory}/{ITEM_FILENAME}"
+
+
+def collection_runs(collection: dict[str, Any]) -> list[str]:
+    """The run directories a source's Collection says are on the bucket,
+    the live one first: its ``xue:runs``, or for a Collection written
+    before the field only the live run, and that only when the run has an
+    Item of its own (a rolling round has none, and nothing lists it)."""
+    runs = collection.get(RUNS_FIELD)
+    if runs is not None:
+        _require(
+            isinstance(runs, list) and bool(runs) and all(isinstance(run, str) and run for run in runs),
+            f"{RUNS_FIELD} must be a non-empty list of run directories",
+        )
+        return list(runs)
+    live = collection.get("xue:live")
+    hrefs = {link.get("href") for link in collection.get("links", []) if link.get("rel") == "alternate"}
+    if isinstance(live, str) and _own_item_href(live) in hrefs:
+        return [live]
+    return []
+
+
+def retain_runs(collection: dict[str, Any], previous: dict[str, Any] | None, *, keep: int) -> dict[str, Any]:
+    """``collection`` (as ``source_collection`` wrote it for the run going
+    live) with the runs the bucket keeps beside it: ``xue:runs`` names the
+    live run and then the runs ``previous`` (the Collection on the bucket
+    now, None when there is none) listed, newest first, ``keep`` in all;
+    each earlier run gets an ``item`` link to its own Item beside its
+    manifest, titled as ``previous`` titled it. Publishing the run that is
+    already live (a top-up, a column attach) keeps the list as it is, so
+    only a run going live moves it, and ``keep`` matters only then.
+
+    The extent and the ``forecast:reference_datetime`` summary stay the
+    live run's: the shell and the prune read only ``xue:runs``. A
+    Collection whose run has no Item of its own (a rolling round) is
+    returned as it is: its earlier rounds are not addressable."""
+    if keep < 1:
+        raise StacError("keep must be at least 1")
+    live = collection["xue:live"]
+    if collection_runs(collection) != [live]:
+        return collection
+    earlier = collection_runs(previous) if previous is not None else []
+    if earlier[:1] == [live]:
+        runs = earlier
+    else:
+        runs = [live, *[run for run in earlier if run != live]][:keep]
+    titles: dict[str, str] = {}
+    if previous is not None:
+        previous_live = previous.get("xue:live")
+        for link in previous.get("links", []):
+            href, title = link.get("href"), link.get("title")
+            if not isinstance(title, str):
+                continue
+            if link.get("rel") == "item" and href == ITEM_FILENAME and isinstance(previous_live, str):
+                titles[previous_live] = title
+            elif link.get("rel") == "item" and isinstance(href, str):
+                titles.setdefault(posixpath.basename(posixpath.dirname(href)), title)
+    retained = {key: value for key, value in collection.items() if key != "links"}
+    retained[RUNS_FIELD] = runs
+    links = list(collection["links"])
+    at = next(index for index, link in enumerate(links) if link["rel"] == "alternate") + 1
+    links[at:at] = [
+        {
+            "rel": "item",
+            "href": _own_item_href(run),
+            "type": GEOJSON_MEDIA_TYPE,
+            **({"title": titles[run]} if run in titles else {}),
+        }
+        for run in runs[1:]
+    ]
+    retained["links"] = links
+    validate_collection(retained)
+    return retained
+
+
 _SHOWCASE_IDENTITY: dict[str, Any] = {
     "title": "Xue showcase cases",
     "description": (
