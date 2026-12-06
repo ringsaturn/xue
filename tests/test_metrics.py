@@ -78,6 +78,8 @@ class ForecastWorkflowsTest(unittest.TestCase):
         self.assertEqual(found["hrrr"], "publish-hrrr.yml")
         self.assertNotIn("mrms", found)
         self.assertNotIn("indicators", found)
+        # Paused: dispatch only, no schedule.
+        self.assertNotIn("ifshres", found)
 
     def test_finalize_job_names_its_run(self):
         # The metrics read the cycle out of this job name.

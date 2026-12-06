@@ -18,18 +18,11 @@ name: publish ifshres
 # repository (ringsaturn/om2nc), and nothing in this tree imports, links or
 # vendors it.
 
+# Paused: the product does not serve data another forecast site
+# redistributes, so nothing runs it on a schedule (its viewer entry and
+# catalog child are gone, and its runs are off the bucket). A dispatch still
+# builds it.
 on:
-  schedule:
-    # The 00Z run's first step lands about 05:26Z and its `meta.json`
-    # completion marker about 06:25Z (measured 2026-09-18), so a cycle is
-    # ready some six and a half hours after it; these times leave a quarter
-    # of an hour of slack. `--run latest` walks back over the 12-hourly
-    # cycle grid, so a late cycle is skipped rather than half-published and
-    # picked up by the next pass.
-    - cron: "40 6,18 * * *"
-    # A second idempotent pass recovers from a temporary upstream outage.
-    # publish.yml exits early when the first pass already made the run live.
-    - cron: "40 7,19 * * *"
   workflow_dispatch:
     inputs:
       run:

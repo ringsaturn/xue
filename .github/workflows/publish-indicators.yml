@@ -1,7 +1,7 @@
 name: publish indicators
 
 # The area-weighted weather indicators (docs/indicators.md): for each new run
-# of GFS, ECMWF IFS, AIFS and IFS HRES the job reads the published Zarr
+# of GFS, ECMWF IFS and AIFS the job reads the published Zarr
 # stores over HTTPS, reduces the fields over the soybean regions with the
 # stored area weights, and appends one row per run to the month's JSONL file
 # beside a refreshed season total and the index that names them. Independent

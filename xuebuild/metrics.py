@@ -78,12 +78,14 @@ class MetricsError(XueError):
 
 
 def forecast_workflows(workflows_dir: Path) -> dict[str, str]:
-    """``{model: workflow file}`` for every caller of ``publish.yml``: the
-    sources whose runs go live through the finalize job."""
+    """``{model: workflow file}`` for every scheduled caller of
+    ``publish.yml``: the sources whose runs go live through the finalize
+    job. A paused source keeps its workflow for a dispatch, with no
+    schedule, and has no latency to report."""
     found: dict[str, str] = {}
     for path in sorted(workflows_dir.glob("publish-*.yml")):
         text = path.read_text(encoding="utf-8")
-        if "uses: ./.github/workflows/publish.yml" not in text:
+        if "uses: ./.github/workflows/publish.yml" not in text or "\n  schedule:\n" not in text:
             continue
         match = _WORKFLOW_MODEL.search(text)
         if match is None:
