@@ -481,6 +481,9 @@ jobs:
       MODEL: ${{ inputs.model }}
       RUN: ${{ needs.resolve.outputs.run }}
       ATTACH: ${{ needs.resolve.outputs.skip }}
+      # publish-columns re-uploads the Collection through upload-r2-pointer,
+      # which cuts xue:runs to it if the bucket's list ever lags the pointer.
+      KEEP: ${{ inputs.keep }}
       # The store is written by the wheel's native writer (xue.write_columns),
       # named here though the workflow already pins it: a locked wheel that
       # lacks the function fails this job loudly instead of falling back to the
