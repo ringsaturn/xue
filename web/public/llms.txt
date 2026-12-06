@@ -364,6 +364,12 @@ prefix; a crawler stays.
   path of its own and stays a query on `/`. Link to a dataset by its path:
   `woof`, `efas`, `efaswb`, `era5` and `cams` are known but have no live
   run and no path, and a case (`/showcase/<id>`) pins its own dataset.
+- `?run=YYYYMMDDHH` — a forecast's cycle other than the live one, among
+  those the source's Collection lists in `xue:runs` (the live run and the
+  one before it). The view stays on it when a newer run goes live; once the
+  bucket no longer keeps it, the view moves to the live run at the same
+  valid time. An unknown or dropped cycle opens the live run. Ignored by
+  observation windows, mosaics and cases.
 - `?type=` — the filled layer: `temp` (2 m temperature), `precip`, `wind`
   (10 m), `solar` (sflux only), `pressure` (sea level pressure as isobars),
   `radar` (composite reflectivity: the radar cases, and the HRRR forecast), the GFS
