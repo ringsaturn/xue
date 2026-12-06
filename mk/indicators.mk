@@ -9,7 +9,7 @@
 INDICATORS_DIR ?= web/public/data/indicators
 # The weights the build reads (scripts/indicators_weights.py writes here).
 INDICATORS_WEIGHTS_DIR ?= data/indicators/weights
-INDICATORS_SOURCES ?= gfs,ecmwf,aifs,ifshres
+INDICATORS_SOURCES ?= gfs,ecmwf,aifs
 INDICATORS_ROUND = $(if $(ROUND),$(ROUND),now)
 # The month files a build appends to: a row belongs to its run's UTC month,
 # so just after the 1st a live run still appends to last month's file. Only

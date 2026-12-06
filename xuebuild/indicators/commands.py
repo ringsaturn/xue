@@ -18,8 +18,8 @@ from .context import update_context
 def _build_arguments(indicators_build: argparse.ArgumentParser) -> None:
     indicators_build.add_argument(
         "--sources",
-        default="gfs,ecmwf,aifs,ifshres",
-        help="comma-separated sources to read (default: gfs,ecmwf,aifs,ifshres)",
+        default="gfs,ecmwf,aifs",
+        help="comma-separated sources to read (default: gfs,ecmwf,aifs)",
     )
     indicators_build.add_argument(
         "--round",

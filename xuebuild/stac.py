@@ -125,6 +125,13 @@ def _source_prose(source: SourceSpec) -> dict[str, Any]:
         raise StacError(f"no catalog prose for source {source.id}") from exc
 
 
+def catalogued(source: SourceSpec) -> bool:
+    """Whether the root catalog names the source's Collection: a source with
+    a live feed, unless its prose marks it ``paused`` (its publishing is
+    stopped and its runs taken off the bucket, so a child link would 404)."""
+    return source.live and not _source_prose(source).get("paused", False)
+
+
 def _stamp_year(text: str, start_datetime: str) -> str:
     """Fill the one placeholder the prose admits, ``{year}``: the year an
     attribution sentence names ("Contains modified EUMETSAT Meteosat data
@@ -1634,7 +1641,8 @@ def _union_bbox(bboxes: list[list[float]]) -> list[float]:
 
 
 def root_catalog() -> dict[str, Any]:
-    """The root Catalog: one child per source with a live feed, in registry
+    """The root Catalog: one child per source with a live feed that is not
+    paused (``catalogued``), in registry
     order, then one per point product and the showcase. A pure function of
     the registry and that fixed list, so every publish — of a run, of an
     hour of soundings, of a round of airports — rewrites the same bytes."""
@@ -1664,7 +1672,7 @@ def root_catalog() -> dict[str, Any]:
                     "title": _source_prose(source)["title"],
                 }
                 for source in SOURCES.values()
-                if source.live
+                if catalogued(source)
             ),
             *(
                 {
