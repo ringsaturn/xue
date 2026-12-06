@@ -239,6 +239,19 @@ class ImportTests(unittest.TestCase):
         completed = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, cwd=ROOT, check=True)
         self.assertEqual(completed.stdout.strip(), "")
 
+    def test_reading_a_collections_runs_needs_only_the_standard_library(self) -> None:
+        # prune-r2 reads the live Collection's xue:runs in the same bare job.
+        probe = (
+            "import sys, json, tempfile; from xuebuild import cli; "
+            "f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); "
+            "json.dump({'xue:runs': ['gfs.2026120606', 'gfs.2026120600']}, f); f.close(); "
+            "status = cli.main(['collection-runs', '--collection', f.name]); "
+            "heavy = sorted(m for m in sys.modules if m.split('.')[0] in ('numpy', 'xue', 'xuepy')); "
+            "print(status, ','.join(heavy))"
+        )
+        completed = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, cwd=ROOT, check=True)
+        self.assertEqual(completed.stdout.strip().splitlines(), ["gfs.2026120606", "gfs.2026120600", "0 "])
+
 
 if __name__ == "__main__":
     unittest.main()
