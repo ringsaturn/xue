@@ -603,7 +603,7 @@ class CollectionRunsTests(unittest.TestCase):
         with self.assertRaisesRegex(stac.StacError, "keep"):
             stac.retain_runs(_gfs_collection(), None, keep=0)
         for bad in ([], [""], "gfs.2026081406", [1]):
-            with self.subTest(runs=bad), self.assertRaisesRegex(stac.StacError, "xue:runs"):
+            with self.subTest(runs=bad), self.assertRaisesRegex(XueError, "xue:runs"):
                 stac.collection_runs({**_gfs_collection(), "xue:runs": bad})
 
     def test_the_command_rewrites_the_local_collection_and_prints_the_runs(self) -> None:

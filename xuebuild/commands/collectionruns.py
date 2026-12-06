@@ -1,6 +1,10 @@
 """``xue collection-runs``: the runs a source's Collection lists in
 ``xue:runs`` (docs/stac.md), read by ``prune-r2`` and written into the local
-Collection by ``upload-r2-pointer`` just before it goes up."""
+Collection by ``upload-r2-pointer`` just before it goes up.
+
+Reading needs the standard library only: the prune job runs on a bare
+checkout with the system ``python3``. Writing (``--previous``) imports the
+STAC writer, which the publish's own environment has."""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ import json
 from pathlib import Path
 
 from ..errors import XueError
-from ..stac import collection_runs, retain_runs
+from ..liveitem import collection_runs
 
 
 def add_arguments(command: str, parser: argparse.ArgumentParser) -> None:
@@ -48,6 +52,8 @@ def run(arguments: argparse.Namespace, argv: list[str]) -> None:
         raise XueError(f"{arguments.collection} is empty")
     if arguments.keep is None:
         raise XueError("--previous needs --keep")
+    from ..stac import retain_runs
+
     retained = retain_runs(collection, _read(arguments.previous), keep=arguments.keep)
     arguments.collection.write_text(json.dumps(retained, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for directory in collection_runs(retained):

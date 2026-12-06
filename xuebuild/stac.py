@@ -26,6 +26,7 @@ from typing import Any
 from .bundles import VECTOR_BUNDLES, bundle_variable_ids
 from .errors import ManifestError, XueError
 from .ladder import VARIANT_TIERS
+from .liveitem import RUNS_FIELD, collection_runs, own_item_href
 from .manifest import iso_z
 from .reproject import ProjectedGrid
 from .sources import SOURCES, SourceSpec, source_spec
@@ -1451,32 +1452,6 @@ def source_collection(source: SourceSpec, item: dict[str, Any], item_relative_pa
     return collection
 
 
-RUNS_FIELD = "xue:runs"
-
-
-def _own_item_href(directory: str) -> str:
-    return f"../{directory}/{ITEM_FILENAME}"
-
-
-def collection_runs(collection: dict[str, Any]) -> list[str]:
-    """The run directories a source's Collection says are on the bucket,
-    the live one first: its ``xue:runs``, or for a Collection written
-    before the field only the live run, and that only when the run has an
-    Item of its own (a rolling round has none, and nothing lists it)."""
-    runs = collection.get(RUNS_FIELD)
-    if runs is not None:
-        _require(
-            isinstance(runs, list) and bool(runs) and all(isinstance(run, str) and run for run in runs),
-            f"{RUNS_FIELD} must be a non-empty list of run directories",
-        )
-        return list(runs)
-    live = collection.get("xue:live")
-    hrefs = {link.get("href") for link in collection.get("links", []) if link.get("rel") == "alternate"}
-    if isinstance(live, str) and _own_item_href(live) in hrefs:
-        return [live]
-    return []
-
-
 def retain_runs(collection: dict[str, Any], previous: dict[str, Any] | None, *, keep: int) -> dict[str, Any]:
     """``collection`` (as ``source_collection`` wrote it for the run going
     live) with the runs the bucket keeps beside it: ``xue:runs`` names the
@@ -1519,7 +1494,7 @@ def retain_runs(collection: dict[str, Any], previous: dict[str, Any] | None, *, 
     links[at:at] = [
         {
             "rel": "item",
-            "href": _own_item_href(run),
+            "href": own_item_href(run),
             "type": GEOJSON_MEDIA_TYPE,
             **({"title": titles[run]} if run in titles else {}),
         }

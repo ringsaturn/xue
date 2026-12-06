@@ -6,7 +6,7 @@ the Item cannot be read, so either one can send viewers to a run's objects.
 The delivery targets (mk/r2.mk) read both through this module: an upload
 refuses a pointer whose Item names another run, a publish warns when R2's
 two disagree (it rewrites both), and a prune keeps every run either one
-names.
+names, and every run the source's Collection lists (``collection_runs``).
 
 Standard library only: the prune job runs on a runner with nothing but a
 checkout and the system ``python3``."""
@@ -144,3 +144,29 @@ def read_json(path: str) -> Any:
             return json.load(handle)
     except (OSError, ValueError) as exc:
         raise LiveDocumentError(f"cannot read {path}: {exc}") from exc
+
+
+RUNS_FIELD = "xue:runs"
+
+
+def own_item_href(directory: str) -> str:
+    """A run's own Item beside its manifest, as its Collection links it."""
+    return f"../{directory}/item.json"
+
+
+def collection_runs(collection: dict[str, Any]) -> list[str]:
+    """The run directories a source's Collection says are on the bucket,
+    the live one first: its ``xue:runs``, or for a Collection written
+    before the field only the live run, and that only when the run has an
+    Item of its own (a rolling round has none, and nothing lists it)."""
+    runs = collection.get(RUNS_FIELD)
+    if runs is not None:
+        if not (isinstance(runs, list) and runs and all(isinstance(run, str) and run for run in runs)):
+            raise LiveDocumentError(f"{RUNS_FIELD} must be a non-empty list of run directories")
+        return list(runs)
+    live = collection.get("xue:live")
+    links = collection.get("links", [])
+    hrefs = {link.get("href") for link in links if isinstance(link, dict) and link.get("rel") == "alternate"}
+    if isinstance(live, str) and own_item_href(live) in hrefs:
+        return [live]
+    return []
