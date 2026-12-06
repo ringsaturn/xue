@@ -213,8 +213,6 @@ export const zh: Record<MessageKey, string> = {
   creditsSilam: "空气质量预报：FMI SILAM v6.1 全球 0.2°，CC BY 4.0",
   creditsCfs: "季节预报：CFSv2，9 个月，6 小时间隔",
   creditsEcmwf: "含经修改的 ECMWF 数据，CC BY 4.0",
-  creditsIfsHres:
-    "改编自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授权；经 Open-Meteo 转发；IFS HRES 约 9 公里，重采样到 0.1°",
   creditsMrms: "雷达观测：MRMS，美国本土",
   creditsNexrad: "单站雷达：基本反射率与径向速度，美国",
   creditsJma: "雷达降水：气象厅临近预报，日本（重采样）",
@@ -879,8 +877,7 @@ export const zh: Record<MessageKey, string> = {
   compareHeading: "模式对比",
   compareIntro:
     "同一地点、同一时间轴上的全部实时预报模式：各家起报对未来数小时至数日的预报，并列于最近机场的实况报文之旁。",
-  compareMetaDescription:
-    "逐小时对比 GFS、ECMWF、AIFS、IFS HRES 与 HRRR 在同一地点的预报，并与最近机场的 METAR 报文对照。",
+  compareMetaDescription: "逐小时对比 GFS、ECMWF、AIFS 与 HRRR 在同一地点的预报，并与最近机场的 METAR 报文对照。",
   compareLatitude: "纬度",
   compareLongitude: "经度",
   compareLocate: "使用我的位置",

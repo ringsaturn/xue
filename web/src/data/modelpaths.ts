@@ -24,7 +24,6 @@ export const FORECAST_MODEL_IDS: readonly ForecastModelId[] = [
   "ecmwf",
   "ifs",
   "aifs",
-  "ifshres",
   "cfs",
   "hrrr",
   "rrfs",

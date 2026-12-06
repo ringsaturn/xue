@@ -223,8 +223,6 @@ export const tr: Record<MessageKey, string> = {
   creditsSilam: "Hava kalitesi tahmini: FMI SILAM v6.1 küresel 0,2°, CC BY 4.0",
   creditsCfs: "Mevsimlik tahmin: CFSv2, 9 ay, 6 saatte bir",
   creditsEcmwf: "Değiştirilmiş ECMWF verisi içerir, CC BY 4.0",
-  creditsIfsHres:
-    "ECMWF IFS'ten ECMWF tarafından uyarlandı, CC BY 4.0 ile lisanslı; Open-Meteo üzerinden; IFS HRES ~9 km, 0,1°'ye yeniden örneklendi",
   creditsMrms: "Radar gözlemleri: MRMS, ABD anakarası",
   creditsNexrad: "Tekil radar: yansıtıcılık ve radyal hız, ABD",
   creditsJma: "Radar yağışı: JMA nowcast, Japonya (yeniden ızgaralanmış)",
@@ -903,7 +901,7 @@ export const tr: Record<MessageKey, string> = {
   compareIntro:
     "Canlı tahmin modellerinin tümü tek bir noktada, tek bir saat üzerinde: her koşunun önümüzdeki saatler için söyledikleri, en yakın havalimanının kendi raporlarının yanında.",
   compareMetaDescription:
-    "GFS, ECMWF, AIFS, IFS HRES ve HRRR tahminlerini tek bir noktada saat saat, en yakın havalimanının METAR raporlarıyla karşılaştırın.",
+    "GFS, ECMWF, AIFS ve HRRR tahminlerini tek bir noktada saat saat, en yakın havalimanının METAR raporlarıyla karşılaştırın.",
   compareLatitude: "Enlem",
   compareLongitude: "Boylam",
   compareLocate: "Konumumu kullan",

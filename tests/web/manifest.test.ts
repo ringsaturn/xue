@@ -1004,7 +1004,6 @@ describe("dataset kinds", () => {
       "ecmwf",
       "ifs",
       "aifs",
-      "ifshres",
       "cfs",
       "hrrr",
       "rrfs",

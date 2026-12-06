@@ -219,8 +219,6 @@ export const ko: Record<MessageKey, string> = {
   creditsSilam: "대기질 예보: FMI SILAM v6.1 전 지구 0.2°, CC BY 4.0",
   creditsCfs: "계절 예보: CFSv2, 9개월, 6시간 간격",
   creditsEcmwf: "수정된 ECMWF 자료 포함, CC BY 4.0",
-  creditsIfsHres:
-    "ECMWF IFS를 각색, 제공 ECMWF, CC BY 4.0 라이선스; Open-Meteo 경유; IFS HRES 약 9 km, 0.1°로 재샘플링",
   creditsMrms: "레이더 관측: MRMS, 미국 본토",
   creditsNexrad: "단일 레이더: 반사도와 시선 속도, 미국",
   creditsJma: "레이더 강수: 기상청 실황예보, 일본 (재격자화)",
@@ -894,7 +892,7 @@ export const ko: Record<MessageKey, string> = {
   compareIntro:
     "한 지점, 한 시간축 위에 운영 중인 예보 모델을 모두 놓습니다. 각 모델이 앞으로의 시간을 어떻게 예보하는지, 가장 가까운 공항의 관측과 나란히 읽을 수 있습니다.",
   compareMetaDescription:
-    "GFS·ECMWF·AIFS·IFS HRES·HRRR 예보를 한 지점에서 시간별로 비교하고, 가장 가까운 공항의 METAR 관측과 대조합니다.",
+    "GFS·ECMWF·AIFS·HRRR 예보를 한 지점에서 시간별로 비교하고, 가장 가까운 공항의 METAR 관측과 대조합니다.",
   compareLatitude: "위도",
   compareLongitude: "경도",
   compareLocate: "내 위치 사용",

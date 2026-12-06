@@ -249,8 +249,6 @@ export const ar: Record<MessageKey, string> = {
   creditsSilam: "توقعات جودة الهواء: FMI SILAM v6.1 عالمي 0.2°، CC BY 4.0",
   creditsCfs: "توقعات موسمية: CFSv2، مدى 9 أشهر، كل 6 ساعات",
   creditsEcmwf: "يتضمن بيانات معدّلة من ECMWF، CC BY 4.0",
-  creditsIfsHres:
-    "مقتبس من ECMWF IFS من إعداد ECMWF، بترخيص CC BY 4.0؛ عبر Open-Meteo؛ IFS HRES نحو 9 km، أعيد تشكيله إلى 0.1°",
   creditsMrms: "أرصاد الرادار: MRMS، الولايات المتحدة المتصلة",
   creditsNexrad: "رادار موقع منفرد: الانعكاسية الأساسية والسرعة، الولايات المتحدة",
   creditsJma: "هطول الرادار: التنبؤ الآني من JMA، اليابان (أعيد تشكيل الشبكة)",
@@ -916,8 +914,7 @@ export const ar: Record<MessageKey, string> = {
   compareHeading: "مقارنة النماذج",
   compareIntro:
     "كل نماذج التوقعات الحية عند نقطة واحدة وعلى توقيت واحد: ما تقوله كل دورة للساعات القادمة، بجانب تقارير أقرب مطار.",
-  compareMetaDescription:
-    "قارن توقعات GFS وECMWF وAIFS وIFS HRES وHRRR عند نقطة واحدة، ساعة بساعة، مع تقارير METAR لأقرب مطار.",
+  compareMetaDescription: "قارن توقعات GFS وECMWF وAIFS وHRRR عند نقطة واحدة، ساعة بساعة، مع تقارير METAR لأقرب مطار.",
   compareLatitude: "خط العرض",
   compareLongitude: "خط الطول",
   compareLocate: "استخدم موقعي",

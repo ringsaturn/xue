@@ -223,8 +223,6 @@ export const ru: Record<MessageKey, string> = {
   creditsSilam: "Прогноз качества воздуха: FMI SILAM v6.1, глобально, 0,2°, CC BY 4.0",
   creditsCfs: "Сезонный прогноз: CFSv2, 9 месяцев, каждые 6 часов",
   creditsEcmwf: "Содержит изменённые данные ECMWF, CC BY 4.0",
-  creditsIfsHres:
-    "Адаптировано из ECMWF IFS центром ECMWF, лицензия CC BY 4.0; через Open-Meteo; IFS HRES ~9 км, пересэмплировано до 0,1°",
   creditsMrms: "Радарные наблюдения: MRMS, континентальные США",
   creditsNexrad: "Отдельные радары: отражаемость и радиальная скорость, США",
   creditsJma: "Радарные осадки: наукаст JMA, Япония (пересетка)",
@@ -901,7 +899,7 @@ export const ru: Record<MessageKey, string> = {
   compareIntro:
     "Все действующие прогностические модели в одной точке, на одной шкале времени: что каждый выпуск даёт на ближайшие часы, рядом со сводками ближайшего аэропорта.",
   compareMetaDescription:
-    "Сравните прогнозы GFS, ECMWF, AIFS, IFS HRES и HRRR в одной точке час за часом со сводками METAR ближайшего аэропорта.",
+    "Сравните прогнозы GFS, ECMWF, AIFS и HRRR в одной точке час за часом со сводками METAR ближайшего аэропорта.",
   compareLatitude: "Широта",
   compareLongitude: "Долгота",
   compareLocate: "Моё местоположение",
