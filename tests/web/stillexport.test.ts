@@ -24,4 +24,13 @@ describe("parseLinearGradient", () => {
     expect(parseLinearGradient("linear-gradient(0deg, #000, #fff)")?.angle).toBe(0);
     expect(parseLinearGradient("none")).toBeNull();
   });
+
+  it("keeps a repeating gradient's pixel period", () => {
+    const parsed = parseLinearGradient(
+      "repeating-linear-gradient(135deg, rgb(179, 13, 46) 0px, rgb(179, 13, 46) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 4px)",
+    );
+    expect(parsed?.angle).toBe(135);
+    expect(parsed?.period).toBe(4);
+    expect(parsed?.stops.map((stop) => stop.at)).toEqual([0, 0.25, 0.25, 1]);
+  });
 });
