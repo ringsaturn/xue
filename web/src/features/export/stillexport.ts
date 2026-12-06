@@ -18,6 +18,10 @@ export interface ParsedGradient {
   /** The direction in CSS degrees: 180 runs top to bottom. */
   angle: number;
   stops: GradientStop[];
+  /** For a `repeating-linear-gradient` written in pixels (the hatched
+   * swatches): the length of one repeat in CSS pixels, the stops placed
+   * along it. */
+  period?: number;
 }
 
 /** `s` split at the commas outside parentheses. */
@@ -42,7 +46,8 @@ const SIDE_ANGLES: Record<string, number> = { top: 0, right: 90, bottom: 180, le
 
 /** The first `linear-gradient(…)` of a computed `background-image`, or null.
  * Lengths other than percentages are spread like unplaced stops: the legend's
- * ramps are written in percentages or not at all. */
+ * ramps are written in percentages or not at all. A repeating gradient whose
+ * stops are all in pixels carries its period instead. */
 export function parseLinearGradient(image: string): ParsedGradient | null {
   const open = image.indexOf("linear-gradient(");
   if (open < 0) return null;
@@ -59,6 +64,7 @@ export function parseLinearGradient(image: string): ParsedGradient | null {
     }
   }
   if (end < 0) return null;
+  const repeating = image.slice(Math.max(0, open - "repeating-".length), open) === "repeating-";
   const parts = topLevelParts(image.slice(open + "linear-gradient(".length, end));
   let angle = 180;
   const head = parts[0] ?? "";
@@ -72,18 +78,27 @@ export function parseLinearGradient(image: string): ParsedGradient | null {
     parts.shift();
   }
   const stops: GradientStop[] = [];
+  const pixels: (number | null)[] = [];
   for (const part of parts) {
     // A stop is a colour, then up to two positions: `red 10% 20%` is two.
     const match = /^(.*?)((?:\s+-?[\d.]+(?:%|px)?)*)$/.exec(part);
     if (!match) continue;
     const color = match[1]!.trim();
     const positions = match[2]!.trim().split(/\s+/).filter(Boolean);
-    if (positions.length === 0) stops.push({ color, at: null });
+    if (positions.length === 0) {
+      stops.push({ color, at: null });
+      pixels.push(null);
+    }
     for (const position of positions) {
       stops.push({ color, at: position.endsWith("%") ? Number.parseFloat(position) / 100 : null });
+      pixels.push(/^-?[\d.]+(px)?$/.test(position) ? Number.parseFloat(position) : null);
     }
   }
   if (stops.length === 0) return null;
+  const period = pixels.at(-1);
+  if (repeating && period && period > 0 && pixels.every((px) => px !== null)) {
+    return { angle, stops: stops.map((stop, i) => ({ color: stop.color, at: pixels[i]! / period })), period };
+  }
   return { angle, stops: spreadStops(stops) };
 }
 
@@ -117,6 +132,54 @@ function haloFor(ink: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 128 ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.75)";
 }
 
+function clear(color: string): boolean {
+  return /rgba\(\s*0,\s*0,\s*0,\s*0\s*\)|transparent/.test(color);
+}
+
+/** The box's borders, whether or not it is filled: one rounded stroke when
+ * the four sides agree, otherwise each side as its own band (the freezing
+ * line's swatch is a top border alone). */
+function paintBorders(
+  context: CanvasRenderingContext2D,
+  style: CSSStyleDeclaration,
+  box: { x: number; y: number; w: number; h: number },
+  corner: number,
+  scaleX: number,
+  scaleY: number,
+): void {
+  const sides = (["Top", "Right", "Bottom", "Left"] as const).map((side) => {
+    const width = Number.parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) || 0;
+    const kind = style.getPropertyValue(`border-${side.toLowerCase()}-style`);
+    const color = style.getPropertyValue(`border-${side.toLowerCase()}-color`);
+    return { width: kind === "none" || kind === "hidden" || clear(color) ? 0 : width, color };
+  });
+  if (sides.every((side) => side.width === 0)) return;
+  const [top, right, bottom, left] = sides as [
+    (typeof sides)[0],
+    (typeof sides)[0],
+    (typeof sides)[0],
+    (typeof sides)[0],
+  ];
+  if (sides.every((side) => side.width === top.width && side.color === top.color)) {
+    const line = Math.max(1, top.width * scaleX);
+    context.beginPath();
+    context.roundRect(box.x + line / 2, box.y + line / 2, box.w - line, box.h - line, Math.max(0, corner - line / 2));
+    context.lineWidth = line;
+    context.strokeStyle = top.color;
+    context.stroke();
+    return;
+  }
+  const band = (color: string, x: number, y: number, w: number, h: number) => {
+    if (w <= 0 || h <= 0) return;
+    context.fillStyle = color;
+    context.fillRect(x, y, w, h);
+  };
+  band(top.color, box.x, box.y, box.w, top.width * scaleY);
+  band(bottom.color, box.x, box.y + box.h - bottom.width * scaleY, box.w, bottom.width * scaleY);
+  band(left.color, box.x, box.y, left.width * scaleX, box.h);
+  band(right.color, box.x + box.w - right.width * scaleX, box.y, right.width * scaleX, box.h);
+}
+
 function visible(element: Element): boolean {
   const style = getComputedStyle(element);
   return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0;
@@ -147,7 +210,7 @@ export function paintLegend(context: CanvasRenderingContext2D, legend: HTMLEleme
     const radius = Math.min(box.w, box.h) / 2;
     const corner = Math.min(radius, (Number.parseFloat(style.borderTopLeftRadius) || 0) * scaleX);
     const gradient = parseLinearGradient(style.backgroundImage);
-    const filled = gradient !== null || !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)|transparent/.test(style.backgroundColor);
+    const filled = gradient !== null || !clear(style.backgroundColor);
     if (filled) {
       context.beginPath();
       context.roundRect(box.x, box.y, box.w, box.h, corner);
@@ -159,11 +222,17 @@ export function paintLegend(context: CanvasRenderingContext2D, legend: HTMLEleme
         const cx = box.x + box.w / 2;
         const cy = box.y + box.h / 2;
         const fill = context.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half);
-        for (const stop of gradient.stops) {
-          try {
-            fill.addColorStop(stop.at ?? 0, stop.color);
-          } catch {
-            // A colour the canvas cannot read is left out of the ramp.
+        // A repeating gradient is laid out once per period along the line.
+        const period = gradient.period ? gradient.period * scaleX : 2 * half;
+        const repeats = Math.min(256, Math.ceil((2 * half) / period));
+        for (let k = 0; k < repeats; k += 1) {
+          for (const stop of gradient.stops) {
+            const at = Math.min(1, ((k + (stop.at ?? 0)) * period) / (2 * half));
+            try {
+              fill.addColorStop(at, stop.color);
+            } catch {
+              // A colour the canvas cannot read is left out of the ramp.
+            }
           }
         }
         context.fillStyle = fill;
@@ -171,13 +240,8 @@ export function paintLegend(context: CanvasRenderingContext2D, legend: HTMLEleme
         context.fillStyle = style.backgroundColor;
       }
       context.fill();
-      const border = Number.parseFloat(style.borderTopWidth) || 0;
-      if (border > 0 && style.borderTopStyle !== "none") {
-        context.lineWidth = Math.max(1, border * scaleX);
-        context.strokeStyle = style.borderTopColor;
-        context.stroke();
-      }
     }
+    paintBorders(context, style, box, corner, scaleX, scaleY);
     for (const node of element.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE) continue;
       const words = (node.textContent ?? "").replace(/\s+/g, " ").trim();
