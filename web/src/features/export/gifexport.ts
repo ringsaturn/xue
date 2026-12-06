@@ -170,14 +170,25 @@ export function drawCaption(context: CanvasRenderingContext2D, caption: GifCapti
   const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
   context.save();
   context.textBaseline = "top";
-  // White on a dark shadow reads over a pale basemap and a dark one alike.
-  context.fillStyle = "#fff";
-  context.shadowColor = "rgba(0, 0, 0, 0.75)";
-  context.shadowBlur = Math.round(unit / 3);
-  context.font = `600 ${Math.round(unit * 1.5)}px system-ui, sans-serif`;
-  context.fillText(caption.title, pad, pad);
-  context.font = `500 ${unit}px ${mono}`;
-  context.fillText(caption.code, pad, pad + Math.round(unit * 1.9));
+  // The title floats on the map, so it takes the ink the page's own map
+  // labels take over this basemap (--map-ink, from data-ground): dark with a
+  // pale halo over a light ground, white with a dark one over a dark ground.
+  const { ink, halo } = captionInk(context);
+  const blur = Math.max(2, Math.round(unit / 3));
+  const header = () => {
+    context.font = `600 ${Math.round(unit * 1.5)}px system-ui, sans-serif`;
+    context.fillText(caption.title, pad, pad);
+    context.font = `500 ${unit}px ${mono}`;
+    context.fillText(caption.code, pad, pad + Math.round(unit * 1.9));
+  };
+  context.fillStyle = ink;
+  context.shadowColor = halo;
+  // Twice, as the page's label shadow stacks two blurs: one alone is too
+  // faint to lift the words off busy ground.
+  context.shadowBlur = blur * 2;
+  header();
+  context.shadowBlur = blur;
+  header();
   // The stamp and the credits sit on one strip along the bottom edge.
   const strip = Math.round(unit * 2.2);
   context.shadowBlur = 0;
@@ -195,6 +206,21 @@ export function drawCaption(context: CanvasRenderingContext2D, caption: GifCapti
   context.fillText(line, width - pad, height - strip / 2);
   if (caption.subtitle) drawSubtitle(context, caption.subtitle, unit, height - strip - pad);
   context.restore();
+}
+
+/** The over-map ink of the page at this moment and a halo to set it off:
+ * the canvas reads the colour back as `#rrggbb` or `rgba(…)`. */
+function captionInk(context: CanvasRenderingContext2D): { ink: string; halo: string } {
+  const declared = getComputedStyle(document.body).getPropertyValue("--map-ink").trim();
+  context.fillStyle = "#fff";
+  if (declared) context.fillStyle = declared;
+  const ink = String(context.fillStyle);
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(ink);
+  const [r = 255, g = 255, b = 255] = hex
+    ? hex.slice(1).map((part) => Number.parseInt(part, 16))
+    : (ink.match(/[\d.]+/g) ?? []).map(Number);
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
+  return { ink, halo: light ? "rgba(0, 0, 0, 0.75)" : "rgba(243, 239, 230, 0.95)" };
 }
 
 /** The subtitle, centred over the stamp strip with its foot at `bottom`:
