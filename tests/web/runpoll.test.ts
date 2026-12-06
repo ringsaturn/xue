@@ -99,6 +99,7 @@ function harness({
     metadata: metadata ? {} : null,
     mosaic: null,
     playing,
+    requestedRun: null as string | null,
     selectedModelId: "gfs",
     switching: false,
     currentManifestCrc: CRC as string | null,
@@ -108,6 +109,7 @@ function harness({
   };
   const deps = {
     checkMosaicForNewRuns: vi.fn(async () => {}),
+    checkPinnedRun: vi.fn(async () => {}),
     crossSection: { runOpened: vi.fn() },
     embedHub: { emitSource: vi.fn() },
     ensureProbeSessions: vi.fn(),
@@ -267,6 +269,18 @@ describe("a manifest published again under the same path", () => {
     expect(deps.initialize).not.toHaveBeenCalled();
     expect(page.currentManifestCrc).toBe("0000f00d");
     expect(deps.sessionRegistry.columns.end).not.toHaveBeenCalled();
+  });
+});
+
+describe("a pinned cycle", () => {
+  it("is left to the run picker, which a newer live run does not move", async () => {
+    const { page, deps, poll } = harness();
+    page.requestedRun = "2026081500";
+    const asked = serve(pointerRoute(pointer(NEXT_RUN, "0000beef")));
+    await poll.checkForNewRun();
+    expect(deps.checkPinnedRun).toHaveBeenCalledTimes(1);
+    expect(asked).toEqual([]);
+    expect(deps.initialize).not.toHaveBeenCalled();
   });
 });
 
