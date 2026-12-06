@@ -250,7 +250,7 @@ class ImportTests(unittest.TestCase):
             "print(status, ','.join(heavy))"
         )
         completed = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, cwd=ROOT, check=True)
-        self.assertEqual(completed.stdout.strip().splitlines(), ["gfs.2026120606", "gfs.2026120600", "0 "])
+        self.assertEqual(completed.stdout.strip().splitlines(), ["gfs.2026120606", "gfs.2026120600", "0"])
 
 
 if __name__ == "__main__":
