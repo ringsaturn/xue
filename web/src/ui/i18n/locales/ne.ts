@@ -237,8 +237,6 @@ export const ne: Record<MessageKey, string> = {
   creditsSilam: "वायु गुणस्तर पूर्वानुमान: FMI SILAM v6.1 विश्वव्यापी 0.2°, CC BY 4.0",
   creditsCfs: "मौसमी पूर्वानुमान: CFSv2, 9 महिना, हरेक 6 घण्टा",
   creditsEcmwf: "परिमार्जित ECMWF डेटा समावेश, CC BY 4.0",
-  creditsIfsHres:
-    "ECMWF को IFS बाट रूपान्तरित, CC BY 4.0 अन्तर्गत; Open-Meteo मार्फत; IFS HRES ~9 km, 0.1° मा पुनर्नमूना गरिएको",
   creditsMrms: "रडार अवलोकन: MRMS, संयुक्त राज्य अमेरिकाको मुख्य भूभाग",
   creditsNexrad: "एकल स्टेसन रडार: आधार परावर्तकता र वेग, संयुक्त राज्य अमेरिका",
   creditsJma: "रडार वर्षा: JMA नाउकास्ट, जापान (पुनर्ग्रिड गरिएको)",
@@ -922,7 +920,7 @@ export const ne: Record<MessageKey, string> = {
   compareIntro:
     "एउटै बिन्दुमा, एउटै घडीमा सबै प्रत्यक्ष पूर्वानुमान मोडेल: आगामी घण्टाहरूका लागि हरेक रनले के भन्छ, नजिकको विमानस्थलका आफ्नै रिपोर्टसँगै।",
   compareMetaDescription:
-    "एउटै बिन्दुमा GFS, ECMWF, AIFS, IFS HRES र HRRR पूर्वानुमान घण्टैपिच्छे तुलना गर्नुहोस्, नजिकको विमानस्थलका METAR रिपोर्टसँग।",
+    "एउटै बिन्दुमा GFS, ECMWF, AIFS र HRRR पूर्वानुमान घण्टैपिच्छे तुलना गर्नुहोस्, नजिकको विमानस्थलका METAR रिपोर्टसँग।",
   compareLatitude: "अक्षांश",
   compareLongitude: "देशान्तर",
   compareLocate: "मेरो स्थान प्रयोग गर्नुहोस्",

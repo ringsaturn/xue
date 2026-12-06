@@ -1,12 +1,12 @@
 # Xue
 
 > Xue (雪, "snow") is an open-source, static-site viewer of weather
-> forecasts. It plays whole NOAA GFS, ECMWF IFS, ECMWF AIFS, ECMWF IFS HRES,
+> forecasts. It plays whole NOAA GFS, ECMWF IFS, ECMWF AIFS,
 > NOAA HRRR, NOAA RRFS, WOOF-NAM by Recast, NOAA GEFS-Aerosols, NCEP CFSv2, DWD ICON-EU, Météo-France
 > ARPEGE and JMA GSM runs and the centre of the CMA GRAPES GEPS ensemble — 2 m temperature, precipitation rate, 10 m and upper-air wind, sea
 > level pressure, isobaric geopotential height, temperature, humidity and
 > water vapour flux, aerosol optical depth and particulate matter, out to
-> 240 hours (360 for AIFS, IFS HRES and CMA GRAPES GEPS, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for
+> 240 hours (360 for AIFS and CMA GRAPES GEPS, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for
 > GEFS-Aerosols and ICON-EU, 102 for ARPEGE, 264 for GSM, 6552 — thirty-nine weeks —
 > for CFSv2) — as
 > smooth animations over a
@@ -21,7 +21,7 @@
 Facts worth getting right:
 
 - Live sources, one shell (the ids are the viewer paths, `/<id>`, and the `--model` values).
-  Forecasts: `gfs`, `sflux`, `ecmwf`, `ifs`, `aifs`, `ifshres`, `hrrr`, `rrfs`,
+  Forecasts: `gfs`, `sflux`, `ecmwf`, `ifs`, `aifs`, `hrrr`, `rrfs`,
   `woofnam`, `gefsaero`, `cmadust`, `silam`, `cfs`, `iconeu`, `arpege`, `gsm`, `cmageps`. Observations:
   `mrms`, `jma`, `hkonowcast`, `cwa`, `aurora` and the satellites `himawari`, `himawarijp`,
   `goeseast`, `goeswest`, `meteosat`. Cases only (no live pointer, no place
@@ -99,13 +99,7 @@ Facts worth getting right:
   CMA GRAPES GEPS's below) every 12 hours from F024 to F240; the deterministic
   fields stay the HRES run. IFS (`ifs`): the ECMWF set as published, on the
   0.1° grid, without the ensemble products. SFLUX: `tmp2m`,
-  `prate`, `dswrf`, `orog`, `wind10m`. IFS HRES (`ifshres`): the GFS surface set its
-  9 km product carries — `tmp2m`, `prate`, `dswrf`, `prmsl`, `gust`,
-  `tcdc`, `lcdc`, `mcdc`, `hcdc`, `cape`, `vis`, `dpt2m`, `tmpsfc`,
-  `icetk` and the vector pair `wind10m`, fifteen in all; no isobaric
-  levels, no waves, no sea ice cover. Its `prate` is the interval total
-  divided by the step and, like `dswrf` and `gust`, has no analysis
-  frame. HRRR: `tmp2m`, `prate`, `prmsl`, `hgt850`,
+  `prate`, `dswrf`, `orog`, `wind10m`. HRRR: `tmp2m`, `prate`, `prmsl`, `hgt850`,
   `hgt700`, `hgt500`, `tmp925`, `tmp850`, `tmp500`, `gust`, `tcdc`,
   `lcdc`, `mcdc`, `hcdc`, `cape`, `vis`, `dpt2m`, the forecast composite
   radar reflectivity `cref` (the same name and unit as the radar mosaics'),
@@ -262,10 +256,7 @@ Facts worth getting right:
   Meteosat data <year>", the year of distribution stamped where the
   attribution is shown; no endorsement implied); `aurora` is NOAA SWPC's
   OVATION model output (a US Government work, public domain, attribution
-  requested, no endorsement implied); `ifshres` is ECMWF IFS HRES
-  forwarded by Open-Meteo, CC BY 4.0 ("Adapted from ECMWF IFS by ECMWF,
-  licensed under CC BY 4.0", via Open-Meteo, open-meteo.com — neither
-  ECMWF nor Open-Meteo endorses this use); `efas` and `efaswb` are
+  requested, no endorsement implied); `efas` and `efaswb` are
   Copernicus Emergency Management Service information from the Early
   Warning Data Store, under its terms ("Contains modified Copernicus
   Emergency Management Service information"); `era5` is Copernicus
@@ -366,7 +357,7 @@ prefix; a crawler stays.
   day-ahead close, 10:00 US Central) the newest run live at the cutoff on
   each day. Measurements, not an SLA; the data is `metrics/latency.json`
   at the data root (docs/metrics.md).
-- `/<id>`, one of `/gfs|sflux|ecmwf|ifs|aifs|ifshres|cfs|hrrr|rrfs|woofnam|iconeu|arpege|cmageps|gefsaero|cmadust|silam|mrms|jma|hkonowcast|cwa|cma|himawari|himawarijp|goeseast|goeswest|meteosat|aurora|geo|gibs`
+- `/<id>`, one of `/gfs|sflux|ecmwf|ifs|aifs|cfs|hrrr|rrfs|woofnam|iconeu|arpege|cmageps|gefsaero|cmadust|silam|mrms|jma|hkonowcast|cwa|cma|himawari|himawarijp|goeseast|goeswest|meteosat|aurora|geo|gibs`
   (the path, e.g. `/ecmwf?type=wind850`; `/` is GFS) — which live source.
   `/?model=mrms3d` (the MRMS 3D volume, its live publishing paused) has no
   path of its own and stays a query on `/`. Link to a dataset by its path:
@@ -602,7 +593,7 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
 
 - One mutable live pointer per source (JSON, schema 1): `latest.json` (GFS),
   `latest-sflux.json`, `latest-ecmwf.json`, `latest-aifs.json`,
-  `latest-ifshres.json`, `latest-hrrr.json`, `latest-rrfs.json`, `latest-woofnam.json`, `latest-gefsaero.json`, `latest-cmadust.json`, `latest-silam.json`, `latest-cfs.json`, `latest-iconeu.json`, `latest-arpege.json`, `latest-cmageps.json`, `latest-mrms.json`, `latest-jma.json`, `latest-hkonowcast.json`, `latest-cwa.json`,
+  `latest-hrrr.json`, `latest-rrfs.json`, `latest-woofnam.json`, `latest-gefsaero.json`, `latest-cmadust.json`, `latest-silam.json`, `latest-cfs.json`, `latest-iconeu.json`, `latest-arpege.json`, `latest-cmageps.json`, `latest-mrms.json`, `latest-jma.json`, `latest-hkonowcast.json`, `latest-cwa.json`,
   `latest-himawari.json`, `latest-himawarijp.json`, `latest-goeseast.json`,
   `latest-goeswest.json`, `latest-meteosat.json`. Fields: `schemaVersion`,
   `model`, `product`, `run` (YYYYMMDDHH, UTC), `runTime` (ISO 8601),
@@ -744,7 +735,7 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
 
 - `indicators/` under the data root holds area-weighted weather indicators
   for soybean regions (US Midwest, Brazil, Argentina), computed from the
-  published GFS, ECMWF IFS, AIFS and IFS HRES runs: `index.json` (regions,
+  published GFS, ECMWF IFS and AIFS runs: `index.json` (regions,
   features, calendar, files with byte offsets), one append-only
   `features/<source>/<yyyy-mm>.jsonl` per source and month, and
   `season/<region>.<season>.json` running totals. Physical quantities

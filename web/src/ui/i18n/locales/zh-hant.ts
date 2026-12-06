@@ -213,8 +213,6 @@ export const zhHant: Record<MessageKey, string> = {
   creditsSilam: "空氣品質預報：FMI SILAM v6.1 全球 0.2°，CC BY 4.0",
   creditsCfs: "季節預報：CFSv2，9 個月，6 小時間隔",
   creditsEcmwf: "含經修改的 ECMWF 資料，CC BY 4.0",
-  creditsIfsHres:
-    "改編自 ECMWF IFS，由 ECMWF 提供，依 CC BY 4.0 授權；經 Open-Meteo 轉發；IFS HRES 約 9 公里，重新取樣至 0.1°",
   creditsMrms: "雷達觀測：MRMS，美國本土",
   creditsNexrad: "單站雷達：基本反射率與徑向速度，美國",
   creditsJma: "雷達降水：氣象廳臨近預報，日本（重採樣）",
@@ -879,8 +877,7 @@ export const zhHant: Record<MessageKey, string> = {
   compareHeading: "模式比較",
   compareIntro:
     "同一地點、同一時間軸上的全部即時預報模式：各家起報對未來數小時至數日的預報，並列於最近機場的實況報文之旁。",
-  compareMetaDescription:
-    "逐小時比較 GFS、ECMWF、AIFS、IFS HRES 與 HRRR 在同一地點的預報，並與最近機場的 METAR 報文對照。",
+  compareMetaDescription: "逐小時比較 GFS、ECMWF、AIFS 與 HRRR 在同一地點的預報，並與最近機場的 METAR 報文對照。",
   compareLatitude: "緯度",
   compareLongitude: "經度",
   compareLocate: "使用我的位置",

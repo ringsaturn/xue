@@ -221,8 +221,6 @@ export const fr: Record<MessageKey, string> = {
   creditsSilam: "Prévision de la qualité de l’air : FMI SILAM v6.1 global 0,2°, CC BY 4.0",
   creditsCfs: "Prévision saisonnière : CFSv2, 9 mois, toutes les 6 heures",
   creditsEcmwf: "Contient des données ECMWF modifiées, CC BY 4.0",
-  creditsIfsHres:
-    "Adapté de l'IFS d'ECMWF par ECMWF, sous licence CC BY 4.0 ; via Open-Meteo ; IFS HRES ~9 km, rééchantillonné à 0,1°",
   creditsMrms: "Observations radar : MRMS, États-Unis contigus",
   creditsNexrad: "Radar individuel : réflectivité et vitesse radiale, États-Unis",
   creditsJma: "Précipitations radar : prévision immédiate JMA, Japon (remaillé)",
@@ -906,7 +904,7 @@ export const fr: Record<MessageKey, string> = {
   compareIntro:
     "Tous les modèles de prévision en direct en un point, sur une même horloge : ce que chaque réseau annonce pour les heures à venir, à côté des messages de l'aéroport le plus proche.",
   compareMetaDescription:
-    "Comparez les prévisions GFS, ECMWF, AIFS, IFS HRES et HRRR en un point, heure par heure, avec les messages METAR de l'aéroport le plus proche.",
+    "Comparez les prévisions GFS, ECMWF, AIFS et HRRR en un point, heure par heure, avec les messages METAR de l'aéroport le plus proche.",
   compareLatitude: "Latitude",
   compareLongitude: "Longitude",
   compareLocate: "Utiliser ma position",

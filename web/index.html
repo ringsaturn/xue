@@ -126,7 +126,6 @@
               "NOAA GFS 0.25° and GFS surface-flux 13 km runs, hourly to 120 h and 3-hourly to 240 h",
               "ECMWF IFS 0.25° open data runs, 3-hourly to 144 h and 6-hourly to 240 h",
               "ECMWF AIFS Single 0.25° open data runs, the centre's data-driven model, 6-hourly to 360 h",
-              "ECMWF IFS HRES 0.1° surface runs from the centre's ~9 km operational forecast as Open-Meteo forwards it, hourly to 90 h and out to 360 h",
               "NOAA HRRR 3 km runs over the contiguous United States, a new cycle every hour, hourly to 18 h, with the model's forecast radar reflectivity",
               "NOAA CFSv2 seasonal runs on the coupled model's 0.9375° grid, 6-hourly out to 39 weeks from the 00Z and 12Z cycles",
               "DWD ICON-EU 0.0625° runs over Europe, hourly to 78 h and 3-hourly to 120 h",
@@ -160,7 +159,7 @@
             "@type": "Dataset",
             "@id": "https://xue.ringsaturn.me/#data",
             "name": "Xue live forecast bundles",
-            "description": "The current NOAA GFS, GFS surface-flux, ECMWF IFS, ECMWF AIFS, ECMWF IFS HRES 0.1°, NOAA HRRR, DWD ICON-EU, Météo-France ARPEGE and JMA GSM runs, ensemble statistics of the CMA GRAPES GEPS global ensemble, the CMA-CW dust forecast over Asia, the last three to four hours of the NOAA MRMS radar mosaic, the last day of the JMA precipitation nowcast over Japan and of the CWA radar composite over Taiwan, the newest Hong Kong Observatory rainfall nowcast over Hong Kong and the Pearl River Delta (four half-hourly frames, 30 to 120 minutes ahead), the last five to six hours of Himawari-9, GOES-19 and GOES-18 infrared imagery, Dust RGB and true colour composites over the three geostationary disks, and the last day of hourly Meteosat-12 imagery and Dust RGB over the 0° disk (which the viewer also shows as one geostationary mosaic, each disk clipped to the longitudes it sees least obliquely, at /geo), the last twelve hours of the NOAA SWPC OVATION aurora visibility probability on a 1° global grid, each a rolling window rebuilt every few minutes, converted into Zarr v3 stores: 8-bit quantized planes on the native grid with temporal residual prediction and Zstandard compression, one shard per variable, streamable by HTTP range request. Only the newest run per source is kept.",
+            "description": "The current NOAA GFS, GFS surface-flux, ECMWF IFS, ECMWF AIFS, NOAA HRRR, DWD ICON-EU, Météo-France ARPEGE and JMA GSM runs, ensemble statistics of the CMA GRAPES GEPS global ensemble, the CMA-CW dust forecast over Asia, the last three to four hours of the NOAA MRMS radar mosaic, the last day of the JMA precipitation nowcast over Japan and of the CWA radar composite over Taiwan, the newest Hong Kong Observatory rainfall nowcast over Hong Kong and the Pearl River Delta (four half-hourly frames, 30 to 120 minutes ahead), the last five to six hours of Himawari-9, GOES-19 and GOES-18 infrared imagery, Dust RGB and true colour composites over the three geostationary disks, and the last day of hourly Meteosat-12 imagery and Dust RGB over the 0° disk (which the viewer also shows as one geostationary mosaic, each disk clipped to the longitudes it sees least obliquely, at /geo), the last twelve hours of the NOAA SWPC OVATION aurora visibility probability on a 1° global grid, each a rolling window rebuilt every few minutes, converted into Zarr v3 stores: 8-bit quantized planes on the native grid with temporal residual prediction and Zstandard compression, one shard per variable, streamable by HTTP range request. Only the newest run per source is kept.",
             "url": "https://dataset.ringsaturn.me/xue/index.html",
             "license": "https://github.com/ringsaturn/xue#data-and-licensing",
             "isAccessibleForFree": true,
@@ -186,7 +185,6 @@
               { "@type": "CreativeWork", "identifier": "gefsaero", "name": "NOAA GEFS-Aerosols (Global Ensemble Forecast System aerosol member, 0.25°)", "url": "https://registry.opendata.aws/noaa-gefs/" },
               { "@type": "CreativeWork", "identifier": "cmadust", "name": "CMA-CW v1.0/DUST sand and dust forecast (China Meteorological Administration, WMO SDS-WAS Asian Center, 0.15° over East and Central Asia), via WMO WIS2", "url": "https://wis2.wmo.int/" },
               { "@type": "CreativeWork", "identifier": ["ecmwf", "ifs", "aifs"], "name": "ECMWF Open Data (real-time)", "url": "https://www.ecmwf.int/en/forecasts/datasets/open-data", "license": "https://creativecommons.org/licenses/by/4.0/" },
-              { "@type": "CreativeWork", "identifier": "ifshres", "name": "ECMWF IFS HRES surface fields forwarded by Open-Meteo (adapted from ECMWF IFS by ECMWF, licensed under CC BY 4.0, via Open-Meteo)", "url": "https://open-meteo.com", "license": "https://creativecommons.org/licenses/by/4.0/" },
               { "@type": "CreativeWork", "identifier": "silam", "name": "FMI SILAM global air quality 0.2°", "url": "https://silam.fmi.fi/", "license": "https://creativecommons.org/licenses/by/4.0/" },
               { "@type": "CreativeWork", "identifier": "iconeu", "name": "DWD ICON-EU 0.0625°", "url": "https://opendata.dwd.de/", "license": "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html" },
               { "@type": "CreativeWork", "identifier": "arpege", "name": "Météo-France ARPEGE 0.25°", "url": "https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/", "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/" },
@@ -230,7 +228,6 @@
               { "@type": "DataDownload", "name": "ECMWF live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-ecmwf.json" },
               { "@type": "DataDownload", "name": "ECMWF IFS 0.1° live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-ifs.json" },
               { "@type": "DataDownload", "name": "ECMWF AIFS live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-aifs.json" },
-              { "@type": "DataDownload", "name": "ECMWF IFS HRES 0.1° live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-ifshres.json" },
               { "@type": "DataDownload", "name": "HRRR live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-hrrr.json" },
               { "@type": "DataDownload", "name": "RRFS live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-rrfs.json" },
               { "@type": "DataDownload", "name": "WOOF-NAM live pointer", "encodingFormat": "application/json", "contentUrl": "https://dataset.ringsaturn.me/xue/latest-woofnam.json" },
@@ -1049,11 +1046,6 @@
               <small>ECMWF AI 0.25°</small>
               <span class="model-check" aria-hidden="true"></span>
             </a>
-            <a data-model="ifshres" href="/ifshres">
-              <span class="model-name">ECMWF-HRES</span>
-              <small>IFS 9KM &rarr; 0.1°</small>
-              <span class="model-check" aria-hidden="true"></span>
-            </a>
             <a data-model="cfs" href="/cfs">
               <span class="model-name">CFSv2</span>
               <small>NOAA seasonal 9M</small>
@@ -1312,7 +1304,6 @@
       <footer class="source-note">
         <span class="source-line">
           <span class="source-credit" data-credit-model="ecmwf">Contains modified <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noreferrer">ECMWF Open Data</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>);</span>
-          <span class="source-credit" data-credit-model="ifshres">Adapted from <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noreferrer">ECMWF IFS</a> by ECMWF, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, via <a href="https://open-meteo.com" target="_blank" rel="noreferrer">Open-Meteo</a>;</span>
           <span class="source-credit" data-credit-model="iconeu">Source: <a href="https://opendata.dwd.de/" target="_blank" rel="noreferrer">Deutscher Wetterdienst</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, quantized);</span>
           <span class="source-credit" data-credit-model="arpege">Source: <a href="https://www.data.gouv.fr/datasets/paquets-arpege-resolution-0-25deg/" target="_blank" rel="noreferrer">Météo-France</a> (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noreferrer">Licence Ouverte 2.0</a>, quantized);</span>
           <span class="source-credit" data-credit-model="gsm">Source: <a href="https://www.jma.go.jp/jma/indexe.html" target="_blank" rel="noreferrer">Japan Meteorological Agency</a> GSM via <a href="https://www.wis-jma.go.jp/cms/" target="_blank" rel="noreferrer">GISC Tokyo</a> (quantized);</span>
@@ -1443,13 +1434,6 @@
               <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noreferrer">
                 <span class="credits-name">ECMWF Open Data</span>
                 <small data-i18n="creditsEcmwf">Contains modified ECMWF data, CC BY 4.0</small>
-                <span class="credits-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-            <li>
-              <a href="https://open-meteo.com" target="_blank" rel="noreferrer">
-                <span class="credits-name">Open-Meteo</span>
-                <small data-i18n="creditsIfsHres">Adapted from ECMWF IFS by ECMWF, licensed under CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, resampled to 0.1°</small>
                 <span class="credits-arrow" aria-hidden="true">↗</span>
               </a>
             </li>

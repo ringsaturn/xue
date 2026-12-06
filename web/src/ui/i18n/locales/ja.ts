@@ -216,8 +216,6 @@ export const ja: Record<MessageKey, string> = {
   creditsSilam: "大気質予報：FMI SILAM v6.1 全球 0.2°、CC BY 4.0",
   creditsCfs: "季節予報：CFSv2、9 か月、6 時間間隔",
   creditsEcmwf: "改変した ECMWF データを含む（CC BY 4.0）",
-  creditsIfsHres:
-    "ECMWF IFS を ECMWF が提供、CC BY 4.0 に基づき改変（Open-Meteo 経由）、IFS HRES 約 9 km を 0.1° に再サンプリング",
   creditsMrms: "レーダー観測：MRMS、米国本土",
   creditsNexrad: "単一サイトレーダー：反射強度とドップラー速度、米国",
   creditsJma: "レーダー降水：気象庁ナウキャスト、日本（再格子化）",
@@ -890,7 +888,7 @@ export const ja: Record<MessageKey, string> = {
   compareIntro:
     "ひとつの地点、ひとつの時間軸に、稼働中の予報モデルをすべて並べます。各モデルがこの先の時間をどう予報しているかを、最寄りの空港の実況と並べて読めます。",
   compareMetaDescription:
-    "GFS・ECMWF・AIFS・IFS HRES・HRRR の予報を一地点で 1 時間ごとに比較し、最寄りの空港の METAR と照らし合わせます。",
+    "GFS・ECMWF・AIFS・HRRR の予報を一地点で 1 時間ごとに比較し、最寄りの空港の METAR と照らし合わせます。",
   compareLatitude: "緯度",
   compareLongitude: "経度",
   compareLocate: "現在地を使う",

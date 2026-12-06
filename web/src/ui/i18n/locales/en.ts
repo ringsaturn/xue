@@ -414,11 +414,6 @@ export const en = {
    * the track reads in months rather than in days. */
   creditsCfs: "Seasonal forecast: CFSv2, 9 months, 6-hourly",
   creditsEcmwf: "Contains modified ECMWF data, CC BY 4.0",
-  /** The IFS HRES line carries the attribution ECMWF's licence asks for on
-   * an adapted work, and names Open-Meteo, which forwards the centre's
-   * real-time archive and is where the resampling to 0.1° happens. */
-  creditsIfsHres:
-    "Adapted from ECMWF IFS by ECMWF, licensed under CC BY 4.0; via Open-Meteo; IFS HRES ~9 km, resampled to 0.1°",
   creditsMrms: "Radar observations: MRMS, contiguous US",
   creditsNexrad: "Single-site radar: base reflectivity and velocity, US",
   /** The JMA line carries the attribution its terms of use ask for (a
@@ -1455,7 +1450,7 @@ export const en = {
   compareIntro:
     "Every live forecast model at one point, on one clock: what each run says for the hours ahead, beside the nearest airport's own reports.",
   compareMetaDescription:
-    "Compare GFS, ECMWF, AIFS, IFS HRES and HRRR forecasts at one point, hour by hour, against the nearest airport's METAR reports.",
+    "Compare GFS, ECMWF, AIFS and HRRR forecasts at one point, hour by hour, against the nearest airport's METAR reports.",
   compareLatitude: "Latitude",
   compareLongitude: "Longitude",
   compareLocate: "Use my location",
