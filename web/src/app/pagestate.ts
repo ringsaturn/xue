@@ -65,6 +65,11 @@ export interface PageState {
    * the ordinary viewer. This is the case to open: the link's, then
    * whichever an embedding page switched to in place (`embedOpenCase`). */
   requestedCaseId: string | null;
+  /** The cycle the live view is pinned to (`?run=`, the run picker), or
+   * null for the live run. Only a forecast's run is pinned; a pinned run
+   * stays on screen when a newer one goes live, until the bucket stops
+   * keeping it (`runpicker.ts`). Never set while a case is open. */
+  requestedRun: string | null;
   activeCase: ShowcaseCase | null;
   /** The parts of the event the open case is one part of, when it is. */
   activeCaseParts: ShowcasePart[] | null;

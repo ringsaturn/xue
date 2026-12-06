@@ -164,6 +164,23 @@ export function searchForLiveModel(search: string, model: ForecastModelId): stri
   return `?${params.toString()}`;
 }
 
+/** The cycle `?run=` pins the live view to (`2026120512`), or null for the
+ * live run. Only the shape is checked here: a cycle the bucket no longer
+ * keeps opens the live run, which the run picker says (`runpicker.ts`). */
+export function parseRunFromSearch(search: string): string | null {
+  const run = (new URLSearchParams(search).get("run") ?? "").trim();
+  return /^[0-9]{10}$/.test(run) ? run : null;
+}
+
+/** The given query string with `run` named, or without it for the live
+ * run. */
+export function searchWithRun(search: string, run: string | null): string {
+  const params = new URLSearchParams(search);
+  if (run === null) params.delete("run");
+  else params.set("run", run);
+  return `?${params.toString()}`;
+}
+
 /** Showcase case requested by the page URL (`/showcase/<id>`,
  * `/ja/showcase/<id>`), or null for the live feed. A build with no case
  * pages (`i18n.ts::LANGUAGE_PATHS`) names the case in the query, read here

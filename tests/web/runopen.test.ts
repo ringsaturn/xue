@@ -49,6 +49,10 @@ const LIVE_ANSWER: LiveAnswer = {
   latest: { run: "2026120100", manifestCrc32: "00c0ffee" },
 };
 
+const PINNED = manifest("prate", "tmp2m");
+
+const PINNED_ANSWER = { manifest: PINNED, manifestUrl: "https://data.test/gfs.2026113018/manifest.json?v=0badf00d" };
+
 const CASE_ANSWER: CaseAnswer = { manifest: LIVE, manifestUrl: "https://data.test/case/manifest.json" };
 
 function showcase(overrides: Record<string, unknown> = {}): ShowcaseCase {
@@ -75,6 +79,7 @@ function member(id: ForecastModelId, crc: string): MosaicMember {
 interface Options {
   caseId?: string;
   model?: ForecastModelId;
+  run?: string;
   composition?: ViewComposition;
   fieldRequested?: boolean;
   imageryFromUrl?: boolean;
@@ -90,6 +95,7 @@ interface Options {
 function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) {
   const page: RunOpenerDeps["page"] = {
     requestedCaseId: options.caseId ?? null,
+    requestedRun: options.run ?? null,
     activeCase: null,
     activeCaseParts: null,
     selectedModelId: options.model ?? "gfs",
@@ -113,6 +119,8 @@ function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) 
     fetchCaseManifest: vi.fn(async () => CASE_ANSWER),
     openMosaicMembers: vi.fn(async () => [member("himawari", "aaaa0001"), member("meteosat", "aaaa0002")]),
     fetchManifest: vi.fn(async () => LIVE_ANSWER),
+    fetchPinnedRun: vi.fn(async () => PINNED_ANSWER),
+    pinnedRunDropped: vi.fn(),
     withBorrowedBundles: vi.fn(async (_model: ForecastModelId, own: ForecastManifest) => own),
     mosaicPrimaryId: vi.fn((members: readonly MosaicMember[]) => members[0]?.id ?? null),
     applyCaseZone: vi.fn(),
@@ -221,6 +229,37 @@ describe("openRun on the live pointer", () => {
     const daily = harness({ dailyRecord: true });
     await daily.openRun(false);
     expect(daily.deps.stampField).not.toHaveBeenCalled();
+  });
+});
+
+describe("openRun on a pinned cycle", () => {
+  it("opens the pinned cycle beside the live one, which the poll keeps comparing", async () => {
+    const opener = harness({ run: "2026113018" });
+    await expect(opener.openRun(false)).resolves.toBe(PINNED);
+    expect(opener.deps.fetchPinnedRun).toHaveBeenCalledWith(expect.any(String), "gfs", "2026113018");
+    expect(opener.deps.withBorrowedBundles).toHaveBeenCalledWith("gfs", PINNED, "2026113018");
+    expect(opener.page.currentRun).toBe("2026113018");
+    expect(opener.page.manifestUrl).toBe(PINNED_ANSWER.manifestUrl);
+    expect(opener.page.currentManifestCrc).toBe("00c0ffee");
+    expect(opener.page.requestedRun).toBe("2026113018");
+  });
+
+  it("drops a pin on the live cycle", async () => {
+    const opener = harness({ run: "2026120100" });
+    await expect(opener.openRun(false)).resolves.toBe(LIVE);
+    expect(opener.deps.fetchPinnedRun).not.toHaveBeenCalled();
+    expect(opener.page.requestedRun).toBeNull();
+  });
+
+  it("opens the live cycle, and says so, where the pinned one is gone", async () => {
+    const opener = harness(
+      { run: "2026113012" },
+      { fetchPinnedRun: vi.fn(async () => Promise.reject(new Error("404"))) },
+    );
+    await expect(opener.openRun(false)).resolves.toBe(LIVE);
+    expect(opener.page.currentRun).toBe("2026120100");
+    expect(opener.page.requestedRun).toBeNull();
+    expect(opener.deps.pinnedRunDropped).toHaveBeenCalledWith("2026113012", "2026120100");
   });
 });
 
