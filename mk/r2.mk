@@ -3,8 +3,10 @@
 # and CLOUDFLARE_ACCOUNT_ID (the endpoint host). Any other S3-compatible bucket
 # works the same with R2_ENDPOINT, R2_BUCKET and R2_PREFIX from the environment.
 
-# Published runs of one model to keep (one: the live run, no history).
-KEEP ?= 1
+# Published runs of one model to keep: the live run and the one before it,
+# as the forecast workflows keep (a rolling window's workflow passes its own).
+# upload-r2-pointer cuts the Collection's xue:runs to it when a run goes live.
+KEEP ?= 2
 # `--dryrun` to preview an upload or a prune.
 DRY_RUN ?=
 # WARM=false skips the edge-cache warm-up between the assets and the pointer
