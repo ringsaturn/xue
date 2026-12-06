@@ -1397,7 +1397,7 @@ def point_product_collection(product: str, item: dict[str, Any], item_relative_p
 
 def source_collection(source: SourceSpec, item: dict[str, Any], item_relative_path: str | None) -> dict[str, Any]:
     """The Collection of one live source: its extent is the live run's
-    (only the newest run is kept), and its ``item`` and ``latest-version``
+    (the runs kept beside it are added at upload, ``retain_runs``), and its ``item`` and ``latest-version``
     links both name the **live Item** beside it (``item.json`` in the same
     directory, the run's Item relocated to a stable path) — ``latest-version``
     because the Collection is the STAC face of the live pointer and a

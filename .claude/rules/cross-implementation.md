@@ -85,7 +85,9 @@ and change every implementation that reads them, never only a snapshot.
   builds and top-ups are held byte-identical to whole builds
   (`tests/test_assemble.py`).
 - The STAC documents are pure functions of manifest + catalog row +
-  `sources.py`: no timestamps, no hostnames, relative links only.
+  `sources.py` + `stac_prose.json` (a Collection's `xue:runs` also of the
+  Collection it replaces and `KEEP`): no timestamps, no hostnames, no bucket
+  listing, relative links only.
 - All arithmetic on file values in the decoder is checked, and nothing is
   allocated from a file value before it is validated.
 - Byte-identity across encoders holds for the same libzstd version; the

@@ -119,8 +119,9 @@ run = next(catalog.get_child("gfs").get_items())  # the live Item, gfs/item.json
 ds = xr.open_zarr(run.assets["tmp2m"].get_absolute_href(), zarr_format=3)</code></pre>
   <p>
     <code>run.properties["cube:variables"]</code> lists what else the run
-    carries and in which unit. Only the newest run per source is kept, so hold
-    an Item no longer than the source's cadence; a link into a run directory
+    carries and in which unit. A forecast source keeps its live run and the one
+    before it (the Collection's <code>xue:runs</code>), so hold an Item no longer
+    than a cycle or two; a link into a run directory
     (<code>gfs.&lt;run&gt;/</code>) stops resolving when the run is pruned.
   </p>
   <p>
