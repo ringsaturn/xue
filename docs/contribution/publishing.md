@@ -547,7 +547,7 @@ make upload-r2-alerts-areas SET=nws-zones VERSION=20261102
 ## Indicators
 
 `publish-indicators.yml` (seventeen past every hour) reduces the published
-GFS, ECMWF IFS, AIFS and IFS HRES stores over the soybean regions and
+GFS, ECMWF IFS and AIFS stores over the soybean regions and
 appends the result under `indicators/` at the data root (spec:
 [`docs/indicators.md`](../indicators.md)). It reads the public stores over
 HTTPS and never touches a run's own publish, so it runs on its own schedule
