@@ -75,11 +75,12 @@ on:
         default: balanced
       keep:
         description: >-
-          Published runs of this source to keep on R2. One, the default,
-          leaves only the run that just went live: the bucket carries no
-          history.
+          Published runs of this source to keep on R2. Two, the default,
+          keeps the run that just went live and the one before it. The
+          finalize job writes the kept runs into the Collection's xue:runs
+          (docs/stac.md), and the prune job keeps every run it lists.
         type: string
-        default: "1"
+        default: "2"
       force:
         description: "Rebuild even when R2 already serves this run"
         type: boolean
@@ -605,6 +606,8 @@ jobs:
       MODEL: ${{ inputs.model }}
       RUN: ${{ needs.resolve.outputs.run }}
       TOPUP: ${{ needs.resolve.outputs.topup }}
+      # upload-r2-pointer cuts the Collection's xue:runs to it.
+      KEEP: ${{ inputs.keep }}
       DRY_RUN: ${{ inputs.dry_run && '--dryrun' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

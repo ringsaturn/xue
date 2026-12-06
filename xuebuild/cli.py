@@ -63,6 +63,12 @@ COMMANDS: tuple[tuple[str, str, str], ...] = (
         "stands to the live pointer (mk/r2.mk reads both before an upload, a check or a prune)",
     ),
     (
+        "collection-runs",
+        "xuebuild.commands.collectionruns",
+        "print the run directories a source's Collection lists in xue:runs, or with --previous and --keep put "
+        "the earlier runs the bucket's Collection lists into the local one (mk/r2.mk, docs/stac.md)",
+    ),
+    (
         "bundle-groups",
         "xuebuild.commands.run",
         "print the bundle groups a fanned-out publish builds, as a GitHub Actions matrix (JSON)",

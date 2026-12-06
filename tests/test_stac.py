@@ -525,6 +525,112 @@ class RunItemTests(unittest.TestCase):
                 )
 
 
+def _gfs_collection(run: str = "2026081406") -> dict:
+    """The GFS Collection `source_collection` writes for `run` going live."""
+    source = source_spec("gfs")
+    item = stac.run_item(
+        _gfs_manifest(), "dbf3a790", source=source, manifest_relative_path="gfs.2026081406/manifest.json"
+    )
+    collection = stac.source_collection(source, item, "gfs.2026081406/item.json")
+    return json.loads(json.dumps(collection).replace("2026081406", run))
+
+
+class CollectionRunsTests(unittest.TestCase):
+    """`xue:runs`: the runs the bucket keeps beside the live one, carried from
+    the Collection on the bucket into the one going up (docs/stac.md)."""
+
+    def test_a_collection_without_the_field_lists_its_live_run(self) -> None:
+        self.assertEqual(stac.collection_runs(_gfs_collection()), ["gfs.2026081406"])
+
+    def test_a_rolling_round_lists_nothing(self) -> None:
+        source = source_spec("gfs")
+        item = stac.run_item(
+            _gfs_manifest(), "dbf3a790", source=source, manifest_relative_path="gfs.2026081406/manifest.json"
+        )
+        round_collection = stac.source_collection(source, item, None)
+        self.assertEqual(stac.collection_runs(round_collection), [])
+        self.assertIs(stac.retain_runs(round_collection, _gfs_collection(), keep=2), round_collection)
+
+    def test_a_new_run_goes_in_front_and_the_list_is_cut_to_keep(self) -> None:
+        first = stac.retain_runs(_gfs_collection("2026120600"), None, keep=2)
+        self.assertEqual(first["xue:runs"], ["gfs.2026120600"])
+        second = stac.retain_runs(_gfs_collection("2026120606"), first, keep=2)
+        self.assertEqual(second["xue:runs"], ["gfs.2026120606", "gfs.2026120600"])
+        third = stac.retain_runs(_gfs_collection("2026120612"), second, keep=2)
+        self.assertEqual(third["xue:runs"], ["gfs.2026120612", "gfs.2026120606"])
+        wider = stac.retain_runs(_gfs_collection("2026120618"), third, keep=3)
+        self.assertEqual(wider["xue:runs"], ["gfs.2026120618", "gfs.2026120612", "gfs.2026120606"])
+
+    def test_an_earlier_run_is_linked_to_its_own_item_with_its_title(self) -> None:
+        previous = _gfs_collection("2026120600")
+        live_title = next(link["title"] for link in previous["links"] if link["href"] == "item.json")
+        retained = stac.retain_runs(_gfs_collection("2026120606"), previous, keep=2)
+        items = [link for link in retained["links"] if link["rel"] == "item"]
+        self.assertEqual([link["href"] for link in items], ["item.json", "../gfs.2026120600/item.json"])
+        self.assertEqual(items[1]["title"], live_title)
+        self.assertEqual(items[1]["type"], "application/geo+json")
+        # The title travels on as the run ages through the list.
+        older = stac.retain_runs(_gfs_collection("2026120612"), retained, keep=3)
+        titles = {link["href"]: link.get("title") for link in older["links"] if link["rel"] == "item"}
+        self.assertEqual(titles["../gfs.2026120600/item.json"], live_title)
+        # The live run's own copy stays the alternate, and nothing else moves.
+        self.assertEqual(
+            [link["href"] for link in older["links"] if link["rel"] == "alternate"], ["../gfs.2026120612/item.json"]
+        )
+        self.assertEqual(older["extent"], _gfs_collection("2026120612")["extent"])
+
+    def test_publishing_the_live_run_again_keeps_the_list(self) -> None:
+        listed = stac.retain_runs(
+            _gfs_collection("2026120606"), stac.retain_runs(_gfs_collection("2026120600"), None, keep=2), keep=2
+        )
+        for keep in (1, 2, 5):
+            with self.subTest(keep=keep):
+                again = stac.retain_runs(_gfs_collection("2026120606"), listed, keep=keep)
+                self.assertEqual(again["xue:runs"], ["gfs.2026120606", "gfs.2026120600"])
+
+    def test_a_rollback_puts_the_older_run_in_front(self) -> None:
+        listed = stac.retain_runs(
+            _gfs_collection("2026120606"), stac.retain_runs(_gfs_collection("2026120600"), None, keep=2), keep=2
+        )
+        back = stac.retain_runs(_gfs_collection("2026120600"), listed, keep=2)
+        self.assertEqual(back["xue:runs"], ["gfs.2026120600", "gfs.2026120606"])
+
+    def test_a_retry_leaves_a_retained_collection_as_it_is(self) -> None:
+        retained = stac.retain_runs(_gfs_collection("2026120606"), _gfs_collection("2026120600"), keep=2)
+        self.assertEqual(stac.retain_runs(retained, _gfs_collection("2026120612"), keep=2), retained)
+
+    def test_keep_must_be_positive_and_the_field_well_formed(self) -> None:
+        with self.assertRaisesRegex(stac.StacError, "keep"):
+            stac.retain_runs(_gfs_collection(), None, keep=0)
+        for bad in ([], [""], "gfs.2026081406", [1]):
+            with self.subTest(runs=bad), self.assertRaisesRegex(stac.StacError, "xue:runs"):
+                stac.collection_runs({**_gfs_collection(), "xue:runs": bad})
+
+    def test_the_command_rewrites_the_local_collection_and_prints_the_runs(self) -> None:
+        from xuebuild import cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            local, previous = root / "collection.json", root / "previous.json"
+            local.write_text(json.dumps(_gfs_collection("2026120606")))
+            previous.write_text("")
+            self.assertEqual(
+                cli.main(["collection-runs", "--collection", str(local), "--previous", str(previous), "--keep", "2"]),
+                0,
+            )
+            self.assertEqual(json.loads(local.read_text())["xue:runs"], ["gfs.2026120606"])
+            previous.write_text(local.read_text())
+            local.write_text(json.dumps(_gfs_collection("2026120612")))
+            cli.main(["collection-runs", "--collection", str(local), "--previous", str(previous), "--keep", "2"])
+            self.assertEqual(json.loads(local.read_text())["xue:runs"], ["gfs.2026120612", "gfs.2026120606"])
+            self.assertEqual(cli.main(["collection-runs", "--collection", str(local), "--keep", "2"]), 2)
+            previous.write_text("not json")
+            self.assertEqual(
+                cli.main(["collection-runs", "--collection", str(local), "--previous", str(previous), "--keep", "2"]),
+                2,
+            )
+
+
 class CollectionAndCatalogTests(unittest.TestCase):
     def test_the_collection_mirrors_the_pointer(self) -> None:
         source = source_spec("gfs")

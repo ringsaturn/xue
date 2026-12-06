@@ -186,5 +186,9 @@ All uploads go through the AWS CLI (`$(S3)` in `mk/r2.mk`).
 - **`prune-r2`** runs in its own job after a successful finalize, six minutes
   late: open pages poll the live Item (or the pointer) every five minutes, so one
   poll has happened by then; a page that missed it keeps reading the old run until its next one.
+  A forecast source keeps two runs (the workflow's `keep`), and the prune never
+  deletes a run the live Collection lists in `xue:runs`, which
+  `upload-r2-pointer` writes from the Collection on R2 before the pointer goes
+  up ([`docs/stac.md`](../stac.md)).
 - Nothing is overwritten under an unchanged `?v=` (see
   [`publishing.md`](publishing.md)).

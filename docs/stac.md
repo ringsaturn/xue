@@ -57,11 +57,13 @@ There are no `self` links for the same reason.
 The point products' documents are the same three shapes over an
 `index.json` instead of a manifest; §"Point products" below.
 
-Only the newest run per source is kept on the bucket (`prune-r2`), an hour
-for HRRR and minutes for an MRMS round, so a link into `<source>.<run>/`
-stops resolving when the run is pruned, and a client that bookmarked one,
-or held a Collection in its cache, would get a 404. The Collection
-therefore lists one Item at a stable path: `<source>/item.json`, the run's
+The bucket keeps a source's newest `KEEP` runs (`prune-r2`; two for a
+forecast model, so the live run and the one before it), and a run lasts
+a few cycles at most: an hour or two for HRRR, minutes for an MRMS
+round. A link into `<source>.<run>/` stops resolving when the run is
+pruned, and a client that bookmarked one, or held a Collection in its
+cache, would get a 404. The live run is therefore reached through one Item
+at a stable path: `<source>/item.json`, the run's
 Item with every relative href rewritten to reach into the run directory
 (`../gfs.2026091512/bundles.zarr`) and nothing else changed
 (`relocate_item`). Its `item` and `latest-version` links both name it; an
@@ -69,6 +71,8 @@ Item with every relative href rewritten to reach into the run directory
 rolling window has none: below). A client
 that needs the live run follows `item`; one that needs the pointer's own
 fields follows `xue:pointer` (`../latest.json`, `../latest-<source>.json`).
+One that needs an earlier run still on the bucket reads the Collection's
+`xue:runs` (§"The source Collection").
 The live Item's assets still name objects that are deleted when the run is
 superseded, so a client holds it no longer than the source's cadence, the
 way the shell polls the pointer.
@@ -247,6 +251,22 @@ publishes every few minutes the object would be one more bucket write per
 round. The live Item is still the round's Item, relocated (its id
 `<source>.<run>.<HHMM>`). `xue:live`
 repeats the Item id and `xue:pointer` the pointer's file name.
+
+A run with an Item of its own also lists the runs the bucket keeps beside
+it. `xue:runs` names their directories, the live run first and then the
+earlier ones, newest first (`["gfs.2026120606", "gfs.2026120600"]`), and
+each earlier run has an `item` link to its own Item beside its manifest
+(`../gfs.2026120600/item.json`), titled with that run's title. The
+writer never lists the bucket: the list is the one the Collection on the
+bucket carried, with the run going live put in front and cut to the
+publish's `KEEP` (`xue collection-runs`, run by `upload-r2-pointer` just
+before the Collection goes up). Publishing the live run again (a top-up, a
+column attach) leaves the list as it is. A Collection written before the
+field counts as listing only its live run. `prune-r2` keeps every run the
+live Collection lists, so a listed Item is never deleted while the
+Collection names it. The extent and the `forecast:reference_datetime`
+summary stay the live run's. A rolling round's Collection carries no
+`xue:runs`.
 
 ## Point products
 

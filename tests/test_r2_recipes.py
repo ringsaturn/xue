@@ -336,6 +336,34 @@ class PruneRunsTests(RecipeCase):
         self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="1"))
         self.assertEqual(self.remaining(), ["2026120300", "2026120306"])
 
+    def test_keeps_every_run_the_collection_lists(self) -> None:
+        # 2026120306 was built but never went live; the Collection lists the
+        # live run and the one that went live before it.
+        self.put("gfs/collection.json", {"xue:live": f"gfs.{LIVE}", "xue:runs": [f"gfs.{LIVE}", "gfs.2026120212"]})
+        output = self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="2"))
+        self.assertIn("the live Collection lists gfs.2026120300 gfs.2026120212", output)
+        self.assertEqual(self.remaining(), ["2026120212", "2026120300", "2026120306"])
+
+    def test_a_collection_without_the_field_keeps_nothing_more(self) -> None:
+        self.put(
+            "gfs/collection.json",
+            {"xue:live": f"gfs.{LIVE}", "links": [{"rel": "alternate", "href": f"../gfs.{LIVE}/item.json"}]},
+        )
+        self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="2"))
+        self.assertEqual(self.remaining(), ["2026120300", "2026120306"])
+
+    def test_refuses_when_the_collection_cannot_be_read(self) -> None:
+        for broken, document in (
+            (["gfs/collection.json"], {"xue:runs": [f"gfs.{LIVE}"]}),
+            ([], "not json"),
+            ([], {"xue:runs": []}),
+        ):
+            with self.subTest(broken=broken, document=str(document)[:20]):
+                self.broken = broken
+                self.put("gfs/collection.json", document)
+                self.assertRefuses(self.make("prune-r2", MODEL="gfs", KEEP="1"), "refusing to prune")
+                self.assertEqual(self.remaining(), list(self.RUNS))
+
     def test_a_dry_run_deletes_nothing(self) -> None:
         output = self.assertPasses(self.make("prune-r2", MODEL="gfs", KEEP="1", DRY_RUN="--dryrun"))
         self.assertIn("(dryrun) delete: s3://dataset/xue/gfs.2026120212/manifest.json", output)
