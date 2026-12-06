@@ -29,7 +29,7 @@ import numpy as np
 import requests
 
 ROOT = "https://dataset.ringsaturn.me/xue/"
-FORECAST = ("gfs", "ecmwf", "aifs", "ifshres", "sflux", "hrrr")
+FORECAST = ("gfs", "ecmwf", "aifs", "ifs", "sflux", "hrrr")
 OBSERVATION = ("mrms", "jma", "cma", "himawari", "himawarijp", "goeseast", "goeswest", "meteosat")
 POINT = ("sounding", "airport", "tc", "fire")
 

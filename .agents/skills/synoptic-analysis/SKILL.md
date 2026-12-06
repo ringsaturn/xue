@@ -1,6 +1,6 @@
 ---
 name: synoptic-analysis
-description: Analyse the current and forecast weather situation (synoptic analysis, 天气形势分析) for any place or region from Xue's public STAC catalog at dataset.ringsaturn.me/xue — live GFS, ECMWF IFS, AIFS, IFS HRES, HRRR and the other global, regional, ensemble and air-quality runs as Zarr stores, radar and geostationary satellite windows, radiosonde soundings, METAR/TAF, surface stations, warnings, active fires and tropical cyclone tracks. Use this whenever the user asks what the weather pattern is or will be, about a trough, ridge, subtropical high, front, jet stream, typhoon/hurricane, cold surge, heat wave, monsoon or heavy-rain outlook, wants a forecast discussion or briefing for a city/region/date, wants models compared at a point, wants a vertical cross-section, a model sounding / skew-T or a time-height section from the GFS column store, wants the latest radar/satellite/sounding read, or asks how to read the xue catalog or its stores — even when they do not say "synoptic", "STAC" or "Zarr".
+description: Analyse the current and forecast weather situation (synoptic analysis, 天气形势分析) for any place or region from Xue's public STAC catalog at dataset.ringsaturn.me/xue — live GFS, ECMWF IFS, AIFS, HRRR and the other global, regional, ensemble and air-quality runs as Zarr stores, radar and geostationary satellite windows, radiosonde soundings, METAR/TAF, surface stations, warnings, active fires and tropical cyclone tracks. Use this whenever the user asks what the weather pattern is or will be, about a trough, ridge, subtropical high, front, jet stream, typhoon/hurricane, cold surge, heat wave, monsoon or heavy-rain outlook, wants a forecast discussion or briefing for a city/region/date, wants models compared at a point, wants a vertical cross-section, a model sounding / skew-T or a time-height section from the GFS column store, wants the latest radar/satellite/sounding read, or asks how to read the xue catalog or its stores — even when they do not say "synoptic", "STAC" or "Zarr".
 ---
 
 # Synoptic analysis from the Xue catalog
@@ -41,8 +41,8 @@ about a minute and a half, a `meteogram` 10–30 s per model.
   read 00Z and 12Z of each day; for an event, the hours around it.
 - **Sources**: `references/sources.md` says what each source carries, its
   resolution, cycle and lead. Default to GFS *and* ECMWF for a synoptic
-  outlook, IFS HRES for local surface detail, HRRR for the US next 18 h,
-  AIFS/IFS HRES beyond day 10. Note the run's age: `item` shows
+  outlook, `ifs` (0.1°) for local surface detail, HRRR for the US next 18 h,
+  AIFS beyond day 10. Note the run's age: `item` shows
   `reference` (the cycle); a run is 4–8 h old when it lands.
 
 ### 2. Read the situation
@@ -66,7 +66,7 @@ For a place, add the point view and the model spread:
 
 ```sh
 python scripts/synoptic_report.py meteogram ecmwf 35.7 139.7 --hours 120
-python scripts/synoptic_report.py compare 35.7 139.7 --sources gfs,ecmwf,aifs,ifshres
+python scripts/synoptic_report.py compare 35.7 139.7 --sources gfs,ecmwf,aifs,ifs
 ```
 
 For the present state (nowcast, verification of the analysis):
@@ -134,7 +134,7 @@ values are its lowest point. Use them for:
 
 A section names its direction: "across-line" wind is positive to the right
 of A→B (out of the page with A on the left). Where a run has no column
-store (ECMWF, AIFS, IFS HRES) a profile is a handful of level bundles
+store (ECMWF, AIFS) a profile is a handful of level bundles
 (`tmp850`, `tmp500`, `rh700`, … through `open_bundle`), not a column.
 
 ### 2b. Save the case and run the diagnostics offline
@@ -158,7 +158,7 @@ directory to `<dir>`:
 ```sh
 python scripts/case_data.py fetch <dir>/case --box 22 48 125 155 \
     --times 2026-09-19T00Z,2026-09-21T06Z,2026-09-21T12Z --sources gfs,ecmwf \
-    --point 35.553 139.781 --point-sources gfs,ecmwf,ifshres \
+    --point 35.553 139.781 --point-sources gfs,ecmwf,ifs \
     --storm WP242026 --soundings-near 35.55,139.78,10 --soundings 47971,54857 \
     --airport RJTT --satellite himawari --radar jma --nowcast-box 30 40 132 146 \
     --fires --columns --section 30,125,45,150,west-east --section 45,140,25,140,north-south
@@ -275,7 +275,7 @@ Viewer links let the reader see the maps: `https://xue.ringsaturn.me/ecmwf?type=
   antimeridian use longitudes above 180.
 - `prate` is a rate per step; total it with `accumulate_mm`, and read a
   peak rate after the step change (GFS F120, ECMWF F144) as a step mean.
-  ECMWF/AIFS/IFS HRES precipitation, gust and radiation have no analysis
+  ECMWF/AIFS precipitation, gust and radiation have no analysis
   frame.
 - ω clamps at ±6.35 Pa/s, visibility at 25.4 km, CAPE at 6350 J/kg; a
   value at the clamp is "at least".

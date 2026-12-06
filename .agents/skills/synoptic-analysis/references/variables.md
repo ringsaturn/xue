@@ -13,7 +13,7 @@ temperature to a tenth, or an MSLP to a tenth of a hPa.
 | `tmpsfc` | skin temperature (SST over sea) | °C | 0.5 | | |
 | `prmsl` | mean sea level pressure | hPa | 1 | 870.5..1124.5 | codebook is offset half a hPa so standard isobars fall between codes |
 | `prate` | precipitation rate | mm/h | log: ~5 % of value, 0.01 trace, 128 cap | | see semantics below |
-| `gust` | 10 m wind gust | m/s | 0.5 | 0..127 | GFS: instantaneous; ECMWF/IFS HRES: max over the step |
+| `gust` | 10 m wind gust | m/s | 0.5 | 0..127 | GFS: instantaneous; ECMWF: max over the step |
 | `tcdc lcdc mcdc hcdc` | total/low/mid/high cloud cover | % | 1 | 0..100 | |
 | `cape` | CAPE (ECMWF: most-unstable) | J/kg | 25 | 0..6350 | |
 | `vis` | visibility | km | 0.1 | 0..25.4 | 25.4 is the cap, read as "unlimited" |
@@ -26,7 +26,7 @@ temperature to a tenth, or an MSLP to a tenth of a hPa.
 | `icetk` | sea ice thickness | m | 0.02 | | land = codebook bottom |
 | `htsgw` | significant wave height | m | 0.1 | | land = 0 |
 | `perpw` | primary wave period | s | 0.1 | | |
-| `dswrf` | downward shortwave | W/m² | 5 | | sflux, ifshres |
+| `dswrf` | downward shortwave | W/m² | 5 | | sflux, cfs |
 | `cref` | composite reflectivity | dBZ | 0.5 | 0..80 | radar (observed) or HRRR (forecast) |
 | `ir104` | 10.4 µm brightness temperature | K | 0.6 | 180..331.8 | show in °C; cold = high cloud top |
 | `dustr dustg dustb` | Dust RGB guns | 1 | 0.004 | 0..1 | code 0 = no data |
@@ -44,8 +44,7 @@ Vector bundles carry two arrays each (u east-positive, v north-positive):
 ## Precipitation semantics (read before summing)
 
 `prate` at a frame is the rate valid over the *step ending at that frame*
-on every model that de-accumulates (ECMWF `tp`, AIFS `tp`, IFS HRES
-interval totals) and an instantaneous rate on GFS/HRRR/SFLUX (GFS's is the
+on every model that de-accumulates (ECMWF `tp`, AIFS `tp`) and an instantaneous rate on GFS/HRRR/SFLUX (GFS's is the
 last hour's average in practice). To total precipitation, multiply each
 frame's rate by the step preceding it and sum (`synoptic_report.accumulate_mm`).
 Where the step changes (GFS 1 h → 3 h at F120, ECMWF 3 → 6 h at F144) the

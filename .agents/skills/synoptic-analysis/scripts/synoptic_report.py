@@ -7,7 +7,7 @@
       moisture structure, forcing, instability, precipitation and wind.
   synoptic_report.py meteogram gfs 35.7 139.7 [--hours 120]
       a point's forecast as a table (every frame) and a daily summary.
-  synoptic_report.py compare 35.7 139.7 [--sources gfs,ecmwf,aifs,ifshres]
+  synoptic_report.py compare 35.7 139.7 [--sources gfs,ecmwf,aifs,ifs]
       the same headline numbers from several models at one point.
 
 Options: --json writes the numbers as JSON beside the text. Every number is
@@ -263,7 +263,7 @@ def region_report(source: str, box, times, out: dict):
             rec["cape"] = mx
 
         if "prate" in stores:
-            # De-accumulated precipitation (ECMWF, AIFS, IFS HRES) has no
+            # De-accumulated precipitation (ECMWF, AIFS) has no
             # analysis frame; the same is true of their gust.
             try:
                 f = _frame(_load(source, "prate", cache), "prate", t, box)
@@ -475,7 +475,7 @@ def main(argv=None):
     p = sub.add_parser("compare")
     p.add_argument("lat", type=float)
     p.add_argument("lon", type=float)
-    p.add_argument("--sources", default="gfs,ecmwf,aifs,ifshres")
+    p.add_argument("--sources", default="gfs,ecmwf,aifs,ifs")
     p.add_argument("--json")
     a = ap.parse_args(argv)
     out = {}
