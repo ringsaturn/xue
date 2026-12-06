@@ -3,21 +3,27 @@
    comes from. */
 
 /* The page heading is also the model control: it names what is on screen,
-   and pressing it opens the run picker. */
+   and pressing it opens the dataset sheet. The source line under it opens
+   the same sheet; the run stamp beside the source opens the run sheet. */
 .title-block {
   top: 24px;
   left: 20px;
+  display: flex;
   max-width: min(560px, calc(100% - 260px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.title-heading {
+  max-width: 100%;
   margin: 0;
   font: inherit;
 }
 
 #model-trigger {
-  display: flex;
+  display: block;
   max-width: 100%;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
@@ -73,17 +79,203 @@
   text-overflow: ellipsis;
 }
 
-/* The stamp darkens under the pointer: that, not a caret, says the title
-   opens the dataset sheet. */
-#model-trigger:hover .model-stamp,
-#model-trigger[aria-expanded="true"] .model-stamp {
+/* The source line is the title's too: a press on it opens the dataset
+   sheet (main.ts), and it darkens with the title under the pointer. That,
+   not a caret, says the title opens the sheet. */
+#model-eyebrow {
+  cursor: pointer;
+}
+
+.title-block:has(#model-trigger:hover, #model-eyebrow:hover, #model-trigger[aria-expanded="true"]) #model-eyebrow {
   color: var(--map-ink);
 }
 
 /* A case is one fixed dataset and run: switching model would silently leave
    the event behind, so the title stops being a control. */
-body.is-showcase #model-trigger {
+body.is-showcase #model-trigger,
+body.is-showcase #model-eyebrow {
   cursor: default;
+}
+
+/* The run stamp: a quiet caret at rest, an outline under the pointer, on
+   focus and while its sheet is open. The caret is drawn here rather than
+   written, so the stamp's text (the print sheet reads it) is the cycle
+   alone. Disabled (one cycle kept, an observation window, a case, a switch
+   under way) it is the plain stamp it always was. */
+#run-trigger {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 24px;
+  align-items: center;
+  gap: 6px;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: var(--hair) solid transparent;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-shadow: inherit;
+  white-space: nowrap;
+}
+
+#run-trigger::after {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  margin: 0 1px 3px 1px;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  content: "";
+  opacity: 0.7;
+  transform: rotate(45deg);
+}
+
+#run-trigger:disabled {
+  cursor: default;
+}
+
+#run-trigger:disabled::after {
+  display: none;
+}
+
+#run-trigger:not(:disabled):hover,
+#run-trigger[aria-expanded="true"] {
+  border-color: var(--line);
+  color: var(--map-ink);
+}
+
+#run-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Not the live cycle: the one state of the corner that is not the default,
+   so it is said in words and in the warning ink, the whole stamp. */
+#run-trigger.is-pinned,
+#run-trigger.is-pinned:hover,
+#run-trigger.is-pinned[aria-expanded="true"] {
+  color: var(--warning);
+}
+
+#run-trigger.is-pinned:hover,
+#run-trigger.is-pinned[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+}
+
+.run-state {
+  font-weight: 600;
+}
+
+.run-state::before {
+  content: "· ";
+  font-weight: 400;
+}
+
+/* Said once, under the stamp, when a pinned cycle gave way to the live one;
+   it goes on its own, or on a press. */
+.run-notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  line-height: 1.5;
+  text-shadow: none;
+}
+
+.run-notice[hidden] {
+  display: none;
+}
+
+.run-notice b {
+  margin-right: 8px;
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.run-notice small {
+  display: block;
+  color: var(--muted);
+  font-size: inherit;
+}
+
+/* The run sheet hangs under the stamp, narrower than the dataset sheet:
+   a row is a time and a word. */
+.run-sheet .model-sheet-panel {
+  left: var(--run-sheet-left, 20px);
+  width: 260px;
+}
+
+/* A finger needs more than the stamp's line to aim at: the target grows
+   past the text without moving it. */
+@media (pointer: coarse) {
+  #run-trigger {
+    min-height: 44px;
+    margin: -10px -6px;
+  }
+}
+
+.run-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.run-list a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: var(--r-l);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-2);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.run-list a:hover,
+.run-list a[aria-current="true"] {
+  background: var(--row-hover);
+}
+
+.run-list a[aria-current="true"] {
+  font-weight: 600;
+}
+
+.run-list a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.run-list .run-when {
+  flex: 1;
+}
+
+.run-list .run-tag {
+  color: var(--muted);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.run-list .run-tag.is-pinned {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.run-list .model-check {
+  width: 1em;
+}
+
+.run-list a[aria-current="true"] .model-check::before {
+  content: "✓";
 }
 
 /* ---------------------------------------------------------------------------

@@ -155,6 +155,7 @@ import { createPrimarySwitch, sameTier } from "./primaryswitch";
 import { createRail } from "./railview";
 import { makeSlot as newSlot, type RasterSlot } from "./rasterslot";
 import { createRunOpener } from "./runopen";
+import { createRunPicker } from "./runpicker";
 import { createRunPoll, LATEST_POLL_MS } from "./runpoll";
 import type { DecodeChannel, DecodedFrame, PointSession, VariableSession } from "./session";
 import {
@@ -182,6 +183,7 @@ import {
   parseCaseFromLocation,
   parseModelFromLocation,
   parseResolutionFromSearch,
+  parseRunFromSearch,
   parseSceneFromSearch,
   parseTimeFromSearch,
   type SceneState,
@@ -190,6 +192,7 @@ import {
   SETUP_DEFAULT_LINES,
   searchForLiveModel,
   searchNamesTerrain,
+  searchWithRun,
   searchWithScene,
 } from "./urlstate";
 import {
@@ -225,6 +228,7 @@ const page: PageState = {
   selectedModelId: parseModelFromLocation(window.location.pathname, window.location.search),
   selectedVariableId: DEFAULT_VARIABLE,
   requestedCaseId: null,
+  requestedRun: parseRunFromSearch(window.location.search),
   activeCase: null,
   activeCaseParts: null,
   activeSession: null,
@@ -670,6 +674,7 @@ const runTime = required<HTMLElement>("run-time");
 const forecastLead = required<HTMLOutputElement>("forecast-hour");
 const leadLabel = required<HTMLElement>("lead-label");
 const runTimeLabel = required<HTMLElement>("run-time-label");
+const runTrigger = required<HTMLButtonElement>("run-trigger");
 const validTimeLabel = required<HTMLElement>("valid-time-label");
 const loadStatus = required<HTMLElement>("load-status");
 const tickMarks = required<HTMLElement>("tick-marks");
@@ -928,6 +933,48 @@ const modelSheetControl = createSheet({
   canOpen: () => !page.activeCase && !page.switching,
   initialFocus: (sheet) => sheet.querySelector<HTMLAnchorElement>('a[aria-current="true"]'),
 });
+
+// The source line under the title is the title's: it opens the same sheet.
+modelEyebrow.addEventListener("click", () => modelTrigger.click());
+
+/** Where the view goes on `run` (null: the live run), for the run sheet's
+ * rows, which a new tab opens as links. */
+function runHref(run: string | null): string {
+  return `${window.location.pathname}${searchWithRun(window.location.search, run)}${window.location.hash}`;
+}
+
+/** The run picker: the stamp under the title, and the pinned cycle's poll
+ * (`runpicker.ts`). */
+const runPicker = createRunPicker({
+  page,
+  trigger: runTrigger,
+  state: required<HTMLElement>("run-state"),
+  sheet: required<HTMLElement>("run-sheet"),
+  heading: required<HTMLElement>("run-heading"),
+  list: required<HTMLElement>("run-list"),
+  notice: required<HTMLElement>("run-notice"),
+  pickable: () =>
+    !page.activeCase &&
+    page.requestedCaseId === null &&
+    !page.mosaic &&
+    !FORECAST_MODELS[page.selectedModelId].observation &&
+    !showingObservations() &&
+    !showingDailyRecord(),
+  modelLabel: () => FORECAST_MODELS[page.selectedModelId].label,
+  runHref,
+  reopen: () => reopenAtPlayhead(),
+  syncUrl: () => syncUrl(),
+});
+
+/** Open the run again with the playhead at the valid time it shows now:
+ * a republished run, another cycle picked, a pinned cycle given way. */
+function reopenAtPlayhead(): void {
+  if (page.metadata) {
+    const frame = page.activeFrameIndex ?? Number(slider.value);
+    page.resume = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
+  }
+  void initialize();
+}
 
 /** The sources sheet: the credit line's contents, one row per source, opened
  * from the trigger that stands in for the line where it does not fit. */
@@ -2408,6 +2455,8 @@ function syncUrl(): void {
   }
   // A dataset with no page of its own is named in the query on `/`.
   if (!page.activeCase) withScene = searchForLiveModel(withScene, page.selectedModelId);
+  // A pinned cycle is the live view's alone; a case pins its own.
+  withScene = searchWithRun(withScene, page.activeCase || page.requestedCaseId !== null ? null : page.requestedRun);
   const caseId = page.activeCase?.id ?? page.requestedCaseId;
   if (caseId !== null && !LANGUAGE_PATHS) {
     const params = new URLSearchParams(withScene);
@@ -2989,13 +3038,7 @@ const mosaicControl = createMosaic({
   get probe() {
     return probePanelControl.probe;
   },
-  reopenForNewRun: () => {
-    if (page.metadata) {
-      const frame = page.activeFrameIndex ?? Number(slider.value);
-      page.resume = { validTime: frameValidTime(frame), atEnd: frame >= frameCount() - 1, playing: page.playing };
-    }
-    void initialize();
-  },
+  reopenForNewRun: () => reopenAtPlayhead(),
   sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
   detachSlot: (slot) => detachSlot(slot),
   sameTier,
@@ -3288,6 +3331,8 @@ const { openRun } = createRunOpener({
   fetchCaseManifest,
   openMosaicMembers,
   fetchManifest: fetchLiveRun,
+  fetchPinnedRun: fetchRunFromItems,
+  pinnedRunDropped: (run, live) => runPicker.pinnedRunDropped(run, live),
   withBorrowedBundles,
   mosaicPrimaryId,
   applyCaseZone,
@@ -3328,6 +3373,7 @@ const primarySwitch = createPrimarySwitch({
   linkedTime,
   initialFrameCount: FRAME_COUNT,
   runOpening: () => {
+    runPicker.opening();
     updateModelPresentation();
     say(runTime, "awaitingData");
 
@@ -3349,13 +3395,17 @@ const primarySwitch = createPrimarySwitch({
   ensureLayers,
   commit: applyVariable,
   afterOpen: () => {
+    runPicker.opened();
     crossSection.runOpened();
     // A case is of its own place and time.
     if (page.activeCase) view.point = null;
     else if (linkedPoint) setProbe(linkedPoint[0], linkedPoint[1]);
     linkedPoint = null;
   },
-  runFailed: () => crossSection.runFailed(),
+  runFailed: () => {
+    runPicker.opened();
+    crossSection.runFailed();
+  },
   disposeSession,
   wantedTier: (session, descriptor) => {
     const viewBox = viewportBounds();
@@ -3516,6 +3566,7 @@ for (const row of modelRows) {
     // switching tears the whole session state down and re-tunes, keeping the
     // currently selected variable.
     page.selectedModelId = modelId as ForecastModelId;
+    runPicker.modelChanged();
     updateModelPresentation();
     syncUrl();
     void initialize({ frame: true });
@@ -3818,6 +3869,7 @@ const runPoll = createRunPoll({
     return embedHub;
   },
   checkMosaicForNewRuns,
+  checkPinnedRun: () => runPicker.checkPinnedRun(),
   ensureProbeSessions,
   frameCount,
   frameValidTime,

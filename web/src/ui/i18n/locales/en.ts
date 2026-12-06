@@ -487,6 +487,15 @@ export const en = {
   caseTag: "Case",
   caseSummaryAria: "Case summary",
   runCycle: "Model run",
+  // The run picker (runpicker.ts): the live cycle and any other the
+  // bucket keeps. "Not latest" stands beside a pinned cycle's stamp in the
+  // warning ink; the notice says a pinned cycle was dropped and the view
+  // moved to the live one at the same valid time.
+  runLatest: "Latest",
+  runNotLatest: "Not latest",
+  runUpdated: "Data updated",
+  runUpdatedNow: "Now on the {run} run",
+  runUpdatedDropped: "The {old} run is no longer kept · same valid time",
   // A record of days (a case whose timeline is `daily`) has no cycle:
   // the line that names one names the days the record spans.
   recordSpan: "Record span",
