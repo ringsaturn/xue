@@ -147,6 +147,9 @@ def read_json(path: str) -> Any:
 
 
 RUNS_FIELD = "xue:runs"
+# A run directory as a Collection lists it: ``<source>.<YYYYMMDDHH>``. The
+# list becomes hrefs and a prune's keep-set, so nothing else passes.
+_RUN_DIRECTORY = re.compile(r"[a-z0-9]+\.[0-9]{10}")
 
 
 def own_item_href(directory: str) -> str:
@@ -160,11 +163,18 @@ def collection_runs(collection: dict[str, Any]) -> list[str]:
     before the field only the live run, and that only when the run has an
     Item of its own (a rolling round has none, and nothing lists it)."""
     runs = collection.get(RUNS_FIELD)
-    if runs is not None:
-        if not (isinstance(runs, list) and runs and all(isinstance(run, str) and run for run in runs)):
-            raise LiveDocumentError(f"{RUNS_FIELD} must be a non-empty list of run directories")
-        return list(runs)
     live = collection.get("xue:live")
+    if runs is not None:
+        if not (
+            isinstance(runs, list)
+            and runs
+            and all(isinstance(run, str) and _RUN_DIRECTORY.fullmatch(run) for run in runs)
+            and len(set(runs)) == len(runs)
+        ):
+            raise LiveDocumentError(f"{RUNS_FIELD} must be a non-empty list of distinct <source>.<YYYYMMDDHH>")
+        if runs[0] != live:
+            raise LiveDocumentError(f"{RUNS_FIELD} must start with the live run {live!r}, not {runs[0]!r}")
+        return list(runs)
     links = collection.get("links", [])
     hrefs = {link.get("href") for link in links if isinstance(link, dict) and link.get("rel") == "alternate"}
     if isinstance(live, str) and own_item_href(live) in hrefs:

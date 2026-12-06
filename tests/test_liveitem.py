@@ -244,7 +244,7 @@ class ImportTests(unittest.TestCase):
         probe = (
             "import sys, json, tempfile; from xuebuild import cli; "
             "f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); "
-            "json.dump({'xue:runs': ['gfs.2026120606', 'gfs.2026120600']}, f); f.close(); "
+            "json.dump({'xue:live': 'gfs.2026120606', 'xue:runs': ['gfs.2026120606', 'gfs.2026120600']}, f); f.close(); "
             "status = cli.main(['collection-runs', '--collection', f.name]); "
             "heavy = sorted(m for m in sys.modules if m.split('.')[0] in ('numpy', 'xue', 'xuepy')); "
             "print(status, ','.join(heavy))"
