@@ -260,6 +260,8 @@ export const pt: Record<MessageKey, string> = {
   swipeGone: "{run} já não é mantido · comparação fechada",
   swipeSplitAria: "Divisória da comparação",
   swipeWithAria: "Comparar com {name}",
+  swipeOverlap: "B tem dados: {span}",
+  swipeNoOverlap: "Sem horas em comum",
   recordSpan: "Período do registro",
   latestObservation: "Última observação",
   latestNowcast: "Última previsão imediata",

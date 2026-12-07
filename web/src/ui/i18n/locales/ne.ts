@@ -281,6 +281,8 @@ export const ne: Record<MessageKey, string> = {
   swipeGone: "{run} अब राखिँदैन · तुलना बन्द भयो",
   swipeSplitAria: "तुलनाको सीमा",
   swipeWithAria: "{name} सँग तुलना",
+  swipeOverlap: "B को डेटा: {span}",
+  swipeNoOverlap: "साझा समय छैन",
   recordSpan: "अभिलेखको अवधि",
   latestObservation: "पछिल्लो अवलोकन",
   latestNowcast: "पछिल्लो नाउकास्ट",

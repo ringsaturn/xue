@@ -256,6 +256,8 @@ export const ja: Record<MessageKey, string> = {
   swipeGone: "{run} は保存期間を過ぎました · 比較を閉じました",
   swipeSplitAria: "比較の境界線",
   swipeWithAria: "{name} とスワイプ比較",
+  swipeOverlap: "B のデータ：{span}",
+  swipeNoOverlap: "重なる時間帯なし",
   recordSpan: "記録期間",
   latestObservation: "最新の観測",
   latestNowcast: "最新のナウキャスト",

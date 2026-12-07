@@ -104,3 +104,63 @@ export function shortSideLabel(side: "A" | "B", model: string, run: string | nul
   if (observation || run === null) return `${side} · ${model}`;
   return side === "A" ? `A · ${runHourLabel(run)}` : `B · ${model} ${runHourLabel(run)}`;
 }
+
+/** How far B's frame and the playhead may be apart and still be the same
+ * moment, as for a mosaic member (`mosaic.ts::VALID_TIME_TOLERANCE_MS`). */
+export const SWIPE_TOLERANCE_MS = 60 * 1000;
+
+/** How long B's frame at `index` stays up: until B's next frame, and the
+ * last one for the step before it (`fallbackMs` on an axis of one frame).
+ * A forecast's steps widen along its axis (hourly, then three-hourly), so
+ * the hold is each frame's own step, not the axis's shortest: a 3-hourly
+ * frame stays up for its three hours under an hourly A. */
+function holdOf(validTimes: readonly number[], index: number, fallbackMs: number): number {
+  const next = validTimes[index + 1];
+  if (next !== undefined) return next - validTimes[index]!;
+  const before = validTimes[index - 1];
+  return before !== undefined ? validTimes[index]! - before : fallbackMs;
+}
+
+/** B's frame for a playhead valid time: the latest one not later than the
+ * playhead, held until B's next frame (the last for one step); null before
+ * B's axis starts and past its last step. `validTimes` ascend; returns the
+ * frame's index on B's axis. */
+export function heldFrameIndex(
+  validTimes: readonly number[],
+  playhead: number,
+  fallbackMs: number,
+  toleranceMs: number = SWIPE_TOLERANCE_MS,
+): number | null {
+  let found = -1;
+  for (let index = 0; index < validTimes.length; index += 1) {
+    if (validTimes[index]! <= playhead + toleranceMs) found = index;
+    else break;
+  }
+  if (found < 0) return null;
+  if (playhead - validTimes[found]! >= holdOf(validTimes, found, fallbackMs) + toleranceMs) return null;
+  return found;
+}
+
+/** Where B has a frame on A's timeline: the first and last of A's frames
+ * B shows one at (`heldFrameIndex`'s rule), and the same as fractions of
+ * the track, `from` to `to`, the slider's own scale (index over the last
+ * index). A's frames between them all have one, since B's frames hold
+ * until the next. Null when B shows nothing anywhere on A's axis. */
+export function overlapOnAxis(
+  aValidTimes: readonly number[],
+  bValidTimes: readonly number[],
+  fallbackMs: number,
+): { first: number; last: number; from: number; to: number } | null {
+  let first = -1;
+  let last = -1;
+  for (const [index, time] of aValidTimes.entries()) {
+    if (heldFrameIndex(bValidTimes, time, fallbackMs) === null) continue;
+    if (first < 0) first = index;
+    last = index;
+  }
+  if (first < 0) return null;
+  const span = Math.max(1, aValidTimes.length - 1);
+  // A one-frame axis is one point on the track: the whole of it.
+  if (aValidTimes.length === 1) return { first, last, from: 0, to: 1 };
+  return { first, last, from: first / span, to: last / span };
+}

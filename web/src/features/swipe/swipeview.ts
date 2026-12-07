@@ -3,8 +3,9 @@
 // its side of a vertical split the viewer drags. B is the same model's other
 // kept cycle or another model's live run. Like a mosaic member it has a raster
 // slot of its own, a session opened on its run for the bundle A shows, and
-// it follows the playhead by valid time (`main.ts::memberOffsetForFrame`),
-// so a 12Z run sits under an 18Z one at the same moment, not the same lead.
+// it follows the playhead by valid time (`main.ts::swipeOffsetForFrame`),
+// so a 12Z run sits under an 18Z one at the same moment, not the same lead;
+// A's timeline marks where B has a frame at all.
 // Wired up by `main.ts`.
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
@@ -25,7 +26,15 @@ import type { ScreenClip } from "../../render/layer";
 import { dataBaseUrl } from "../../site/site";
 import { onLocaleChange, t } from "../../ui/i18n/i18n";
 import type { RunLifetime } from "../../ui/scope";
-import { clampSplit, comparesWithItself, SPLIT_DEFAULT, shortSideLabel, splitAfterKey, splitAtPointer } from "./swipe";
+import {
+  clampSplit,
+  comparesWithItself,
+  overlapOnAxis,
+  SPLIT_DEFAULT,
+  shortSideLabel,
+  splitAfterKey,
+  splitAtPointer,
+} from "./swipe";
 
 /** The label layers a chart traces over A's lines: A's alone, so they would
  * name B's side wrongly; they stand down while a comparison is open. */
@@ -47,6 +56,14 @@ export interface SwipeElements {
   readonly chip: HTMLElement;
   readonly chipLabel: HTMLElement;
   readonly chipExit: HTMLButtonElement;
+  /** On A's timeline: the overlap's band, the dimmed track either side of
+   * it, the text naming the span, and the slider it describes. */
+  readonly track: HTMLElement;
+  readonly trackBand: HTMLElement;
+  readonly trackBefore: HTMLElement;
+  readonly trackAfter: HTMLElement;
+  readonly trackLabel: HTMLElement;
+  readonly slider: HTMLInputElement;
 }
 
 export interface SwipeDeps {
@@ -93,6 +110,13 @@ export interface SwipeDeps {
   readonly sendPrefetchWindow: (index: number) => void;
   readonly trySelectOverlayFrame: (slot: RasterSlot, index: number) => void;
   readonly requestOverlayDecode: (slot: RasterSlot, index: number) => void;
+  /** A's frames as valid times (ms), the timeline's axis. */
+  readonly frameValidTimes: () => number[];
+  /** A session's frames as valid times (ms), with the step its last frame
+   * is held for on an axis of one. */
+  readonly sessionValidTimes: (session: VariableSession) => { validTimes: number[]; cadenceMs: number };
+  /** A valid time as the timeline writes one, in the display zone. */
+  readonly formatTime: (ms: number) => string;
 }
 
 /** B's run as read, whichever way. */
@@ -159,7 +183,10 @@ export function createSwipe(deps: SwipeDeps) {
     const on = target !== null && engaged;
     elements.handle.hidden = !on;
     elements.chip.hidden = target === null;
-    if (target === null) return;
+    if (target === null) {
+      syncTrack();
+      return;
+    }
     elements.chipLabel.textContent = `⇆ ${bLabel()}`;
     const aModel = page.selectedModelId;
     setTag(
@@ -169,13 +196,57 @@ export function createSwipe(deps: SwipeDeps) {
     );
     const bRun = member?.run ?? target.run;
     const bObservation = isObservationModel(target.model);
-    const absent = missing ? ` · ${t("swipeMissing")}` : "";
+    const overlap = syncTrack();
+    const absent = missing
+      ? ` · ${t("swipeMissing")}`
+      : overlap === null && member?.slot?.session
+        ? ` · ${t("swipeNoOverlap")}`
+        : "";
     setTag(
       elements.tagB,
       `B · ${bLabel()}${absent}`,
       `${shortSideLabel("B", modelLabel(target.model), bRun, bObservation)}${absent}`,
     );
     placeSplit();
+  }
+
+  /** Mark on A's timeline where B has a frame: a band over the overlap,
+   * the track dimmed either side, the whole track dimmed when there is
+   * none. Nothing while B's frames are not known yet (its session is
+   * opening) or B lacks the field, which B's tag says. Returns the
+   * overlap, null for none. */
+  function syncTrack(): ReturnType<typeof overlapOnAxis> {
+    const session = target !== null && !missing ? (member?.slot?.session ?? null) : null;
+    const aTimes = session ? deps.frameValidTimes() : [];
+    if (!session || aTimes.length === 0) {
+      elements.track.hidden = true;
+      elements.trackLabel.textContent = "";
+      elements.slider.removeAttribute("aria-describedby");
+      return null;
+    }
+    const b = deps.sessionValidTimes(session);
+    const overlap = overlapOnAxis(aTimes, b.validTimes, b.cadenceMs);
+    const from = overlap ? overlap.from * 100 : 100;
+    const to = overlap ? overlap.to * 100 : 100;
+    elements.track.hidden = false;
+    elements.trackBefore.style.left = "0%";
+    elements.trackBefore.style.width = `${from.toFixed(2)}%`;
+    elements.trackBefore.hidden = from <= 0;
+    elements.trackAfter.style.left = `${to.toFixed(2)}%`;
+    elements.trackAfter.style.width = `${(100 - to).toFixed(2)}%`;
+    elements.trackAfter.hidden = !overlap || to >= 100;
+    elements.trackBand.hidden = overlap === null;
+    elements.trackBand.style.left = `${from.toFixed(2)}%`;
+    elements.trackBand.style.width = `${(to - from).toFixed(2)}%`;
+    const text = overlap
+      ? t("swipeOverlap", {
+          span: `${deps.formatTime(aTimes[overlap.first]!)}–${deps.formatTime(aTimes[overlap.last]!)}`,
+        })
+      : t("swipeNoOverlap");
+    elements.trackBand.title = text;
+    elements.trackLabel.textContent = text;
+    elements.slider.setAttribute("aria-describedby", elements.trackLabel.id);
+    return overlap;
   }
 
   /** Put the handle and every layer's clip where the split is. */
@@ -284,7 +355,7 @@ export function createSwipe(deps: SwipeDeps) {
       .then((loaded) => {
         if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
         deps.configureLayer(slot, loaded);
-        placeSplit();
+        render();
         deps.refreshViewportTiles();
         const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(deps.slider.value);
         deps.sendPrefetchWindow(index);

@@ -264,6 +264,8 @@ export const ru: Record<MessageKey, string> = {
   swipeGone: "{run} больше не хранится · сравнение закрыто",
   swipeSplitAria: "Граница сравнения",
   swipeWithAria: "Сравнить с {name}",
+  swipeOverlap: "У B есть данные: {span}",
+  swipeNoOverlap: "Нет общего периода",
   recordSpan: "Период ряда",
   latestObservation: "Последнее наблюдение",
   latestNowcast: "Последний наукаст",
