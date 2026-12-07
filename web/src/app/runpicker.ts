@@ -65,6 +65,9 @@ export function createRunPicker(deps: RunPickerDeps) {
   let kept: string[] = [];
   let keptModel: ForecastModelId | null = null;
   let noticeTimer: number | undefined;
+  /** Whether a run has been on screen: a link naming a dropped cycle has
+   * no valid time to keep, a pick or a poll does. */
+  let shown = false;
 
   function render(): void {
     const pinned = page.requestedRun !== null;
@@ -138,13 +141,17 @@ export function createRunPicker(deps: RunPickerDeps) {
     notice.hidden = true;
   }
 
-  /** Say that the pinned `dropped` gave way to the live `live`. */
+  /** Say that the pinned `dropped` gave way to the live `live`, and that
+   * the valid time stayed where a view was there to keep it. */
   function showNotice(dropped: string, live: string): void {
     const title = document.createElement("b");
     title.textContent = t("runUpdated");
-    const detail = document.createElement("small");
-    detail.textContent = t("runUpdatedDropped", { old: runLabel(dropped) });
-    notice.replaceChildren(title, t("runUpdatedNow", { run: runLabel(live) }), detail);
+    notice.replaceChildren(title, t("runUpdatedNow", { run: runLabel(live) }));
+    if (shown) {
+      const detail = document.createElement("small");
+      detail.textContent = t("runUpdatedDropped", { old: runLabel(dropped) });
+      notice.append(detail);
+    }
     notice.hidden = false;
     window.clearTimeout(noticeTimer);
     noticeTimer = window.setTimeout(hideNotice, NOTICE_MS);
@@ -173,6 +180,7 @@ export function createRunPicker(deps: RunPickerDeps) {
     /** A run opened (or failed to): read the kept cycles and say what is
      * on screen. */
     opened(): void {
+      shown = true;
       deps.syncUrl();
       render();
       if (!deps.pickable()) return;
