@@ -1,0 +1,424 @@
+// The swipe comparison's controller (`swipe.ts` holds its arithmetic):
+// another run (B) drawn on the same map as the view on screen (A), each on
+// its side of a vertical split the viewer drags. B is the same model's other
+// kept cycle or another model's live run. Like a mosaic member it has a raster
+// slot of its own, a session opened on its run for the bundle A shows, and
+// it follows the playhead by valid time (`main.ts::memberOffsetForFrame`),
+// so a 12Z run sits under an 18Z one at the same moment, not the same lead.
+// Wired up by `main.ts`.
+import type { Map as MaplibreMap } from "maplibre-gl";
+import type { PageState } from "../../app/pagestate";
+import { type MosaicMember, makeSlot, type RasterSlot } from "../../app/rasterslot";
+import { runLabel } from "../../app/runpicker";
+import type { VariableSession } from "../../app/session";
+import type { SessionRegistry } from "../../app/sessions";
+import type { CompareTarget } from "../../app/urlstate";
+import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, hasBundle } from "../../data/manifest";
+import { fetchLiveRun, fetchRunFromItems } from "../../data/stacfetch";
+import type { ScreenClip } from "../../render/layer";
+import { dataBaseUrl } from "../../site/site";
+import { onLocaleChange, t } from "../../ui/i18n/i18n";
+import type { RunLifetime } from "../../ui/scope";
+import { clampSplit, comparesWithItself, SPLIT_DEFAULT, splitAfterKey, splitAtPointer } from "./swipe";
+
+/** The label layers a chart traces over A's lines: A's alone, so they would
+ * name B's side wrongly; they stand down while a comparison is open. */
+const LABEL_LAYERS = ["pressure-contour-labels", "pressure-center-labels", "thickness-contour-labels"];
+
+/** A layer that can be held to one side of the split: a field's, or the
+ * wind particles'. */
+export interface ScreenClippable {
+  setScreenClip(clip: ScreenClip | null): void;
+}
+
+export interface SwipeElements {
+  /** The split: a line down the map and the knob on it. */
+  readonly handle: HTMLElement;
+  readonly knob: HTMLElement;
+  readonly tagA: HTMLElement;
+  readonly tagB: HTMLElement;
+  /** Beside the run stamp: what B is, and the way out. */
+  readonly chip: HTMLElement;
+  readonly chipLabel: HTMLElement;
+  readonly chipExit: HTMLButtonElement;
+}
+
+export interface SwipeDeps {
+  readonly page: Readonly<
+    Pick<
+      PageState,
+      | "activeFrameIndex"
+      | "activeSession"
+      | "currentRun"
+      | "layersAdded"
+      | "ready"
+      | "requestedFrameIndex"
+      | "requestedRun"
+      | "selectedModelId"
+      | "switching"
+    >
+  >;
+  readonly runs: Pick<RunLifetime, "current">;
+  readonly map: MaplibreMap;
+  readonly slider: HTMLInputElement;
+  readonly sessionRegistry: Pick<SessionRegistry, "endMembers" | "load">;
+  readonly elements: SwipeElements;
+  /** The comparison the address named, opened once A is. */
+  readonly initial: CompareTarget | null;
+  /** Whether the view on screen is a live forecast (the run picker's
+   * `pickable`): a case, a mosaic, an observation window and a record have
+   * nothing to set beside them. */
+  readonly pickable: () => boolean;
+  /** Every layer A draws in (its fields, its particles), which keeps the
+   * right of the split. */
+  readonly primaryLayers: () => ScreenClippable[];
+  /** The map layer A's slot for a bundle sits under, which B's takes too:
+   * a field under the relief, a pressure chart over it. */
+  readonly anchorFor: (id: ForecastBundleId) => string;
+  readonly showError: (message: string) => void;
+  readonly syncUrl: () => void;
+  /** Say something once under the run stamp (`runpicker.ts`). */
+  readonly say: (title: string, line: string) => void;
+  /** Point B's layer at its session as A's own slot is pointed, without
+   * touching A's state. */
+  readonly configureLayer: (slot: RasterSlot, session: VariableSession) => void;
+  readonly detachSlot: (slot: RasterSlot) => void;
+  readonly refreshViewportTiles: () => void;
+  readonly sendPrefetchWindow: (index: number) => void;
+  readonly trySelectOverlayFrame: (slot: RasterSlot, index: number) => void;
+  readonly requestOverlayDecode: (slot: RasterSlot, index: number) => void;
+}
+
+/** `?vs=`'s key for a target, to tell whether B's run is already the one
+ * open. */
+function targetKey(target: CompareTarget): string {
+  return `${target.model}.${target.run ?? "live"}`;
+}
+
+export function createSwipe(deps: SwipeDeps) {
+  const { page, map, elements } = deps;
+  let target: CompareTarget | null = deps.initial;
+  /** B's run, once read: the member a session is opened for. */
+  let member: MosaicMember | null = null;
+  let memberKey: string | null = null;
+  /** The read of B's run under way, so a later request wins. */
+  let reading = 0;
+  /** Whether B's run lacks the bundle A shows. */
+  let missing = false;
+  let split = SPLIT_DEFAULT;
+  /** Whether the comparison has taken over A's layers and labels: what
+   * `release` gives back. */
+  let engaged = false;
+
+  function modelLabel(id: CompareTarget["model"]): string {
+    return FORECAST_MODELS[id].label;
+  }
+
+  /** B as the stamp names a run: the model, and the cycle when it is
+   * known (a live run's is, once read). */
+  function bLabel(): string {
+    if (!target) return "";
+    const run = member?.run ?? target.run;
+    return run ? `${modelLabel(target.model)} ${runLabel(run)}` : modelLabel(target.model);
+  }
+
+  function render(): void {
+    const on = target !== null && engaged;
+    elements.handle.hidden = !on;
+    elements.chip.hidden = target === null;
+    if (target === null) return;
+    elements.chipLabel.textContent = `⇆ ${bLabel()}`;
+    const aRun = page.currentRun ? ` ${runLabel(page.currentRun)}` : "";
+    elements.tagA.textContent = `A · ${modelLabel(page.selectedModelId)}${aRun}`;
+    elements.tagB.textContent = missing ? `B · ${bLabel()} · ${t("swipeMissing")}` : `B · ${bLabel()}`;
+    placeSplit();
+  }
+
+  /** Put the handle and every layer's clip where the split is. */
+  function placeSplit(): void {
+    const percent = Math.round(split * 100);
+    elements.handle.style.left = `${split * 100}%`;
+    elements.knob.setAttribute("aria-valuenow", String(percent));
+    elements.knob.setAttribute("aria-valuetext", `${percent}%`);
+    if (!engaged) return;
+    const x = split * map.getCanvas().clientWidth;
+    for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "right" });
+    member?.slot?.layer.setScreenClip({ x, keep: "left" });
+  }
+
+  function setSplit(fraction: number): void {
+    split = clampSplit(fraction);
+    placeSplit();
+  }
+
+  /** Take over A's layers: clipped to the right, labels held. Repeated on
+   * every apply, since a label layer or the particles may have been made
+   * since. */
+  function engage(): void {
+    engaged = true;
+    for (const id of LABEL_LAYERS) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+    }
+    render();
+  }
+
+  /** Give A its whole screen back. */
+  function release(): void {
+    if (!engaged) return;
+    engaged = false;
+    for (const layer of deps.primaryLayers()) layer.setScreenClip(null);
+    for (const id of LABEL_LAYERS) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    }
+  }
+
+  /** Empty B's slot and end its sessions; its run stays read. */
+  function emptyMember(): void {
+    if (!member) return;
+    member.wanted = null;
+    if (member.slot) {
+      deps.detachSlot(member.slot);
+      member.slot.layer.setVisible(false);
+    }
+    deps.sessionRegistry.endMembers(member.id);
+  }
+
+  /** Close the comparison: B leaves the map, A has it all. */
+  function teardown(): void {
+    reading += 1;
+    emptyMember();
+    if (member?.slot && map.getLayer(member.slot.layer.id)) map.removeLayer(member.slot.layer.id);
+    member = null;
+    memberKey = null;
+    missing = false;
+    release();
+    render();
+  }
+
+  /** The slot B draws in, made on first use, under the anchor A's slot for
+   * the bundle sits under. */
+  function ensureSlot(current: MosaicMember, id: ForecastBundleId): RasterSlot {
+    const anchor = deps.anchorFor(id);
+    if (!current.slot) {
+      const slot = makeSlot("member", deps.showError, "compare");
+      slot.member = current;
+      current.slot = slot;
+    }
+    const slot = current.slot;
+    if (page.layersAdded) {
+      if (!map.getLayer(slot.layer.id)) map.addLayer(slot.layer, anchor);
+      else map.moveLayer(slot.layer.id, anchor);
+    }
+    return slot;
+  }
+
+  /** Reconcile B with the bundle A shows: open it on B's run, or empty B's
+   * side where the run does not ship it. */
+  function apply(): void {
+    if (!target || !member || !page.activeSession || !page.layersAdded) return;
+    const current = member;
+    const session = page.activeSession;
+    const wanted = session.id;
+    const slot = ensureSlot(current, wanted);
+    engage();
+    if (current.wanted === wanted) return;
+    current.wanted = wanted;
+    if (slot.session) deps.detachSlot(slot);
+    slot.layer.setVisible(false);
+    // A volume draws in its own layer, which A's view holds; B's side of it
+    // would be a second volume on one map.
+    missing = !hasBundle(current.manifest, wanted) || session.volume !== null;
+    render();
+    if (missing) return;
+    const scope = deps.runs.current();
+    deps.sessionRegistry
+      .load(wanted, scope, "overlay", current)
+      .then((loaded) => {
+        if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
+        deps.configureLayer(slot, loaded);
+        placeSplit();
+        deps.refreshViewportTiles();
+        const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(deps.slider.value);
+        deps.sendPrefetchWindow(index);
+        if (page.activeFrameIndex !== null) deps.trySelectOverlayFrame(slot, page.activeFrameIndex);
+        else deps.requestOverlayDecode(slot, index);
+      })
+      .catch((error: unknown) => {
+        if (!scope.live) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.warn(`swipe: ${current.id} ${wanted} not opened:`, error instanceof Error ? error.message : error);
+        if (member === current && current.wanted === wanted) {
+          missing = true;
+          render();
+        }
+      });
+  }
+
+  /** Read B's run, then show it. A run the bucket no longer keeps closes
+   * the comparison and says so. */
+  function readMember(wanted: CompareTarget): void {
+    const key = targetKey(wanted);
+    if (member && memberKey === key) {
+      apply();
+      return;
+    }
+    emptyMember();
+    if (member?.slot && map.getLayer(member.slot.layer.id)) map.removeLayer(member.slot.layer.id);
+    member = null;
+    memberKey = key;
+    missing = false;
+    render();
+    const token = ++reading;
+    const opening: Promise<{ manifest: ForecastManifest; manifestUrl: string; run: string; crc: string }> =
+      wanted.run === null
+        ? fetchLiveRun(dataBaseUrl(), wanted.model).then((live) => ({
+            manifest: live.manifest,
+            manifestUrl: live.manifestUrl,
+            run: live.latest.run,
+            crc: live.latest.manifestCrc32,
+          }))
+        : fetchRunFromItems(dataBaseUrl(), wanted.model, wanted.run).then((found) => ({
+            ...found,
+            run: wanted.run!,
+            crc: "",
+          }));
+    opening
+      .then((opened) => {
+        if (token !== reading || target !== wanted) return;
+        member = {
+          id: wanted.model,
+          manifest: opened.manifest,
+          manifestUrl: opened.manifestUrl,
+          run: opened.run,
+          manifestCrc: opened.crc,
+          band: { start: 0, width: 360 },
+          slot: null,
+          wanted: null,
+        };
+        // B's live run read as the very cycle A shows is no comparison.
+        if (
+          comparesWithItself(
+            { model: page.selectedModelId, run: page.currentRun },
+            { model: wanted.model, run: opened.run },
+            null,
+          )
+        ) {
+          stop();
+          return;
+        }
+        render();
+        apply();
+      })
+      .catch((error: unknown) => {
+        if (token !== reading || target !== wanted) return;
+        console.warn(`swipe: ${key} not read:`, error instanceof Error ? error.message : error);
+        const name = bLabel();
+        stop();
+        deps.say(t("swipe"), t("swipeGone", { run: name }));
+      });
+  }
+
+  /** Whether B would be the view on screen itself. */
+  function isSelf(wanted: CompareTarget): boolean {
+    return comparesWithItself(
+      { model: page.selectedModelId, run: page.currentRun },
+      wanted,
+      page.requestedRun === null ? page.currentRun : null,
+    );
+  }
+
+  /** Open the comparison with `wanted` as B. */
+  function start(wanted: CompareTarget): void {
+    if (!deps.pickable() || page.switching || isSelf(wanted)) return;
+    if (target && targetKey(target) === targetKey(wanted)) return;
+    target = wanted;
+    split = SPLIT_DEFAULT;
+    deps.syncUrl();
+    readMember(wanted);
+  }
+
+  /** Close the comparison. */
+  function stop(): void {
+    if (target === null) return;
+    target = null;
+    teardown();
+    deps.syncUrl();
+  }
+
+  // The knob: dragged, or stepped with the keys. The line beside it drags
+  // too, so a viewer need not find the knob first.
+  let dragging = false;
+  function follow(event: PointerEvent): void {
+    const box = map.getCanvas().getBoundingClientRect();
+    setSplit(splitAtPointer(event.clientX, box.left, box.width));
+  }
+  elements.handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    dragging = true;
+    elements.handle.setPointerCapture(event.pointerId);
+    elements.handle.classList.add("is-dragging");
+    event.preventDefault();
+    follow(event);
+  });
+  elements.handle.addEventListener("pointermove", (event) => {
+    if (dragging) follow(event);
+  });
+  const endDrag = (event: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    elements.handle.classList.remove("is-dragging");
+    if (elements.handle.hasPointerCapture(event.pointerId)) elements.handle.releasePointerCapture(event.pointerId);
+  };
+  elements.handle.addEventListener("pointerup", endDrag);
+  elements.handle.addEventListener("pointercancel", endDrag);
+  elements.knob.addEventListener("keydown", (event) => {
+    const next = splitAfterKey(split, event.key, event.shiftKey);
+    if (next === null) return;
+    event.preventDefault();
+    setSplit(next);
+  });
+  elements.chipExit.addEventListener("click", () => stop());
+  map.on("resize", placeSplit);
+  onLocaleChange(render);
+
+  return {
+    /** The comparison open, or asked for by the address: what `?vs=` says. */
+    target: (): CompareTarget | null => target,
+    /** Whether a comparison can be opened on the view on screen. */
+    offered: (): boolean => deps.pickable() && !page.switching,
+    start,
+    stop,
+    /** A's run opened (or failed to): open B beside it, or close a
+     * comparison the view can no longer hold. */
+    opened(): void {
+      if (target === null) {
+        render();
+        return;
+      }
+      if (!deps.pickable() || isSelf(target)) {
+        stop();
+        return;
+      }
+      readMember(target);
+    },
+    /** A's run ended: B's sessions ended with it (the registry's members'
+     * all do); its run stays read for the next open. */
+    runEnded(): void {
+      if (!member) return;
+      member.wanted = null;
+      if (member.slot) {
+        deps.detachSlot(member.slot);
+        member.slot.layer.setVisible(false);
+      }
+    },
+    /** A's bundle moved (another field or level): B follows. */
+    apply,
+    /** A moved to another dataset: a comparison is of the view it was
+     * opened on. */
+    modelChanged: stop,
+    /** B's slot while it holds a session, for the page's slot lists. */
+    slot: (): RasterSlot | null => (member?.slot?.session ? member.slot : null),
+    /** B's slot made before the map's layers were, to add with them. */
+    pendingSlot: (): RasterSlot | null => member?.slot ?? null,
+  };
+}

@@ -293,6 +293,14 @@
         <div class="print-figure"><img id="print-map" alt="" /><div id="print-legend" class="print-legend"></div></div>
         <p id="print-credit" class="print-credit"></p>
       </div>
+      <!-- The swipe comparison's split (swipeview.ts): dragged, or stepped
+           with the arrow keys on its knob; the runs either side are named
+           beside the knob. -->
+      <div id="swipe-handle" class="swipe-handle" hidden>
+        <span id="swipe-tag-b" class="swipe-tag swipe-tag-b"></span>
+        <span id="swipe-knob" class="swipe-knob" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" data-i18n-aria="swipeSplitAria" aria-label="Comparison split">⇆</span>
+        <span id="swipe-tag-a" class="swipe-tag swipe-tag-a"></span>
+      </div>
       <!-- Instrument grid; never interactive. -->
       <div class="atmosphere" aria-hidden="true"></div>
 
@@ -318,6 +326,12 @@
             <span id="run-time" data-i18n="awaitingData">Awaiting data</span>
             <span id="run-state" class="run-state" data-i18n="runNotLatest" hidden>Not latest</span>
           </button>
+          <!-- While a swipe comparison is open (swipeview.ts): the run on the
+               split's left, and the way back to the view alone. -->
+          <span id="swipe-chip" class="swipe-chip" hidden>
+            <span id="swipe-chip-label"></span>
+            <button id="swipe-exit" type="button" data-i18n-aria="swipeExit" aria-label="Close the comparison">✕</button>
+          </span>
         </div>
         <p id="run-notice" class="run-notice" role="status" hidden></p>
       </div>

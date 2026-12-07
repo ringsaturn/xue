@@ -1,0 +1,193 @@
+/* ---------------------------------------------------------------------------
+   The swipe comparison (swipeview.ts): a split down the map, B's run on its
+   left and the view on screen (A) on its right, and a chip beside the run
+   stamp naming B. */
+
+/* The split's hit area is wider than the line it draws, so a finger finds
+   it; it sits over the map and under every control (z-index 2). */
+.swipe-handle {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.swipe-handle[hidden] {
+  display: none;
+}
+
+.swipe-handle::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--map-ink);
+  box-shadow: var(--label-shadow);
+  content: "";
+}
+
+/* The knob, half-way down, with the two runs named either side of it: the
+   names move with the split, so they never sit on a control. */
+.swipe-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: var(--hair) solid var(--line);
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-2);
+  transform: translate(-50%, -50%);
+}
+
+.swipe-knob:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.swipe-handle.is-dragging .swipe-knob {
+  border-color: var(--accent);
+}
+
+.swipe-tag {
+  position: absolute;
+  top: 50%;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.swipe-tag-b {
+  right: calc(50% + 26px);
+}
+
+.swipe-tag-a {
+  left: calc(50% + 26px);
+}
+
+/* Beside the run stamp: B, and the way out of the comparison. */
+.swipe-chip {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--map-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.swipe-chip[hidden] {
+  display: none;
+}
+
+#swipe-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#swipe-exit {
+  display: grid;
+  width: 24px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+#swipe-exit:hover {
+  color: var(--text);
+}
+
+#swipe-exit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The rows of a sheet that carry a "Swipe" press beside the row's own
+   link: the run sheet's cycles, the dataset sheet's other forecasts. */
+.run-row,
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.run-row > a,
+.model-row > a {
+  min-width: 0;
+  flex: 1;
+}
+
+.swipe-button {
+  min-height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.swipe-button:hover {
+  background: var(--row-hover);
+}
+
+.swipe-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.swipe-button[hidden] {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  #swipe-exit {
+    width: 44px;
+    height: 44px;
+    margin: -11px -10px -11px 0;
+  }
+
+  .swipe-knob {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* On a phone a name would cover most of its side: each is held to a share
+   of the width and cut short, the chip under the title naming B in full. */
+@media (max-width: 720px) {
+  .swipe-tag {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -33,6 +33,10 @@ export interface RunPickerDeps {
   /** Open the run again at the playhead's valid time (`page.resume`). */
   readonly reopen: () => void;
   readonly syncUrl: () => void;
+  /** Whether a swipe comparison can be opened on the view (`swipeview.ts`). */
+  readonly canCompare: () => boolean;
+  /** Open the swipe comparison with `run` (null: the live cycle) as B. */
+  readonly compare: (run: string | null) => void;
 }
 
 /** How long the notice that a pinned cycle gave way stays up. */
@@ -44,7 +48,7 @@ export function runInstant(run: string): string {
 }
 
 /** A cycle as the stamp names it, in UTC (00Z is its name). */
-function runLabel(run: string): string {
+export function runLabel(run: string): string {
   return formatStamp(runInstant(run), "UTC");
 }
 
@@ -82,8 +86,11 @@ export function createRunPicker(deps: RunPickerDeps) {
     heading.textContent = `${t("runCycle")} · ${deps.modelLabel()}`;
     const live = kept[0] ?? null;
     const runs = kept.length > 0 ? kept : page.currentRun ? [page.currentRun] : [];
+    const comparable = deps.canCompare();
     list.replaceChildren(
       ...runs.map((run) => {
+        const line = document.createElement("div");
+        line.className = "run-row";
         const row = document.createElement("a");
         row.href = deps.runHref(run === live ? null : run);
         row.dataset.run = run;
@@ -105,7 +112,21 @@ export function createRunPicker(deps: RunPickerDeps) {
           control.close();
           pick(run === live ? null : run, run);
         });
-        return row;
+        line.append(row);
+        // Beside the run on screen there is nothing to set it against.
+        if (comparable && run !== page.currentRun) {
+          const swipe = document.createElement("button");
+          swipe.type = "button";
+          swipe.className = "swipe-button";
+          swipe.textContent = t("swipe");
+          swipe.setAttribute("aria-label", t("swipeWithAria", { name: runLabel(run) }));
+          swipe.addEventListener("click", () => {
+            control.close();
+            deps.compare(run === live ? null : run);
+          });
+          line.append(swipe);
+        }
+        return line;
       }),
     );
   }
@@ -139,6 +160,16 @@ export function createRunPicker(deps: RunPickerDeps) {
   function hideNotice(): void {
     window.clearTimeout(noticeTimer);
     notice.hidden = true;
+  }
+
+  /** Say `line` under the stamp, headed `title`, for a while. */
+  function say(title: string, line: string): void {
+    const head = document.createElement("b");
+    head.textContent = title;
+    notice.replaceChildren(head, line);
+    notice.hidden = false;
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(hideNotice, NOTICE_MS);
   }
 
   /** Say that the pinned `dropped` gave way to the live `live`, and that
@@ -199,6 +230,7 @@ export function createRunPicker(deps: RunPickerDeps) {
       keptModel = null;
       hideNotice();
     },
+    say,
     /** A pinned cycle could not be opened: the live one opened instead. */
     pinnedRunDropped(run: string, live: string): void {
       showNotice(run, live);

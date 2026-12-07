@@ -28,7 +28,7 @@ rules and the imports that still break them.
 | `derive/` | Fields computed in the shell from published planes (the setup, fire fields, lapse, thickness) and the controller that draws them. |
 | `map/` | The basemap and the tools on it: ground and ink, relief, peaks, the view tile, the ruler, the place search (`placesearch.ts`: xiangshan's place search module, imported at run time from its release directory with its types in `vendor/xiangshan-search/`, over xiangshan's `divisions.xs-search-lite`; both on the bucket beside xue's data root and not under it (`VITE_PLACE_SEARCH_URL`, `VITE_PLACES_URL`), framing a country and flying to anything smaller's center, then pinning that point's probe as a click does; the data API's `/v1/places/search` adds the places the file leaves out, leading when it answers, with the module's hits it left out after them, `VITE_PLACE_SEARCH_API`); `map/terrain/`, `map/shadow/`, `map/grid/` (coordinate grids). |
 | `ui/` | Interface parts every page shares: sheets, cards, Escape, DOM helpers, formats and units, theme, time zone, the timeline and playback arithmetic; `ui/i18n/` with its locales. |
-| `features/` | The viewer's features, one directory each, its arithmetic beside its controller (`*view.ts`): `particles/`, `volume/`, `mosaic/`, `precipphase/`, `totals/`, `case/`, `probe/`, `export/`, `crosssection/` (the vertical section along a line, which the workbench borrows). |
+| `features/` | The viewer's features, one directory each, its arithmetic beside its controller (`*view.ts`): `particles/`, `volume/`, `mosaic/`, `precipphase/`, `totals/`, `case/`, `probe/`, `export/`, `swipe/`, `crosssection/` (the vertical section along a line, which the workbench borrows). |
 | `products/` | The data the viewer reads beside the model runs, one directory each (index, marks or layer, cards, panels, schemas): `radar/`, `river/`, `fire/`, `stations/`, `aq/`, `alerts/`, `tc/` (with the typhoon page, `tc/typhoon.ts`), `sounding/`, `airports/`, `gibs/`. |
 | `pages/` | The other pages, each entry beside its parts: `compare/`, `showcase/`, `metrics/`, `apiconsole/`, `workbench/` (the typhoon page is `products/tc/typhoon.ts`). |
 | `site/` | Hostnames, site paths, page and dataset metadata. |
@@ -97,6 +97,7 @@ rules and the imports that still break them.
 | `features/precipphase/precipphaseview.ts` | The phase's controller (`createPrecipPhase`): its four overlay slots and the freezing line's layer, opening them after the primary, the rebuild once a frame's planes have landed, the labels (held to one move a second while playing) and the legend's key. |
 | `features/mosaic/mosaic.ts`, `derive/composite.ts` | Geostationary mosaic by longitude bands; the precipitation setup's derived fields and stepped keys. |
 | `features/mosaic/mosaicview.ts` | The mosaic's controller (`createMosaic`): reading the members' runs, the primary member, the bands, a slot per other member opened on the primary's rung for the primary's bundle, the member the pin reads, and the members' live poll (each through the route its run was read through). The mosaic on screen is `PageState.mosaic`. |
+| `features/swipe/swipe.ts`, `features/swipe/swipeview.ts` | The swipe comparison (see "Swipe comparison" below): the split's arithmetic, and its controller (`createSwipe`), which reads B's run, opens B's slot for the bundle A shows, clips both sides and draws the handle and the chip. |
 | `derive/derived.ts` | The derived-layer controller (`createDerived`): opens the input sessions of the precipitation setup and of the fire fields, waits for their planes, computes and draws each field on a layer of its own. |
 | `features/totals/accumulation.ts` | Precipitation totals (`?accum=`) over a window or a dragged range, from the published rate frames; see "Precipitation totals" below. |
 | `derive/hotspot.ts`, `derive/firewx.ts` | The fire fields (one at a time, drawn alone on an anchor input's session, never in the URL): the 3.9 µm contextual hotspot test on `ir039` + `ir104`, the Fosberg index and the dry-and-gusty alert from `tmp2m` / `dpt2m` / `wind10m` / `gust`. Plain arithmetic on decoded whole planes like `composite.ts`, run through the setup's derived-layer machinery in `derived.ts` (`fireDerived`). |
@@ -1092,6 +1093,43 @@ under them. It links back with `?section=` or `?point=` and `?time=`.
   never leaves a plot under its least. The choice is the device's
   (`localStorage`), not the address's.
 
+## Swipe comparison
+
+Another run (B) drawn on the same map as the view on screen (A): B on the
+left of a vertical split the viewer drags, A on the right, at the
+playhead's valid time. B is the same model's other kept cycle (the run
+sheet's "Swipe" press on a row) or another forecast model's live run (the
+dataset sheet's press beside a row), named in the address as
+`?vs=<model>.<YYYYMMDDHH>` or `?vs=<model>`.
+
+B is a mosaic member in all but name: `swipeview.ts` reads its run
+(`fetchRunFromItems` for a cycle, `fetchLiveRun` for a live run), gives it a
+slot of its own (`makeSlot("member")`) and opens a session on B's manifest
+for the bundle A shows, filed in the registry under the member's key. The
+slot is listed with the mosaic members' (`main.ts::memberSlots`), so the
+frame selection steps it by valid time (`memberOffsetForFrame`,
+`offsetNotLater`): a 12Z run sits under an 18Z one at the same moment, and
+a step B lacks holds B's frame before it for one of B's own steps. B's slot
+sits under the same anchor as A's slot for the bundle, and its layer is
+pointed at its session the way A's is, so the two sides draw alike, B on
+its own grid.
+
+Both sides are clipped on screen (`ForecastLayer.setScreenClip`, a
+`gl_FragCoord.x` test in CSS pixels scaled to the drawing buffer): A's
+layers (the fill, the lines, the phase and derived layers) keep the right,
+B's the left. A transparent cell on one side therefore never shows the
+other run through it. The wind particles are A's wind, so their trails are
+scissored to A's side (`WindParticleLayer.setScreenClip`); the contour
+labels are traced off A's lines alone, so they stand down while a
+comparison is open; the pin reads A.
+
+A run lacking the bundle (another model's) or a volume leaves B's side
+empty and says so on B's name. B is not polled: a cycle the bucket stops
+keeping fails its next read, which closes the comparison with a note under
+the run stamp. A case, a mosaic, an observation window and a record offer
+no comparison (the run picker's `pickable`), and moving A to another
+dataset closes one. The split's position is not in the address.
+
 ## Compare page
 
 `compare.html`: every live forecast model at one point on one clock, plus
@@ -1482,6 +1520,7 @@ link says nothing; the link always outranks storage. A switch accepts
 |---|---|---|---|---|---|
 | `model` | dataset id (`modelFromParam`) | — | moved to the path; written for a dataset with no page | — | On a home, moved to `/<id>` ([Dataset paths](#dataset-paths)); a case-only or unserved id goes to `/`; `mrms3d` stays as given. |
 | `case` | showcase case id | — | — | — | Read and written only by a build with no case pages ([Language paths](#language-paths)); the site's case is the path. |
+| `vs` | `<model>.<YYYYMMDDHH>` or `<model>` | none | written | — | The [swipe comparison](#swipe-comparison)'s other run, a forecast model's kept cycle or live run; dropped in a case. |
 | `type` | field alias, bundle id, pressure surface, or `precipsetup` | dataset default | written | — | The primary; a pressure surface is the lines alone. `precipsetup` is the [precipitation setup](#precipitation-setup) on `prate`. |
 | `lines` | pressure surface, or `none` in the setup | none (setup: `prmsl`) | written | — | Lines over a filled field. |
 | `flow` | `qflux<level>` or `wind<level>` | `qflux850` | written | — | The setup's particle flow; dropped outside the setup. |

@@ -207,10 +207,10 @@ body.is-showcase #model-eyebrow {
 }
 
 /* The run sheet hangs under the stamp, narrower than the dataset sheet:
-   a row is a time and a word. */
+   a row is a time, a word and the swipe press. */
 .run-sheet .model-sheet-panel {
   left: var(--run-sheet-left, 20px);
-  width: 260px;
+  width: 300px;
 }
 
 /* A finger needs more than the stamp's line to aim at: the target grows

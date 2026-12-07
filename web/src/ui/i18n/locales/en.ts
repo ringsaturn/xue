@@ -496,6 +496,14 @@ export const en = {
   runUpdated: "Data updated",
   runUpdatedNow: "Now on the {run} run",
   runUpdatedDropped: "The {old} run is no longer kept · same valid time",
+  // The swipe comparison (swipeview.ts): another run drawn on the
+  // left of a split the viewer drags, the view on screen on the right.
+  swipe: "Swipe",
+  swipeExit: "Close the comparison",
+  swipeMissing: "no such field",
+  swipeGone: "{run} is no longer kept · comparison closed",
+  swipeSplitAria: "Comparison split",
+  swipeWithAria: "Swipe against {name}",
   // A record of days (a case whose timeline is `daily`) has no cycle:
   // the line that names one names the days the record spans.
   recordSpan: "Record span",
