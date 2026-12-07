@@ -1117,6 +1117,18 @@ A: it offers every forecast beside a radar window (whether a model
 publishes the field is known only once its run is read), and no radar
 beside a forecast, which `?vs=mrms` still opens.
 
+A radar publishing only reflectivity (CMA, CWA: `cref`) sets against a
+model's rain rate through Marshall–Palmer, Z = 200·R^1.6
+(`swipe.ts::zrCounterpart`). When B lacks A's bundle but has the other of
+the pair, B opens that one and its palette is A's ramp in B's codes
+(`palettes.ts::buildPaletteOnRamp`): each of B's codes is carried into A's
+units and coloured where A's ramp has it, so B reads on A's legend
+unchanged and no shader, plane or value changes. A code with no
+counterpart (no rain) is not painted. B's tag names the conversion, its
+title the relation. Z-R is a climatological fit for stratiform rain: it
+undercounts convective cores, and snow, hail and the bright band read as
+rain rates they are not, so the pair is for where and when, not how much.
+
 B is a mosaic member in all but name: `swipeview.ts` reads its run
 (`fetchRunFromItems` for a cycle, `fetchLiveRun` for a live run), gives it a
 slot of its own (`makeSlot("member")`) and opens a session on B's manifest
@@ -1153,8 +1165,8 @@ scissored to A's side (`WindParticleLayer.setScreenClip`); the contour
 labels are traced off A's lines alone, so they stand down while a
 comparison is open; the pin reads A.
 
-A run lacking the bundle (another model's) or a volume leaves B's side
-empty and says so on B's name. Every open of A (a field switch, a pinned
+A run lacking the bundle (and its Z-R counterpart) or a volume leaves B's
+side empty and says so on B's name. Every open of A (a field switch, a pinned
 cycle, the live poll's re-open of a radar window every few minutes) opens
 B again beside it, and a live B is read again then: an unchanged run costs
 one revalidated read, a moved one replaces B's. A radar window on B's side

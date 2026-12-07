@@ -3,8 +3,10 @@ import { compareParam, parseCompareFromSearch, searchWithCompare } from "../../w
 import {
   clampSplit,
   comparesWithItself,
+  dbzFromRainRate,
   heldFrameIndex,
   overlapOnAxis,
+  rainRateFromDbz,
   runHourLabel,
   SPLIT_BIG_STEP,
   SPLIT_DEFAULT,
@@ -15,6 +17,7 @@ import {
   splitAfterKey,
   splitAtPointer,
   swipeComparable,
+  zrCounterpart,
 } from "../../web/src/features/swipe/swipe";
 
 describe("?vs=", () => {
@@ -202,5 +205,33 @@ describe("overlapOnAxis", () => {
 
   it("covers a one-frame A whole", () => {
     expect(overlapOnAxis([at(5)], [at(5)], HOUR)).toEqual({ first: 0, last: 0, from: 0, to: 1 });
+  });
+});
+
+describe("Z-R conversion", () => {
+  it("reads reflectivity as Marshall–Palmer rain", () => {
+    expect(rainRateFromDbz(20)).toBeCloseTo(0.648, 3);
+    expect(rainRateFromDbz(40)).toBeCloseTo(11.53, 2);
+    expect(rainRateFromDbz(10 * Math.log10(200))).toBeCloseTo(1, 9);
+  });
+
+  it("inverts", () => {
+    for (const dbz of [5, 20, 35, 55]) expect(dbzFromRainRate(rainRateFromDbz(dbz))).toBeCloseTo(dbz, 9);
+    expect(dbzFromRainRate(0)).toBe(Number.NEGATIVE_INFINITY);
+  });
+
+  it("pairs reflectivity with rain rate only when B lacks A's field", () => {
+    const has =
+      (...ids: string[]) =>
+      (id: string) =>
+        ids.includes(id);
+    expect(zrCounterpart("cref", has("prate", "t2m"))?.bundle).toBe("prate");
+    expect(zrCounterpart("cref", has("prate"))?.toAUnits(rainRateFromDbz(30))).toBeCloseTo(30, 9);
+    expect(zrCounterpart("prate", has("cref"))?.bundle).toBe("cref");
+    expect(zrCounterpart("prate", has("cref"))?.toAUnits(40)).toBeCloseTo(11.53, 2);
+    expect(zrCounterpart("cref", has("cref", "prate"))).toBeNull();
+    expect(zrCounterpart("prate", has("prate"))).toBeNull();
+    expect(zrCounterpart("t2m", has("cref", "prate"))).toBeNull();
+    expect(zrCounterpart("cref", has("t2m"))).toBeNull();
   });
 });
