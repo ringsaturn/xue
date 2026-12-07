@@ -70,7 +70,7 @@ export interface SwipeDeps {
    * nothing to set beside them. */
   readonly pickable: () => boolean;
   /** Every layer A draws in (its fields, its particles), which keeps the
-   * right of the split. */
+   * left of the split. */
   readonly primaryLayers: () => ScreenClippable[];
   /** The map layer A's slot for a bundle sits under, which B's takes too:
    * a field under the relief, a pressure chart over it. */
@@ -142,8 +142,8 @@ export function createSwipe(deps: SwipeDeps) {
     elements.knob.setAttribute("aria-valuetext", `${percent}%`);
     if (!engaged) return;
     const x = split * map.getCanvas().clientWidth;
-    for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "right" });
-    member?.slot?.layer.setScreenClip({ x, keep: "left" });
+    for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "left" });
+    member?.slot?.layer.setScreenClip({ x, keep: "right" });
   }
 
   function setSplit(fraction: number): void {
@@ -151,7 +151,7 @@ export function createSwipe(deps: SwipeDeps) {
     placeSplit();
   }
 
-  /** Take over A's layers: clipped to the right, labels held. Repeated on
+  /** Take over A's layers: clipped to the left, labels held. Repeated on
    * every apply, since a label layer or the particles may have been made
    * since. */
   function engage(): void {

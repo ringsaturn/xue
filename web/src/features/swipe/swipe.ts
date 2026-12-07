@@ -2,9 +2,9 @@
  * The swipe comparison's arithmetic: where the split sits, how the keys
  * move it, and which comparisons are worth opening.
  *
- * The view on screen (A) keeps the right of a vertical split and another
+ * The view on screen (A) keeps the left of a vertical split and another
  * run (B) — the same model's other kept cycle, or another model's live
- * run — the left. The split is a fraction of the map's width, so a resize
+ * run — the right, as a before/after reads. The split is a fraction of the map's width, so a resize
  * keeps it where the viewer left it.
  */
 

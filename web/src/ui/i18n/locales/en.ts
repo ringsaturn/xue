@@ -497,7 +497,7 @@ export const en = {
   runUpdatedNow: "Now on the {run} run",
   runUpdatedDropped: "The {old} run is no longer kept · same valid time",
   // The swipe comparison (swipeview.ts): another run drawn on the
-  // left of a split the viewer drags, the view on screen on the right.
+  // right of a split the viewer drags, the view on screen on the left.
   swipe: "Swipe",
   swipeExit: "Close the comparison",
   swipeMissing: "no such field",

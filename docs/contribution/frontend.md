@@ -1095,8 +1095,8 @@ under them. It links back with `?section=` or `?point=` and `?time=`.
 
 ## Swipe comparison
 
-Another run (B) drawn on the same map as the view on screen (A): B on the
-left of a vertical split the viewer drags, A on the right, at the
+Another run (B) drawn on the same map as the view on screen (A): A on the
+left of a vertical split the viewer drags, B on the right, at the
 playhead's valid time. B is the same model's other kept cycle (the run
 sheet's "Swipe" press on a row) or another forecast model's live run (the
 dataset sheet's press beside a row), named in the address as

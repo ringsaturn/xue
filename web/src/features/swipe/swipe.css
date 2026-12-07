@@ -1,6 +1,7 @@
 /* ---------------------------------------------------------------------------
-   The swipe comparison (swipeview.ts): a split down the map, B's run on its
-   left and the view on screen (A) on its right, and a chip beside the run
+   The swipe comparison (swipeview.ts): a split down the map, the view on
+   screen (A) on its left and B's run on its right, as a before/after
+   reads, and a chip beside the run
    stamp naming B. */
 
 /* The split's hit area is wider than the line it draws, so a finger finds
@@ -77,11 +78,11 @@
 }
 
 .swipe-tag-b {
-  right: calc(50% + 26px);
+  left: calc(50% + 26px);
 }
 
 .swipe-tag-a {
-  left: calc(50% + 26px);
+  right: calc(50% + 26px);
 }
 
 /* Beside the run stamp: B, and the way out of the comparison. */
