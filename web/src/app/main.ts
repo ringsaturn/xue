@@ -1092,6 +1092,11 @@ const swipe = createSwipe({
     slot.layer.setVisible(false);
   },
   detachSlot: (slot) => detachSlot(slot),
+  linesWanted: () => (view.field !== null && slots.lines !== primarySlot() ? view.lines : null),
+  configureLines: (slot, session) => {
+    configureSlotLayer(slot, session, true);
+    slot.layer.setVisible(false);
+  },
   refreshViewportTiles: () => refreshViewportTiles(),
   sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
   trySelectOverlayFrame: (slot, index) => trySelectOverlayFrame(slot, index),
@@ -1214,7 +1219,7 @@ function slotOffsetForFrame(slot: RasterSlot, index: number): number | null {
   if (!slot.session) return null;
   // The ground has one frame, whatever the playhead says.
   if (slot === precipPhase.ground) return frameOffsets(slot.session.metadata.time)[0] ?? null;
-  if (slot.member && slot === swipe.slot()) return swipeOffsetForFrame(slot.session, index);
+  if (slot.member && swipe.slots().includes(slot)) return swipeOffsetForFrame(slot.session, index);
   if (slot.member) return memberOffsetForFrame(slot.session, index);
   return sessionOffsetForLead(slot.session, frameLeadSeconds(index));
 }
@@ -1241,8 +1246,7 @@ function makeSlot(role: RasterSlot["role"], name: string = role): RasterSlot {
 
 /** The member slots holding a session. */
 function memberSlots(): RasterSlot[] {
-  const compared = swipe.slot();
-  if (!page.mosaic) return compared ? [compared] : [];
+  if (!page.mosaic) return swipe.slots();
   const list: RasterSlot[] = [];
   for (const member of page.mosaic.members) {
     if (member.slot?.session) list.push(member.slot);
@@ -3427,6 +3431,7 @@ async function activateComposition(
   // over it: only those change.
   if (setupOn() !== wasSetup) applySetupPalette();
   applyOverlays();
+  swipe.apply();
   applyFireDerived();
   applyThickness();
   applyComposite();
