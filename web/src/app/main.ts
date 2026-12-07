@@ -41,6 +41,7 @@ import {
   type ResolutionPreference,
   sameTimeAxis,
   settleBundleVariant,
+  type VariantDescriptor,
 } from "../data/manifest";
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableKey } from "../data/sessionkeys";
@@ -165,6 +166,7 @@ import {
   channelHandshake,
   compositeField,
   createSessionRegistry,
+  type SessionRole,
   type StreamMessage,
   sessionCoverage,
   sessionOffsetForLead,
@@ -1046,6 +1048,10 @@ const swipe = createSwipe({
   get sessionRegistry() {
     return sessionRegistry;
   },
+  pickTier: (variableId, run) => {
+    const descriptor = run.bundles.find((bundle) => bundle.variable === variableId);
+    return descriptor ? pickSessionTier(variableId, descriptor, run, "primary") : null;
+  },
   elements: {
     handle: required<HTMLElement>("swipe-handle"),
     knob: required<HTMLElement>("swipe-knob"),
@@ -1369,6 +1375,35 @@ const { resetPreloadCard, buildPreloadSegments, updateDownloadProgress } = creat
   preloadState,
 });
 
+/** The rung of a bundle the view would open now in a role: the view's
+ * pixels say which tier it could show, the cell budget which tier a frame
+ * can afford. */
+function pickSessionTier(
+  variableId: ForecastBundleId,
+  descriptor: ForecastManifest["bundles"][number],
+  run: ForecastManifest,
+  role: SessionRole,
+): VariantDescriptor | null {
+  const viewBox = viewportBounds();
+  let budget = volumeBudget(
+    variableId,
+    bundleVariantBudget(descriptor, run.bundles, viewBox),
+    viewBox,
+    volumeState.focus,
+  );
+  if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
+  return pickBundleVariant(
+    descriptor.variants,
+    neededGridWidth(),
+    slowConnection(),
+    role === "overlay"
+      ? overlayResolutionPreference(resolutionPreference, budget?.fullGrid)
+      : primaryResolutionPreference(variableId),
+    bundleLongitudeSpan(descriptor),
+    budget,
+  );
+}
+
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
 const sessionRegistry = createSessionRegistry({
   page,
@@ -1376,26 +1411,7 @@ const sessionRegistry = createSessionRegistry({
     return page.activeCase !== null;
   },
   dataBackend,
-  pickTier: (variableId, descriptor, run, role) => {
-    const viewBox = viewportBounds();
-    let budget = volumeBudget(
-      variableId,
-      bundleVariantBudget(descriptor, run.bundles, viewBox),
-      viewBox,
-      volumeState.focus,
-    );
-    if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
-    return pickBundleVariant(
-      descriptor.variants,
-      neededGridWidth(),
-      slowConnection(),
-      role === "overlay"
-        ? overlayResolutionPreference(resolutionPreference, budget?.fullGrid)
-        : primaryResolutionPreference(variableId),
-      bundleLongitudeSpan(descriptor),
-      budget,
-    );
-  },
+  pickTier: pickSessionTier,
   zarrPayloadBudgetBytes,
   showError,
   status: (line, key, params) => say(line === "preload" ? preloadState : loadStatus, key, params),

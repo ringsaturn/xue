@@ -20,6 +20,7 @@ import {
   type ForecastManifest,
   hasBundle,
   isObservationModel,
+  type VariantDescriptor,
 } from "../../data/manifest";
 import { fetchLiveRun, fetchRunFromItems } from "../../data/stacfetch";
 import type { ScreenClip } from "../../render/layer";
@@ -108,6 +109,10 @@ export interface SwipeDeps {
    * touching A's state. */
   readonly configureLayer: (slot: RasterSlot, session: VariableSession) => void;
   readonly detachSlot: (slot: RasterSlot) => void;
+  /** The rung of B's bundle the view would open as its own field. B is
+   * read side by side with A, so it takes a primary's rung, never the half
+   * tier an overlay's lines settle for. */
+  readonly pickTier: (variableId: ForecastBundleId, run: ForecastManifest) => VariantDescriptor | null;
   readonly refreshViewportTiles: () => void;
   readonly sendPrefetchWindow: (index: number) => void;
   readonly trySelectOverlayFrame: (slot: RasterSlot, index: number) => void;
@@ -366,7 +371,7 @@ export function createSwipe(deps: SwipeDeps) {
     if (missing) return;
     const scope = deps.runs.current();
     deps.sessionRegistry
-      .load(opened, scope, "overlay", current)
+      .load(opened, scope, "overlay", current, { tier: deps.pickTier(opened, current.manifest) })
       .then((loaded) => {
         if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
         deps.configureLayer(slot, loaded);
