@@ -30,7 +30,8 @@ const LABELS_TIMEOUT_MS = 5_000;
 export interface GifCaption {
   /** The variable's name, `Precipitation Rate`. */
   title: string;
-  /** The model and code line, `GFS / PRATE SFC`. */
+  /** The model and code line, `GFS / PRATE SFC`, with the cycle for a
+   * forecast. */
   code: string;
   /** The frame's stamp: lead and valid time. */
   stamp: string;

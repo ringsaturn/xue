@@ -149,6 +149,17 @@ export function createExportSheet(deps: ExportSheetDeps) {
    * new dataset. One at a time: an export drives the playhead. */
   let loopExport: AbortController | null = null;
 
+  /** The model and code line, with the forecast cycle the frames come
+   * from as the page's stamp names it: a lead alone says little once an
+   * older cycle can be on screen. An observation window has no cycle. */
+  function runnedCode(): string {
+    const code = variableCode.textContent ?? "";
+    if (showingObservations() || showingDailyRecord()) return code;
+    const label = document.getElementById("run-time-label")?.textContent?.trim() ?? "";
+    const run = document.getElementById("run-time")?.textContent?.trim() ?? "";
+    return run && run !== "--" ? `${code} · ${label} ${run}` : code;
+  }
+
   const gifHost: GifHost = {
     map,
     show: (index) => trySelectFrame(index),
@@ -156,7 +167,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     settleLabels: traceExportLabels,
     caption: (index) => ({
       title: variableTitle.textContent ?? "",
-      code: variableCode.textContent ?? "",
+      code: runnedCode(),
       // The file travels without the capsule that names the zone, so the
       // stamp carries the offset itself.
       stamp: showingDailyRecord()
