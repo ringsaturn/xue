@@ -60,6 +60,7 @@ import { createParticles, PARTICLES_KEY, type WindState } from "../features/part
 import { createPrecipPhase } from "../features/precipphase/precipphaseview";
 import type { ProbeVariable } from "../features/probe/probe";
 import { createProbePanel } from "../features/probe/probepanel";
+import { createSwipe } from "../features/swipe/swipeview";
 import { createTotals, type TotalsState } from "../features/totals/totalsview";
 import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
 import {
@@ -181,6 +182,7 @@ import {
   parseBackendFromSearch,
   parseCameraFromHash,
   parseCaseFromLocation,
+  parseCompareFromSearch,
   parseModelFromLocation,
   parseResolutionFromSearch,
   parseRunFromSearch,
@@ -192,6 +194,7 @@ import {
   SETUP_DEFAULT_LINES,
   searchForLiveModel,
   searchNamesTerrain,
+  searchWithCompare,
   searchWithRun,
   searchWithScene,
 } from "./urlstate";
@@ -817,6 +820,29 @@ for (const heading of document.querySelectorAll<HTMLElement>(".model-switch .fie
   if (!next || next.matches(".field-group-heading")) heading.remove();
 }
 const modelRows = [...document.querySelectorAll<HTMLAnchorElement>("a[data-model]")];
+/** The dataset sheet's swipe presses: one beside each other forecast's row,
+ * setting that model's live run beside the view (`swipeview.ts`). A press
+ * cannot sit inside the row's link, so the two share a row of their own. */
+const modelSwipeButtons = new Map<ForecastModelId, HTMLButtonElement>();
+for (const row of modelRows) {
+  const id = row.dataset.model as ForecastModelId;
+  if (!FORECAST_MODEL_IDS.includes(id) || FORECAST_MODELS[id].observation) continue;
+  const line = document.createElement("div");
+  line.className = "model-row";
+  row.replaceWith(line);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "swipe-button";
+  button.dataset.i18n = "swipe";
+  button.textContent = t("swipe");
+  button.hidden = true;
+  button.addEventListener("click", () => {
+    modelSheetControl.close();
+    swipe.start({ model: id, run: null });
+  });
+  line.append(row, button);
+  modelSwipeButtons.set(id, button);
+}
 
 /** The status line, the busy flags, the error card and the locks
  * (`loadstatus.ts`). Built before the controllers that are handed
@@ -937,6 +963,30 @@ const modelSheetControl = createSheet({
 // The source line under the title is the title's: it opens the same sheet.
 modelEyebrow.addEventListener("click", () => modelTrigger.click());
 
+// The swipe presses are offered as the sheet opens: on a live forecast, and
+// beside every forecast but the one on screen.
+modelTrigger.addEventListener("click", () => {
+  const offered = swipe.offered();
+  for (const [id, button] of modelSwipeButtons) {
+    button.hidden = !offered || id === page.selectedModelId;
+    button.setAttribute("aria-label", t("swipeWithAria", { name: FORECAST_MODELS[id].label }));
+  }
+});
+
+/** Whether the view on screen is a live forecast, whose cycle can be
+ * picked or set beside another run: not a case, a mosaic, an observation
+ * window or a record. */
+function runPickable(): boolean {
+  return (
+    !page.activeCase &&
+    page.requestedCaseId === null &&
+    !page.mosaic &&
+    !FORECAST_MODELS[page.selectedModelId].observation &&
+    !showingObservations() &&
+    !showingDailyRecord()
+  );
+}
+
 /** Where the view goes on `run` (null: the live run), for the run sheet's
  * rows, which a new tab opens as links. */
 function runHref(run: string | null): string {
@@ -953,17 +1003,65 @@ const runPicker = createRunPicker({
   heading: required<HTMLElement>("run-heading"),
   list: required<HTMLElement>("run-list"),
   notice: required<HTMLElement>("run-notice"),
-  pickable: () =>
-    !page.activeCase &&
-    page.requestedCaseId === null &&
-    !page.mosaic &&
-    !FORECAST_MODELS[page.selectedModelId].observation &&
-    !showingObservations() &&
-    !showingDailyRecord(),
+  pickable: () => runPickable(),
   modelLabel: () => FORECAST_MODELS[page.selectedModelId].label,
   runHref,
   reopen: () => reopenAtPlayhead(),
   syncUrl: () => syncUrl(),
+  canCompare: () => swipe.offered(),
+  compare: (run) => swipe.start({ model: page.selectedModelId, run }),
+});
+
+/** The swipe comparison (`swipeview.ts`): another run on the left of a
+ * split the viewer drags, opened from the run and model sheets or `?vs=`.
+ * Built before most of what it reads exists, so it reads through getters
+ * and arrows. */
+const swipe = createSwipe({
+  page,
+  runs,
+  map,
+  slider,
+  get sessionRegistry() {
+    return sessionRegistry;
+  },
+  elements: {
+    handle: required<HTMLElement>("swipe-handle"),
+    knob: required<HTMLElement>("swipe-knob"),
+    tagA: required<HTMLElement>("swipe-tag-a"),
+    tagB: required<HTMLElement>("swipe-tag-b"),
+    chip: required<HTMLElement>("swipe-chip"),
+    chipLabel: required<HTMLElement>("swipe-chip-label"),
+    chipExit: required<HTMLButtonElement>("swipe-exit"),
+  },
+  initial: parseCompareFromSearch(window.location.search),
+  pickable: () => runPickable(),
+  primaryLayers: () => [
+    slots.fill.layer,
+    slots.lines.layer,
+    ...phaseSlots().map((slot) => slot.layer),
+    precipPhase.frostLayer,
+    ...Object.values(composite.layers).map((derived) => derived.layer),
+    ...Object.values(fireDerived.layers).map((derived) => derived.layer),
+    thickness.layer.layer,
+    ...(windState.layer ? [windState.layer] : []),
+  ],
+  anchorFor: (id) => (isPressureBundle(id) ? FORECAST_ANCHOR_LAYER : FIELD_ANCHOR_LAYER),
+  showError: (message) => showError(message),
+  syncUrl: () => syncUrl(),
+  say: (title, line) => runPicker.say(title, line),
+  configureLayer: (slot, session) => {
+    // B is drawn the way A's own slot is, but A's totals palette is A's.
+    const palette = totalsState.palette;
+    configureSlotLayer(slot, session, false);
+    totalsState.palette = palette;
+    // Nothing until B's first plane lands, as for any overlay.
+    slot.layer.setVisible(false);
+  },
+  detachSlot: (slot) => detachSlot(slot),
+  refreshViewportTiles: () => refreshViewportTiles(),
+  sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
+  trySelectOverlayFrame: (slot, index) => trySelectOverlayFrame(slot, index),
+  requestOverlayDecode: (slot, index) => requestOverlayDecode(slot, index),
 });
 
 /** Open the run again with the playhead at the valid time it shows now:
@@ -1084,7 +1182,8 @@ function makeSlot(role: RasterSlot["role"], name: string = role): RasterSlot {
 
 /** The member slots holding a session. */
 function memberSlots(): RasterSlot[] {
-  if (!page.mosaic) return [];
+  const compared = swipe.slot();
+  if (!page.mosaic) return compared ? [compared] : [];
   const list: RasterSlot[] = [];
   for (const member of page.mosaic.members) {
     if (member.slot?.session) list.push(member.slot);
@@ -2457,6 +2556,7 @@ function syncUrl(): void {
   if (!page.activeCase) withScene = searchForLiveModel(withScene, page.selectedModelId);
   // A pinned cycle is the live view's alone; a case pins its own.
   withScene = searchWithRun(withScene, page.activeCase || page.requestedCaseId !== null ? null : page.requestedRun);
+  withScene = searchWithCompare(withScene, page.activeCase || page.requestedCaseId !== null ? null : swipe.target());
   const caseId = page.activeCase?.id ?? page.requestedCaseId;
   if (caseId !== null && !LANGUAGE_PATHS) {
     const params = new URLSearchParams(withScene);
@@ -2730,6 +2830,8 @@ function ensureLayers(): void {
   for (const member of page.mosaic?.members ?? []) {
     if (member.slot && !map.getLayer(member.slot.layer.id)) map.addLayer(member.slot.layer, FIELD_ANCHOR_LAYER);
   }
+  const compared = swipe.pendingSlot();
+  if (compared && !map.getLayer(compared.layer.id)) map.addLayer(compared.layer, FIELD_ANCHOR_LAYER);
   // The session may have been presented before there was a map to draw on.
   applyPrecipPhase();
 }
@@ -2979,6 +3081,7 @@ function applyVariable(session: VariableSession): void {
   applyOverlays();
   applyVolumeOverlay();
   applyMosaicMembers();
+  swipe.apply();
   applyComposite();
   applyFireDerived();
   applyThickness();
@@ -3298,6 +3401,7 @@ runs.onEachEnd(({ hold }) => {
     slot.gridSource = null;
   }
   resetMosaic();
+  swipe.runEnded();
   resetPrecipPhase();
   windState.gridSource = null;
   windState.layer?.setVisible(false);
@@ -3396,6 +3500,7 @@ const primarySwitch = createPrimarySwitch({
   commit: applyVariable,
   afterOpen: () => {
     runPicker.opened();
+    swipe.opened();
     crossSection.runOpened();
     // A case is of its own place and time.
     if (page.activeCase) view.point = null;
@@ -3404,6 +3509,7 @@ const primarySwitch = createPrimarySwitch({
   },
   runFailed: () => {
     runPicker.opened();
+    swipe.opened();
     crossSection.runFailed();
   },
   disposeSession,
@@ -3567,6 +3673,7 @@ for (const row of modelRows) {
     // currently selected variable.
     page.selectedModelId = modelId as ForecastModelId;
     runPicker.modelChanged();
+    swipe.modelChanged();
     updateModelPresentation();
     syncUrl();
     void initialize({ frame: true });

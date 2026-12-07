@@ -49,6 +49,7 @@ const CASCADE: readonly string[] = [
   "ui/print.css",
   "features/probe/probetabs.css",
   "features/crosssection/crosssection.css",
+  "features/swipe/swipe.css",
   "pages/workbench/workbench.css",
 ];
 
