@@ -5,6 +5,7 @@ import { type GeoGrid, type GridForm, geoGrid, gridForm, gridMapFor } from "../.
 import type { BundleMetadata, LinearQuantization } from "../../data/manifest";
 import { type BundleVariable, type DataVariableId, WIND_COMPONENT_IDS } from "../../data/manifest";
 import { buildProgramInfo, type ProgramInfo } from "../../render/glprogram";
+import type { ScreenClip } from "../../render/layer";
 import { mercatorY } from "../../render/mercator";
 import { buildWindSpeedPalette, WIND_SPEED_MAX } from "../../render/palettes";
 import {
@@ -487,6 +488,9 @@ export class WindParticleLayer implements CustomLayerInterface {
   /** When false the layer neither simulates nor draws (another variable is on
    * screen); flipping it back on restarts from fresh trails. */
   private visible = false;
+  /** The side of the screen the trails are drawn on (a swipe comparison's
+   * split), or null for all of it. */
+  private screenClip: ScreenClip | null = null;
   /** When false (prefers-reduced-motion) the simulation is frozen: the
    * current particle positions still draw, but nothing advects. */
   animate = true;
@@ -661,6 +665,16 @@ export class WindParticleLayer implements CustomLayerInterface {
     this.visible = visible;
     this.trailsStale = true;
     this.lastFrameTime = 0;
+    this.map?.triggerRepaint();
+  }
+
+  /** Draw the trails on one side of a vertical split of the screen, or on
+   * all of it. The particles still run everywhere, so moving the split
+   * reveals trails already under way. */
+  setScreenClip(clip: ScreenClip | null): void {
+    const was = this.screenClip;
+    if (was === clip || (was && clip && was.x === clip.x && was.keep === clip.keep)) return;
+    this.screenClip = clip;
     this.map?.triggerRepaint();
   }
 
@@ -1218,6 +1232,22 @@ export class WindParticleLayer implements CustomLayerInterface {
     gl.viewport(viewport[0]!, viewport[1]!, viewport[2]!, viewport[3]!);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const clip = this.screenClip;
+    if (!clip) {
+      this.drawQuadTexture(gl, this.screenProgram!, trails, this.options.opacity, "u_opacity");
+      return;
+    }
+    // The map's own scissor state is put back as it was found.
+    const scissored = gl.isEnabled(gl.SCISSOR_TEST);
+    const box = gl.getParameter(gl.SCISSOR_BOX) as Int32Array;
+    const cssWidth = this.map?.getCanvas().clientWidth || viewport[2]!;
+    const split = Math.round((clip.x * viewport[2]!) / cssWidth);
+    gl.enable(gl.SCISSOR_TEST);
+    if (clip.keep === "right")
+      gl.scissor(viewport[0]! + split, viewport[1]!, Math.max(0, viewport[2]! - split), viewport[3]!);
+    else gl.scissor(viewport[0]!, viewport[1]!, Math.max(0, split), viewport[3]!);
     this.drawQuadTexture(gl, this.screenProgram!, trails, this.options.opacity, "u_opacity");
+    gl.scissor(box[0]!, box[1]!, box[2]!, box[3]!);
+    if (!scissored) gl.disable(gl.SCISSOR_TEST);
   }
 }
