@@ -65,6 +65,14 @@ const UPWARD: Record<string, string[]> = {
     "app/viewstate.ts",
     "pages/workbench/workbenchlink.ts",
   ],
+  "features/swipe/swipeview.ts": [
+    "app/pagestate.ts",
+    "app/rasterslot.ts",
+    "app/runpicker.ts",
+    "app/session.ts",
+    "app/sessions.ts",
+    "app/urlstate.ts",
+  ],
   "features/totals/totalsview.ts": [
     "app/decodequeue.ts",
     "app/pagestate.ts",
