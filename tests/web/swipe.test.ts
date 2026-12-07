@@ -3,6 +3,8 @@ import { compareParam, parseCompareFromSearch, searchWithCompare } from "../../w
 import {
   clampSplit,
   comparesWithItself,
+  heldFrameIndex,
+  overlapOnAxis,
   runHourLabel,
   SPLIT_BIG_STEP,
   SPLIT_DEFAULT,
@@ -135,5 +137,70 @@ describe("the tags' short spelling", () => {
     expect(shortSideLabel("B", "ECMWF", "2026120612", false)).toBe("B · ECMWF 12Z");
     expect(shortSideLabel("A", "NOAA-MRMS", "2026120700", true)).toBe("A · NOAA-MRMS");
     expect(shortSideLabel("B", "HRRR", null, false)).toBe("B · HRRR");
+  });
+});
+
+const HOUR = 3600 * 1000;
+const at = (hour: number) => Date.UTC(2026, 11, 7) + hour * HOUR;
+
+describe("heldFrameIndex", () => {
+  // Hourly to 3h, then three-hourly: GFS's widening steps.
+  const b = [0, 1, 2, 3, 6, 9].map(at);
+
+  it("holds each frame until B's next one", () => {
+    expect(heldFrameIndex(b, at(2.5), HOUR)).toBe(2);
+    expect(heldFrameIndex(b, at(4), HOUR)).toBe(3);
+    expect(heldFrameIndex(b, at(5), HOUR)).toBe(3);
+    expect(heldFrameIndex(b, at(6), HOUR)).toBe(4);
+  });
+
+  it("holds the last frame for the step before it", () => {
+    expect(heldFrameIndex(b, at(11), HOUR)).toBe(5);
+    expect(heldFrameIndex(b, at(12), HOUR)).toBeNull();
+  });
+
+  it("shows nothing before B starts, within the tolerance", () => {
+    expect(heldFrameIndex(b, at(-1), HOUR)).toBeNull();
+    expect(heldFrameIndex(b, at(0) - 30_000, HOUR)).toBe(0);
+  });
+
+  it("holds a one-frame axis for the fallback step", () => {
+    expect(heldFrameIndex([at(0)], at(0.5), HOUR)).toBe(0);
+    expect(heldFrameIndex([at(0)], at(1), HOUR)).toBeNull();
+  });
+});
+
+describe("overlapOnAxis", () => {
+  // A: a radar window of ten-minute frames from 05:00 to 07:00.
+  const radar = Array.from({ length: 13 }, (_, index) => at(5 + index / 6));
+
+  it("is the whole track when B covers all of A", () => {
+    const b = [0, 3, 6, 9].map(at);
+    expect(overlapOnAxis(radar, b, 3 * HOUR)).toEqual({ first: 0, last: 12, from: 0, to: 1 });
+  });
+
+  it("starts where B's axis starts", () => {
+    const b = [6, 7, 8].map(at);
+    const overlap = overlapOnAxis(radar, b, HOUR);
+    expect(overlap?.first).toBe(6);
+    expect(overlap?.last).toBe(12);
+    expect(overlap?.from).toBeCloseTo(0.5);
+    expect(overlap?.to).toBe(1);
+  });
+
+  it("ends a step past B's last frame", () => {
+    const a = [0, 1, 2, 3, 4, 5].map(at);
+    const b = [0, 1].map(at);
+    expect(overlapOnAxis(a, b, HOUR)).toEqual({ first: 0, last: 1, from: 0, to: 0.2 });
+  });
+
+  it("is null when the spans do not meet", () => {
+    expect(overlapOnAxis(radar, [at(20), at(21)], HOUR)).toBeNull();
+    expect(overlapOnAxis(radar, [], HOUR)).toBeNull();
+    expect(overlapOnAxis([], [at(5)], HOUR)).toBeNull();
+  });
+
+  it("covers a one-frame A whole", () => {
+    expect(overlapOnAxis([at(5)], [at(5)], HOUR)).toEqual({ first: 0, last: 0, from: 0, to: 1 });
   });
 });

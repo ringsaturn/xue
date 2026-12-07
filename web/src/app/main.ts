@@ -60,7 +60,7 @@ import { createParticles, PARTICLES_KEY, type WindState } from "../features/part
 import { createPrecipPhase } from "../features/precipphase/precipphaseview";
 import type { ProbeVariable } from "../features/probe/probe";
 import { createProbePanel } from "../features/probe/probepanel";
-import { swipeComparable } from "../features/swipe/swipe";
+import { heldFrameIndex, swipeComparable } from "../features/swipe/swipe";
 import { createSwipe } from "../features/swipe/swipeview";
 import { createTotals, type TotalsState } from "../features/totals/totalsview";
 import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
@@ -1054,6 +1054,12 @@ const swipe = createSwipe({
     chip: required<HTMLElement>("swipe-chip"),
     chipLabel: required<HTMLElement>("swipe-chip-label"),
     chipExit: required<HTMLButtonElement>("swipe-exit"),
+    track: required<HTMLElement>("track-compare"),
+    trackBand: required<HTMLElement>("track-compare-band"),
+    trackBefore: required<HTMLElement>("track-compare-before"),
+    trackAfter: required<HTMLElement>("track-compare-after"),
+    trackLabel: required<HTMLElement>("track-compare-label"),
+    slider,
   },
   initial: parseCompareFromSearch(window.location.search),
   pickable: () => swipePickable(),
@@ -1084,6 +1090,9 @@ const swipe = createSwipe({
   sendPrefetchWindow: (index) => planeCache.sendPrefetchWindow(index),
   trySelectOverlayFrame: (slot, index) => trySelectOverlayFrame(slot, index),
   requestOverlayDecode: (slot, index) => requestOverlayDecode(slot, index),
+  frameValidTimes,
+  sessionValidTimes: (session) => memberAxis(session),
+  formatTime: (ms) => formatCompactDate(ms),
 });
 
 /** Open the run again with the playhead at the valid time it shows now:
@@ -1159,6 +1168,12 @@ const memberAxes = new WeakMap<VariableSession, { validTimes: number[]; offsets:
  * latest frame not later than that valid time, held for one of its own
  * steps (`offsetNotLater`); null when it has none there. */
 function memberOffsetForFrame(session: VariableSession, index: number): number | null {
+  const axis = memberAxis(session);
+  return offsetNotLater(axis.validTimes, axis.offsets, frameValidTime(index), axis.cadenceMs);
+}
+
+/** A member session's axis (`memberAxes`), built on first use. */
+function memberAxis(session: VariableSession): { validTimes: number[]; offsets: number[]; cadenceMs: number } {
   let axis = memberAxes.get(session);
   if (!axis) {
     const time = session.metadata.time;
@@ -1169,7 +1184,22 @@ function memberOffsetForFrame(session: VariableSession, index: number): number |
     axis = { validTimes, offsets, cadenceMs: axisCadenceMs(validTimes, unit * 1000) };
     memberAxes.set(session, axis);
   }
-  return offsetNotLater(axis.validTimes, axis.offsets, frameValidTime(index), axis.cadenceMs);
+  return axis;
+}
+
+/** The swipe comparison's B frame for A's frame at `index`: held until B's
+ * own next frame (`swipe.ts::heldFrameIndex`), so a forecast's widening
+ * steps leave no gaps, where a mosaic member is held for its shortest. */
+function swipeOffsetForFrame(session: VariableSession, index: number): number | null {
+  const axis = memberAxis(session);
+  const found = heldFrameIndex(axis.validTimes, frameValidTime(index), axis.cadenceMs);
+  return found === null ? null : (axis.offsets[found] ?? null);
+}
+
+/** A's frames as valid times (ms), the timeline's own axis. */
+function frameValidTimes(): number[] {
+  if (!page.metadata) return [];
+  return Array.from({ length: frameCount() }, (_, index) => frameValidTime(index));
 }
 
 /** A slot's frame offset for the primary's frame at `index`: a member
@@ -1178,6 +1208,7 @@ function slotOffsetForFrame(slot: RasterSlot, index: number): number | null {
   if (!slot.session) return null;
   // The ground has one frame, whatever the playhead says.
   if (slot === precipPhase.ground) return frameOffsets(slot.session.metadata.time)[0] ?? null;
+  if (slot.member && slot === swipe.slot()) return swipeOffsetForFrame(slot.session, index);
   if (slot.member) return memberOffsetForFrame(slot.session, index);
   return sessionOffsetForLead(slot.session, frameLeadSeconds(index));
 }

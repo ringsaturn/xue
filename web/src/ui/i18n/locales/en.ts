@@ -505,6 +505,10 @@ export const en = {
   swipeGone: "{run} is no longer kept · comparison closed",
   swipeSplitAria: "Comparison split",
   swipeWithAria: "Swipe against {name}",
+  // The span on the timeline where the swipe's B has a frame (swipeview.ts::syncTrack),
+  // its band's title and the slider's description; {span} is two valid times.
+  swipeOverlap: "B has frames: {span}",
+  swipeNoOverlap: "No overlapping hours",
   // A record of days (a case whose timeline is `daily`) has no cycle:
   // the line that names one names the days the record spans.
   recordSpan: "Record span",

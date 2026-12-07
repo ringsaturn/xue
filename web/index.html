@@ -1013,6 +1013,15 @@
           <!-- The precipitation total's range (timelineview.ts::syncRangeBand):
                dragged out on the track while RANGE is the total. -->
           <div id="track-range" class="track-range" aria-hidden="true" hidden></div>
+          <!-- A swipe comparison's overlap (swipeview.ts): the part of the
+               track where B has a frame, the rest dimmed; the slider names
+               the span through track-compare-label. -->
+          <div id="track-compare" class="track-compare" aria-hidden="true" hidden>
+            <i id="track-compare-before" class="track-compare-dim"></i>
+            <i id="track-compare-band" class="track-compare-band"></i>
+            <i id="track-compare-after" class="track-compare-dim"></i>
+          </div>
+          <span id="track-compare-label" class="sr-only"></span>
           <div class="track-playhead" aria-hidden="true"></div>
           <div id="forecast-days" class="forecast-days" data-i18n-aria="forecastDaysAria" aria-label="Five-day forecast segments"></div>
           <div class="track-ends" aria-hidden="true"><span id="track-start">+0H</span><span id="track-horizon">+240H</span></div>

@@ -253,6 +253,8 @@ export const zhHant: Record<MessageKey, string> = {
   swipeGone: "{run} 已下線 · 已關閉對比",
   swipeSplitAria: "對比分割線",
   swipeWithAria: "與 {name} 捲簾對比",
+  swipeOverlap: "B 有資料：{span}",
+  swipeNoOverlap: "無重疊時段",
   recordSpan: "記錄時段",
   latestObservation: "最新觀測",
   latestNowcast: "最新臨近預報",

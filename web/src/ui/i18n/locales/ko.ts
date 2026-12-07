@@ -259,6 +259,8 @@ export const ko: Record<MessageKey, string> = {
   swipeGone: "{run}은(는) 더 이상 보관되지 않음 · 비교를 닫았습니다",
   swipeSplitAria: "비교 경계선",
   swipeWithAria: "{name}와(과) 스와이프 비교",
+  swipeOverlap: "B 데이터: {span}",
+  swipeNoOverlap: "겹치는 시간 없음",
   recordSpan: "기록 기간",
   latestObservation: "최신 관측",
   latestNowcast: "최신 초단기 예측",

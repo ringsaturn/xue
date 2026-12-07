@@ -264,6 +264,8 @@ export const tr: Record<MessageKey, string> = {
   swipeGone: "{run} artık tutulmuyor · karşılaştırma kapatıldı",
   swipeSplitAria: "Karşılaştırma sınırı",
   swipeWithAria: "{name} ile karşılaştır",
+  swipeOverlap: "B verisi: {span}",
+  swipeNoOverlap: "Ortak saat yok",
   recordSpan: "Kayıt dönemi",
   latestObservation: "Son gözlem",
   latestNowcast: "Son anlık tahmin",

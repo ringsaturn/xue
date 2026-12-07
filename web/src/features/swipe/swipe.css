@@ -95,6 +95,45 @@
   text-overflow: ellipsis;
 }
 
+/* On A's timeline, the part where B has a frame to show: a thin accent bar
+   under the ticks, and the rest of the track dimmed (placed in percent of
+   the track, as the total's range is, so the capsule's width on a phone
+   needs nothing of its own). */
+.track-compare {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 22px;
+  pointer-events: none;
+}
+
+.track-compare[hidden] {
+  display: none;
+}
+
+.track-compare-dim {
+  position: absolute;
+  top: 0;
+  height: 18px;
+  background: var(--surface);
+  opacity: 0.7;
+}
+
+.track-compare-band {
+  position: absolute;
+  top: 19px;
+  height: 3px;
+  min-width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.track-compare-dim[hidden],
+.track-compare-band[hidden] {
+  display: none;
+}
+
 /* Beside the run stamp: B, and the way out of the comparison. */
 .swipe-chip {
   display: inline-flex;

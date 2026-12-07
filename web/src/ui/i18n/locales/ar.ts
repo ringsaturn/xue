@@ -293,6 +293,8 @@ export const ar: Record<MessageKey, string> = {
   swipeGone: "لم تعد {run} محفوظة · أُغلقت المقارنة",
   swipeSplitAria: "حدّ المقارنة",
   swipeWithAria: "قارن مع {name}",
+  swipeOverlap: "لدى B بيانات: {span}",
+  swipeNoOverlap: "لا توجد فترة مشتركة",
   recordSpan: "مدى السجل",
   latestObservation: "أحدث رصد",
   latestNowcast: "أحدث تنبؤ آني",

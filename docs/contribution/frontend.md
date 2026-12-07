@@ -1112,7 +1112,7 @@ bundles; a mosaic, a satellite, a volume and the aurora are not. On a radar
 A the timeline is the window's, its frames minutes apart, and a forecast B
 holds each of its frames until its next step; on a forecast A a radar B
 shows its latest frame not later than the playhead, held for one radar
-step, and nothing outside its window. The dataset sheet favours radar as
+step (until B's next frame), and nothing outside its window. The dataset sheet favours radar as
 A: it offers every forecast beside a radar window (whether a model
 publishes the field is known only once its run is read), and no radar
 beside a forecast, which `?vs=mrms` still opens.
@@ -1122,9 +1122,24 @@ B is a mosaic member in all but name: `swipeview.ts` reads its run
 slot of its own (`makeSlot("member")`) and opens a session on B's manifest
 for the bundle A shows, filed in the registry under the member's key. The
 slot is listed with the mosaic members' (`main.ts::memberSlots`), so the
-frame selection steps it by valid time (`memberOffsetForFrame`,
-`offsetNotLater`): a 12Z run sits under an 18Z one at the same moment, and
-a step B lacks holds B's frame before it for one of B's own steps. B's slot
+frame selection steps it by valid time (`main.ts::swipeOffsetForFrame`,
+`swipe.ts::heldFrameIndex`): a 12Z run sits under an 18Z one at the same
+moment, and each of B's frames holds until B's next one, its last for the
+step before it. That is each frame's own step where a mosaic member holds
+for its axis's shortest: a forecast's steps widen along the run, and an
+hourly A over a three-hourly stretch of B would otherwise blink empty.
+
+A's timeline marks where B has anything to show (`swipeview.ts::syncTrack`,
+the arithmetic in `swipe.ts::overlapOnAxis`): the first and last of A's
+frames B holds a frame at, as fractions of the track, the slider's own
+scale. A 3px accent bar sits under the ticks over that span and the track
+either side of it is dimmed; with no overlap the whole track is dimmed and
+B's tag says so. The band's title and the slider's description name the
+span in valid times. It is placed in percent of the track, as the total's
+range is, so the narrower capsule on a phone and a resize need nothing of
+their own; every render of the comparison (B opened or re-read, A opened
+again, including the radar poll's re-open, the locale) places it again,
+and closing the comparison hides it. B's slot
 sits under the same anchor as A's slot for the bundle, and its layer is
 pointed at its session the way A's is, so the two sides draw alike, B on
 its own grid.
