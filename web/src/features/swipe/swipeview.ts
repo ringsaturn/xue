@@ -23,6 +23,7 @@ import {
 } from "../../data/manifest";
 import { fetchLiveRun, fetchRunFromItems } from "../../data/stacfetch";
 import type { ScreenClip } from "../../render/layer";
+import { buildPaletteOnRamp } from "../../render/palettes";
 import { dataBaseUrl } from "../../site/site";
 import { onLocaleChange, t } from "../../ui/i18n/i18n";
 import type { RunLifetime } from "../../ui/scope";
@@ -34,6 +35,7 @@ import {
   shortSideLabel,
   splitAfterKey,
   splitAtPointer,
+  zrCounterpart,
 } from "./swipe";
 
 /** The label layers a chart traces over A's lines: A's alone, so they would
@@ -147,6 +149,9 @@ export function createSwipe(deps: SwipeDeps) {
   let reading = 0;
   /** Whether B's run lacks the bundle A shows. */
   let missing = false;
+  /** The other of the reflectivity/rain-rate pair B is drawn from when it
+   * lacks A's bundle (`swipe.ts::zrCounterpart`), null when it has it. */
+  let converted: "prate" | "cref" | null = null;
   let split = SPLIT_DEFAULT;
   /** Whether the comparison has taken over A's layers and labels: what
    * `release` gives back. */
@@ -202,11 +207,15 @@ export function createSwipe(deps: SwipeDeps) {
       : overlap === null && member?.slot?.session
         ? ` · ${t("swipeNoOverlap")}`
         : "";
+    const via =
+      missing || converted === null ? "" : converted === "prate" ? t("swipeZrRate") : t("swipeZrReflectivity");
     setTag(
       elements.tagB,
-      `B · ${bLabel()}${absent}`,
-      `${shortSideLabel("B", modelLabel(target.model), bRun, bObservation)}${absent}`,
+      `B · ${bLabel()}${via ? ` · ${via}` : ""}${absent}`,
+      `${shortSideLabel("B", modelLabel(target.model), bRun, bObservation)}${via ? " · Z-R" : ""}${absent}`,
     );
+    if (via) elements.tagB.title = t("swipeZrTitle");
+    else elements.tagB.removeAttribute("title");
     placeSplit();
   }
 
@@ -310,6 +319,7 @@ export function createSwipe(deps: SwipeDeps) {
     member = null;
     memberKey = null;
     missing = false;
+    converted = null;
     release();
     render();
   }
@@ -346,15 +356,26 @@ export function createSwipe(deps: SwipeDeps) {
     slot.layer.setVisible(false);
     // A volume draws in its own layer, which A's view holds; B's side of it
     // would be a second volume on one map.
-    missing = !hasBundle(current.manifest, wanted) || session.volume !== null;
+    // A radar publishing only reflectivity against a model's rain rate (or
+    // the reverse) is drawn from the other of the pair, coloured on A's ramp.
+    const counterpart = zrCounterpart(wanted, (id) => hasBundle(current.manifest, id as ForecastBundleId));
+    const opened = (counterpart?.bundle as ForecastBundleId | undefined) ?? wanted;
+    converted = counterpart ? (opened as "prate" | "cref") : null;
+    missing = !hasBundle(current.manifest, opened) || session.volume !== null;
     render();
     if (missing) return;
     const scope = deps.runs.current();
     deps.sessionRegistry
-      .load(wanted, scope, "overlay", current)
+      .load(opened, scope, "overlay", current)
       .then((loaded) => {
         if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
         deps.configureLayer(slot, loaded);
+        if (counterpart) {
+          // A's ramp in B's codes, so B reads on A's legend unchanged.
+          slot.layer.setPalette(
+            buildPaletteOnRamp(loaded.variable, session.variable, session.identity, counterpart.toAUnits),
+          );
+        }
         render();
         deps.refreshViewportTiles();
         const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(deps.slider.value);

@@ -1251,6 +1251,30 @@ export function buildPalette(
   return palette;
 }
 
+/** `variable`'s codes coloured on another field's ramp: each code's value
+ * is carried into that field's units by `toUnits` and looked up on the
+ * ramp `buildPalette` would give `rampVariable`. A value with no
+ * counterpart there (`toUnits` not finite) is not painted, nor is a
+ * logarithmic codebook's zero, which is dry. Converting each code rather
+ * than moving the ramp's stops keeps the ramp's own interpolation, so a
+ * colour on one side is the colour at the same reading on the other. */
+export function buildPaletteOnRamp(
+  variable: BundleVariable,
+  rampVariable: BundleVariable,
+  rampIdentity: VariableIdentity | null,
+  toUnits: (value: number) => number,
+): Uint8Array {
+  const palette = new Uint8Array(256 * 4);
+  const stops = stopsFor(rampVariable, rampIdentity);
+  for (let code = 0; code < 256; code += 1) {
+    const value = decodeValue(variable, code);
+    if (value === null || (variable.quantization.type !== "linear" && value <= 0)) continue;
+    const converted = toUnits(value);
+    if (Number.isFinite(converted)) palette.set(interpolate(stops, converted), code * 4);
+  }
+  return palette;
+}
+
 // The ramps of the precipitation by phase (`precipphase.ts`). Rain is the
 // ordinary ramp, so a chart with no cold air in it is the chart it always was.
 // Each of the others keeps to one hue that the rain ramp only reaches at rates

@@ -509,6 +509,12 @@ export const en = {
   // its band's title and the slider's description; {span} is two valid times.
   swipeOverlap: "B has frames: {span}",
   swipeNoOverlap: "No overlapping hours",
+  // B drawn from the other of the reflectivity/rain-rate pair, on A's
+  // ramp (swipe.ts::zrCounterpart): B's model rate under a radar's dBZ, a
+  // radar's dBZ under a model's rate; the title names the relation.
+  swipeZrRate: "rain rate as dBZ (Z-R)",
+  swipeZrReflectivity: "reflectivity as rain rate (Z-R)",
+  swipeZrTitle: "Converted with Marshall–Palmer, Z = 200R^1.6",
   // A record of days (a case whose timeline is `daily`) has no cycle:
   // the line that names one names the days the record spans.
   recordSpan: "Record span",

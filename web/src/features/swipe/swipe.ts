@@ -81,6 +81,37 @@ export interface SwipeSideInfo {
   bundles: readonly string[];
 }
 
+/** Marshall–Palmer, Z = a·R^b with Z in mm⁶/m³ and R in mm/h: the
+ * relation a radar's reflectivity and a model's rain rate are set against
+ * each other by when the two sides publish only one of the pair. */
+export const ZR_A = 200;
+export const ZR_B = 1.6;
+
+/** The rain rate (mm/h) a reflectivity (dBZ) stands for. */
+export function rainRateFromDbz(dbz: number): number {
+  return (10 ** (dbz / 10) / ZR_A) ** (1 / ZR_B);
+}
+
+/** The reflectivity (dBZ) a rain rate (mm/h) stands for; -Infinity for no
+ * rain. */
+export function dbzFromRainRate(rate: number): number {
+  return rate > 0 ? 10 * Math.log10(ZR_A * rate ** ZR_B) : Number.NEGATIVE_INFINITY;
+}
+
+/** What B opens for A's bundle when B lacks it but publishes the other of
+ * the reflectivity/rain-rate pair: that bundle, and how B's values carry
+ * into A's units so B can be coloured on A's ramp and read on A's legend.
+ * Null when B has A's bundle (or neither), which needs no conversion. */
+export function zrCounterpart(
+  aBundle: string,
+  bHas: (id: string) => boolean,
+): { bundle: string; toAUnits: (value: number) => number } | null {
+  if (bHas(aBundle)) return null;
+  if (aBundle === "cref" && bHas("prate")) return { bundle: "prate", toAUnits: dbzFromRainRate };
+  if (aBundle === "prate" && bHas("cref")) return { bundle: "cref", toAUnits: rainRateFromDbz };
+  return null;
+}
+
 /** Whether a dataset can be a side of a comparison: any forecast, and an
  * observation window publishing a radar field. A mosaic is several datasets
  * already; a satellite, a volume or the aurora shares no field with a
