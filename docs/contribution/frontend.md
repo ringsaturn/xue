@@ -1161,10 +1161,13 @@ Both sides are clipped on screen (`ForecastLayer.setScreenClip`, a
 `gl_FragCoord.x` test in CSS pixels scaled to the drawing buffer): A's
 layers (the fill, the lines, the phase and derived layers) keep the left,
 B's the right. A transparent cell on one side therefore never shows the
-other run through it. The wind particles are A's wind, so their trails are
-scissored to A's side (`WindParticleLayer.setScreenClip`); the contour
-labels are traced off A's lines alone, so they stand down while a
-comparison is open; the pin reads A.
+other run through it. Lines over A's field are drawn on B's side from B's
+run in a second slot of B's (`swipeview.ts::applyLines`), opened after B's
+field and following A's choice of surface. The wind particles are A's
+wind, so their trails are scissored to A's side
+(`WindParticleLayer.setScreenClip`); the contour labels are traced off A's
+lines alone, so they stand down while a comparison is open, a label layer
+added later included; the pin reads A.
 
 A run lacking the bundle (and its Z-R counterpart) or a volume leaves B's
 side empty and says so on B's name. Every open of A (a field switch, a pinned

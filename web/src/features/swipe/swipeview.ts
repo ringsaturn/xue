@@ -109,6 +109,11 @@ export interface SwipeDeps {
    * touching A's state. */
   readonly configureLayer: (slot: RasterSlot, session: VariableSession) => void;
   readonly detachSlot: (slot: RasterSlot) => void;
+  /** The surface A draws as lines over its field, null for none (or with
+   * the lines as A's own field, which B's slot then carries). */
+  readonly linesWanted: () => ForecastBundleId | null;
+  /** Point B's lines layer at its session as A's lines slot is pointed. */
+  readonly configureLines: (slot: RasterSlot, session: VariableSession) => void;
   /** The rung of B's bundle the view would open as its own field. B is
    * read side by side with A, so it takes a primary's rung, never the half
    * tier an overlay's lines settle for. */
@@ -161,6 +166,11 @@ export function createSwipe(deps: SwipeDeps) {
   /** Whether the comparison has taken over A's layers and labels: what
    * `release` gives back. */
   let engaged = false;
+  /** B's lines over its field, made on first use: the surface A draws as
+   * lines, from B's run. */
+  let lines: RasterSlot | null = null;
+  /** The surface B's lines slot was last opened for, null for none. */
+  let linesFor: ForecastBundleId | null = null;
 
   function modelLabel(id: CompareTarget["model"]): string {
     return FORECAST_MODELS[id].label;
@@ -277,6 +287,7 @@ export function createSwipe(deps: SwipeDeps) {
     const x = split * width;
     for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "left" });
     member?.slot?.layer.setScreenClip({ x, keep: "right" });
+    lines?.layer.setScreenClip({ x, keep: "right" });
   }
 
   function setSplit(fraction: number): void {
@@ -289,10 +300,17 @@ export function createSwipe(deps: SwipeDeps) {
    * since. */
   function engage(): void {
     engaged = true;
-    for (const id of LABEL_LAYERS) {
-      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-    }
+    holdLabels();
     render();
+  }
+
+  /** Hide A's labels, which would name A's values on B's side too. */
+  function holdLabels(): void {
+    for (const id of LABEL_LAYERS) {
+      if (map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none") {
+        map.setLayoutProperty(id, "visibility", "none");
+      }
+    }
   }
 
   /** Give A its whole screen back. */
@@ -305,6 +323,14 @@ export function createSwipe(deps: SwipeDeps) {
     }
   }
 
+  /** Empty B's lines slot; the next apply opens them again. */
+  function emptyLines(): void {
+    linesFor = null;
+    if (!lines) return;
+    if (lines.session) deps.detachSlot(lines);
+    lines.layer.setVisible(false);
+  }
+
   /** Empty B's slot and end its sessions; its run stays read. */
   function emptyMember(): void {
     if (!member) return;
@@ -313,6 +339,7 @@ export function createSwipe(deps: SwipeDeps) {
       deps.detachSlot(member.slot);
       member.slot.layer.setVisible(false);
     }
+    emptyLines();
     deps.sessionRegistry.endMembers(member.id);
   }
 
@@ -321,6 +348,8 @@ export function createSwipe(deps: SwipeDeps) {
     reading += 1;
     emptyMember();
     if (member?.slot && map.getLayer(member.slot.layer.id)) map.removeLayer(member.slot.layer.id);
+    if (lines && map.getLayer(lines.layer.id)) map.removeLayer(lines.layer.id);
+    lines = null;
     member = null;
     memberKey = null;
     missing = false;
@@ -355,6 +384,7 @@ export function createSwipe(deps: SwipeDeps) {
     const wanted = session.id;
     const slot = ensureSlot(current, wanted);
     engage();
+    applyLines(current);
     if (current.wanted === wanted) return;
     current.wanted = wanted;
     if (slot.session) deps.detachSlot(slot);
@@ -396,6 +426,44 @@ export function createSwipe(deps: SwipeDeps) {
           missing = true;
           render();
         }
+      });
+  }
+
+  /** Reconcile B's lines with A's: the surface A draws over its field, from
+   * B's run where it ships it, opened after B's field and never gating it. */
+  function applyLines(current: MosaicMember): void {
+    const asked = deps.linesWanted();
+    const wanted = asked !== null && hasBundle(current.manifest, asked) ? asked : null;
+    if (wanted === linesFor && (wanted === null || lines?.member === current)) return;
+    emptyLines();
+    linesFor = wanted;
+    if (wanted === null) return;
+    const anchor = deps.anchorFor(wanted);
+    if (!lines) lines = makeSlot("member", deps.showError, "compare-lines");
+    const slot = lines;
+    slot.member = current;
+    if (!map.getLayer(slot.layer.id)) map.addLayer(slot.layer, anchor);
+    else map.moveLayer(slot.layer.id, anchor);
+    const scope = deps.runs.current();
+    deps.sessionRegistry
+      .load(wanted, scope, "overlay", current)
+      .then((loaded) => {
+        if (!scope.live || !page.ready || member !== current || linesFor !== wanted || lines !== slot) return;
+        deps.configureLines(slot, loaded);
+        placeSplit();
+        deps.refreshViewportTiles();
+        const index = page.activeFrameIndex ?? page.requestedFrameIndex ?? Number(deps.slider.value);
+        deps.sendPrefetchWindow(index);
+        if (page.activeFrameIndex !== null) deps.trySelectOverlayFrame(slot, page.activeFrameIndex);
+        else deps.requestOverlayDecode(slot, index);
+      })
+      .catch((error: unknown) => {
+        if (!scope.live) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.warn(
+          `swipe: ${current.id} ${wanted} lines not opened:`,
+          error instanceof Error ? error.message : error,
+        );
       });
   }
 
@@ -563,6 +631,11 @@ export function createSwipe(deps: SwipeDeps) {
     if (target?.run === null && isObservationModel(target.model) && !document.hidden) refreshLive();
   }, OBSERVATION_REFRESH_MS);
   map.on("resize", placeSplit);
+  // A label layer made after the comparison opened (lines switched on over
+  // the field) is held as soon as it is added.
+  map.on("styledata", () => {
+    if (engaged) holdLabels();
+  });
   onLocaleChange(render);
 
   return {
@@ -594,6 +667,7 @@ export function createSwipe(deps: SwipeDeps) {
         deps.detachSlot(member.slot);
         member.slot.layer.setVisible(false);
       }
+      emptyLines();
     },
     /** A's bundle moved (another field or level): B follows. */
     apply,
@@ -602,6 +676,9 @@ export function createSwipe(deps: SwipeDeps) {
     modelChanged: stop,
     /** B's slot while it holds a session, for the page's slot lists. */
     slot: (): RasterSlot | null => (member?.slot?.session ? member.slot : null),
+    /** B's slots holding a session, its field's and its lines', for the
+     * page's slot lists. */
+    slots: (): RasterSlot[] => [member?.slot, lines].filter((slot): slot is RasterSlot => !!slot?.session),
     /** B's slot made before the map's layers were, to add with them. */
     pendingSlot: (): RasterSlot | null => member?.slot ?? null,
   };
