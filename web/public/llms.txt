@@ -370,6 +370,13 @@ prefix; a crawler stays.
   bucket no longer keeps it, the view moves to the live run at the same
   valid time. An unknown or dropped cycle opens the live run. Ignored by
   observation windows, mosaics and cases.
+- `?vs=<model>.YYYYMMDDHH` or `?vs=<model>` — a swipe comparison: that
+  forecast model's kept cycle (or its live run) drawn on the left of a split
+  the viewer drags, the view the rest of the URL names on the right, both at
+  the playhead's valid time. The same model's other cycle or another model's
+  run (`?vs=ecmwf` on `/gfs`); a run lacking the field on screen leaves its
+  side empty. The split's position is not in the URL. Ignored by observation
+  windows, mosaics and cases.
 - `?type=` — the filled layer: `temp` (2 m temperature), `precip`, `wind`
   (10 m), `solar` (sflux only), `pressure` (sea level pressure as isobars),
   `radar` (composite reflectivity: the radar cases, and the HRRR forecast), the GFS

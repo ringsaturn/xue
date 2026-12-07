@@ -4,6 +4,7 @@ import {
   type ForecastModelId,
   isBundleVariableId,
   isCaseOnlyModel,
+  isObservationModel,
   isServedModel,
   liveModelIds,
   pageModelIds,
@@ -178,6 +179,38 @@ export function searchWithRun(search: string, run: string | null): string {
   const params = new URLSearchParams(search);
   if (run === null) params.delete("run");
   else params.set("run", run);
+  return `?${params.toString()}`;
+}
+
+/** The other side of a swipe comparison (`swipeview.ts`): a forecast
+ * model's cycle (`?vs=gfs.2026120612`) or its live run (`?vs=ecmwf`). */
+export interface CompareTarget {
+  model: ForecastModelId;
+  run: string | null;
+}
+
+/** The comparison `?vs=` names, or null for none: a live forecast model
+ * this build serves, an observation window having no cycle to set beside
+ * another. As with `?run=`, only a cycle's shape is checked here. */
+export function parseCompareFromSearch(search: string): CompareTarget | null {
+  const value = (new URLSearchParams(search).get("vs") ?? "").trim().toLowerCase();
+  const match = /^([a-z0-9]+)(?:\.([0-9]{10}))?$/.exec(value);
+  if (!match) return null;
+  const model = modelFromParam(match[1]!);
+  if (model === null || !liveIds().has(model) || isObservationModel(model)) return null;
+  return { model, run: match[2] ?? null };
+}
+
+/** `?vs=`'s spelling of a comparison. */
+export function compareParam(target: CompareTarget): string {
+  return target.run === null ? target.model : `${target.model}.${target.run}`;
+}
+
+/** The given query string with the comparison named, or without one. */
+export function searchWithCompare(search: string, target: CompareTarget | null): string {
+  const params = new URLSearchParams(search);
+  if (target === null) params.delete("vs");
+  else params.set("vs", compareParam(target));
   return `?${params.toString()}`;
 }
 
