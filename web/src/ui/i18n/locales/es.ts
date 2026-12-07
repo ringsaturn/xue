@@ -257,6 +257,7 @@ export const es: Record<MessageKey, string> = {
   runUpdatedDropped: "La pasada {old} ya no se conserva · misma hora de validez",
   swipe: "Deslizar",
   swipeExit: "Cerrar la comparación",
+  swipeActive: "Comparando",
   swipeMissing: "sin este campo",
   swipeGone: "{run} ya no se conserva · comparación cerrada",
   swipeSplitAria: "Divisoria de la comparación",

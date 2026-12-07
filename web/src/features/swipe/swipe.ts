@@ -65,3 +65,42 @@ export function comparesWithItself(
   const bRun = b.run ?? liveRun;
   return aRun !== null && aRun === bRun;
 }
+
+/** The fields a radar window publishes that a forecast publishes too, under
+ * the same bundle id: the composite reflectivity (MRMS, CMA, CWA beside
+ * HRRR and RRFS) and the precipitation rate (MRMS, JMA beside any model). */
+export const RADAR_SWIPE_FIELDS: readonly string[] = ["cref", "prate"];
+
+/** What a side of a comparison is read from: whether the dataset is an
+ * observation window, a mosaic of other datasets, and the bundles it
+ * publishes (a run's manifest, or the registry's core bundles before one is
+ * read). */
+export interface SwipeSideInfo {
+  observation?: boolean;
+  mosaic?: boolean;
+  bundles: readonly string[];
+}
+
+/** Whether a dataset can be a side of a comparison: any forecast, and an
+ * observation window publishing a radar field. A mosaic is several datasets
+ * already; a satellite, a volume or the aurora shares no field with a
+ * forecast. */
+export function swipeComparable(info: SwipeSideInfo): boolean {
+  if (info.mosaic) return false;
+  if (!info.observation) return true;
+  return info.bundles.some((id) => RADAR_SWIPE_FIELDS.includes(id));
+}
+
+/** A cycle by its hour alone, `18Z`: the short name a phone's tag has room
+ * for. */
+export function runHourLabel(run: string): string {
+  return `${run.slice(8, 10)}Z`;
+}
+
+/** A side's name on a phone: a forecast by its model and cycle hour (A's
+ * model is the title's, so A's by its hour alone), an observation window
+ * by its source alone, since its "run" is only where the window starts. */
+export function shortSideLabel(side: "A" | "B", model: string, run: string | null, observation: boolean): string {
+  if (observation || run === null) return `${side} · ${model}`;
+  return side === "A" ? `A · ${runHourLabel(run)}` : `B · ${model} ${runHourLabel(run)}`;
+}

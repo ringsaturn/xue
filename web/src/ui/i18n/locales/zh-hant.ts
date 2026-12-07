@@ -248,6 +248,7 @@ export const zhHant: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} 已下線 · 有效時刻不變",
   swipe: "捲簾",
   swipeExit: "關閉對比",
+  swipeActive: "對比中",
   swipeMissing: "無此要素",
   swipeGone: "{run} 已下線 · 已關閉對比",
   swipeSplitAria: "對比分割線",

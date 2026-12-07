@@ -259,6 +259,7 @@ export const tr: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} koşusu artık tutulmuyor · aynı geçerlilik zamanı",
   swipe: "Kaydır",
   swipeExit: "Karşılaştırmayı kapat",
+  swipeActive: "Karşılaştırılıyor",
   swipeMissing: "bu alan yok",
   swipeGone: "{run} artık tutulmuyor · karşılaştırma kapatıldı",
   swipeSplitAria: "Karşılaştırma sınırı",

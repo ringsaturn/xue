@@ -288,6 +288,7 @@ export const ar: Record<MessageKey, string> = {
   runUpdatedDropped: "لم تعد دورة {old} محفوظة · وقت الصلاحية نفسه",
   swipe: "سحب",
   swipeExit: "إغلاق المقارنة",
+  swipeActive: "قيد المقارنة",
   swipeMissing: "لا يوجد هذا الحقل",
   swipeGone: "لم تعد {run} محفوظة · أُغلقت المقارنة",
   swipeSplitAria: "حدّ المقارنة",

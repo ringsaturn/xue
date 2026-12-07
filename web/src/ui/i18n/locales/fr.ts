@@ -256,6 +256,7 @@ export const fr: Record<MessageKey, string> = {
   runUpdatedDropped: "Le réseau {old} n’est plus conservé · même échéance valide",
   swipe: "Glisser",
   swipeExit: "Fermer la comparaison",
+  swipeActive: "En comparaison",
   swipeMissing: "champ absent",
   swipeGone: "{run} n’est plus conservé · comparaison fermée",
   swipeSplitAria: "Séparation de la comparaison",
