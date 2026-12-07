@@ -290,8 +290,9 @@ and the bundle's longitude span, then a cell budget
 (`budget.ts::planeCellBudget`: 2.5 M cells, halved on ≤ 4 GB, quartered on a
 constrained connection) against rung cells × `visibleGridShare`. A full
 satellite disk thus plays at lower rungs zoomed out but full on a storm.
-`?res=half|full` pins. Overlays take the half tier unless `?res=full`;
-overlays and mosaic members never re-tier.
+`?res=half|full` pins. Overlays take the half tier unless `?res=full`,
+except a swipe's B, which is read side by side with A and takes the rung a
+primary would; overlays, B and mosaic members never re-tier.
 
 When the camera rests (400 ms), `retierPrimary` (`primaryswitch.ts`, with the budget arithmetic passed in from `main.ts`) asks `settleBundleVariant`
 (a 20 % dead band so the tier does not switch back and forth at a boundary), opens the new rung beside
