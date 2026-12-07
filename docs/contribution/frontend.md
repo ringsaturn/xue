@@ -1099,8 +1099,23 @@ Another run (B) drawn on the same map as the view on screen (A): A on the
 left of a vertical split the viewer drags, B on the right, at the
 playhead's valid time. B is the same model's other kept cycle (the run
 sheet's "Swipe" press on a row) or another forecast model's live run (the
-dataset sheet's press beside a row), named in the address as
+dataset sheet's press beside a row; on the model that is B already the
+press reads as pressed and closes the comparison), named in the address as
 `?vs=<model>.<YYYYMMDDHH>` or `?vs=<model>`.
+
+Either side may also be a live radar window: MRMS or JMA beside a model's
+`prate`, MRMS, CMA or CWA beside `cref` (HRRR, RRFS). Which datasets can be
+a side is `swipe.ts::swipeComparable`: any forecast, and an observation
+window that publishes a radar field (`RADAR_SWIPE_FIELDS`), told for A by
+the bundles its run publishes and for `?vs=` by the registry's core
+bundles; a mosaic, a satellite, a volume and the aurora are not. On a radar
+A the timeline is the window's, its frames minutes apart, and a forecast B
+holds each of its frames until its next step; on a forecast A a radar B
+shows its latest frame not later than the playhead, held for one radar
+step, and nothing outside its window. The dataset sheet favours radar as
+A: it offers every forecast beside a radar window (whether a model
+publishes the field is known only once its run is read), and no radar
+beside a forecast, which `?vs=mrms` still opens.
 
 B is a mosaic member in all but name: `swipeview.ts` reads its run
 (`fetchRunFromItems` for a cycle, `fetchLiveRun` for a live run), gives it a
@@ -1116,19 +1131,25 @@ its own grid.
 
 Both sides are clipped on screen (`ForecastLayer.setScreenClip`, a
 `gl_FragCoord.x` test in CSS pixels scaled to the drawing buffer): A's
-layers (the fill, the lines, the phase and derived layers) keep the right,
-B's the left. A transparent cell on one side therefore never shows the
+layers (the fill, the lines, the phase and derived layers) keep the left,
+B's the right. A transparent cell on one side therefore never shows the
 other run through it. The wind particles are A's wind, so their trails are
 scissored to A's side (`WindParticleLayer.setScreenClip`); the contour
 labels are traced off A's lines alone, so they stand down while a
 comparison is open; the pin reads A.
 
 A run lacking the bundle (another model's) or a volume leaves B's side
-empty and says so on B's name. B is not polled: a cycle the bucket stops
-keeping fails its next read, which closes the comparison with a note under
-the run stamp. A case, a mosaic, an observation window and a record offer
-no comparison (the run picker's `pickable`), and moving A to another
-dataset closes one. The split's position is not in the address.
+empty and says so on B's name. Every open of A (a field switch, a pinned
+cycle, the live poll's re-open of a radar window every few minutes) opens
+B again beside it, and a live B is read again then: an unchanged run costs
+one revalidated read, a moved one replaces B's. A radar window on B's side
+is read again every two minutes as well, since nothing re-opens A for it.
+A kept cycle the bucket stops keeping fails its next read, which closes the
+comparison with a note under the run stamp. A case, a mosaic and a record
+offer no comparison, and moving A to another dataset closes one. The
+split's position is not in the address. On a phone the tags take a short
+spelling (`A · 18Z`, `B · ECMWF 12Z`), and each is held to its side's room
+clear of the edge controls.
 
 ## Compare page
 
@@ -1520,7 +1541,7 @@ link says nothing; the link always outranks storage. A switch accepts
 |---|---|---|---|---|---|
 | `model` | dataset id (`modelFromParam`) | — | moved to the path; written for a dataset with no page | — | On a home, moved to `/<id>` ([Dataset paths](#dataset-paths)); a case-only or unserved id goes to `/`; `mrms3d` stays as given. |
 | `case` | showcase case id | — | — | — | Read and written only by a build with no case pages ([Language paths](#language-paths)); the site's case is the path. |
-| `vs` | `<model>.<YYYYMMDDHH>` or `<model>` | none | written | — | The [swipe comparison](#swipe-comparison)'s other run, a forecast model's kept cycle or live run; dropped in a case. |
+| `vs` | `<model>.<YYYYMMDDHH>` or `<model>` | none | written | — | The [swipe comparison](#swipe-comparison)'s other run: a forecast model's kept cycle or live run, or a radar window's live run (no cycle); dropped in a case. |
 | `type` | field alias, bundle id, pressure surface, or `precipsetup` | dataset default | written | — | The primary; a pressure surface is the lines alone. `precipsetup` is the [precipitation setup](#precipitation-setup) on `prate`. |
 | `lines` | pressure surface, or `none` in the setup | none (setup: `prmsl`) | written | — | Lines over a filled field. |
 | `flow` | `qflux<level>` or `wind<level>` | `qflux850` | written | — | The setup's particle flow; dropped outside the setup. |

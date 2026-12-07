@@ -13,13 +13,19 @@ import { runLabel } from "../../app/runpicker";
 import type { VariableSession } from "../../app/session";
 import type { SessionRegistry } from "../../app/sessions";
 import type { CompareTarget } from "../../app/urlstate";
-import { FORECAST_MODELS, type ForecastBundleId, type ForecastManifest, hasBundle } from "../../data/manifest";
+import {
+  FORECAST_MODELS,
+  type ForecastBundleId,
+  type ForecastManifest,
+  hasBundle,
+  isObservationModel,
+} from "../../data/manifest";
 import { fetchLiveRun, fetchRunFromItems } from "../../data/stacfetch";
 import type { ScreenClip } from "../../render/layer";
 import { dataBaseUrl } from "../../site/site";
 import { onLocaleChange, t } from "../../ui/i18n/i18n";
 import type { RunLifetime } from "../../ui/scope";
-import { clampSplit, comparesWithItself, SPLIT_DEFAULT, splitAfterKey, splitAtPointer } from "./swipe";
+import { clampSplit, comparesWithItself, SPLIT_DEFAULT, shortSideLabel, splitAfterKey, splitAtPointer } from "./swipe";
 
 /** The label layers a chart traces over A's lines: A's alone, so they would
  * name B's side wrongly; they stand down while a comparison is open. */
@@ -65,9 +71,9 @@ export interface SwipeDeps {
   readonly elements: SwipeElements;
   /** The comparison the address named, opened once A is. */
   readonly initial: CompareTarget | null;
-  /** Whether the view on screen is a live forecast (the run picker's
-   * `pickable`): a case, a mosaic, an observation window and a record have
-   * nothing to set beside them. */
+  /** Whether the view on screen can be a side (`main.ts::swipePickable`):
+   * a live forecast or radar window; a case, a mosaic, a record and a
+   * window with no radar field have nothing to set beside them. */
   readonly pickable: () => boolean;
   /** Every layer A draws in (its fields, its particles), which keeps the
    * left of the split. */
@@ -88,6 +94,18 @@ export interface SwipeDeps {
   readonly trySelectOverlayFrame: (slot: RasterSlot, index: number) => void;
   readonly requestOverlayDecode: (slot: RasterSlot, index: number) => void;
 }
+
+/** B's run as read, whichever way. */
+interface ReadRun {
+  manifest: ForecastManifest;
+  manifestUrl: string;
+  run: string;
+  crc: string;
+}
+
+/** How often a live radar window on B's side is read again: A's own poll
+ * re-opens A, never B, and a window moves every few minutes. */
+const OBSERVATION_REFRESH_MS = 2 * 60_000;
 
 /** `?vs=`'s key for a target, to tell whether B's run is already the one
  * open. */
@@ -114,12 +132,27 @@ export function createSwipe(deps: SwipeDeps) {
     return FORECAST_MODELS[id].label;
   }
 
-  /** B as the stamp names a run: the model, and the cycle when it is
-   * known (a live run's is, once read). */
+  /** A dataset as a tag names it: the model, and the cycle where it has
+   * one (a forecast's, once read); an observation window by its source
+   * alone, its "run" being only where the window starts. */
+  function sideLabel(model: CompareTarget["model"], run: string | null): string {
+    return run && !isObservationModel(model) ? `${modelLabel(model)} ${runLabel(run)}` : modelLabel(model);
+  }
+
   function bLabel(): string {
-    if (!target) return "";
-    const run = member?.run ?? target.run;
-    return run ? `${modelLabel(target.model)} ${runLabel(run)}` : modelLabel(target.model);
+    return target ? sideLabel(target.model, member?.run ?? target.run) : "";
+  }
+
+  /** A tag's two spellings, the phone's short one shown in its place by
+   * the stylesheet. */
+  function setTag(tag: HTMLElement, long: string, short: string): void {
+    const full = document.createElement("span");
+    full.className = "swipe-tag-long";
+    full.textContent = long;
+    const brief = document.createElement("span");
+    brief.className = "swipe-tag-short";
+    brief.textContent = short;
+    tag.replaceChildren(full, brief);
   }
 
   function render(): void {
@@ -128,9 +161,20 @@ export function createSwipe(deps: SwipeDeps) {
     elements.chip.hidden = target === null;
     if (target === null) return;
     elements.chipLabel.textContent = `⇆ ${bLabel()}`;
-    const aRun = page.currentRun ? ` ${runLabel(page.currentRun)}` : "";
-    elements.tagA.textContent = `A · ${modelLabel(page.selectedModelId)}${aRun}`;
-    elements.tagB.textContent = missing ? `B · ${bLabel()} · ${t("swipeMissing")}` : `B · ${bLabel()}`;
+    const aModel = page.selectedModelId;
+    setTag(
+      elements.tagA,
+      `A · ${sideLabel(aModel, page.currentRun)}`,
+      shortSideLabel("A", modelLabel(aModel), page.currentRun, isObservationModel(aModel)),
+    );
+    const bRun = member?.run ?? target.run;
+    const bObservation = isObservationModel(target.model);
+    const absent = missing ? ` · ${t("swipeMissing")}` : "";
+    setTag(
+      elements.tagB,
+      `B · ${bLabel()}${absent}`,
+      `${shortSideLabel("B", modelLabel(target.model), bRun, bObservation)}${absent}`,
+    );
     placeSplit();
   }
 
@@ -138,10 +182,14 @@ export function createSwipe(deps: SwipeDeps) {
   function placeSplit(): void {
     const percent = Math.round(split * 100);
     elements.handle.style.left = `${split * 100}%`;
+    // Each side's room, which keeps its tag clear of the edge controls.
+    const width = map.getCanvas().clientWidth;
+    elements.handle.style.setProperty("--swipe-room-a", `${Math.round(split * width)}px`);
+    elements.handle.style.setProperty("--swipe-room-b", `${Math.round((1 - split) * width)}px`);
     elements.knob.setAttribute("aria-valuenow", String(percent));
     elements.knob.setAttribute("aria-valuetext", `${percent}%`);
     if (!engaged) return;
-    const x = split * map.getCanvas().clientWidth;
+    const x = split * width;
     for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "left" });
     member?.slot?.layer.setScreenClip({ x, keep: "right" });
   }
@@ -260,6 +308,7 @@ export function createSwipe(deps: SwipeDeps) {
     const key = targetKey(wanted);
     if (member && memberKey === key) {
       apply();
+      refreshLive();
       return;
     }
     emptyMember();
@@ -269,32 +318,10 @@ export function createSwipe(deps: SwipeDeps) {
     missing = false;
     render();
     const token = ++reading;
-    const opening: Promise<{ manifest: ForecastManifest; manifestUrl: string; run: string; crc: string }> =
-      wanted.run === null
-        ? fetchLiveRun(dataBaseUrl(), wanted.model).then((live) => ({
-            manifest: live.manifest,
-            manifestUrl: live.manifestUrl,
-            run: live.latest.run,
-            crc: live.latest.manifestCrc32,
-          }))
-        : fetchRunFromItems(dataBaseUrl(), wanted.model, wanted.run).then((found) => ({
-            ...found,
-            run: wanted.run!,
-            crc: "",
-          }));
-    opening
+    readRun(wanted)
       .then((opened) => {
         if (token !== reading || target !== wanted) return;
-        member = {
-          id: wanted.model,
-          manifest: opened.manifest,
-          manifestUrl: opened.manifestUrl,
-          run: opened.run,
-          manifestCrc: opened.crc,
-          band: { start: 0, width: 360 },
-          slot: null,
-          wanted: null,
-        };
+        member = memberOf(wanted, opened);
         // B's live run read as the very cycle A shows is no comparison.
         if (
           comparesWithItself(
@@ -315,6 +342,63 @@ export function createSwipe(deps: SwipeDeps) {
         const name = bLabel();
         stop();
         deps.say(t("swipe"), t("swipeGone", { run: name }));
+      });
+  }
+
+  /** B's run as read: a kept cycle through the Items, a live run (a
+   * forecast's or a window's) through its Item or pointer. */
+  function readRun(wanted: CompareTarget): Promise<ReadRun> {
+    return wanted.run === null
+      ? fetchLiveRun(dataBaseUrl(), wanted.model).then((live) => ({
+          manifest: live.manifest,
+          manifestUrl: live.manifestUrl,
+          run: live.latest.run,
+          crc: live.latest.manifestCrc32,
+        }))
+      : fetchRunFromItems(dataBaseUrl(), wanted.model, wanted.run).then((found) => ({
+          ...found,
+          run: wanted.run!,
+          crc: "",
+        }));
+  }
+
+  function memberOf(wanted: CompareTarget, opened: ReadRun): MosaicMember {
+    return {
+      id: wanted.model,
+      manifest: opened.manifest,
+      manifestUrl: opened.manifestUrl,
+      run: opened.run,
+      manifestCrc: opened.crc,
+      band: { start: 0, width: 360 },
+      slot: null,
+      wanted: null,
+    };
+  }
+
+  /** Read a live B again, and take up its new run where it moved: a
+   * forecast's next cycle, a radar window rebuilt every few minutes. An
+   * unchanged run costs one revalidated read; a moved one empties B's side
+   * until the new run's frame lands, as a re-opened A does. */
+  function refreshLive(): void {
+    const wanted = target;
+    const current = member;
+    if (!wanted || wanted.run !== null || !current || page.switching) return;
+    const token = reading;
+    readRun(wanted)
+      .then((opened) => {
+        if (token !== reading || target !== wanted || member !== current) return;
+        if (opened.crc === current.manifestCrc) return;
+        const slot = current.slot;
+        deps.sessionRegistry.endMembers(current.id);
+        const next = memberOf(wanted, opened);
+        next.slot = slot;
+        if (slot) slot.member = next;
+        member = next;
+        render();
+        apply();
+      })
+      .catch(() => {
+        // A failed read leaves B as it is until the next.
       });
   }
 
@@ -378,6 +462,9 @@ export function createSwipe(deps: SwipeDeps) {
     setSplit(next);
   });
   elements.chipExit.addEventListener("click", () => stop());
+  window.setInterval(() => {
+    if (target?.run === null && isObservationModel(target.model) && !document.hidden) refreshLive();
+  }, OBSERVATION_REFRESH_MS);
   map.on("resize", placeSplit);
   onLocaleChange(render);
 

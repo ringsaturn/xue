@@ -1,5 +1,7 @@
+import { FORECAST_VARIABLE_IDS } from "../data/bundleids";
 import {
   FORECAST_MODEL_IDS,
+  FORECAST_MODELS,
   type ForecastBundleId,
   type ForecastModelId,
   isBundleVariableId,
@@ -15,6 +17,7 @@ import { hasModelPage, modelFromParam, modelFromPathname, modelPathname } from "
 import { isPressureBundle, type PressureBundleId } from "../data/pressure";
 import { variableIds, variableSpec } from "../data/variables";
 import type { SectionLine } from "../features/crosssection/types";
+import { swipeComparable } from "../features/swipe/swipe";
 import { type Accumulation, accumulationParam, parseAccumulation } from "../features/totals/accumulation";
 import { gibsLayer } from "../products/gibs/gibs";
 import { GLOBE_MIN_ZOOM } from "../render/projection";
@@ -189,15 +192,21 @@ export interface CompareTarget {
   run: string | null;
 }
 
-/** The comparison `?vs=` names, or null for none: a live forecast model
- * this build serves, an observation window having no cycle to set beside
- * another. As with `?run=`, only a cycle's shape is checked here. */
+/** The comparison `?vs=` names, or null for none: a live dataset this build
+ * serves that a comparison can hold (`swipeComparable`: a forecast, or a
+ * radar window by the fields the registry says it publishes). A window has
+ * no cycle to name, so it is its live run alone. As with `?run=`, only a
+ * cycle's shape is checked here. */
 export function parseCompareFromSearch(search: string): CompareTarget | null {
   const value = (new URLSearchParams(search).get("vs") ?? "").trim().toLowerCase();
   const match = /^([a-z0-9]+)(?:\.([0-9]{10}))?$/.exec(value);
   if (!match) return null;
   const model = modelFromParam(match[1]!);
-  if (model === null || !liveIds().has(model) || isObservationModel(model)) return null;
+  if (model === null || !liveIds().has(model)) return null;
+  const info = FORECAST_MODELS[model];
+  const bundles = info.coreBundles ?? FORECAST_VARIABLE_IDS;
+  if (!swipeComparable({ observation: info.observation === true, mosaic: info.mosaic === true, bundles })) return null;
+  if (isObservationModel(model) && match[2] !== undefined) return null;
   return { model, run: match[2] ?? null };
 }
 

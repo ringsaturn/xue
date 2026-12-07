@@ -276,6 +276,7 @@ export const ne: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} रन अब राखिँदैन · उही मान्य समय",
   swipe: "स्वाइप",
   swipeExit: "तुलना बन्द गर्नुहोस्",
+  swipeActive: "तुलना हुँदै",
   swipeMissing: "यो क्षेत्र छैन",
   swipeGone: "{run} अब राखिँदैन · तुलना बन्द भयो",
   swipeSplitAria: "तुलनाको सीमा",

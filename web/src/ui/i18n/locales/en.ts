@@ -500,6 +500,7 @@ export const en = {
   // right of a split the viewer drags, the view on screen on the left.
   swipe: "Swipe",
   swipeExit: "Close the comparison",
+  swipeActive: "Comparing",
   swipeMissing: "no such field",
   swipeGone: "{run} is no longer kept · comparison closed",
   swipeSplitAria: "Comparison split",

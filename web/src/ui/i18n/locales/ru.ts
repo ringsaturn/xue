@@ -259,6 +259,7 @@ export const ru: Record<MessageKey, string> = {
   runUpdatedDropped: "Срок {old} больше не хранится · то же время действия",
   swipe: "Шторка",
   swipeExit: "Закрыть сравнение",
+  swipeActive: "Сравнение",
   swipeMissing: "нет такого поля",
   swipeGone: "{run} больше не хранится · сравнение закрыто",
   swipeSplitAria: "Граница сравнения",

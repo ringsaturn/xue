@@ -248,6 +248,7 @@ export const zh: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} 已下线 · 有效时刻不变",
   swipe: "卷帘",
   swipeExit: "关闭对比",
+  swipeActive: "对比中",
   swipeMissing: "无此要素",
   swipeGone: "{run} 已下线 · 已关闭对比",
   swipeSplitAria: "对比分割线",

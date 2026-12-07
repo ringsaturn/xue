@@ -251,6 +251,7 @@ export const ja: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} 初期値は保存期間を過ぎました · 対象時刻はそのまま",
   swipe: "スワイプ",
   swipeExit: "比較を閉じる",
+  swipeActive: "比較中",
   swipeMissing: "この要素なし",
   swipeGone: "{run} は保存期間を過ぎました · 比較を閉じました",
   swipeSplitAria: "比較の境界線",

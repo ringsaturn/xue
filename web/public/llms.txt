@@ -371,12 +371,15 @@ prefix; a crawler stays.
   valid time. An unknown or dropped cycle opens the live run. Ignored by
   observation windows, mosaics and cases.
 - `?vs=<model>.YYYYMMDDHH` or `?vs=<model>` — a swipe comparison: that
-  forecast model's kept cycle (or its live run) drawn on the left of a split
-  the viewer drags, the view the rest of the URL names on the right, both at
-  the playhead's valid time. The same model's other cycle or another model's
-  run (`?vs=ecmwf` on `/gfs`); a run lacking the field on screen leaves its
-  side empty. The split's position is not in the URL. Ignored by observation
-  windows, mosaics and cases.
+  model's kept cycle (or its live run) drawn on the right of a split the
+  viewer drags, the view the rest of the URL names on the left, both at the
+  playhead's valid time. The same model's other cycle, another model's run
+  (`?vs=ecmwf` on `/gfs`), or radar against a model: a radar window
+  (`mrms`, `jma`, `cma`, `cwa`, the `hkonowcast` nowcast; live only, no
+  cycle) on either side, with a forecast's `cref` or `prate`
+  (`/mrms?vs=hrrr`, `/jma?vs=gfs`). A run
+  lacking the field on screen leaves its side empty. The split's position is
+  not in the URL. Ignored by mosaics, satellites, records and cases.
 - `?type=` — the filled layer: `temp` (2 m temperature), `precip`, `wind`
   (10 m), `solar` (sflux only), `pressure` (sea level pressure as isobars),
   `radar` (composite reflectivity: the radar cases, and the HRRR forecast), the GFS

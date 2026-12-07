@@ -77,12 +77,22 @@
   white-space: nowrap;
 }
 
-.swipe-tag-b {
-  left: calc(50% + 26px);
-}
-
+/* Each tag stays within its side's room, clear of the column of controls
+   on the right edge (44px at 20px, 16px on a phone), and is cut short past
+   it: `--swipe-room-a` / `--swipe-room-b` are the map's width either side
+   of the split (swipeview.ts). */
 .swipe-tag-a {
   right: calc(50% + 26px);
+  max-width: max(0px, calc(var(--swipe-room-a, 50vw) - 34px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.swipe-tag-b {
+  left: calc(50% + 26px);
+  max-width: max(0px, calc(var(--swipe-room-b, 50vw) - 96px));
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Beside the run stamp: B, and the way out of the comparison. */
@@ -170,6 +180,18 @@
   display: none;
 }
 
+/* The model that is B already: pressed, and a press closes the comparison. */
+.swipe-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* A tag carries two spellings; the short one is a phone's. */
+.swipe-tag-short {
+  display: none;
+}
+
 @media (pointer: coarse) {
   #swipe-exit {
     width: 44px;
@@ -183,12 +205,15 @@
   }
 }
 
-/* On a phone a name would cover most of its side: each is held to a share
-   of the width and cut short, the chip under the title naming B in full. */
+/* On a phone the full names would run under the controls at the edges:
+   each tag takes its short spelling (the cycle's hour, B's model), the chip
+   under the title naming B in full. */
 @media (max-width: 720px) {
-  .swipe-tag {
-    max-width: 40vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .swipe-tag-long {
+    display: none;
+  }
+
+  .swipe-tag-short {
+    display: inline;
   }
 }

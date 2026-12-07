@@ -254,6 +254,7 @@ export const ko: Record<MessageKey, string> = {
   runUpdatedDropped: "{old} 초기시각은 더 이상 보관되지 않음 · 유효 시각 유지",
   swipe: "스와이프",
   swipeExit: "비교 닫기",
+  swipeActive: "비교 중",
   swipeMissing: "해당 요소 없음",
   swipeGone: "{run}은(는) 더 이상 보관되지 않음 · 비교를 닫았습니다",
   swipeSplitAria: "비교 경계선",

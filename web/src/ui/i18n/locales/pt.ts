@@ -255,6 +255,7 @@ export const pt: Record<MessageKey, string> = {
   runUpdatedDropped: "O ciclo {old} já não é mantido · mesma hora de validade",
   swipe: "Deslizar",
   swipeExit: "Fechar a comparação",
+  swipeActive: "Comparando",
   swipeMissing: "sem este campo",
   swipeGone: "{run} já não é mantido · comparação fechada",
   swipeSplitAria: "Divisória da comparação",

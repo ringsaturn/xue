@@ -60,6 +60,7 @@ import { createParticles, PARTICLES_KEY, type WindState } from "../features/part
 import { createPrecipPhase } from "../features/precipphase/precipphaseview";
 import type { ProbeVariable } from "../features/probe/probe";
 import { createProbePanel } from "../features/probe/probepanel";
+import { swipeComparable } from "../features/swipe/swipe";
 import { createSwipe } from "../features/swipe/swipeview";
 import { createTotals, type TotalsState } from "../features/totals/totalsview";
 import { createVolumeView, type VolumeState } from "../features/volume/volumeview";
@@ -821,7 +822,8 @@ for (const heading of document.querySelectorAll<HTMLElement>(".model-switch .fie
 }
 const modelRows = [...document.querySelectorAll<HTMLAnchorElement>("a[data-model]")];
 /** The dataset sheet's swipe presses: one beside each other forecast's row,
- * setting that model's live run beside the view (`swipeview.ts`). A press
+ * setting that model's live run beside the view (`swipeview.ts`), and on
+ * the model that is B already, pressed, closing the comparison. A press
  * cannot sit inside the row's link, so the two share a row of their own. */
 const modelSwipeButtons = new Map<ForecastModelId, HTMLButtonElement>();
 for (const row of modelRows) {
@@ -833,12 +835,11 @@ for (const row of modelRows) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "swipe-button";
-  button.dataset.i18n = "swipe";
-  button.textContent = t("swipe");
   button.hidden = true;
   button.addEventListener("click", () => {
     modelSheetControl.close();
-    swipe.start({ model: id, run: null });
+    if (swipe.target()?.model === id) swipe.stop();
+    else swipe.start({ model: id, run: null });
   });
   line.append(row, button);
   modelSwipeButtons.set(id, button);
@@ -963,13 +964,19 @@ const modelSheetControl = createSheet({
 // The source line under the title is the title's: it opens the same sheet.
 modelEyebrow.addEventListener("click", () => modelTrigger.click());
 
-// The swipe presses are offered as the sheet opens: on a live forecast, and
-// beside every forecast but the one on screen.
+// The swipe presses are offered as the sheet opens: on a view a comparison
+// can hold (a forecast or a radar window), beside every forecast but the
+// one on screen. Whether a model publishes the field on screen is known
+// only once its run is read; one that does not says so on its side.
 modelTrigger.addEventListener("click", () => {
   const offered = swipe.offered();
+  const current = swipe.target()?.model ?? null;
   for (const [id, button] of modelSwipeButtons) {
+    const pressed = id === current;
     button.hidden = !offered || id === page.selectedModelId;
-    button.setAttribute("aria-label", t("swipeWithAria", { name: FORECAST_MODELS[id].label }));
+    button.textContent = t(pressed ? "swipeActive" : "swipe");
+    button.setAttribute("aria-pressed", String(pressed));
+    button.setAttribute("aria-label", t(pressed ? "swipeExit" : "swipeWithAria", { name: FORECAST_MODELS[id].label }));
   }
 });
 
@@ -985,6 +992,21 @@ function runPickable(): boolean {
     !showingObservations() &&
     !showingDailyRecord()
   );
+}
+
+/** Whether the view on screen can be a side of a swipe comparison
+ * (`swipe.ts::swipeComparable`): a live forecast, or a live radar window,
+ * told by the fields its run publishes. A case, a mosaic and a record are
+ * fixed or several datasets already. */
+function swipePickable(): boolean {
+  if (page.activeCase || page.requestedCaseId !== null || page.mosaic || showingDailyRecord()) return false;
+  const info = FORECAST_MODELS[page.selectedModelId];
+  if (!info.observation) return runPickable();
+  return swipeComparable({
+    observation: true,
+    mosaic: info.mosaic === true,
+    bundles: page.manifest?.bundles.map((bundle) => bundle.variable) ?? [],
+  });
 }
 
 /** Where the view goes on `run` (null: the live run), for the run sheet's
@@ -1034,7 +1056,7 @@ const swipe = createSwipe({
     chipExit: required<HTMLButtonElement>("swipe-exit"),
   },
   initial: parseCompareFromSearch(window.location.search),
-  pickable: () => runPickable(),
+  pickable: () => swipePickable(),
   primaryLayers: () => [
     slots.fill.layer,
     slots.lines.layer,
