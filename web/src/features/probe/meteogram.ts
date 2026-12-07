@@ -363,6 +363,9 @@ export interface MeteogramRowData {
   /** The aerodrome forecast's periods, on the `taf` row. A row that carries
    * them draws them instead of its series, which it has none of. */
   bands?: readonly MeteogramBand[];
+  /** The swipe comparison's other run, the row's first bundle on the same
+   * axis, dotted over the trace on the row's own scale. */
+  compared?: readonly ProbeValue[];
 }
 
 interface MeteogramGeometry {
@@ -523,6 +526,37 @@ function drawBands(
 
 /** The band between a row's quartiles, faint ink behind the trace, broken
  * wherever either quartile has no value. */
+/** The comparison's series: dotted in the trace's ink, so it reads as the
+ * same quantity from another run rather than a second quantity (dashed,
+ * muted). Shared with the headline's sparkline. */
+export function drawCompared(
+  context: CanvasRenderingContext2D,
+  values: readonly ProbeValue[],
+  x: (index: number) => number,
+  y: (value: number) => number,
+  ink: string,
+): void {
+  context.save();
+  context.strokeStyle = ink;
+  context.globalAlpha = 0.85;
+  context.lineWidth = 1.5;
+  context.lineCap = "round";
+  context.setLineDash([0.1, 3]);
+  context.beginPath();
+  let pen = false;
+  for (const [index, value] of values.entries()) {
+    if (typeof value !== "number") {
+      pen = false;
+      continue;
+    }
+    if (pen) context.lineTo(x(index), y(value));
+    else context.moveTo(x(index), y(value));
+    pen = true;
+  }
+  context.stroke();
+  context.restore();
+}
+
 function drawQuartileBand(
   context: CanvasRenderingContext2D,
   [lower, upper]: readonly [readonly ProbeValue[], readonly ProbeValue[]],
@@ -623,7 +657,8 @@ export function drawMeteogram(
     // Observations share the row's scale, so the range has to hold them:
     // a gust the model never forecast would otherwise be drawn off the row.
     const observed = row.observations?.map((mark) => mark.y) ?? [];
-    const fitted = row.quartiles ? [...row.series, ...row.quartiles] : row.series;
+    const traced = row.compared ? [...row.series, row.compared] : row.series;
+    const fitted = row.quartiles ? [...traced, ...row.quartiles] : traced;
     const [low, high] = fitRange(observed.length ? [...fitted, observed] : fitted, row.spec.range, row.spec.baseline);
     const y = (value: number): number => plotBottom - ((value - low) / (high - low)) * (plotBottom - plotTop);
 
@@ -694,6 +729,8 @@ export function drawMeteogram(
       }
       context.setLineDash([]);
     }
+
+    if (row.compared && !row.bands && row.spec.kind !== "bands") drawCompared(context, row.compared, x, y, ink.ink);
 
     if (arrows) {
       // The wind's direction of travel, one arrow per few columns.

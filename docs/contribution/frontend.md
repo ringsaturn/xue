@@ -1167,7 +1167,11 @@ field and following A's choice of surface. The wind particles are A's
 wind, so their trails are scissored to A's side
 (`WindParticleLayer.setScreenClip`); the contour labels are traced off A's
 lines alone, so they stand down while a comparison is open, a label layer
-added later included; the pin reads A.
+added later included. The pin reads A, and B beside it where B shows the
+same field (not through Z-R, not a total): B's reading at the playhead
+and A less B under the value, and B's series dotted over the row the field
+stands for (`meteogram.ts::drawCompared`), each of A's frames reading the
+frame of B's the map shows beside it (`main.ts::swipeOffsetForFrame`).
 
 A run lacking the bundle (and its Z-R counterpart) or a volume leaves B's
 side empty and says so on B's name. Every open of A (a field switch, a pinned
