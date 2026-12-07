@@ -1092,6 +1092,10 @@ const swipe = createSwipe({
     slot.layer.setVisible(false);
   },
   detachSlot: (slot) => detachSlot(slot),
+  sessionOpened: (session) => {
+    requestProbeSeries(session);
+    scheduleProbeRender();
+  },
   linesWanted: () => (view.field !== null && slots.lines !== primarySlot() ? view.lines : null),
   configureLines: (slot, session) => {
     configureSlotLayer(slot, session, true);
@@ -1781,6 +1785,12 @@ const probePanelControl = createProbePanel({
     return overlaysControl.riverCase;
   },
   probeSession: () => probeSession(),
+  compared: () => {
+    const compared = swipe.probeTarget();
+    return compared
+      ? { ...compared, offsetForFrame: (index: number) => swipeOffsetForFrame(compared.session, index) }
+      : null;
+  },
   memberProbeOffsets: (session) => memberProbeOffsets(session),
   onShown: (shown) => crossSection.probeShown(shown),
   syncUrl,

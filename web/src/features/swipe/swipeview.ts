@@ -119,6 +119,8 @@ export interface SwipeDeps {
    * tier an overlay's lines settle for. */
   readonly pickTier: (variableId: ForecastBundleId, run: ForecastManifest) => VariantDescriptor | null;
   readonly refreshViewportTiles: () => void;
+  /** B's field opened: the pin reads it too. */
+  readonly sessionOpened: (session: VariableSession) => void;
   readonly sendPrefetchWindow: (index: number) => void;
   readonly trySelectOverlayFrame: (slot: RasterSlot, index: number) => void;
   readonly requestOverlayDecode: (slot: RasterSlot, index: number) => void;
@@ -405,6 +407,7 @@ export function createSwipe(deps: SwipeDeps) {
       .then((loaded) => {
         if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
         deps.configureLayer(slot, loaded);
+        deps.sessionOpened(loaded);
         if (counterpart) {
           // A's ramp in B's codes, so B reads on A's legend unchanged.
           slot.layer.setPalette(
@@ -676,6 +679,19 @@ export function createSwipe(deps: SwipeDeps) {
     modelChanged: stop,
     /** B's slot while it holds a session, for the page's slot lists. */
     slot: (): RasterSlot | null => (member?.slot?.session ? member.slot : null),
+    /** B's field for the pin, with its name: null while it opens, lacks
+     * A's bundle or is drawn through Z-R from the other of the pair. */
+    probeTarget: (): { session: VariableSession; label: string } | null => {
+      const session = member?.slot?.session;
+      if (!target || !session || missing || converted !== null) return null;
+      const label = shortSideLabel(
+        "B",
+        modelLabel(target.model),
+        member?.run ?? target.run,
+        isObservationModel(target.model),
+      );
+      return { session, label };
+    },
     /** B's slots holding a session, its field's and its lines', for the
      * page's slot lists. */
     slots: (): RasterSlot[] => [member?.slot, lines].filter((slot): slot is RasterSlot => !!slot?.session),
