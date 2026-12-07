@@ -168,7 +168,9 @@ export function heldFrameIndex(
     else break;
   }
   if (found < 0) return null;
-  if (playhead - validTimes[found]! >= holdOf(validTimes, found, fallbackMs) + toleranceMs) return null;
+  // The tolerance lets a playhead a little early take a frame; it never
+  // stretches the hold, which ends where the next step would begin.
+  if (playhead - validTimes[found]! >= holdOf(validTimes, found, fallbackMs)) return null;
   return found;
 }
 
