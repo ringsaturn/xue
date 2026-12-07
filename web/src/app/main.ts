@@ -1012,7 +1012,7 @@ const runPicker = createRunPicker({
   compare: (run) => swipe.start({ model: page.selectedModelId, run }),
 });
 
-/** The swipe comparison (`swipeview.ts`): another run on the left of a
+/** The swipe comparison (`swipeview.ts`): another run on the right of a
  * split the viewer drags, opened from the run and model sheets or `?vs=`.
  * Built before most of what it reads exists, so it reads through getters
  * and arrows. */
