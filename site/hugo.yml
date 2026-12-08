@@ -66,6 +66,18 @@ params:
     sidebar_menu_foldable: true
     sidebar_icon_policy: none
     section_index: list
+  # map fences draw on Protomaps' hosted basemap, as the viewer does: the
+  # same origin-bound key (web/src/map/basemap.ts), the white flavor in the
+  # light theme and dark in the dark one, labels in the page's language.
+  map:
+    enable: true
+    attribution: Protomaps © OpenStreetMap
+    attribution_url: https://www.openstreetmap.org/copyright
+    protomaps:
+      url: https://api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt?key=249bb192fefe0a77
+      flavor: white
+      dark_flavor: dark
+      max_data_zoom: 15
 
 outputs:
   home: [HTML, markdown, LLMS]
