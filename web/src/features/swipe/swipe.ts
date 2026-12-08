@@ -7,6 +7,7 @@
  * run — the right, as a before/after reads. The split is a fraction of the map's width, so a resize
  * keeps it where the viewer left it.
  */
+import type { Feature, Position } from "geojson";
 
 /** The split's travel: a sliver of either side always stays on screen, so
  * the handle never hides under the edge controls. */
@@ -196,4 +197,42 @@ export function overlapOnAxis(
   // A one-frame axis is one point on the track: the whole of it.
   if (aValidTimes.length === 1) return { first, last, from: 0, to: 1 };
   return { first, last, from: first / span, to: last / span };
+}
+
+/** The part of each label feature on one side of the split at screen `x`:
+ * a line cut into its runs of points on that side (each its own line, to
+ * be labelled where it lies), a point kept or dropped. `project` puts a
+ * coordinate on the screen. A run is cut at its last point inside, so a
+ * value can sit a little short of the split, never across it. */
+export function clipFeaturesToSide(
+  features: readonly Feature[],
+  project: (coordinate: [number, number]) => number,
+  x: number,
+  keep: "left" | "right",
+): Feature[] {
+  const inside = (coordinate: Position) => {
+    const at = project([coordinate[0]!, coordinate[1]!]);
+    return keep === "left" ? at < x : at >= x;
+  };
+  const kept: Feature[] = [];
+  for (const feature of features) {
+    const geometry = feature.geometry;
+    if (geometry.type === "Point") {
+      if (inside(geometry.coordinates)) kept.push(feature);
+    } else if (geometry.type === "LineString") {
+      let run: Position[] = [];
+      const flush = () => {
+        if (run.length >= 2) {
+          kept.push({ ...feature, geometry: { type: "LineString", coordinates: run } });
+        }
+        run = [];
+      };
+      for (const coordinate of geometry.coordinates) {
+        if (inside(coordinate)) run.push(coordinate);
+        else flush();
+      }
+      flush();
+    }
+  }
+  return kept;
 }

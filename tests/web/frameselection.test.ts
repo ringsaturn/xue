@@ -175,8 +175,8 @@ function harness(primary: FakeSession, options: { overlay?: FakeSession; constra
     windState: { layer: null },
     ensureWindGrid: () => {},
     scheduleLabels: () => {},
-    clearLabels: () => {
-      labelsCleared += 1;
+    clearLabels: (slot) => {
+      if (slot === lines) labelsCleared += 1;
     },
     syncPrecipPhase: () => {},
     composite: { shownKeys: [], wantedKeys: new Set() },

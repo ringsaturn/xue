@@ -100,8 +100,10 @@ export interface FrameSelectionDeps {
   readonly windState: Readonly<Pick<WindState, "layer">>;
   readonly ensureWindGrid: (session: VariableSession) => void;
   /** The contour labels of the lines' plane. */
-  readonly scheduleLabels: (frame: DecodedFrame, force: boolean) => void;
-  readonly clearLabels: () => void;
+  /** A slot's frame went up: the labels of the lines it draws, if it
+   * draws any (A's lines slot, or a slot on the swipe's other side). */
+  readonly scheduleLabels: (slot: RasterSlot, frame: DecodedFrame, force: boolean) => void;
+  readonly clearLabels: (slot: RasterSlot) => void;
   /** The precipitation phase's labels, which follow its slot's frame. */
   readonly syncPrecipPhase: (index: number) => void;
   /** The derived layers that follow the frame on screen (`derived.ts`, `marks.ts`). */
@@ -364,7 +366,7 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
       } else {
         if (slot === deps.primarySlot()) deps.totals.syncPrimaryPalette(slot, session, false);
         slot.layer.setFrame(planes[0]!.plane, sessionCoverage(session, planes[0]!.tiles));
-        if (slot === deps.linesSlot) deps.scheduleLabels(planes[0]!, false);
+        deps.scheduleLabels(slot, planes[0]!, false);
       }
       slot.displayedReal = session.id;
       slot.shownKey = keys[0]!;
@@ -429,7 +431,7 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     if (offset === null) {
       slot.layer.setVisible(false);
       slot.wantedKey = null;
-      if (slot === deps.linesSlot) deps.clearLabels();
+      deps.clearLabels(slot);
       if (slot.role === "phase") deps.syncPrecipPhase(index);
       return;
     }
@@ -466,7 +468,7 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     slot.shownKey = keys[0]!;
     slot.shownGuns = keys.slice(1);
     slot.wantedKey = null;
-    if (slot === deps.linesSlot) deps.scheduleLabels(frame, false);
+    deps.scheduleLabels(slot, frame, false);
     if (slot.role === "phase") deps.syncPrecipPhase(index);
   }
 

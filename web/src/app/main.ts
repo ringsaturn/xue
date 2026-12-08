@@ -352,8 +352,17 @@ const frameSelection = createFrameSelection({
     return windState;
   },
   ensureWindGrid: (session) => ensureWindGrid(session),
-  scheduleLabels: (frame, force) => scheduleLabels(frame, force),
-  clearLabels: () => clearLabels(),
+  scheduleLabels: (slot, frame, force) => {
+    if (slot === slots.lines) scheduleLabels(frame, force);
+    else if (slot === compareLabelSlot()) {
+      compareLabels.applyLabelInk();
+      compareLabels.scheduleLabels(frame, force);
+    }
+  },
+  clearLabels: (slot) => {
+    if (slot === slots.lines) clearLabels();
+    else if (slot === compareLabelSlot()) compareLabels.clearLabels();
+  },
   syncPrecipPhase: (index) => syncPrecipPhase(index),
   get composite() {
     return composite;
@@ -443,6 +452,7 @@ function inkOverlays(darkGround: boolean): void {
 /** The contour and thickness labels, repainted with the basemap's names. */
 function inkLabels(): void {
   applyLabelInk();
+  compareLabels.applyLabelInk();
   thicknessLabels.applyInk();
 }
 
@@ -1048,10 +1058,11 @@ const swipe = createSwipe({
   get sessionRegistry() {
     return sessionRegistry;
   },
-  pickTier: (variableId, run) => {
+  pickTier: (variableId, run, shown) => {
     const descriptor = run.bundles.find((bundle) => bundle.variable === variableId);
-    return descriptor ? pickSessionTier(variableId, descriptor, run, "primary") : null;
+    return descriptor ? pickSessionTier(variableId, descriptor, run, "primary", shown) : null;
   },
+  disposeSession: (session) => disposeSession(session),
   elements: {
     handle: required<HTMLElement>("swipe-handle"),
     knob: required<HTMLElement>("swipe-knob"),
@@ -1091,7 +1102,15 @@ const swipe = createSwipe({
     // Nothing until B's first plane lands, as for any overlay.
     slot.layer.setVisible(false);
   },
-  detachSlot: (slot) => detachSlot(slot),
+  detachSlot: (slot) => {
+    // B's labels go with either of its slots; the next frame traces them.
+    compareLabels.clearLabels();
+    detachSlot(slot);
+  },
+  labelsMoved: () => {
+    contourLabelsControl.reclip();
+    compareLabels.reclip();
+  },
   sessionOpened: (session) => {
     requestProbeSeries(session);
     scheduleProbeRender();
@@ -1385,12 +1404,14 @@ const { resetPreloadCard, buildPreloadSegments, updateDownloadProgress } = creat
 
 /** The rung of a bundle the view would open now in a role: the view's
  * pixels say which tier it could show, the cell budget which tier a frame
- * can afford. */
+ * can afford. Given the rung a session already holds (`shown`, null for the
+ * full grid), it is weighed with the dead band a retier keeps. */
 function pickSessionTier(
   variableId: ForecastBundleId,
   descriptor: ForecastManifest["bundles"][number],
   run: ForecastManifest,
   role: SessionRole,
+  shown?: VariantDescriptor | null,
 ): VariantDescriptor | null {
   const viewBox = viewportBounds();
   let budget = volumeBudget(
@@ -1400,16 +1421,14 @@ function pickSessionTier(
     volumeState.focus,
   );
   if (role === "primary") budget = mosaicBudget(variableId, budget, page.mosaic?.members ?? null, viewBox);
-  return pickBundleVariant(
-    descriptor.variants,
-    neededGridWidth(),
-    slowConnection(),
+  const preference =
     role === "overlay"
       ? overlayResolutionPreference(resolutionPreference, budget?.fullGrid)
-      : primaryResolutionPreference(variableId),
-    bundleLongitudeSpan(descriptor),
-    budget,
-  );
+      : primaryResolutionPreference(variableId);
+  const span = bundleLongitudeSpan(descriptor);
+  return shown === undefined
+    ? pickBundleVariant(descriptor.variants, neededGridWidth(), slowConnection(), preference, span, budget)
+    : settleBundleVariant(shown, descriptor.variants, neededGridWidth(), slowConnection(), preference, span, budget);
 }
 
 /** Every decode session the page holds and how one is opened (`sessions.ts`). */
@@ -2002,6 +2021,7 @@ const exportSheetControl = createExportSheet({
   traceExportLabels,
   startPlayback,
   trySelectFrame,
+  compareSides: () => swipe.exportSides(),
 });
 const { setLoopExportEnabled, attachExportSheet } = exportSheetControl;
 
@@ -2012,7 +2032,7 @@ function traceExportLabels(index: number, weight: number): Promise<void> {
   const next = index + 1 < frameCount() ? index + 1 : index;
   const pair = frameSelection.linesFrames(index, next);
   const lines = pair ? contourLabelsControl.traceLabelsNow(pair.frame, pair.next, weight) : Promise.resolve();
-  return Promise.all([lines, thicknessLabels.settled()]).then(() => undefined);
+  return Promise.all([lines, compareLabels.traceShownNow(), thicknessLabels.settled()]).then(() => undefined);
 }
 
 /** Set the primary field, the overlays and the volume `weight` of the way
@@ -2714,8 +2734,32 @@ const contourLabelsControl = createContourLabels({
   sessionCoverage,
   cachedFrame,
   contourStyleFor,
+  clip: (features) => swipe.clipLabels(features, "left"),
 });
 const { applyLabelInk, refreshLabels, scheduleLabels, clearLabels } = contourLabelsControl;
+/** The slot B's isobars are drawn in, while a swipe is open: its lines over
+ * its field, or its field itself where A's field is the lines. */
+function compareLabelSlot(): RasterSlot | null {
+  return swipe.linesSlot() ?? (slots.lines === primarySlot() ? swipe.slot() : null);
+}
+/** The isobars' values and centres on the swipe's other side, traced from
+ * B's lines as A's are from A's and held to the right of the split. */
+const compareLabels = createContourLabels({
+  page,
+  map,
+  slots: {
+    get lines() {
+      return compareLabelSlot() ?? { session: null, shownKey: null };
+    },
+  },
+  modelDomain,
+  sessionCoverage,
+  cachedFrame,
+  contourStyleFor,
+  idSuffix: "-compare",
+  overlay: () => swipe.linesSlot() !== null,
+  clip: (features) => swipe.clipLabels(features, "right"),
+});
 const thicknessLabels = createThicknessLabels({
   page,
   map,
@@ -3821,6 +3865,7 @@ function applyLocale(): void {
   peakLabels.syncLanguage();
   // The H/L letters on the pressure centers are the dictionary's.
   refreshLabels();
+  compareLabels.refreshLabels();
   renderTcSheet();
 }
 
@@ -4030,6 +4075,7 @@ map.on("moveend", () => {
   refreshViewportTiles();
   updateStatsReadout();
   refreshLabels();
+  compareLabels.refreshLabels();
   thicknessLabels.refresh();
   scheduleRetier();
   syncCompareLink();
