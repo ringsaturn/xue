@@ -292,7 +292,9 @@ constrained connection) against rung cells × `visibleGridShare`. A full
 satellite disk thus plays at lower rungs zoomed out but full on a storm.
 `?res=half|full` pins. Overlays take the half tier unless `?res=full`,
 except a swipe's B, which is read side by side with A and takes the rung a
-primary would; overlays, B and mosaic members never re-tier.
+primary would, and re-tiers as a primary does (below) once the camera rests
+(`swipeview.ts::apply`, B's rung part of the key it opened for); overlays
+and mosaic members never re-tier on their own.
 
 When the camera rests (400 ms), `retierPrimary` (`primaryswitch.ts`, with the budget arithmetic passed in from `main.ts`) asks `settleBundleVariant`
 (a 20 % dead band so the tier does not switch back and forth at a boundary), opens the new rung beside
@@ -1165,9 +1167,15 @@ other run through it. Lines over A's field are drawn on B's side from B's
 run in a second slot of B's (`swipeview.ts::applyLines`), opened after B's
 field and following A's choice of surface. The wind particles are A's
 wind, so their trails are scissored to A's side
-(`WindParticleLayer.setScreenClip`); the contour labels are traced off A's
-lines alone, so they stand down while a comparison is open, a label layer
-added later included. The pin reads A, and B beside it where B shows the
+(`WindParticleLayer.setScreenClip`). The isobars' values and centres are
+traced on both sides: A's controller off A's lines, a second
+`createContourLabels` (`main.ts::compareLabels`, its own source and layers)
+off B's lines or B's field where A's field is the lines, each cut at the
+split to its own side (`swipe.ts::clipFeaturesToSide`, by screen position,
+again whenever the split moves). The thickness labels have no twin on B's
+side and stand down while a comparison is open. An exported picture draws
+the split and both tags over the map (`gifexport.ts::drawSides`), since the
+page's handle is not on the map's canvas. The pin reads A, and B beside it where B shows the
 same field (not through Z-R, not a total): B's reading at the playhead
 and A less B under the value, and B's series dotted over the row the field
 stands for (`meteogram.ts::drawCompared`), each of A's frames reading the

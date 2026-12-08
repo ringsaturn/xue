@@ -7,6 +7,7 @@
 // so a 12Z run sits under an 18Z one at the same moment, not the same lead;
 // A's timeline marks where B has a frame at all.
 // Wired up by `main.ts`.
+import type { Feature } from "geojson";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../../app/pagestate";
 import { type MosaicMember, makeSlot, type RasterSlot } from "../../app/rasterslot";
@@ -30,6 +31,7 @@ import { onLocaleChange, t } from "../../ui/i18n/i18n";
 import type { RunLifetime } from "../../ui/scope";
 import {
   clampSplit,
+  clipFeaturesToSide,
   comparesWithItself,
   overlapOnAxis,
   SPLIT_DEFAULT,
@@ -39,9 +41,11 @@ import {
   zrCounterpart,
 } from "./swipe";
 
-/** The label layers a chart traces over A's lines: A's alone, so they would
- * name B's side wrongly; they stand down while a comparison is open. */
-const LABEL_LAYERS = ["pressure-contour-labels", "pressure-center-labels", "thickness-contour-labels"];
+/** The label layers traced over A's alone that B has no twin of: they would
+ * name B's side wrongly, so they stand down while a comparison is open. The
+ * isobars' values and centres are traced on both sides, each held to its
+ * own (`clipLabels`). */
+const LABEL_LAYERS = ["thickness-contour-labels"];
 
 /** A layer that can be held to one side of the split: a field's, or the
  * wind particles'. */
@@ -116,9 +120,19 @@ export interface SwipeDeps {
   readonly configureLines: (slot: RasterSlot, session: VariableSession) => void;
   /** The rung of B's bundle the view would open as its own field. B is
    * read side by side with A, so it takes a primary's rung, never the half
-   * tier an overlay's lines settle for. */
-  readonly pickTier: (variableId: ForecastBundleId, run: ForecastManifest) => VariantDescriptor | null;
+   * tier an overlay's lines settle for. Given the rung B holds (`shown`,
+   * null for the full grid), it is weighed with a retier's dead band. */
+  readonly pickTier: (
+    variableId: ForecastBundleId,
+    run: ForecastManifest,
+    shown?: VariantDescriptor | null,
+  ) => VariantDescriptor | null;
+  /** End a session B no longer draws: the one a retier replaced. */
+  readonly disposeSession: (session: VariableSession) => void;
   readonly refreshViewportTiles: () => void;
+  /** The split moved or the comparison closed: cut the contour labels
+   * again. */
+  readonly labelsMoved: () => void;
   /** B's field opened: the pin reads it too. */
   readonly sessionOpened: (session: VariableSession) => void;
   readonly sendPrefetchWindow: (index: number) => void;
@@ -144,6 +158,10 @@ interface ReadRun {
 /** How often a live radar window on B's side is read again: A's own poll
  * re-opens A, never B, and a window moves every few minutes. */
 const OBSERVATION_REFRESH_MS = 2 * 60_000;
+
+/** How long the camera rests before B's rung is weighed again, as A's is
+ * (`primaryswitch.ts`). */
+const RETIER_SETTLE_MS = 400;
 
 /** `?vs=`'s key for a target, to tell whether B's run is already the one
  * open. */
@@ -173,6 +191,11 @@ export function createSwipe(deps: SwipeDeps) {
   let lines: RasterSlot | null = null;
   /** The surface B's lines slot was last opened for, null for none. */
   let linesFor: ForecastBundleId | null = null;
+  /** The tags as last written, long form: what an exported picture names
+   * its sides with. */
+  const tagTexts = { a: "", b: "" };
+  /** The labels' re-cut, one per animation frame while the split drags. */
+  let labelsFrame = 0;
 
   function modelLabel(id: CompareTarget["model"]): string {
     return FORECAST_MODELS[id].label;
@@ -211,9 +234,10 @@ export function createSwipe(deps: SwipeDeps) {
     }
     elements.chipLabel.textContent = `⇆ ${bLabel()}`;
     const aModel = page.selectedModelId;
+    tagTexts.a = `A · ${sideLabel(aModel, page.currentRun)}`;
     setTag(
       elements.tagA,
-      `A · ${sideLabel(aModel, page.currentRun)}`,
+      tagTexts.a,
       shortSideLabel("A", modelLabel(aModel), page.currentRun, isObservationModel(aModel)),
     );
     const bRun = member?.run ?? target.run;
@@ -226,9 +250,10 @@ export function createSwipe(deps: SwipeDeps) {
         : "";
     const via =
       missing || converted === null ? "" : converted === "prate" ? t("swipeZrRate") : t("swipeZrReflectivity");
+    tagTexts.b = `B · ${bLabel()}${via ? ` · ${via}` : ""}${absent}`;
     setTag(
       elements.tagB,
-      `B · ${bLabel()}${via ? ` · ${via}` : ""}${absent}`,
+      tagTexts.b,
       `${shortSideLabel("B", modelLabel(target.model), bRun, bObservation)}${via ? " · Z-R" : ""}${absent}`,
     );
     if (via) elements.tagB.title = t("swipeZrTitle");
@@ -290,6 +315,15 @@ export function createSwipe(deps: SwipeDeps) {
     for (const layer of deps.primaryLayers()) layer.setScreenClip({ x, keep: "left" });
     member?.slot?.layer.setScreenClip({ x, keep: "right" });
     lines?.layer.setScreenClip({ x, keep: "right" });
+    moveLabels();
+  }
+
+  function moveLabels(): void {
+    if (labelsFrame !== 0) return;
+    labelsFrame = requestAnimationFrame(() => {
+      labelsFrame = 0;
+      deps.labelsMoved();
+    });
   }
 
   function setSplit(fraction: number): void {
@@ -323,6 +357,7 @@ export function createSwipe(deps: SwipeDeps) {
     for (const id of LABEL_LAYERS) {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
     }
+    moveLabels();
   }
 
   /** Empty B's lines slot; the next apply opens them again. */
@@ -377,8 +412,10 @@ export function createSwipe(deps: SwipeDeps) {
     return slot;
   }
 
-  /** Reconcile B with the bundle A shows: open it on B's run, or empty B's
-   * side where the run does not ship it. */
+  /** Reconcile B with the bundle A shows: open it on B's run at the rung
+   * the camera wants, or empty B's side where the run does not ship it. A
+   * change of rung alone keeps B's frame up until the new session's first
+   * one lands, as A's own retier does. */
   function apply(): void {
     if (!target || !member || !page.activeSession || !page.layersAdded) return;
     const current = member;
@@ -387,26 +424,36 @@ export function createSwipe(deps: SwipeDeps) {
     const slot = ensureSlot(current, wanted);
     engage();
     applyLines(current);
-    if (current.wanted === wanted) return;
-    current.wanted = wanted;
-    if (slot.session) deps.detachSlot(slot);
-    slot.layer.setVisible(false);
     // A volume draws in its own layer, which A's view holds; B's side of it
     // would be a second volume on one map.
     // A radar publishing only reflectivity against a model's rain rate (or
     // the reverse) is drawn from the other of the pair, coloured on A's ramp.
     const counterpart = zrCounterpart(wanted, (id) => hasBundle(current.manifest, id as ForecastBundleId));
     const opened = (counterpart?.bundle as ForecastBundleId | undefined) ?? wanted;
+    const absent = !hasBundle(current.manifest, opened) || session.volume !== null;
+    const held = slot.session?.id === opened ? slot.session : null;
+    const tier = absent ? null : deps.pickTier(opened, current.manifest, held ? held.variant : undefined);
+    const key = `${wanted}>${opened}@${tier?.width ?? "full"}`;
+    if (current.wanted === key) return;
+    current.wanted = key;
+    // The same bundle at another rung: the session on screen stays until
+    // its replacement has a frame.
+    const stale = held !== null && !absent && (held.variant?.width ?? null) !== (tier?.width ?? null) ? held : null;
+    if (!stale) {
+      if (slot.session) deps.detachSlot(slot);
+      slot.layer.setVisible(false);
+    }
     converted = counterpart ? (opened as "prate" | "cref") : null;
-    missing = !hasBundle(current.manifest, opened) || session.volume !== null;
+    missing = absent;
     render();
     if (missing) return;
     const scope = deps.runs.current();
     deps.sessionRegistry
-      .load(opened, scope, "overlay", current, { tier: deps.pickTier(opened, current.manifest) })
+      .load(opened, scope, "overlay", current, { tier, replace: stale !== null })
       .then((loaded) => {
-        if (!scope.live || !page.ready || member !== current || current.wanted !== wanted) return;
+        if (!scope.live || !page.ready || member !== current || current.wanted !== key) return;
         deps.configureLayer(slot, loaded);
+        if (stale && loaded !== stale) deps.disposeSession(stale);
         deps.sessionOpened(loaded);
         if (counterpart) {
           // A's ramp in B's codes, so B reads on A's legend unchanged.
@@ -420,12 +467,17 @@ export function createSwipe(deps: SwipeDeps) {
         deps.sendPrefetchWindow(index);
         if (page.activeFrameIndex !== null) deps.trySelectOverlayFrame(slot, page.activeFrameIndex);
         else deps.requestOverlayDecode(slot, index);
+        // A load already in flight answered at its own rung: weigh B again.
+        if ((loaded.variant?.width ?? null) !== (tier?.width ?? null)) {
+          current.wanted = null;
+          apply();
+        }
       })
       .catch((error: unknown) => {
         if (!scope.live) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
-        console.warn(`swipe: ${current.id} ${wanted} not opened:`, error instanceof Error ? error.message : error);
-        if (member === current && current.wanted === wanted) {
+        console.warn(`swipe: ${current.id} ${opened} not opened:`, error instanceof Error ? error.message : error);
+        if (member === current && current.wanted === key && !stale) {
           missing = true;
           render();
         }
@@ -634,6 +686,15 @@ export function createSwipe(deps: SwipeDeps) {
     if (target?.run === null && isObservationModel(target.model) && !document.hidden) refreshLive();
   }, OBSERVATION_REFRESH_MS);
   map.on("resize", placeSplit);
+  // B's rung follows the camera as A's does, weighed once the camera rests.
+  let retierTimer: ReturnType<typeof setTimeout> | null = null;
+  map.on("moveend", () => {
+    if (retierTimer !== null) clearTimeout(retierTimer);
+    retierTimer = setTimeout(() => {
+      retierTimer = null;
+      if (engaged && !page.switching) apply();
+    }, RETIER_SETTLE_MS);
+  });
   // A label layer made after the comparison opened (lines switched on over
   // the field) is held as soon as it is added.
   map.on("styledata", () => {
@@ -679,6 +740,19 @@ export function createSwipe(deps: SwipeDeps) {
     modelChanged: stop,
     /** B's slot while it holds a session, for the page's slot lists. */
     slot: (): RasterSlot | null => (member?.slot?.session ? member.slot : null),
+    /** B's lines over its field while they hold a session. */
+    linesSlot: (): RasterSlot | null => (lines?.session ? lines : null),
+    /** The part of the contour labels traced on one side that belongs on
+     * it: everything while no comparison holds the map. */
+    clipLabels: (features: Feature[], keep: "left" | "right"): Feature[] => {
+      if (!engaged) return keep === "left" ? features : [];
+      const x = split * map.getCanvas().clientWidth;
+      return clipFeaturesToSide(features, (coordinate) => map.project(coordinate).x, x, keep);
+    },
+    /** What an exported picture draws of the comparison: the split as a
+     * fraction of the width and each side's tag; null with none open. */
+    exportSides: (): { split: number; a: string; b: string } | null =>
+      target !== null && engaged ? { split, a: tagTexts.a, b: tagTexts.b } : null,
     /** B's field for the pin, with its name: null while it opens, lacks
      * A's bundle or is drawn through Z-R from the other of the pair. */
     probeTarget: (): { session: VariableSession; label: string } | null => {

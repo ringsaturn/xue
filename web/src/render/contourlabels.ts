@@ -88,6 +88,16 @@ export interface ContourLabelsDeps {
     overlay?: boolean,
     longitudeStep?: number,
   ) => ContourStyle | null;
+  /** Appended to the source's and layers' ids: a second controller (the
+   * swipe's other side) keeps layers of its own. */
+  readonly idSuffix?: string;
+  /** Whether the lines are drawn over a field (the soft-shadow ink) rather
+   * than as the field itself; by default, whether the lines slot holds
+   * another session than the primary. */
+  readonly overlay?: () => boolean;
+  /** What of the traced labels goes on the map: all of it, unless a swipe
+   * holds them to its side of the split. */
+  readonly clip?: (features: Feature[]) => Feature[];
 }
 
 /** The contour labels' controller: the worker that traces them, the two
@@ -104,9 +114,10 @@ export function createContourLabels(deps: ContourLabelsDeps) {
   // A halo in the ground's own tone opens a gap in the line under each value,
   // which is how a chart has always made room for a label.
 
-  const LABEL_SOURCE = "pressure-labels";
-  const CONTOUR_LABEL_LAYER = "pressure-contour-labels";
-  const CENTER_LABEL_LAYER = "pressure-center-labels";
+  const suffix = deps.idSuffix ?? "";
+  const LABEL_SOURCE = `pressure-labels${suffix}`;
+  const CONTOUR_LABEL_LAYER = `pressure-contour-labels${suffix}`;
+  const CENTER_LABEL_LAYER = `pressure-center-labels${suffix}`;
   /** During playback the labels are recomputed at most this often: a line's
    * label sits at a fixed distance along it, so re-tracing every frame would
    * make every label crawl. Stopping, stepping and panning refresh at once. */
@@ -123,6 +134,9 @@ export function createContourLabels(deps: ContourLabelsDeps) {
   let labelsLastPlane: DecodedFrame | null = null;
   let labelsLastAt = 0;
   let labelsShown = false;
+  /** The last trace's features, before the clip: what a moved split is
+   * cut from again. */
+  let traced: Feature[] = [];
   /** An export waiting for its trace: settled by the answer to that request
    * or any newer one. */
   let labelsWaiter: { requestId: number; resolve: () => void } | null = null;
@@ -204,7 +218,9 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     if (!map.getLayer(CONTOUR_LABEL_LAYER)) return;
     const theme = currentBasemapTheme();
     const darkGround = document.body.dataset.ground === "dark";
-    const overlay = slots.lines.session !== null && slots.lines.session !== deps.page.activeSession;
+    const overlay = deps.overlay
+      ? deps.overlay()
+      : slots.lines.session !== null && slots.lines.session !== deps.page.activeSession;
     const ink = darkGround ? "#eef1f4" : "#2a2824";
     const halo = overlay ? (darkGround ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.8)") : theme.ocean;
     for (const id of [CONTOUR_LABEL_LAYER, CENTER_LABEL_LAYER]) {
@@ -227,6 +243,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     labelsInFlight = false;
     labelsWaiter?.resolve();
     labelsWaiter = null;
+    traced = [];
     if (labelsShown) {
       (map.getSource(LABEL_SOURCE) as GeoJSONSource | undefined)?.setData(emptyLabels());
       labelsShown = false;
@@ -345,7 +362,8 @@ export function createContourLabels(deps: ContourLabelsDeps) {
           geometry: { type: "Point", coordinates: [center.longitude, center.latitude] },
         });
       }
-      source.setData({ type: "FeatureCollection", features });
+      traced = features;
+      source.setData({ type: "FeatureCollection", features: deps.clip ? deps.clip(features) : features });
       labelsShown = true;
     }
     if (labelsWaiter && response.requestId >= labelsWaiter.requestId) {
@@ -358,8 +376,29 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     if (pending && pending !== labelsLastPlane) scheduleLabels(pending, !deps.page.playing);
   }
 
+  /** Cut the last trace again, after the clip it is held to moved. */
+  function reclip(): void {
+    if (!labelsShown) return;
+    const source = map.getSource(LABEL_SOURCE) as GeoJSONSource | undefined;
+    source?.setData({ type: "FeatureCollection", features: deps.clip ? deps.clip(traced) : traced });
+  }
+
+  /** Trace the frame on screen now, for an exported picture, and resolve
+   * once its labels are on the map. */
+  function traceShownNow(): Promise<void> {
+    const slot = slots.lines;
+    const session = slot.session;
+    if (!session || slot.shownKey === null || !contourStyleFor(session.variable, session.identity)) {
+      return Promise.resolve();
+    }
+    const frame = cachedFrame(slot.shownKey, session);
+    return frame ? traceLabelsNow(frame, null, 0) : Promise.resolve();
+  }
+
   return {
     applyLabelInk,
+    reclip,
+    traceShownNow,
     refreshLabels,
     scheduleLabels,
     traceLabelsNow,

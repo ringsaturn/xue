@@ -38,6 +38,10 @@ export interface GifCaption {
   /** A showcase case's caption at the frame's valid time, drawn as a
    * subtitle over the stamp; absent or empty, none. */
   subtitle?: string;
+  /** A swipe comparison on the map: where the split sits, as a fraction
+   * of the width, and what each side is. The page's handle and tags are
+   * not on the map's canvas, so the file draws its own. */
+  sides?: { split: number; a: string; b: string } | null;
 }
 
 export interface GifHost {
@@ -206,7 +210,49 @@ export function drawCaption(context: CanvasRenderingContext2D, caption: GifCapti
   while (line.length > 8 && context.measureText(line).width > room) line = `${line.slice(0, -2)}…`;
   context.fillText(line, width - pad, height - strip / 2);
   if (caption.subtitle) drawSubtitle(context, caption.subtitle, unit, height - strip - pad);
+  if (caption.sides) drawSides(context, caption.sides, unit, height - strip);
   context.restore();
+}
+
+/** A swipe's split down the picture, and each side's tag beside it just
+ * above the stamp strip (`bottom`), white on the strip's scrim: A's ending
+ * left of the line, B's starting right of it, as on screen. */
+function drawSides(
+  context: CanvasRenderingContext2D,
+  sides: { split: number; a: string; b: string },
+  unit: number,
+  bottom: number,
+): void {
+  const { width } = context.canvas;
+  const x = Math.round(sides.split * width);
+  const line = Math.max(2, Math.round(unit / 6));
+  context.shadowBlur = 0;
+  context.fillStyle = "rgba(0, 0, 0, 0.35)";
+  context.fillRect(x - line, 0, line * 2, bottom);
+  context.fillStyle = "#fff";
+  context.fillRect(x - Math.floor(line / 2), 0, line, bottom);
+  const size = Math.round(unit * 0.9);
+  context.font = `500 ${size}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace"}`;
+  context.textBaseline = "middle";
+  const gap = Math.round(unit * 0.6);
+  const padX = Math.round(size * 0.5);
+  const boxHeight = Math.round(size * 1.7);
+  const middle = bottom - gap - boxHeight / 2;
+  const tag = (text: string, side: "a" | "b") => {
+    const room = (side === "a" ? x : width - x) - gap * 2 - padX * 2;
+    let label = text;
+    while (label.length > 4 && context.measureText(label).width > room) label = `${label.slice(0, -2)}…`;
+    if (room <= 0) return;
+    const textWidth = context.measureText(label).width;
+    const left = side === "a" ? x - gap - textWidth - padX * 2 : x + gap;
+    context.fillStyle = "rgba(0, 0, 0, 0.55)";
+    context.fillRect(left, middle - boxHeight / 2, textWidth + padX * 2, boxHeight);
+    context.fillStyle = "#fff";
+    context.textAlign = "left";
+    context.fillText(label, left + padX, middle);
+  };
+  tag(sides.a, "a");
+  tag(sides.b, "b");
 }
 
 /** The over-map ink of the page at this moment and a halo to set it off:

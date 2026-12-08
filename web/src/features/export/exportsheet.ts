@@ -86,6 +86,8 @@ export interface ExportSheetDeps {
   readonly traceExportLabels: (index: number, weight: number) => Promise<void>;
   readonly startPlayback: () => void;
   readonly trySelectFrame: (index: number) => boolean;
+  /** A swipe comparison open on the map, as the file draws it. */
+  readonly compareSides: () => { split: number; a: string; b: string } | null;
 }
 
 /** The export sheet's controller: format, size, rate and span choices,
@@ -178,6 +180,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
       subtitle: deps.page.activeCase?.captions
         ? captionText(deps.page.activeCase.captions, frameValidTime(index), locale)
         : "",
+      sides: deps.compareSides(),
     }),
     credit: sourceCredit,
     holdMs: exportHoldMs,
