@@ -6,7 +6,12 @@
   built from docs/ goes through the same resolver as the HTML render hook.
 */ -}}
 {{- .Page.Store.Set "tdOutputFormat" "markdown" -}}
-{{- $md := partial "content/markdown-document.md" . -}}
+{{- $md := "" -}}
+{{- if and .FirstSection (.FirstSection.OutputFormats.Get "LLMSFULL") -}}
+  {{- $md = partialCached "content/markdown-document.md" . .Site.BaseURL .Site.Language.Lang .Site.Version.Name .Site.Role.Name .Path -}}
+{{- else -}}
+  {{- $md = partial "content/markdown-document.md" . -}}
+{{- end -}}
 {{- with .Params.xue_source -}}
   {{- $source := . -}}
   {{- range findRESubmatch `\]\(([^()\s]+)\)` $md -}}

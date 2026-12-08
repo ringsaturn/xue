@@ -1,0 +1,10 @@
+{{- /*
+  OINK's content/markdown-links.html resolves a page body's Markdown links
+  for the Markdown output by looking them up as site pages. The documents'
+  links are written for GitHub, relative to the file in the repository, and
+  two documents share a name (docs/sources.md, docs/contribution/sources.md),
+  so that lookup can land on the wrong one. layouts/all.md resolves them with
+  _partials/xue/link-dest.html instead, as the HTML render hook does; this
+  hands the body back as written.
+*/ -}}
+{{- return .body -}}

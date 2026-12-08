@@ -679,10 +679,13 @@ the document's path in the repository: another document becomes its page, a
 schema the copy the site serves, anything else a link to GitHub. The site
 takes the viewer's icons and monospace face, mounted from `web/`
 (`site/assets/css/project.css`), and the theme's own palettes: Paper by
-default, the other presets in the menu. One theme
-template is overridden: `site/layouts/_partials/landing/sections/hero.html`,
+default, the other presets in the menu. Two theme
+templates are overridden: `site/layouts/_partials/landing/sections/hero.html`,
 a copy of OINK's with the home page's cover made a link, which an OINK
-upgrade has to carry over. `site/go.mod` replaces `github.com/pgsty/oink`
+upgrade has to carry over, and `site/layouts/_partials/content/markdown-links.html`,
+which turns off OINK's own link resolution in the Markdown output so that
+`site/layouts/all.md` resolves the documents' links as the HTML render hook
+does. `site/go.mod` replaces `github.com/pgsty/oink`
 with a commit on the `protomaps` branch of `github.com/ringsaturn/oink`, the
 theme plus Protomaps vector basemaps for `map` fences; an OINK upgrade
 rebases that branch and moves the replacement to its new commit.

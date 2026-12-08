@@ -51,6 +51,12 @@ params:
   github_repo: https://github.com/ringsaturn/xue
   github_branch: main
   github_subdir: site
+  # No "create child page" link: it opens a new-file form with a front-matter
+  # stub, and the documents carry no front matter (data/xue_nav.yaml places
+  # them), so that form would start a page the site cannot use.
+  repo:
+    urls:
+      create_child: false
   # The viewer's mark (static/, mounted from web/public/ below).
   logo: favicon.svg
   ui:
