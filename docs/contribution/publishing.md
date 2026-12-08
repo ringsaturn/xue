@@ -682,7 +682,10 @@ takes the viewer's icons and monospace face, mounted from `web/`
 default, the other presets in the menu. One theme
 template is overridden: `site/layouts/_partials/landing/sections/hero.html`,
 a copy of OINK's with the home page's cover made a link, which an OINK
-upgrade has to carry over.
+upgrade has to carry over. `site/go.mod` replaces `github.com/pgsty/oink`
+with a commit on the `protomaps` branch of `github.com/ringsaturn/oink`, the
+theme plus Protomaps vector basemaps for `map` fences; an OINK upgrade
+rebases that branch and moves the replacement to its new commit.
 
 The home page (`site/data/home/en.yaml`) carries the explainer film as
 YouTube's own player: an `<iframe>` from `www.youtube-nocookie.com`, written
