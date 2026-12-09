@@ -144,6 +144,17 @@ what `soundings.jsonl` is sorted by and what the index's rows key on.
   ship, a mobile station, a WIGOS local identifier that is not
   URL-safe — is dropped and counted in its source's `dropped`.
 
+The stations this document names, with the `id`, `name` and position of
+the published index of 2026-12-09 07Z (`stations[]`):
+
+```map {caption="Radiosonde stations named in this document" height="320px"}
+- {name: "Trappes", lat: 48.77433, lng: 2.00983, text: "0-20000-0-07145", link: "https://xue.ringsaturn.me/gfs?stations=snd#map=8/48.77433/2.00983"}
+- {name: "Wu Lu Mu Qi", lat: 43.78, lng: 87.62, text: "0-20001-0-51463", link: "https://xue.ringsaturn.me/gfs?stations=snd#map=8/43.78/87.62"}
+- {name: "Wakkanai", lat: 45.415, lng: 141.679, text: "0-20000-0-47401", link: "https://xue.ringsaturn.me/gfs?stations=snd#map=8/45.415/141.679"}
+- {name: "Kushiro", lat: 42.9531, lng: 144.438, text: "0-20000-0-47418", link: "https://xue.ringsaturn.me/gfs?stations=snd#map=8/42.9531/144.438"}
+- {name: "Rapa", lat: -27.6183, lng: -144.335, text: "0-20000-0-91958", link: "https://xue.ringsaturn.me/gfs?stations=snd#map=8/-27.6183/-144.335"}
+```
+
 **Names.** TEMP bulletins name no station (no subset of any source
 carries `stationOrSiteName`), so `name` comes from
 `xuebuild/sounding/stations.json`: WMO number → name, built from NOAA
