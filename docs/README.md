@@ -151,6 +151,22 @@ One file rather than one object per station is deliberate: a bucket full
 of small objects is slow and expensive to traverse for anyone doing
 statistics over the archive, and it bills per object.
 
+The sequence below shows a reader reading one station of a product's live
+issue by the pointer, index and range rules above.
+
+```mermaid
+sequenceDiagram
+    participant Reader
+    participant Root as Data root
+    Reader->>Root: GET latest-‹product›.json, Cache-Control: no-cache
+    Root-->>Reader: pointer: path, byteLength, crc32
+    Note over Root: issue directory ‹product›.‹stamp›, immutable
+    Reader->>Root: GET ‹path›?v=‹crc32›
+    Root-->>Reader: index.json: files, CRCs, offset and length per row
+    Reader->>Root: GET ‹file›?v=‹crc32›, Range: bytes=offset-(offset+length-1)
+    Root-->>Reader: one station's JSON object
+```
+
 **Publishing.** A source that is late or unreachable is recorded in the
 index's `sources[]` and the issue publishes without it. The pointer is
 withheld only when the product's own condition holds (its §1 states it),
