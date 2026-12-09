@@ -79,6 +79,19 @@ Every sensor is converted to one set of per-detection fields:
 - Times in the index are ISO 8601 UTC with a `Z` suffix; times in the
   sensor files are epoch seconds, UTC.
 
+Three rows of the test fixture's first round
+(`tests/fixtures/fire/fire.202610120400/`, FIRMS files of 2026-10-12 cut
+to the Arxan border fire), beside the ignition point and the border
+crossing that `showcase/cases/arxan-fire-2026.json` marks:
+
+```map {caption="Arxan border fire, 11 October 2026: three fixture detections and two case markers" height="320px"}
+- {name: "Ignition point", lat: 46.883, lng: 119.395, text: "marker of the case, the pixel of the earliest satellite heat signal", link: "https://xue.ringsaturn.me/showcase/arxan-fire-2026"}
+- {name: "Arxan–Sümber border crossing", lat: 47.3251, lng: 119.4644, text: "marker of the case, Mongolian side", link: "https://xue.ringsaturn.me/showcase/arxan-fire-2026"}
+- {name: "viirs-snpp", lat: 46.69467, lng: 119.75999, text: "03:47Z, FRP 49.63 MW, conf h, dn D"}
+- {name: "viirs-noaa20", lat: 46.6441, lng: 119.61987, text: "04:08Z, FRP 23.49 MW, conf h, dn D"}
+- {name: "modis-terra", lat: 47.4072, lng: 119.31075, text: "00:54Z, FRP 21.72 MW, confidence 75, conf n, dn D"}
+```
+
 The files are written compactly with ASCII escaping, and a file's identity
 is its bytes: the CRC32 in the index, and the pointer's, is of the file
 exactly as served. Given the same inputs a round is byte-identical; only
