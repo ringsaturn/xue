@@ -47,6 +47,26 @@ pointers:
 | `showcase/items.json` | a static ItemCollection: every case Item, relocated to `showcase/` | yes | same |
 | `index.html` | not a STAC object: the root's landing page for a reader arriving in a browser, naming `catalog.json` and these documents, listing every Collection with its licence (`xuebuild/stacindex.py`, from the registry and the prose, so a pure function like the catalog); the live run and extent are read from each Collection in the browser | yes (with the catalog) | wherever the catalog is, uploaded with it |
 
+The flowchart below is the hierarchy of the documents in this table, with
+the links between them as the sections below define them.
+
+```mermaid
+flowchart TD
+    cat["catalog.json"] -->|child| sc["‹source›/collection.json"]
+    cat -->|child| pc["‹product›/collection.json"]
+    cat -->|child| shc["showcase/collection.json"]
+    sc -->|item| li["‹source›/item.json<br>live Item"]
+    sc -->|"alternate, xue:runs"| ri["‹source›.‹run›/item.json"]
+    li --> ast["assets: manifest, bundles.zarr,<br>series, columns"]
+    ri --> ast
+    pc -->|item| pli["‹product›/item.json<br>live Item"]
+    pc -->|alternate| pi["‹product›.‹issue›/item.json"]
+    pli --> idx["index asset: index.json"]
+    pi --> idx
+    shc -->|item| cs["showcase/‹case›/item.json"]
+    shc -->|items| ic["showcase/items.json"]
+```
+
 Mutable documents are served `no-cache`, like the pointer; an Item is too,
 since a STAC client fetches it by its plain name rather than under a `?v=`
 and a top-up rewrites it. Links are relative (`../catalog.json`,
