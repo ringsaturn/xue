@@ -2,3 +2,5 @@ github.com/pgsty/oink v1.8.1-0.20261201115031-a1ed7f4bb278 h1:qJf1UVbYq5pZkkD9Hq
 github.com/pgsty/oink v1.8.1-0.20261201115031-a1ed7f4bb278/go.mod h1:0eYYr0O795X1Y/mqxaXdwu1DnGrb/CcSVLYidh5eTTo=
 github.com/ringsaturn/oink v0.0.0-20261208135826-98817fa4ac1b h1:iv+w5Heaxe3DqY2BeGz0mezvLUoah7L2ROtKUtUPCs0=
 github.com/ringsaturn/oink v0.0.0-20261208135826-98817fa4ac1b/go.mod h1:0eYYr0O795X1Y/mqxaXdwu1DnGrb/CcSVLYidh5eTTo=
+github.com/ringsaturn/oink v0.0.0-20261209124140-4f0cc6b3a05d h1:zyTlIGT+9lqOm0x1knEyphw+fNVarbC5qLmV06Drwfw=
+github.com/ringsaturn/oink v0.0.0-20261209124140-4f0cc6b3a05d/go.mod h1:0eYYr0O795X1Y/mqxaXdwu1DnGrb/CcSVLYidh5eTTo=
