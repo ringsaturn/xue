@@ -67,6 +67,24 @@ group documents and coordinate chunks repeated in every store (a GFS run
 shards). A shard the size of the array is one object read by range, as the
 container was, and its index is the whole index, read once.
 
+The flowchart below is one run directory's stores and objects as this
+profile names them, the shared store from the layout above and the series
+and column stores from their sections.
+
+```mermaid
+flowchart TD
+    run["‹model›.‹run›/"] --> b["bundles.zarr<br>zarr.json: group, xue_bundles"]
+    run --> h["bundles.half.zarr<br>the half tier, same shape"]
+    run --> s["‹bundle›.series.zarr<br>series store, profile 1"]
+    run --> col["columns.zarr<br>zarr.json: group, xue_columns"]
+    b --> v["‹variable id›/<br>zarr.json: array metadata"]
+    v --> sh["c/0/0/0<br>one shard: whole axis, whole grid"]
+    b --> co["time/ latitude/ longitude/<br>coordinate arrays"]
+    co --> cc["c/0<br>one chunk each"]
+    col --> ca["‹array id›/<br>levelled or surface array"]
+    ca --> cb["c/0/0/‹s›/0<br>one shard per band of rows"]
+```
+
 A reduced-resolution rendition is its own shared store,
 `bundles.<tier>.zarr`, written from the tier's decimated codes exactly as
 the full one is from the full codes. The ladder is per source: the
