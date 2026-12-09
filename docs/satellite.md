@@ -52,14 +52,15 @@ slot:
 | `cadence_seconds` (the scans') | 600 | 600 | 600 | 600 | 900 |
 | `region` (west … east) | 80.7 … 200.7 | −135.2 … −15.2 | 163 … 283 | −60 … 60 | −14.5 … 105.5 |
 
-The five rows' sub-satellite points, on the equator at `sub_longitude`:
+The `region`s of the four rows a source publishes, 60°S–60°N (below);
+Meteosat-9's row has no source. Each is centred on the row's sub-satellite
+point, on the equator at `sub_longitude`, where its numbered marker sits:
 
-```map {caption="Sub-satellite points of the platform registry" height="320px"}
-- {name: "Himawari-9", lat: 0, lng: 140.7, text: "himawari, 140.7°E", link: "https://xue.ringsaturn.me/himawari"}
-- {name: "GOES-19", lat: 0, lng: -75.2, text: "goeseast, 75.2°W", link: "https://xue.ringsaturn.me/goeseast"}
-- {name: "GOES-18", lat: 0, lng: -137.0, text: "goeswest, 137.0°W", link: "https://xue.ringsaturn.me/goeswest"}
-- {name: "Meteosat-12", lat: 0, lng: 0.0, text: "meteosat, 0.0°", link: "https://xue.ringsaturn.me/meteosat"}
-- {name: "Meteosat-9", lat: 0, lng: 45.5, text: "meteosatiodc, 45.5°E (no reader, no source)"}
+```map {caption="Platform.region of the four published rows, marked at the sub-satellite points" height="360px"}
+- {name: "Himawari-9", box: {south: -60, west: 80.7, north: 60, east: -159.3}, text: "himawari, 140.7°E; region 80.7 … 200.7", link: "https://xue.ringsaturn.me/himawari"}
+- {name: "GOES-19", box: {south: -60, west: -135.2, north: 60, east: -15.2}, text: "goeseast, 75.2°W; region −135.2 … −15.2", link: "https://xue.ringsaturn.me/goeseast"}
+- {name: "GOES-18", box: {south: -60, west: 163, north: 60, east: -77}, text: "goeswest, 137.0°W; region 163 … 283", link: "https://xue.ringsaturn.me/goeswest"}
+- {name: "Meteosat-12", box: {south: -60, west: -60, north: 60, east: 60}, text: "meteosat, 0.0°; region −60 … 60", link: "https://xue.ringsaturn.me/meteosat"}
 ```
 
 A source is named by the orbital role, never by the spacecraft: the
@@ -569,6 +570,10 @@ whole cells of `grid_step`; the fetch warps onto it instead of
 | published | `ir104`, `ir039`, `dustrgb`, `truecolor` (no confidences: their CAMEL months are staged on the disk grids) |
 | window | 600 s, 3 h |
 
+```map {caption="The himawarijp box, 24–46°N, 122–148°E" height="320px"}
+- {name: "himawarijp", box: {south: 24, west: 122, north: 46, east: 148}, text: "0.01°, 2600 × 2200", link: "https://xue.ringsaturn.me/himawarijp"}
+```
+
 The ISatSS reader narrows a slot to the box (`ISatSSReader.tiles_covering`).
 A tile's position on the disk's 10 × 10 grid of tiles is a fixed table
 (`ISATSS_TILE_ROWS`: rows of 6, 8, 10 × 6, 8, 6 tiles, the twelve corners
@@ -1033,6 +1038,10 @@ scene), the true colour with the synthetic green, the series, the ingest,
 the conversion on the East disk with the ABI band block, and the native
 encoder byte for byte. GOES-West is the same reader on its own
 bucket and grid; its tests are the registry's.
+
+```map {caption="The GOES fixture's ground, 7–11°N, 66–62°W" height="280px"}
+- {name: "tests/fixtures/goes/", box: {south: 7, west: -66, north: 11, east: -62}, text: "the Venezuelan coast and Trinidad, 220 × 220 cells at 2 km"}
+```
 
 `tests/fixtures/meteosat/` is one real FCI chunk (chunk 20 of a
 full-disk cycle from EUMETSAT's public MTG test data, the spectrally
