@@ -158,6 +158,19 @@ The endpoint contract is [api.md](../api.md). The crate is the native
 
 All uploads go through the AWS CLI (`$(S3)` in `mk/r2.mk`).
 
+The flowchart below is the order of a fanned-out run's upload in
+`mk/r2.mk`, from the store objects to the pointer and the live Item.
+
+```mermaid
+flowchart TD
+    A["upload-r2-bundles<br>store objects, immutable"] --> B["check-pointer<br>pointer matches the manifest"]
+    B --> C["manifest.json and<br>the run's item.json"]
+    C --> D["check-live-item<br>live Item names the pointer's run"]
+    D --> E["xue collection-runs<br>xue:runs from the bucket's Collection"]
+    E --> F["the pointer, latest.json or<br>latest-‹source›.json"]
+    F --> G["‹source›/item.json and<br>‹source›/collection.json"]
+```
+
 - **One operation per object.** R2 bills each multipart step as Class A, and
   the CLI's 8 MiB default split large shards into ~7. `AWS_CONFIG_FILE`
   points at `scripts/aws-config`, which sets `s3.multipart_threshold` to
