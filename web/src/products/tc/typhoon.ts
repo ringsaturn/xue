@@ -50,7 +50,7 @@ import {
 } from "./archive";
 import { buildTcCard } from "./card";
 import { RADII_COLORS, SSHS_CLASSES } from "./intensity";
-import { pointDataOf, StormLayers, TC_CLICKABLE_LAYERS } from "./layers";
+import { pointDataOf, StormLayers, TC_CLICKABLE_LAYERS, type TcPointData } from "./layers";
 import { localStormName } from "./names";
 import { seasonPagePath, stormPagePath } from "./pages";
 import {
@@ -252,6 +252,9 @@ let trackTip: Popup | null = null;
 let card: Popup | null = null;
 /** The card on screen, rebuilt when the coordinate format changes. */
 let rebuildCard: (() => HTMLElement) | null = null;
+/** The address named the time on screen (`#storm=…&issue=…`): the next
+ * draw opens the marker's card, so a link to a time shows its numbers. */
+let linkedCard = false;
 /** The MGRS grid and the graticule, for reading a storm's track against
  * the references a fleet's reports used (`?grid=`, the settings sheet). */
 let coordinateGrid: CoordinateGrid | null = null;
@@ -311,11 +314,7 @@ function ensureMap(): MaplibreMap {
     for (const feature of created.queryRenderedFeatures(box, { layers })) {
       const data = pointDataOf(feature);
       if (!data) continue;
-      rebuildCard = () => buildTcCard(data, { formatTime: formatUtcHour });
-      card = cardPopup({ className: "tc-popup", maxWidth: "300px", offset: 12 })
-        .setLngLat([data.lon, data.lat])
-        .setDOMContent(rebuildCard())
-        .addTo(created);
+      openCard(created, data);
       return;
     }
     // Nothing of the storm under the pointer: a season track opens its storm.
@@ -351,6 +350,15 @@ function ensureMap(): MaplibreMap {
   });
   map = created;
   return created;
+}
+
+function openCard(target: MaplibreMap, data: TcPointData): void {
+  card?.remove();
+  rebuildCard = () => buildTcCard(data, { formatTime: formatUtcHour });
+  card = cardPopup({ className: "tc-popup", maxWidth: "300px", offset: 12 })
+    .setLngLat([data.lon, data.lat])
+    .setDOMContent(rebuildCard())
+    .addTo(target);
 }
 
 /** The storm id of the season track in the box, if any. */
@@ -391,6 +399,35 @@ function fitSeason(): void {
 }
 
 function draw(): void {
+  drawStorm();
+  if (!linkedCard || !storms || !map || !loaded) return;
+  linkedCard = false;
+  const target = map;
+  const open = () => {
+    const data = storms?.currentPoint();
+    if (!data) return;
+    openCard(target, data);
+    // The card opens above or below its point, never beside it: one near
+    // a side of the map is brought inside by panning the map. The card is
+    // centred on its point; its element may not have followed the last
+    // camera frame yet, so the point is projected here.
+    const width = card?.getElement()?.offsetWidth ?? 0;
+    if (width === 0) return;
+    const x = target.project([data.lon, data.lat]).x;
+    const frame = target.getContainer().clientWidth;
+    const margin = 12;
+    const right = x + width / 2 - (frame - margin);
+    const left = margin - (x - width / 2);
+    const shift = right > 0 ? right : left > 0 ? -left : 0;
+    if (shift !== 0) target.panBy([shift, 0], { duration: 300 });
+  };
+  // A card picks its side when it opens: after the storm's fitBounds, so
+  // it measures the camera it will be seen in.
+  if (target.isMoving()) target.once("moveend", open);
+  else open();
+}
+
+function drawStorm(): void {
   if (!storms || !loaded) return;
   const issue = loaded.issues[issueIndex];
   if (issue === undefined) {
@@ -1070,6 +1107,7 @@ async function selectStorm(entry: SeasonStorm, issue: string | null): Promise<vo
   // The track and its widest winds, with a narrow margin: the radii are
   // in the bounds already, so the padding is only room to breathe.
   if (bounds) created.fitBounds(bounds, { padding: 24, maxZoom: 6, duration: 600 });
+  linkedCard = wanted >= 0;
   draw();
 }
 
@@ -1171,7 +1209,10 @@ window.addEventListener("hashchange", () => {
   if (open && state.storm !== null && (open.id === state.storm || open.atcf.includes(state.storm))) {
     if (state.issue === null) return;
     const index = loaded!.issues.findIndex((item) => issueKey(item) === state.issue);
-    if (index >= 0 && index !== issueIndex) setIssue(index);
+    if (index < 0) return;
+    linkedCard = true;
+    if (index !== issueIndex) setIssue(index);
+    else draw();
     return;
   }
   void openState(state);
