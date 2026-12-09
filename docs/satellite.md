@@ -52,6 +52,16 @@ slot:
 | `cadence_seconds` (the scans') | 600 | 600 | 600 | 600 | 900 |
 | `region` (west … east) | 80.7 … 200.7 | −135.2 … −15.2 | 163 … 283 | −60 … 60 | −14.5 … 105.5 |
 
+The five rows' sub-satellite points, on the equator at `sub_longitude`:
+
+```map {caption="Sub-satellite points of the platform registry" height="320px"}
+- {name: "Himawari-9", lat: 0, lng: 140.7, text: "himawari, 140.7°E", link: "https://xue.ringsaturn.me/himawari"}
+- {name: "GOES-19", lat: 0, lng: -75.2, text: "goeseast, 75.2°W", link: "https://xue.ringsaturn.me/goeseast"}
+- {name: "GOES-18", lat: 0, lng: -137.0, text: "goeswest, 137.0°W", link: "https://xue.ringsaturn.me/goeswest"}
+- {name: "Meteosat-12", lat: 0, lng: 0.0, text: "meteosat, 0.0°", link: "https://xue.ringsaturn.me/meteosat"}
+- {name: "Meteosat-9", lat: 0, lng: 45.5, text: "meteosatiodc, 45.5°E (no reader, no source)"}
+```
+
 A source is named by the orbital role, never by the spacecraft: the
 pointer (`latest-himawari.json`, `latest-goeseast.json`,
 `latest-meteosat.json`), the run directories (`himawari.<run>/`) and the
