@@ -72,6 +72,10 @@ params:
     sidebar_menu_foldable: true
     sidebar_icon_policy: none
     section_index: list
+  # Mermaid's grey theme, closest to the Paper preset; in the dark theme the
+  # theme switches Mermaid to its dark one.
+  mermaid:
+    theme: neutral
   # map fences draw on Protomaps' hosted basemap, as the viewer does: the
   # same origin-bound key (web/src/map/basemap.ts), the white flavor in the
   # light theme and dark in the dark one, labels in the page's language.
