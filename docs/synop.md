@@ -349,6 +349,17 @@ files.
 
 ## 9. Networks
 
+The stations this document names, at the positions of the published
+`<network>.stations.json` files of 2026-12-09 07:40Z:
+
+```map {caption="Example stations of the amedas, dwd and hko networks" height="320px"}
+- {name: "Mt. Fuji", lat: 35.36, lng: 138.7267, text: "amedas:50066, 3775 m", link: "https://xue.ringsaturn.me/gfs?type=temp&stations=syn#map=9/35.36/138.7267"}
+- {name: "Lindenberg", lat: 52.2085, lng: 14.118, text: "dwd:10393, 97.7 m", link: "https://xue.ringsaturn.me/gfs?type=temp&stations=syn#map=9/52.2085/14.118"}
+- {name: "Neuruppin-Alt Ruppin", lat: 52.9437, lng: 12.8518, text: "dwd:10271, 49.8 m", link: "https://xue.ringsaturn.me/gfs?type=temp&stations=syn#map=9/52.9437/12.8518"}
+- {name: "Hong Kong Observatory", lat: 22.3019, lng: 114.1742, text: "hko:HKO, 32 m", link: "https://xue.ringsaturn.me/gfs?type=temp&stations=syn#map=9/22.3019/114.1742"}
+- {name: "Hong Kong International Airport", lat: 22.3094, lng: 113.9219, text: "hko:HKA, 6 m", link: "https://xue.ringsaturn.me/gfs?type=temp&stations=syn#map=9/22.3094/113.9219"}
+```
+
 ### 9.1 `amedas` — JMA AMeDAS
 
 The Japan Meteorological Agency's Automated Meteorological Data
