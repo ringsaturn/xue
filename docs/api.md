@@ -21,6 +21,24 @@ and index, one station per ranged read, and answers in physical units. It
 writes nothing. The viewer does not depend on it, so the site and the
 catalog work when it is down.
 
+The sequence below is one uncached `/v1/point` request as the API resolves
+it from the published dataset.
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API as xue-api-server
+    participant Data as Data origin
+    Client->>API: GET /v1/point
+    API->>Data: GET ‹source›/collection.json
+    API->>Data: GET the live pointer
+    API->>Data: GET manifest.json
+    API->>Data: ranged GETs: group document, shard index, chunks
+    Data-->>API: compressed chunks
+    API->>API: decode the quantized codes (xue crate)
+    API-->>Client: JSON series, x-xue-run
+```
+
 This document is the contract (how the API is served from a self-hosted
 origin, and why, is in
 [`contribution/api-origin.md`](contribution/api-origin.md)). `rust/xue-worker/static/openapi.json` is
