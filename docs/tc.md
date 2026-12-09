@@ -197,6 +197,22 @@ file it is (`nhc` for its b-deck, `jtwc` for a warning's history block,
 than one source supplies the same key, the fresher working file is taken
 (`nhc`, then `jtwc`, then `ibtracs`; `hko`, then `ibtracs`).
 
+The `usa` best track of `EP142026` (NORBERT) in the test fixture
+`tests/fixtures/tc/expected/EP142026.json`, every 12 hours, with each
+point's `class` and `vmax`:
+
+```map {caption="EP142026 best track (usa, from nhc), 8–12 September 2026" route=true height="360px"}
+- {name: "2026-09-08 00Z", lat: 13.0, lng: -109.3, text: "DB, 7.7 m/s"}
+- {name: "2026-09-08 12Z", lat: 14.0, lng: -110.5, text: "DB, 10.3 m/s"}
+- {name: "2026-09-09 00Z", lat: 14.9, lng: -112.2, text: "DB, 12.9 m/s"}
+- {name: "2026-09-09 12Z", lat: 15.4, lng: -113.9, text: "DB, 12.9 m/s"}
+- {name: "2026-09-10 00Z", lat: 16.3, lng: -116.1, text: "TD, 15.4 m/s"}
+- {name: "2026-09-10 12Z", lat: 16.5, lng: -118.6, text: "TS, 18.0 m/s"}
+- {name: "2026-09-11 00Z", lat: 16.4, lng: -121.3, text: "TS, 20.6 m/s"}
+- {name: "2026-09-11 12Z", lat: 16.6, lng: -124.1, text: "TS, 28.3 m/s"}
+- {name: "2026-09-12 00Z", lat: 16.8, lng: -126.0, text: "TS, 28.3 m/s"}
+```
+
 Ensemble. A member set on one lead axis, as fixed-point integer arrays
 flattened member-major: `index = member position × len(leads) + lead
 position`. `lat` and `lon` are degrees × 100, `vmax` m/s × 10, `pmin` hPa ×
