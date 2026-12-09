@@ -299,6 +299,16 @@ on read and rejects a `schemaVersion` above the one it implements.
 
 ## 9. Networks
 
+Two stations of each network, at the positions of the published
+`<network>.stations.json` files of 2026-12-09 07:45Z:
+
+```map {caption="Example stations of the airnow and hkepd networks" height="320px"}
+- {name: "Los Angeles - N. Main Street", lat: 34.0664, lng: -118.2268, text: "airnow:060371103, South Coast AQMD", link: "https://xue.ringsaturn.me/silam?stations=aq#map=10/34.0664/-118.2268"}
+- {name: "Queens", lat: 40.7375, lng: -73.8244, text: "airnow:360810124, New York Dept. of Environmental Conservation", link: "https://xue.ringsaturn.me/silam?stations=aq#map=10/40.7375/-73.8244"}
+- {name: "Central/Western", lat: 22.2849, lng: 114.1444, text: "hkepd:0, EPD", link: "https://xue.ringsaturn.me/silam?stations=aq#map=10/22.2849/114.1444"}
+- {name: "Causeway Bay", lat: 22.2801, lng: 114.1851, text: "hkepd:15, EPD, roadside", link: "https://xue.ringsaturn.me/silam?stations=aq#map=10/22.2801/114.1851"}
+```
+
 ### 9.1 `airnow` — US EPA AirNow
 
 The US Environmental Protection Agency's AirNow: about 2 000 stations a
