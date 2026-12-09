@@ -13,6 +13,20 @@ Format design rationale: [architecture-rationale.md](architecture-rationale.md).
 
 ## Map
 
+The path of a run from the upstream files to its readers. Solid arrows
+carry data; dashed arrows mark the Rust code a stage links.
+
+```mermaid
+flowchart LR
+  feeds["Upstream files<br>GRIB2, NetCDF, JSON"] --> build["xuebuild/<br>fetch, GDAL, quantize, encode"]
+  pyenc["rust/xue-py<br>native encoder (xuepy)"] -.-> build
+  build --> bucket["Bucket<br>stores, manifest, pointer, STAC Item"]
+  bucket --> shell["web/src/<br>manifest, decode workers, WebGL"]
+  wasm["rust/xue-wasm<br>decoder"] -.-> shell
+  bucket --> api["rust/xue-worker<br>data API"]
+  bucket --> pydec["xuepy<br>decoder in Python"]
+```
+
 - `xuebuild/` — Python pipeline and reference encoder ([pipeline.md](pipeline.md)).
   `sources.py` / `variables.py` registries; `feeds.py` per-family fetchers in `fetch/` over `http.py` + `idx.py` +
   `grib2.py` range fetches; `binconvert.py` the conversion, in stages over
