@@ -279,6 +279,10 @@ NOAA CPC's Oceanic Niño Index (`oni.ascii.txt`): the three-month running
 mean of the Niño 3.4 sea surface temperature (`total`, °C) and its
 departure from CPC's moving 30-year base (`anomaly`, °C).
 
+```map {caption="The Niño 3.4 region, 5°S–5°N, 170°W–120°W" height="280px"}
+- {name: "Niño 3.4", box: {south: -5, west: -170, north: 5, east: -120}, text: "CPC averages its sea surface temperature for the ONI"}
+```
+
 `{schemaVersion, id: "oni", name, unit, source: {name, url, license},
 fetches: [{fetched, rows, crc32}], rows: [{season, year, total,
 anomaly}]}`. `rows` is the newest table whole, since CPC revises its last
