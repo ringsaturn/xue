@@ -96,6 +96,16 @@ own position. The id is the key everywhere — the index's rows and the
 history's lines are both sorted by it, and each history line repeats it as
 `icao` so a slice read by range identifies itself.
 
+The three ids above, at the positions the published product gave them in
+the round of 2026-12-09 07:40Z (`stations[]` of `index.json`, names from
+`history.jsonl`):
+
+```map {caption="RJTT, KABQ and ZBAA in the airport product" height="320px"}
+- {name: "RJTT", lat: 35.553, lng: 139.781, text: "Tokyo/Haneda Intl, 5 m", link: "https://xue.ringsaturn.me/airports/rjtt"}
+- {name: "KABQ", lat: 35.04189, lng: -106.61544, text: "Albuquerque Intl, 1620 m", link: "https://xue.ringsaturn.me/gfs?stations=apt#map=10/35.04189/-106.61544"}
+- {name: "ZBAA", lat: 40.082, lng: 116.603, text: "Beijing Intl, 31 m", link: "https://xue.ringsaturn.me/airports/zbaa"}
+```
+
 ## 4. `index.json`
 
 The shape — every field, its type and range — is
