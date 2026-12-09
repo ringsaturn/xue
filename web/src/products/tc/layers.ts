@@ -573,6 +573,17 @@ export class StormLayers {
     this.publish();
   }
 
+  /** The data of the first storm's marker at the current time: the point
+   * whose name the map labels. */
+  currentPoint(): TcPointData | null {
+    for (const view of this.views) {
+      for (const drawn of this.dynamicFeatures(view)) {
+        if (drawn.properties?.kind === "current") return pointDataOf(drawn);
+      }
+    }
+    return null;
+  }
+
   clear(): void {
     this.views = [];
     this.staticFeatures = [];
