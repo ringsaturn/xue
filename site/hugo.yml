@@ -76,6 +76,8 @@ params:
   # theme switches Mermaid to its dark one.
   mermaid:
     theme: neutral
+    flowchart:
+      wrappingWidth: 240
   # map fences draw on Protomaps' hosted basemap, as the viewer does: the
   # same origin-bound key (web/src/map/basemap.ts), the white flavor in the
   # light theme and dark in the dark one, labels in the page's language.
