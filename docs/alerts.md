@@ -344,6 +344,23 @@ its last known warnings with an old `latest` and a failed source, rather
 than none. A network with nothing to carry over (no previous round, or a
 previous file that cannot be read) is left out of the round.
 
+One alert's states across rounds, as §4, §6 and this section define them:
+
+```mermaid
+stateDiagram-v2
+    state "in force<br>a line in network.jsonl" as InForce
+    state "carried over<br>previous round's line" as CarriedOver
+    state "ended<br>listed in ended[]" as Ended
+    state "dropped<br>in no list" as Dropped
+    [*] --> InForce : one line per alert in force, by id
+    InForce --> CarriedOver : carry-over, the network delivers no new state
+    CarriedOver --> CarriedOver : carry-over again, less the expired
+    InForce --> Ended : ended[] reason expired, replaced, cancelled or gone
+    CarriedOver --> Ended : ended[] reason expired, a carry-over's only end
+    Ended --> Dropped : ended[] is kept for one round
+    Dropped --> [*]
+```
+
 A network read from several sources carries over per source:
 MeteoAlarm reads one feed per country, and a country whose feed failed
 keeps its previous round's lines (by `native.country`), byte for byte,
