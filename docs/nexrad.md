@@ -184,6 +184,22 @@ data, not an error.
 The shell's live single-site view reads the source (§5) directly; no
 pointer, round or store is published for it.
 
+The map shows nine of the sites at the positions
+`web/src/products/radar/sites.json` gives them, the three of the Rolling
+Fork case (`showcase/nexrad-cases/rolling-fork-2023.json`) among them.
+
+```map {caption="Nine WSR-88D sites from web/src/products/radar/sites.json" height="320px"}
+- {name: "ATX", lat: 48.194611, lng: -122.49569, text: "KATX, 195.7 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=ATX#map=7/48.194611/-122.49569"}
+- {name: "MUX", lat: 37.155222, lng: -121.89844, text: "KMUX, 1082.0 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=MUX#map=7/37.155222/-121.89844"}
+- {name: "FTG", lat: 39.786639, lng: -104.5458, text: "KFTG, 1710.2 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=FTG#map=7/39.786639/-104.5458"}
+- {name: "TLX", lat: 35.333361, lng: -97.277761, text: "KTLX, 389.5 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=TLX#map=7/35.333361/-97.277761"}
+- {name: "DGX", lat: 32.279944, lng: -89.984444, text: "KDGX, 185.6 m, Rolling Fork case", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=DGX#map=7/32.279944/-89.984444"}
+- {name: "GWX", lat: 33.896917, lng: -88.329194, text: "KGWX, 179.8 m, Rolling Fork case", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=GWX#map=7/33.896917/-88.329194"}
+- {name: "NQA", lat: 35.344722, lng: -89.873333, text: "KNQA, 132.6 m, Rolling Fork case", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=NQA#map=7/35.344722/-89.873333"}
+- {name: "OKX", lat: 40.865528, lng: -72.863917, text: "KOKX, 60.7 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=OKX#map=7/40.865528/-72.863917"}
+- {name: "AMX", lat: 25.611083, lng: -80.412667, text: "KAMX, 33.8 m", link: "https://xue.ringsaturn.me/mrms?type=radar&radar=AMX#map=7/25.611083/-80.412667"}
+```
+
 - **Sites.** The marks are a static table in the shell,
   `web/src/products/radar/sites.json`: the window manifest's site rows (§4) for
   every station in NCEI's table that published N0B on the day before
