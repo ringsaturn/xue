@@ -34,12 +34,17 @@ User-agent: Applebot
 User-agent: Applebot-Extended
 User-agent: Amazonbot
 User-agent: DuckAssistBot
-User-agent: Meta-ExternalAgent
 User-agent: CCBot
 User-agent: cohere-ai
 User-agent: MistralAI-User
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
+
+# Meta-ExternalAgent (Meta's training crawler) is the one exception: its
+# crawl causes abnormally high traffic. It arrives in bursts of thousands
+# of requests and asks for addresses that were never published.
+User-agent: Meta-ExternalAgent
+Disallow: /
 
 Sitemap: https://xue.ringsaturn.me/sitemap.xml
 Sitemap: https://xue.ringsaturn.me/docs/sitemap.xml
