@@ -36,6 +36,7 @@ const CASCADE: readonly string[] = [
   "ui/sourcenote.css",
   "app/footer.css",
   "map/map.css",
+  "map/placefield.css",
   "ui/responsive.css",
   "ui/subpage.css",
   "pages/showcase/showcase.css",

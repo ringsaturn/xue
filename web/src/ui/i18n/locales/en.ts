@@ -646,8 +646,8 @@ export const en = {
    * the reader's position; the second name replaces it when that fails. */
   viewLocateAria: "Show my location",
   viewLocateFailed: "Location unavailable",
-  /** The place search on the map's control column (map/placesearch.ts):
-   * the magnifier's name and the field's, the field's hint, and the
+  /** The place search on the map's control column (map/placesearch.ts) and
+   * on the compare page: the magnifier's name and the field's, the field's hint, and the
    * one row shown when nothing matches or the search could not load. */
   placeSearchAria: "Find a place",
   placeSearchPlaceholder: "City, region or country",

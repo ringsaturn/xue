@@ -26,7 +26,7 @@ rules and the imports that still break them.
 | `decode/` | The decode channels: the `.xue` worker, the Zarr store reader (`decode/zarr/`), the column source, the first-frame poster. |
 | `render/` | WebGL layers and what they draw with: the raster layer, contours and their labels, palettes, projection, tiles. |
 | `derive/` | Fields computed in the shell from published planes (the setup, fire fields, lapse, thickness) and the controller that draws them. |
-| `map/` | The basemap and the tools on it: ground and ink, relief, peaks, the view tile, the ruler, the place search (`placesearch.ts`: xiangshan's place search module, imported at run time from its release directory with its types in `vendor/xiangshan-search/`, over xiangshan's `divisions.xs-search-lite`; both on the bucket beside xue's data root and not under it (`VITE_PLACE_SEARCH_URL`, `VITE_PLACES_URL`), framing a country and flying to anything smaller's center, then pinning that point's probe as a click does; the data API's `/v1/places/search` adds the places the file leaves out, leading when it answers, with the module's hits it left out after them, `VITE_PLACE_SEARCH_API`); `map/terrain/`, `map/shadow/`, `map/grid/` (coordinate grids). |
+| `map/` | The basemap and the tools on it: ground and ink, relief, peaks, the view tile, the ruler, the place search (`placesearch.ts`, the map's control, over `placefield.ts`, the field and its suggestions, which the compare page uses without a map: xiangshan's place search module, imported at run time from its release directory with its types in `vendor/xiangshan-search/`, over xiangshan's `divisions.xs-search-lite`; both on the bucket beside xue's data root and not under it (`VITE_PLACE_SEARCH_URL`, `VITE_PLACES_URL`), framing a country and flying to anything smaller's center, then pinning that point's probe as a click does; the data API's `/v1/places/search` adds the places the file leaves out, leading when it answers, with the module's hits it left out after them, `VITE_PLACE_SEARCH_API`); `map/terrain/`, `map/shadow/`, `map/grid/` (coordinate grids). |
 | `ui/` | Interface parts every page shares: sheets, cards, Escape, DOM helpers, formats and units, theme, time zone, the timeline and playback arithmetic; `ui/i18n/` with its locales. |
 | `features/` | The viewer's features, one directory each, its arithmetic beside its controller (`*view.ts`): `particles/`, `volume/`, `mosaic/`, `precipphase/`, `totals/`, `case/`, `probe/`, `export/`, `swipe/`, `crosssection/` (the vertical section along a line, which the workbench borrows). |
 | `products/` | The data the viewer reads beside the model runs, one directory each (index, marks or layer, cards, panels, schemas): `radar/`, `river/`, `fire/`, `stations/`, `aq/`, `alerts/`, `tc/` (with the typhoon page, `tc/typhoon.ts`), `sounding/`, `airports/`, `gibs/`. |
@@ -1204,7 +1204,9 @@ terminates it. A companion's codes may be sixteen-bit, so cells are tinted by
 value (`palettes.ts::rampLookup`), never by indexing a palette with a code. `pages/compare/axis.ts` is pure arithmetic
 (`tests/web/compare.test.ts`). The cell is `probeCell` on the full tier, so
 it matches the viewer's probe; regional models appear only inside their
-domain (`modelCoversPoint`). State is `lat`, `lon`, `span`, `fields`;
+domain (`modelCoversPoint`). A place is found by name with the
+viewer's own search field (`map/placefield.ts`); its point goes through the
+coordinate fields, and the name is not kept in the link. State is `lat`, `lon`, `span`, `fields`;
 hidden and pinned models are `localStorage`.
 
 ## API console

@@ -20,6 +20,7 @@
 @import "../ui/sourcenote.css";
 @import "./footer.css";
 @import "../map/map.css";
+@import "../map/placefield.css";
 @import "../ui/responsive.css";
 @import "../features/probe/probecompare.css";
 @import "../ui/print.css";

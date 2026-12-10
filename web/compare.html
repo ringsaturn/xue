@@ -107,6 +107,10 @@
            page, mirrored in the query string by compare.ts. -->
       <form class="compare-controls" id="compare-controls">
         <div class="compare-point">
+          <!-- The place search's field (map/placefield.ts) is put in here. -->
+          <div class="compare-place" id="compare-place">
+            <span data-i18n="placeSearchAria" aria-hidden="true">Find a place</span>
+          </div>
           <label class="compare-field">
             <span data-i18n="compareLatitude">Latitude</span>
             <input id="compare-lat" name="lat" type="number" inputmode="decimal" step="0.01" min="-90" max="90" required />
