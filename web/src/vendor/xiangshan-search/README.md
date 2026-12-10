@@ -4,7 +4,7 @@
 place search module, copied unchanged from its release directory
 (`https://dataset.ringsaturn.me/xiangshan/place-search/v0.1.2/`, SHA-256
 in that directory's `manifest.json`). It is types only: the module and its
-`.wasm` are not bundled. `map/placesearch.ts` imports them at run time from
+`.wasm` are not bundled. `map/placefield.ts` imports them at run time from
 `PLACE_SEARCH_MODULE` (`site/site.ts`) or `VITE_PLACE_SEARCH_URL`, because
 the module is not published to npm.
 

@@ -54,6 +54,33 @@
   outline-offset: 1px;
 }
 
+/* The place search's field, its suggestions hung under it over the page. */
+.compare-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  max-width: 100%;
+  /* The label and the field, before the script has put the field in. */
+  min-height: 50px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.compare-place .place-search-list:not(:empty) {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: 4px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+
 .compare-locate,
 .compare-spans button,
 .cmp-action {

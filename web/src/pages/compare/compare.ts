@@ -6,6 +6,7 @@ import { geoGrid, gridMapFor } from "../../data/gridmap";
 import { vectorMaxMagnitude } from "../../data/levels";
 import { FORECAST_MODELS, type ForecastBundleId, type ForecastModelId, type LoadedManifest } from "../../data/manifest";
 import { variableSpec } from "../../data/variables";
+import { PlaceField, placePoint } from "../../map/placefield";
 import { fetchAirportIndex, fetchAirportStation } from "../../products/stations/fetch";
 import { nearestAirport } from "../../products/stations/nearest";
 import { cloudCoverPercent } from "../../products/stations/observations";
@@ -15,6 +16,7 @@ import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
 import { bootPage } from "../../ui/boot";
 import { required } from "../../ui/dom";
+import { escapes } from "../../ui/escapestack";
 import { formatPointDegrees, formatUtcHour } from "../../ui/format";
 import { applyStaticMessages, intlLocale, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 import { onThemeChange } from "../../ui/theme";
@@ -202,6 +204,7 @@ let scrolledToNow = false;
 const controls = required<HTMLFormElement>("compare-controls");
 const latInput = required<HTMLInputElement>("compare-lat");
 const lonInput = required<HTMLInputElement>("compare-lon");
+const placeBox = required<HTMLDivElement>("compare-place");
 const locateButton = required<HTMLButtonElement>("compare-locate");
 const spanGroup = required<HTMLDivElement>("compare-spans");
 const fieldGroup = required<HTMLDivElement>("compare-fields");
@@ -757,6 +760,9 @@ controls.addEventListener("submit", (event) => {
   event.preventDefault();
   const latitude = Number(latInput.value);
   const longitude = Number(lonInput.value);
+  // The place named is not where the page reads any more; a choice of one
+  // writes its name back.
+  place.input.value = "";
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
   if (latitude === state.latitude && longitude === state.longitude) return;
   state = {
@@ -769,6 +775,26 @@ controls.addEventListener("submit", (event) => {
   void load();
 });
 for (const input of [latInput, lonInput]) input.addEventListener("change", () => controls.requestSubmit());
+
+/** The place search: a suggestion's point goes through the coordinate
+ * fields, as the reader's position does. */
+const place = new PlaceField((hit) => {
+  const [longitude, latitude] = placePoint(hit);
+  latInput.value = latitude.toFixed(2);
+  lonInput.value = longitude.toFixed(2);
+  controls.requestSubmit();
+  place.input.value = hit.name;
+});
+placeBox.append(place.input, place.list);
+const placeSurface = { isOpen: () => place.list.childElementCount > 0, close: () => place.dismiss() };
+place.input.addEventListener("focus", () => {
+  escapes.opened(placeSurface);
+  place.load();
+});
+place.input.addEventListener("blur", () => {
+  escapes.forget(placeSurface);
+  place.dismiss();
+});
 
 locateButton.addEventListener("click", () => {
   if (!navigator.geolocation) {

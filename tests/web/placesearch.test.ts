@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  LEVEL_ZOOM,
-  mergeHits,
-  type PlaceHit,
-  placeBounds,
-  placeCamera,
-  placeContext,
-  toHit,
-} from "../../web/src/map/placesearch";
+import { mergeHits, type PlaceHit, placeContext, placePoint, toHit } from "../../web/src/map/placefield";
+import { LEVEL_ZOOM, placeBounds, placeCamera } from "../../web/src/map/placesearch";
 
 const yokohama: PlaceHit = {
   id: "yokohama",
@@ -33,6 +26,7 @@ describe("place search", () => {
   it("falls back to the middle of the box without a center", () => {
     const { center } = placeCamera({ ...yokohama, center: undefined, bbox: [0, 2, 10, 20] });
     expect(center).toEqual([1, 15]);
+    expect(placePoint(yokohama)).toEqual([139.634, 35.45]);
   });
 
   it("frames a country by its box, anything smaller by its center", () => {
