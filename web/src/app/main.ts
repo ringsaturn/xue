@@ -256,9 +256,9 @@ const runs = createRunLifetime();
 const MP4_SIZE_KEY = "xue-mp4-size";
 const EXPORT_FORMAT_KEY = "xue-export-format";
 const EXPORT_FPS_KEY = "xue-export-fps";
-/** Pre-manifest placeholder frame count: the GFS 240-hour axis
- * (121 hourly frames, then 40 three-hourly). */
-const FRAME_COUNT = 161;
+/** Pre-manifest placeholder frame count: the GFS axis
+ * (121 hourly frames, then 88 three-hourly). */
+const FRAME_COUNT = 209;
 
 /** The primary axis and its readouts (`frameaxis.ts`). */
 const frameAxisControl = createFrameAxis({
@@ -3173,7 +3173,7 @@ function syncTimeline(session: VariableSession): void {
   setLoopExportEnabled(!isStaticAxis());
 }
 
-/** An end label of the track: a lead time in whole hours, `+0H` to `+240H`. */
+/** An end label of the track: a lead time in whole hours, `+0H` to `+384H`. */
 function formatTrackEnd(leadSeconds: number): string {
   return `+${Math.round(leadSeconds / HOUR_SECONDS)}H`;
 }

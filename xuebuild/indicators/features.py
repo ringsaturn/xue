@@ -119,7 +119,7 @@ def day_start(local_date: date, utc_offset_hours: int) -> datetime:
 
 def frame_steps(offsets_seconds: Sequence[int]) -> list[list[int]]:
     """An axis as ``[through_hour, step_hours]`` segments, the way a source
-    table declares its steps: ``[[120, 1], [240, 3]]``."""
+    table declares its steps: ``[[120, 1], [384, 3]]``."""
     segments: list[list[int]] = []
     for before, after in zip(offsets_seconds, offsets_seconds[1:]):
         step = (after - before) // 3600

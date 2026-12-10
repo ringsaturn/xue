@@ -12,7 +12,7 @@ from .. import http
 from ..errors import DownloadError
 from ..idx import ByteRange, ecmwf_ensemble_selector, ecmwf_field_byte_range, ecmwf_level_selector
 from ..model import GfsRun
-from ..sources import SourceSpec, source_spec
+from ..sources import SourceSpec
 from ..variables import VARIABLES
 from .shared import frame_variable_ids
 
@@ -27,10 +27,14 @@ ECMWF_FRAME_ATTEMPTS = 3
 # and axis.
 ECMWF_COMPANION_STREAMS: dict[str, str] = {"wave": "wave"}
 # The family read from the ensemble's products (``enfo`` stream, ``ep``
-# type): not one object per step but one per cycle and horizon holding every
-# step's means, spreads and probabilities, written only for the 00 and 12
-# cycles once the ensemble has run to its horizon.
+# type): not one object per step but two per cycle, each holding every
+# step's means, spreads and probabilities over its part of the range, written
+# only for the 00 and 12 cycles once the ensemble has run to its horizon.
 ECMWF_ENSEMBLE_PRODUCTS_FAMILY = "ep"
+# The last hour of each ensemble products object, which names it. The second
+# starts where the first ends: ``240h`` holds the steps to 240 and ``360h``
+# those from 246 on alone, a probability's step being the end of its window.
+ECMWF_ENSEMBLE_PRODUCTS_HORIZONS: tuple[int, ...] = (240, 360)
 
 
 @dataclass(frozen=True)
@@ -117,17 +121,20 @@ def ecmwf_object_part(variable_id: str) -> str:
 
 
 def ecmwf_ensemble_products_url(
-    run: GfsRun, horizon_hours: int, *, base_url: str | None = None, model: str = "ecmwf"
+    run: GfsRun, forecast_hour: int, *, base_url: str | None = None, model: str = "ecmwf"
 ) -> str:
-    """The ensemble products object of one cycle on one mirror
-    (``<cycle>0000-<horizon>h-enfo-ep.grib2``), beside the ensemble's
-    members under the source's directory and resolution: every step to
-    ``horizon_hours`` of the means, spreads and probabilities ECMWF
-    disseminates."""
+    """The ensemble products object of one cycle on one mirror that holds
+    ``forecast_hour`` (``<cycle>0000-<horizon>h-enfo-ep.grib2``, the horizon
+    one of :data:`ECMWF_ENSEMBLE_PRODUCTS_HORIZONS`), beside the ensemble's
+    members under the source's directory and resolution: the means, spreads
+    and probabilities ECMWF disseminates."""
     service = ecmwf_open_data(model)
     if service.split:
         raise DownloadError(f"{model} has no ensemble products object at {service.resolution}")
-    filename = f"{run.date}{run.cycle}0000-{horizon_hours}h-enfo-ep.grib2"
+    horizon = next((last for last in ECMWF_ENSEMBLE_PRODUCTS_HORIZONS if forecast_hour <= last), None)
+    if horizon is None:
+        raise DownloadError(f"{model} has no ensemble products at f{forecast_hour:03d}")
+    filename = f"{run.date}{run.cycle}0000-{horizon}h-enfo-ep.grib2"
     base = (base_url or http.ECMWF_BASE_URLS[0]).rstrip("/")
     return f"{base}/{run.date}/{run.cycle}z/{service.directory}/{service.resolution}/enfo/{filename}"
 
@@ -136,11 +143,11 @@ def ecmwf_companion_object_url(
     run: GfsRun, forecast_hour: int, family: str, *, base_url: str | None = None, model: str = "ecmwf"
 ) -> str:
     """The object one companion family of an ECMWF open data source
-    publishes for one forecast hour, on one mirror: the ensemble products
-    family's one object of the cycle whatever the hour, read to the
-    source's horizon."""
+    publishes for one forecast hour, on one mirror: for the ensemble
+    products family, the one of the cycle's objects whose range holds the
+    hour."""
     if family == ECMWF_ENSEMBLE_PRODUCTS_FAMILY:
-        return ecmwf_ensemble_products_url(run, source_spec(model).horizon_hours, base_url=base_url, model=model)
+        return ecmwf_ensemble_products_url(run, forecast_hour, base_url=base_url, model=model)
     try:
         stream = ECMWF_COMPANION_STREAMS[family]
     except KeyError:
@@ -167,8 +174,7 @@ def ecmwf_run_is_complete(spec: SourceSpec, run: GfsRun, hours: int, exists: Cal
                 ecmwf_companion_object_url(run, hour, companion.id, base_url=base_url, model=model)
                 for hour in (0, hours)
             ]
-        # The ensemble products object of a cycle is one for every hour,
-        # probed once.
+        # Both ends can fall in one ensemble products object, probed once.
         urls = list(dict.fromkeys(urls))
         try:
             if all(exists(url) for url in urls):
@@ -199,7 +205,7 @@ def _ecmwf_products_index_text(index_url: str) -> str:
 
 def _ecmwf_index_text(object_url: str) -> str:
     """The ``.index`` of one object. An ensemble products object serves
-    every frame of the cycle, so its index (some 300 kB) is read once per
+    many frames of the cycle, so its index (some 300 kB) is read once per
     process rather than once per frame; a per-step object's is read by its
     one frame."""
     index_url = object_url.removesuffix(".grib2") + ".index"

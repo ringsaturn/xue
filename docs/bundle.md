@@ -550,8 +550,8 @@ A mixed axis, hourly then three-hourly:
 }
 ```
 
-The production GFS 240-hour axis is the same shape at full length: the
-161-element list `0, 1, …, 119, 120, 123, 126, …, 237, 240`.
+The production GFS axis is the same shape at full length: the
+209-element list `0, 1, …, 119, 120, 123, 126, …, 381, 384`.
 
 A `frameOffsets` array must have exactly `frameCount` elements, must be
 strictly increasing, must begin with `firstFrameOffset`, and every element
@@ -575,8 +575,8 @@ A segment is a maximal run of frames with a constant step. For frames
 boundary falls between `h[i]` and `h[i+1]` exactly where `d[i] != d[i-1]`:
 the last frame of the old cadence closes the earlier segment and the first
 frame of the new cadence opens the next. A uniform axis is one segment. The
-GFS 240-hour axis is two: 121 hourly frames f000–f120, then 40 three-hourly
-frames f123–f240.
+GFS axis is two: 121 hourly frames f000–f120, then 88 three-hourly
+frames f123–f384.
 
 Segments are derived, never stored. They bound temporal grouping (see
 Temporal Prediction), and they are where the physical meaning of a derived
@@ -748,9 +748,9 @@ the field without requiring it. Registered pairs:
 
 | `model` | `product` | Grid | Steps published | Notes |
 |---|---|---|---|---|
-| `GFS` | `pgrb2.0p25` | 1440 × 721, 0.25° | 1 h to f120, 3 h to f240 | All series include the analysis frame (f000). `prate` is an instantaneous rate at every step |
-| `ECMWF` | `ifs-0p25` | 1440 × 721, 0.25° | 3 h to 144 h, 6 h to 240 h | `prate` is de-accumulated from the run-total `tp`, so its series has no analysis frame and starts at `firstFrameOffset: 3`; so does `gust`, whose record (the maximum over the interval ending at the frame) is empty at the analysis. Its wave fields come from the cycle's `wave` stream |
-| `GFS-SFLUX` | `sfluxgrb` | 3072 × 1536 Gaussian, ~13 km | 1 h to f120, 3 h to f240 | `prate` is de-averaged from window-cumulative records and starts at `firstFrameOffset: 1`; the only source shipping `dswrf` |
+| `GFS` | `pgrb2.0p25` | 1440 × 721, 0.25° | 1 h to f120, 3 h to f384 | All series include the analysis frame (f000). `prate` is an instantaneous rate at every step |
+| `ECMWF` | `ifs-0p25` | 1440 × 721, 0.25° | 3 h to 144 h, 6 h to 360 h | `prate` is de-accumulated from the run-total `tp`, so its series has no analysis frame and starts at `firstFrameOffset: 3`; so does `gust`, whose record (the maximum over the interval ending at the frame) is empty at the analysis. Its wave fields come from the cycle's `wave` stream |
+| `GFS-SFLUX` | `sfluxgrb` | 3072 × 1536 Gaussian, ~13 km | 1 h to f120, 3 h to f384 | `prate` is de-averaged from window-cumulative records and starts at `firstFrameOffset: 1`; the only source shipping `dswrf` |
 | `HRRR` | `wrfsfc` | 1799 × 1059, 3 km Lambert conformal, regional (see "Projected Sources" above) | 1 h to f18 | A new cycle every hour. Runs published before schemaVersion 4 are on a regular 2441 × 1051 grid at 0.03° (134.10 W – 60.90 W, 52.62 N – 21.12 N), resampled by the encoder. Its `prmsl` is the MAPS reduction and its `cref` the model's forecast reflectivity |
 | `RRFS` | `2dfld.3km.conus` | 1799 × 1059, 3 km Lambert conformal, regional: HRRR's grid | 1 h to f84 | The 00/06/12/18Z cycles. Isobaric records come from the `prslev` file of each hour. Carries the near-surface smoke and dust of RRFS-SD |
 | `WOOF-NAM` | `awphys` | 614 × 428, 12.19 km Lambert conformal, regional: NCEP grid 218 | 1 h to f84 | The 00/06/12/18Z cycles of WOOF-NAM by Recast, not a NOAA forecast. `prate` is differenced from totals that restart every 12 hours, so its series has no analysis frame and starts at `firstFrameOffset: 1`; the core is `tmp2m` alone |
@@ -759,8 +759,7 @@ the field without requiring it. Registered pairs:
 
 How far a run is published is a pipeline choice; the steps above are what
 each source makes available. A uniform series declares a `frameStep`; a
-series that runs to 240 hours crosses a step change on every forecast source
-above and lists its offsets; an observation series lists them wherever the
+series that runs past a source's step change crosses it and lists its offsets; an observation series lists them wherever the
 archive has a gap.
 
 `CMA-RADAR` is a series of observed analyses, and the metadata describes it

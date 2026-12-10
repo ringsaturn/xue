@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from ..sources import SOURCES, source_spec
 
 # The longest axis any source publishes — CFSv2's thirty-nine weeks, against
-# the 240 to 384 hours every other forecast reaches. Derived rather than
+# the 384 hours at most every other forecast reaches. Derived rather than
 # written down so a source that reaches further only has to say so once; the
 # bound is a typo catcher, and each source rejects an hour off its own axis
 # with the axis in the message (`SourceSpec.forecast_hours`).
@@ -48,8 +48,8 @@ def common_run_arguments(parser: argparse.ArgumentParser, *, force_help: str) ->
         type=forecast_hours,
         default=None,
         help="last forecast hour, inclusive; must lie on the model's published axis "
-        "(e.g. GFS: hourly to 120, then 3-hourly to 240); defaults to the whole axis "
-        "the model publishes (240 for the global models, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for GEFS-Aerosols, "
+        "(e.g. GFS: hourly to 120, then 3-hourly to 384); defaults to the whole axis "
+        "the model publishes (384 for GFS, 360 for the ECMWF models, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for GEFS-Aerosols, "
         "6552 for CFSv2, whose axis starts at 6); on an observation "
         "source, the window length in hours (3 for MRMS, its volume, JMA and the CMA mosaic)",
     )
@@ -69,7 +69,7 @@ def model_argument(parser: argparse.ArgumentParser, *, fetched_only: bool = True
         help=(
             "data source: NOAA GFS 0.25 degree (hourly), ECMWF IFS open data "
             "(3-hourly, with the ensemble's spreads and 24-hour precipitation probabilities on 00Z and 12Z), "
-            "ifs, the same ECMWF IFS open data at 0.1 degree (3-hourly to 144, 6-hourly to 240), "
+            "ifs, the same ECMWF IFS open data at 0.1 degree (3-hourly to 144, 6-hourly to 360), "
             "ECMWF AIFS Single open data (6-hourly to 360), "
             "ifshres, ECMWF IFS HRES at 0.1 degree from its native 9 km grid via Open-Meteo "
             "(hourly to 90, 3-hourly to 144, 6-hourly to 360; 00Z and 12Z, fetched through the om2nc tool), "

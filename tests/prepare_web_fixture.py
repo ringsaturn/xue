@@ -73,8 +73,8 @@ FIXTURE_WIDENED_IDS = series_widened_ids(source_spec("gfs"), FIXTURE_SERIES_BUND
 SECTION_LEVELS = (1000, 850, 500, 300, 200, 100)
 SECTION_HOURS = list(range(13))
 HOURS = list(range(121))
-# The ECMWF fixture models the full IFS open data series: 3-hourly to 144
-# hours, 6-hourly to 240 — a mixed-step axis, so its bundles list their hours
+# The ECMWF fixture models the IFS open data series cut at 240 hours:
+# 3-hourly to 144, then 6-hourly — a mixed-step axis, so its bundles list their hours
 # outright and exercise the explicit-hours path end to end.
 ECMWF_RUN_TIME = datetime(2026, 8, 15, 0, tzinfo=UTC)
 ECMWF_HOURS = list(range(0, 145, 3)) + list(range(150, 241, 6))

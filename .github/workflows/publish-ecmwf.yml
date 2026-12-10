@@ -1,13 +1,13 @@
 name: publish ecmwf
 
-# ECMWF IFS open data (oper, 0.25°), 3-hourly to 144 h and 6-hourly to F240,
+# ECMWF IFS open data (oper, 0.25°), 3-hourly to 144 h and 6-hourly to F360,
 # with the IFS ENS spreads and precipitation probabilities (enfo ep).
 # The pipeline lives in the reusable publish.yml; this file only owns the
 # schedule and the manual knobs.
 
 on:
   schedule:
-    # Only the 00z and 12z cycles reach F240 in the open data 0.25° oper
+    # Only the 00z and 12z cycles reach F360 in the open data 0.25° oper
     # series (06z and 18z stop at 90 h), and dissemination completes about
     # seven hours after the cycle. The ensemble products the run also reads
     # (the `enfo` `ep` file) land about an hour after `oper`, near 08:35 /

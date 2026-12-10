@@ -6,7 +6,7 @@
 > ARPEGE and JMA GSM runs and the centre of the CMA GRAPES GEPS ensemble — 2 m temperature, precipitation rate, 10 m and upper-air wind, sea
 > level pressure, isobaric geopotential height, temperature, humidity and
 > water vapour flux, aerosol optical depth and particulate matter, out to
-> 240 hours (360 for AIFS and CMA GRAPES GEPS, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for
+> 384 hours (360 for ECMWF IFS, AIFS and CMA GRAPES GEPS, 18 for HRRR, 84 for RRFS and WOOF-NAM, 120 for
 > GEFS-Aerosols and ICON-EU, 102 for ARPEGE, 264 for GSM, 6552 — thirty-nine weeks —
 > for CFSv2) — as
 > smooth animations over a
@@ -96,7 +96,7 @@ Facts worth getting right:
   products of the same cycle, the spreads `prmslsd` (hPa), `hgt500sd` (m) and
   `tmp850sd` (°C) on the full axis, and the 24-hour precipitation
   probabilities `apcp24gt1` … `apcp24gt100` (same ids and meaning as
-  CMA GRAPES GEPS's below) every 12 hours from F024 to F240; the deterministic
+  CMA GRAPES GEPS's below) every 12 hours from F024 to F360; the deterministic
   fields stay the HRES run. IFS (`ifs`): the ECMWF set as published, on the
   0.1° grid, without the ensemble products. SFLUX: `tmp2m`,
   `prate`, `dswrf`, `orog`, `wind10m`. HRRR: `tmp2m`, `prate`, `prmsl`, `hgt850`,

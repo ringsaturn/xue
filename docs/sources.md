@@ -38,7 +38,7 @@ American grids overlap, so each is drawn in its own section
 
 In the viewer: [`/gfs`](https://xue.ringsaturn.me/gfs).
 
-0.25° global, hourly to F120 and 3-hourly to F240, four cycles a day.
+0.25° global, hourly to F120 and 3-hourly to F384, four cycles a day.
 
 - 2 m temperature, precipitation rate, categorical precipitation type
   (derived from the rain / freezing-rain / ice-pellet / snow flags), 10 m
@@ -65,7 +65,7 @@ In the viewer: [`/gfs`](https://xue.ringsaturn.me/gfs).
 
 In the viewer: [`/ecmwf`](https://xue.ringsaturn.me/ecmwf).
 
-0.25° global, 3-hourly to F144 and 6-hourly to F240. The subset of the GFS
+0.25° global, 3-hourly to F144 and 6-hourly to F360. The subset of the GFS
 set that open data carries, under the same identities so a model switch
 keeps the layer. `tp` is differenced into an interval-mean rate and the gust
 is an interval maximum, so both series start at F003. The soil layers are

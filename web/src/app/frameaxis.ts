@@ -58,7 +58,7 @@ export function createFrameAxis(deps: FrameAxisDeps) {
   }
 
   // The active session's materialized frame-offset axis. Non-uniform axes
-  // (240-hour runs go 3-hourly past f120; the radar mosaic has gaps) make
+  // (a GFS run goes 3-hourly past f120; the radar mosaic has gaps) make
   // index<->offset conversions table lookups, so both are memoized on the
   // time-block identity, along with the seconds one offset unit is worth.
   let frameOffsetsSource: BundleMetadata["time"] | null = null;
@@ -92,7 +92,7 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     return deps.frameIntervalMs * (frameScalesCache[index] ?? 1);
   }
 
-  /** The loop's length in frame intervals — 161 GFS frames cost 240 of them. */
+  /** The loop's length in frame intervals — 209 GFS frames cost 384 of them. */
   function loopUnits(): number {
     frameAxis();
     return loopDwellUnits(frameScalesCache);

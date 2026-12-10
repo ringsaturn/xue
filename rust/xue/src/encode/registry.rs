@@ -1267,7 +1267,7 @@ mod tests {
                 .map(|companion| companion.id.as_str()),
             Some("wave")
         );
-        assert_eq!(gfs.steps, [(120, 1), (240, 3)]);
+        assert_eq!(gfs.steps, [(120, 1), (384, 3)]);
         assert_eq!(gfs.production_grid, (1440, 721));
         assert_eq!(gfs.cat_calibration[0].0, 300);
         assert_eq!(registry.bundle_input_ids(gfs, "prate"), ["prate"]);

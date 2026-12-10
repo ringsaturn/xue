@@ -90,7 +90,7 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertEqual((IFS.variable_first_hours, IFS.variable_step_hours), ((), ()))
         self.assertEqual(published_bundle_ids(IFS), tuple(b for b in published_bundle_ids(ECMWF) if b not in ensemble))
         self.assertEqual(analysis_optional_ids(IFS, published_bundle_ids(IFS)), ("prate", "gust"))
-        self.assertEqual(IFS.steps, ((144, 3), (240, 6)))
+        self.assertEqual(IFS.steps, ((144, 3), (360, 6)))
         self.assertTrue(IFS.fetched and IFS.live and not IFS.series_file and not IFS.observation)
         # The 0.25° fit, pending a refit on 0.1° runs.
         self.assertEqual(IFS.cat_calibration, ECMWF.cat_calibration)

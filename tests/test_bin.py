@@ -699,6 +699,8 @@ class SourceAxisTests(unittest.TestCase):
         self.assertEqual(len(axis), 161)
         self.assertEqual(axis[:121], list(range(121)))
         self.assertEqual(axis[121:], list(range(123, 241, 3)))
+        self.assertEqual(spec.horizon_hours, 384)
+        self.assertEqual(spec.forecast_hours(384), list(range(121)) + list(range(123, 385, 3)))
 
     def test_ecmwf_axis(self) -> None:
         from xuebuild.errors import DownloadError
@@ -708,14 +710,15 @@ class SourceAxisTests(unittest.TestCase):
         self.assertEqual(spec.forecast_hours(120), list(range(0, 121, 3)))
         axis = spec.forecast_hours(240)
         self.assertEqual(axis, list(range(0, 145, 3)) + list(range(150, 241, 6)))
-        for off_axis in (1, 121, 147, 241, 300):
+        self.assertEqual(spec.forecast_hours(360), list(range(0, 145, 3)) + list(range(150, 361, 6)))
+        for off_axis in (1, 121, 147, 241, 366):
             with self.assertRaises(DownloadError):
                 spec.forecast_hours(off_axis)
 
     def test_sflux_matches_gfs(self) -> None:
         from xuebuild.sources import source_spec
 
-        self.assertEqual(source_spec("sflux").forecast_hours(240), source_spec("gfs").forecast_hours(240))
+        self.assertEqual(source_spec("sflux").forecast_hours(384), source_spec("gfs").forecast_hours(384))
 
 
 class SourceLadderTests(unittest.TestCase):

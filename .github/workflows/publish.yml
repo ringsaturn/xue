@@ -206,7 +206,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          # The whole axis the source publishes (240 hours for the global
+          # The whole axis the source publishes (384 hours for GFS, 360 for the ECMWF
           # models, 18 for HRRR) — the same default `build-bin` and
           # `assemble-run` take below when given no --hours.
           run=$(uv run python -c "from xuebuild.fetch import resolve_run; from xuebuild.sources import source_spec; print(resolve_run('${RUN_INPUT}', hours=source_spec('${MODEL}').horizon_hours, model='${MODEL}').id)")

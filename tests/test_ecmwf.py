@@ -368,15 +368,19 @@ class ConversionTests(unittest.TestCase):
 
 
 class EnsembleProductsTests(unittest.TestCase):
-    """The ``ep`` family: one object per cycle, records picked by statistic
+    """The ``ep`` family: two objects per cycle, records picked by statistic
     and step, the probabilities on a twelve-hourly axis of their own."""
 
     RUN = GfsRun(datetime(2026, 11, 26, 12, tzinfo=UTC))
 
-    def test_one_object_serves_every_step(self) -> None:
-        expected = "https://storage.googleapis.com/ecmwf-open-data/20261126/12z/ifs/0p25/enfo/20261126120000-240h-enfo-ep.grib2"
-        for hour in (0, 3, 150, 240):
-            self.assertEqual(ecmwf_companion_object_url(self.RUN, hour, "ep"), expected)
+    def test_an_object_serves_every_step_of_its_range(self) -> None:
+        expected = (
+            "https://storage.googleapis.com/ecmwf-open-data/20261126/12z/ifs/0p25/enfo/20261126120000-{}h-enfo-ep.grib2"
+        )
+        for hour, horizon in ((0, 240), (3, 240), (150, 240), (240, 240), (246, 360), (252, 360), (360, 360)):
+            self.assertEqual(ecmwf_companion_object_url(self.RUN, hour, "ep"), expected.format(horizon))
+        with self.assertRaisesRegex(DownloadError, "f366"):
+            ecmwf_companion_object_url(self.RUN, 366, "ep")
         self.assertEqual(ECMWF.companion_of("apcp24gt10").id, "ep")
         self.assertEqual(ECMWF.companion_of("tmp850sd").id, "ep")
 
@@ -388,10 +392,14 @@ class EnsembleProductsTests(unittest.TestCase):
             return "/enfo/" not in url
 
         self.assertFalse(_run_is_complete(self.RUN, 240, "ecmwf", exists))
-        # One probe of the cycle's one products object per mirror tried.
+        # One probe per mirror tried: both ends are in the first object.
         products = [url for url in probed if "-enfo-ep.grib2" in url]
         self.assertTrue(products)
         self.assertEqual(len(products), len(set(products)))
+        # The whole axis needs the second object too.
+        late = "-360h-enfo-ep.grib2"
+        self.assertFalse(_run_is_complete(self.RUN, 360, "ecmwf", lambda url: not url.endswith(late)))
+        self.assertTrue(_run_is_complete(self.RUN, 360, "ecmwf", lambda url: True))
 
     def test_records_are_picked_by_statistic_and_step(self) -> None:
         self.assertEqual(ecmwf_ensemble_selector(variable_spec("prmslsd"), 48), ("es", "48"))

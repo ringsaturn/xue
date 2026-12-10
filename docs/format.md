@@ -34,7 +34,7 @@ cross-language golden tests.
 ## Design Summary
 
 The format targets a product that animates a complete global forecast
-(steps of one to six hours out to 240 hours, changing step partway through
+(steps of one to six hours out to 384 hours, changing step partway through
 the range) with continuous playback and timeline scrubbing. For one
 121-frame GFS run, per-frame raster PMTiles for two variables measured
 3,205.87 MB against 137.73 MB of source GRIB. Xue stores each variable as

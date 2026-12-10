@@ -717,8 +717,8 @@ SOURCES: dict[str, SourceSpec] = {
         manifest_model="GFS",
         product="pgrb2.0p25",
         latest_filename="latest.json",
-        # Hourly through f120, then three-hourly through f240.
-        steps=((120, 1), (240, 3)),
+        # Hourly through f120, then three-hourly through f384.
+        steps=((120, 1), (384, 3)),
         # What gfs publishes: docs/contribution/sources.md, "gfs". Input only:
         # spfh850 (it feeds the 850 hPa vapour flux and equivalent potential
         # temperature), the four categorical precipitation-type flags (the ptype
@@ -778,8 +778,8 @@ SOURCES: dict[str, SourceSpec] = {
         manifest_model="ECMWF",
         product="ifs-0p25",
         latest_filename="latest-ecmwf.json",
-        # Three-hourly through 144 hours, then six-hourly through 240.
-        steps=((144, 3), (240, 6)),
+        # Three-hourly through 144 hours, then six-hourly through 360.
+        steps=((144, 3), (360, 6)),
         # docs/contribution/sources.md, "ecmwf": the GFS set the open data carries,
         # each under its GFS identity through the registry's alternates (``msl``
         # through the 0/3/0 alias), the wave direction input-only as on GFS, the
@@ -849,7 +849,7 @@ SOURCES: dict[str, SourceSpec] = {
         manifest_model="IFS",
         product="ifs-0p1",
         latest_filename="latest-ifs.json",
-        steps=((144, 3), (240, 6)),
+        steps=((144, 3), (360, 6)),
         # Inputs, companions, bundles and axis rules as ``ecmwf``.
         input_variable_ids=_ids(
             "tmp2m tp ugrd10m vgrd10m prmsl hgt1000 hgt925 hgt850 hgt700 hgt500 hgt300 hgt250 hgt200 tmp1000 tmp925",
@@ -973,8 +973,8 @@ SOURCES: dict[str, SourceSpec] = {
         manifest_model="GFS-SFLUX",
         product="sfluxgrb",
         latest_filename="latest-sflux.json",
-        # Same cadence as pgrb2: hourly through f120, three-hourly to f240.
-        steps=((120, 1), (240, 3)),
+        # Same cadence as pgrb2: hourly through f120, three-hourly to f384.
+        steps=((120, 1), (384, 3)),
         input_variable_ids=("tmp2m", "prate_ave", "ugrd10m", "vgrd10m", "dswrf", "orog"),
         accumulated_precipitation=False,
         averaged_precipitation=True,

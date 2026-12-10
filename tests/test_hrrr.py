@@ -114,10 +114,10 @@ class SourceRegistryTests(unittest.TestCase):
         self.assertTrue(HRRR.grid_relative_winds)
         self.assertEqual(HRRR.production_grid, (1799, 1059))
         self.assertEqual(HRRR.tile, (64, 64))
-        # The global models keep their six-hourly cycles and 240-hour axes.
-        for model in ("gfs", "ecmwf", "sflux"):
+        # The global models keep their six-hourly cycles and whole axes.
+        for model, hours in (("gfs", 384), ("sflux", 384), ("ecmwf", 360)):
             self.assertEqual(source_spec(model).cycle_hours, 6, model)
-            self.assertEqual(source_spec(model).horizon_hours, 240, model)
+            self.assertEqual(source_spec(model).horizon_hours, hours, model)
             self.assertFalse(source_spec(model).grid_relative_winds, model)
 
     def test_published_bundles(self) -> None:
@@ -178,7 +178,7 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(HRRR.forecast_hours(5, cycle=cycle), list(range(6)), cycle)
         # A source without long cycles is unchanged whatever the cycle.
         with self.assertRaises(DownloadError):
-            source_spec("gfs").forecast_hours(243, cycle=0)
+            source_spec("gfs").forecast_hours(387, cycle=0)
 
     def test_a_named_synoptic_run_resolves_to_f048(self) -> None:
         probed: list[str] = []
