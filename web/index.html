@@ -123,8 +123,8 @@
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
             "screenshot": "https://xue.ringsaturn.me/og-image.jpg",
             "featureList": [
-              "NOAA GFS 0.25° and GFS surface-flux 13 km runs, hourly to 120 h and 3-hourly to 240 h",
-              "ECMWF IFS 0.25° open data runs, 3-hourly to 144 h and 6-hourly to 240 h",
+              "NOAA GFS 0.25° and GFS surface-flux 13 km runs, hourly to 120 h and 3-hourly to 384 h",
+              "ECMWF IFS 0.25° open data runs, 3-hourly to 144 h and 6-hourly to 360 h",
               "ECMWF AIFS Single 0.25° open data runs, the centre's data-driven model, 6-hourly to 360 h",
               "NOAA HRRR 3 km runs over the contiguous United States, a new cycle every hour, hourly to 18 h, with the model's forecast radar reflectivity",
               "NOAA CFSv2 seasonal runs on the coupled model's 0.9375° grid, 6-hourly out to 39 weeks from the 00Z and 12Z cycles",
@@ -271,7 +271,7 @@
         <p>
           <strong>Xue</strong> plays whole NOAA GFS, ECMWF IFS, ECMWF AIFS and NOAA HRRR weather model runs — 2 m temperature,
           precipitation, 10 m wind, sea level pressure isobars, 500 and 850 hPa charts and other upper-air fields
-          out to 240 hours (360 for AIFS, 18 for HRRR) — as animated forecast maps, decoding them in the browser with WebAssembly and WebGL2.
+          out to 384 hours (360 for IFS and AIFS, 18 for HRRR) — as animated forecast maps, decoding them in the browser with WebAssembly and WebGL2.
           It needs JavaScript to run.
         </p>
         <p>
@@ -1024,7 +1024,7 @@
           <span id="track-compare-label" class="sr-only"></span>
           <div class="track-playhead" aria-hidden="true"></div>
           <div id="forecast-days" class="forecast-days" data-i18n-aria="forecastDaysAria" aria-label="Five-day forecast segments"></div>
-          <div class="track-ends" aria-hidden="true"><span id="track-start">+0H</span><span id="track-horizon">+240H</span></div>
+          <div class="track-ends" aria-hidden="true"><span id="track-start">+0H</span><span id="track-horizon">+384H</span></div>
           <input
             id="frame-slider"
             type="range"

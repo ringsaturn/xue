@@ -44,7 +44,7 @@ def decode_residual(residual: np.ndarray, base: np.ndarray) -> np.ndarray:
 def split_segments(hours: list[int]) -> list[list[int]]:
     """Maximal runs of constant step (docs/format.md "segment"): a boundary
     falls between two frames exactly where the step changes, so a uniform
-    axis is one segment and the GFS 240-hour axis is two."""
+    axis is one segment and the GFS axis is two."""
     if hours != sorted(hours) or len(set(hours)) != len(hours):
         raise ConversionError("forecast hours must be unique and ascending")
     segments = [[hours[0]]]

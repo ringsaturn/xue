@@ -1,7 +1,7 @@
 name: publish ifs
 
 # ECMWF IFS open data at 0.1° (`ifs`): the same cycle's records as `ecmwf`
-# on the model's full regular grid, 3-hourly to 144 h and 6-hourly to F240.
+# on the model's full regular grid, 3-hourly to 144 h and 6-hourly to F360.
 # The pipeline lives in the reusable publish.yml; this file only owns the
 # schedule and the manual knobs.
 
@@ -9,7 +9,7 @@ on:
   schedule:
     # The 0p1 objects of a cycle land about two hours after the 0p25 set:
     # the 12z cycle was complete at 21:34 UTC on 2026-10-20, nine and a half
-    # hours after the cycle. Only the 00z and 12z cycles reach F240 (06z and
+    # hours after the cycle. Only the 00z and 12z cycles reach F360 (06z and
     # 18z stop at 144 h); `--run latest` walks back over the cycle grid, so
     # a short cycle is skipped rather than half-published.
     - cron: "40 10,22 * * *"

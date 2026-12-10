@@ -108,8 +108,8 @@ sources only), [datacube v2.3.0](https://github.com/stac-extensions/datacube),
 
 Time. The Item covers the run's whole axis: `start_datetime` /
 `end_datetime` are the union of every axis the manifest's bundle metadata
-carries (a rate that starts at the first step widens nothing; f240 is the
-end), and `datetime` repeats the start so a client that sorts on it can.
+carries (a rate that starts at the first step widens nothing; the last
+frame is the end), and `datetime` repeats the start so a client that sorts on it can.
 The `time` dimension carries `step` when the axis is uniform and `values`
 (the exact instants, the datacube extension's spelling) when it is not —
 GFS is hourly to F120 and 3-hourly after, which one step cannot state — so

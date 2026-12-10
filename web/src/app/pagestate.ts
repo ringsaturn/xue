@@ -24,7 +24,7 @@ export interface PageState {
   /** Playback pacing (the ladder and the per-frame dwell live in
    * playback.ts). The rate is user-adjustable from the transport's speed
    * button because a dataset's loop length varies by two orders of
-   * magnitude: a 240-hour run is 161 frames, a showcase case can be a
+   * magnitude: a GFS run is 209 frames, a showcase case can be a
    * couple of dozen. */
   playbackFps: PlaybackFps;
   /** The basemap style the map currently carries, as built — what

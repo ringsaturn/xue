@@ -12,9 +12,9 @@ lists what the catalog serves now.
 
 | id | model | grid | cycles | axis (frames) | lands after cycle | isobaric levels |
 |---|---|---|---|---|---|---|
-| `gfs` | NOAA GFS | 0.25° global, 1440×721 | 00/06/12/18Z | hourly to F120, 3-hourly to F240 (161) | ~4 h | 21 levels, 1000–100 hPa |
-| `ecmwf` | ECMWF IFS open data | 0.25° global | 00/06/12/18Z | 3-hourly to F144, 6-hourly to F240 (65) | ~7–8 h | 1000/925/850/700/600/500/400/300/250/200/150/100 |
-| `ifs` | ECMWF IFS open data at 0.1° | 0.1° global, 3600×1801 | 00/06/12/18Z | as `ecmwf` (65) | ~2 h after `ecmwf` | as `ecmwf` |
+| `gfs` | NOAA GFS | 0.25° global, 1440×721 | 00/06/12/18Z | hourly to F120, 3-hourly to F384 (209) | ~4 h | 21 levels, 1000–100 hPa |
+| `ecmwf` | ECMWF IFS open data | 0.25° global | 00/06/12/18Z | 3-hourly to F144, 6-hourly to F360 (85) | ~7–8 h | 1000/925/850/700/600/500/400/300/250/200/150/100 |
+| `ifs` | ECMWF IFS open data at 0.1° | 0.1° global, 3600×1801 | 00/06/12/18Z | as `ecmwf` (85) | ~2 h after `ecmwf` | as `ecmwf` |
 | `aifs` | ECMWF AIFS Single (data-driven) | 0.25° global | 00/06/12/18Z | 6-hourly to F360 (61) | ~5.5 h | 850/700/500/250 height, 925/850/500 T, no RH |
 | `sflux` | GFS surface fluxes | ~0.117° Gaussian | 00/06/12/18Z | as GFS | ~4 h | none |
 | `hrrr` | NOAA HRRR 3 km | 3 km Lambert conformal over CONUS, 1799×1059, no wrap (runs published earlier: 0.03°, 2441×1051) | every hour | hourly to F18 (19) | ~1.5 h | 925/850/700/500 heights and temps |

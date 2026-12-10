@@ -206,10 +206,11 @@ their own (`cat_calibration`): on the same runs IFS's ln TI1 mean sits about
 0.25 below GFS's at every level.
 
 The cycle's ensemble products are a second companion, `ep`: not an object
-per step but one per cycle, `enfo/<cycle>-240h-enfo-ep.grib2` with its
+per step but two per cycle, `enfo/<cycle>-240h-enfo-ep.grib2` with the steps
+to F240 and `-360h-enfo-ep.grib2` with those from F246 on, each with its
 `.index`, written for the 00 and 12 cycles about an hour after `oper`
-(`fetch/ecmwf.py::ecmwf_ensemble_products_url`; the run waits for it, since a
-companion object is part of completeness, and its index is read once per
+(`fetch/ecmwf.py::ecmwf_ensemble_products_url`; the run waits for both, since a
+companion object is part of completeness, and an index is read once per
 process). Records are picked by the line's `type` and `step` as well as its
 `param` (`idx.py::ecmwf_ensemble_selector`): `es` at the frame's hour for a
 spread, `ep` with the 24-hour window ending at the frame for a probability.
@@ -217,7 +218,7 @@ Published beside the deterministic fields: `prmslsd`, `hgt500sd`,
 `tmp850sd` (each after its centre, on the run's axis from the analysis) and
 `apcp24gt1` … `apcp24gt100` (after `prate`), whose windows end every 12
 hours from F024 (`variable_first_hours` + `variable_step_hours`), so each
-probability bundle is on a `time_<id>` axis of 19 frames. ECMWF writes the
+probability bundle is on a `time_<id>` axis of 29 frames. ECMWF writes the
 spread as code-table-4.7 code 2, the sea-level pressure spread as 0/3/0
 and the probabilities on 0/1/52 with an unscaled limit: each is one more
 `template-ensemble` rule on the id `cmageps` already publishes, so the two

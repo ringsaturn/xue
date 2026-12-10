@@ -8,8 +8,8 @@ export const FPS_LADDER = [3, 6, 12, 24] as const;
 
 export type PlaybackFps = (typeof FPS_LADDER)[number];
 
-/** The rate the format is designed around: a 240-hour run (161 frames) loops
- * in about 13 seconds. */
+/** The rate the format is designed around: a 384-hour GFS run (209
+ * frames) loops in about half a minute. */
 export const DEFAULT_FPS: PlaybackFps = 12;
 
 /** Shortest a full loop may last before the opening speed steps down a rung. */
@@ -22,7 +22,7 @@ const MIN_LOOP_SECONDS = 4;
  * archive never published — so a constant frame rate makes forecast time
  * lurch to triple speed halfway through the loop. Pacing the selected rate on
  * the axis's shortest step and holding longer steps proportionally longer
- * keeps the weather moving at one apparent speed from f000 to f240.
+ * keeps the weather moving at one apparent speed from the first frame to the last.
  *
  * A frame's dwell is the step leading out of it (that is the transit the
  * blend between it and the next frame renders); the last frame inherits the
@@ -43,13 +43,13 @@ export function frameDwellScales(offsets: readonly number[]): number[] {
 
 /** A loop's length in frame-interval units: the dwell scales summed, so a
  * uniform axis counts its frames and a mixed-step one counts what it really
- * costs (a 240-hour GFS run is 161 frames but 240 units). */
+ * costs (a 384-hour GFS run is 209 frames but 384 units). */
 export function loopDwellUnits(scales: readonly number[]): number {
   return scales.reduce((total, scale) => total + scale, 0);
 }
 
 /** Speed a dataset opens at, from the loop length `loopDwellUnits` reports.
- * The live feed runs 20 seconds at 12 fps, but a showcase case can be two
+ * The live feed runs half a minute at 12 fps, but a showcase case can be two
  * dozen frames — the whole event flashes past in two seconds. Take the
  * fastest rung whose loop still lasts long enough to watch, never above the
  * default (the ceiling for anything long enough to need no help) and never

@@ -130,7 +130,7 @@ A line:
 {"schemaVersion":2,"source":"gfs","run":"2026100806","runTime":"2026-10-08T06:00:00Z",
  "manifest":{"path":"gfs.2026100806/manifest.json","crc32":"1a2b3c4d"},
  "weights":{"version":"1","grid":"0p25","crc32":"…"},"calendar":{"version":"1"},
- "horizon_days":10.0,"frame_step_hours":[[120,1],[240,3]],
+ "horizon_days":16.0,"frame_step_hours":[[120,1],[384,3]],
  "regions":{"us-soy":{"days":[{"date":"2026-10-08","t2m_mean":12.31,…,"complete":true},…],
                       "summary":{"days":7,"precip_sum":14.2,"gdd_sum":21.07,"hot35_days":0.0,"soilw1_change":-0.012}},…}}
 ```

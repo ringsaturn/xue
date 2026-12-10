@@ -1,7 +1,7 @@
 name: publish sflux
 
 # GFS surface flux on the native ~13 km Gaussian grid (3072 × 1536), hourly
-# to F120 and 3-hourly to F240, with the extra dswrf layer. Same cycles as
+# to F120 and 3-hourly to F384, with the extra dswrf layer. Same cycles as
 # GFS 0.25°, but roughly 4.5× the points per frame, so each bundle builds
 # slower. Split one bundle per job, a build fits a hosted runner's disk
 # without sweeping the preinstalled toolchains first. The pipeline lives in

@@ -30,7 +30,7 @@ pub fn encode_residual(current: &[u8], base: &[u8]) -> Result<Vec<u8>> {
 
 /// Maximal runs of constant step (docs/format.md "segment"): a boundary falls
 /// between two frames exactly where the step changes, so a uniform axis is one
-/// segment and the GFS 240-hour axis is two.
+/// segment and the GFS axis is two.
 pub fn split_segments(offsets: &[i64]) -> Result<Vec<Vec<i64>>> {
     if offsets.windows(2).any(|pair| pair[1] <= pair[0]) {
         return Err(EncodeError::conversion(

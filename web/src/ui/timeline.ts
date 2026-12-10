@@ -11,8 +11,8 @@
  *
  * - **Short** (up to `LONG_AXIS_DAYS`): every frame is a tick, with the full
  *   height on a day boundary, and the strip names whole forecast days —
- *   every other one once there are more than six. This is what a 240-hour
- *   run has always looked like and nothing about it changes.
+ *   every other one once there are more than six. Every
+ *   medium-range run is read this way.
  * - **Long** (beyond that): a seasonal run is 1092 frames over 273 days.
  *   One tick per frame would be a thousand hairlines in seven hundred
  *   pixels and a day strip would be nine months of weekday names on top of
@@ -34,7 +34,7 @@
 const DAY_SECONDS = 86_400;
 
 /** Beyond this many days the axis is read in days and months rather than in
- * frames and days. Six weeks: the longest medium-range run (360 hours) is
+ * frames and days. Six weeks: the longest medium-range run (384 hours) is
  * well inside it, and a seasonal one is far outside, so no live axis sits
  * near the switch and wavers across it. */
 export const LONG_AXIS_DAYS = 45;
@@ -146,7 +146,7 @@ function shortPlan(input: TimelineInput): TimelinePlan {
     if (!byLead.has(lead)) byLead.set(lead, index);
   });
   const days = Math.floor(leads[count - 1]! / DAY_SECONDS);
-  // Ten marks on a 240-hour run would collide, so a long axis names every
+  // Sixteen marks on a 384-hour run would collide, so a long axis names every
   // other day.
   const stride = days > 6 ? 2 : 1;
   const edge = Math.max(4, labelPercent(TRACK_END_LABEL_PX, input.trackWidth));
