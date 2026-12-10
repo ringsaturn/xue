@@ -1198,8 +1198,10 @@ clear of the edge controls.
 
 `compare.html`: every live forecast model at one point on one clock, plus
 the nearest airport's METARs. No map, no playback: `pages/compare/series.ts`
-opens each store in a Zarr worker, sends one `series` per variable and
-terminates it. `pages/compare/axis.ts` is pure arithmetic
+opens each bundle's series companion, or its map store where it ships none
+(`pointStoreOf`), in a Zarr worker, sends one `series` per variable and
+terminates it. A companion's codes may be sixteen-bit, so cells are tinted by
+value (`palettes.ts::rampLookup`), never by indexing a palette with a code. `pages/compare/axis.ts` is pure arithmetic
 (`tests/web/compare.test.ts`). The cell is `probeCell` on the full tier, so
 it matches the viewer's probe; regional models appear only inside their
 domain (`modelCoversPoint`). State is `lat`, `lon`, `span`, `fields`;

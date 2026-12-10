@@ -1226,6 +1226,18 @@ export function precipitationColor(rate: number): [number, number, number, numbe
   return interpolate(PRECIPITATION_STOPS, rate);
 }
 
+/** One variable's ramp by physical value rather than by code: what a page
+ * colours a reading with when the codes it read may be a series store's
+ * sixteen-bit ones, which a 256-entry palette cannot index. `identity` is
+ * the field's, as for `buildPalette`. */
+export function rampLookup(
+  variable: BundleVariable,
+  identity: VariableIdentity | null = identityForBundleId(variable.id),
+): (value: number) => [number, number, number, number] {
+  const stops = stopsFor(variable, identity);
+  return (value) => interpolate(stops, value);
+}
+
 /** Build the 256x1 RGBA palette texture for one variable's code space.
  *
  * `identity` is what the field is, from its parameter block; omit it and the

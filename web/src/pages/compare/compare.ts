@@ -10,7 +10,7 @@ import { fetchAirportIndex, fetchAirportStation } from "../../products/stations/
 import { nearestAirport } from "../../products/stations/nearest";
 import { cloudCoverPercent } from "../../products/stations/observations";
 import type { AirportStationHistory, Metar } from "../../products/stations/schema";
-import { buildPalette, precipitationColor } from "../../render/palettes";
+import { buildWindSpeedPalette, precipitationColor, rampLookup } from "../../render/palettes";
 import { applyPageMeta } from "../../site/pagemeta";
 import { dataBaseUrl } from "../../site/site";
 import { bootPage } from "../../ui/boot";
@@ -260,38 +260,48 @@ function fieldCode(field: FieldId): string {
 // Tints: the viewer's own palette for the field, at an ink-light alpha, so
 // a warm afternoon reads in the map's orange and heavy rain in its blue.
 
-const paletteCache = new WeakMap<PointSeries, Uint8Array>();
+//
+// Coloured by value, never by code: a model's series may hold bytes or a
+// series store's sixteen-bit codes, and the same reading is one colour.
 
-function paletteOf(series: PointSeries): Uint8Array {
-  let palette = paletteCache.get(series);
-  if (!palette) {
-    palette = buildPalette(series.variables[0]!, series.identity?.identity ?? null);
-    paletteCache.set(series, palette);
+type Ramp = (value: number) => ArrayLike<number>;
+
+const rampCache = new WeakMap<PointSeries, Ramp>();
+
+function rampOf(field: FieldId, series: PointSeries): Ramp {
+  let ramp = rampCache.get(series);
+  if (!ramp) {
+    const identity = series.identity?.identity ?? null;
+    if (field === "wind10m") {
+      // A vector's ramp is over its magnitude, which no component has.
+      const max = vectorMaxMagnitude(identity?.family ?? "wind", identity?.level ?? null);
+      const palette = buildWindSpeedPalette(max);
+      ramp = (value) => {
+        const at = Math.max(0, Math.min(255, Math.round((255 * value) / max))) * 4;
+        return palette.subarray(at, at + 4);
+      };
+    } else {
+      ramp = rampLookup(series.variables[0]!, identity);
+    }
+    rampCache.set(series, ramp);
   }
-  return palette;
-}
-
-function rgba(palette: Uint8Array, index: number, alpha: number): string {
-  const at = Math.max(0, Math.min(255, index)) * 4;
-  return `rgba(${palette[at]}, ${palette[at + 1]}, ${palette[at + 2]}, ${alpha})`;
+  return ramp;
 }
 
 const TINT_ALPHA = 0.34;
 
-function tintFor(field: FieldId, series: PointSeries, frame: number, value: number | null): string | null {
+function tint(color: ArrayLike<number>): string {
+  return `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${TINT_ALPHA})`;
+}
+
+function tintFor(field: FieldId, series: PointSeries, value: number | null): string | null {
   if (value === null) return null;
   if (field === "prate") {
     if (value < 0.05) return null;
-    const [r, g, b] = precipitationColor(value);
-    return `rgba(${r}, ${g}, ${b}, ${TINT_ALPHA})`;
-  }
-  if (field === "wind10m" || field === "gust") {
-    const identity = series.identity?.identity ?? null;
-    const max = field === "gust" ? 40 : vectorMaxMagnitude(identity?.family ?? "wind", identity?.level ?? null);
-    return rgba(paletteOf(series), Math.round((255 * value) / max), TINT_ALPHA);
+    return tint(precipitationColor(value));
   }
   if (field === "prmsl") return null;
-  return rgba(paletteOf(series), series.codes[0]![frame]!, TINT_ALPHA);
+  return tint(rampOf(field, series)(value));
 }
 
 // ---------------------------------------------------------------------------
@@ -502,12 +512,7 @@ function modelBlock(result: ModelResult, ax: Axis, zone: string): HTMLElement {
     const cells = layoutFrames(ax, series.validTimesMs).map((frame) => {
       const raw = values[frame.index] ?? null;
       const value = raw === null ? null : variableDisplayValue(series.variables[0]!, raw);
-      return cell(
-        frame,
-        formatCell(field, value),
-        tintFor(field, series, frame.index, raw),
-        directions[frame.index] ?? null,
-      );
+      return cell(frame, formatCell(field, value), tintFor(field, series, raw), directions[frame.index] ?? null);
     });
     grid.append(row(`cmp-field cmp-${field}`, fieldLabelNode(field, unit), cells, ax.widthPx));
   }
