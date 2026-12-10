@@ -4,9 +4,10 @@
  * The page never opens a map or a playback session. For each model it
  * fetches the live pointer and the run's manifest, and for each field it
  * compares it opens that bundle's Zarr store in a decode worker, asks for
- * the pinned cell's whole series (`series`: one chunk per temporal group of
- * the one tile holding the cell, replayed in one round trip) and closes the
- * worker again. Nothing is kept but the codes, so a page comparing six
+ * the pinned cell's whole series and closes the worker again. A bundle with
+ * a series companion is read from that, one chunk for the whole axis; any
+ * other from its map store, one chunk per temporal group of the one tile
+ * holding the cell, replayed in one round trip. Nothing is kept but the codes, so a page comparing six
  * models on five fields holds a few kilobytes of data behind what it draws.
  *
  * The cell is the model's own grid cell nearest the point, resolved by
@@ -31,6 +32,8 @@ import {
   type LoadedManifest,
   liveModelIds,
   parseBundleMetadata,
+  type VariableBundleDescriptor,
+  type ZarrDescriptor,
 } from "../../data/manifest";
 import { fetchLiveRun } from "../../data/stacfetch";
 import { spawnZarrWorker, zarrInitMessage, zarrStoreFor } from "../../decode/zarr/channel";
@@ -113,6 +116,14 @@ export function publishedOf(run: LoadedManifest, wanted: readonly ForecastBundle
   return wanted.filter((id) => run.manifest.bundles.some((bundle) => bundle.variable === id));
 }
 
+/** The store a point is read from: the bundle's series companion where it
+ * ships one, else its map store. The two may hold a variable under different
+ * codebooks, so the codes are only ever read through the metadata of the
+ * store they came from. */
+export function pointStoreOf(descriptor: VariableBundleDescriptor): ZarrDescriptor | undefined {
+  return descriptor.series ?? zarrStoreFor("zarr", descriptor, null);
+}
+
 /** Open one bundle's store, read the point's series for every variable in
  * it, and close the worker. Resolves null when the point is off the
  * bundle's grid; rejects on a store the worker cannot open or a series it
@@ -126,7 +137,7 @@ export function readPointSeries(
 ): Promise<PointSeries | null> {
   const descriptor = run.manifest.bundles.find((bundle) => bundle.variable === bundleId);
   if (!descriptor) return Promise.reject(new Error(`bundle ${bundleId} not published`));
-  const store = zarrStoreFor("zarr", descriptor, null);
+  const store = pointStoreOf(descriptor);
   if (!store) return Promise.reject(new Error(`bundle ${bundleId} ships no store`));
   return new Promise((resolve, reject) => {
     const worker = spawnZarrWorker();
