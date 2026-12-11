@@ -6,6 +6,7 @@
  * with it too. */
 
 import type { Metar } from "../stations/schema";
+import { DEFAULT_WIDTH, PLOT_LEFT, PLOT_RIGHT_MARGIN } from "./fit";
 import { fill, type LiveWords } from "./pages";
 import { localDay } from "./today";
 
@@ -151,10 +152,6 @@ export function windowDates(day: string, lang: string): { from: string; to: stri
 
 // --- charts --------------------------------------------------------------------------
 
-const WIDTH = 354;
-/** Where the plot ends and the temperature labels begin. */
-const PLOT_RIGHT = 326;
-
 /** Round steps whose ticks over a span number at most five. */
 function ticks(low: number, high: number): number[] {
   const step = [1, 2, 5, 10, 20, 50].find((size) => (high - low) / size <= 5) ?? 100;
@@ -167,9 +164,14 @@ function tickLines(values: readonly number[], y: (value: number) => number, righ
   return values
     .map(
       (value) =>
-        `<line class="grid" x1="0" x2="${right}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}"/><text x="${right + 5}" y="${(y(value) + 3.5).toFixed(1)}">${value}°</text>`,
+        `<line class="grid" x1="${PLOT_LEFT}" x2="${right}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}"/><text x="0" y="${(y(value) + 3.5).toFixed(1)}">${value}°</text>`,
     )
     .join("");
+}
+
+/** An SVG of fixed height: one drawn for another width keeps its scale. */
+function frame(width: number, height: number, label: string, body: string): string {
+  return `<svg class="climate" viewBox="0 0 ${width} ${height}" height="${height}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${label}">${body}</svg>`;
 }
 
 /** The runs of consecutive hours that have bands. */
@@ -197,6 +199,8 @@ export interface DayChartInput {
   /** °C to the unit shown. */
   convert: (celsius: number) => number;
   label: string;
+  /** In CSS pixels (`fit.ts`). */
+  width?: number;
 }
 
 /** The day's reports over the median and the 25–75 % and 10–90 % bands. */
@@ -204,16 +208,19 @@ export function renderDayChart(input: DayChartInput): string {
   const at = (quantile: number) => input.quantiles.findIndex((value) => Math.abs(value - quantile) < 1e-4);
   const [q10, q25, q50, q75, q90] = [0.1, 0.25, 0.5, 0.75, 0.9].map(at) as [number, number, number, number, number];
   if ([q10, q25, q50, q75, q90].some((index) => index < 0)) return "";
-  const height = 196;
-  const top = 10;
-  const bottom = 172;
+  const { width = DEFAULT_WIDTH } = input;
+  const wide = width >= 600;
+  const right = width - PLOT_RIGHT_MARGIN;
+  const top = 14;
+  const bottom = wide ? 210 : 172;
+  const height = bottom + 20;
   const shown = input.bands.map((band) => band?.map((value) => input.convert(value)) ?? null);
   const line = input.points.map((point) => ({ hour: point.hour, v: input.convert(point.t) }));
   const extent = [...shown.flatMap((band) => (band ? [band[q10]!, band[q90]!] : [])), ...line.map((point) => point.v)];
   if (extent.length === 0) return "";
   const low = Math.min(...extent) - 1;
-  const high = Math.max(...extent) + 2;
-  const x = (hour: number) => 2 + ((PLOT_RIGHT - 2) * hour) / HOURS;
+  const high = Math.max(...extent) + 1;
+  const x = (hour: number) => PLOT_LEFT + ((right - PLOT_LEFT) * hour) / HOURS;
   const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - top);
   const point = (hour: number, value: number) => `${x(hour).toFixed(1)} ${y(value).toFixed(1)}`;
   const segments = runs(shown);
@@ -227,21 +234,32 @@ export function renderDayChart(input: DayChartInput): string {
             .join("L")}Z`,
       )
       .join("");
-  const hours = [0, 6, 12, 18]
+  const hours = (wide ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24])
     .map(
       (hour) =>
-        `<text x="${x(hour).toFixed(1)}" y="${height - 8}" text-anchor="${hour ? "middle" : "start"}">${String(hour).padStart(2, "0")}:00</text>`,
+        `<text x="${x(hour).toFixed(1)}" y="${bottom + 15}" text-anchor="${hour === 0 ? "start" : hour === HOURS ? "end" : "middle"}">${String(hour).padStart(2, "0")}:00</text>`,
     )
     .join("");
   const last = line.at(-1);
-  const anchor = last && last.hour < 1 ? "start" : "middle";
-  // The value stands over the line, which may have been higher just before.
+  // The value follows the point, where the day has no line yet; at the end
+  // of the day it stands over the line, which may have been higher just
+  // before.
+  const follows = last !== undefined && x(last.hour) + 32 <= width;
   const crest = last ? Math.max(...line.filter((point) => last.hour - point.hour <= 1.5).map((point) => point.v)) : 0;
-  return `<svg class="climate" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-label="${input.label}"><path class="band outer" d="${area(q10, q90)}"/><path class="band" d="${area(q25, q75)}"/>${tickLines(ticks(low, high), y, PLOT_RIGHT)}${hours}<path class="median" d="${segments.map((run) => `M${run.map(({ hour, band }) => point(hour, band[q50]!)).join("L")}`).join("")}"/>${
-    last
-      ? `<path class="today" d="M${line.map(({ hour, v }) => point(hour, v)).join("L")}"/><circle cx="${x(last.hour).toFixed(1)}" cy="${y(last.v).toFixed(1)}" r="4"/><text class="value" x="${x(last.hour).toFixed(1)}" y="${(y(crest) - 10).toFixed(1)}" text-anchor="${anchor}">${Math.round(last.v)}°</text>`
-      : ""
-  }</svg>`;
+  const value = (point: { hour: number; v: number }) =>
+    follows
+      ? `x="${(x(point.hour) + 8).toFixed(1)}" y="${(y(point.v) + 4).toFixed(1)}"`
+      : `x="${x(point.hour).toFixed(1)}" y="${(y(crest) - 9).toFixed(1)}" text-anchor="end"`;
+  return frame(
+    width,
+    height,
+    input.label,
+    `<path class="band outer" d="${area(q10, q90)}"/><path class="band" d="${area(q25, q75)}"/>${tickLines(ticks(low, high), y, right)}${hours}<path class="median" d="${segments.map((run) => `M${run.map(({ hour, band }) => point(hour, band[q50]!)).join("L")}`).join("")}"/>${
+      last
+        ? `<path class="today" d="M${line.map(({ hour, v }) => point(hour, v)).join("L")}"/><circle cx="${x(last.hour).toFixed(1)}" cy="${y(last.v).toFixed(1)}" r="3"/><text class="value" ${value(last)}>${Math.round(last.v)}°</text>`
+        : ""
+    }`,
+  );
 }
 
 export interface YearChartInput {
@@ -253,6 +271,8 @@ export interface YearChartInput {
   /** The month drawn solid, 0–11; null for none. */
   current: number | null;
   label: string;
+  /** In CSS pixels (`fit.ts`). */
+  width?: number;
 }
 
 /** The twelve months as bars from the mean daily low to the mean daily
@@ -266,25 +286,27 @@ export function renderYearChart(input: YearChartInput): string {
   });
   const present = months.filter((month) => month !== null);
   if (present.length === 0) return "";
-  const height = 190;
+  const { width = DEFAULT_WIDTH } = input;
+  const wide = width >= 600;
   const top = 16;
-  const bottom = 160;
-  const right = WIDTH - 26;
+  const bottom = wide ? 200 : 160;
+  const height = bottom + 26;
   const span = Math.max(...present.map((month) => month.high)) - Math.min(...present.map((month) => month.low));
   // Room for the value under the lowest bar and over the highest.
   const low = Math.min(...present.map((month) => month.low)) - span * 0.12 - 1;
   const high = Math.max(...present.map((month) => month.high)) + span * 0.06 + 1;
   const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - top);
-  const width = right / 12;
+  const slot = width / 12;
+  const bar = wide ? 24 : 14;
   const name = new Intl.DateTimeFormat(input.lang, { timeZone: "UTC", month: "short" });
   const bars = months
     .map((month, index) => {
-      const x = width * index + width / 2;
+      const x = slot * index + slot / 2;
       const current = index === input.current ? " current" : "";
       const label = `<text class="month${current}" x="${x.toFixed(1)}" y="${height - 6}" text-anchor="middle">${name.format(Date.UTC(2025, index, 15))}</text>`;
       if (month === null) return label;
-      return `<rect class="month${current}" x="${(x - 5).toFixed(1)}" y="${y(month.high).toFixed(1)}" width="10" height="${Math.max(1, y(month.low) - y(month.high)).toFixed(1)}" rx="4"/><text class="end" x="${x.toFixed(1)}" y="${(y(month.high) - 4).toFixed(1)}" text-anchor="middle">${Math.round(month.high)}</text><text class="end" x="${x.toFixed(1)}" y="${(y(month.low) + 11).toFixed(1)}" text-anchor="middle">${Math.round(month.low)}</text>${label}`;
+      return `<rect class="month${current}" x="${(x - bar / 2).toFixed(1)}" y="${y(month.high).toFixed(1)}" width="${bar}" height="${Math.max(1, y(month.low) - y(month.high)).toFixed(1)}" rx="2"/><text class="end" x="${x.toFixed(1)}" y="${(y(month.high) - 4).toFixed(1)}" text-anchor="middle">${Math.round(month.high)}</text><text class="end" x="${x.toFixed(1)}" y="${(y(month.low) + 11).toFixed(1)}" text-anchor="middle">${Math.round(month.low)}</text>${label}`;
     })
     .join("");
-  return `<svg class="climate" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-label="${input.label}">${tickLines(ticks(low, high), y, right)}${bars}</svg>`;
+  return frame(width, height, input.label, bars);
 }

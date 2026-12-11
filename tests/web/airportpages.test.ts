@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { renderLive } from "../../web/src/products/airports/live";
+import { renderHistory, renderLive } from "../../web/src/products/airports/live";
 import { airportModels, localMidnights, renderModelChart } from "../../web/src/products/airports/modelchart";
 import { airportIndexPath, airportPagePath, fill } from "../../web/src/products/airports/pages";
 import { dayExtremes, localDay } from "../../web/src/products/airports/today";
@@ -108,6 +108,20 @@ describe("an airport page", () => {
     expect(page.html).toContain('href="/ja/airports/rjaa"');
   });
 
+  it("opens with the weather and ends with the airport's facts", () => {
+    const order = [
+      'id="live"',
+      'id="models"',
+      'id="history"',
+      WORDS.ja.nearby,
+      WORDS.ja.about,
+      WORDS.ja.facts.elevation,
+    ];
+    const places = order.map((part) => page.html.indexOf(part));
+    expect(places.every((place) => place > 0)).toBe(true);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
   it("loads the live block and hands it its words", () => {
     expect(page.html).toContain('<script type="module" src="/assets/airport-abc.js"></script>');
     const config = JSON.parse(
@@ -117,7 +131,7 @@ describe("an airport page", () => {
   });
 
   it("names the models its forecast section reads", () => {
-    expect(page.html).toContain('<section id="models"><h2>数値予報モデル</h2>');
+    expect(page.html).toContain('<section id="models" data-pending><h2>数値予報モデル</h2>');
     expect(page.html).toContain("GFS、ECMWF、AIFS");
     expect(airportModels(139.781, 35.553)).toEqual(["gfs", "ecmwf", "aifs"]);
     expect(airportModels(-73.779, 40.64)).toEqual(["gfs", "ecmwf", "aifs", "hrrr"]);
@@ -329,6 +343,67 @@ describe("the live block", () => {
     expect(html).toContain("24.1 °C");
     expect(html).toContain(fill(WORDS.en.live.minutesAgo, { n: 10 }));
     expect(html).toContain(WORDS.en.live.noForecast);
-    expect(html).toContain("<td>06:00</td>");
+    expect(html).not.toContain("<table");
+  });
+
+  it("writes the reports as a table, the units in its head", () => {
+    const config = {
+      icao: "RJTT",
+      tz: "Asia/Tokyo",
+      lat: 35.553,
+      lon: 139.781,
+      lang: "en",
+      words: WORDS.en.live,
+      climate: null,
+    };
+    const html = renderHistory(config, [
+      metar("2026-09-16T21:00:00Z", 24.1),
+      { ...metar("2026-09-16T20:30:00Z", null), vis: 800, gust: 9 },
+    ]);
+    expect(html).toContain("<td>06:00</td><td>24</td><td>—</td><td>090° 3.0</td><td>≥ 10</td><td>1015</td>");
+    expect(html).toContain('<th title="Temperature">Temp<small>°C</small></th>');
+    // Under a kilometre the visibility is in metres and says so.
+    expect(html).toContain("<td>05:30</td><td>—</td><td>—</td><td>090° 3.0 G 9.0</td><td>800 m</td>");
+  });
+
+  it("writes a TAF period's date once, and the weather only where there is some", () => {
+    const period = {
+      change: null,
+      prob: null,
+      from: "2026-09-16T21:00:00Z",
+      to: "2026-09-17T03:00:00Z",
+      wd: 90,
+      ws: 3,
+      gust: null,
+      vis: 10000,
+      wx: null,
+      cloud: [],
+    };
+    const render = (wx: string | null) =>
+      renderLive(
+        { icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781, lang: "en", words: WORDS.en.live, climate: null },
+        {
+          icao: "RJTT",
+          name: null,
+          lat: 35.553,
+          lon: 139.781,
+          elev: 5,
+          iata: "HND",
+          wmo: null,
+          metars: [],
+          taf: {
+            raw: "TAF RJTT",
+            amended: false,
+            issued: period.from,
+            from: period.from,
+            to: "2026-09-18T03:00:00Z",
+            periods: [period, { ...period, wx }],
+          },
+        } as AirportStationHistory,
+        Date.parse("2026-09-16T21:10:00Z"),
+      );
+    expect(render(null)).toContain("<td>Sep 17, 06:00 – 12:00</td>");
+    expect(render(null)).not.toContain(`<th>${WORDS.en.live.weather}</th>`);
+    expect(render("RA")).toContain("<td>RA</td>");
   });
 });

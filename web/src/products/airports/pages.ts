@@ -24,6 +24,9 @@ export const MODELS_ELEMENT_ID = "models";
 /** The id of the year chart's section, which a page has only where the
  * airport's climate does (`docs/airport-climate.md`). */
 export const YEAR_ELEMENT_ID = "year";
+/** The id of the section the table of reports goes into, hidden until it
+ * does. */
+export const HISTORY_ELEMENT_ID = "history";
 
 /** The labels the live block writes, in the page's language. Unit symbols,
  * flight categories, cloud codes and the reports themselves stay as the
@@ -46,6 +49,16 @@ export interface LiveWords {
   clouds: string;
   weather: string;
   category: string;
+  /** The table's column heads, short enough for a phone; the unit stands
+   * under each. */
+  columns: {
+    temperature: string;
+    dewPoint: string;
+    wind: string;
+    visibility: string;
+    pressure: string;
+    category: string;
+  };
   today: string;
   /** `{n}`: reports counted; `{since}`: the local day. */
   todayNote: string;

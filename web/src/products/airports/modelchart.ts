@@ -6,11 +6,12 @@
  * trace on the same clock, and the airport's reports as dots on the rows a
  * METAR carries. Traces are told apart by dashes, never by hue, as the
  * shell's charts are (`meteogram.ts`); the legend names each dash with its
- * model and run. SVG, as the page's 24-hour line is, so the block stays a
+ * model and run. SVG, as the climate charts are (`climate.ts`), so the block stays a
  * few kilobytes and prints. */
 
 import { domainContains, lambertCone } from "../../data/domain";
 import { FORECAST_MODELS, type ForecastModelId } from "../../data/manifest";
+import { DEFAULT_WIDTH, PLOT_LEFT, PLOT_RIGHT_MARGIN } from "./fit";
 
 /** The models an airport page reads, in legend order: the three global
  * deterministic runs, then the regional one where its domain holds the
@@ -68,16 +69,18 @@ export interface ChartInput {
   legend: string[];
   observedLabel: string;
   nowLabel: string;
+  /** In CSS pixels (`fit.ts`). */
+  width?: number;
 }
 
 /** Dash patterns by trace index; the first is solid. */
 const DASHES = ["", "6 3", "2 3", "9 3 2 3"];
 
-const WIDTH = 640;
 const ROW_HEIGHT = 96;
-const PAD_LEFT = 34;
-const PAD_RIGHT = 6;
 const PAD_Y = 10;
+/** The room a day's name takes beside its midnight; one without it is left
+ * out. */
+const DAY_LABEL_WIDTH = 44;
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -128,7 +131,9 @@ export function renderModelChart(input: ChartInput): string {
   const start = input.nowMs - CHART_PAST_HOURS * 3600_000;
   const end = input.nowMs + CHART_AHEAD_HOURS * 3600_000;
   const inWindow = (point: ChartPoint) => point.t >= start && point.t <= end;
-  const x = (t: number) => (PAD_LEFT + ((t - start) / (end - start)) * (WIDTH - PAD_LEFT - PAD_RIGHT)).toFixed(1);
+  const { width = DEFAULT_WIDTH } = input;
+  const place = (t: number) => PLOT_LEFT + ((t - start) / (end - start)) * (width - PLOT_LEFT - PLOT_RIGHT_MARGIN);
+  const x = (t: number) => place(t).toFixed(1);
   const midnights = localMidnights(start, end, input.tz);
   const dayLabel = new Intl.DateTimeFormat(input.lang, { timeZone: input.tz, weekday: "short", day: "numeric" });
 
@@ -157,19 +162,22 @@ export function renderModelChart(input: ChartInput): string {
         .join("");
       const decimals = high - low < 3 ? 1 : 0;
       return `<figure class="mrow"><figcaption>${escapeHtml(row.title)} <span class="unit">${escapeHtml(row.unit)}</span></figcaption>
-        <svg viewBox="0 0 ${WIDTH} ${ROW_HEIGHT}" role="img" aria-label="${escapeHtml(`${row.title} (${row.unit})`)}">${grid}
+        <svg viewBox="0 0 ${width} ${ROW_HEIGHT}" height="${ROW_HEIGHT}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${escapeHtml(`${row.title} (${row.unit})`)}">${grid}
           <line class="now" x1="${x(input.nowMs)}" x2="${x(input.nowMs)}" y1="0" y2="${ROW_HEIGHT}"/>${traces}${dots}${
             rowIndex === 0
               ? `<text class="nowlabel" x="${(Number(x(input.nowMs)) + 3).toFixed(1)}" y="8">${escapeHtml(input.nowLabel)}</text>`
               : ""
           }
-          <text x="2" y="${PAD_Y + 4}">${high.toFixed(decimals)}</text><text x="2" y="${ROW_HEIGHT - PAD_Y + 4}">${low.toFixed(decimals)}</text>
+          <text x="0" y="${PAD_Y + 4}">${high.toFixed(decimals)}</text><text x="0" y="${ROW_HEIGHT - PAD_Y + 4}">${low.toFixed(decimals)}</text>
         </svg></figure>`;
     })
     .join("");
 
-  const ticks = midnights.map((t) => `<text x="${x(t)}" y="12">${escapeHtml(dayLabel.format(t))}</text>`).join("");
-  const axis = `<svg class="maxis" viewBox="0 0 ${WIDTH} 16" aria-hidden="true">${ticks}</svg>`;
+  const ticks = midnights
+    .filter((t) => place(t) + DAY_LABEL_WIDTH <= width)
+    .map((t) => `<text x="${x(t)}" y="12">${escapeHtml(dayLabel.format(t))}</text>`)
+    .join("");
+  const axis = `<svg class="maxis" viewBox="0 0 ${width} 16" height="16" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${ticks}</svg>`;
   const legend = input.legend
     .map(
       (label, index) =>

@@ -1318,16 +1318,18 @@ them, and their sitemap `lastmod` is the day of the last commit to
 `airport-images/index.json` ([`docs/airport.md`](../airport.md) §8) that
 `discovery.ts` reads at build; without it the pages keep the site's card,
 and `deploy-pages.yml` follows every `airport-images.yml` run. The static
-page states the airport and links the map at it (`?stations=apt`), the
-compare page and its nearest listed neighbours; the weather is the live
+page links the map at the airport (`?stations=apt`), the compare page and
+its nearest listed neighbours, and states the airport's facts last, after
+the weather; the weather is the live
 block, `web/src/products/airports/live.ts`, built as the `airport` entry of
 `vite.config.ts` (a few kB plus chunks shared with the shell, no MapLibre)
 and linked by the pages from the bundle. It reads the product the way the
 probe does (`products/stations/fetch.ts`: the live Item or the pointer, index, one range read of the
 station's line), takes its words from the page's `#live-config`, and
 renders the newest METAR raw and decoded, the day's observed high and low on
-the airport's clock (`products/airports/today.ts`), the TAF and its groups, and the
-24-hour window, in the viewer's units (`tests/web/airportpages.test.ts`).
+the airport's clock (`products/airports/today.ts`), the TAF and its groups, and, in
+a section of its own under the charts (`#history`), the 24-hour window as a
+table, in the viewer's units (`tests/web/airportpages.test.ts`).
 Below it the model forecast (`#models`): the static page names the runs it
 reads (`products/airports/modelchart.ts::airportModels`: GFS, ECMWF, AIFS, and HRRR
 inside its domain), and once the reports are in, `live.ts` imports
@@ -1349,6 +1351,10 @@ the newest report's standing, the day's line over the percentile bands and
 the usual high and low. An airport the edition lacks, a build that found no
 edition and a failed read all leave the page as it is without them
 (`tests/web/airportclimate.test.ts`).
+Every chart on the page is drawn at the width it is shown at and again when
+that changes (`products/airports/fit.ts`), so its text and strokes stay one
+size from a phone to a desktop; they share one left gutter, so the plots
+line up. The blocks still to be read reserve their height (`data-pending`).
 The viewer's airport card links a listed airport's page; the shell gets
 the ids alone through `virtual:airport-pages` (`airportPageIds`).
 
