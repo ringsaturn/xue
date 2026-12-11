@@ -396,17 +396,20 @@ async fn read_bundle_series(
         }
     }
 
-    // The index per shard the requested frames touch (one shard on a store the
-    // exporter writes; kept general for the earlier shape).
+    // The index per shard the requested frames touch: one, the cell's band of
+    // rows, on a store cut over the whole axis, more on one cut along it.
     let mut shard_indices: Vec<(u32, Rc<Vec<Option<zarr::ShardIndexEntry>>>)> = Vec::new();
     for (time_chunk, _) in &by_chunk {
-        let (shard, _) = zarr::shard_of(&layout, *time_chunk);
+        let (shard, _) = zarr::shard_of(&layout, *time_chunk, tile);
         if shard_indices.iter().any(|(held, _)| *held == shard) {
             continue;
         }
         let index = data
             .suffix_parsed_cached(
-                &format!("{store_base}/{}", zarr::shard_path(&variable.id, shard)),
+                &format!(
+                    "{store_base}/{}",
+                    zarr::shard_path(&layout, &variable.id, shard)
+                ),
                 zarr::shard_index_length(layout.chunks_per_shard as usize) as u64,
                 version,
                 |bytes| {
@@ -426,7 +429,7 @@ async fn read_bundle_series(
     let mut values: Vec<Option<f64>> = vec![None; indices.len()];
     for batch in by_chunk.chunks(12) {
         let chunk_results = join_all(batch.iter().map(|(time_chunk, positions)| {
-            let (shard, base) = zarr::shard_of(&layout, *time_chunk);
+            let (shard, entry) = zarr::shard_of(&layout, *time_chunk, tile);
             let index = &shard_indices
                 .iter()
                 .find(|(held, _)| *held == shard)
@@ -434,8 +437,11 @@ async fn read_bundle_series(
                 .1;
             // A chunk the shard never held reads as the fill value, which the
             // response spells `null`.
-            let entry = index.get((base + tile) as usize).copied().flatten();
-            let path = format!("{store_base}/{}", zarr::shard_path(&variable.id, shard));
+            let entry = index.get(entry as usize).copied().flatten();
+            let path = format!(
+                "{store_base}/{}",
+                zarr::shard_path(&layout, &variable.id, shard)
+            );
             let positions = positions.clone();
             async move {
                 let count = positions.len();

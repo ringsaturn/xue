@@ -93,9 +93,10 @@ export interface ZarrArrayLayout {
   timeChunks: number;
   /** Frames per shard: the outer chunk's time extent. */
   shardFrames: number;
-  /** Shards along the axis: one on a store the exporter wrote. */
+  /** Shards of the array: one, or one per band of rows on a series array
+   * too large for one object, or several along the axis on an old store. */
   shardCount: number;
-  /** Inner chunks a shard's index names: its time chunks times the tiles. */
+  /** Inner chunks a shard's index names: its time chunks times its tiles. */
   chunksPerShard: number;
   /** The inner chain carries `xue.delta` in front of `bytes`: decode as
    * the PREVIOUS predictor rather than RAW. */

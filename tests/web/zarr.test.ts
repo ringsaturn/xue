@@ -319,7 +319,7 @@ function shardingConfiguration(document: Record<string, unknown>): Record<string
  * shard's index. The reader keeps positions to itself, so they are read
  * back through an index whose every entry's offset is its own position. */
 function locate(reader: ZarrArrayReader, timeChunk: number): { shard: number; position: number } {
-  const shard = reader.shardOf(timeChunk);
+  const shard = reader.shardOf(timeChunk, 0);
   if (!reader.hasShardIndex(shard)) {
     reader.setShardIndex(
       shard,
@@ -358,7 +358,7 @@ describe("readArray", () => {
     expect(() => reader.tileOf(73, 0)).toThrow(/outside the grid/);
     expect(locate(reader, 0)).toEqual({ shard: 0, position: 0 });
     expect(locate(reader, 20)).toEqual({ shard: 0, position: 900 });
-    expect(() => reader.shardOf(21)).toThrow(/outside the array/);
+    expect(() => reader.shardOf(21, 0)).toThrow(/outside the array/);
   });
 
   it("reads a store cut one shard per time chunk, and refuses a shard of partial time chunks", () => {
@@ -1706,7 +1706,14 @@ interface SeriesStoreOptions {
   /** The codebook the group names for the variable, where it is to differ
    * from the one the array is written in. */
   groupQuantization?: Record<string, unknown>;
+  /** Cut the array into bands of five block rows, the cell's block the
+   * second band's first, `SERIES_BAND_ROWS` rows down the grid. */
+  banded?: boolean;
 }
+
+/** Rows of one band of a banded series store: five blocks of the ten the
+ * fixture's grid has. */
+const SERIES_BAND_ROWS = 5 * SERIES_BLOCK;
 
 /** The fixture container's `tmp2m` metadata, the map's 8-bit book in it. */
 function containerMetadata(): Record<string, any> {
@@ -1727,7 +1734,7 @@ function seriesStore(options: SeriesStoreOptions): ZarrStore {
   const metadata = structuredClone(container);
   metadata.variables[0].quantization = options.groupQuantization ?? quantization;
   const group = { zarr_format: 3, node_type: "group", attributes: { xue: metadata, xue_profile: 1 } };
-  const array = options.wide
+  const whole = options.wide
     ? uint16ArrayMetadata(() => {}, options.delta)
     : arrayMetadata((document) => {
         (document.chunk_grid as { configuration: { chunk_shape: number[] } }).configuration.chunk_shape = [
@@ -1761,15 +1768,20 @@ function seriesStore(options: SeriesStoreOptions): ZarrStore {
   const view = new DataView(raw.buffer);
   stored.forEach((code, at) => (options.wide ? view.setUint16(at * 2, code, true) : view.setUint8(at, code)));
   const payload = new Uint8Array(zstdCompressSync(raw, { params: { [zlibConstants.ZSTD_c_checksumFlag]: 1 } }));
-  const tiles = Math.ceil(73 / SERIES_BLOCK) * Math.ceil(144 / SERIES_BLOCK);
+  const document = JSON.parse(whole);
+  if (options.banded) document.chunk_grid.configuration.chunk_shape[1] = SERIES_BAND_ROWS;
+  const array = JSON.stringify(document);
+  const blockRows = document.chunk_grid.configuration.chunk_shape[1] / SERIES_BLOCK;
+  const tiles = blockRows * Math.ceil(144 / SERIES_BLOCK);
   const index = buildIndex(
     Array.from({ length: tiles }, (_, position) => (position === 0 ? { offset: 0, length: payload.byteLength } : null)),
   );
   const root = mkdtempSync(join(tmpdir(), "xue-series-"));
-  mkdirSync(join(root, "series.zarr/tmp2m/c/0/0"), { recursive: true });
+  const band = options.banded ? 1 : 0;
+  mkdirSync(join(root, `series.zarr/tmp2m/c/0/${band}`), { recursive: true });
   writeFileSync(join(root, "series.zarr/zarr.json"), JSON.stringify(group));
   writeFileSync(join(root, "series.zarr/tmp2m/zarr.json"), array);
-  writeFileSync(join(root, "series.zarr/tmp2m/c/0/0/0"), Buffer.concat([payload, index]));
+  writeFileSync(join(root, `series.zarr/tmp2m/c/0/${band}/0`), Buffer.concat([payload, index]));
   return new ZarrStore("local://series.zarr", "deadbeef", { fetch: localFetch(root) });
 }
 
@@ -1798,6 +1810,15 @@ function seriesCellCentre(metadata: ReturnType<typeof parseBundleMetadata>): { l
 }
 
 describe("a series store", () => {
+  it("reads a cell out of the band of rows that holds it, and no other shard", async () => {
+    const store = seriesStore({ wide: true, delta: true, codes: WIDE_CODES, banded: true });
+    const session = await ZarrSession.open(store, wasm, { bundle: "tmp2m" });
+    // Only the second band is on disk: asking for the first would fail.
+    const row = SERIES_BAND_ROWS + SERIES_CELL.row;
+    expect([...(await session.decodeSeries(1, SERIES_CELL.column, row))]).toEqual(WIDE_CODES);
+    await expect(session.decodeSeries(1, SERIES_CELL.column, SERIES_CELL.row)).rejects.toThrow();
+  });
+
   for (const delta of [false, true]) {
     const chain = delta ? "through the delta chain" : "under [bytes, zstd]";
 

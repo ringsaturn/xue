@@ -5,6 +5,14 @@ formats and their schema versions, the catalog and the data API. Code
 releases are the `v*` tags (the `xue` crate and the `xuepy` wheel); their
 changes are in `git log`.
 
+## 2026-12-11
+
+- A reader takes the rows of a grid store's shard from the array's own
+  chunk shape, so an array may be cut into bands of rows, one object each
+  (`docs/zarr-profile.md`, "Reading"). `xue_profile` is unchanged: a reader
+  written before this refuses such an array, and every array published so far
+  is one band.
+
 ## 2026-12-03
 
 - A run's STAC Item carries every manifest field the shell reads: the

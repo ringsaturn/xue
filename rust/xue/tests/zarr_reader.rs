@@ -65,7 +65,7 @@ impl Array {
         let mut reader = ArrayReader::new(layout);
         let length = zarr::shard_index_length(layout.chunks_per_shard as usize);
         let shards: Vec<Vec<u8>> = (0..layout.shard_count)
-            .map(|shard| read(store.join(zarr::shard_path(id, shard))))
+            .map(|shard| read(store.join(zarr::shard_path(&layout, id, shard))))
             .collect();
         for (shard, bytes) in shards.iter().enumerate() {
             let index = match layout.index_location {
@@ -85,7 +85,7 @@ impl Array {
 
     /// Hand the reader one inner chunk out of the shard that holds it.
     fn feed(&mut self, time_chunk: u32, tile: u32) {
-        let shard = self.reader.shard_of(time_chunk).unwrap();
+        let shard = self.reader.shard_of(time_chunk, tile).unwrap();
         let payload = self
             .reader
             .chunk_range(time_chunk, tile)
@@ -147,7 +147,7 @@ fn series(array: &Array, row: u32, column: u32) -> Result<Vec<u16>, xue::DecodeE
     let tile = zarr::tile_of(&layout, row, column)?;
     let chunks: Vec<Option<&[u8]>> = (0..layout.time_chunks)
         .map(|time_chunk| {
-            let shard = array.reader.shard_of(time_chunk).unwrap();
+            let shard = array.reader.shard_of(time_chunk, tile).unwrap();
             array
                 .reader
                 .chunk_range(time_chunk, tile)

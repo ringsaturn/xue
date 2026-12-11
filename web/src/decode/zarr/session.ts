@@ -413,7 +413,7 @@ export class ZarrSession implements ZarrReader, PoolMember {
     if (key.timeChunk < 0 || key.timeChunk >= layout.timeChunks) throw new Error("time chunk is outside the array");
     const task = (async () => {
       try {
-        const shard = reader.shardOf(key.timeChunk);
+        const shard = reader.shardOf(key.timeChunk, key.tile);
         await this.ensureIndex(key.variableId, shard);
         const range = reader.chunkRange(key.timeChunk, key.tile);
         if (range === undefined) {

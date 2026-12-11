@@ -218,17 +218,17 @@ impl WasmZarrArray {
         self.bundle.clone()
     }
 
-    /// The shard a time chunk lives in.
+    /// The shard holding a tile of a time chunk.
     #[wasm_bindgen(js_name = shardOf)]
-    pub fn shard_of(&self, time_chunk: u32) -> Result<u32, JsError> {
-        self.inner.shard_of(time_chunk).map_err(js_error)
+    pub fn shard_of(&self, time_chunk: u32, tile: u32) -> Result<u32, JsError> {
+        self.inner.shard_of(time_chunk, tile).map_err(js_error)
     }
 
     /// The object holding one shard, relative to the store: `arrayId` is the
     /// variable's id, which names its array.
     #[wasm_bindgen(js_name = shardPath)]
     pub fn shard_path(&self, array_id: &str, shard: u32) -> String {
-        zarr::shard_path(array_id, shard)
+        zarr::shard_path(self.inner.layout(), array_id, shard)
     }
 
     /// The byte length of one shard's index, at the end `indexAtEnd` names.
