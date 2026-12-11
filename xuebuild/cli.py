@@ -112,6 +112,12 @@ COMMANDS: tuple[tuple[str, str, str], ...] = (
         "fetch the airport METAR and TAF caches and write one airport/YYYY/MM/DD/airport.<round>/ index, its history.jsonl and the pointer",
     ),
     (
+        "airport-climate-build",
+        "xuebuild.airport.commands",
+        "fetch whole years of METAR temperatures at the airports with a page and write one "
+        "airport-climate/airport-climate.<years>/ index, its station store and the pointer",
+    ),
+    (
         "nexrad-build",
         "xuebuild.nexrad.commands",
         "fetch the WSR-88D sweeps newer than the live window and write one nexrad.<round>/ (a polar store per "

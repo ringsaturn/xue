@@ -10,7 +10,7 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 
 | Document | Specifies |
 |---|---|
-| [zarr-profile.md](zarr-profile.md) | The Zarr v3 store a bundle is published as, the series companion, the polar store, the column store: what is published today, so read this first |
+| [zarr-profile.md](zarr-profile.md) | The Zarr v3 store a bundle is published as, the series companion, the polar store, the column store, the station store: what is published today, so read this first |
 | [bundle.md](bundle.md) | What every bundle carries: the metadata JSON (`schemaVersion` 1–4), the codebooks and the residual arithmetic |
 | [format.md](format.md) | The legacy `.xue` container (v1, v2) that runs published before the stores still carry |
 | [schemas/](schemas/) | The JSON Schemas (draft 2020-12) normative for shape: the manifest, bundle metadata v3, a store's group and array documents, the pointer, the point products' files and the run and case STAC Items the shell opens |
@@ -19,6 +19,7 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 | [encoder.md](encoder.md) | The native encoder and its parity rule with the reference encoder |
 | [sources.md](sources.md) | What each source publishes: variables, grids, axes, caveats |
 | [tc.md](tc.md), [airport.md](airport.md), [sounding.md](sounding.md), [synop.md](synop.md), [aq.md](aq.md), [alerts.md](alerts.md), [nexrad.md](nexrad.md) | The point and single-site radar products: pointer, index, files, `schemaVersion` |
+| [airport-climate.md](airport-climate.md) | The airport climate: ten years of METAR temperatures by hour and calendar day, one edition a year |
 | [fire.md](fire.md) | The active fire product: FIRMS detections aggregated hourly, pointer, index, sensor files |
 | [river.md](river.md) | River flow in a showcase case: the `river/` directory, the network and gauge kinds |
 | [satellite.md](satellite.md) | Geostationary imagery and its composites |
@@ -38,7 +39,7 @@ published at <https://xue.ringsaturn.me/docs/spec/>.
 | [`/aurora`](https://xue.ringsaturn.me/aurora) | The aurora forecast | [sources.md](sources.md#observations-rolling-windows) |
 | [`/showcase`](https://xue.ringsaturn.me/showcase) | Historical cases, some with river flow or fires | [stac.md](stac.md), [river.md](river.md), [fire.md](fire.md) |
 | [`/typhoon`](https://xue.ringsaturn.me/typhoon), [`/tc/`](https://xue.ringsaturn.me/tc/) | Tropical cyclone tracks, forecasts and track errors | [tc.md](tc.md) |
-| [`/airports/`](https://xue.ringsaturn.me/airports/) | One page per airport: METAR and TAF | [airport.md](airport.md) |
+| [`/airports/`](https://xue.ringsaturn.me/airports/) | One page per airport: METAR and TAF, and the usual temperatures | [airport.md](airport.md), [airport-climate.md](airport-climate.md) |
 | `?stations=snd,apt,syn,aq,fire,alerts` on any map | Soundings, airports, surface and air-quality stations, fires, warnings | [sounding.md](sounding.md), [airport.md](airport.md), [synop.md](synop.md), [aq.md](aq.md), [fire.md](fire.md), [alerts.md](alerts.md) |
 | `?radar=<site>` on [`/mrms`](https://xue.ringsaturn.me/mrms?type=radar&radar=on) | One WSR-88D site's sweep | [nexrad.md](nexrad.md) |
 | [`/compare`](https://xue.ringsaturn.me/compare) | Every live model at one point | [sources.md](sources.md) |
@@ -80,7 +81,8 @@ Every artifact carries its own version, none tied to a code release.
 
 The point products ([tc.md](tc.md), [airport.md](airport.md),
 [sounding.md](sounding.md), [synop.md](synop.md), [aq.md](aq.md),
-[fire.md](fire.md), [alerts.md](alerts.md)) and the single-site radar
+[fire.md](fire.md), [alerts.md](alerts.md),
+[airport-climate.md](airport-climate.md)) and the single-site radar
 ([nexrad.md](nexrad.md)) are delivered the same way. This section is that
 contract; each product's §1 names its pointer, its directory and its files,
 and states where it differs.

@@ -1,14 +1,15 @@
 # Point products
 
-Seven products sit beside the gridded runs: tropical cyclone tracks
+Eight products sit beside the gridded runs: tropical cyclone tracks
 (`xuebuild/tc/`), airport METAR/TAF (`xuebuild/airport/`), radiosonde
 soundings (`xuebuild/sounding/`), surface stations (`xuebuild/synop/`),
 air-quality stations (`xuebuild/aq/`), weather warnings
-(`xuebuild/alerts/`) and active fires (`xuebuild/fire/`). Schemas are
+(`xuebuild/alerts/`), active fires (`xuebuild/fire/`) and the airport
+climate (`xuebuild/airport/climate.py`, below). Schemas are
 normative in [../tc.md](../tc.md), [../airport.md](../airport.md),
 [../sounding.md](../sounding.md), [../synop.md](../synop.md),
-[../aq.md](../aq.md), [../alerts.md](../alerts.md) and
-[../fire.md](../fire.md); STAC in [../stac.md](../stac.md).
+[../aq.md](../aq.md), [../alerts.md](../alerts.md),
+[../fire.md](../fire.md) and [../airport-climate.md](../airport-climate.md); STAC in [../stac.md](../stac.md).
 
 ## Shared contract
 
@@ -359,3 +360,19 @@ highest one under the pin is a chip only while the warnings are drawn.
   rows reach back only to the run's first frame, so the whole window is
   also drawn under them (`products/stations/obssection.ts`, the cards' charts from
   `products/stations/sparkline.ts`).
+
+## Airport climate
+
+The one point product no workflow publishes: an edition counts whole years,
+so it is built by hand once a year (`xue airport-climate-build`, then
+`make upload-r2-airport-climate EDITION=…`) and neither pruned nor
+rewritten. The site is deployed after the upload, since the airport pages
+take the edition's address and the monthly means at build
+(`airportpages.ts::loadAirportClimates`); a build that finds no edition
+writes the pages without them. The store is a station store
+(`xuebuild/stationstore.py`), which the browser reads through the grid
+reader's range store and chunk decoder
+(`products/airports/climatestore.ts`); the Rust crate has no reader of it.
+
+The fetch sends the archive one request at a time; ten years of 219
+airports took about 40 minutes.

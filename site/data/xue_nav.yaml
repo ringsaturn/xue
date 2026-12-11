@@ -25,6 +25,7 @@ roots:
         docs:
           - docs/tc.md
           - docs/airport.md
+          - docs/airport-climate.md
           - docs/sounding.md
           - docs/synop.md
           - docs/aq.md

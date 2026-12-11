@@ -18,13 +18,14 @@ NEXRAD_KEEP ?= 40
 NEXRAD_ROUND = $(if $(ROUND),$(ROUND),now)
 NEXRAD_SITES ?= all
 
-.PHONY: tc-build live-tc-index upload-r2-tc prune-r2-tc upload-r2-tc-archive upload-r2-tc-images prune-r2-tc-images upload-r2-airport-images prune-r2-airport-images airport-build live-airport-index upload-r2-airport prune-r2-airport sounding-build live-sounding-index upload-r2-sounding prune-r2-sounding synop-build live-synop-index upload-r2-synop prune-r2-synop fire-build live-fire-index upload-r2-fire prune-r2-fire nexrad-build nexrad-case prune-r2-nexrad
+.PHONY: tc-build live-tc-index upload-r2-tc prune-r2-tc upload-r2-tc-archive upload-r2-tc-images prune-r2-tc-images upload-r2-airport-images prune-r2-airport-images airport-build live-airport-index upload-r2-airport prune-r2-airport upload-r2-airport-climate sounding-build live-sounding-index upload-r2-sounding prune-r2-sounding synop-build live-synop-index upload-r2-synop prune-r2-synop fire-build live-fire-index upload-r2-fire prune-r2-fire nexrad-build nexrad-case prune-r2-nexrad
 
 # $(call point_dir,product,id): an issue's directory under the data root.
 # tc, sounding, airport, synop, aq and alerts file it under its UTC day,
 # <product>/YYYY/MM/DD/<product>.<id>, so the root does not carry a prefix
-# per issue.
-point_dir = $(if $(filter tc sounding airport synop aq alerts,$(1)),$(1)/$(shell printf '%s' '$(2)' | cut -c1-4)/$(shell printf '%s' '$(2)' | cut -c5-6)/$(shell printf '%s' '$(2)' | cut -c7-8)/$(1).$(2),$(1).$(2))
+# per issue. An airport climate edition is airport-climate/airport-climate.<years>.
+point_dir = $(if $(filter airport-climate,$(1)),$(1)/$(1).$(2),$(call point_day_dir,$(1),$(2)))
+point_day_dir = $(if $(filter tc sounding airport synop aq alerts,$(1)),$(1)/$(shell printf '%s' '$(2)' | cut -c1-4)/$(shell printf '%s' '$(2)' | cut -c5-6)/$(shell printf '%s' '$(2)' | cut -c7-8)/$(1).$(2),$(1).$(2))
 
 # $(call point_pointer_check,product,id,noun,pass hint,why no pointer): the
 # pointer on disk must name this issue and carry its index's CRC32, and the
@@ -277,6 +278,28 @@ upload-r2-airport: ## Upload an airport round, then take it live
 
 prune-r2-airport: ## Delete airport rounds beyond the newest AIRPORT_KEEP
 	$(call point_prune,airport,$(AIRPORT_KEEP),round)
+
+# Built by hand once a year (xue airport-climate-build). An edition already on
+# R2 is refused: pages read it by its address, and the store's ?v= does not
+# change with its values. A correction is a new revision (EDITION=2016-2025.2).
+upload-r2-airport-climate: ## Upload an airport climate EDITION (YYYY-YYYY), then take it live
+	@set -e; \
+	[ -n "$(EDITION)" ] || { echo "pass EDITION=YYYY-YYYY"; exit 1; }; \
+	$(call point_pointer_check,airport-climate,$(EDITION),edition,pass EDITION=YYYY-YYYY,the build failed); \
+	[ -z "$$($(call r2_size,$$rel/index.json))" ] || { echo "$$rel is on R2 already; build another --revision"; exit 1; }; \
+	$(S3) cp $$dir/climate.zarr $(R2_ROOT)/$$rel/climate.zarr/ --recursive --no-progress $(DRY_RUN) \
+		--exclude "*zarr.json" --content-type application/octet-stream \
+		--cache-control "public, max-age=31536000, immutable"; \
+	$(S3) cp $$dir/climate.zarr $(R2_ROOT)/$$rel/climate.zarr/ --recursive --no-progress $(DRY_RUN) \
+		--exclude "*" --include "*zarr.json" --content-type application/json \
+		--cache-control "public, max-age=31536000, immutable"; \
+	$(S3) cp $$dir/index.json $(R2_ROOT)/$$rel/index.json --no-progress $(DRY_RUN) \
+		--content-type application/json --cache-control "public, max-age=31536000, immutable"; \
+	$(S3) cp $$dir/$(STAC_ITEM) $(R2_ROOT)/$$rel/$(STAC_ITEM) --no-progress $(DRY_RUN) \
+		--content-type application/geo+json --cache-control "no-cache"; \
+	$(S3) cp web/public/data/latest-airport-climate.json $(R2_ROOT)/latest-airport-climate.json --no-progress $(DRY_RUN) \
+		--content-type application/json --cache-control "no-cache"; \
+	$(MAKE) --no-print-directory upload-r2-stac-collection STAC_DIR=airport-climate DRY_RUN=$(DRY_RUN)
 
 sounding-build: ## Build the radiosonde sounding product for ISSUE
 	$(PYTHON) -m xuebuild sounding-build --issue $(ISSUE) $(FORCE)

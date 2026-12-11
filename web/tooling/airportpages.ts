@@ -20,16 +20,21 @@ import { readFileSync } from "node:fs";
 
 import type { Plugin } from "vite";
 
+import { renderYearChart } from "../src/products/airports/climate";
 import { airportModelLabel, airportModels } from "../src/products/airports/modelchart";
 import {
   airportIndexPath,
   airportPagePath,
+  type ClimateConfig,
   LIVE_CONFIG_ID,
   LIVE_ELEMENT_ID,
   type LiveConfig,
   type LiveWords,
   MODELS_ELEMENT_ID,
+  YEAR_ELEMENT_ID,
 } from "../src/products/airports/pages";
+import { checkAirportClimateIndex } from "../src/schema/generated/airport-climate-index";
+import { checkProductPointer } from "../src/schema/generated/pointer";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath } from "../src/site/sitepaths";
 import { type RevisedDay, revisedDay } from "./gitdates";
@@ -196,6 +201,10 @@ interface Words {
    * runs this airport reads, as a list in the page language. */
   models: string;
   modelsIntro: (models: string) => string;
+  /** The year chart's heading, and what it shows: the years counted, with
+   * the unit and the archive's link as markup. */
+  year: string;
+  yearNote: (start: number, end: number, unit: string, archive: string) => string;
   languages: string;
   live: LiveWords;
 }
@@ -228,6 +237,9 @@ export const WORDS: Record<PageLang, Words> = {
     models: "Model forecast",
     modelsIntro: (models) =>
       `The next five days from ${models}, the latest run of each read at the model grid cell nearest the airport, with the airport's own reports of the past day as dots. Times are local.`,
+    year: "Temperature through the year",
+    yearNote: (start, end, unit, archive) =>
+      `Mean daily high and low of each month (${unit}), from this airport's METAR in ${start}–${end}. Archive: ${archive}.`,
     languages: "Languages",
     live: {
       loading: "Reading the latest reports…",
@@ -258,6 +270,23 @@ export const WORDS: Record<PageLang, Words> = {
       precipitation: "Precipitation rate",
       observed: "Observed (METAR)",
       now: "now",
+      climateWarmer:
+        "{value} at {time}: warmer than about {p}% of the reports at this hour around this date in the past {n} years.",
+      climateColder:
+        "{value} at {time}: colder than about {p}% of the reports at this hour around this date in the past {n} years.",
+      climateNear: "{value} at {time}: close to the median for this hour around this date in the past {n} years.",
+      climateWarmest:
+        "{value} at {time}: warmer than over {p}% of the reports at this hour around this date in the past {n} years.",
+      climateColdest:
+        "{value} at {time}: colder than over {p}% of the reports at this hour around this date in the past {n} years.",
+      climateToday: "Today",
+      climateMedian: "Median",
+      highSoFar: "High so far",
+      lowSoFar: "Low so far",
+      climateHigh: "Usual high",
+      climateLow: "Usual low",
+      climateNote:
+        "Usual: this airport's METAR from {from} to {to}, {start}–{end}, {n} reports at each hour; the usual high and low are means of the daily ones.",
     },
   },
   zh: {
@@ -287,6 +316,9 @@ export const WORDS: Record<PageLang, Words> = {
     models: "模式预报",
     modelsIntro: (models) =>
       `${models}未来五天的预报（各取最新一次运行，读离机场最近的模式格点），圆点是机场过去一天的实测报文。时间为当地时间。`,
+    year: "全年气温",
+    yearNote: (start, end, unit, archive) =>
+      `各月平均最高与平均最低气温（${unit}），${start}–${end} 年本机场 METAR。资料整理：${archive}。`,
     languages: "语言",
     live: {
       loading: "正在读取最新报文…",
@@ -317,6 +349,18 @@ export const WORDS: Record<PageLang, Words> = {
       precipitation: "降水率",
       observed: "实测（METAR）",
       now: "现在",
+      climateWarmer: "{time} 的 {value}，比近 {n} 年同期同一时刻约 {p}% 的观测暖。",
+      climateColder: "{time} 的 {value}，比近 {n} 年同期同一时刻约 {p}% 的观测冷。",
+      climateNear: "{time} 的 {value}，接近近 {n} 年同期同一时刻的中位数。",
+      climateWarmest: "{time} 的 {value}，比近 {n} 年同期同一时刻 {p}% 以上的观测暖。",
+      climateColdest: "{time} 的 {value}，比近 {n} 年同期同一时刻 {p}% 以上的观测冷。",
+      climateToday: "今天",
+      climateMedian: "中位数",
+      highSoFar: "今日最高（至今）",
+      lowSoFar: "今日最低（至今）",
+      climateHigh: "同期平均最高",
+      climateLow: "同期平均最低",
+      climateNote: "同期：本机场 {start}–{end} 年 {from}至{to}的 METAR，每个整点 {n} 份。",
     },
   },
   "zh-Hant": {
@@ -346,6 +390,9 @@ export const WORDS: Record<PageLang, Words> = {
     models: "模式預報",
     modelsIntro: (models) =>
       `${models}未來五天的預報（各取最新一次運行，讀離機場最近的模式格點），圓點是機場過去一天的實測報文。時間為當地時間。`,
+    year: "全年氣溫",
+    yearNote: (start, end, unit, archive) =>
+      `各月平均最高與平均最低氣溫（${unit}），${start}–${end} 年本機場 METAR。資料整理：${archive}。`,
     languages: "語言",
     live: {
       loading: "正在讀取最新報文…",
@@ -376,6 +423,18 @@ export const WORDS: Record<PageLang, Words> = {
       precipitation: "降水率",
       observed: "實測（METAR）",
       now: "現在",
+      climateWarmer: "{time} 的 {value}，比近 {n} 年同期同一時刻約 {p}% 的觀測暖。",
+      climateColder: "{time} 的 {value}，比近 {n} 年同期同一時刻約 {p}% 的觀測冷。",
+      climateNear: "{time} 的 {value}，接近近 {n} 年同期同一時刻的中位數。",
+      climateWarmest: "{time} 的 {value}，比近 {n} 年同期同一時刻 {p}% 以上的觀測暖。",
+      climateColdest: "{time} 的 {value}，比近 {n} 年同期同一時刻 {p}% 以上的觀測冷。",
+      climateToday: "今天",
+      climateMedian: "中位數",
+      highSoFar: "今日最高（至今）",
+      lowSoFar: "今日最低（至今）",
+      climateHigh: "同期平均最高",
+      climateLow: "同期平均最低",
+      climateNote: "同期：本機場 {start}–{end} 年 {from}至{to}的 METAR，每個整點 {n} 份。",
     },
   },
   ja: {
@@ -405,6 +464,9 @@ export const WORDS: Record<PageLang, Words> = {
     models: "数値予報モデル",
     modelsIntro: (models) =>
       `${models}による今後 5 日間の予報（各モデルの最新の実行を、空港に最も近い格子点で読んだもの）と、過去 1 日の空港の観測（点）。時刻は現地時間です。`,
+    year: "年間の気温",
+    yearNote: (start, end, unit, archive) =>
+      `各月の平均最高気温と平均最低気温（${unit}）、${start}～${end}年のこの空港のMETARによる。アーカイブ：${archive}。`,
     languages: "言語",
     live: {
       loading: "最新の通報を読み込んでいます…",
@@ -435,6 +497,18 @@ export const WORDS: Record<PageLang, Words> = {
       precipitation: "降水強度",
       observed: "観測（METAR）",
       now: "現在",
+      climateWarmer: "{time}の{value}は、過去{n}年の同じ時期・同じ時刻の観測の約{p}%より高い気温です。",
+      climateColder: "{time}の{value}は、過去{n}年の同じ時期・同じ時刻の観測の約{p}%より低い気温です。",
+      climateNear: "{time}の{value}は、過去{n}年の同じ時期・同じ時刻の中央値に近い気温です。",
+      climateWarmest: "{time}の{value}は、過去{n}年の同じ時期・同じ時刻の観測の{p}%超より高い気温です。",
+      climateColdest: "{time}の{value}は、過去{n}年の同じ時期・同じ時刻の観測の{p}%超より低い気温です。",
+      climateToday: "今日",
+      climateMedian: "中央値",
+      highSoFar: "今日の最高（現在まで）",
+      lowSoFar: "今日の最低（現在まで）",
+      climateHigh: "同時期の平均最高",
+      climateLow: "同時期の平均最低",
+      climateNote: "同じ時期：この空港の{start}～{end}年、{from}から{to}までのMETAR、毎正時{n}件。",
     },
   },
   ko: {
@@ -464,6 +538,9 @@ export const WORDS: Record<PageLang, Words> = {
     models: "수치 예보 모델",
     modelsIntro: (models) =>
       `${models}의 향후 5일 예보(각 모델의 최신 실행을 공항에서 가장 가까운 격자점에서 읽은 값)와 지난 하루 공항 관측(점). 시간은 현지 시각입니다.`,
+    year: "연중 기온",
+    yearNote: (start, end, unit, archive) =>
+      `월별 평균 최고 기온과 평균 최저 기온(${unit}), ${start}–${end}년 이 공항의 METAR. 자료 보관: ${archive}.`,
     languages: "언어",
     live: {
       loading: "최신 보고를 읽는 중…",
@@ -494,6 +571,18 @@ export const WORDS: Record<PageLang, Words> = {
       precipitation: "강수 강도",
       observed: "관측(METAR)",
       now: "현재",
+      climateWarmer: "{time} {value}: 지난 {n}년 같은 시기, 같은 시각 관측의 약 {p}%보다 따뜻합니다.",
+      climateColder: "{time} {value}: 지난 {n}년 같은 시기, 같은 시각 관측의 약 {p}%보다 춥습니다.",
+      climateNear: "{time} {value}: 지난 {n}년 같은 시기, 같은 시각의 중앙값에 가깝습니다.",
+      climateWarmest: "{time} {value}: 지난 {n}년 같은 시기, 같은 시각 관측의 {p}% 이상보다 따뜻합니다.",
+      climateColdest: "{time} {value}: 지난 {n}년 같은 시기, 같은 시각 관측의 {p}% 이상보다 춥습니다.",
+      climateToday: "오늘",
+      climateMedian: "중앙값",
+      highSoFar: "오늘 최고(현재까지)",
+      lowSoFar: "오늘 최저(현재까지)",
+      climateHigh: "같은 시기 평균 최고",
+      climateLow: "같은 시기 평균 최저",
+      climateNote: "같은 시기: 이 공항의 {start}–{end}년 {from}부터 {to}까지의 METAR, 매 정시 {n}건.",
     },
   },
 };
@@ -605,6 +694,89 @@ export async function loadAirportCards(dataBaseUrl: string): Promise<Map<string,
   } catch {
     return new Map();
   }
+}
+
+// --- the climate ---------------------------------------------------------------------
+
+/** What a page takes of the climate edition's index
+ * (`docs/airport-climate.md`), by ICAO id. `directory` is the index's own,
+ * relative to the data root. */
+export function airportClimates(raw: unknown, directory: string): Map<string, ClimateConfig> {
+  checkAirportClimateIndex(raw, "airport climate index");
+  return new Map(
+    raw.stations.map((station) => [
+      station.icao,
+      {
+        store: `${directory}/${raw.store.path}`,
+        crc32: raw.store.crc32,
+        start: raw.period.start,
+        end: raw.period.end,
+        high: station.high,
+        low: station.low,
+      },
+    ]),
+  );
+}
+
+/** The waits before a failed read of the edition is tried again. */
+const CLIMATE_RETRY_MS: readonly number[] = [1000, 4000];
+
+/** The live edition's airports; none (the pages without the two climate
+ * blocks) when the root publishes no edition or, after the retries and a
+ * warning, when it cannot be read. */
+export async function loadAirportClimates(
+  dataBaseUrl: string,
+  warn: (message: string) => void = console.warn,
+  retryMs: readonly number[] = CLIMATE_RETRY_MS,
+): Promise<Map<string, ClimateConfig>> {
+  const get = async (path: string): Promise<unknown> => {
+    const response = await fetch(new URL(path, dataBaseUrl));
+    // A bucket answers 403 for a key it does not hold.
+    if (response.status === 404 || response.status === 403) return null;
+    if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+    return response.json();
+  };
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const pointer = await get(`latest-airport-climate.json?t=${Date.now()}`);
+      if (pointer === null) return new Map();
+      checkProductPointer(pointer, "airport climate pointer");
+      const index = await get(`${pointer.path}?v=${pointer.crc32}`);
+      return airportClimates(index, pointer.path.replace(/\/index\.json$/, ""));
+    } catch (error) {
+      const delay = retryMs[attempt];
+      if (delay === undefined) {
+        const cause = error instanceof Error && error.cause ? ` (${String(error.cause)})` : "";
+        warn(`airport pages without their climate: ${error instanceof Error ? error.message : String(error)}${cause}`);
+        return new Map();
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
+/** The year chart's section, in °C; the live block draws it again in the
+ * viewer's unit. "" where the airport has no month to show. */
+function yearSection(climate: ClimateConfig | null, lang: PageLang): string {
+  if (climate === null) return "";
+  const words = WORDS[lang];
+  const chart = renderYearChart({
+    high: climate.high,
+    low: climate.low,
+    lang: spec(lang).htmlLang,
+    convert: (celsius) => celsius,
+    current: null,
+    label: escapeHtml(`${words.year} °C`),
+  });
+  if (!chart) return "";
+  const note = words.yearNote(
+    climate.start,
+    climate.end,
+    "<span data-unit>°C</span>",
+    '<a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet</a>',
+  );
+  return `
+      <section id="${YEAR_ELEMENT_ID}"><h2>${escapeHtml(words.year)}</h2><div data-year>${chart}</div><p class="note">${note}</p></section>`;
 }
 
 // --- the frame -----------------------------------------------------------------------
@@ -741,6 +913,7 @@ export function renderAirportPage(
   lang: PageLang,
   script: string | null,
   card: string | null = null,
+  climate: ClimateConfig | null = null,
 ): { path: string; html: string } {
   const words = WORDS[lang];
   const paths = allPaths((code) => airportPagePath(code, airport.icao));
@@ -776,6 +949,7 @@ export function renderAirportPage(
     lon: airport.lon,
     lang: spec(lang).htmlLang,
     words: words.live,
+    climate,
   };
   const modelNames = new Intl.ListFormat(spec(lang).htmlLang, { type: "conjunction" }).format(
     airportModels(airport.lon, airport.lat).map(airportModelLabel),
@@ -788,7 +962,7 @@ export function renderAirportPage(
       </header>
       <dl class="facts">${factRows}</dl>
       <section id="${LIVE_ELEMENT_ID}" aria-live="polite"><script type="application/json" id="${LIVE_CONFIG_ID}">${scriptJson(config)}</script><p class="note" data-status>${escapeHtml(words.live.loading)}</p><noscript><p class="note">${escapeHtml(words.noscript)}</p></noscript></section>
-      <section id="${MODELS_ELEMENT_ID}"><h2>${escapeHtml(words.models)}</h2><p class="note">${escapeHtml(words.modelsIntro(modelNames))}</p><p class="note" data-status></p></section>
+      <section id="${MODELS_ELEMENT_ID}"><h2>${escapeHtml(words.models)}</h2><p class="note">${escapeHtml(words.modelsIntro(modelNames))}</p><p class="note" data-status></p></section>${yearSection(climate, lang)}
       <section><h2>${escapeHtml(words.nearby)}</h2><ul class="list">${nearby}</ul></section>`;
   const airportData = {
     "@context": "https://schema.org",
@@ -876,6 +1050,10 @@ export const AIRPORT_CSS = `${PAGES_CSS}.links{display:flex;flex-wrap:wrap;gap:8
 .mlegend{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:8px 0;padding:0;font:11px ui-monospace,monospace;color:var(--muted)}.mlegend li{display:flex;align-items:center;gap:6px}.mlegend svg{width:28px;height:8px}
 .mrow{margin:6px 0 0}.mrow figcaption{font-size:12px;font-weight:600}.mrow .unit{font:11px ui-monospace,monospace;color:var(--muted);font-weight:400}.mrow svg,.maxis{display:block;width:100%;height:auto}
 .models .trace{fill:none;stroke:var(--text);stroke-width:1.3}.models .obs{fill:var(--text)}.models .day{stroke:var(--line)}.models .now{stroke:var(--muted);stroke-dasharray:1 2}.models text{font:10px ui-monospace,monospace;fill:var(--muted)}.maxis text{text-anchor:start}
+.climate{display:block;width:100%;max-width:560px;height:auto;margin:10px 0 4px}.climate text{font:10px ui-monospace,SFMono-Regular,monospace;fill:var(--muted)}.climate .grid{stroke:var(--line)}.climate .band{fill:var(--text);fill-opacity:.11}.climate .band.outer{fill-opacity:.09}
+.climate .median{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}.climate .today{fill:none;stroke:var(--text);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.climate circle{fill:var(--text);stroke:var(--bg);stroke-width:2}.climate text.value{font-size:12px;font-weight:700;fill:var(--text)}
+.climate rect.month{fill:var(--text);fill-opacity:.42}.climate rect.month.current{fill-opacity:1}.climate text.month.current{fill:var(--text);font-weight:700}.climate text.end{font-size:9.5px;fill:var(--text)}
+.standing{font-size:16px;margin:4px 0 2px}.ckey{display:flex;flex-wrap:wrap;gap:3px 14px;list-style:none;margin:2px 0 8px;padding:0;font:11px ui-monospace,monospace;color:var(--muted)}.ckey li{display:flex;gap:6px;align-items:center}.ckey i{display:inline-block;width:16px;height:8px;border-radius:2px;background:color-mix(in srgb,var(--text) 9%,transparent)}.ckey .inner{background:color-mix(in srgb,var(--text) 19%,transparent)}.ckey .today{height:2.5px;background:var(--text)}.ckey .median{height:0;border-top:1.5px dashed var(--muted);border-radius:0;background:none}
 .category{display:inline-block;padding:0 6px;border-radius:8px;color:#fff;background:#78808c;font:11px ui-monospace,monospace}.category[data-category=VFR]{background:#1f8a4c}.category[data-category=MVFR]{background:#1d61c4}.category[data-category=IFR]{background:#c62828}.category[data-category=LIFR]{background:#a52bab}
 `;
 
@@ -915,6 +1093,7 @@ export const AIRPORT_PAGE_SOURCES: readonly string[] = [
   "web/tooling/airportpages.ts",
   "web/src/products/airports/pages.ts",
   "web/src/products/airports/modelchart.ts",
+  "web/src/products/airports/climate.ts",
 ];
 
 /** Every page in every language, and their stylesheet. */
@@ -922,6 +1101,7 @@ export function buildAirportSite(
   list: AirportList,
   script: string | null,
   cards: ReadonlyMap<string, string> = new Map(),
+  climates: ReadonlyMap<string, ClimateConfig> = new Map(),
   revised: RevisedDay = revisedDay,
 ): AirportSite {
   const files: AirportSite["files"] = [{ fileName: AIRPORT_CSS_FILE, source: AIRPORT_CSS }];
@@ -937,8 +1117,10 @@ export function buildAirportSite(
   const sorted = [...list.airports].sort((a, b) => a.icao.localeCompare(b.icao));
   for (const lang of PAGE_LANGS.map((item) => item.code)) {
     add(renderAirportIndex(sorted, lang));
-    for (const airport of sorted)
-      add(renderAirportPage(airport, sorted, lang, script, cards.get(airport.icao) ?? null));
+    for (const airport of sorted) {
+      const card = cards.get(airport.icao) ?? null;
+      add(renderAirportPage(airport, sorted, lang, script, card, climates.get(airport.icao) ?? null));
+    }
   }
   return { files, urls, lastmod };
 }

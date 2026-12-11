@@ -10,9 +10,11 @@ quantization codebooks and residual arithmetic, is
 [`bundle.md`](bundle.md); this profile says how those land in a store. A
 second branch, the [polar store](#polar-store), carries radar sweeps in
 beam-and-gate coordinates for products that have no grid, a third, the
-[network store](#network-store), one value per river reach per frame, and a
+[network store](#network-store), one value per river reach per frame, a
 fourth, the [column store](#column-store), the codes of a run's map stores
-cut so that one cell's whole profile over the whole axis is a few chunks.
+cut so that one cell's whole profile over the whole axis is a few chunks,
+and a fifth, the [station store](#station-store), statistics of a list of
+stations.
 
 A store is a function of its bundles' metadata, their quantized codes, their
 tiles, each variable's predictor and each bundle's dimension names (see
@@ -948,7 +950,8 @@ its own.
   `xue_network` block in place of `xue` and `xue_profile`; its `version` is
   this branch's version, `1`. A reader tells the branches apart by which
   block is present and refuses a group carrying more than one of `xue` (or
-  `xue_bundles`), `xue_polar`, `xue_network` and `xue_columns`, or a
+  `xue_bundles`), `xue_polar`, `xue_network`, `xue_columns` and
+  `xue_station`, or a
   `version` it does not implement.
 - The block:
 
@@ -1040,6 +1043,64 @@ Reading one frame: the group, the array's `zarr.json`, the shard index
 (suffix range), then one range covering the frame's time chunk. Reading
 one reach's series: the same index, then one chunk per time chunk at the
 reach's row group.
+
+## Station store
+
+A station store carries statistics or series of a list of stations: arrays
+whose first dimension is the station, cut so that one station of one array
+is one inner chunk. It is the branch the airport climate is published in
+([`airport-climate.md`](airport-climate.md)). It has no `.xue` counterpart,
+is never derived from a bundle and is never named by a manifest. Everything
+in "Array metadata" and "Reading" applies except where this section says
+otherwise.
+
+- The group's attributes carry a `xue_station` block
+  ([schema](schemas/station-group.schema.json)) in place of `xue` and
+  `xue_profile`; its `version` is this branch's version, `1`. A reader
+  refuses a group carrying another branch's block beside it, or a
+  `version` it does not implement.
+
+  ```json
+  "xue_station": {
+    "version": 1, "product": "airport-climate",
+    "period": { "start": 2016, "end": 2025 }, "windowDays": 15,
+    "stations": ["BIKF", "CYUL", "…"]
+  }
+  ```
+
+  `product` names the product whose document defines the arrays.
+  `stations` lists the distinct ids along the station dimension: row `i` of
+  every data array is `stations[i]`. `period` and `windowDays` are the
+  product's and optional.
+- Data arrays are `uint8` or `int16`, at least two-dimensional, with
+  `dimension_names` beginning `station`. Every dimension of one name has
+  one length throughout the store.
+- Chunking. The inner chunk is `[1, …]`, one station over the whole of the
+  other dimensions, and the outer chunk (shard) is the whole array, so
+  `c/0/0/…` is the only data object. Its index holds one pair per station,
+  in order, followed by the CRC-32C of the pairs.
+- Inner codec chain `[bytes little-endian, zstd]` (level 15, content
+  checksum), without `xue.delta`. Index codecs `[bytes little-endian,
+  crc32c]`, `index_location` `end`, and the never-written pair are as
+  above.
+- Values follow the CF attributes `units`, `scale_factor` and `_FillValue`;
+  there is no codebook and no block in the array's attributes. An array
+  without `_FillValue` has a value in every cell.
+- Coordinates are one-dimensional arrays of one chunk under `[bytes]`, as a
+  grid store's are: `int16`, `float32` or `float64`, along the station or
+  any other dimension.
+- The group carries consolidated metadata, written last, and the store's
+  `crc32` is the CRC-32 of its group document, as for a grid store. That
+  document does not change with the values, so a store is written once
+  under its address.
+
+Reading one station: the group, then for each array the shard index (suffix
+range) and the station's chunk.
+
+Measured on the airport climate (219 stations, 7 percentiles × 24 hours ×
+365 days of `int16`): with the day as the last dimension the array is
+8.2 MB, with the hour last 10.3 MB, and `xue.delta` along the hours makes it
+8.6 MB.
 
 ## Column store
 

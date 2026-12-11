@@ -135,6 +135,7 @@ link names them.
 | `aurora` | NOAA SWPC OVATION aurora probability | NOAA Space Weather Prediction Center | `other` |
 | `sounding` | Radiosonde soundings (WIS2) | The originating national meteorological and hydrological services, Météo-France | `other` |
 | `airport` | Airport observations and forecasts (METAR / TAF) | NOAA / NWS Aviation Weather Center | `other` |
+| `airport-climate` | Airport climate (METAR, ten years) | Iowa Environmental Mesonet, Iowa State University; the world's meteorological services | `other` |
 | `synop` | Surface weather stations | Japan Meteorological Agency, Deutscher Wetterdienst, Hong Kong Observatory | `other` |
 | `tc` | Tropical cyclone tracks | NOAA / NWS National Hurricane Center, Joint Typhoon Warning Center, Hong Kong Observatory, NOAA / NCEP, ECMWF, NOAA NCEI / IBTrACS | `other` |
 | `nexrad` | Single-site weather radar (NEXRAD Level III) | NOAA / NWS Radar Operations Center | `other` |
@@ -248,6 +249,9 @@ The other sources:
   values are preliminary and unaltered, credited to their agency) and the
   Environmental Protection Department of the HKSAR Government
   (DATA.GOV.HK).
+- Airport climate (`airport-climate`): statistics Xue computed from METAR
+  archived by the Iowa Environmental Mesonet, Iowa State University (public
+  domain, attribution appreciated).
 - Surface stations (`synop`): Japan Meteorological Agency (出典：気象庁ホームページ),
   Deutscher Wetterdienst (Source: Deutscher Wetterdienst, CC BY 4.0) and
   the Hong Kong Observatory (DATA.GOV.HK).

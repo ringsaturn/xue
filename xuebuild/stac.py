@@ -85,10 +85,10 @@ _XUE_PROVIDER = {
 
 # The point products published beside the runs (`docs/sounding.md`,
 # `docs/airport.md`, `docs/synop.md`, `docs/tc.md`, `docs/nexrad.md`, `docs/fire.md`, `docs/aq.md`,
-# `docs/alerts.md`): a fixed list rather than a registry,
+# `docs/alerts.md`, `docs/airport-climate.md`): a fixed list rather than a registry,
 # since each is its own pipeline under one delivery contract
 # (`xuebuild/pointproduct.py`). They are the root catalog's other children.
-POINT_PRODUCTS = ("sounding", "airport", "synop", "tc", "nexrad", "fire", "aq", "alerts")
+POINT_PRODUCTS = ("sounding", "airport", "synop", "tc", "nexrad", "fire", "aq", "alerts", "airport-climate")
 
 # The point products the root catalog names: those a scheduled pipeline
 # publishes. `nexrad` has none (the shell reads the public Level III bucket
@@ -957,6 +957,13 @@ def _point_product_directory(product: str, index_relative_path: str) -> str:
     directory name is."""
     path = Path(index_relative_path)
     product_name = re.escape(product)
+    if product == "airport-climate":
+        directory = path.parent.as_posix()
+        if path.name != INDEX_FILENAME or not re.fullmatch(
+            rf"{product_name}/{product_name}\.\d{{4}}-\d{{4}}(\.\d+)?", directory
+        ):
+            raise StacError(f"an airport-climate item derives from <edition>/index.json, not {index_relative_path}")
+        return directory
     leaf = rf"{product_name}\.(\d+)"
     directory = path.parent.as_posix()
     match = re.fullmatch(rf"{product_name}/(\d{{4}})/(\d{{2}})/(\d{{2}})/{leaf}", directory) or re.fullmatch(
@@ -987,7 +994,7 @@ def _point_product_positions(
     airports' own, a storm's headline position. A storm with nothing
     observed has none, and an index of such storms alone has no geometry
     at all — which STAC allows, geometry null and no bbox."""
-    if product == "sounding":
+    if product in ("sounding", "airport-climate"):
         return [(float(station["lon"]), float(station["lat"])) for station in index["stations"]]
     if product == "airport":
         return [(float(row[2]), float(row[1])) for row in index["stations"]]
@@ -1038,6 +1045,9 @@ def _point_product_period(index: dict[str, Any], product: str, issued: datetime)
             iso_z(issued - timedelta(hours=24)),
             max((row[4] for row in index["stations"]), default=default),
         )
+    elif product == "airport-climate":
+        # Whole calendar years, on each airport's own clock.
+        bounds = (f"{index['period']['start']}-01-01T00:00:00Z", f"{index['period']['end']}-12-31T23:59:59Z")
     elif product == "synop" or product == "aq":
         # A network's `latest` is its newest station's newest time.
         newest = (
@@ -1108,6 +1118,23 @@ def _point_product_assets(
             "roles": ["data"],
             "xue:kind": "series",
             **_file_fields(descriptor["byteLength"], descriptor["crc32"], single_file=True),
+        }
+        return assets
+    if product == "airport-climate":
+        store = index["store"]
+        assets["climate"] = {
+            "href": store["path"],
+            "type": ZARR_MEDIA_TYPE,
+            "title": "Temperature by station, local hour and calendar day, station store",
+            "description": (
+                "A Zarr v3 group in the station branch of the Xue profile: temperature "
+                "[station, quantile, hour, day], count [station, hour, day] and daily_mean "
+                "[station, bound, day], each one shard with one inner chunk per station, so one airport "
+                "of one array is one Range request after the shard index."
+            ),
+            "roles": ["data"],
+            "xue:kind": "store",
+            **_file_fields(store["byteLength"], store["crc32"], single_file=False),
         }
         return assets
     if product == "alerts":
@@ -1252,7 +1279,9 @@ def _point_product_count(index: dict[str, Any], product: str) -> int:
     return len(index["stations"])
 
 
-def _point_product_label(product: str, issued: datetime) -> str:
+def _point_product_label(index: dict[str, Any], product: str, issued: datetime) -> str:
+    if product == "airport-climate":
+        return f"{index['period']['start']}–{index['period']['end']}"
     if product in ("airport", "synop", "nexrad", "fire", "aq", "alerts"):
         return f"{issued.strftime('%Y-%m-%d %H:%MZ')} round"
     return f"{issued.strftime('%Y-%m-%d %HZ')} issue"
@@ -1298,7 +1327,7 @@ def point_product_item(
     prose = _point_product_prose(product)
     count_key = {"tc": "xue:storms", "fire": "xue:detections", "alerts": "xue:alerts"}.get(product, "xue:stations")
     properties: dict[str, Any] = {
-        "title": f"{prose['title']} · {_point_product_label(product, issued)}",
+        "title": f"{prose['title']} · {_point_product_label(index, product, issued)}",
         # The issue is one instant a client sorts on; the period it covers
         # is the two bounds, as a run's Item states them.
         "datetime": iso_z(issued),
@@ -1342,9 +1371,13 @@ def point_product_collection(product: str, item: dict[str, Any], item_relative_p
 
     The extent is the whole world and an open interval: every issue is a
     rolling window whose start moves, so a Collection stating the live
-    issue's bounds would be wrong the moment the next one lands."""
+    issue's bounds would be wrong the moment the next one lands. The airport
+    climate is whole past years and states them."""
     prose = _point_product_prose(product)
     properties = item["properties"]
+    interval = (
+        [properties["start_datetime"], properties["end_datetime"]] if product == "airport-climate" else [None, None]
+    )
     collection: dict[str, Any] = {
         "type": "Collection",
         "stac_version": STAC_VERSION,
@@ -1357,7 +1390,7 @@ def point_product_collection(product: str, item: dict[str, Any], item_relative_p
         "providers": prose["providers"],
         "extent": {
             "spatial": {"bbox": [[-180.0, -90.0, 180.0, 90.0]]},
-            "temporal": {"interval": [[None, None]]},
+            "temporal": {"interval": [interval]},
         },
         "xue:pointer": f"latest-{product}.json",
         "xue:live": item["id"],

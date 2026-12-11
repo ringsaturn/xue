@@ -136,6 +136,7 @@ describe("llms-full", () => {
       "docs/encoder.md",
       "docs/tc.md",
       "docs/airport.md",
+      "docs/airport-climate.md",
       "docs/sounding.md",
       "docs/stac.md",
       "docs/api.md",
