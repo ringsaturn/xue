@@ -1917,6 +1917,61 @@
           "title": "Open Government Data License, Taiwan 1.0: the source named (the CWA warnings and the MOI town boundaries of tw-areas)"
         }
       ]
+    },
+    "airport-climate": {
+      "title": "Airport climate (METAR, ten years)",
+      "description": "What a day usually reads at the airports with a page in the viewer, from ten whole years of routine METAR temperatures: the 5th to 95th percentiles of every local hour of every calendar day over a 15-day window with the reports counted, the mean daily high and low around each day, and each month's. One edition a year, each a directory of its own that is not written again; the years an edition counts are its Item's start_datetime and end_datetime. Station observations as reported, not homogenised: an airport's instruments and surroundings change over the years.",
+      "license": "other",
+      "keywords": [
+        "climate",
+        "climatology",
+        "observation",
+        "aviation",
+        "metar",
+        "temperature",
+        "airport"
+      ],
+      "providers": [
+        {
+          "name": "Iowa Environmental Mesonet, Iowa State University",
+          "description": "The archive of the reports, which it places in the public domain for any lawful use; attribution appreciated.",
+          "roles": [
+            "producer",
+            "licensor"
+          ],
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml"
+        },
+        {
+          "name": "The world's meteorological services",
+          "description": "The reports themselves, exchanged under WMO and ICAO arrangements.",
+          "roles": [
+            "producer"
+          ],
+          "url": "https://community.wmo.int/en/members"
+        },
+        {
+          "name": "Xue",
+          "roles": [
+            "processor",
+            "host"
+          ],
+          "url": "https://github.com/ringsaturn/xue"
+        }
+      ],
+      "links": [
+        {
+          "rel": "license",
+          "href": "https://mesonet.agron.iastate.edu/disclaimer.php",
+          "type": "text/html",
+          "title": "Iowa Environmental Mesonet disclaimer: public domain, attribution appreciated"
+        },
+        {
+          "rel": "about",
+          "href": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "type": "text/html",
+          "title": "ASOS/AWOS/METAR archive"
+        }
+      ]
     }
   }
 }

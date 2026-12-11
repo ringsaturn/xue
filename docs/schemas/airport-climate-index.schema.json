@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/airport-climate-index.schema.json",
+  "title": "AirportClimateIndex",
+  "description": "airport-climate/airport-climate.<years>/index.json (docs/airport-climate.md section 3). The rows' order and uniqueness, and that a month has both its means or neither, are the readers' own checks.",
+  "type": "object",
+  "required": ["schemaVersion", "issued", "generated", "period", "store", "stations", "sources"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "issued": {"description": "The first instant after the period.", "$ref": "pointer.schema.json#/$defs/Timestamp"},
+    "generated": {"$ref": "pointer.schema.json#/$defs/Timestamp"},
+    "period": {"$ref": "#/$defs/Period"},
+    "store": {
+      "description": "The station store beside the index: its directory's name, the bytes of its objects and the CRC32 of its root zarr.json.",
+      "type": "object",
+      "required": ["path", "byteLength", "crc32"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^[a-z][a-z0-9-]*\\.zarr$"},
+        "byteLength": {"type": "integer", "minimum": 1},
+        "crc32": {"type": "string", "pattern": "^[0-9a-f]{8}$"}
+      }
+    },
+    "stations": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ClimateStation"}},
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "ok", "url"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "ok": {"type": "boolean"},
+          "url": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Period": {
+      "description": "The whole calendar years counted, both included.",
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {"type": "integer", "minimum": 1900, "maximum": 9998},
+        "end": {"type": "integer", "minimum": 1900, "maximum": 9998}
+      }
+    },
+    "Months": {
+      "description": "One value per calendar month, °C to a tenth; null where too few days were whole.",
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {"type": ["number", "null"]}
+    },
+    "ClimateStation": {
+      "type": "object",
+      "required": ["icao", "lat", "lon", "tz", "coverage", "high", "low"],
+      "properties": {
+        "icao": {"type": "string", "pattern": "^[A-Z0-9]{4}$"},
+        "lat": {"type": "number", "minimum": -90, "maximum": 90},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180},
+        "tz": {"description": "The IANA zone whose clock the hours and days are.", "type": "string", "minLength": 1},
+        "coverage": {"description": "Reports counted over those an hourly record without gaps would hold.", "type": "number", "minimum": 0, "maximum": 1},
+        "high": {"description": "Each month's mean daily high.", "$ref": "#/$defs/Months"},
+        "low": {"description": "Each month's mean daily low.", "$ref": "#/$defs/Months"}
+      }
+    }
+  }
+}

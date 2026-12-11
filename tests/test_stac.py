@@ -22,6 +22,7 @@ from pathlib import Path
 from tests import jsonschemas
 from tests._support import FIXTURES, TempRoot
 from xuebuild import stac, stacindex
+from xuebuild.airport import climateschema as airport_climate_schema
 from xuebuild.airport import schema as airport_schema
 from xuebuild.alerts import schema as alerts_schema
 from xuebuild.aq import schema as aq_schema
@@ -1304,6 +1305,10 @@ class PointProductTests(unittest.TestCase):
             "alerts/expected/alerts/2026/11/01/alerts.202611010005/index.json",
         )
 
+    def airport_climate_item(self) -> dict:
+        edition = "airport-climate/airport-climate.2016-2025"
+        return self.item("airport-climate", edition, f"airport-climate/expected/{edition}/index.json")
+
     def nexrad_item(self) -> dict:
         return self.item("nexrad", "nexrad.202303250145", "nexrad/expected/nexrad.202303250145/index.json")
 
@@ -1611,7 +1616,7 @@ class PointProductTests(unittest.TestCase):
     def test_the_catalog_lists_every_product(self) -> None:
         children = [link["href"] for link in stac.root_catalog()["links"] if link["rel"] == "child"]
         self.assertEqual(
-            children[-8:],
+            children[-9:],
             [
                 "sounding/collection.json",
                 "airport/collection.json",
@@ -1620,6 +1625,7 @@ class PointProductTests(unittest.TestCase):
                 "fire/collection.json",
                 "aq/collection.json",
                 "alerts/collection.json",
+                "airport-climate/collection.json",
                 "showcase/collection.json",
             ],
         )
@@ -1637,6 +1643,7 @@ class PointProductTests(unittest.TestCase):
             fire_schema,
             aq_schema,
             alerts_schema,
+            airport_climate_schema,
         )
         self.assertEqual(sorted(stac.POINT_PRODUCTS), sorted(schema.PRODUCT for schema in schemas))
         items = {
@@ -1648,6 +1655,7 @@ class PointProductTests(unittest.TestCase):
             "fire": self.fire_item,
             "aq": self.aq_item,
             "alerts": self.alerts_item,
+            "airport-climate": self.airport_climate_item,
         }
         for schema in schemas:
             with self.subTest(product=schema.PRODUCT):

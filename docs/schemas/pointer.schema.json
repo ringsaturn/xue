@@ -7,9 +7,9 @@
   "required": ["schemaVersion", "product", "issued", "path", "byteLength", "crc32"],
   "properties": {
     "schemaVersion": {"type": "integer", "const": 1},
-    "product": {"type": "string", "pattern": "^[a-z][a-z0-9]*$"},
+    "product": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
     "issued": {"$ref": "#/$defs/Timestamp"},
-    "path": {"type": "string", "pattern": "^[a-z][a-z0-9]*[./][A-Za-z0-9._/-]*/index\\.json$"},
+    "path": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*[./][A-Za-z0-9._/-]*/index\\.json$"},
     "byteLength": {"type": "integer", "minimum": 1},
     "crc32": {"type": "string", "pattern": "^[0-9a-f]{8}$"}
   },

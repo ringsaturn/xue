@@ -1,5 +1,7 @@
 # The airport product
 
+What an airport's day usually reads is a product of its own, the [airport climate](airport-climate.md).
+
 In the viewer: one page per airport under [`/airports/`](https://xue.ringsaturn.me/airports/) (e.g. [`/airports/rjtt`](https://xue.ringsaturn.me/airports/rjtt)), the stations over the map with `?stations=apt` ([`/gfs?stations=apt`](https://xue.ringsaturn.me/gfs?stations=apt)), and the nearest airport's reports under a pinned point and in [`/compare`](https://xue.ringsaturn.me/compare).
 
 An airport's weather is a line of text: a METAR every half hour, a TAF
