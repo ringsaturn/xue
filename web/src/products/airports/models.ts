@@ -17,6 +17,7 @@ import {
 } from "../../pages/compare/series";
 import { convertTemperature, convertWind, variableDisplayUnit, variableDisplayValue } from "../../ui/units";
 import type { Metar } from "../stations/schema";
+import { drawFitted } from "./fit";
 import { airportModelLabel, airportModels, type ChartPoint, type ChartRow, renderModelChart } from "./modelchart";
 import type { LiveConfig } from "./pages";
 
@@ -108,22 +109,25 @@ export async function renderModels(
       },
     ];
   });
-  const html = renderModelChart({
-    nowMs: Date.now(),
-    tz: config.tz,
-    lang: config.lang,
-    rows,
-    legend: reads.map((read) => `${airportModelLabel(read.model)} ${runHour(read.run)}`),
-    observedLabel: w.observed,
-    nowLabel: w.now,
-  });
-  if (!html) {
+  const nowMs = Date.now();
+  const draw = (width?: number) =>
+    renderModelChart({
+      nowMs,
+      tz: config.tz,
+      lang: config.lang,
+      rows,
+      legend: reads.map((read) => `${airportModelLabel(read.model)} ${runHour(read.run)}`),
+      observedLabel: w.observed,
+      nowLabel: w.now,
+      ...(width === undefined ? {} : { width }),
+    });
+  if (!draw()) {
     if (status) status.textContent = w.modelsUnavailable;
     return;
   }
   const content = document.createElement("div");
   content.className = "models";
-  content.innerHTML = html;
   status?.remove();
   root.append(content);
+  drawFitted(content, draw);
 }

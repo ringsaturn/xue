@@ -233,6 +233,14 @@ describe("the charts", () => {
     expect(svg).toContain(">50°</text>");
   });
 
+  it("is drawn at the width it is shown at", () => {
+    const draw = (width: number) =>
+      renderDayChart({ bands, quantiles, points: [], convert: (value) => value, label: "", width });
+    expect(draw(884)).toContain('viewBox="0 0 884 230" height="230"');
+    expect(draw(354)).toContain('viewBox="0 0 354 192" height="192"');
+    expect(draw(354)).not.toContain(">03:00<");
+  });
+
   it("breaks the bands at a gap", () => {
     const gap = bands.map((band, hour) => (hour === 5 ? null : band));
     const svg = renderDayChart({ bands: gap, quantiles, points: [], convert: (value) => value, label: "" });
