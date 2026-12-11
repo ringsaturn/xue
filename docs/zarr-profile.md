@@ -584,9 +584,12 @@ profile's.
    crc32c]` little-endian, `index_location` `start` or `end`, `fill_value`
    the variable's `nodataCode`, every code of its codebook within the
    `data_type`'s range (255 or 65535), and an outer chunk equal to
-   `[shardFrames, tileRows × tileHeight, tileColumns × tileWidth]` with
+   `[shardFrames, shardTileRows × tileHeight, tileColumns × tileWidth]` with
    `shardFrames` a positive multiple of the time chunk (the whole axis
-   rounded up on a store this revision writes, six on one written before).
+   rounded up on a store this revision writes, six on one written before)
+   and `shardTileRows` a positive whole number, at most `tileRows`, of tile
+   rows (`tileRows` on a map store; fewer on an array cut into bands of
+   rows).
    Every array of one bundle is cut the same way. The tiling this yields
    (`tileWidth`, `tileHeight`, `tileColumns`, `tileRows`) is the same shape
    the container reports, and a viewport maps to a rectangle of inner
@@ -599,10 +602,14 @@ profile's.
    (GFS: from the change of step at 120 h on); a reader never consults the
    container's grouping. The time chunk is in shard `floor(timeChunk ×
    timeChunk / shardFrames)` (shard 0 on a store this revision writes) as
-   the object `c/<shard>/0/0`, and its tiles are the `tileCount`
-   consecutive index entries from position `((timeChunk × timeChunk) mod
-   shardFrames) / timeChunk × tileCount`, tile `t` in row-major order,
-   `tileColumns` per row.
+   the object `c/<shard>/<band>/0`, where `band = floor(tileRow /
+   shardTileRows)` is 0 on an array of one band. A shard's index holds
+   `bandTiles = shardTileRows × tileColumns` entries per time chunk, so the
+   time chunk's tiles of that band are the `bandTiles` consecutive entries
+   from position `((timeChunk × timeChunk) mod shardFrames) / timeChunk ×
+   bandTiles`, tile `t` of the grid at `t − band × bandTiles` among them, in
+   row-major order, `tileColumns` per row. The last band may run past the
+   grid; its entries there name chunks the shard never held.
 4. The shard index. Read the shard's index once, on the first chunk wanted
    from it: `16 × chunksPerShard + 4` bytes at the end of the shard
    (`index_location: "end"`, fetched as the HTTP suffix range `bytes=-N`

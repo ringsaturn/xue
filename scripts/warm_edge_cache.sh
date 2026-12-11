@@ -19,8 +19,9 @@
 #
 # A Zarr store (`zarr` descriptor on a bundle or a variant, `series` on a
 # full bundle) is a handful of objects: the group and array documents, each
-# array's one shard — the whole array, read by range the way a bundle is,
-# and warmed whole the way a bundle is — and the coordinate arrays, which a
+# array's shard — the whole array, or on a large series array a few bands of
+# its rows — read by range the way a bundle is and warmed whole the way a
+# bundle is, and the coordinate arrays, which a
 # viewer never reads. The objects are named off the local group document,
 # since a chunk key is deterministic: every variable of every bundle in a
 # shared store's `xue_bundles` (`bundles[.<tier>].zarr`,
@@ -140,8 +141,16 @@ artifacts=$(
   while read -r store crc; do
     [ -n "$store" ] || continue
     printf '%s/zarr.json?v=%s\n' "$store" "$crc"
-    jq -r '.attributes | (.xue_bundles // {"": .xue}) | .[] | .variables[].id' "$dir/$store/zarr.json" | while read -r array; do
-      printf '%s/%s/zarr.json?v=%s\n%s/%s/c/0/0/0?v=%s\n' "$store" "$array" "$crc" "$store" "$array" "$crc"
+    # Each array's document, then its shards: one, or one per band of rows
+    # on a series array cut into bands, counted off the array document the
+    # group carries inline.
+    jq -r '.consolidated_metadata.metadata as $arrays
+      | .attributes | (.xue_bundles // {"": .xue}) | .[] | .variables[].id
+      | . as $id | $arrays[$id] as $array | $array.chunk_grid.configuration.chunk_shape as $shard
+      | "\($id)/zarr.json",
+        (range($array.shape[0] / $shard[0] | ceil) as $along | range($array.shape[1] / $shard[1] | ceil) as $band
+          | "\($id)/c/\($along)/\($band)/0")' "$dir/$store/zarr.json" | while read -r object; do
+      printf '%s/%s?v=%s\n' "$store" "$object" "$crc"
     done
   done <<STORES
 $stores

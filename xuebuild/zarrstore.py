@@ -154,7 +154,8 @@ class ArrayGeometry:
     bundle's row-major order — so a time chunk is one contiguous run of the
     object, as a group is in the container. A reader takes ``shard_frames``
     from the array's own chunk shape and handles any multiple of the time
-    chunk, so a store cut one shard per time chunk still reads.
+    chunk, so a store cut one shard per time chunk still reads; and
+    ``shard_tile_rows`` likewise, so an array cut into bands of rows reads.
     """
 
     frame_count: int
@@ -166,6 +167,8 @@ class ArrayGeometry:
     shard_frames: int | None = None
     """Frames per shard; ``None`` is the whole axis, rounded up to whole
     time chunks."""
+    shard_tile_rows: int | None = None
+    """Tile rows per shard; ``None`` is all of them, one band."""
 
     def __post_init__(self) -> None:
         if self.shard_frames is None:
@@ -173,6 +176,11 @@ class ArrayGeometry:
         assert self.shard_frames is not None
         if self.shard_frames <= 0 or self.shard_frames % self.time_chunk:
             raise BundleError("a shard must hold a whole number of time chunks")
+        if self.shard_tile_rows is None:
+            object.__setattr__(self, "shard_tile_rows", self.tile_rows)
+        assert self.shard_tile_rows is not None
+        if not 1 <= self.shard_tile_rows <= self.tile_rows:
+            raise BundleError("a shard must hold a whole number of the grid's tile rows")
 
     @property
     def tile_rows(self) -> int:
@@ -200,15 +208,27 @@ class ArrayGeometry:
         return self.shard_frames // self.time_chunk
 
     @property
+    def shard_bands(self) -> int:
+        """Bands of rows the grid is cut into: one where a shard spans it."""
+        assert self.shard_tile_rows is not None
+        return -(-self.tile_rows // self.shard_tile_rows)
+
+    @property
     def shard_count(self) -> int:
+        """Shards of the array, over the axis and the bands."""
         assert self.shard_frames is not None
-        return -(-self.frame_count // self.shard_frames)
+        return -(-self.frame_count // self.shard_frames) * self.shard_bands
+
+    @property
+    def tiles_per_band(self) -> int:
+        assert self.shard_tile_rows is not None
+        return self.shard_tile_rows * self.tile_columns
 
     @property
     def chunks_per_shard(self) -> int:
-        """Inner chunks a shard indexes: every time chunk of every tile,
-        whether or not the axis reaches it."""
-        return self.time_chunks_per_shard * self.tile_count
+        """Inner chunks a shard indexes: every time chunk of every tile of
+        its band, whether or not the axis and the grid reach it."""
+        return self.time_chunks_per_shard * self.tiles_per_band
 
     @property
     def shard_index_bytes(self) -> int:
@@ -217,15 +237,22 @@ class ArrayGeometry:
 
     @property
     def shard_shape(self) -> tuple[int, int, int]:
-        assert self.shard_frames is not None
-        return self.shard_frames, self.tile_rows * self.tile_height, self.tile_columns * self.tile_width
+        assert self.shard_frames is not None and self.shard_tile_rows is not None
+        return self.shard_frames, self.shard_tile_rows * self.tile_height, self.tile_columns * self.tile_width
 
-    def shard_of(self, time_chunk: int) -> tuple[int, int]:
-        """The shard holding a time chunk, and the position of that time
-        chunk's first tile in the shard's index (row-major over the inner
-        chunk grid: time chunk, then tile)."""
-        shard, within = divmod(time_chunk, self.time_chunks_per_shard)
-        return shard, within * self.tile_count
+    def shard_of(self, time_chunk: int, tile: int = 0) -> tuple[int, int]:
+        """The shard holding a tile of a time chunk, and the inner chunk's
+        position in the shard's index (row-major over the shard's chunk grid:
+        time chunk, then tile). Shards are numbered along the axis and,
+        within it, band by band."""
+        along_axis, within = divmod(time_chunk, self.time_chunks_per_shard)
+        band, position = divmod(tile, self.tiles_per_band)
+        return along_axis * self.shard_bands + band, within * self.tiles_per_band + position
+
+    def shard_path(self, shard: int) -> str:
+        """A shard's object, relative to its array."""
+        along_axis, band = divmod(shard, self.shard_bands)
+        return f"c/{along_axis}/{band}/0"
 
     @property
     def inner_shape(self) -> tuple[int, int, int]:
@@ -266,6 +293,8 @@ class ArrayGeometry:
             raise BundleError("sharding codec has no inner chunk shape")
         if int(chunk_shape[0]) <= 0 or int(chunk_shape[0]) % int(inner[0]):
             raise BundleError("outer chunk shape is not a whole number of time chunks")
+        if int(chunk_shape[1]) <= 0 or int(chunk_shape[1]) % int(inner[1]):
+            raise BundleError("outer chunk shape is not a whole number of tile rows")
         geometry = cls(
             frame_count=int(shape[0]),
             height=int(shape[1]),
@@ -274,6 +303,7 @@ class ArrayGeometry:
             tile_width=int(inner[2]),
             time_chunk=int(inner[0]),
             shard_frames=int(chunk_shape[0]),
+            shard_tile_rows=int(chunk_shape[1]) // int(inner[1]),
         )
         if list(geometry.shard_shape) != [int(value) for value in chunk_shape]:
             raise BundleError("outer chunk shape is not whole time chunks of whole tiles")
@@ -1490,27 +1520,30 @@ def _read_shard(
 ) -> tuple[ArrayGeometry, int, np.dtype, list[np.ndarray | None]]:
     """One time chunk's inner chunks back to codes at the full inner shape,
     in tile order; ``None`` for a chunk the shard never held (or a shard that
-    was never written), which reads as the fill value. The shard is whichever
-    the array's chunk shape puts the time chunk in, and the chunk's entries
-    are the run of the shard's index at the time chunk's position. The codes
-    are the array's ``data_type``, uint8 or uint16."""
+    was never written), which reads as the fill value. The shards are those
+    the array's chunk shape puts the time chunk in, one per band of rows, and
+    a band's entries are the run of its shard's index at the time chunk's
+    position. The codes are the array's ``data_type``, uint8 or uint16."""
     geometry, delta, index_location, fill_value, dtype = _array_reading(zarr_dir, variable_id)
     if not 0 <= time_chunk < geometry.time_chunks:
         raise BundleError("time chunk is outside the array")
-    shard_number, position = geometry.shard_of(time_chunk)
-    shard_path = zarr_dir / variable_id / "c" / str(shard_number) / "0" / "0"
-    if not shard_path.is_file():
-        return geometry, fill_value, dtype, [None] * geometry.tile_count
-    shard = shard_path.read_bytes()
-    entries = _shard_index(shard, geometry.chunks_per_shard, index_location)[position : position + geometry.tile_count]
     blocks: list[np.ndarray | None] = []
-    for offset, length in entries:
-        if offset == _EMPTY_ENTRY and length == _EMPTY_ENTRY:
-            blocks.append(None)
+    for first_tile in range(0, geometry.tile_count, geometry.tiles_per_band):
+        tiles = min(geometry.tiles_per_band, geometry.tile_count - first_tile)
+        shard_number, position = geometry.shard_of(time_chunk, first_tile)
+        shard_path = zarr_dir / variable_id / geometry.shard_path(shard_number)
+        if not shard_path.is_file():
+            blocks.extend([None] * tiles)
             continue
-        if offset + length > len(shard):
-            raise BundleError("shard index entry exceeds the shard")
-        blocks.append(_decode_payload(shard[offset : offset + length], geometry, dtype, delta))
+        shard = shard_path.read_bytes()
+        entries = _shard_index(shard, geometry.chunks_per_shard, index_location)[position : position + tiles]
+        for offset, length in entries:
+            if offset == _EMPTY_ENTRY and length == _EMPTY_ENTRY:
+                blocks.append(None)
+                continue
+            if offset + length > len(shard):
+                raise BundleError("shard index entry exceeds the shard")
+            blocks.append(_decode_payload(shard[offset : offset + length], geometry, dtype, delta))
     return geometry, fill_value, dtype, blocks
 
 

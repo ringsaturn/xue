@@ -812,7 +812,8 @@ impl DataType {
 /// How one variable's array is cut (`docs/zarr-profile.md`, "Array
 /// metadata"). `time_chunk`, `tile_height` and `tile_width` are the inner
 /// chunk; `shard_frames` is the outer chunk's time extent, a positive multiple
-/// of the time chunk.
+/// of the time chunk, and `shard_tile_rows` its extent in tile rows: all of
+/// them, or fewer where the array is cut into bands of rows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ArrayLayout {
     pub frame_count: u32,
@@ -826,6 +827,10 @@ pub struct ArrayLayout {
     pub tile_count: u32,
     pub time_chunks: u32,
     pub shard_frames: u32,
+    pub shard_tile_rows: u32,
+    /// Bands of rows the grid is cut into: one where a shard spans it.
+    pub shard_bands: u32,
+    /// Shards of the array, over the axis and the bands.
     pub shard_count: u32,
     pub chunks_per_shard: u32,
     pub delta: bool,
@@ -1135,14 +1140,23 @@ pub fn parse_array_document(text: &str) -> Result<ArrayDocument, DecodeError> {
     let tile_rows = height.div_ceil(tile_height);
     let tile_columns = width.div_ceil(tile_width);
     let tile_count = tile_rows * tile_columns;
+    let shard_tile_rows = shard_shape[1] / tile_height;
     if shard_frames % time_chunk != 0
-        || shard_shape[1] != tile_rows * tile_height
+        || shard_shape[1] % tile_height != 0
+        || shard_tile_rows > tile_rows
         || shard_shape[2] != tile_columns * tile_width
     {
         return Err(err("outer chunk must be whole time chunks of whole tiles"));
     }
+    // At least one tile row: the shape is positive and a whole number of them.
+    let shard_bands = tile_rows.div_ceil(shard_tile_rows);
+    let shard_count = frames
+        .div_ceil(shard_frames)
+        .checked_mul(shard_bands)
+        .filter(|&count| count <= u64::from(u32::MAX))
+        .ok_or_else(|| err("array has too many shards"))?;
     let chunks_per_shard = (shard_frames / time_chunk)
-        .checked_mul(tile_count)
+        .checked_mul(shard_tile_rows * tile_columns)
         .filter(|&count| count.saturating_mul(INDEX_ENTRY_BYTES as u64) <= MAX_PLANE_LENGTH)
         .ok_or_else(|| err("shard index exceeds the decoded size limit"))?;
     // Every value below is under one of the limits above, or counts
@@ -1159,7 +1173,9 @@ pub fn parse_array_document(text: &str) -> Result<ArrayDocument, DecodeError> {
         tile_count: tile_count as u32,
         time_chunks: frames.div_ceil(time_chunk) as u32,
         shard_frames: shard_frames as u32,
-        shard_count: frames.div_ceil(shard_frames) as u32,
+        shard_tile_rows: shard_tile_rows as u32,
+        shard_bands: shard_bands as u32,
+        shard_count: shard_count as u32,
         chunks_per_shard: chunks_per_shard as u32,
         delta,
         index_location,
@@ -1302,19 +1318,23 @@ pub fn parse_shard_index(
 // -- geometry ------------------------------------------------------------------
 
 /// The object holding shard `s` of a variable's array: the default chunk key
-/// encoding, with the two grid dimensions at chunk 0 because a shard spans the
-/// whole grid.
-pub fn shard_path(variable_id: &str, shard: u32) -> String {
-    format!("{variable_id}/c/{shard}/0/0")
+/// encoding. Shards are numbered along the axis and, within it, band of rows
+/// by band of rows; the column dimension is at chunk 0 because a shard spans
+/// the grid's whole width.
+pub fn shard_path(layout: &ArrayLayout, variable_id: &str, shard: u32) -> String {
+    let (along_axis, band) = (shard / layout.shard_bands, shard % layout.shard_bands);
+    format!("{variable_id}/c/{along_axis}/{band}/0")
 }
 
-/// Which shard a time chunk lives in, and the position of its first tile in
-/// that shard's index (row-major over the inner chunk grid).
-pub fn shard_of(layout: &ArrayLayout, time_chunk: u32) -> (u32, u32) {
+/// Which shard holds a tile of a time chunk, and the inner chunk's position
+/// in that shard's index (row-major over the shard's chunk grid). The caller
+/// has held both to the array.
+pub fn shard_of(layout: &ArrayLayout, time_chunk: u32, tile: u32) -> (u32, u32) {
     let per_shard = layout.shard_frames / layout.time_chunk;
+    let tiles_per_band = layout.shard_tile_rows * layout.tile_columns;
     (
-        time_chunk / per_shard,
-        (time_chunk % per_shard) * layout.tile_count,
+        (time_chunk / per_shard) * layout.shard_bands + tile / tiles_per_band,
+        (time_chunk % per_shard) * tiles_per_band + tile % tiles_per_band,
     )
 }
 
@@ -1785,8 +1805,37 @@ mod tests {
         assert_eq!(layout.fill_value, 255);
         assert_eq!(tile_shape(&layout, 44), (9, 16));
         assert_eq!(tile_of(&layout, 72, 143).unwrap(), 44);
-        assert_eq!(shard_of(&layout, 0), (0, 0));
-        assert_eq!(shard_of(&layout, 20), (0, 900));
+        assert_eq!((layout.shard_tile_rows, layout.shard_bands), (5, 1));
+        assert_eq!(shard_of(&layout, 0, 0), (0, 0));
+        assert_eq!(shard_of(&layout, 20, 0), (0, 900));
+        assert_eq!(shard_of(&layout, 20, 44), (0, 944));
+        assert_eq!(shard_path(&layout, "tmp2m", 0), "tmp2m/c/0/0/0");
+    }
+
+    #[test]
+    fn reads_shards_that_are_bands_of_rows() {
+        let cut = |shape: Value| {
+            parse_array_metadata(&array_document(|document| {
+                document["chunk_grid"]["configuration"]["chunk_shape"] = shape;
+            }))
+        };
+        // Five tile rows in bands of two: the last band runs past the grid.
+        let bands = cut(json!([126, 32, 144])).unwrap();
+        assert_eq!((bands.shard_tile_rows, bands.shard_bands), (2, 3));
+        assert_eq!((bands.shard_count, bands.chunks_per_shard), (3, 378));
+        assert_eq!(shard_of(&bands, 0, 17), (0, 17));
+        assert_eq!(shard_of(&bands, 0, 18), (1, 0));
+        assert_eq!(shard_of(&bands, 20, 44), (2, 368));
+        assert_eq!(shard_path(&bands, "tmp2m", 2), "tmp2m/c/0/2/0");
+        // Cut along the axis as well.
+        let both = cut(json!([12, 32, 144])).unwrap();
+        assert_eq!((both.shard_count, both.chunks_per_shard), (33, 36));
+        assert_eq!(shard_of(&both, 7, 18), (10, 18));
+        assert_eq!(shard_path(&both, "tmp2m", 10), "tmp2m/c/3/1/0");
+        // A part of a tile row, more rows than the grid's, a part of its width.
+        assert!(cut(json!([126, 40, 144])).is_err());
+        assert!(cut(json!([126, 96, 144])).is_err());
+        assert!(cut(json!([126, 32, 128])).is_err());
     }
 
     #[test]
@@ -1798,12 +1847,13 @@ mod tests {
         assert_eq!(legacy.shard_frames, 6);
         assert_eq!(legacy.shard_count, 21);
         assert_eq!(legacy.chunks_per_shard, 45);
-        assert_eq!(shard_of(&legacy, 20), (20, 0));
+        assert_eq!(shard_of(&legacy, 20, 0), (20, 0));
+        assert_eq!(shard_path(&legacy, "tmp2m", 20), "tmp2m/c/20/0/0");
         let two = parse_array_metadata(&array_document(|document| {
             document["chunk_grid"]["configuration"]["chunk_shape"] = json!([12, 80, 144]);
         }))
         .unwrap();
-        assert_eq!(shard_of(&two, 7), (3, 45));
+        assert_eq!(shard_of(&two, 7, 0), (3, 45));
         assert!(parse_array_metadata(&array_document(|document| {
             document["chunk_grid"]["configuration"]["chunk_shape"] = json!([9, 80, 144]);
         }))
@@ -2073,9 +2123,10 @@ mod tests {
         .unwrap();
         assert_eq!((layout.shard_count, layout.chunks_per_shard), (2, 45));
         let mut reader = ArrayReader::new(layout);
-        assert_eq!(reader.shard_of(0).unwrap(), 0);
-        assert_eq!(reader.shard_of(1).unwrap(), 1);
-        assert!(reader.shard_of(2).is_err());
+        assert_eq!(reader.shard_of(0, 0).unwrap(), 0);
+        assert_eq!(reader.shard_of(1, 44).unwrap(), 1);
+        assert!(reader.shard_of(2, 0).is_err());
+        assert!(reader.shard_of(0, 45).is_err());
 
         // Nothing is answered about a shard whose index was never handed over.
         assert!(!reader.has_shard_index(1));

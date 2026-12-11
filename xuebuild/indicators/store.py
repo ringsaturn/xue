@@ -327,6 +327,8 @@ def _array_layout(metadata: dict[str, Any], root: str) -> tuple[zarrstore.ArrayG
         geometry = zarrstore.ArrayGeometry.from_metadata(metadata)
     except XueError as exc:
         raise StoreError(f"{root}: {exc}") from exc
+    if geometry.shard_bands != 1:
+        raise StoreError(f"{root}: a map array's shard spans the grid")
     if metadata.get("zarr_format") != 3 or metadata.get("data_type") != "uint8":
         raise StoreError(f"{root}: not a uint8 Zarr v3 array")
     if metadata.get("chunk_grid", {}).get("name") != "regular":

@@ -263,6 +263,47 @@ class StoreTests(ClassTempRoot, unittest.TestCase):
         with self.assertRaises(BundleError):
             zarrstore.ArrayGeometry.from_metadata(broken)
 
+    def test_shards_that_are_bands_of_rows_still_read(self) -> None:
+        """The reader takes the band from the array's chunk shape: three tile
+        rows in bands of two are two shards, the second half past the grid,
+        whose entries there name no chunk."""
+        report = self.stores[True, "end"]
+        store = self.root / "bands.zarr"
+        shutil.copytree(report.path, store)
+        for name in ("tmp2m", "prate"):
+            metadata = zarrstore.read_json(store / name / "zarr.json")
+            whole = zarrstore.ArrayGeometry.from_metadata(metadata)
+            shard = (store / name / "c" / "0" / "0" / "0").read_bytes()
+            entries = zarrstore._shard_index(shard, whole.chunks_per_shard, "end")
+            metadata["chunk_grid"]["configuration"]["chunk_shape"] = [24, 8, 20]
+            (store / name / "zarr.json").write_bytes(zarrstore._dump_json(metadata))
+            geometry = zarrstore.ArrayGeometry.from_metadata(metadata)
+            self.assertEqual((geometry.shard_bands, geometry.shard_count, geometry.chunks_per_shard), (2, 2, 32))
+            self.assertEqual(geometry.shard_shape, (24, 8, 20))
+            self.assertEqual(geometry.shard_of(3, 9), (1, 25))
+            self.assertEqual([geometry.shard_path(shard) for shard in range(2)], ["c/0/0/0", "c/0/1/0"])
+            for band in range(2):
+                payloads, index = b"", b""
+                for time_chunk in range(4):
+                    for tile in range(band * 8, (band + 1) * 8):
+                        if tile >= whole.tile_count:
+                            index += zarrstore._INDEX_ENTRY.pack(2**64 - 1, 2**64 - 1)
+                            continue
+                        offset, length = entries[time_chunk * whole.tile_count + tile]
+                        index += zarrstore._INDEX_ENTRY.pack(len(payloads), length)
+                        payloads += shard[offset : offset + length]
+                path = store / name / geometry.shard_path(band)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payloads + index + zarrstore._INDEX_CHECKSUM.pack(zarrstore.crc32c(index)))
+        for numeric_id, name in enumerate(PAIR, start=1):
+            np.testing.assert_array_equal(read_back(store, name, len(MIXED_HOURS)), expected_codes(numeric_id))
+            np.testing.assert_array_equal(np.stack(zarrstore.read_frames(store, name)), expected_codes(numeric_id))
+        for chunk_shape in ([24, 6, 20], [24, 16, 20], [24, 8, 15]):
+            broken = zarrstore.read_json(store / "prate" / "zarr.json")
+            broken["chunk_grid"]["configuration"]["chunk_shape"] = chunk_shape
+            with self.subTest(chunk_shape=chunk_shape), self.assertRaises(BundleError):
+                zarrstore.ArrayGeometry.from_metadata(broken)
+
     def test_the_shard_index_is_verified(self) -> None:
         report = self.stores[False, "end"]
         store = self.root / "corrupt.zarr"

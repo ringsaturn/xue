@@ -52,12 +52,21 @@ impl ArrayReader {
         &self.layout
     }
 
-    /// The shard a time chunk lives in.
-    pub fn shard_of(&self, time_chunk: u32) -> Result<u32, DecodeError> {
+    /// The shard holding a tile of a time chunk.
+    pub fn shard_of(&self, time_chunk: u32, tile: u32) -> Result<u32, DecodeError> {
+        self.locate(time_chunk, tile).map(|(shard, _)| shard)
+    }
+
+    /// The shard holding an inner chunk, and its position in that shard's
+    /// index.
+    fn locate(&self, time_chunk: u32, tile: u32) -> Result<(u32, u32), DecodeError> {
         if time_chunk >= self.layout.time_chunks {
             return Err(err("time chunk is outside the array"));
         }
-        Ok(shard_of(&self.layout, time_chunk).0)
+        if tile >= self.layout.tile_count {
+            return Err(err("tile is outside the grid"));
+        }
+        Ok(shard_of(&self.layout, time_chunk, tile))
     }
 
     pub fn has_shard_index(&self, shard: u32) -> bool {
@@ -84,17 +93,13 @@ impl ArrayReader {
         time_chunk: u32,
         tile: u32,
     ) -> Result<Option<ShardIndexEntry>, DecodeError> {
-        if tile >= self.layout.tile_count {
-            return Err(err("tile is outside the grid"));
-        }
-        let shard = self.shard_of(time_chunk)?;
-        let (_, position) = shard_of(&self.layout, time_chunk);
+        let (shard, position) = self.locate(time_chunk, tile)?;
         let index = self
             .indices
             .get(&shard)
             .ok_or_else(|| err("shard index is not resident yet"))?;
         index
-            .get((position + tile) as usize)
+            .get(position as usize)
             .copied()
             .ok_or_else(|| err("tile is outside the shard"))
     }

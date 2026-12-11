@@ -338,7 +338,7 @@ impl MapArray {
         for time_chunk in 0..layout.time_chunks {
             let first_frame = time_chunk as usize * layout.time_chunk as usize;
             let frames = zarr::frames_in_time_chunk(layout, time_chunk) as usize;
-            let (_, first_entry) = zarr::shard_of(layout, time_chunk);
+            let (_, first_entry) = zarr::shard_of(layout, time_chunk, 0);
             for tile_row in tile_rows.clone() {
                 let top = tile_row * tile_height;
                 let (low, high) = (rows.start.max(top), rows.end.min(top + tile_height));
@@ -498,7 +498,10 @@ fn open_member(
             "{what}: a column store is cut from arrays of one shard"
         )));
     }
-    let array = MapArray::open(store.join(zarr::shard_path(&plan.variable, 0)), layout)?;
+    let array = MapArray::open(
+        store.join(zarr::shard_path(&layout, &plan.variable, 0)),
+        layout,
+    )?;
     Ok((
         metadata.clone(),
         Member {
