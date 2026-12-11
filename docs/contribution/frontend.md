@@ -1338,6 +1338,17 @@ across models, a day back and five ahead on the airport's clock, models told
 apart by dashes and the reports as dots. The decoder's chunks load only
 then, so the METAR never waits on them; a model that cannot be read is left
 out.
+The airport's climate ([`docs/airport-climate.md`](../airport-climate.md)) is
+in two places. `airportpages.ts::loadAirportClimates` reads the live
+edition's index at build and writes the year chart into the page
+(`products/airports/climate.ts::renderYearChart`), with the edition's store
+address in `#live-config`; `live.ts` draws the chart again in the viewer's
+unit with the present month marked. Once the reports are in it also reads the airport's
+percentiles (`products/airports/climatestore.ts`) and replaces "Today so far" with
+the newest report's standing, the day's line over the percentile bands and
+the usual high and low. An airport the edition lacks, a build that found no
+edition and a failed read all leave the page as it is without them
+(`tests/web/airportclimate.test.ts`).
 The viewer's airport card links a listed airport's page; the shell gets
 the ids alone through `virtual:airport-pages` (`airportPageIds`).
 

@@ -21,6 +21,9 @@ export const LIVE_ELEMENT_ID = "live";
 export const LIVE_CONFIG_ID = "live-config";
 /** The id of the element the model forecast fills (`models.ts`). */
 export const MODELS_ELEMENT_ID = "models";
+/** The id of the year chart's section, which a page has only where the
+ * airport's climate does (`docs/airport-climate.md`). */
+export const YEAR_ELEMENT_ID = "year";
 
 /** The labels the live block writes, in the page's language. Unit symbols,
  * flight categories, cloud codes and the reports themselves stay as the
@@ -62,6 +65,39 @@ export interface LiveWords {
   observed: string;
   /** The axis mark at the present moment. */
   now: string;
+  /** The newest report against the past years' reports at its hour around
+   * its date. `{time}`, `{value}`: the report's; `{p}`: the share of reports
+   * it is warmer (colder) than; `{n}`: the years counted. */
+  climateWarmer: string;
+  climateColder: string;
+  climateNear: string;
+  climateWarmest: string;
+  climateColdest: string;
+  /** The chart's legend. */
+  climateToday: string;
+  climateMedian: string;
+  /** The day's extremes beside the usual ones. */
+  highSoFar: string;
+  lowSoFar: string;
+  climateHigh: string;
+  climateLow: string;
+  /** `{from}`, `{to}`: the dates counted; `{start}`, `{end}`: the years;
+   * `{n}`: the reports at each hour. */
+  climateNote: string;
+}
+
+/** Where the airport's climate is read and its monthly means, as the page
+ * build took them from the live edition's index. The edition never changes
+ * under its address, so the page needs no pointer. */
+export interface ClimateConfig {
+  /** The store's directory, relative to the data root. */
+  store: string;
+  crc32: string;
+  /** The years counted, both included. */
+  start: number;
+  end: number;
+  high: readonly (number | null)[];
+  low: readonly (number | null)[];
 }
 
 /** Everything the live block needs from the page, as the page writes it
@@ -77,6 +113,8 @@ export interface LiveConfig {
   /** BCP 47 tag the page is written in, for dates and numbers. */
   lang: string;
   words: LiveWords;
+  /** Null where the published edition does not hold the airport. */
+  climate: ClimateConfig | null;
 }
 
 /** A template's holes filled: `"{n} min ago"` with `{ n: 5 }`. */

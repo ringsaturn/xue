@@ -16,8 +16,19 @@ import { convertTemperature, formatPressure, formatTemperature, UNIT_LABELS, uni
 import { fetchAirportIndex, fetchAirportStation } from "../stations/fetch";
 import { formatClouds, formatVisibility, formatWindGust } from "../stations/observations";
 import type { AirportStationHistory, Metar, Taf, TafPeriod } from "../stations/schema";
-import { fill, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, type LiveConfig, MODELS_ELEMENT_ID } from "./pages";
-import { dayExtremes } from "./today";
+import {
+  type AirportClimate,
+  type DayClimate,
+  type DayPoint,
+  dayClimate,
+  dayPoints,
+  rankSentence,
+  renderDayChart,
+  renderYearChart,
+  windowDates,
+} from "./climate";
+import { fill, LIVE_CONFIG_ID, LIVE_ELEMENT_ID, type LiveConfig, MODELS_ELEMENT_ID, YEAR_ELEMENT_ID } from "./pages";
+import { type DayExtremes, dayExtremes, localDay } from "./today";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -77,17 +88,75 @@ function latest(config: LiveConfig, metar: Metar, nowMs: number): string {
     <dl class="facts">${facts}</dl>`;
 }
 
-function today(config: LiveConfig, metars: readonly Metar[], nowMs: number): string {
+/** The day's section: its extremes, and once the climate is read, the
+ * newest report's standing and the day's line over the usual range. */
+export function renderToday(
+  config: LiveConfig,
+  metars: readonly Metar[],
+  nowMs: number,
+  climate: AirportClimate | null = null,
+): string {
   const extremes = dayExtremes(metars, config.tz, nowMs);
   if (extremes === null) return "";
   const w = config.words;
   const at = clock(config, false);
+  if (climate !== null && config.climate !== null) {
+    const points = dayPoints(metars, config.tz, extremes.day);
+    const usual = dayClimate(climate, extremes.day, points);
+    if (usual !== null) return usualToday(config, extremes, points, usual, climate.quantiles);
+  }
   const facts = rows([
     [w.high, `${formatTemperature(extremes.high.t)} · ${at.format(Date.parse(extremes.high.time))}`],
     [w.low, `${formatTemperature(extremes.low.t)} · ${at.format(Date.parse(extremes.low.time))}`],
   ]);
   return `<h2>${escapeHtml(w.today)}</h2><dl class="facts">${facts}</dl>
     <p class="note">${escapeHtml(fill(w.todayNote, { n: extremes.reports, since: extremes.day }))}</p>`;
+}
+
+function usualToday(
+  config: LiveConfig,
+  extremes: DayExtremes,
+  points: readonly DayPoint[],
+  usual: DayClimate,
+  quantiles: readonly number[],
+): string {
+  const w = config.words;
+  const { start, end } = config.climate!;
+  const at = clock(config, false);
+  const newest = points.at(-1)!;
+  const sentence =
+    usual.rank === null
+      ? ""
+      : rankSentence(w, usual.rank, {
+          time: at.format(Date.parse(newest.time)),
+          value: formatTemperature(newest.t, 0),
+          n: String(end - start + 1),
+        });
+  const chart = renderDayChart({
+    bands: usual.bands,
+    quantiles,
+    points,
+    convert: convertTemperature,
+    label: escapeHtml(`${w.temperature} ${UNIT_LABELS.temperature[units.temperature]}`),
+  });
+  const key = (name: string, label: string) => `<li><i class="${name}"></i>${escapeHtml(label)}</li>`;
+  const facts = rows([
+    [w.highSoFar, `${formatTemperature(extremes.high.t)} · ${at.format(Date.parse(extremes.high.time))}`],
+    [w.lowSoFar, `${formatTemperature(extremes.low.t)} · ${at.format(Date.parse(extremes.low.time))}`],
+    [w.climateHigh, usual.high === null ? null : formatTemperature(usual.high)],
+    [w.climateLow, usual.low === null ? null : formatTemperature(usual.low)],
+  ]);
+  const [fewest, most] = usual.count;
+  const note = fill(w.climateNote, {
+    ...windowDates(extremes.day, config.lang),
+    start,
+    end,
+    n: fewest === most ? most : `${fewest}–${most}`,
+  });
+  return `<h2>${escapeHtml(w.today)}</h2>${sentence ? `<p class="standing">${escapeHtml(sentence)}</p>` : ""}${chart}
+    <ul class="ckey">${key("today", w.climateToday)}${key("median", w.climateMedian)}${key("inner", "25%–75%")}${key("outer", "10%–90%")}</ul>
+    <dl class="facts">${facts}</dl>
+    <p class="note">${escapeHtml(note)}</p>`;
 }
 
 /** The temperature over the window as a line, oldest on the left. */
@@ -161,10 +230,48 @@ export function renderLive(config: LiveConfig, station: AirportStationHistory, n
   const newest = station.metars[0];
   return [
     newest ? latest(config, newest, nowMs) : "",
-    today(config, station.metars, nowMs),
+    `<div data-today>${renderToday(config, station.metars, nowMs)}</div>`,
     forecast(config, station.taf),
     history(config, station.metars),
   ].join("");
+}
+
+/** The page's year chart, drawn again in the viewer's unit with the present
+ * month marked: the build knows neither. */
+function showYear(config: LiveConfig, nowMs: number): void {
+  const section = document.getElementById(YEAR_ELEMENT_ID);
+  const chart = section?.querySelector<HTMLElement>("[data-year]");
+  if (!section || !chart || !config.climate) return;
+  const unit = UNIT_LABELS.temperature[units.temperature];
+  const label = section.querySelector("h2")?.textContent ?? "";
+  chart.innerHTML = renderYearChart({
+    high: config.climate.high,
+    low: config.climate.low,
+    lang: config.lang,
+    convert: convertTemperature,
+    current: Number(localDay(nowMs, config.tz).slice(5, 7)) - 1,
+    label: escapeHtml(`${label} ${unit}`),
+  });
+  for (const element of section.querySelectorAll("[data-unit]")) element.textContent = unit;
+}
+
+/** Read the airport's climate and draw the day's section again with it. The
+ * section stands as it was when the read fails. */
+async function showClimate(root: HTMLElement, config: LiveConfig, base: string, metars: readonly Metar[]) {
+  const block = root.querySelector<HTMLElement>("[data-today]");
+  if (!config.climate || !block?.childElementCount) return;
+  try {
+    const [{ readAirportClimate }, { ZarrStore }, { loadNetworkCodec }] = await Promise.all([
+      import("./climatestore"),
+      import("../../decode/zarr/store"),
+      import("../river/decode"),
+    ]);
+    const store = new ZarrStore(new URL(config.climate.store, base).href, config.climate.crc32);
+    const climate = await readAirportClimate(store, await loadNetworkCodec(), config.icao);
+    if (climate) block.innerHTML = renderToday(config, metars, Date.now(), climate);
+  } catch (error) {
+    console.warn("airport: climate not read:", error);
+  }
 }
 
 async function start(): Promise<void> {
@@ -177,6 +284,7 @@ async function start(): Promise<void> {
     if (status) status.textContent = text;
   };
   say(config.words.loading);
+  showYear(config, Date.now());
   // The shell's data root is relative to the site's root, not to this
   // page's directory.
   const base = new URL(dataBaseUrl(), new URL("/", location.href)).href;
@@ -197,8 +305,9 @@ async function start(): Promise<void> {
     console.warn("airport: live block failed:", error);
     say(config.words.unavailable);
   }
-  // The models come after the reports, whatever became of them: the
-  // decoder's chunks load only now.
+  // The climate and the models come after the reports, whatever became of
+  // them: the decoder's chunks load only now.
+  void showClimate(root, config, base, metars);
   const models = document.getElementById(MODELS_ELEMENT_ID);
   if (!models) return;
   try {
