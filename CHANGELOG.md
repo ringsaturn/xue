@@ -12,6 +12,10 @@ changes are in `git log`.
   (`docs/zarr-profile.md`, "Reading"). `xue_profile` is unchanged: a reader
   written before this refuses such an array, and every array published so far
   is one band.
+- A series array of more than 250,000,000 codes is written as bands of rows,
+  `c/0/<band>/0`: the series stores of `sflux`, four shards an array. Every
+  other series store is one shard an array, byte for byte as before
+  (`docs/zarr-profile.md`, "Series store").
 
 ## 2026-12-03
 

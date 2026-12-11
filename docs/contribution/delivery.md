@@ -22,7 +22,11 @@ not explain:
 - **One shard per array** (whole axis, whole grid). A bucket bills per
   object: per-time-chunk shards made a GFS run ~5 000 objects. The shard
   index, one suffix range, is the whole index. Readers take the shard length
-  from the chunk shape, so earlier per-time-chunk stores still read.
+  from the chunk shape, so earlier per-time-chunk stores still read. The
+  exception is a series array of more than 250 million codes (sflux's, at
+  384 hours): Cloudflare caches no object over 512 MB, serves such a shard
+  from R2 on every read and answers the first range request of it with the
+  whole object, so `zarrstore.series_band_rows` cuts it into bands of rows.
 - **Inner chunks are regular six-frame chunks** of the bundle's tiles. They
   match the container's temporal groups only up to the first step change,
   so every chunk is encoded from the codes, never copied out of a

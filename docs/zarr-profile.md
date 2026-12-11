@@ -689,10 +689,25 @@ applies unchanged; it is never shared, one bundle per store.
 - Every variable array is `uint8` or `uint16` of shape `[frameCount, height, width]` and
   carries exactly one `sharding_indexed` codec, with `chunk_shape =
   [frameCount, blockHeight, blockWidth]` — the whole axis of one spatial
-  block — and the outer chunk (shard) the whole array rounded up to whole
-  blocks: `[frameCount, ceil(height/blockHeight) * blockHeight,
-  ceil(width/blockWidth) * blockWidth]`. The array's own `chunk_shape` is the
-  authority for the block, as it is the authority for the time chunk above.
+  block — and an outer chunk (shard) of `[frameCount, shardHeight,
+  shardWidth]`. `shardWidth` is the width rounded up to whole blocks;
+  `shardHeight` is a whole number of blocks, at most the height rounded up
+  to whole blocks, so the shards are bands of rows. Shard `s` holds rows
+  `[s × shardHeight, (s + 1) × shardHeight)` and is the object
+  `c/0/<s>/0`; block `(r, c)` of a shard is index entry `r × (shardWidth /
+  blockWidth) + c`, and a block wholly past the grid, which only the last
+  band can have, is never written: its index pair is `2^64 − 1` twice. The
+  array's own chunk shapes are the authority for the block and the band, as
+  they are for the time chunk above.
+- The writer cuts the fewest equal bands of at most 250,000,000 codes each,
+  padding included and whatever the codes' width, so that a shard, even of
+  two bytes a code, stays an object a CDN caches (Cloudflare caches none
+  over 512 MB). In integers, with `blockRows = ceil(height / blockHeight)`
+  and `fit = max(1, floor(250000000 / (frameCount × blockHeight ×
+  shardWidth)))`, it plans `bands = ceil(blockRows / fit)` and a
+  `shardHeight` of `ceil(blockRows / bands)` blocks. An array within the
+  bound is one shard, `c/0/0/0`. At 209 frames the GFS 0.25° grid is one
+  shard and sflux's 1536 x 3072 four of 384 rows.
 - The inner codec chain is the variable's, exactly as the map store:
   `[xue.delta{axis: 0}, bytes, zstd]` on a PREVIOUS variable and
   `[bytes, zstd]` on a RAW one. The delta runs over the whole axis, so an
@@ -729,7 +744,7 @@ store is 37.2 MB against the bundle's 37.0 MB for `tmp2m` (101.4 MB against
 chunk.
 
 Reading one cell's series: one inner chunk of the block containing the cell,
-which holds every frame, plus the shard index once per store. A bilinear read
+which holds every frame, plus that band's shard index once per store. A bilinear read
 of four neighbouring cells is one chunk where they share a block and two to
 four where they do not. A series store is read for series only: a frame read
 through it would fetch one tiny chunk per block, which is not what it is cut
@@ -1231,7 +1246,9 @@ plan:
 relative to the run's directory; of it a writer opens `zarr.json`, whose
 consolidated metadata holds the array documents, and `<variable>/c/0/0/0`.
 A series store's array is read as any grid store's is: its tiles are its
-blocks and its one time chunk the whole axis. `levels` is present on a levelled
+blocks and its one time chunk the whole axis. A series array in more than one
+band is refused like any array of several shards, so a source with a column
+store keeps its series arrays within one. `levels` is present on a levelled
 array only. A writer refuses a plan whose `columnsPlan` is not the integer `1`, an unknown
 key or predictor, no array, an array id or a variable twice, an id the block
 would refuse, `levels` that are not strictly descending positive integers

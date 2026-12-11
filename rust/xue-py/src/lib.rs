@@ -419,9 +419,10 @@ enum CodePlane<'py> {
 /// series store's widened variable, whose metadata names its sixteen-bit
 /// codebook (`zarrstore.series_metadata`); one variable's planes share one
 /// type. `tile` is the `(width, height)` the bundle is cut with. `series`
-/// writes the series layout over `block` instead. Returns the store report.
+/// writes the series layout over `block` instead, a shard of it holding at most
+/// `shard_codes` codes. Returns the store report.
 #[pyfunction]
-#[pyo3(signature = (metadata_json, variables, tile, path, *, delta = false, series = false, block = None, workers = None))]
+#[pyo3(signature = (metadata_json, variables, tile, path, *, delta = false, series = false, block = None, shard_codes = None, workers = None))]
 #[allow(clippy::too_many_arguments)]
 fn write_store<'py>(
     python: Python<'py>,
@@ -432,6 +433,7 @@ fn write_store<'py>(
     delta: bool,
     series: bool,
     block: Option<(usize, usize)>,
+    shard_codes: Option<usize>,
     workers: Option<usize>,
 ) -> PyResult<Py<PyAny>> {
     let metadata: serde_json::Value = serde_json::from_str(metadata_json)
@@ -494,7 +496,8 @@ fn write_store<'py>(
                 .collect();
             let pool = zarrstore::compression_pool(workers)?;
             let layout = series.then(|| block.unwrap_or(zarrstore::SERIES_BLOCK));
-            zarrstore::write_store_widened(&codes, &wide, &path, delta, layout, &pool)
+            let shard_codes = shard_codes.unwrap_or(zarrstore::SERIES_SHARD_CODES);
+            zarrstore::write_store_cut(&codes, &wide, &path, delta, layout, shard_codes, &pool)
         })
         .map_err(to_py_error)?;
     let mut value = report.to_value();

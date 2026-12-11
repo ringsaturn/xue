@@ -42,9 +42,15 @@ use crate::zarr;
 pub const TIME_CHUNK: usize = 6;
 /// The spatial block of a series store, `(width, height)`.
 pub const SERIES_BLOCK: (usize, usize) = (8, 8);
+/// The most codes one shard of a series array holds; a larger array is cut
+/// into bands of rows (`series_band_rows`), since a CDN caches no object
+/// over 512 MB.
+pub const SERIES_SHARD_CODES: usize = 250_000_000;
 /// The inner chunks' zstd level, which the array documents declare.
 pub const ZSTD_LEVEL: i32 = 15;
 const PROFILE_VERSION: u64 = 1;
+/// One `(offset, nbytes)` pair of a shard index.
+const INDEX_ENTRY_BYTES: usize = 16;
 /// The `xue_profile` of a shared store (`bundles[.<tier>].zarr`).
 pub const SHARED_PROFILE_VERSION: u64 = 2;
 /// The reserved stem of a shared store; no bundle may be named it.
@@ -193,8 +199,9 @@ impl StoreReport {
 }
 
 /// How one array is cut (`ArrayGeometry` in the reference): inner chunk
-/// `[time_chunk, tile_height, tile_width]`, one shard of the whole axis
-/// rounded up to whole time chunks over the whole grid of whole tiles.
+/// `[time_chunk, tile_height, tile_width]`, each shard the whole axis rounded
+/// up to whole time chunks over `shard_tile_rows` rows of whole tiles: the
+/// whole grid, but for a series array cut into bands.
 #[derive(Debug, Clone, Copy)]
 struct Geometry {
     frame_count: usize,
@@ -203,6 +210,7 @@ struct Geometry {
     time_chunk: usize,
     tile_height: usize,
     tile_width: usize,
+    shard_tile_rows: usize,
 }
 
 impl Geometry {
@@ -221,9 +229,6 @@ impl Geometry {
     fn tile_columns(&self) -> usize {
         self.tiles().columns() as usize
     }
-    fn tile_count(&self) -> usize {
-        self.tiles().count() as usize
-    }
     fn time_chunks(&self) -> usize {
         self.frame_count.div_ceil(self.time_chunk)
     }
@@ -231,7 +236,10 @@ impl Geometry {
         self.time_chunks() * self.time_chunk
     }
     fn chunks_per_shard(&self) -> usize {
-        self.time_chunks() * self.tile_count()
+        self.time_chunks() * self.shard_tile_rows * self.tile_columns()
+    }
+    fn shard_bands(&self) -> usize {
+        self.tile_rows().div_ceil(self.shard_tile_rows)
     }
     fn inner_length(&self) -> usize {
         self.time_chunk * self.tile_height * self.tile_width
@@ -310,7 +318,7 @@ fn array_metadata(
         "data_type": data_type,
         "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [
             geometry.shard_frames(),
-            geometry.tile_rows() * geometry.tile_height,
+            geometry.shard_tile_rows * geometry.tile_height,
             geometry.tile_columns() * geometry.tile_width,
         ]}},
         "chunk_key_encoding": {"name": "default"},
@@ -648,8 +656,78 @@ pub(super) fn compress_chunk(block: &[u8], level: i32) -> Result<Vec<u8>> {
     Ok(payload)
 }
 
-/// One variable's array: its document and its one shard, the inner chunks in
-/// row-major order (time chunk, then tile) followed by the index. `bundle`
+/// One shard written as its inner chunks arrive: the payloads back to back,
+/// then the index.
+struct ShardFile {
+    path: PathBuf,
+    file: BufWriter<fs::File>,
+    entries: Vec<u8>,
+    cursor: u64,
+}
+
+impl ShardFile {
+    fn create(path: PathBuf, chunk_count: usize) -> Result<ShardFile> {
+        fs::create_dir_all(path.parent().expect("shard directory"))
+            .map_err(|error| io_error(&path, &error))?;
+        let file = fs::File::create(&path).map_err(|error| io_error(&path, &error))?;
+        Ok(ShardFile {
+            path,
+            file: BufWriter::new(file),
+            entries: Vec::with_capacity(INDEX_ENTRY_BYTES * chunk_count),
+            cursor: 0,
+        })
+    }
+
+    fn append(&mut self, payloads: &[Vec<u8>]) -> Result<()> {
+        for payload in payloads {
+            self.entries.extend_from_slice(&self.cursor.to_le_bytes());
+            self.entries
+                .extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            self.cursor += payload.len() as u64;
+            self.file
+                .write_all(payload)
+                .map_err(|error| io_error(&self.path, &error))?;
+        }
+        Ok(())
+    }
+
+    /// Write the index and return the shard's length. The inner chunks not
+    /// handed over are the shape's last ones and were never written, which
+    /// the index says with an all-ones pair.
+    fn finish(mut self, chunk_count: usize) -> Result<u64> {
+        let mut index = self.entries;
+        index.resize(INDEX_ENTRY_BYTES * chunk_count, 0xff);
+        let checksum = zarr::crc32c(&index);
+        index.extend_from_slice(&checksum.to_le_bytes());
+        zarr::parse_shard_index(&index, chunk_count).map_err(|error| {
+            EncodeError::bundle(format!(
+                "{}: shard index is invalid: {}",
+                self.path.display(),
+                error.0
+            ))
+        })?;
+        self.file
+            .write_all(&index)
+            .and_then(|()| self.file.flush())
+            .map_err(|error| io_error(&self.path, &error))?;
+        drop(self.file);
+        let length = self.cursor + index.len() as u64;
+        let on_disk = fs::metadata(&self.path)
+            .map_err(|error| io_error(&self.path, &error))?
+            .len();
+        if on_disk != length {
+            return Err(EncodeError::bundle(format!(
+                "{}: shard is {on_disk} bytes, not {length}",
+                self.path.display()
+            )));
+        }
+        Ok(length)
+    }
+}
+
+/// One variable's array: its document and its shards, one per band of rows,
+/// each the inner chunks in row-major order (time chunk, then tile) followed
+/// by the index. `bundle`
 /// and `dimensions` are a shared store's ([`write_bundle_arrays`]).
 ///
 /// A variable whose codebook is sixteen-bit ([`code_data_type`]) is written
@@ -760,126 +838,79 @@ fn write_array(
     )?;
     let mut written = write_file(&directory.join("zarr.json"), &text)?;
 
-    let shard_path = directory.join("c").join("0").join("0").join("0");
-    fs::create_dir_all(shard_path.parent().expect("shard directory"))
-        .map_err(|error| io_error(&shard_path, &error))?;
-    let file = fs::File::create(&shard_path).map_err(|error| io_error(&shard_path, &error))?;
-    let mut shard = BufWriter::new(file);
-    let mut entries: Vec<u8> = Vec::with_capacity(16 * geometry.chunks_per_shard());
-    let mut cursor = 0u64;
-    let mut count = 0usize;
-    let mut append = |payloads: Vec<Vec<u8>>, shard: &mut BufWriter<fs::File>| -> Result<()> {
-        for payload in payloads {
-            entries.extend_from_slice(&cursor.to_le_bytes());
-            entries.extend_from_slice(&(payload.len() as u64).to_le_bytes());
-            cursor += payload.len() as u64;
-            count += 1;
-            shard
-                .write_all(&payload)
-                .map_err(|error| io_error(&shard_path, &error))?;
-        }
-        Ok(())
-    };
+    let chunk_count = geometry.chunks_per_shard();
+    let columns = geometry.tile_columns();
     let mut chunks = 0u64;
-    match wide {
-        Some(wide) if widened => {
-            if geometry.time_chunks() != 1 {
-                return Err(EncodeError::bundle("a series geometry has one time chunk"));
+    for band in 0..geometry.shard_bands() {
+        let first = band * geometry.shard_tile_rows;
+        let tile_rows = first..(first + geometry.shard_tile_rows).min(geometry.tile_rows());
+        let expected = geometry.time_chunks() * tile_rows.len() * columns;
+        let path = directory
+            .join("c")
+            .join("0")
+            .join(band.to_string())
+            .join("0");
+        let mut shard = ShardFile::create(path, chunk_count)?;
+        let mut stored = 0usize;
+        match wide {
+            Some(wide) if widened => {
+                if geometry.time_chunks() != 1 {
+                    return Err(EncodeError::bundle("a series geometry has one time chunk"));
+                }
+                // Cut a block row at a time, every frame of it read at once, so
+                // the whole axis of the whole grid is never held; the payloads
+                // still arrive in the tile order the index names them in.
+                for tile_row in tile_rows {
+                    let codes = wide_band(wide, geometry, tile_row)?;
+                    let payloads = pool.install(|| {
+                        (tile_row * columns..(tile_row + 1) * columns)
+                            .into_par_iter()
+                            .map(|tile| {
+                                let block = wide_inner_chunk(
+                                    &codes, geometry, tile_row, tile, nodata, use_delta,
+                                );
+                                compress_chunk(&wide_bytes(&block), ZSTD_LEVEL)
+                            })
+                            .collect::<Result<Vec<_>>>()
+                    })?;
+                    stored += payloads.len();
+                    shard.append(&payloads)?;
+                }
             }
-            // Cut a block row at a time, every frame of it read in one band,
-            // so the whole axis of the whole grid is never held at once; the
-            // payloads still arrive in the tile order the index names them in.
-            for tile_row in 0..geometry.tile_rows() {
-                let band = wide_band(wide, geometry, tile_row)?;
-                let tiles =
-                    tile_row * geometry.tile_columns()..(tile_row + 1) * geometry.tile_columns();
-                let payloads = pool.install(|| {
-                    tiles
-                        .into_par_iter()
-                        .map(|tile| {
-                            let block = wide_inner_chunk(
-                                &band, geometry, tile_row, tile, nodata, use_delta,
-                            );
-                            compress_chunk(&wide_bytes(&block), ZSTD_LEVEL)
-                        })
-                        .collect::<Result<Vec<_>>>()
-                })?;
-                chunks += payloads.len() as u64;
-                append(payloads, &mut shard)?;
+            _ => {
+                let fill = nodata as u8;
+                for time_chunk in 0..geometry.time_chunks() {
+                    let payloads = pool.install(|| {
+                        (tile_rows.start * columns..tile_rows.end * columns)
+                            .into_par_iter()
+                            .map(|tile| {
+                                compress_chunk(
+                                    &inner_chunk(
+                                        &variable.planes,
+                                        geometry,
+                                        time_chunk,
+                                        tile,
+                                        fill,
+                                        use_delta,
+                                    ),
+                                    ZSTD_LEVEL,
+                                )
+                            })
+                            .collect::<Result<Vec<_>>>()
+                    })?;
+                    stored += payloads.len();
+                    shard.append(&payloads)?;
+                }
             }
         }
-        _ => {
-            let fill = nodata as u8;
-            for time_chunk in 0..geometry.time_chunks() {
-                let payloads = pool.install(|| {
-                    (0..geometry.tile_count())
-                        .into_par_iter()
-                        .map(|tile| {
-                            compress_chunk(
-                                &inner_chunk(
-                                    &variable.planes,
-                                    geometry,
-                                    time_chunk,
-                                    tile,
-                                    fill,
-                                    use_delta,
-                                ),
-                                ZSTD_LEVEL,
-                            )
-                        })
-                        .collect::<Result<Vec<_>>>()
-                })?;
-                chunks += payloads.len() as u64;
-                append(payloads, &mut shard)?;
-            }
+        if stored != expected {
+            return Err(EncodeError::bundle(
+                "shard payload count disagrees with the geometry",
+            ));
         }
+        chunks += stored as u64;
+        written += shard.finish(chunk_count)?;
     }
-    // Every inner chunk the shard's shape names is stored; a time chunk past
-    // the axis (none, with the shard cut to the axis) would be fill.
-    let remaining = geometry.chunks_per_shard().saturating_sub(chunks as usize);
-    if remaining > 0 {
-        let fill_chunk = if widened {
-            compress_chunk(
-                &wide_bytes(&vec![nodata; geometry.inner_length()]),
-                ZSTD_LEVEL,
-            )?
-        } else {
-            compress_chunk(&vec![nodata as u8; geometry.inner_length()], ZSTD_LEVEL)?
-        };
-        append(vec![fill_chunk; remaining], &mut shard)?;
-    }
-    if count != geometry.chunks_per_shard() {
-        return Err(EncodeError::bundle(
-            "shard payload count disagrees with the geometry",
-        ));
-    }
-    let checksum = zarr::crc32c(&entries);
-    let mut index = entries;
-    index.extend_from_slice(&checksum.to_le_bytes());
-    zarr::parse_shard_index(&index, geometry.chunks_per_shard()).map_err(|error| {
-        EncodeError::bundle(format!(
-            "{}: shard index is invalid: {}",
-            variable.id, error.0
-        ))
-    })?;
-    shard
-        .write_all(&index)
-        .map_err(|error| io_error(&shard_path, &error))?;
-    shard
-        .flush()
-        .map_err(|error| io_error(&shard_path, &error))?;
-    drop(shard);
-    let shard_length = cursor + index.len() as u64;
-    let on_disk = fs::metadata(&shard_path)
-        .map_err(|error| io_error(&shard_path, &error))?
-        .len();
-    if on_disk != shard_length {
-        return Err(EncodeError::bundle(format!(
-            "{}: shard is {on_disk} bytes, not {shard_length}",
-            variable.id
-        )));
-    }
-    written += shard_length;
     Ok((written, chunks, document))
 }
 
@@ -896,7 +927,25 @@ fn map_geometry(
         time_chunk: TIME_CHUNK,
         tile_height: codes.tile.1.min(height),
         tile_width: codes.tile.0.min(width),
+        shard_tile_rows: height.div_ceil(codes.tile.1.min(height)),
     }
+}
+
+/// Block rows per shard of a series array: the fewest equal bands of at most
+/// `shard_codes` codes each, padding included (docs/zarr-profile.md, "Series
+/// store"). The codes are counted whatever their width, so every array of a
+/// store is cut the same way. `block` is `(width, height)`.
+fn series_band_rows(
+    frame_count: usize,
+    height: usize,
+    width: usize,
+    block: (usize, usize),
+    shard_codes: usize,
+) -> usize {
+    let block_rows = height.div_ceil(block.1);
+    let shard_width = width.div_ceil(block.0) * block.0;
+    let fit = (shard_codes / (frame_count * block.1 * shard_width)).max(1);
+    block_rows.div_ceil(block_rows.div_ceil(fit))
 }
 
 fn series_geometry(
@@ -904,6 +953,7 @@ fn series_geometry(
     frame_count: usize,
     width: usize,
     height: usize,
+    shard_codes: usize,
 ) -> Geometry {
     Geometry {
         frame_count,
@@ -912,6 +962,7 @@ fn series_geometry(
         time_chunk: frame_count,
         tile_height: block.1,
         tile_width: block.0,
+        shard_tile_rows: series_band_rows(frame_count, height, width, block, shard_codes),
     }
 }
 
@@ -941,6 +992,7 @@ fn primary_dimensions(projected: bool) -> [String; 3] {
 fn store_geometry<'m>(
     codes: &StoreCodes<'m>,
     series: Option<(usize, usize)>,
+    shard_codes: usize,
 ) -> Result<(Geometry, &'m Vec<Value>)> {
     let metadata = codes.metadata;
     let grid = &metadata["grid"];
@@ -965,7 +1017,7 @@ fn store_geometry<'m>(
                     "a series block must be two positive cell counts",
                 ));
             }
-            series_geometry(block, frame_count, width, height)
+            series_geometry(block, frame_count, width, height, shard_codes)
         }
         None => map_geometry(codes, frame_count, width, height),
     };
@@ -1014,8 +1066,22 @@ pub fn write_store_widened(
     series: Option<(usize, usize)>,
     pool: &rayon::ThreadPool,
 ) -> Result<StoreReport> {
+    write_store_cut(codes, wide, store, delta, series, SERIES_SHARD_CODES, pool)
+}
+
+/// [`write_store_widened`] with the bound on a series shard's codes named:
+/// [`SERIES_SHARD_CODES`] everywhere but in a test of the cut.
+pub fn write_store_cut(
+    codes: &StoreCodes<'_>,
+    wide: &[WideVariable<'_>],
+    store: &Path,
+    delta: bool,
+    series: Option<(usize, usize)>,
+    shard_codes: usize,
+    pool: &rayon::ThreadPool,
+) -> Result<StoreReport> {
     let metadata = codes.metadata;
-    let (geometry, document_variables) = store_geometry(codes, series)?;
+    let (geometry, document_variables) = store_geometry(codes, series, shard_codes)?;
     if let Some(stray) = wide.iter().find(|held| {
         !codes
             .variables
@@ -1270,7 +1336,7 @@ pub fn write_bundle_arrays(
     let metadata = codes.metadata;
     let projected = is_projected(metadata);
     check_dimensions(bundle_id, dimensions, Some(projected))?;
-    let (geometry, document_variables) = store_geometry(codes, None)?;
+    let (geometry, document_variables) = store_geometry(codes, None, SERIES_SHARD_CODES)?;
     if store.exists() && !store.is_dir() {
         return Err(EncodeError::conversion(format!(
             "{} exists and is not a directory",
@@ -1499,6 +1565,7 @@ mod tests {
             time_chunk: 6,
             tile_height: 2,
             tile_width: 2,
+            shard_tile_rows: 2,
         };
         let first: Vec<u8> = (0..9).collect();
         let second: Vec<u8> = (10..19).collect();
@@ -2045,6 +2112,84 @@ mod tests {
                         );
                     }
                 }
+            }
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_series_array_over_the_bound_is_cut_into_bands_of_rows() {
+        // The published grids: sflux in four bands of 384 rows, gfs whole.
+        let rows =
+            |height, width| series_band_rows(209, height, width, SERIES_BLOCK, SERIES_SHARD_CODES);
+        assert_eq!(rows(1536, 3072), 48);
+        assert_eq!(rows(721, 1440), 91);
+        // Never less than a block row, whatever the bound.
+        assert_eq!(series_band_rows(209, 1536, 3072, SERIES_BLOCK, 1), 1);
+
+        // Three block rows of one row each over a 5x3 grid, two to a shard:
+        // the second band's last row is off the grid.
+        let metadata = widened_metadata(7);
+        let wide = wide_planes(7);
+        let bytes: Vec<Vec<u8>> = vec![vec![1; 15]; 7];
+        let codes = StoreCodes {
+            metadata: &metadata,
+            variables: vec![
+                StoreVariable {
+                    id: "tmp2m".into(),
+                    previous: true,
+                    planes: Vec::new(),
+                },
+                StoreVariable {
+                    id: "ugrd10m".into(),
+                    previous: true,
+                    planes: bytes.iter().map(Vec::as_slice).collect(),
+                },
+            ],
+            tile: (2, 2),
+        };
+        let planes = WidePlanes(wide.iter().map(Vec::as_slice).collect());
+        let held = [WideVariable {
+            id: "tmp2m".into(),
+            codes: &planes,
+        }];
+        let root = std::env::temp_dir().join(format!("xue-zarrstore-bands-{}", std::process::id()));
+        let store = root.join("pair.series.zarr");
+        let block = Some((2, 1));
+        let report = write_store_cut(&codes, &held, &store, true, block, 2 * 7 * 6, &pool())
+            .expect("series store");
+        assert_eq!(report.chunk_count, 18);
+        for id in ["tmp2m", "ugrd10m"] {
+            let text = fs::read_to_string(store.join(id).join("zarr.json")).unwrap();
+            let layout = zarr::parse_array_metadata(&text).unwrap();
+            assert_eq!((layout.shard_tile_rows, layout.shard_bands), (2, 2));
+            let shards: Vec<Vec<u8>> = (0..layout.shard_count)
+                .map(|shard| fs::read(store.join(zarr::shard_path(&layout, id, shard))).unwrap())
+                .collect();
+            let mut reader = zarr::ArrayReader::new(layout);
+            let length = zarr::shard_index_length(layout.chunks_per_shard as usize);
+            for (shard, bytes) in shards.iter().enumerate() {
+                reader
+                    .set_shard_index(shard as u32, &bytes[bytes.len() - length..])
+                    .unwrap();
+            }
+            for (row, column) in [(0, 0), (1, 4), (2, 0), (2, 4)] {
+                let tile = zarr::tile_of(&layout, row, column).unwrap();
+                let shard = reader.shard_of(0, tile).unwrap() as usize;
+                assert_eq!(shard, row as usize / 2);
+                let entry = reader.chunk_range(0, tile).unwrap().expect("stored");
+                let payload =
+                    &shards[shard][entry.offset as usize..(entry.offset + entry.length) as usize];
+                let series =
+                    zarr::series_from_chunks(&layout, row, column, [Some(payload)]).unwrap();
+                let cell = row as usize * 5 + column as usize;
+                let expected: Vec<u16> = (0..7)
+                    .map(|frame| match id {
+                        "tmp2m" => wide[frame][cell],
+                        _ => u16::from(bytes[frame][cell]),
+                    })
+                    .collect();
+                assert_eq!(series, expected, "{id} at ({row}, {column})");
             }
         }
         let _ = fs::remove_dir_all(&root);
