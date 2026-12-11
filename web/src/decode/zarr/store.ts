@@ -92,8 +92,11 @@ interface PendingRange {
  * takes for a flood, and a pin that opens forty bundles at once looks like
  * one — every request in flight fails together, the frame on screen among
  * them. The browser has a new connection by the time anything asks again,
- * and the objects are immutable, so asking again is always right. Only a
- * request that never got an answer is retried: a status is an answer. */
+ * and the objects are immutable, so asking again is always right. A status
+ * is an answer and is not retried, but for one: a range answered 200, with
+ * the whole object. An edge does this now and then for an object too large
+ * for its cache (Cloudflare's limit is 512 MB), and answers the same range
+ * 206 when asked again. */
 const RETRY_DELAYS_MS: readonly number[] = [250, 1000];
 
 /** How long a request may show no sign of life — before its response
@@ -316,7 +319,7 @@ export class ZarrStore {
    * that died on the wire, or went quiet on it, asked again
    * (`RETRY_DELAYS_MS`, `STALL_MS`). `wanted` says which answers carry the
    * bytes the caller came for; any other is returned as its status with the
-   * body let go, and is never retried.
+   * body let go, and is not retried unless it is a range answered 200.
    */
   private async request(
     path: string,
@@ -328,13 +331,15 @@ export class ZarrStore {
     await takeSlot();
     try {
       for (let attempt = 0; ; attempt += 1) {
+        const delay = this.retryDelays[attempt];
         try {
-          return await this.attempt(path, range, wanted);
+          const answer = await this.attempt(path, range, wanted);
+          const ignoredRange = range !== undefined && answer.bytes === null && answer.status === 200;
+          if (!ignoredRange || delay === undefined) return answer;
         } catch (error) {
-          const delay = this.retryDelays[attempt];
           if (delay === undefined) throw error;
-          await new Promise((resolve) => setTimeout(resolve, delay));
         }
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     } finally {
       freeSlot();
