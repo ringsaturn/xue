@@ -796,6 +796,28 @@ describe("ZarrStore", () => {
     expect(log.requests).toBe(2);
   });
 
+  it("asks again for a range answered with the whole object", async () => {
+    let ignored = 1;
+    let asked = 0;
+    const forgetful: FetchLike = async () => {
+      asked += 1;
+      if (ignored > 0) {
+        ignored -= 1;
+        return new Response(new Uint8Array(64), { status: 200 });
+      }
+      return new Response(new Uint8Array([1, 2, 3, 4]), { status: 206 });
+    };
+    const store = new ZarrStore("local://anything", "deadbeef", { fetch: forgetful, retryDelays: [0, 0] });
+    expect([...(await store.getRange("shard", { offset: 8, length: 4 }))]).toEqual([1, 2, 3, 4]);
+    expect(asked).toBe(2);
+    // An origin that ignores the range every time is the caller's failure.
+    ignored = 3;
+    await expect(store.getRange("shard", { suffixLength: 4 })).rejects.toThrow(
+      /range requests unsupported \(HTTP 200\)/,
+    );
+    expect(asked).toBe(5);
+  });
+
   it("keeps at most sixteen of a worker's requests on the wire", async () => {
     let active = 0;
     let peak = 0;
