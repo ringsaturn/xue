@@ -321,7 +321,9 @@ prefix; a crawler stays.
   airport's codes, place, position, elevation and time zone, and in the
   browser its latest METAR raw and decoded, today's observed high and low on
   the local clock, the last 24 hours of reports and the current TAF, read
-  from the airport product below.
+  from the airport product below; and, from the airport climate, where the
+  latest temperature stands among ten years' reports at that hour and date
+  and each month's mean daily high and low.
 - https://xue.ringsaturn.me/typhoon — past tropical cyclones on a map,
   picked by season, basin and storm in the panel beside it (`#storm=<ATCF
   id>`, e.g. `WP062023`, or a storm with no number's history id, e.g.
@@ -659,7 +661,7 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
   every array as `cube:variables`, the cycle as
   `forecast:reference_datetime` — and `showcase/collection.json` with an
   Item per case. The point products below are in it on the same
-  terms: `sounding/`, `airport/`, `synop/`, `tc/`, `fire/`, `aq/` and `alerts/` each carry a `collection.json`
+  terms: `sounding/`, `airport/`, `synop/`, `tc/`, `fire/`, `aq/`, `alerts/` and `airport-climate/` each carry a `collection.json`
   and the live `item.json`, with one `<product>.<issue>/item.json` beside
   each index naming its files as assets (the `?v=`-addressed index, the
   NDJSON file or one JSON file per storm) and the stations' bounding box as
@@ -720,6 +722,19 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
   direction) and the report and the bulletin are kept verbatim in `raw`.
   Source: the NOAA Aviation Weather Center's cache files (public domain),
   the world's services' observations via WMO exchange.
+
+- The airport climate (schema 1, `docs/airport-climate.md`) is what those
+  airports' days usually read, at the airports with a page: the mutable
+  pointer `latest-airport-climate.json` names
+  `airport-climate/airport-climate.<first year>-<last year>/index.json`,
+  one edition a year, with each airport's monthly mean daily high and low
+  (°C). `climate.zarr` beside it is a Zarr v3 store xarray opens as is:
+  `temperature[station, quantile, hour, day]` (5th to 95th percentiles by
+  local hour and calendar day over a 15-day window),
+  `count[station, hour, day]` and `daily_mean[station, bound, day]`; the
+  ICAO ids along `station` are in the group's `xue_station.stations`.
+  Source: METAR archived by the Iowa Environmental Mesonet (public domain,
+  attribution appreciated).
 
 - Radiosonde soundings are a fourth JSON product under the same root,
   hourly (schema 1, `docs/sounding.md`): the mutable pointer
@@ -869,6 +884,9 @@ before the stores carry the legacy single-file `.xue` container
 - [Airport product](https://github.com/ringsaturn/xue/blob/main/docs/airport.md):
   the normative description of the ten-minute METAR / TAF product —
   delivery, units, identity, and the index, history and pointer files.
+- [Airport climate](https://github.com/ringsaturn/xue/blob/main/docs/airport-climate.md):
+  the normative description of the yearly airport climate edition: the
+  statistics, the index and the station store.
 
 - [Surface station product](https://github.com/ringsaturn/xue/blob/main/docs/synop.md):
   the normative description of the ten-minute surface station product —

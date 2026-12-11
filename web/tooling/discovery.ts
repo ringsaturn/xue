@@ -28,7 +28,7 @@ import type { ForecastModelId } from "../src/data/manifest";
 import { CATALOG_FILENAME, type ShowcaseCase, validateCatalog } from "../src/features/case/showcase-catalog";
 import { REPO_URL, SITE_ORIGIN } from "../src/site/site";
 import { splitLocalePath } from "../src/site/sitepaths";
-import { buildAirportSite, liveScript, loadAirportCards, loadAirports } from "./airportpages";
+import { buildAirportSite, liveScript, loadAirportCards, loadAirportClimates, loadAirports } from "./airportpages";
 import { checkModelPageNames, datasetProvenance, readStacProse, reservedStems } from "./modelpages";
 import { buildSitePages, UNLISTED_PATHS } from "./sitepages";
 import { buildStormSite, loadStorms } from "./stormpages";
@@ -139,6 +139,7 @@ export const LLMS_FULL_SOURCES: readonly string[] = [
   "docs/encoder.md",
   "docs/tc.md",
   "docs/airport.md",
+  "docs/airport-climate.md",
   "docs/sounding.md",
   "docs/stac.md",
   "docs/api.md",
@@ -228,13 +229,20 @@ export function discoveryFiles({ repoRoot, dataBaseUrl, modelIds }: DiscoveryOpt
         // The airport pages come from a checked-in list, so every build has
         // them; their live block is the `airport` entry of this same build.
         // Their share cards are published apart; without a data root or the
-        // card index the pages keep the site's card.
-        const cards =
-          dataBaseUrl && /^https?:/.test(dataBaseUrl) ? await loadAirportCards(dataBaseUrl) : new Map<string, string>();
+        // card index the pages keep the site's card. So is their climate,
+        // without which they leave out the two blocks that show it.
+        const dataRoot = dataBaseUrl && /^https?:/.test(dataBaseUrl) ? dataBaseUrl : null;
+        const [cards, climates] = dataRoot
+          ? await Promise.all([
+              loadAirportCards(dataRoot),
+              loadAirportClimates(dataRoot, (message) => this.warn(message)),
+            ])
+          : [new Map<string, string>(), undefined];
         const airports = buildAirportSite(
           loadAirports(join(repoRoot, "web", "tooling", "airports.json")),
           liveScript(bundle),
           cards,
+          climates,
         );
         for (const file of airports.files)
           this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });

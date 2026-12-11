@@ -187,7 +187,7 @@ describe("the airport index", () => {
 describe("the airport site", () => {
   it("writes every page in every language, dated by its files' history or the list", () => {
     const asked: (readonly string[])[] = [];
-    const site = buildAirportSite(LIST, "assets/airport-abc.js", new Map(), (paths) => {
+    const site = buildAirportSite(LIST, "assets/airport-abc.js", new Map(), new Map(), (paths) => {
       asked.push(paths);
       return "2026-11-30";
     });
@@ -197,7 +197,7 @@ describe("the airport site", () => {
     expect(asked).toEqual([AIRPORT_PAGE_SOURCES]);
     expect(AIRPORT_PAGE_SOURCES).toContain("web/tooling/airports.json");
     expect(new Set(Object.values(site.lastmod))).toEqual(new Set(["2026-11-30"]));
-    const noHistory = buildAirportSite(LIST, null, new Map(), () => null);
+    const noHistory = buildAirportSite(LIST, null, new Map(), new Map(), () => null);
     expect(new Set(Object.values(noHistory.lastmod))).toEqual(new Set([LIST.updated]));
   });
 
@@ -321,7 +321,7 @@ describe("the live block", () => {
       taf: null,
     };
     const html = renderLive(
-      { icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781, lang: "en", words: WORDS.en.live },
+      { icao: "RJTT", tz: "Asia/Tokyo", lat: 35.553, lon: 139.781, lang: "en", words: WORDS.en.live, climate: null },
       station,
       Date.parse("2026-09-16T21:10:00Z"),
     );
