@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ringsaturn/xue/blob/main/docs/schemas/station-group.schema.json",
+  "title": "StationGroup",
+  "description": "A station store's root zarr.json (docs/zarr-profile.md, \"Station store\"): arrays whose first dimension is the block's list of stations, the xue_station block in place of xue and xue_profile. The readers' own checks: that the group carries no other branch's block, that the stations are distinct, and each data array's shape and chunking against them.",
+  "type": "object",
+  "required": ["zarr_format", "node_type", "attributes", "consolidated_metadata"],
+  "properties": {
+    "zarr_format": {"type": "integer", "const": 3},
+    "node_type": {"type": "string", "const": "group"},
+    "attributes": {
+      "type": "object",
+      "required": ["xue_station"],
+      "properties": {"xue_station": {"$ref": "#/$defs/Station"}}
+    },
+    "consolidated_metadata": {"$ref": "store-group.schema.json#/$defs/ConsolidatedMetadata"}
+  },
+  "$defs": {
+    "Station": {
+      "type": "object",
+      "required": ["version", "product", "stations"],
+      "properties": {
+        "version": {"description": "This branch's version.", "type": "integer", "const": 1},
+        "product": {"type": "string", "minLength": 1},
+        "period": {"$ref": "airport-climate-index.schema.json#/$defs/Period"},
+        "windowDays": {"description": "Days of the window a calendar day's statistics are taken over, centred on it.", "type": "integer", "minimum": 1},
+        "stations": {"description": "The ids along the station dimension, in its order.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}

@@ -4,8 +4,8 @@
 import { field, isInteger, isObject, isOneOf, isString } from "../check";
 
 const PATTERN_1 = new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$", "u");
-const PATTERN_2 = new RegExp("^[a-z][a-z0-9]*$", "u");
-const PATTERN_3 = new RegExp("^[a-z][a-z0-9]*[./][A-Za-z0-9._/-]*/index\\.json$", "u");
+const PATTERN_2 = new RegExp("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "u");
+const PATTERN_3 = new RegExp("^[a-z][a-z0-9]*(-[a-z0-9]+)*[./][A-Za-z0-9._/-]*/index\\.json$", "u");
 const PATTERN_4 = new RegExp("^[0-9a-f]{8}$", "u");
 
 /** ISO 8601 UTC, to the second, with a Z suffix. */

@@ -7,6 +7,17 @@ changes are in `git log`.
 
 ## 2026-12-11
 
+- New product `airport-climate`, schema 1 (`docs/airport-climate.md`): the
+  5th to 95th percentiles of METAR temperature at each local hour of each
+  calendar day, and the mean daily highs and lows, at the airports with a
+  page, from ten whole years. One edition a year,
+  `airport-climate/airport-climate.<years>/`, with a Collection and an Item
+  (`docs/stac.md`).
+- The Zarr profile has a fifth branch, the station store (`xue_station`
+  version 1; `docs/zarr-profile.md`, "Station store"). New schemas
+  `station-group` and `airport-climate-index`; `store-array` admits `int16`
+  and a negative `_FillValue`, and `pointer` a product name with a hyphen.
+  Existing stores and their readers are unaffected.
 - A reader takes the rows of a grid store's shard from the array's own
   chunk shape, so an array may be cut into bands of rows, one object each
   (`docs/zarr-profile.md`, "Reading"). `xue_profile` is unchanged: a reader

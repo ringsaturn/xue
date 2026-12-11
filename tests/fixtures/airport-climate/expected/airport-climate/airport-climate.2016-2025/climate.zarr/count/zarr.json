@@ -1,0 +1,72 @@
+{
+  "zarr_format": 3,
+  "node_type": "array",
+  "shape": [
+    2,
+    24,
+    365
+  ],
+  "data_type": "uint8",
+  "chunk_grid": {
+    "name": "regular",
+    "configuration": {
+      "chunk_shape": [
+        2,
+        24,
+        365
+      ]
+    }
+  },
+  "chunk_key_encoding": {
+    "name": "default"
+  },
+  "fill_value": 0,
+  "codecs": [
+    {
+      "name": "sharding_indexed",
+      "configuration": {
+        "chunk_shape": [
+          1,
+          24,
+          365
+        ],
+        "codecs": [
+          {
+            "name": "bytes",
+            "configuration": {
+              "endian": "little"
+            }
+          },
+          {
+            "name": "zstd",
+            "configuration": {
+              "level": 15,
+              "checksum": true
+            }
+          }
+        ],
+        "index_codecs": [
+          {
+            "name": "bytes",
+            "configuration": {
+              "endian": "little"
+            }
+          },
+          {
+            "name": "crc32c"
+          }
+        ],
+        "index_location": "end"
+      }
+    }
+  ],
+  "attributes": {
+    "units": "1",
+    "long_name": "reports counted"
+  },
+  "dimension_names": [
+    "station",
+    "hour",
+    "day"
+  ]
+}

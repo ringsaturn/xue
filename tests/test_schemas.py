@@ -3,7 +3,7 @@
 some golden exercises. The goldens are what the writers produce: the point
 products' (``tests/prepare_<product>_golden.py``), the frozen container
 corpus the Rust decoder reads (``tests/fixtures/v1/``), the committed
-stores (``indicators/store``, ``river/network``, ``column``), the STAC Items
+stores (``indicators/store``, ``river/network``, ``column``, ``airport-climate``), the STAC Items
 of ``tests/prepare_stac_fixture.py``, and what this test builds
 in a scratch directory without GDAL: the synthetic run the shell's tests
 play (``tests/prepare_web_fixture.py``), a rolling window cut into segments
@@ -94,6 +94,8 @@ GOLDENS: dict[str, tuple[tuple[str, str], ...]] = {
     "sounding-line": ((LINES, "sounding/expected/soundings.jsonl"),),
     "airport-index": ((JSON, "airport/expected/airport/*/*/*/airport.*/index.json"),),
     "airport-line": ((LINES, "airport/expected/airport/*/*/*/airport.*/history.jsonl"),),
+    "airport-climate-index": ((JSON, "airport-climate/expected/airport-climate/airport-climate.*/index.json"),),
+    "station-group": ((JSON, "airport-climate/expected/airport-climate/airport-climate.*/climate.zarr/zarr.json"),),
     "synop-index": ((JSON, "synop/expected/synop/*/*/*/synop.*/index.json"),),
     "synop-index-v1": ((JSON, "synop/v1/synop.*/index.json"),),
     "synop-stations": ((JSON, "synop/expected/synop/*/*/*/synop.*/*.stations.json"),),
@@ -120,6 +122,7 @@ GOLDENS: dict[str, tuple[tuple[str, str], ...]] = {
     "store-array": (
         *((JSON, f"{store}/*/zarr.json") for store in GRID_STORES),
         (JSON, "river/network/*.zarr/*/zarr.json"),
+        (JSON, "airport-climate/expected/airport-climate/airport-climate.*/climate.zarr/*/zarr.json"),
         (JSON, "column/columns.zarr/*/zarr.json"),
         (JSON, BUILT + "web/columns.zarr/*/zarr.json"),
         (JSON, BUILT + "web/section/columns.zarr/*/zarr.json"),

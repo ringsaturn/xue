@@ -56,7 +56,7 @@ export function checkAttributes(v: unknown, at: string): asserts v is Attributes
   }
   const v10 = v["_FillValue"];
   if (v10 !== undefined) {
-    isInteger(v10, at + "._FillValue", 0, 65535);
+    isInteger(v10, at + "._FillValue", -32768, 65535);
   }
   const v11 = v["flag_values"];
   if (v11 !== undefined) {
@@ -254,8 +254,8 @@ export function checkPolarGeometry(v: unknown, at: string): asserts v is PolarGe
   isAbove(v57, at + ".rangeStep", 0);
 }
 
-/** An array's zarr.json in a store of the Xue Zarr profile (docs/zarr-profile.md, "Array metadata", "Array attributes", "Coordinates", and the polar, network and column branches): a variable array of uint8 codes (uint16 on a series store's widened variable, docs/zarr-profile.md "Series store", and on a column store's surface array cut from one, "Column store"), carrying the xue, xue_polar, xue_network or xue_columns block that says what its codes mean, or a coordinate or side array, or the scalar crs array of a projected grid (shape []; zarr.json only, no chunk). The readers' own checks on a variable array: that it is uint8, or uint16 on a grid store's series array or a column store's surface array only; that it carries exactly one sharding_indexed codec whose inner chain is [bytes, zstd] or [xue.delta{axis: 0}, bytes, zstd] and whose index chain is [bytes little-endian, crc32c]; that the inner bytes codec is little-endian, which a uint8 array may leave unsaid; that fill_value is the variable's nodataCode and every code of its quantization fits the data_type; and that the outer chunk is whole inner chunks. */
-export type StoreArray = { zarr_format: 3; node_type: "array"; shape: number[]; data_type: "uint8" | "uint16" | "int32" | "int64" | "float32" | "float64"; chunk_grid: { name: "regular"; configuration: { chunk_shape: number[] } }; chunk_key_encoding: { name: "default"; configuration?: { separator?: "/" } }; fill_value: (number) | ("NaN"); codecs: Codec[]; attributes?: Attributes; dimension_names?: string[] };
+/** An array's zarr.json in a store of the Xue Zarr profile (docs/zarr-profile.md, "Array metadata", "Array attributes", "Coordinates", and the polar, network, column and station branches): a variable array of uint8 codes (uint16 on a series store's widened variable, docs/zarr-profile.md "Series store", and on a column store's surface array cut from one, "Column store"), carrying the xue, xue_polar, xue_network or xue_columns block that says what its codes mean, or a coordinate or side array, or a station store's data array, which is described by its CF attributes alone, or the scalar crs array of a projected grid (shape []; zarr.json only, no chunk). The readers' own checks on a variable array: that it is uint8, or uint16 on a grid store's series array or a column store's surface array only; that it carries exactly one sharding_indexed codec whose inner chain is [bytes, zstd] or [xue.delta{axis: 0}, bytes, zstd] and whose index chain is [bytes little-endian, crc32c]; that the inner bytes codec is little-endian, which a uint8 array may leave unsaid; that fill_value is the variable's nodataCode and every code of its quantization fits the data_type; and that the outer chunk is whole inner chunks. */
+export type StoreArray = { zarr_format: 3; node_type: "array"; shape: number[]; data_type: "uint8" | "uint16" | "int16" | "int32" | "int64" | "float32" | "float64"; chunk_grid: { name: "regular"; configuration: { chunk_shape: number[] } }; chunk_key_encoding: { name: "default"; configuration?: { separator?: "/" } }; fill_value: (number) | ("NaN"); codecs: Codec[]; attributes?: Attributes; dimension_names?: string[] };
 
 export function checkStoreArray(v: unknown, at: string): asserts v is StoreArray {
   isObject(v, at);
@@ -273,7 +273,7 @@ export function checkStoreArray(v: unknown, at: string): asserts v is StoreArray
   }
   const v63 = field(v, "data_type", at);
   isString(v63, at + ".data_type");
-  isOneOf(v63, at + ".data_type", ["uint8","uint16","int32","int64","float32","float64"]);
+  isOneOf(v63, at + ".data_type", ["uint8","uint16","int16","int32","int64","float32","float64"]);
   const v64 = field(v, "chunk_grid", at);
   isObject(v64, at + ".chunk_grid");
   const v65 = field(v64, "name", at + ".chunk_grid");
