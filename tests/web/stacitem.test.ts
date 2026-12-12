@@ -228,6 +228,17 @@ describe("caseFromItem", () => {
   it("refuses a run item", () => {
     expect(() => caseFromItem(gfsItem())).toThrow(/xue:case|not named/);
   });
+
+  it("carries the timeline a case names, and refuses one the schema does not", () => {
+    const item = fixture("case.item.json");
+    const properties = item.properties as Json;
+    for (const timeline of ["daily", "yearly"]) {
+      properties["xue:timeline"] = timeline;
+      expect(caseFromItem(item)).toEqual({ ...fixture("case.row.json"), timeline });
+    }
+    properties["xue:timeline"] = "weekly";
+    expect(() => caseFromItem(item)).toThrow(/xue:timeline/);
+  });
 });
 
 describe("casesFromItemCollection", () => {
