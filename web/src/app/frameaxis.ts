@@ -1,7 +1,7 @@
 // The primary axis: its frames as offsets, lead seconds and valid times,
 // memoized on the time block, the hold each frame plays for, which kind of
-// dataset reads it (a forecast, observations, a nowcast, a daily record, a
-// case replaying a forecast) and the readouts written from it.
+// dataset reads it (a forecast, observations, a nowcast, a record of days or
+// of years, a case replaying a forecast) and the readouts written from it.
 import {
   axisUnitSeconds,
   type BundleMetadata,
@@ -35,6 +35,15 @@ export function dayOfYear(validTime: number): number {
 /** A frame's UTC day, `2010-05-01`. */
 export function formatUtcDay(validTime: number): string {
   return new Date(validTime).toISOString().slice(0, 10);
+}
+
+/** A frame's year on a record of years (`timeline: "yearly"`): the UTC year
+ * of the run time plus the frame's offset, in axis units. A bundle's unit is
+ * an hour at most and its offsets sixteen bits, so an axis cannot span years:
+ * on such a record it is nominal, and the instant an offset would be on a
+ * forecast's axis is read by no readout. */
+export function recordYear(runTime: string, offset: number): number {
+  return new Date(runTime).getUTCFullYear() + offset;
 }
 
 /** How far a nowcast frame lies ahead of the clock, as an instrument code
@@ -113,6 +122,19 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     return deps.page.activeCase?.timeline === "daily";
   }
 
+  /** Whether the case on screen is a record of years (`timeline: "yearly"`):
+   * each frame is a calendar year, named by `recordYear` and never by the
+   * valid time its offset would have on a forecast's axis. */
+  function showingYearlyRecord(): boolean {
+    return deps.page.activeCase?.timeline === "yearly";
+  }
+
+  /** Whether the case on screen is a record, of days or of years: it has no
+   * cycle to stamp, to pick or to set beside another. */
+  function showingRecord(): boolean {
+    return showingDailyRecord() || showingYearlyRecord();
+  }
+
   /** Whether the observation window on screen runs ahead of the clock — a
    * nowcast whose newest frames are the near future (`leadsClock`). */
   function showingNowcast(): boolean {
@@ -123,7 +145,7 @@ export function createFrameAxis(deps: FrameAxisDeps) {
    * by their valid time, the event's own clock, the lead left to the
    * tooltip: a reader follows the event, not the run. */
   function showingCaseForecast(): boolean {
-    return deps.page.activeCase !== null && !showingObservations() && !showingDailyRecord();
+    return deps.page.activeCase !== null && !showingObservations() && !showingRecord();
   }
 
   /** The frame's key on its bundle's axis — what the index and the decoders
@@ -169,13 +191,30 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     return nearestFrameIndex((validTime - base) / 1000);
   }
 
+  /** The year of the frame at `index` on a record of years, as the readouts
+   * write it; a dash before the record's metadata is read. */
+  function formatYear(index: number): string {
+    const runTime = deps.page.metadata?.runTime;
+    return runTime === undefined ? "--" : String(recordYear(runTime, frameOffset(index)));
+  }
+
+  /** Each frame's year on a record of years, in frame order; null on every
+   * other axis, and before the record's metadata is read. */
+  function frameYears(): number[] | null {
+    const runTime = deps.page.metadata?.runTime;
+    if (!showingYearlyRecord() || runTime === undefined) return null;
+    return frameAxis().map((offset) => recordYear(runTime, offset));
+  }
+
   /** The instrument readout. A forecast reads as the forecast hour it has
    * always been ("F058"; a sub-hourly axis carries the minutes too,
    * "F058:06"). An observation has no run to count from, so it reads as the
-   * frame's clock time in the display zone ("09:50"). */
+   * frame's clock time in the display zone ("09:50"). A record reads as the
+   * frame's UTC day ("2010-05-01") or its year ("2024"). */
   function formatLead(index: number): string {
     // A day's picture is named by its UTC day.
     if (deps.imageryMode()) return deps.formatGibsDay(index);
+    if (showingYearlyRecord()) return formatYear(index);
     if (showingDailyRecord()) return formatUtcDay(frameValidTime(index));
     if (showingObservations()) return formatClockStamp(frameValidTime(index), displayZone);
     const seconds = frameLeadSeconds(index);
@@ -187,9 +226,11 @@ export function createFrameAxis(deps: FrameAxisDeps) {
 
   /** The readout with the frame's date beside it, for the tooltip and the
    * probe: a forecast's hour and valid time, an observation's stamp alone
-   * (its readout is already that stamp's clock). */
+   * (its readout is already that stamp's clock), a year of a record of years
+   * alone (a year has no zone to name). */
   function frameStampLine(index: number): string {
     if (deps.imageryMode()) return `${deps.formatGibsDay(index)} UTC`;
+    if (showingYearlyRecord()) return formatYear(index);
     if (showingDailyRecord()) return `${formatUtcDay(frameValidTime(index))} UTC`;
     const stamp = deps.formatCompactDate(frameValidTime(index));
     if (showingNowcast()) return `${stamp}${formatAheadOfClock(frameValidTime(index))}`;
@@ -204,6 +245,8 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     loopUnits,
     showingObservations,
     showingDailyRecord,
+    showingYearlyRecord,
+    showingRecord,
     showingNowcast,
     showingCaseForecast,
     frameOffset,
@@ -212,6 +255,7 @@ export function createFrameAxis(deps: FrameAxisDeps) {
     nearestFrameIndex,
     frameValidTime,
     nearestFrameIndexForValidTime,
+    frameYears,
     formatLead,
     frameStampLine,
   };

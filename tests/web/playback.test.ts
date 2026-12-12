@@ -7,6 +7,7 @@ import {
   frameDwellScales,
   loopDwellUnits,
   nextFps,
+  openingFps,
   parseStoredFps,
 } from "../../web/src/ui/playback";
 
@@ -81,6 +82,20 @@ describe("defaultFpsForLoop", () => {
   it("never opens above the default rate", () => {
     for (const units of [1, 24, 65, 240, 10_000]) {
       expect(defaultFpsForLoop(units)).toBeLessThanOrEqual(DEFAULT_FPS);
+    }
+  });
+});
+
+describe("openingFps", () => {
+  it("opens a record of years at the slowest rung, whatever its length", () => {
+    // Forty-seven years would open at 6 fps as a forecast's loop does.
+    expect(defaultFpsForLoop(47)).toBe(6);
+    for (const units of [1, 47, 176, 10_000]) expect(openingFps(units, true)).toBe(FPS_LADDER[0]);
+  });
+
+  it("follows the loop's length for everything else", () => {
+    for (const units of [0, 2, 20, 24, 41, 47, 48, 243, 10_000]) {
+      expect(openingFps(units, false)).toBe(defaultFpsForLoop(units));
     }
   });
 });
