@@ -23,6 +23,7 @@ import {
   buildBasemapStyle,
   currentBasemapTheme,
   luminance,
+  registerBasemapProtocol,
 } from "../../map/basemap";
 import { CoordinateGrid } from "../../map/grid/gridlayer";
 import { grid } from "../../map/mapprefs";
@@ -116,6 +117,7 @@ export class Locator {
 
   /** Build the map, its element being on the page; false without WebGL. */
   open(): boolean {
+    registerBasemapProtocol();
     registerTerrainProtocol();
     try {
       this.map = new MaplibreMap({

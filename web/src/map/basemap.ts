@@ -2,11 +2,13 @@
 // each field, the relief's hillshade and the coastline, and the property
 // diff that moves the map onto a fresh build without `map.setStyle`.
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import type { Map as MaplibreMap, MapOptions } from "maplibre-gl";
+import type { GetResourceResponse, Map as MaplibreMap, MapOptions, RequestParameters } from "maplibre-gl";
+import { AJAXError, addProtocol } from "maplibre-gl";
 import { type GroundId, variableSpec } from "../data/variables";
 import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
 import { lightInk, lightTone } from "../ui/tokens";
+import { COASTLINE_FILTER, openPolarCoast } from "./polarcoast";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
 import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES, TERRAIN_SHADE_TILES } from "./terrain/terrainprotocol";
 
@@ -171,6 +173,34 @@ const BASEMAP_TILES =
 
 const BASEMAP_ASSETS = import.meta.env.VITE_BASEMAP_ASSETS || "https://protomaps.github.io/basemaps-assets";
 
+/** The vector tiles reach the map through this protocol, which fetches
+ * them from `BASEMAP_TILES` and opens the land at the globe's southern rim
+ * in the bottom row (`polarcoast.ts`). */
+const BASEMAP_PROTOCOL = "basemap";
+const BASEMAP_ADDRESS = new RegExp(`^${BASEMAP_PROTOCOL}://(\\d+)/(\\d+)/(\\d+)$`);
+
+async function loadBasemapTile(
+  params: RequestParameters,
+  abortController: AbortController,
+): Promise<GetResourceResponse<ArrayBuffer>> {
+  const match = BASEMAP_ADDRESS.exec(params.url);
+  if (!match) throw new Error(`not a basemap tile address: ${params.url}`);
+  const [z, x, y] = [match[1]!, match[2]!, match[3]!];
+  const url = BASEMAP_TILES.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+  const response = await fetch(url, { signal: abortController.signal });
+  if (!response.ok) throw new AJAXError(response.status, response.statusText, url, await response.blob());
+  return {
+    data: await openPolarCoast(await response.arrayBuffer(), Number(z), Number(y)),
+    cacheControl: response.headers.get("cache-control"),
+    expires: response.headers.get("expires"),
+  };
+}
+
+/** Before a map is built from `buildBasemapStyle`. */
+export function registerBasemapProtocol(): void {
+  addProtocol(BASEMAP_PROTOCOL, loadBasemapTile);
+}
+
 // maplibre-gl 6 does not re-export the style-spec types; take the style
 // object's type from the map options that consume it.
 export type BasemapStyle = Exclude<MapOptions["style"], string | undefined>;
@@ -266,7 +296,7 @@ export function buildBasemapStyle(): BasemapStyle {
       // ocean, no basemap — when api.protomaps.com is unreachable.
       protomaps: {
         type: "vector",
-        tiles: [BASEMAP_TILES],
+        tiles: [`${BASEMAP_PROTOCOL}://{z}/{x}/{y}`],
         maxzoom: 15,
         attribution: "Protomaps © OpenStreetMap contributors",
       },
@@ -395,7 +425,7 @@ function withCoastline(layers: BasemapStyle["layers"]): BasemapStyle["layers"] {
     type: "line",
     source: "protomaps",
     "source-layer": "earth",
-    filter: ["==", "$type", "Polygon"],
+    filter: COASTLINE_FILTER as unknown as LineLayer["filter"],
     layout: { "line-join": "round", "line-cap": "round" },
     // The color is the ground's ink, set by `applyBasemapInk`; this is only
     // what the layer carries until the style has loaded.
