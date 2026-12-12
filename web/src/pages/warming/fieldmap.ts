@@ -97,9 +97,6 @@ export class FieldMap {
         minZoom: PLANE_MIN_ZOOM,
         maxZoom: MAX_ZOOM,
         attributionControl: { compact: true },
-        // The page scrolls: the wheel is the page's, and the map zooms by
-        // its buttons, the keyboard and a pinch.
-        scrollZoom: false,
         // A click pins a place: a second one must not zoom the map too.
         doubleClickZoom: false,
         dragRotate: false,
