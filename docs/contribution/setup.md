@@ -82,4 +82,16 @@ static build in `dist/`. All of it is gitignored.
 `npm run dev` serves the shell with Vite. The dev server has no Range
 support, so streaming stores are exercised through `npm run build` and
 `make serve`. The basemap key is origin-locked to `localhost` (not
-`127.0.0.1`): browse `http://localhost:4173` to see real tiles.
+`127.0.0.1`): `make serve` binds `127.0.0.1`, but browse
+`http://localhost:4173` to see real tiles.
+
+The published data admits browser reads from `http://localhost:5173` and
+no other local origin, so a look at live runs goes through the dev server
+on that port:
+
+```sh
+VITE_DATA_BASE_URL=https://dataset.ringsaturn.me/xue/ npx vite --port 5173 --strictPort
+```
+
+Which service admits which origin:
+[CONTRIBUTING.md](../../CONTRIBUTING.md#seeing-a-change-in-the-browser).

@@ -20,7 +20,7 @@ is closed without review.
   machine. A change to anything visible has also been opened in a browser
   on a real run, one built with `make mvp` or the published data, with the
   live basemap and terrain tiles and in both themes
-  ([the frontend locally](docs/contribution/setup.md#the-frontend-locally)),
+  ([seeing a change in the browser](#seeing-a-change-in-the-browser)),
   and the pull request carries screenshots from before and after. A change
   to the encoder or to a source has built a real run end to end. Synthetic
   fixtures and offline tiles replace neither. The description lists what
@@ -42,6 +42,41 @@ make mvp           # one GFS run and the frontend; `make serve` to view it
 ```
 
 Full requirements: [docs/contribution/setup.md](docs/contribution/setup.md).
+
+## Seeing a change in the browser
+
+The basemap, the terrain and the published data are live services. They
+answer a browser on `localhost` and refuse other local origins:
+
+| Service | Admits |
+|---|---|
+| Protomaps basemap (the shell's key) | `localhost` on any port, not `127.0.0.1` |
+| Mapterhorn terrain (`tiles.mapterhorn.com`) | any origin |
+| Xue's published data (`dataset.ringsaturn.me/xue/`) | `http://localhost:5173` only |
+
+Against the published data, which needs no build of your own:
+
+```sh
+make wasm
+VITE_DATA_BASE_URL=https://dataset.ringsaturn.me/xue/ npx vite --port 5173 --strictPort
+# open http://localhost:5173/
+```
+
+Against a run you built with `make mvp` (the dev server cannot serve the
+Zarr stores, so this goes through the production build):
+
+```sh
+make mvp
+make serve
+# open http://localhost:4173/, not the 127.0.0.1 address it prints
+```
+
+The first paint takes 20 to 40 seconds. A blank basemap or failing data
+requests come from the address bar (`127.0.0.1`, another port) or from a
+machine or sandbox without network access, not from the services. A
+coding agent working in a sandbox has to be given network access and
+browse these same addresses; its offline tiles and synthetic data do not
+count as having opened the change.
 
 ## Three implementations, one format
 
