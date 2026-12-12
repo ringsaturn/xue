@@ -3,8 +3,10 @@ import { DEFAULT_TERRAIN_EXAGGERATION, parseSceneFromSearch, searchWithScene } f
 import {
   gridMesh,
   mercatorYUnclamped,
+  SIDE_SKIRT_OFFSET,
   SKIRT_OFFSET,
   skirtedTileMesh,
+  tileMeshRuns,
   withDefines,
   worldRowAt,
 } from "../../web/src/render/projection";
@@ -25,18 +27,98 @@ describe("gridMesh", () => {
 });
 
 describe("skirtedTileMesh", () => {
-  it("hangs one skirt vertex from every edge vertex", () => {
-    const size = 4;
-    const mesh = skirtedTileMesh(size);
-    const gridVertices = (size + 1) ** 2;
-    const skirtVertices = mesh.positions.length / 2 - gridVertices;
-    expect(skirtVertices).toBe(4 * size);
+  const size = 4;
+  const mesh = skirtedTileMesh(size);
+  const gridVertices = (size + 1) ** 2;
+  /** A vertex as the vertex stage reads it: a skirt or not, a side wall's
+   * or not, and the edge position it hangs from. */
+  const decode = (vertex: number) => {
+    const x = mesh.positions[vertex * 2]!;
+    const y = mesh.positions[vertex * 2 + 1]!;
+    const skirt = x >= SKIRT_OFFSET - 1;
+    const side = skirt && y >= SIDE_SKIRT_OFFSET - 1;
+    return {
+      skirt,
+      side,
+      x: skirt ? x - SKIRT_OFFSET : x,
+      y: skirt ? y - (side ? SIDE_SKIRT_OFFSET : SKIRT_OFFSET) : y,
+    };
+  };
+  const triangles = (start: number, count: number) => {
+    const out: number[][] = [];
+    for (let at = start; at < start + count; at += 3) out.push([...mesh.indices.slice(at, at + 3)]);
+    return out;
+  };
+
+  it("hangs a row of skirt vertices from each edge, corners included", () => {
+    expect(mesh.positions.length / 2 - gridVertices).toBe(4 * (size + 1));
     for (let vertex = gridVertices; vertex < mesh.positions.length / 2; vertex += 1) {
-      const x = mesh.positions[vertex * 2]! - SKIRT_OFFSET;
-      const y = mesh.positions[vertex * 2 + 1]! - SKIRT_OFFSET;
-      expect(x === 0 || x === 1 || y === 0 || y === 1).toBe(true);
+      const { skirt, side, x, y } = decode(vertex);
+      expect(skirt).toBe(true);
+      expect(side ? x === 0 || x === 1 : y === 0 || y === 1).toBe(true);
     }
     expect(Math.max(...mesh.indices)).toBe(mesh.positions.length / 2 - 1);
+  });
+
+  it("keeps the side walls off the north and south skirt vertices", () => {
+    // On the globe a north (south) skirt vertex of the top (bottom) tile row
+    // is the pole: a side wall sharing one would reach the pole as a sliver.
+    for (const triangle of triangles(mesh.sideStart, mesh.indices.length - mesh.sideStart)) {
+      for (const vertex of triangle) {
+        const { skirt, side } = decode(vertex);
+        expect(!skirt || side).toBe(true);
+      }
+    }
+    for (const triangle of triangles(0, mesh.gridStart).concat(
+      triangles(mesh.southStart, mesh.sideStart - mesh.southStart),
+    )) {
+      for (const vertex of triangle) expect(decode(vertex).side).toBe(false);
+    }
+  });
+
+  it("orders north wall, grid, south wall, side walls", () => {
+    expect(mesh.gridStart).toBe(size * 6);
+    expect(mesh.southStart - mesh.gridStart).toBe(size * size * 6);
+    expect(mesh.sideStart - mesh.southStart).toBe(size * 6);
+    expect(mesh.indices.length - mesh.sideStart).toBe(2 * size * 6);
+    for (const [vertex] of triangles(0, mesh.gridStart)) expect(decode(vertex!).y).toBe(0);
+    for (const [vertex] of triangles(mesh.southStart, mesh.sideStart - mesh.southStart)) {
+      expect(decode(vertex!).y).toBe(1);
+    }
+  });
+});
+
+describe("tileMeshRuns", () => {
+  const mesh = skirtedTileMesh(4);
+  const end = mesh.indices.length;
+
+  it("draws every wall as a wall off the poles", () => {
+    expect(tileMeshRuns(mesh, [false, false])).toEqual({
+      surface: [mesh.gridStart, mesh.southStart - mesh.gridStart],
+      walls: [
+        [0, mesh.gridStart],
+        [mesh.southStart, end - mesh.southStart],
+      ],
+    });
+  });
+
+  it("draws a polar tile's cap with its surface", () => {
+    expect(tileMeshRuns(mesh, [true, false])).toEqual({
+      surface: [0, mesh.southStart],
+      walls: [[mesh.southStart, end - mesh.southStart]],
+    });
+    expect(tileMeshRuns(mesh, [false, true])).toEqual({
+      surface: [mesh.gridStart, mesh.sideStart - mesh.gridStart],
+      walls: [
+        [0, mesh.gridStart],
+        [mesh.sideStart, end - mesh.sideStart],
+      ],
+    });
+    // z0's one tile has both caps.
+    expect(tileMeshRuns(mesh, [true, true])).toEqual({
+      surface: [0, mesh.sideStart],
+      walls: [[mesh.sideStart, end - mesh.sideStart]],
+    });
   });
 });
 

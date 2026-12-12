@@ -2,9 +2,16 @@
 // each field, the relief's hillshade and the coastline, and the property
 // diff that moves the map onto a fresh build without `map.setStyle`.
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import type { GetResourceResponse, Map as MaplibreMap, MapOptions, RequestParameters } from "maplibre-gl";
+import type {
+  GetResourceResponse,
+  Map as MaplibreMap,
+  MapOptions,
+  RasterDEMTileSource,
+  RequestParameters,
+} from "maplibre-gl";
 import { AJAXError, addProtocol } from "maplibre-gl";
 import { type GroundId, variableSpec } from "../data/variables";
+import { isGlobeProjection } from "../render/projection";
 import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
 import { lightInk, lightTone } from "../ui/tokens";
@@ -201,6 +208,26 @@ export function registerBasemapProtocol(): void {
   addProtocol(BASEMAP_PROTOCOL, loadBasemapTile);
 }
 
+/** The hillshade's tiles for the map's projection: on the globe the polar
+ * rows eased level (`polarrelief.ts`), whose last texel row MapLibre's cap
+ * stretches to the pole; on the plane, where no cap is drawn, the tiles as
+ * they are, as the style builds them. Swapping the address reloads the
+ * source, which a switch of projection redraws anyway. */
+export function syncHillshadeTiles(map: MaplibreMap): void {
+  const source = map.getSource<RasterDEMTileSource>(TERRAIN_SOURCE);
+  if (!source) return;
+  const tiles = isGlobeProjection(map) ? TERRAIN_SHADE_TILES : TERRAIN_DETAIL_TILES;
+  if (source.tiles?.[0] === tiles[0]) return;
+  source.setTiles(tiles);
+}
+
+/** Keep the hillshade's tiles on the projection (`syncHillshadeTiles`). */
+export function followProjectionWithHillshade(map: MaplibreMap): void {
+  map.on("projectiontransition", () => syncHillshadeTiles(map));
+  map.on("style.load", () => syncHillshadeTiles(map));
+  syncHillshadeTiles(map);
+}
+
 // maplibre-gl 6 does not re-export the style-spec types; take the style
 // object's type from the map options that consume it.
 export type BasemapStyle = Exclude<MapOptions["style"], string | undefined>;
@@ -305,7 +332,7 @@ export function buildBasemapStyle(): BasemapStyle {
       // do not already say.
       [TERRAIN_SOURCE]: {
         type: "raster-dem",
-        tiles: TERRAIN_SHADE_TILES,
+        tiles: TERRAIN_DETAIL_TILES,
         encoding: "terrarium",
         maxzoom: TERRAIN_DETAIL_MAX_ZOOM,
         attribution: TERRAIN_ATTRIBUTION,

@@ -24,10 +24,12 @@ import { TERRAIN_COVERAGE_CELL_ZOOM, TERRAIN_COVERAGE_CELLS } from "./terraincov
 
 const TERRAIN_PROTOCOL = "mapterhorn";
 export const TERRAIN_DETAIL_TILES = [`${TERRAIN_PROTOCOL}://{z}/{x}/{y}`];
-/** The hillshade's own address for the same tiles: the top and bottom tile
+/** The same tiles under another address, which the hillshade reads on the
+ * globe only (`syncHillshadeTiles` in basemap.ts): the top and bottom tile
  * rows come back with their polar rim eased level (`polarrelief.ts`), every
- * other tile as it is. A source of its own, so the terrain mesh never sees
- * the eased copy. */
+ * other tile as it is. The flat map keeps the plain address, so its
+ * hillshade is drawn from the tiles as they are; the 3D terrain reads its
+ * own source, which never sees the eased copy. */
 const SHADE_PROTOCOL = "mapterhorn-shade";
 export const TERRAIN_SHADE_TILES = [`${SHADE_PROTOCOL}://{z}/{x}/{y}`];
 
@@ -83,7 +85,7 @@ async function loadTerrainTile(
 async function loadShadeTile(
   params: RequestParameters,
   abortController: AbortController,
-): Promise<GetResourceResponse<ArrayBuffer>> {
+): Promise<GetResourceResponse<ArrayBuffer | ImageBitmap>> {
   const response = await loadTerrainTile(params, abortController);
   const match = ADDRESS.exec(params.url)!;
   const [zoom, y] = [Number(match[1]), Number(match[3])];

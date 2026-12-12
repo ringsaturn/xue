@@ -87,6 +87,22 @@ interface StripOptions {
   /** Make a scalar palette report itself as the vector one does: red is the
    * index the shader looked up. */
   ramp?: boolean;
+  /** The Mercator y the quad spans, north to south; defaults to [0, 1].
+   * Past [0, 1] the fragments are in a polar cap. */
+  quadY?: [number, number];
+  /** A terrain shadows mask (`setFieldShadow`); omitted leaves the shadows
+   * off. */
+  shadow?: ShadowOptions;
+}
+
+/** The terrain shadows' uniforms: a sunlit mask, row-major and north row
+ * first, over a Mercator rectangle (x0, y0, x1, y1). */
+interface ShadowOptions {
+  width: number;
+  height: number;
+  lit: number[];
+  rect: [number, number, number, number];
+  strength: number;
 }
 
 /** The polar gap's uniforms, in the layer's terms (`bindPoles`). */
@@ -118,6 +134,8 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       poles,
       row,
       ramp,
+      quadY,
+      shadow,
     }) => {
       const canvas = document.createElement("canvas");
       canvas.width = 256;
@@ -146,7 +164,8 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
 
       // One world copy across the canvas: v_mercator spans [0, 1] on both
       // axes, which is the whole Mercator square.
-      const quad = new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]);
+      const [y0, y1] = quadY;
+      const quad = new Float32Array([0, y0, 1, y0, 0, y1, 0, y1, 1, y0, 1, y1]);
       const buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
@@ -157,7 +176,41 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       const uniform = (name: string) => gl.getUniformLocation(program, name);
       // v_mercator is passed through untouched, so an identity matrix maps the
       // quad's [0, 1] x range onto clip space [-1, 1].
-      gl.uniformMatrix4fv(uniform("u_matrix"), false, [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, -1, -1, 0, 1]);
+      // The quad's y range goes onto clip space the same way.
+      const scaleY = 2 / (y1 - y0);
+      gl.uniformMatrix4fv(uniform("u_matrix"), false, [
+        2,
+        0,
+        0,
+        0,
+        0,
+        scaleY,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1,
+        -1 - y0 * scaleY,
+        0,
+        1,
+      ]);
+      if (shadow) {
+        const mask = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE7);
+        gl.bindTexture(gl.TEXTURE_2D, mask);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        const lit = new Uint8Array(shadow.lit);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, shadow.width, shadow.height, 0, gl.RED, gl.UNSIGNED_BYTE, lit);
+        gl.uniform1i(uniform("u_shadow"), 7);
+        gl.uniform4f(uniform("u_shadow_rect"), shadow.rect[0], shadow.rect[1], shadow.rect[2], shadow.rect[3]);
+        gl.uniform1f(uniform("u_shadow_strength"), shadow.strength);
+      }
       gl.uniform2f(uniform("u_first"), firstLongitude, firstLatitude);
       gl.uniform2f(uniform("u_step"), longitudeStep, latitudeStep ?? -180 / (height - 1));
       if (poles) {
@@ -315,6 +368,8 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       poles: options.poles ?? null,
       row: options.row ?? null,
       ramp: options.ramp ?? false,
+      quadY: options.quadY ?? [0, 1],
+      shadow: options.shadow ?? null,
     },
   );
 }
@@ -1060,4 +1115,20 @@ test("a wind keeps its speed across the polar gap when the ring and the pole agr
     expect(pixel[3]).toBe(255);
     expect(Math.abs(pixel[0]! - 127.5)).toBeLessThanOrEqual(4);
   }
+});
+
+test("a polar cap reads the shadow mask at the rim along its meridian", async ({ page }) => {
+  // A mask of polar night over the whole Mercator square, strength one
+  // half: a cap past the north rim (Mercator y below 0) stays in the night
+  // the rim is in rather than lighting up where the mask ends.
+  const shadow: ShadowOptions = { width: 2, height: 2, lit: [0, 0, 0, 0], rect: [0, 0, 1, 1], strength: 0.5 };
+  const cap = await renderStripPixels(page, { wrap: true, cover: [0, 1, 0, 1], quadY: [-0.5, 0], shadow });
+  const plane = await renderStripPixels(page, { wrap: true, cover: [0, 1, 0, 1], shadow });
+  for (const [red, , , alpha] of cap) {
+    expect(alpha).toBe(255);
+    expect(red).toBeGreaterThanOrEqual(126);
+    expect(red).toBeLessThanOrEqual(129);
+  }
+  // The same darkening as on the square itself.
+  expect(cap[128]![0]).toBe(plane[128]![0]);
 });

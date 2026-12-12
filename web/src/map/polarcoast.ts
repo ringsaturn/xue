@@ -11,8 +11,8 @@
  * The bottom row's tiles are rewritten on their way in (`polarcoasttile.ts`,
  * loaded only for them): a land polygon that reaches the edge keeps its fill
  * and is marked open, and its outline comes back beside it as lines without
- * the segments along or past the edge. The coastline layer draws those
- * lines in place of the open polygons' outline.
+ * the segments along or past the edge, stopping a little short of it. The
+ * coastline layer draws those lines in place of the open polygons' outline.
  */
 
 /** The basemap's land layer, whose outline is the coast. */

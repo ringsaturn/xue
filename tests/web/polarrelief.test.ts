@@ -1,4 +1,6 @@
+import type { Map as MaplibreMap } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
+import { syncHillshadeTiles } from "../../web/src/map/basemap";
 import { easePolarEdge, rimHeights, rowsPastData, terrariumBytes } from "../../web/src/map/terrain/polarrelief";
 import { terrariumElevation } from "../../web/src/map/terrain/terrain";
 
@@ -42,5 +44,43 @@ describe("polar relief", () => {
       const [red, green, blue] = terrariumBytes(height);
       expect(terrariumElevation(red, green, blue)).toBeCloseTo(height, 2);
     }
+  });
+});
+
+describe("hillshade tiles by projection", () => {
+  /** A map with a hillshade source on the given projection, counting the
+   * tile swaps (each reloads the source). */
+  function fakeMap(projection: string | undefined, tiles: string[]) {
+    const source = {
+      tiles,
+      swaps: 0,
+      setTiles(next: string[]) {
+        source.tiles = next;
+        source.swaps += 1;
+      },
+    };
+    const map = {
+      getSource: (id: string) => (id === "mapterhorn" ? source : undefined),
+      getProjection: () => (projection ? { type: projection } : undefined),
+    };
+    return { map: map as unknown as MaplibreMap, source };
+  }
+
+  it("keeps the plane on the plain tiles, as the style builds them", () => {
+    const { map, source } = fakeMap(undefined, ["mapterhorn://{z}/{x}/{y}"]);
+    syncHillshadeTiles(map);
+    expect(source.tiles).toEqual(["mapterhorn://{z}/{x}/{y}"]);
+    expect(source.swaps).toBe(0);
+  });
+
+  it("moves the globe onto the levelled polar tiles, and back", () => {
+    const globe = fakeMap("globe", ["mapterhorn://{z}/{x}/{y}"]);
+    syncHillshadeTiles(globe.map);
+    expect(globe.source.tiles).toEqual(["mapterhorn-shade://{z}/{x}/{y}"]);
+    syncHillshadeTiles(globe.map);
+    expect(globe.source.swaps).toBe(1);
+    const plane = fakeMap("mercator", ["mapterhorn-shade://{z}/{x}/{y}"]);
+    syncHillshadeTiles(plane.map);
+    expect(plane.source.tiles).toEqual(["mapterhorn://{z}/{x}/{y}"]);
   });
 });

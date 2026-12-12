@@ -20,12 +20,14 @@ import { NO_POLAR_RINGS, type PlanePoles, type PolarRings, planePoles, polarRing
 import {
   bindSurfaceTile,
   createLinearSampler,
+  DEM_FADE_LATITUDES,
   gridMesh,
+  type IndexRun,
   isGlobe,
-  MERCATOR_LATITUDE_LIMIT,
   NORTH_POLE_SENTINEL,
   PROJECTION_UNIFORM_NAMES,
   projectionPrelude,
+  SIDE_SKIRT_OFFSET,
   SKIRT_OFFSET,
   SOUTH_POLE_SENTINEL,
   setProjectionUniforms,
@@ -34,7 +36,9 @@ import {
   TERRAIN_SHADE_GLSL,
   TERRAIN_UNIFORM_NAMES,
   TERRAIN_VERTEX_GLSL,
+  type TileMesh,
   terrainMeshSize,
+  tileMeshRuns,
   withDefines,
   worldMesh,
 } from "./projection";
@@ -154,14 +158,18 @@ void main() {
 #ifdef XUE_TERRAIN
   // A skirt vertex (projection.ts) hangs below the edge vertex it copies.
   bool skirt = a_position.x >= ${SKIRT_OFFSET - 1}.0;
-  vec2 position = skirt ? a_position - ${SKIRT_OFFSET}.0 : a_position;
+  // A side wall's skirt vertex sits a further offset down in y, so the
+  // corner it shares a place with stays a wall rather than turning into
+  // the pole below.
+  bool side = skirt && a_position.y >= ${SIDE_SKIRT_OFFSET - 1}.0;
+  vec2 position = skirt ? a_position - vec2(${SKIRT_OFFSET}.0, side ? ${SIDE_SKIRT_OFFSET}.0 : ${SKIRT_OFFSET}.0) : a_position;
   // On the globe the skirt of the top (bottom) tile row's north (south)
   // edge is the polar cap, as MapLibre builds its terrain mesh: every
   // vertex of it is the pole, at the elevation get_elevation gives a pole,
   // zero. The field's cap is then the terrain's own triangles, and the
   // terrain's depth settles it the way it settles the rest of the tile.
-  bool northPole = skirt && u_poles.x > 0.5 && position.y == 0.0;
-  bool southPole = skirt && u_poles.y > 0.5 && position.y == 1.0;
+  bool northPole = skirt && !side && u_poles.x > 0.5 && position.y == 0.0;
+  bool southPole = skirt && !side && u_poles.y > 0.5 && position.y == 1.0;
   v_mercator = u_tile.xy + position * u_tile.z;
   v_sphere = sphereOf(v_mercator);
   vec2 tilePosition = position * 8192.0;
@@ -260,6 +268,14 @@ int columnSample(float longitude, float latitude, out float heights[COLUMN_CAPAC
     temperatures[3] += w * c.x; temperatures[4] += w * c.y;
   }
   return count;
+}
+// How far what the DEM says can be believed at a latitude: 1 short of
+// DEM_FADE_LATITUDES, 0 from its end to the pole (projection.ts). The
+// relief's shading and the altitude correction fade out with it, so neither
+// reads the 0 m past the DEM's data (a dark band, a warm cap) nor steps at
+// the rim.
+float demTrust(float latitude) {
+  return 1.0 - smoothstep(${DEM_FADE_LATITUDES[0].toFixed(1)}, ${DEM_FADE_LATITUDES[1].toFixed(1)}, abs(latitude));
 }
 float lapseCodes(float longitude, float latitude, float code) {
   vec2 uv = (tableCell(u_orog_cone, u_orog_grid.xy, u_orog_grid.zw, v_mercator, longitude, latitude) + 0.5) / u_orog_size;
@@ -768,7 +784,8 @@ void main() {
       code = u_nearest > 0.5 ? (polar < 0.5 ? code : poleCode) : mix(code, poleCode, polar);
     }
 #ifdef XUE_TERRAIN
-    if (u_lapse.x > 0.0) code = clamp(code + u_lapse.x * lapseCodes(longitude, latitude, code), 0.0, u_lapse.z);
+    float lapse = u_lapse.x * demTrust(latitude);
+    if (lapse > 0.0) code = clamp(code + lapse * lapseCodes(longitude, latitude, code), 0.0, u_lapse.z);
 #endif
     color = u_phase > 0.5
       ? phaseColor(code, longitude, latitude)
@@ -795,15 +812,14 @@ void main() {
   }
   // The field covers the basemap's shadow layer, so it carries the shadows
   // itself.
-  color.rgb *= mix(1.0, 1.0 - u_shadow_strength, 1.0 - sunlit(v_mercator));
+  // A cap has no mask of its own (it lies past the Mercator square the mask
+  // is cast over): it reads the rim's along its meridian, so a polar night
+  // runs on to the pole rather than stopping at the rim.
+  color.rgb *= mix(1.0, 1.0 - u_shadow_strength, 1.0 - sunlit(vec2(v_mercator.x, clamp(v_mercator.y, 0.0, 1.0))));
 #ifdef XUE_TERRAIN
   // Over 3D terrain the field hides the hillshade beneath it, so it carries
-  // the relief itself.
-  // A cap's relief is the rim's, stretched to the pole along every meridian:
-  // it fades out toward the pole, where the cap is level.
-  float rimShade = surfaceShade(v_dem);
-  float toPole = cap ? clamp((abs(latitude) - ${MERCATOR_LATITUDE_LIMIT}) / (90.0 - ${MERCATOR_LATITUDE_LIMIT}), 0.0, 1.0) : 0.0;
-  color.rgb = min(color.rgb * mix(rimShade, 1.0, toPole), vec3(1.0));
+  // the relief itself, where the DEM has any.
+  color.rgb = min(color.rgb * mix(SURFACE_LEVEL_SHADE, surfaceShade(v_dem), demTrust(latitude)), vec3(1.0));
 #endif
   out_color = vec4(color.rgb * color.a, color.a);
 }`;
@@ -1047,7 +1063,7 @@ export class ForecastLayer implements CustomLayerInterface {
    * indices, all three. */
   private worldMesh: { vertexArray: WebGLVertexArrayObject; count: number } | null = null;
   private planeMesh: { vertexArray: WebGLVertexArrayObject; count: number } | null = null;
-  private tileMesh: { vertexArray: WebGLVertexArrayObject; count: number; size: number } | null = null;
+  private tileMesh: { vertexArray: WebGLVertexArrayObject; count: number; size: number; runs: TileMesh } | null = null;
   private demSampler: WebGLSampler | null = null;
   /** The shadow mask as this layer last uploaded it (its version), or a
    * white texel while there is none. */
@@ -1822,9 +1838,10 @@ export class ForecastLayer implements CustomLayerInterface {
   private ensureTileMesh(
     gl: WebGL2RenderingContext,
     size: number,
-  ): { vertexArray: WebGLVertexArrayObject; count: number } {
+  ): { vertexArray: WebGLVertexArrayObject; count: number; runs: TileMesh } {
     if (this.tileMesh?.size === size) return this.tileMesh;
-    this.tileMesh = { ...uploadMesh(gl, skirtedTileMesh(size)), size };
+    const mesh = skirtedTileMesh(size);
+    this.tileMesh = { ...uploadMesh(gl, mesh), size, runs: mesh };
     return this.tileMesh;
   }
 
@@ -2040,12 +2057,20 @@ export class ForecastLayer implements CustomLayerInterface {
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(false);
       gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(-1, -2);
       this.bindLapse(gl);
       gl.bindVertexArray(mesh.vertexArray);
       for (const tile of tiles) {
         bindSurfaceTile(gl, this.uniforms, tile, DEM_TEXTURE_UNIT, this.demSampler, null);
-        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+        const runs = tileMeshRuns(mesh.runs, tile.poles);
+        gl.polygonOffset(-1, -2);
+        drawRun(gl, runs.surface);
+        // A wall, seen edge-on, has a steep depth slope, and the slope
+        // term would pull a pixel's width of it in front of the
+        // neighbouring tile's surface: a translucent field would blend
+        // twice along every tile edge. The constant term alone still
+        // settles its ties with the terrain's own wall in a real gap.
+        gl.polygonOffset(0, -2);
+        for (const run of runs.walls) drawRun(gl, run);
       }
       gl.bindSampler(DEM_TEXTURE_UNIT, null);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -2240,6 +2265,11 @@ export function uploadMesh(
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   return { vertexArray, count: mesh.indices.length };
+}
+
+/** Draw one run of the bound mesh's indices. */
+function drawRun(gl: WebGL2RenderingContext, [start, count]: IndexRun): void {
+  if (count > 0) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * Uint32Array.BYTES_PER_ELEMENT);
 }
 
 /** Attribute index both programs bind `a_position` to, so one vertex array
