@@ -48,7 +48,7 @@ export function checkLocalized(v: unknown, at: string): asserts v is Localized {
 }
 
 /** The run's identity, as its manifest states it, and the bundles in the manifest's order; on a case Item also its showcase.json row's fields (docs/stac.md, "The showcase"). */
-export type Properties = { datetime: Instant; start_datetime: Instant; end_datetime: Instant; title?: string; description?: string; license?: string; "xue:model": string; "xue:product": string; "xue:source": string; "xue:runTime": Timestamp; "xue:forecastHours": number; "xue:observation"?: boolean; "xue:manifestSchemaVersion": 5; "xue:frameCount"?: number | null; "xue:grid"?: (Grid) | (TierGrid); "xue:bundles": BundleId[]; "xue:case"?: string; "xue:title"?: Localized; "xue:summary"?: Localized; "xue:bbox"?: Bounds; "xue:dataBbox"?: Bounds; "xue:run": string; "xue:variables"?: BundleId[]; "xue:defaultVariable"?: BundleId; "xue:byteLength"?: number; "xue:eventTime"?: Instant; "xue:timeZone"?: string; "xue:timeline"?: "daily"; "xue:tags"?: string[]; "xue:credit"?: string; "xue:view"?: Record<string, unknown>; "xue:markers"?: (Record<string, unknown>)[]; "xue:captions"?: (Record<string, unknown>)[]; "xue:parts"?: (Record<string, unknown>)[]; "xue:wind"?: Record<string, unknown>; "xue:imagery"?: Record<string, unknown>; "xue:radar"?: Record<string, unknown>; "xue:fire"?: Record<string, unknown>; "xue:river"?: Record<string, unknown>; "xue:context"?: Record<string, unknown> };
+export type Properties = { datetime: Instant; start_datetime: Instant; end_datetime: Instant; title?: string; description?: string; license?: string; "xue:model": string; "xue:product": string; "xue:source": string; "xue:runTime": Timestamp; "xue:forecastHours": number; "xue:observation"?: boolean; "xue:manifestSchemaVersion": 5; "xue:frameCount"?: number | null; "xue:grid"?: (Grid) | (TierGrid); "xue:bundles": BundleId[]; "xue:case"?: string; "xue:title"?: Localized; "xue:summary"?: Localized; "xue:bbox"?: Bounds; "xue:dataBbox"?: Bounds; "xue:run": string; "xue:variables"?: BundleId[]; "xue:defaultVariable"?: BundleId; "xue:byteLength"?: number; "xue:eventTime"?: Instant; "xue:timeZone"?: string; "xue:timeline"?: "daily" | "yearly"; "xue:tags"?: string[]; "xue:credit"?: string; "xue:view"?: Record<string, unknown>; "xue:markers"?: (Record<string, unknown>)[]; "xue:captions"?: (Record<string, unknown>)[]; "xue:parts"?: (Record<string, unknown>)[]; "xue:wind"?: Record<string, unknown>; "xue:imagery"?: Record<string, unknown>; "xue:radar"?: Record<string, unknown>; "xue:fire"?: Record<string, unknown>; "xue:river"?: Record<string, unknown>; "xue:context"?: Record<string, unknown> };
 
 export function checkProperties(v: unknown, at: string): asserts v is Properties {
   isObject(v, at);
@@ -158,7 +158,7 @@ export function checkProperties(v: unknown, at: string): asserts v is Properties
   }
   const v36 = v["xue:timeline"];
   if (v36 !== undefined) {
-    isOneOf(v36, at + ".xue:timeline", ["daily"]);
+    isOneOf(v36, at + ".xue:timeline", ["daily","yearly"]);
   }
   const v37 = v["xue:tags"];
   if (v37 !== undefined) {

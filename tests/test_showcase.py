@@ -18,6 +18,7 @@ from xuebuild.reproject import LambertConformal, ProjectedGrid
 from xuebuild.showcase import (
     LOCALES,
     OBSERVATION_ROOT_ENV,
+    TIMELINES,
     ShowcaseError,
     _check_part_references,
     _check_wind_references,
@@ -281,14 +282,20 @@ class CaseDefinitionTest(unittest.TestCase):
         with self.assertRaises(ShowcaseError):
             validate_catalog_entry(entry)
 
-    def test_carries_a_daily_timeline_and_refuses_another(self) -> None:
-        self.assertEqual(parse_case(case_payload(timeline="daily")).timeline, "daily")
+    def test_carries_a_timeline_it_knows_and_refuses_another(self) -> None:
+        self.assertEqual(TIMELINES, ("daily", "yearly"))
         self.assertIsNone(parse_case(case_payload()).timeline)
+        for timeline in TIMELINES:
+            with self.subTest(timeline=timeline):
+                self.assertEqual(parse_case(case_payload(timeline=timeline)).timeline, timeline)
+                # The row carries it on as the definition spells it.
+                entry, _ = build_entry(timeline=timeline)
+                self.assertEqual(entry["timeline"], timeline)
+                validate_catalog_entry(entry)
         with self.assertRaises(ShowcaseError):
             parse_case(case_payload(timeline="hourly"))
         entry, _ = build_entry()
-        entry["timeline"] = "daily"
-        validate_catalog_entry(entry)
+        self.assertNotIn("timeline", entry)
         entry["timeline"] = "weekly"
         with self.assertRaises(ShowcaseError):
             validate_catalog_entry(entry)

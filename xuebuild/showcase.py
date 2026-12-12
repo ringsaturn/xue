@@ -110,7 +110,7 @@ onto English (Traditional Chinese onto Simplified first) for a catalog row
 that predates a locale, and a definition may carry more — any extra locale
 key is kept and published as it stands."""
 
-TIMELINES = ("daily",)
+TIMELINES = ("daily", "yearly")
 """The axis readings a case may name (``CaseSpec.timeline``)."""
 
 REQUIRED_LOCALES = ("zh", "en")
@@ -172,7 +172,9 @@ class CaseSpec:
     timeline: str | None = None
     """How the viewer reads the case's axis: absent, by its dataset (a
     forecast's leads, an observation window's clock); ``daily``, as a record
-    of days, each frame named by its UTC date."""
+    of days, each frame named by its UTC date; ``yearly``, as a record of
+    years on a nominal axis, each frame named by the UTC year of the run
+    time plus its offset in axis units (``showcase/README.md``)."""
     radar: dict[str, str] | None = None
     """The single-site radar overlay the case plays over its own axis
     (``docs/nexrad.md``): ``window``, the window manifest of a

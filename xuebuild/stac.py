@@ -300,13 +300,18 @@ def _bbox_geometry(bbox: list[float]) -> dict[str, Any]:
     return {"type": "MultiPolygon", "coordinates": [[ring(west, 180.0)], [ring(-180.0, east)]]}
 
 
-def _axis_seconds(time: dict[str, Any]) -> list[int]:
-    unit = int(time["unitSeconds"])
+def _axis_offsets(time: dict[str, Any]) -> list[int]:
+    """A bundle axis's frame offsets, in its own units."""
     if "frameOffsets" in time:
-        return [int(offset) * unit for offset in time["frameOffsets"]]
+        return [int(offset) for offset in time["frameOffsets"]]
     first = int(time["firstFrameOffset"])
     step = int(time["frameStep"])
-    return [(first + index * step) * unit for index in range(int(time["frameCount"]))]
+    return [first + index * step for index in range(int(time["frameCount"]))]
+
+
+def _axis_seconds(time: dict[str, Any]) -> list[int]:
+    unit = int(time["unitSeconds"])
+    return [offset * unit for offset in _axis_offsets(time)]
 
 
 def _time_axis_of(manifest: dict[str, Any]) -> tuple[list[int], bool]:
@@ -320,6 +325,45 @@ def _time_axis_of(manifest: dict[str, Any]) -> tuple[list[int], bool]:
     if leads:
         return sorted(leads), True
     return [hour * 3600 for hour in range(int(manifest["forecastHours"]) + 1)], False
+
+
+def _record_years(manifest: dict[str, Any]) -> list[int]:
+    """The years of a record of years (a case whose row says ``timeline:
+    "yearly"``), ascending. Its axis is nominal: a frame's year is the UTC
+    year of the run time plus the frame's offset in axis units (docs/stac.md,
+    "The showcase"), over every axis the manifest's metadata carries. A
+    manifest without metadata states only ``forecastHours``, the last offset
+    of an axis read from zero."""
+    offsets: set[int] = set()
+    for _, metadata in _metadata_blocks(manifest):
+        offsets.update(_axis_offsets(metadata["time"]))
+    if not offsets:
+        offsets = set(range(int(manifest["forecastHours"]) + 1))
+    first = _parse_time(manifest["runTime"]).year
+    years = [first + offset for offset in sorted(offsets)]
+    if years[-1] > 9999:
+        raise StacError(f"a record of years cannot reach the year {years[-1]}")
+    return years
+
+
+def _year_start(year: int) -> str:
+    return f"{year:04d}-01-01T00:00:00Z"
+
+
+def _yearly_dimension(years: list[int]) -> dict[str, Any]:
+    """The ``time`` dimension of a record of years: each frame at the first
+    instant of its year, with ``step`` in years where the record misses
+    none and ``values`` where it does."""
+    steps = {b - a for a, b in pairwise(years)}
+    step = f"P{next(iter(steps))}Y" if len(steps) == 1 else None
+    dimension: dict[str, Any] = {
+        "type": "temporal",
+        "extent": [_year_start(years[0]), _year_start(years[-1])],
+        "step": step,
+    }
+    if step is None:
+        dimension["values"] = [_year_start(year) for year in years]
+    return dimension
 
 
 def _temporal_dimension(run_time: datetime, leads: list[int]) -> dict[str, Any]:
@@ -681,25 +725,37 @@ def _up(depth: int) -> str:
 
 
 def _item_properties(
-    manifest: dict[str, Any], *, source: SourceSpec | CaseSource, grid: dict[str, Any] | None, bbox: list[float] | None
+    manifest: dict[str, Any],
+    *,
+    source: SourceSpec | CaseSource,
+    grid: dict[str, Any] | None,
+    bbox: list[float] | None,
+    years: list[int] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """The properties block shared by a run's Item and a case's, and the
-    extensions it uses."""
+    extensions it uses. ``years`` are the years of a record of years
+    (``_record_years``), which date the Item in place of its nominal axis."""
     run_time = _parse_time(manifest["runTime"])
     leads, from_metadata = _time_axis_of(manifest)
-    start = run_time + timedelta(seconds=leads[0])
-    end = run_time + timedelta(seconds=leads[-1])
     extensions = [DATACUBE_EXTENSION, FILE_EXTENSION]
     dimensions: dict[str, Any] = {}
     if grid is not None and bbox is not None:
         dimensions.update(_spatial_dimensions(grid, bbox))
-    dimensions["time"] = _temporal_dimension(run_time, leads)
+    if years is None:
+        start = iso_z(run_time + timedelta(seconds=leads[0]))
+        end = iso_z(run_time + timedelta(seconds=leads[-1]))
+        dimensions["time"] = _temporal_dimension(run_time, leads)
+    else:
+        # The whole of the first year to the whole of the last.
+        start = _year_start(years[0])
+        end = f"{years[-1]:04d}-12-31T23:59:59Z"
+        dimensions["time"] = _yearly_dimension(years)
     properties: dict[str, Any] = {
         # A period, so the two bounds carry it; `datetime` doubles the start
         # rather than going null so a client that sorts on it still can.
-        "datetime": iso_z(start),
-        "start_datetime": iso_z(start),
-        "end_datetime": iso_z(end),
+        "datetime": start,
+        "start_datetime": start,
+        "end_datetime": end,
         "xue:model": manifest["model"],
         "xue:product": manifest["product"],
         "xue:source": source.id,
@@ -743,7 +799,9 @@ def _item_properties(
             "latitudeStep": grid["latitude_step"],
             "wrapLongitude": grid["wraps"],
         }
-    if not source.observation:
+    # A record of years has no cycle and no leads: its run time and offsets
+    # only count the years.
+    if not source.observation and years is None:
         extensions.insert(0, FORECAST_EXTENSION)
         properties["forecast:reference_datetime"] = manifest["runTime"]
         # The extension's horizon is one lead; an Item covering a whole axis
@@ -899,7 +957,8 @@ def case_item(
             "longitude_step": ((bbox[2] - bbox[0]) % 360.0) / (width - 1) if width > 1 else 0.0,
             "latitude_step": (bbox[3] - bbox[1]) / (height - 1) if height > 1 else 0.0,
         }
-    properties, extensions = _item_properties(manifest, source=source, grid=grid, bbox=bbox)
+    years = _record_years(manifest) if entry.get("timeline") == "yearly" else None
+    properties, extensions = _item_properties(manifest, source=source, grid=grid, bbox=bbox, years=years)
     properties.update(
         {
             "title": entry["title"]["en"],
