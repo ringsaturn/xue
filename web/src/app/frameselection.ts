@@ -9,11 +9,13 @@
 // the reaches and the fires, and passes them in.
 
 import type { LambertDomain } from "../data/domain";
+import { geoGrid } from "../data/gridmap";
 import type { BundleMetadata } from "../data/manifest";
 import type { WindState } from "../features/particles/particlesview";
 import type { createTotals, TotalsState } from "../features/totals/totalsview";
 import type { createVolumeView, VolumeState } from "../features/volume/volumeview";
 import type { FramePlanes } from "../render/layer";
+import { alignWindPoles } from "../render/polarwind";
 import { coversTiles, sameTileRects } from "../render/tiles";
 import type { DecodeQueue } from "./decodequeue";
 import type { PageState } from "./pagestate";
@@ -290,6 +292,15 @@ export function createFrameSelection(deps: FrameSelectionDeps) {
     for (let channel = 0; channel < channels; channel += 1) {
       const source = sources[channel]!;
       for (let cell = 0; cell < length; cell += 1) packed[cell * channels + channel] = source[cell]!;
+    }
+    if (sameTileRects(planes[0]!.tiles, planes[1]!.tiles)) {
+      alignWindPoles(
+        packed,
+        geoGrid(session.metadata),
+        session.variables[0]!.quantization,
+        session.variables[1]!.quantization,
+        sessionCoverage(session, planes[0]!.tiles),
+      );
     }
     vectorPlanes.set(key, { sources, packed });
     // Oldest first, and never the one just built.

@@ -150,7 +150,7 @@ float surfaceSample(vec2 coord) {
   float br = surfaceShadeTexel(c + ivec2(1, 1));
   return mix(mix(tl, tr, f.x), mix(bl, br, f.x), f.y);
 }
-float surfaceShade(vec2 coord) {
+float surfaceShade(vec2 coord, float relief) {
   // The stencil stays inside the texture: within a texel of its edge a
   // central difference would read one clamped sample, halve the slope and
   // draw the DEM tile's edge as a pale seam across the relief.
@@ -159,7 +159,7 @@ float surfaceShade(vec2 coord) {
   float south = surfaceSample(at + vec2(0.0, 1.0)) - surfaceSample(at - vec2(0.0, 1.0));
   float run = 2.0 * u_dem_texel_meters / max(u_terrain_exaggeration, 1.0);
   // (east, north, up): a texel row runs south.
-  vec3 normal = normalize(vec3(-east / run, south / run, 1.0));
+  vec3 normal = normalize(vec3(-east * relief / run, south * relief / run, 1.0));
   vec3 light = normalize(dot(u_light, u_light) > 0.0 ? u_light : vec3(-1.0, 1.0, 1.4));
   float lambert = max(dot(normal, light), 0.0);
   return clamp(0.42 + 0.78 * lambert / dot(vec3(0.0, 0.0, 1.0), light), 0.35, 1.25);
@@ -380,40 +380,41 @@ export function gridMesh(
   return { positions, indices };
 }
 
-/** Positions at or past this mark a skirt vertex: the edge vertex it hangs
- * from, plus `SKIRT_OFFSET` on both axes. */
+/** A skirt vertex copies an edge vertex, offset in x for the side walls
+ * and in y for the top and bottom. The latter become polar fans on the
+ * outermost globe tiles, so the two walls must not share their corners. */
 export const SKIRT_OFFSET = 10;
 
-/** A tile mesh with skirts: `gridMesh` plus a wall hanging down from each
- * edge, so where a tile meets a neighbour of another level of detail the
- * gap between their edges shows the field's own colour rather than the
- * basemap under it — what MapLibre's terrain mesh does for the same seam. */
+/** Match MapLibre's terrain mesh, including the strips hiding gaps
+ * between tiles of different levels of detail. */
 export function skirtedTileMesh(size: number): { positions: Float32Array; indices: Uint32Array } {
   const grid = gridMesh(size, size);
-  const edge: number[] = [];
-  for (let column = 0; column < size; column += 1) edge.push(column);
-  for (let row = 0; row < size; row += 1) edge.push(row * (size + 1) + size);
-  for (let column = size; column > 0; column -= 1) edge.push(size * (size + 1) + column);
-  for (let row = size; row > 0; row -= 1) edge.push(row * (size + 1));
-  const base = grid.positions.length / 2;
-  const positions = new Float32Array(grid.positions.length + edge.length * 2);
+  const stride = size + 1;
+  const positions = new Float32Array(grid.positions.length + 4 * stride * 2);
   positions.set(grid.positions);
-  edge.forEach((vertex, at) => {
-    positions[(base + at) * 2] = grid.positions[vertex * 2]! + SKIRT_OFFSET;
-    positions[(base + at) * 2 + 1] = grid.positions[vertex * 2 + 1]! + SKIRT_OFFSET;
-  });
-  const indices = new Uint32Array(grid.indices.length + edge.length * 6);
+  const indices = new Uint32Array(grid.indices.length + 4 * size * 6);
   indices.set(grid.indices);
+  let next = grid.positions.length / 2;
   let at = grid.indices.length;
-  for (let index = 0; index < edge.length; index += 1) {
-    const next = (index + 1) % edge.length;
-    const a = edge[index]!;
-    const b = edge[next]!;
-    const c = base + index;
-    const d = base + next;
-    indices.set([a, c, b, b, c, d], at);
-    at += 6;
+  function wall(start: number, step: number, horizontal: boolean) {
+    for (let i = 0; i <= size; i++) {
+      const vertex = start + i * step;
+      positions[next * 2] = grid.positions[vertex * 2]! + (horizontal ? 0 : SKIRT_OFFSET);
+      positions[next * 2 + 1] = grid.positions[vertex * 2 + 1]! + (horizontal ? SKIRT_OFFSET : 0);
+      if (i > 0) {
+        indices.set([vertex - step, next - 1, vertex, vertex, next - 1, next], at);
+        at += 6;
+      }
+      next++;
+    }
   }
+  // Keep the two polar strips ahead of the side walls. With a uniform
+  // level of detail the latter would blend a translucent field twice
+  // along a shared meridian, so the globe stops after the two strips.
+  wall(0, 1, true);
+  wall(stride * stride - 1, -1, true);
+  wall(size, stride, false);
+  wall(size * stride, -stride, false);
   return { positions, indices };
 }
 
@@ -424,12 +425,30 @@ export function mercatorYUnclamped(latitude: number): number {
   return 0.5 - Math.log(Math.tan(Math.PI / 4 + phi / 2)) / (2 * Math.PI);
 }
 
-/** Rows of the world mesh, spaced evenly in latitude from pole to pole (a
- * hair short of each, where Mercator y is infinite), so the sphere stays
- * round at the poles and the plane is not over-tessellated at its edges. */
+/** MapLibre's special tile y coordinates for the poles (subdivision.ts).
+ * Pass them as raw positions only. They are not Mercator coordinates. */
+export const NORTH_POLE_Y = -32768;
+export const SOUTH_POLE_Y = 32767;
+
+/** Shared rim of the two geographic caps and the Mercator tile pyramid. */
+export const MERCATOR_LIMIT = (Math.atan(Math.sinh(Math.PI)) * 180) / Math.PI;
+
+/** Keep the globe's regular rows through the middle. Split each cap
+ * into latitude bands from the exact terrain rim to the pole. No
+ * triangle straddles the switch between the two coordinate systems. */
 export function worldRowAt(rows: number): (row: number) => number {
-  const limit = 89.9;
-  return (row) => mercatorYUnclamped(limit - (2 * limit * row) / rows);
+  const cap = Math.ceil(((90 - MERCATOR_LIMIT) * rows) / 180);
+  return (row) => {
+    if (row === 0) return NORTH_POLE_Y;
+    if (row === rows) return SOUTH_POLE_Y;
+    const end = Math.min(row, rows - row);
+    if (end === cap) return row < rows / 2 ? 0 : 1;
+    if (end < cap) {
+      const y = mercatorYUnclamped(90 - ((90 - MERCATOR_LIMIT) * end) / cap);
+      return row < rows / 2 ? y : 1 - y;
+    }
+    return mercatorYUnclamped(90 - (180 * row) / rows);
+  };
 }
 
 /** Cells per side of the terrain's own tile mesh, which a layer draping

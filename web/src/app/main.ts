@@ -78,6 +78,7 @@ import { grid, onMapPrefsChange } from "../map/mapprefs";
 import type { MeasureKind, MeasureTool } from "../map/measure";
 import { PeakLabels } from "../map/peaks";
 import { PlaceSearchControl } from "../map/placesearch";
+import { coastRequest, registerCoastProtocol } from "../map/polarcoastprotocol";
 import { createRelief } from "../map/relief";
 import { TERRAIN_CAMERA_MAX_ZOOM, TERRAIN_MESH_SOURCE } from "../map/terrain/terrain";
 import { registerTerrainProtocol } from "../map/terrain/terrainprotocol";
@@ -487,6 +488,7 @@ const urlScene = parseSceneFromSearch(window.location.search);
 const urlNamesTerrain = searchNamesTerrain(window.location.search);
 
 registerTerrainProtocol();
+registerCoastProtocol();
 
 const map = new MaplibreMap({
   container: "map",
@@ -502,6 +504,7 @@ const map = new MaplibreMap({
   hash: "map",
   attributionControl: false,
   style: page.appliedBasemapStyle,
+  transformRequest: coastRequest,
   // Steep enough to look along a valley once the ground is in 3D relief.
   maxPitch: 85,
 });
@@ -4175,6 +4178,7 @@ map.once("load", () => {
   applySceneFromUrl();
   syncReliefLayers(map);
   map.on("terrain", () => syncReliefLayers(map));
+  map.on("projectiontransition", () => syncReliefLayers(map));
   startTerrainShadows();
   startTerrainContours();
   startCoordinateGrid();

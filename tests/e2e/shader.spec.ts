@@ -22,6 +22,7 @@ import {
   SMOOTH_VERTEX_SHADER,
   VERTEX_SHADER,
 } from "../../web/src/render/layer";
+import { withDefines } from "../../web/src/render/projection";
 
 const GRID_WIDTH = 8;
 const GRID_HEIGHT = 4;
@@ -56,6 +57,7 @@ interface ContourOptions {
 }
 
 interface StripOptions {
+  pole?: 1 | -1;
   wrap: boolean;
   cover: [number, number, number, number];
   /** Longitude of the first column, and degrees per column. Defaults to a
@@ -83,6 +85,7 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
     ({
       vertexSource,
       fragmentSource,
+      pole,
       width,
       height,
       wrap,
@@ -133,8 +136,10 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       // v_mercator is passed through untouched, so an identity matrix maps the
       // quad's [0, 1] x range onto clip space [-1, 1].
       gl.uniformMatrix4fv(uniform("u_matrix"), false, [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, -1, -1, 0, 1]);
-      gl.uniform2f(uniform("u_first"), firstLongitude, 90);
-      gl.uniform2f(uniform("u_step"), longitudeStep, -180 / (height - 1));
+      const top = pole ? 85 : 90;
+      gl.uniform2f(uniform("u_first"), firstLongitude, top);
+      gl.uniform2f(uniform("u_step"), longitudeStep, (-2 * top) / (height - 1));
+      if (pole) gl.uniform4f(uniform("u_poles"), 5, 5, 120 / 255, 120 / 255);
       gl.uniform2f(uniform("u_size"), width, height);
       gl.uniform1f(uniform("u_mix"), 0);
       gl.uniform1f(uniform("u_wrap"), wrap ? 1 : 0);
@@ -244,7 +249,7 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       const colors = new Uint8Array(256 * 4).fill(255);
       // In magnitude mode the palette reports itself: red is the index, so a
       // read-back pixel says which speed fraction the shader looked up.
-      if (vector) for (let index = 0; index < 256; index += 1) colors[index * 4] = index;
+      if (vector || pole) for (let index = 0; index < 256; index += 1) colors[index * 4] = index;
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, colors);
       gl.uniform1i(uniform("u_palette"), 2);
 
@@ -264,10 +269,22 @@ async function renderStripPixels(page: import("@playwright/test").Page, options:
       ]);
     },
     {
-      vertexSource: VERTEX_SHADER,
-      fragmentSource: FRAGMENT_SHADER,
+      pole: options.pole,
+      vertexSource: options.pole
+        ? `#version 300 es
+          in vec2 a_position;
+          out vec2 v_mercator;
+          out vec4 v_sphere;
+          void main() {
+            float x = 2.0 * a_position.x - 1.0;
+            gl_Position = vec4(x, 2.0 * a_position.y - 1.0, 0.0, 1.0);
+            v_mercator = vec2(0.5, ${options.pole === 1 ? "-1.0" : "2.0"});
+            v_sphere = vec4(x * 0.1, ${options.pole}.0, 0.0, 1.0);
+          }`
+        : VERTEX_SHADER,
+      fragmentSource: options.pole ? withDefines(FRAGMENT_SHADER, ["XUE_GLOBE"]) : FRAGMENT_SHADER,
       width: GRID_WIDTH,
-      height: GRID_HEIGHT,
+      height: options.pole ? 19 : GRID_HEIGHT,
       wrap: options.wrap,
       cover: options.cover,
       firstLongitude: options.firstLongitude ?? -180,
@@ -287,6 +304,23 @@ async function renderStripAlpha(page: import("@playwright/test").Page, options: 
 
 test.beforeEach(async ({ page }) => {
   await page.goto("about:blank");
+});
+
+test("both caps cover every pixel and converge from opposite meridians to one value", async ({ page }) => {
+  // ±85° terminal rows leave more than half a cell to either pole.
+  // The strip crosses the pole from 90°W to 90°E.
+  for (const pole of [1, -1] as const) {
+    const pixels = await renderStripPixels(page, {
+      pole,
+      wrap: true,
+      cover: [0, 1, 0, 1],
+      columnCodes: [20, 20, 20, 20, 220, 220, 220, 220],
+    });
+    expect(pixels.every((pixel) => pixel[3] === 255)).toBe(true);
+    expect(pixels[0]![0]).toBe(20);
+    expect(pixels[255]![0]).toBe(220);
+    for (const x of [127, 128]) expect(Math.abs(pixels[x]![0]! - 120)).toBeLessThanOrEqual(1);
+  }
 });
 
 test("a global grid paints every longitude, the antimeridian included", async ({ page }) => {

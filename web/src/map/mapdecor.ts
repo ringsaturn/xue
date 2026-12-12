@@ -11,6 +11,7 @@ import {
   COASTLINE_LAYER,
   currentBasemapTheme,
   FORECAST_ANCHOR_LAYER,
+  GLOBE_HILLSHADE,
   hillshadeOverFieldsPaint,
   hillshadePaint,
   luminance,
@@ -56,9 +57,10 @@ export function createMapDecor(deps: MapDecorDeps) {
       deps.map.setPaintProperty("background", "background-color", theme.background ?? theme.ocean);
     if (deps.map.getLayer("water")) deps.map.setPaintProperty("water", "fill-color", theme.ocean);
     if (deps.map.getLayer("earth")) deps.map.setPaintProperty("earth", "fill-color", theme.land);
-    if (deps.map.getLayer(TERRAIN_LAYER)) {
+    for (const layer of [TERRAIN_LAYER, GLOBE_HILLSHADE]) {
+      if (!deps.map.getLayer(layer)) continue;
       for (const [name, value] of Object.entries(hillshadePaint(darkGround))) {
-        deps.map.setPaintProperty(TERRAIN_LAYER, name as PaintName, value as PaintValue);
+        deps.map.setPaintProperty(layer, name as PaintName, value as PaintValue);
       }
     }
     if (deps.map.getLayer(RELIEF_OVER_FIELDS_LAYER)) {
@@ -165,7 +167,7 @@ export function createMapDecor(deps: MapDecorDeps) {
     const shadows = new TerrainShadows({
       map: deps.map,
       hillshadeLayer: TERRAIN_LAYER,
-      litLayers: [RELIEF_OVER_FIELDS_LAYER],
+      litLayers: [GLOBE_HILLSHADE, RELIEF_OVER_FIELDS_LAYER],
       darkGround: () => document.body.dataset.ground === "dark",
       onChange: deps.syncUrl,
     });

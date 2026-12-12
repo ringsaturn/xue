@@ -8,6 +8,7 @@ import { buildProgramInfo, type ProgramInfo } from "../../render/glprogram";
 import type { ScreenClip } from "../../render/layer";
 import { mercatorY } from "../../render/mercator";
 import { buildWindSpeedPalette, WIND_SPEED_MAX } from "../../render/palettes";
+import { alignWindPoles } from "../../render/polarwind";
 import {
   bindSurfaceTile,
   isGlobe,
@@ -559,6 +560,7 @@ export class WindParticleLayer implements CustomLayerInterface {
   private pendingU: Uint8Array | null = null;
   private pendingV: Uint8Array | null = null;
   private uploadedU: Uint8Array | null = null;
+  private alignPoles: ((packed: Uint8Array) => void) | null = null;
   private interleaved: Uint8Array | null = null;
   private windUploaded = false;
 
@@ -616,6 +618,7 @@ export class WindParticleLayer implements CustomLayerInterface {
     }
     this.windOffset = [u.quantization.offset, v.quantization.offset];
     this.windScale = [u.quantization.scale, v.quantization.scale];
+    this.alignPoles = (packed) => alignWindPoles(packed, grid, u.quantization, v.quantization);
     this.pendingU = null;
     this.pendingV = null;
     this.uploadedU = null;
@@ -920,6 +923,7 @@ export class WindParticleLayer implements CustomLayerInterface {
       packed[index * 2] = u[index]!;
       packed[index * 2 + 1] = v[index]!;
     }
+    this.alignPoles?.(packed);
     if (!this.windTexture) {
       this.windTexture = this.createTexture(gl, gl.LINEAR, gl.RG, this.width, this.height, packed);
     } else {

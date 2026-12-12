@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { TERRAIN_DETAIL_MAX_ZOOM, terrainTileCovered } from "../../web/src/map/terrain/terrainprotocol";
+import { elevationFromRgba } from "../../web/src/map/terrain/terrain";
+import { levelShadeEdge, TERRAIN_DETAIL_MAX_ZOOM, terrainTileCovered } from "../../web/src/map/terrain/terrainprotocol";
+
+describe("polar hillshade", () => {
+  it.each([true, false])("levels the outer stencil without changing the interior (south = %s)", (south) => {
+    const tile = new Uint8ClampedArray(2 * 128 * 4);
+    for (let i = 0; i < tile.length; i += 8) tile.set([132, 64, 0, 255, 127, 240, 0, 255], i);
+    const original = tile.slice();
+    levelShadeEdge(tile, 2, south);
+    const read = (x: number, distance: number) => elevationFromRgba(tile, 2, x, south ? 127 - distance : distance);
+    for (const x of [0, 1]) {
+      for (let d = 0; d < 4; d++) expect(read(x, d)).toBe(0);
+      for (let d = 4; d <= 48; d++) expect(Math.abs(read(x, d))).toBeGreaterThan(Math.abs(read(x, d - 1)));
+    }
+    const start = south ? 0 : 48 * 8;
+    const end = south ? 80 * 8 : tile.length;
+    expect(tile.slice(start, end)).toEqual(original.slice(start, end));
+  });
+});
 
 /** The tile holding a point at a zoom, in the Web Mercator scheme. */
 function tileAt(latitude: number, longitude: number, zoom: number): [number, number] {

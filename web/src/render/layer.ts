@@ -21,9 +21,12 @@ import {
   createLinearSampler,
   gridMesh,
   isGlobe,
+  MERCATOR_LIMIT,
+  NORTH_POLE_Y,
   PROJECTION_UNIFORM_NAMES,
   projectionPrelude,
   SKIRT_OFFSET,
+  SOUTH_POLE_Y,
   setProjectionUniforms,
   skirtedTileMesh,
   surfaceTiles,
@@ -117,6 +120,11 @@ ${prelude}
 in vec2 a_position;
 uniform vec4 u_tile;
 out vec2 v_mercator;
+#ifdef XUE_GLOBE
+out vec4 v_sphere;
+const float NORTH = ${NORTH_POLE_Y}.0;
+const float SOUTH = ${SOUTH_POLE_Y}.0;
+#endif
 #ifdef XUE_TERRAIN
 ${TERRAIN_VERTEX_GLSL}
 uniform float u_dem_texel_meters;
@@ -124,16 +132,37 @@ out vec2 v_dem;
 #endif
 void main() {
 #ifdef XUE_TERRAIN
-  // A skirt vertex (projection.ts) hangs below the edge vertex it copies.
-  bool skirt = a_position.x >= ${SKIRT_OFFSET - 1}.0;
-  vec2 position = skirt ? a_position - ${SKIRT_OFFSET}.0 : a_position;
+  vec2 skirt = step(vec2(${SKIRT_OFFSET}.0), a_position);
+  vec2 position = a_position - skirt * ${SKIRT_OFFSET}.0;
   v_mercator = u_tile.xy + position * u_tile.z;
   vec2 tilePosition = position * 8192.0;
   v_dem = surfaceDemCoord(tilePosition);
-  float drop = skirt ? u_terrain_dim * u_dem_texel_meters * 0.02 * u_terrain_exaggeration : 0.0;
+#ifdef XUE_GLOBE
+  // The terrain closes each outer row with a fan at sea level. Match
+  // its depth exactly and leave the DEM coordinates at the rim.
+  if (skirt.y > 0.0 && (v_mercator.y == 0.0 || v_mercator.y == 1.0)) {
+    bool north = v_mercator.y == 0.0;
+    v_sphere = vec4(0.0, north ? 1.0 : -1.0, 0.0, 1.0);
+    v_mercator.y = north ? -1.0 : 2.0;
+    gl_Position = projectTileFor3D(vec2(tilePosition.x, north ? NORTH : SOUTH), 0.0);
+    return;
+  }
+  v_sphere = vec4(projectToSphere(tilePosition), 0.0);
+#endif
+  float drop = any(greaterThan(skirt, vec2(0.0))) ? u_terrain_dim * u_dem_texel_meters * 0.02 * u_terrain_exaggeration : 0.0;
   gl_Position = projectTileFor3D(tilePosition, surfaceElevation(v_dem) - drop);
 #else
   v_mercator = u_tile.xy + a_position * u_tile.z;
+#ifdef XUE_GLOBE
+  if (a_position.y == NORTH || a_position.y == SOUTH) {
+    bool north = a_position.y == NORTH;
+    v_sphere = vec4(0.0, north ? 1.0 : -1.0, 0.0, 1.0);
+    v_mercator.y = north ? -1.0 : 2.0;
+    gl_Position = projectTile(v_mercator, a_position);
+    return;
+  }
+  v_sphere = vec4(projectToSphere(v_mercator), float(a_position.y < 0.0 || a_position.y > 1.0));
+#endif
   gl_Position = projectTile(v_mercator);
 #endif
 }`;
@@ -142,6 +171,9 @@ void main() {
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec2 v_mercator;
+#ifdef XUE_GLOBE
+in vec4 v_sphere;
+#endif
 ${GRID_GLSL}
 ${GRID_TABLE_GLSL}
 #ifdef XUE_TERRAIN
@@ -239,6 +271,11 @@ uniform vec2 u_step;
 uniform vec4 u_grid_cone;
 uniform vec2 u_size;
 uniform float u_mix;
+#ifdef XUE_GLOBE
+// Angular distance to each last non-polar ring, then the two pole
+// codes in the same units as sampleCode. A negative code disables it.
+uniform vec4 u_poles;
+#endif
 // 1.0 when the grid's columns cover the full 360 degrees. A regional grid
 // (a showcase case) covers only part of the world, and every longitude
 // outside it has no data to show.
@@ -574,6 +611,23 @@ vec4 phaseColor(float code, float longitude, float latitude) {
 void main() {
   float longitude = fract(v_mercator.x) * 360.0 - 180.0;
   float latitude = 90.0 - (360.0 / PI) * atan(exp((v_mercator.y * 2.0 - 1.0) * PI));
+  float relief = 1.0;
+#ifdef XUE_GLOBE
+  // Invert the same sphere MapLibre projects. Cartesian coordinates
+  // interpolate through the dateline and converge to a single pole.
+  // On a cap triangle the interpolated cap weight can be negative
+  // in the helper lanes just beyond the rim. Invert those too so
+  // fwidth sees a continuous gradient on contours crossing the rim.
+  if (v_sphere.w != 0.0) {
+    float radius = length(v_sphere.xz);
+    longitude = radius > 0.0 ? degrees(atan(v_sphere.x, v_sphere.z)) : 0.0;
+    float distanceToPole = degrees(atan(radius, abs(v_sphere.y)));
+    latitude = sign(v_sphere.y) * (90.0 - distanceToPole);
+    // No DEM beyond the rim. Ease out its last slope and shadow
+    // over a quarter degree, independently of the mesh subdivision.
+    relief = 1.0 - smoothstep(0.0, 0.25, abs(latitude) - ${MERCATOR_LIMIT});
+  }
+#endif
   // Degrees east of the grid origin, wrapped into [0, 360): a global grid
   // indexes from -180, and a regional window that crosses the
   // antimeridian stays contiguous instead of splitting in two.
@@ -585,9 +639,12 @@ void main() {
   // and takes the bilinear path there, which is harmless.
   vec2 footprint = fwidth(vec2(u, v) * u_size);
   fastFilter = max(footprint.x, footprint.y) > 0.7;
-  // Outside the grid there is no data. The pole-to-pole production grids
-  // never leave the vertical range, so only a cropped grid is ever clipped;
-  // without this the edge texels would smear across the whole map.
+#ifdef XUE_GLOBE
+  // Global Gaussian grids stop just short of each pole. Keep the last
+  // texel available across that gap, including on the flat globe mesh.
+  if (u_poles.x > 0.0) v = max(v, 0.0);
+  if (u_poles.y > 0.0) v = min(v, 1.0);
+#endif
   if (v < 0.0 || v > 1.0 || (u_wrap < 0.5 && (u < 0.0 || u > 1.0))) discard;
   if (outsideDomain(longitude, latitude)) discard;
   if (u_band.x > 0.5 && mod(longitude - u_band.y, 360.0) > u_band.z) discard;
@@ -638,6 +695,20 @@ void main() {
     float speed = clamp(length(wind) / u_vector_max, 0.0, 1.0);
     color = texture(u_palette, vec2((speed * 255.0 + 0.5) / 256.0, 0.5));
   } else {
+#ifdef XUE_GLOBE
+    // Every meridian meets at one scalar value. Interpolate from the
+    // first distinct ring, even when the file repeats the pole itself
+    // with a different value at every longitude.
+    float radius = latitude > 0.0 ? u_poles.x : u_poles.y;
+    float pole = latitude > 0.0 ? u_poles.z : u_poles.w;
+    float distanceToPole = 90.0 - abs(latitude);
+    float poleWeight = 0.0;
+    if (pole >= 0.0 && distanceToPole < radius) {
+      float ring = sign(latitude) * (90.0 - radius);
+      v = ((ring - u_first.y) / u_step.y + 0.5) / u_size.y;
+      poleWeight = 1.0 - distanceToPole / radius;
+    }
+#endif
     bool missing = false;
     code = sampleCode(u_data, vec2(u, v), missing);
     if (missing) discard;
@@ -648,8 +719,11 @@ void main() {
       // A class field steps: halfway between two classes is a third.
       code = u_nearest > 1.5 ? (u_mix < 0.5 ? code : codeB) : mix(code, codeB, u_mix);
     }
+#ifdef XUE_GLOBE
+    code = mix(code, pole, poleWeight);
+#endif
 #ifdef XUE_TERRAIN
-    if (u_lapse.x > 0.0) code = clamp(code + u_lapse.x * lapseCodes(longitude, latitude, code), 0.0, u_lapse.z);
+    if (relief * u_lapse.x > 0.0) code = clamp(code + relief * u_lapse.x * lapseCodes(longitude, latitude, code), 0.0, u_lapse.z);
 #endif
     color = u_phase > 0.5
       ? phaseColor(code, longitude, latitude)
@@ -674,13 +748,14 @@ void main() {
     color.a *= u_fill_alpha;
     color = mix(color, u_line_color, lines);
   }
-  // The field covers the basemap's shadow layer, so it carries the shadows
-  // itself.
-  color.rgb *= mix(1.0, 1.0 - u_shadow_strength, 1.0 - sunlit(v_mercator));
+  // Ease the last DEM slope and shadow into flat ground. Skipping
+  // lighting altogether changes even the colour of a flat surface.
+  vec2 ground = vec2(longitude / 360.0 + 0.5, clamp(v_mercator.y, 0.0, 1.0));
+  color.rgb *= mix(1.0, 1.0 - u_shadow_strength * relief, 1.0 - sunlit(ground));
 #ifdef XUE_TERRAIN
   // Over 3D terrain the field hides the hillshade beneath it, so it carries
   // the relief itself.
-  color.rgb = min(color.rgb * surfaceShade(v_dem), vec3(1.0));
+  color.rgb = min(color.rgb * surfaceShade(v_dem, relief), vec3(1.0));
 #endif
   out_color = vec4(color.rgb * color.a, color.a);
 }`;
@@ -834,12 +909,37 @@ interface FrameSlot {
    * by identity so redundant per-rAF uploads are skipped during blend
    * sweeps. */
   plane: Uint8Array | null;
+  /** Mean of each terminal row, computed once if the globe needs it. */
+  poles?: [number, number];
   /** The three planes a composite frame was uploaded from, or null. */
   planes: readonly Uint8Array[] | null;
   /** Plane `smooth` was built from, and the coverage and kernel it was built
    * with; a mismatch on either means the pass has to run again. */
   smoothedPlane: Uint8Array | null;
   smoothedKey: string;
+}
+
+/** Latitude of the nearest distinct ring measured from each pole. A
+ * Gaussian grid has a gap there, a pole-inclusive grid repeats ±90°. */
+export function polarRadii(grid: GeoGrid): [number, number] {
+  if (!grid.wraps || grid.height < 3) return [0, 0];
+  const step = -grid.latitudeStep;
+  const north = 90 - grid.firstLatitude;
+  const south = 90 + grid.firstLatitude - step * (grid.height - 1);
+  if (Math.min(north, south) < -1e-6 || Math.max(north, south) > step + 1e-6) return [0, 0];
+  return [north > 1e-6 ? north : step, south > 1e-6 ? south : step];
+}
+
+/** Average in code space, before the palette and without rewriting the
+ * decoder's plane. Both rows have equally spaced longitudes. */
+export function polarMeans(plane: Uint8Array, width: number): [number, number] {
+  let north = 0;
+  let south = 0;
+  for (let i = 0; i < width; i++) {
+    north += plane[i]!;
+    south += plane[plane.length - width + i]!;
+  }
+  return [north / (255 * width), south / (255 * width)];
 }
 
 /** A Gaussian's weights out to three standard deviations, unnormalised: the
@@ -966,6 +1066,7 @@ export class ForecastLayer implements CustomLayerInterface {
   /** Whether the columns cover the full 360 degrees. Drives both the
    * horizontal texture wrap mode and the shader's out-of-grid clip. */
   private wraps = true;
+  private radii: [number, number] = [0, 0];
   /** The model's own footprint, when a resampled grid extends past it (domain.ts);
    * the shader draws nothing outside. */
   private domain: LambertDomain | null = null;
@@ -1000,6 +1101,7 @@ export class ForecastLayer implements CustomLayerInterface {
     this.gridTableUploaded = null;
     this.cellDegrees = gridMapFor(grid).nominalStepDegrees();
     this.wraps = grid.wraps;
+    this.radii = polarRadii(grid);
     this.hasFrame = false;
     // Texture dimensions changed; every plane must be re-uploaded.
     this.forgetPlanes();
@@ -1534,7 +1636,39 @@ export class ForecastLayer implements CustomLayerInterface {
     const [internal, format] = this.vector ? [gl.RG8, gl.RG] : [gl.R8, gl.RED];
     gl.texImage2D(gl.TEXTURE_2D, 0, internal, this.width, this.height, 0, format, gl.UNSIGNED_BYTE, planes);
     slot.plane = planes;
+    slot.poles = undefined;
     slot.planes = null;
+  }
+
+  private bindPoles(gl: WebGL2RenderingContext, slots: [FrameSlot, FrameSlot]): void {
+    const location = this.uniforms.u_poles;
+    if (!location) return;
+    const { uStart, uEnd, vStart, vEnd } = this.coverage;
+    const complete = uStart === 0 && uEnd === 1 && !this.band && !this.domain;
+    const north = complete && vStart === 0 ? this.radii[0] : 0;
+    const south = complete && vEnd === 1 ? this.radii[1] : 0;
+    // Only full, continuous scalar rings have an unambiguous average.
+    // In particular the local east/north wind basis turns with longitude.
+    if (
+      (!north && !south) ||
+      this.sampling !== "smooth" ||
+      this.floorNoData ||
+      this.vector ||
+      this.composite ||
+      !slots[0].plane
+    ) {
+      gl.uniform4f(location, north, south, -1, -1);
+      return;
+    }
+    const a = (slots[0].poles ??= polarMeans(slots[0].plane, this.width));
+    const b = this.mixWeight > 0 && slots[1].plane ? (slots[1].poles ??= polarMeans(slots[1].plane, this.width)) : a;
+    gl.uniform4f(
+      location,
+      north,
+      south,
+      north ? a[0] + (b[0] - a[0]) * this.mixWeight : -1,
+      south ? a[1] + (b[1] - a[1]) * this.mixWeight : -1,
+    );
   }
 
   /** What the smoothing pass would be built from right now, or null when
@@ -1626,6 +1760,7 @@ export class ForecastLayer implements CustomLayerInterface {
     const cached = this.surfacePrograms.get(key);
     if (cached) return cached;
     const defines = terrain ? ["XUE_TERRAIN"] : [];
+    if (isGlobe(args)) defines.push("XUE_GLOBE");
     const built = buildProgramInfo(
       gl,
       withDefines(surfaceVertexShader(projectionPrelude(args)), defines),
@@ -1765,6 +1900,7 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.uniform2f(this.uniforms.u_size!, this.width, this.height);
     gl.uniform1f(this.uniforms.u_mix!, this.slots[1].plane ? this.mixWeight : 0);
     gl.uniform1f(this.uniforms.u_wrap!, this.wraps ? 1 : 0);
+    this.bindPoles(gl, this.slots);
     gl.uniform4f(
       this.uniforms.u_cover!,
       this.coverage.uStart,
@@ -1855,7 +1991,12 @@ export class ForecastLayer implements CustomLayerInterface {
       // so the depth it left decides what a ridge hides, and a nudge toward
       // the camera settles the ties in the field's favour. Nothing is
       // written, so the layers above still see the terrain's depth.
-      const mesh = this.ensureTileMesh(gl, terrainMeshSize(this.map));
+      const size = terrainMeshSize(this.map);
+      const mesh = this.ensureTileMesh(gl, size);
+      // The final two strips bridge mismatched levels of detail. Where
+      // all the globe tiles line up, draw just the grid and polar strips.
+      const aligned = isGlobe(input) && tiles.every((tile) => tile.size === tiles[0]!.size);
+      const count = aligned ? mesh.count - 2 * size * 6 : mesh.count;
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(false);
@@ -1865,7 +2006,7 @@ export class ForecastLayer implements CustomLayerInterface {
       gl.bindVertexArray(mesh.vertexArray);
       for (const tile of tiles) {
         bindSurfaceTile(gl, this.uniforms, tile, DEM_TEXTURE_UNIT, this.demSampler, null);
-        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
       }
       gl.bindSampler(DEM_TEXTURE_UNIT, null);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -1942,6 +2083,7 @@ const MAP_UNIFORM_NAMES = [
   "u_size",
   "u_mix",
   "u_wrap",
+  "u_poles",
   "u_cover",
   "u_decode",
   "u_floor_nodata",

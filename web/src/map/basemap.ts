@@ -4,10 +4,11 @@
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
 import type { Map as MaplibreMap, MapOptions } from "maplibre-gl";
 import { type GroundId, variableSpec } from "../data/variables";
+import { isGlobeProjection } from "../render/projection";
 import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
-import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES } from "./terrain/terrainprotocol";
+import { GLOBE_SHADE_TILES, TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES } from "./terrain/terrainprotocol";
 
 interface BasemapTones {
   ocean: string;
@@ -178,6 +179,7 @@ type HillshadePaint = NonNullable<HillshadeLayer["paint"]>;
  * reaches a tile's zoom — most of the world, China included — and MapLibre
  * then overzooms the z12 tile, which costs sharpness and no requests. */
 export const TERRAIN_LAYER = "hillshade";
+export const GLOBE_HILLSHADE = "globe-hillshade";
 
 /** The relief's ink, per ground. On paper the shadow is the chart's own warm
  * brown and the highlight is paper white; on the dark grounds both steps hug
@@ -226,16 +228,17 @@ export function hillshadeOverFieldsPaint(darkGround: boolean): HillshadePaint {
   return HILLSHADE_OVER_FIELDS_INK[darkGround ? "dark" : "light"];
 }
 
-/** Which of the two relief layers draws. On the flat map the one over the
+/** Which relief layer draws. On the flat map the one over the
  * fields does, and the one under them steps aside so a translucent field
  * (clear air in a rain map) is not shaded twice. Over the 3D relief the
  * field shader shades itself (layer.ts `surfaceShade`), so the ground's own
  * hillshade comes back and the one over the fields goes. */
 export function syncReliefLayers(map: MaplibreMap): void {
   const draped = map.getTerrain() !== null;
-  if (map.getLayer(TERRAIN_LAYER)) map.setLayoutProperty(TERRAIN_LAYER, "visibility", draped ? "visible" : "none");
-  if (map.getLayer(RELIEF_OVER_FIELDS_LAYER))
-    map.setLayoutProperty(RELIEF_OVER_FIELDS_LAYER, "visibility", draped ? "none" : "visible");
+  const active = !draped ? RELIEF_OVER_FIELDS_LAYER : isGlobeProjection(map) ? GLOBE_HILLSHADE : TERRAIN_LAYER;
+  for (const id of [TERRAIN_LAYER, GLOBE_HILLSHADE, RELIEF_OVER_FIELDS_LAYER]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", id === active ? "visible" : "none");
+  }
 }
 
 export function buildBasemapStyle(): BasemapStyle {
@@ -257,7 +260,7 @@ export function buildBasemapStyle(): BasemapStyle {
       // ocean, no basemap — when api.protomaps.com is unreachable.
       protomaps: {
         type: "vector",
-        tiles: [BASEMAP_TILES],
+        tiles: [`${BASEMAP_TILES}#xue-coast/{z}/{x}/{y}`],
         maxzoom: 15,
         attribution: "Protomaps © OpenStreetMap contributors",
       },
@@ -267,6 +270,15 @@ export function buildBasemapStyle(): BasemapStyle {
       [TERRAIN_SOURCE]: {
         type: "raster-dem",
         tiles: TERRAIN_DETAIL_TILES,
+        encoding: "terrarium",
+        maxzoom: TERRAIN_DETAIL_MAX_ZOOM,
+        attribution: TERRAIN_ATTRIBUTION,
+      },
+      // A separate source keeps ordinary DEM tiles cached for the
+      // plane. Only a draped globe makes this hillshade visible.
+      [GLOBE_HILLSHADE]: {
+        type: "raster-dem",
+        tiles: GLOBE_SHADE_TILES,
         encoding: "terrarium",
         maxzoom: TERRAIN_DETAIL_MAX_ZOOM,
         attribution: TERRAIN_ATTRIBUTION,
@@ -352,7 +364,13 @@ function withHillshade(layers: BasemapStyle["layers"], paint: HillshadePaint): B
   };
   const at = layers.findIndex((layer) => layer.id === "earth");
   if (at < 0) throw new Error("basemap style has no earth layer");
-  return [...layers.slice(0, at + 1), hillshade, ...layers.slice(at + 1)];
+  const globe: HillshadeLayer = {
+    ...hillshade,
+    id: GLOBE_HILLSHADE,
+    source: GLOBE_HILLSHADE,
+    layout: { visibility: "none" },
+  };
+  return [...layers.slice(0, at + 1), globe, hillshade, ...layers.slice(at + 1)];
 }
 
 /** The flavor's street-level detail, toned down so a field stays the
@@ -386,7 +404,7 @@ function withCoastline(layers: BasemapStyle["layers"]): BasemapStyle["layers"] {
     type: "line",
     source: "protomaps",
     "source-layer": "earth",
-    filter: ["==", "$type", "Polygon"],
+    filter: ["any", ["==", "xue_coast", true], ["all", ["!has", "xue_coast"], ["==", "$type", "Polygon"]]],
     layout: { "line-join": "round", "line-cap": "round" },
     // The color is the ground's ink, set by `applyBasemapInk`; this is only
     // what the layer carries until the style has loaded.
