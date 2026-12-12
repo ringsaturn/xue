@@ -431,9 +431,11 @@ retires a case.
    Collection. The build writes those together, and the upload refuses a tree
    that lacks one or whose `items.json` and `showcase.json` disagree.
 
-   The sitemap lists what that catalog holds, read at shell build time, so
-   the new case's `/showcase/<id>` pages (one per language) appear in `sitemap.xml` at the next
-   Pages deploy — run the `deploy pages` workflow by hand if none is due.
+   The case's own pages (`/showcase/<id>`, one per language) and the sitemap
+   are written at shell build time from that catalog. Until the next Pages
+   deploy the list shows the new case's card and the card's link answers 404,
+   so the upload is followed by a deploy: run the `deploy pages` workflow by
+   hand unless a push is about to start one.
 
 ## Choosing a run
 

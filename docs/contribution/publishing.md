@@ -647,6 +647,12 @@ anything, a tree missing any of the three or whose `items.json` and
 `showcase.json` list different cases. Authoring:
 [`showcase/README.md`](../../showcase/README.md).
 
+A case's pages (`/showcase/<id>` in every language) and its sitemap entries
+are built with the shell from the published catalog, so an upload is
+followed by a Pages deploy (`gh workflow run deploy-pages.yml`, unless a push
+is about to start one). Until that deploy the list shows the case's card and
+the card's link answers 404.
+
 ## The shell
 
 `deploy-pages.yml` deploys the shell on every push to `main` that touches
