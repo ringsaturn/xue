@@ -339,10 +339,10 @@ prefix; a crawler stays.
   and `?units=`.
 - https://xue.ringsaturn.me/warming — the ERA5 annual mean 2 m temperature
   from 1979 to 2025 (the showcase case `global-warming-1979-2025`): a map of
-  a year's anomaly or of the linear trend, on the globe or flat, against the
-  mean of 1979–2025 or of 1991–2020; the global mean and five latitude
-  bands by year; a clicked place's own years. It takes `?units=`. The page
-  keeps no state in the URL.
+  a year's anomaly or of the linear trend on a globe, against the mean of
+  1979–2025 or of 1991–2020; the global mean and five latitude bands by
+  year; a clicked place's own years. It takes `?units=`. The page keeps no
+  state in the URL.
 - https://xue.ringsaturn.me/compare — every live forecast model at
   one point on one clock (`?lat=<deg>&lon=<deg>`, `?span=120|360` hours,
   `?fields=tmp2m,prate,wind10m,...` among `tmp2m dpt2m prate wind10m gust

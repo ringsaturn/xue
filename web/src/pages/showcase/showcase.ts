@@ -10,8 +10,8 @@ import {
   localizedText,
   type ShowcaseCase,
 } from "../../features/case/showcase-catalog";
-import { formatYears, splitClimateCase, yearlySpan } from "../../products/climate/case";
-import { formatPerDecade } from "../../products/climate/format";
+import { CLIMATE_CASE_ID, formatYears, splitClimateCase, yearlySpan } from "../../products/climate/case";
+import { formatDifference } from "../../products/climate/format";
 import { CLIMATE_RECORD } from "../../products/climate/record";
 import { paintStripes, registeredScale, stripeColours } from "../../products/climate/scale";
 import { FIRST_YEAR, LAST_YEAR, trendPerDecade, warmestIndices } from "../../products/climate/warming";
@@ -213,7 +213,9 @@ function buildWarmingCard(canvas: HTMLCanvasElement = document.createElement("ca
   item.className = "showcase-card is-pinned";
   const link = document.createElement("a");
   link.href = shellPath("/warming");
-  link.setAttribute("aria-label", t("showcaseCaseAria", { title: t("warmingTitle") }));
+  // The card opens the page, which is no case of the viewer: it is named
+  // by the page's own title.
+  link.setAttribute("aria-label", t("warmingTitle"));
 
   const figure = document.createElement("div");
   figure.className = "showcase-thumb";
@@ -237,18 +239,25 @@ function buildWarmingCard(canvas: HTMLCanvasElement = document.createElement("ca
   facts.append(
     definition(t("warmingCardYears"), formatYears([FIRST_YEAR, LAST_YEAR])),
     definition(t("warmingCardWarmest"), warmest === undefined ? "" : String(FIRST_YEAR + warmest)),
-    definition(t("warmingFactTrend"), formatPerDecade(trendPerDecade(CLIMATE_RECORD.global)), true),
+    definition(t("warmingFactTrend"), formatDifference(trendPerDecade(CLIMATE_RECORD.global), 2), true),
   );
   body.append(title, summary, facts);
   const foot = document.createElement("div");
   foot.className = "showcase-foot";
+  // The tags' place holds the link to the record as a case of the viewer,
+  // a sibling of the card's own link laid over it, as on the storm card.
+  const spacer = document.createElement("span");
   const play = document.createElement("span");
   play.className = "showcase-play";
   play.setAttribute("aria-hidden", "true");
-  foot.append(play);
+  foot.append(spacer, play);
   body.append(foot);
   link.append(figure, body);
-  item.append(link);
+  const viewer = document.createElement("a");
+  viewer.className = "showcase-card-link";
+  viewer.href = caseHref(CLIMATE_CASE_ID);
+  viewer.textContent = `${t("warmingCardViewer")} →`;
+  item.append(link, viewer);
   return { item, canvas };
 }
 
