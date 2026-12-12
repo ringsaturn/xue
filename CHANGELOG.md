@@ -5,6 +5,26 @@ formats and their schema versions, the catalog and the data API. Code
 releases are the `v*` tags (the `xue` crate and the `xuepy` wheel); their
 changes are in `git log`.
 
+## 2026-12-12
+
+- A showcase case's `timeline` admits `yearly`, a record of years, one
+  frame a calendar year (`showcase/README.md`, `docs/stac.md`). The axis of
+  such a case is nominal: a frame's year is the UTC year of `runTime` plus
+  the frame's offset in axis units, and the stores' `time` coordinate does
+  not hold it. The case's Item carries `xue:timeline: "yearly"` (the
+  `stac-item` schema's enum is wider by that value), is dated by its years
+  (`start_datetime` the first year's first instant, `end_datetime` the last
+  year's last second, a `time` dimension with `step: "P1Y"`) and declares
+  no forecast fields. A shell built before this leaves such a row out of
+  its list and reads the rest of the catalog as before.
+- New registered variable `tmpa2m`, the 2 m temperature anomaly (GRIB2
+  0/0/9 at 2 m above ground, °C, a sixteenth of a degree a code from −8;
+  `docs/bundle.md`). No source publishes it in its runs.
+- New showcase case `global-warming-1979-2025` (`docs/sources.md`, `era5`):
+  the ERA5 annual mean 2 m temperature from 1979 to 2025 as `tmpa2m`
+  against the mean of those years, on the whole 0.25° grid, with a series
+  store. It is the first case with a `yearly` timeline.
+
 ## 2026-12-11
 
 - New product `airport-climate`, schema 1 (`docs/airport-climate.md`): the

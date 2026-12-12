@@ -92,6 +92,14 @@ retires a case.
      dated by its years ([`docs/stac.md`](../docs/stac.md), "The
      showcase").
 
+     The one yearly case, `global-warming-1979-2025`, has no definition
+     under `showcase/cases/` and is not built by `xue showcase build`:
+     `xue era5-annual` writes its directory, `case.json` included, from
+     monthly means
+     ([`docs/contribution/sources.md`](../docs/contribution/sources.md),
+     "era5, the annual record"), and `xue showcase catalog` lists it from
+     that `case.json` as it lists every case on the data root.
+
    An observation case on the CMA radar mosaic is the same file with one
    substitution: instead of a `run` to fetch it names the local `dataset`
    it is built from, and `hours` counts from the first frame of that file
