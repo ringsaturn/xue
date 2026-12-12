@@ -31,6 +31,7 @@ from xuebuild.fire import schema as fire_schema
 from xuebuild.manifest import build_bin_manifest
 from xuebuild.nexrad import schema as nexrad_schema
 from xuebuild.pointproduct import crc32_hex, encode_json
+from xuebuild.showcase import TIMELINES
 from xuebuild.sounding import schema as sounding_schema
 from xuebuild.sources import SOURCES, source_spec
 from xuebuild.synop import schema as synop_schema
@@ -910,6 +911,96 @@ class CaseItemTests(unittest.TestCase):
         bare = stac.case_item(self._entry(), manifest, "0badf00d")["properties"]
         self.assertNotIn("xue:view", bare)
         self.assertNotIn("xue:markers", bare)
+
+    def _yearly_case(self, time: dict | None = None, **overrides: object) -> dict:
+        """The Item of a record of years on ERA5: forty-seven frames from a
+        run time in 1979, an hour of the nominal axis a year, unless ``time``
+        gives the poster another axis."""
+        source = source_spec("era5")
+        metadata = json.loads(_metadata(grid=GLOBAL_POSTER_GRID, count=47))
+        if time is not None:
+            metadata["time"] = time
+        manifest = build_bin_manifest(
+            datetime(1979, 1, 1, tzinfo=UTC),
+            bundles=[_store_entry("tmp2m", poster=_poster("tmp2m", json.dumps(metadata)))],
+            expected_hours=46,
+            model=source.manifest_model,
+            product=source.product,
+            require_core_variables=False,
+        )
+        entry = self._entry(
+            id="annual-record",
+            modelId="era5",
+            model=source.manifest_model,
+            product=source.product,
+            run="1979010100",
+            runTime="1979-01-01T00:00:00Z",
+            forecastHours=46,
+            bbox=[-180.0, -90.0, 180.0, 90.0],
+            dataBbox=[-180.0, -90.0, 180.0, 90.0],
+            grid={"width": 1440, "height": 721},
+            variables=["tmp2m"],
+            defaultVariable="tmp2m",
+            manifestPath="showcase/annual-record/manifest.json",
+            timeline="yearly",
+        )
+        del entry["eventTime"]
+        entry.update(overrides)
+        return stac.case_item(entry, manifest, "0badf00d")
+
+    def test_a_record_of_years_is_dated_by_its_years(self) -> None:
+        item = self._yearly_case()
+        properties = item["properties"]
+        self.assertEqual(properties["xue:timeline"], "yearly")
+        # The whole of the first year to the whole of the last, where the
+        # nominal axis ends forty-six hours after it starts.
+        self.assertEqual(properties["start_datetime"], "1979-01-01T00:00:00Z")
+        self.assertEqual(properties["end_datetime"], "2025-12-31T23:59:59Z")
+        self.assertEqual(properties["datetime"], properties["start_datetime"])
+        self.assertEqual(
+            properties["cube:dimensions"]["time"],
+            {"type": "temporal", "extent": ["1979-01-01T00:00:00Z", "2025-01-01T00:00:00Z"], "step": "P1Y"},
+        )
+        # The run time the rule counts from is the manifest's, as it stands.
+        self.assertEqual(properties["xue:runTime"], "1979-01-01T00:00:00Z")
+        self.assertEqual(properties["xue:frameCount"], 47)
+        # No cycle and no leads: a reanalysis's record declares no forecast.
+        self.assertFalse(properties["xue:observation"])
+        self.assertNotIn(stac.FORECAST_EXTENSION, item["stac_extensions"])
+        for field in ("forecast:reference_datetime", "forecast:horizon", "forecast:perturbed"):
+            self.assertNotIn(field, properties)
+
+    def test_a_record_of_years_is_still_found_by_its_event(self) -> None:
+        properties = self._yearly_case(eventTime="2024-07-22T00:00:00Z")["properties"]
+        self.assertEqual(properties["datetime"], "2024-07-22T00:00:00Z")
+        self.assertEqual(properties["start_datetime"], "1979-01-01T00:00:00Z")
+        self.assertEqual(properties["end_datetime"], "2025-12-31T23:59:59Z")
+
+    def test_a_record_s_years_count_offsets_in_the_axis_s_own_units(self) -> None:
+        # Offsets 1, 2, 4 of a six-minute axis are the years 1980, 1981, 1983.
+        time = {"unitSeconds": 360, "firstFrameOffset": 1, "frameCount": 3, "frameOffsets": [1, 2, 4]}
+        properties = self._yearly_case(time)["properties"]
+        self.assertEqual(properties["start_datetime"], "1980-01-01T00:00:00Z")
+        self.assertEqual(properties["end_datetime"], "1983-12-31T23:59:59Z")
+        dimension = properties["cube:dimensions"]["time"]
+        self.assertIsNone(dimension["step"])
+        self.assertEqual(dimension["values"], ["1980-01-01T00:00:00Z", "1981-01-01T00:00:00Z", "1983-01-01T00:00:00Z"])
+
+    def test_the_item_schema_takes_the_timelines_a_case_may_name(self) -> None:
+        item = json.loads((FIXTURES / "stac" / "case.item.json").read_text(encoding="utf-8"))
+        for timeline in TIMELINES:
+            with self.subTest(timeline=timeline):
+                item["properties"]["xue:timeline"] = timeline
+                jsonschemas.check("stac-item", item)
+        item["properties"]["xue:timeline"] = "weekly"
+        self.assertTrue(jsonschemas.errors("stac-item", item))
+
+    def test_a_daily_record_keeps_the_axis_s_own_dates(self) -> None:
+        properties = self._yearly_case(timeline="daily")["properties"]
+        self.assertEqual(properties["start_datetime"], "1979-01-01T00:00:00Z")
+        self.assertEqual(properties["end_datetime"], "1979-01-02T22:00:00Z")
+        self.assertEqual(properties["cube:dimensions"]["time"]["step"], "PT1H")
+        self.assertEqual(properties["forecast:reference_datetime"], "1979-01-01T00:00:00Z")
 
     def test_a_window_across_the_antimeridian_is_two_polygons(self) -> None:
         source = source_spec("mrms")
