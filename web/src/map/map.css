@@ -267,3 +267,16 @@
 .place-search-panel[hidden] {
   display: none;
 }
+
+/* The same geographic label as earth_label_islands, projected past the
+ * tile limit. PolarLabels reads the size, spacing and ink from the layer. */
+.pole-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-synthesis: style;
+  paint-order: stroke fill;
+}

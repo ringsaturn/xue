@@ -72,6 +72,7 @@ import {
   FORECAST_ANCHOR_LAYER,
   syncReliefLayers,
 } from "../map/basemap";
+import { PolarLabels } from "../map/globelabels";
 import { anyGrid } from "../map/grid/gridstate";
 import { createMapDecor } from "../map/mapdecor";
 import { grid, onMapPrefsChange } from "../map/mapprefs";
@@ -451,6 +452,7 @@ function inkOverlays(darkGround: boolean): void {
 
 /** The contour and thickness labels, repainted with the basemap's names. */
 function inkLabels(): void {
+  polarLabels?.applyInk();
   applyLabelInk();
   compareLabels.applyLabelInk();
   thicknessLabels.applyInk();
@@ -559,7 +561,7 @@ const viewControl = new ViewControl({
   onVolumeTool: (kind) => pressDragTool(kind),
   onContours: () => mapDecor.terrainContours?.setEnabled(!mapDecor.terrainContours.enabled),
   onMeasure: (kind) => pressMeasureTool(kind),
-  onProjection: (globe) => syncMinZoom(globe),
+  onProjection: syncGlobe,
 });
 map.addControl(viewControl, "top-right");
 
@@ -655,6 +657,13 @@ function syncMinZoom(globe: boolean): void {
 
 /** Named peaks, drawn while the ground is in 3D relief. */
 const peakLabels = new PeakLabels(map, () => ({ basemapLang, intlLocale }));
+const polarLabels = basemapLabelsShown() ? new PolarLabels(map) : null;
+
+function syncGlobe(globe: boolean): void {
+  syncMinZoom(globe);
+  polarLabels?.setGlobe(globe);
+  if (globe && polarLabels) applyBasemapInk(document.body.dataset.ground === "dark");
+}
 
 function syncPeakLabels(): void {
   if (peakLabels.setVisible(map.getTerrain() !== null && basemapLabelsShown()))
@@ -666,7 +675,7 @@ function syncPeakLabels(): void {
 function applySceneFromUrl(): void {
   if (urlScene.globe) {
     map.setProjection(globeProjection(urlScene.terrain !== null));
-    syncMinZoom(true);
+    syncGlobe(true);
     // The map opened on the plane, which holds a low-zoom center to the
     // latitudes that fill the viewport (a link to 85° opened at 49°); the
     // globe takes the link's camera as written.
@@ -3863,6 +3872,7 @@ function applyLocale(): void {
   renderProbe();
   syncBasemapStyle();
   peakLabels.syncLanguage();
+  polarLabels?.syncLanguage();
   // The H/L letters on the pressure centers are the dictionary's.
   refreshLabels();
   compareLabels.refreshLabels();
