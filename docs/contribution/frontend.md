@@ -358,7 +358,9 @@ and the window shrinks to fit it.
   centred near a pole sits below z0, and at z0 a drag north stalled near
   75°. Setting a projection constrains the camera to it without a move
   event, so the switch jumps to where the camera landed and the layers and
-  the address bar follow. A `#map=` link on the globe is applied again once
+  the address bar follow. The globe switch's pressed state also hides
+  the decorative screen grid (`.atmosphere`). Geographic grids keep
+  their own settings. A `#map=` link on the globe is applied again once
   the projection is set, since the plane the map opens on clamps a low-zoom
   center (85° opened at 49°). The zoom ceiling is z16 for every
   view: in relief, real detail where a regional archive reaches it (Japan's

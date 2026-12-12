@@ -233,6 +233,21 @@ test("initial load downloads only the selected variable's bundle", async ({ page
   expect(counters.prate).toBe(1);
 });
 
+test("the decorative grid follows a globe link and projection changes", async ({ page }) => {
+  await routeManifest(page);
+  await routeBundle(page, { tmp2m: 0, prate: 0 });
+  await page.goto("/?projection=globe");
+  await waitForReady(page);
+  const globe = page.locator(".maplibregl-ctrl-globe");
+  const grid = page.locator(".atmosphere");
+  await expect(grid).toHaveCount(1);
+  await expect(grid).toBeHidden();
+  await globe.click();
+  await expect(grid).toBeVisible();
+  await globe.click();
+  await expect(grid).toBeHidden();
+});
+
 test("the view tile keeps the globe in the column; a phone folds the rest behind its last button", async ({
   page,
 }, testInfo) => {

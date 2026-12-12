@@ -318,7 +318,8 @@ body.is-data-loading #map {
   background-size: 120px 120px;
 }
 
-/* A coordinate grid on the map replaces it (main.ts, syncInstrumentGrid). */
+/* Use the same projection state as the globe switch, including on a direct link. */
+body:has(.maplibregl-ctrl-globe[aria-pressed="true"]) .atmosphere,
 body[data-coordinate-grid] .atmosphere {
   display: none;
 }
