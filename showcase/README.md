@@ -62,6 +62,43 @@ retires a case.
      (`2010-05-01`, not a lead hour nor a clock in the viewer's zone), names
      the case by the days it spans instead of a cycle, and labels the
      track's ends with their dates. The row carries it on unchanged.
+   - `timeline: "yearly"` marks a record of years, one frame a calendar
+     year. A bundle's axis reaches 65534 hours at most, under eight years
+     ([`docs/bundle.md`](../docs/bundle.md), "Time Axis"), so on such a
+     case the axis is nominal:
+
+     > A frame's year is the UTC year of the bundle's `runTime` plus the
+     > frame's offset on the axis, in axis units.
+
+     With `runTime` `1979-01-01T00:00:00Z`, `unitSeconds` 3600 and offsets
+     0 to 46 the frames are the years 1979 to 2025, an hour of the axis a
+     year. The viewer reads each frame by its year (`YEAR` `2024`, with the
+     frame's place in the record beside it, `46 / 47`), names the case by
+     its first and last year (`1979 – 2025`), labels the track's ends with
+     them, stands a tick on every year, full height on the years divisible
+     by ten, and names the decades under them. It offers no cycle to pick
+     and no swipe comparison, as on a daily record, and opens at the
+     slowest playback rate unless the viewer has chosen one.
+
+     The store's `time` coordinate and the bundle's `runTime` hold that
+     nominal axis as they hold any other: on the example the coordinate
+     runs from 1979-01-01 00Z to 1979-01-02 22Z, an hour apart, and the
+     row's `forecastHours` is 46, the last offset. A reader of the Zarr
+     store outside the viewer must take each frame's year from the rule
+     above; the coordinate does not hold it. What the viewer keys by valid
+     time (`captions`, a marker's `time`, `imagery`, `fire`, `river`,
+     `radar`, a borrowed `wind`) is keyed by the nominal instants on a
+     yearly case, so leave those blocks out of one. The case's Item is
+     dated by its years ([`docs/stac.md`](../docs/stac.md), "The
+     showcase").
+
+     The one yearly case, `global-warming-1979-2025`, has no definition
+     under `showcase/cases/` and is not built by `xue showcase build`:
+     `xue era5-annual` writes its directory, `case.json` included, from
+     monthly means
+     ([`docs/contribution/sources.md`](../docs/contribution/sources.md),
+     "era5, the annual record"), and `xue showcase catalog` lists it from
+     that `case.json` as it lists every case on the data root.
 
    An observation case on the CMA radar mosaic is the same file with one
    substitution: instead of a `run` to fetch it names the local `dataset`

@@ -110,7 +110,8 @@ export interface RunOpenerDeps {
   readonly applyTcView: () => Promise<void>;
   readonly applyStationView: () => void;
   readonly showingObservations: () => boolean;
-  readonly showingDailyRecord: () => boolean;
+  /** Whether the case is a record of days or of years (`frameaxis.ts`). */
+  readonly showingRecord: () => boolean;
   readonly stampField: (text: string) => void;
   readonly variableButtons: () => HTMLButtonElement[];
   readonly syncFieldTiles: (run: ForecastManifest) => void;
@@ -237,8 +238,9 @@ export function createRunOpener(deps: RunOpenerDeps) {
     // The cycle is named in UTC wherever it is stamped (00Z is its name),
     // whatever zone the valid times below read in. An observation window's
     // runTime is only where it starts; its line is stamped with the newest
-    // frame once the session's axis is known (syncTimeline).
-    if (!deps.showingObservations() && !deps.showingDailyRecord())
+    // frame once the session's axis is known (syncTimeline). A record has no
+    // cycle either: its line is the span it covers, stamped there too.
+    if (!deps.showingObservations() && !deps.showingRecord())
       deps.stampField(formatStamp(loadedManifest.runTime, "UTC"));
 
     // A slot this run does not ship empties; a case names its own default

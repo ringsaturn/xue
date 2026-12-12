@@ -484,6 +484,25 @@ export function spreadChartMax(level: number | null): number {
  * codebook keeps going (12.5 °C) for the probe. */
 export const TEMPERATURE_SPREAD_CHART_MAX = 5;
 
+/** The temperature anomaly chart's ends, in degrees Celsius either side of
+ * zero: the ramp's colours are spread evenly between them and a value
+ * beyond takes the end colour. The codebook keeps going for the probe. */
+export const TEMPERATURE_ANOMALY_CHART_MAX = 2.5;
+
+/** The anomaly's legend spans the whole ramp. */
+const TEMPERATURE_ANOMALY_RANGE: readonly [number, number] = [
+  -TEMPERATURE_ANOMALY_CHART_MAX,
+  TEMPERATURE_ANOMALY_CHART_MAX,
+];
+
+/** The anomaly's six ticks, a degree apart from the ramp's top, each
+ * positive one written with its sign. They fall on the half degrees, which
+ * keep a decimal in degrees Fahrenheit (4.5, 2.7, 0.9), where a tick on a
+ * whole degree would be rounded to a whole one (3.6 to 4). */
+function anomalyLegend(): string[] {
+  return rangeLegend(TEMPERATURE_ANOMALY_RANGE, 0.5).map((tick) => (Number(tick) > 0 ? `+${tick}` : tick));
+}
+
 /** The ramps a palette paints with, by what they are of; `palettes.ts`
  * holds one set of stops per name. `codebook` is no ramp of its own: the
  * temperature ramp over a linear codebook, the precipitation ramp over a
@@ -537,6 +556,7 @@ export type ChartRamp =
   | "heightSpread"
   | "temperatureSpread"
   | "probability"
+  | "temperatureAnomaly"
   | "soilTemperature"
   | "soilMoisture";
 
@@ -747,6 +767,7 @@ export const CHARTS: Readonly<Record<ChartFamily, ChartRow>> = {
   },
   tmpsd: { ramp: "temperatureSpread", ...spans([0, TEMPERATURE_SPREAD_CHART_MAX], 1) },
   pop: { ramp: "probability", ...PERCENT },
+  tmpa2m: { ramp: "temperatureAnomaly", range: () => TEMPERATURE_ANOMALY_RANGE, ticks: anomalyLegend },
   tsoil1: SOIL_TEMPERATURE,
   tsoil2: SOIL_TEMPERATURE,
   tsoil3: SOIL_TEMPERATURE,

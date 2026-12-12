@@ -190,8 +190,8 @@ export function isMp4ExportSupported(): Promise<boolean> {
   return supported;
 }
 
-export function mp4FileName(code: string, validTime: number): string {
-  return exportFileName(code, validTime, "mp4");
+export function mp4FileName(code: string, stamp: number | string): string {
+  return exportFileName(code, stamp, "mp4");
 }
 
 /** Capture the loop and encode it; resolves to the file. The map keeps

@@ -1,0 +1,17 @@
+/* The warming page's stylesheet (warming.html):
+   the parts it uses, in the order every page's sheet
+   keeps (tests/web/stylesheets.test.ts). Vite inlines them into this one
+   file, so a part shared with another page is never hoisted ahead of the
+   rest. MapLibre's own sheet comes first, so the overrides after it win. */
+@import "maplibre-gl/dist/maplibre-gl.css";
+@import "../../ui/base.css";
+@import "../../ui/iconbutton.css";
+@import "../../ui/sheet.css";
+@import "../../ui/toolsheets.css";
+@import "../../ui/sourcenote.css";
+@import "../../map/map.css";
+@import "../../ui/responsive.css";
+@import "../../ui/subpage.css";
+@import "../../ui/subpagefooter.css";
+@import "./warming.css";
+@import "../../ui/print.css";

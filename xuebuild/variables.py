@@ -1197,6 +1197,26 @@ VARIABLES: dict[str, VariableSpec] = {
         grib2_level_value=2.0,
         gdal_unit="C",
     ),
+    # The departure of the 2 m temperature from a reference period's mean,
+    # 0/0/9 (temperature anomaly) on the 2 m surface. No source reads or
+    # publishes it: ``xue era5-annual`` computes it from monthly means and
+    # writes the codes itself, so it has no GRIB element and no band rule.
+    # A departure, like a spread, has no offset between kelvin and degrees
+    # Celsius, so the unit and the rule are the temperature spread's
+    # (``tmp850sd``). Its frames are years, and the differences from one year
+    # to the next compress worse than the values: no temporal predictor.
+    "tmpa2m": VariableSpec(
+        id="tmpa2m",
+        conversion=rules.as_is("k", "c"),
+        predictor="raw",
+        label="2 meter temperature anomaly",
+        output_unit="°C",
+        value_range=(-8.0, 7.875),
+        grib2_category=0,
+        grib2_number=9,
+        grib2_level_type=103,
+        grib2_level_value=2.0,
+    ),
     # Precipitable water: the vertically integrated water vapour of the whole
     # column, 0/1/3 on NCEP's local "entire atmosphere (considered as a single
     # layer)" surface (type 200, which carries no value, like the WMO type 10

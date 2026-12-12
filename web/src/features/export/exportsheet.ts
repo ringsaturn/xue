@@ -78,6 +78,9 @@ export interface ExportSheetDeps {
   readonly frameHoldMs: (index: number) => number;
   readonly showingObservations: () => boolean;
   readonly showingDailyRecord: () => boolean;
+  /** Whether the case is a record of years, whose frames `formatLead`
+   * names by their year and nothing names by an instant. */
+  readonly showingYearlyRecord: () => boolean;
   readonly formatUtcDay: (validTime: number) => string;
   readonly frameValidTime: (index: number) => number;
   readonly formatLead: (index: number) => string;
@@ -138,6 +141,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     frameHoldMs,
     showingObservations,
     showingDailyRecord,
+    showingYearlyRecord,
     formatUtcDay,
     frameValidTime,
     formatLead,
@@ -153,10 +157,11 @@ export function createExportSheet(deps: ExportSheetDeps) {
 
   /** The model and code line, with the forecast cycle the frames come
    * from as the page's stamp names it: a lead alone says little once an
-   * older cycle can be on screen. An observation window has no cycle. */
+   * older cycle can be on screen. An observation window has no cycle, and
+   * neither has a record of days or of years. */
   function runnedCode(): string {
     const code = variableCode.textContent ?? "";
-    if (showingObservations() || showingDailyRecord()) return code;
+    if (showingObservations() || showingDailyRecord() || showingYearlyRecord()) return code;
     const label = document.getElementById("run-time-label")?.textContent?.trim() ?? "";
     const run = document.getElementById("run-time")?.textContent?.trim() ?? "";
     return run && run !== "--" ? `${code} · ${label} ${run}` : code;
@@ -172,11 +177,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
       code: runnedCode(),
       // The file travels without the capsule that names the zone, so the
       // stamp carries the offset itself.
-      stamp: showingDailyRecord()
-        ? `${formatUtcDay(frameValidTime(index))} UTC`
-        : showingObservations()
-          ? formatDate(frameValidTime(index))
-          : `${formatLead(index)} · ${formatDate(frameValidTime(index))}`,
+      stamp: frameReadout(index),
       subtitle: deps.page.activeCase?.captions
         ? captionText(deps.page.activeCase.captions, frameValidTime(index), locale)
         : "",
@@ -243,7 +244,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
       onProgress: (progress: GifProgress) => void,
       signal: AbortSignal,
     ) => Promise<Blob>;
-    fileName: (code: string, validTime: number) => string;
+    fileName: (code: string, stamp: number | string) => string;
     deliver: (blob: Blob, name: string) => Promise<void>;
   }
 
@@ -291,11 +292,21 @@ export function createExportSheet(deps: ExportSheetDeps) {
     return mp4Size(canvas.width, canvas.height, rung.width, rung.height);
   }
 
+  /** A frame as the file's stamp and the sheet's span name it: a record's
+   * year or UTC day, an observation's time, a forecast's lead and valid
+   * time. */
   function frameReadout(index: number): string {
+    if (showingYearlyRecord()) return formatLead(index);
     if (showingDailyRecord()) return `${formatUtcDay(frameValidTime(index))} UTC`;
     return showingObservations()
       ? formatDate(frameValidTime(index))
       : `${formatLead(index)} · ${formatDate(frameValidTime(index))}`;
+  }
+
+  /** What a file is named by (`exportFileName`): the frame's valid time, or
+   * its year on a record of years. */
+  function fileStamp(index: number): number | string {
+    return showingYearlyRecord() ? formatLead(index) : frameValidTime(index);
   }
 
   /** A row of mutually exclusive choices; the pressed one is checked. */
@@ -462,7 +473,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
     stopPlayback();
     const frames = exportFrames();
     setExportRunning(true);
-    const name = kind.fileName(variableCode.textContent ?? "", frameValidTime(frames[0]!));
+    const name = kind.fileName(variableCode.textContent ?? "", fileStamp(frames[0]!));
     // A label placed anew fades in over the map's fade duration (300 ms), and
     // every picture of a loop places the contour labels anew: captured
     // mid-fade they flicker from picture to picture. The file has its own
@@ -509,11 +520,7 @@ export function createExportSheet(deps: ExportSheetDeps) {
       // The legend painter comes with the first still saved.
       const { exportStill } = await import("./stillexport");
       const blob = await exportStill(gifHost, index, deps.legend);
-      await deliverFile(
-        blob,
-        exportFileName(variableCode.textContent ?? "", frameValidTime(index), "png"),
-        "image/png",
-      );
+      await deliverFile(blob, exportFileName(variableCode.textContent ?? "", fileStamp(index), "png"), "image/png");
     } catch (error) {
       console.error("PNG export failed", error);
       exportFailed = true;

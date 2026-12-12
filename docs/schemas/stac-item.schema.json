@@ -53,7 +53,7 @@
         "xue:byteLength": {"type": "integer", "minimum": 0},
         "xue:eventTime": {"$ref": "#/$defs/Instant"},
         "xue:timeZone": {"type": "string", "minLength": 1},
-        "xue:timeline": {"const": "daily"},
+        "xue:timeline": {"description": "How a case's axis is read where its dataset does not say: daily, a record of days read by each frame's UTC date; yearly, a record of years on a nominal axis, a frame's year the UTC year of xue:runTime plus the frame's offset in axis units (docs/stac.md, \"The showcase\").", "enum": ["daily", "yearly"]},
         "xue:tags": {"type": "array", "items": {"type": "string"}},
         "xue:credit": {"type": "string"},
         "xue:view": {"description": "The row's view block, verbatim; the shell's case rules check it.", "type": "object"},

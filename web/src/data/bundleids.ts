@@ -116,6 +116,7 @@ export type KnownBundleId =
   | "ptypeec"
   | "aurora"
   | "cloud3d"
+  | "tmpa2m"
   | SurfaceDiagnosticId
   | OceanId
   | SoilId
@@ -283,6 +284,7 @@ export const KNOWN_BUNDLE_IDS: readonly KnownBundleId[] = [
   "ptypeec",
   "aurora",
   "cloud3d",
+  "tmpa2m",
   ...SURFACE_DIAGNOSTIC_IDS,
   ...OCEAN_IDS,
   ...SOIL_IDS,

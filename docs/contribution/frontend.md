@@ -1,7 +1,7 @@
 # Frontend
 
 The shell is a static Vite build of `web/` (`index.html`, `showcase.html`,
-`compare.html`, `typhoon.html`, `metrics.html`, `workbench.html`,
+`compare.html`, `typhoon.html`, `warming.html`, `metrics.html`, `workbench.html`,
 `api.html`, and the airport pages' script entry) over MapLibre and WebGL2. Data layout:
 [delivery.md](delivery.md), [../zarr-profile.md](../zarr-profile.md).
 Storms, soundings and airports: [point-products.md](point-products.md).
@@ -29,8 +29,8 @@ rules and the imports that still break them.
 | `map/` | The basemap and the tools on it: ground and ink, relief, peaks, the view tile, the ruler, the place search (`placesearch.ts`, the map's control, over `placefield.ts`, the field and its suggestions, which the compare page uses without a map: xiangshan's place search module, imported at run time from its release directory with its types in `vendor/xiangshan-search/`, over xiangshan's `divisions.xs-search-lite`; both on the bucket beside xue's data root and not under it (`VITE_PLACE_SEARCH_URL`, `VITE_PLACES_URL`), framing a country and flying to anything smaller's center, then pinning that point's probe as a click does; the data API's `/v1/places/search` adds the places the file leaves out, leading when it answers, with the module's hits it left out after them, `VITE_PLACE_SEARCH_API`); `map/terrain/`, `map/shadow/`, `map/grid/` (coordinate grids). |
 | `ui/` | Interface parts every page shares: sheets, cards, Escape, DOM helpers, formats and units, theme, time zone, the timeline and playback arithmetic; `ui/i18n/` with its locales. |
 | `features/` | The viewer's features, one directory each, its arithmetic beside its controller (`*view.ts`): `particles/`, `volume/`, `mosaic/`, `precipphase/`, `totals/`, `case/`, `probe/`, `export/`, `swipe/`, `crosssection/` (the vertical section along a line, which the workbench borrows). |
-| `products/` | The data the viewer reads beside the model runs, one directory each (index, marks or layer, cards, panels, schemas): `radar/`, `river/`, `fire/`, `stations/`, `aq/`, `alerts/`, `tc/` (with the typhoon page, `tc/typhoon.ts`), `sounding/`, `airports/`, `gibs/`. |
-| `pages/` | The other pages, each entry beside its parts: `compare/`, `showcase/`, `metrics/`, `apiconsole/`, `workbench/` (the typhoon page is `products/tc/typhoon.ts`). |
+| `products/` | The data the viewer reads beside the model runs, one directory each (index, marks or layer, cards, panels, schemas): `radar/`, `river/`, `fire/`, `stations/`, `aq/`, `alerts/`, `tc/` (with the typhoon page, `tc/typhoon.ts`), `sounding/`, `airports/`, `gibs/`, `climate/` (the annual temperature record and its arithmetic, for the warming page and the case list's card). |
+| `pages/` | The other pages, each entry beside its parts: `compare/`, `showcase/`, `metrics/`, `apiconsole/`, `workbench/`, `warming/` (the typhoon page is `products/tc/typhoon.ts`). |
 | `site/` | Hostnames, site paths, page and dataset metadata. |
 | `schema/` | Generated validators (`web/tooling/schemagen.ts`) and their helpers. |
 
@@ -88,8 +88,8 @@ rules and the imports that still break them.
 | `map/basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`DARK_GROUNDS`, and the light chart's `chartStock`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
 | `ui/playback.ts`, `ui/timeline.ts` | Frame-rate ladder and dwell; transport geometry. |
 | `app/playbackloop.ts` | The transport (`createPlaybackLoop`): PLAY and PAUSE, the chosen rate and its storage, and the animation-frame loop stepping the playhead on each frame's hold and sweeping the blend between steps at 30 Hz. What a step and a blend draw is the frame selection's (`frameselection.ts`). |
-| `app/timelineview.ts` | The track's controller (`createTimelineView`): ticks and the day or month strip from `timelinePlan`, the now mark, the range a total is drawn over (dragged on the track, drawn as a band), and the placeholder track before a manifest. The plan on screen is `PageState.timeline`. |
-| `app/frameaxis.ts` | The primary axis (`createFrameAxis`): index, offset, lead and valid time memoized on the time block, the hold each frame plays for, the kind of dataset reading it (forecast, observations, nowcast, daily record, a case replaying a forecast) and the readouts (`F058`, a clock stamp, a UTC day). |
+| `app/timelineview.ts` | The track's controller (`createTimelineView`): ticks and the day, month or decade strip from `timelinePlan`, the now mark, the range a total is drawn over (dragged on the track, drawn as a band), and the placeholder track before a manifest. The plan on screen is `PageState.timeline`. |
+| `app/frameaxis.ts` | The primary axis (`createFrameAxis`): index, offset, lead and valid time memoized on the time block, the hold each frame plays for, the kind of dataset reading it (forecast, observations, nowcast, daily record, yearly record, a case replaying a forecast) and the readouts (`F058`, a clock stamp, a UTC day, a year). |
 | `features/probe/probe.ts`, `features/probe/meteogram.ts` | Point probe and its rows. |
 | `features/probe/probepanel.ts` | The probe panel's controller (`createProbePanel`): the pin, series requests, probe sessions, rows, terrain column, station chips, skew-T sheet. |
 | `features/probe/probelayout.ts` | How the panel shares the screen with the map (`createProbeLayout`): the sounding's card beside the map on a wide window, one page at a time under tabs on a narrow one, a phone's half height, and the pin kept out from under both. See "Probe panel" below. |
@@ -127,6 +127,7 @@ rules and the imports that still break them.
 | `map/measure.ts` | The ruler and the area tool on the view tile: armed by a press, every map click is a vertex (the click handler hands it over before marks or the probe, and double-click zoom is off meanwhile), so the map still pans between vertices. A click back on the last vertex ends the shape (a double click does), on the first ends an area; Escape ends, a second Escape or press puts it away, Backspace takes a vertex back. Lengths are WGS84 ellipsoid geodesics (`geodesy.ts`, Vincenty; the horizontal sea-level distance), areas the line-integral form on the authalic sphere over the ring densified along great circles (≤ 50 km steps), and the edges are drawn along those same great circles with longitudes unwrapped across the antimeridian. A finished distance reads its ground off the Mapterhorn DEM (`terrain.ts::demElevationsAt`, one read per tile): one sample a DEM pixel at the finest zoom within 4,000 samples and about 24 tiles, a missing tile read as the sea surface, giving the length along the ground, the climb and the descent, and the Earth-centred straight line between the two ends at their heights; the label names the sample spacing because a surface length depends on it. One GeoJSON source on top of the map, inked like a case's measures. |
 | `features/crosssection/` | The vertical cross-section along a line of the map; see "Cross-section" below. |
 | `pages/workbench/`, `pages/workbench/workbench.ts` | The workbench, a page of its own (`/workbench`) that shares the section's and the sounding's parts; of `app/` it reaches only `urlstate.ts` and `settingssheet.ts`, nothing of `main.ts`; see "Workbench" below. |
+| `pages/warming/`, `products/climate/` | The warming page (`/warming`): the entry, the page (`page.ts`), its map (`fieldmap.ts`), its charts (`charts.ts`) and the case's stores (`casedata.ts`); the record, the case id, the arithmetic, the codes' colours and the number formats it shares with the case list. Of `app/` it reaches only `settingssheet.ts`; see "Warming page" below. |
 | `data/rangeprobe.ts` | Whether an object's origin answers byte ranges, asked once per object. |
 | `data/stacitem.ts` | A run's or a case's manifest rebuilt from its STAC Item (`docs/stac.md`, "Rebuilding the manifest from the Item"): every href re-expressed relative to the Item's `manifest` asset, so the paths resolve against that URL to the objects a fetched manifest names, then held to `validateManifest`; a case's `showcase.json` row from its Item, and the rows of `showcase/items.json`. |
 | `data/stacfetch.ts` | How a live run is read: the source's Item (`<source>/item.json`), rebuilt by `stacitem.ts` into the manifest and a pointer it stands for, else the pointer and the manifest (`fetchLiveRun`); the poll through the route the run was read through (`pollLiveRun`); a lender's cycle from Items (`fetchRunFromItems`); `adoptColumnsAcross`, which compares the posters' metadata by value. |
@@ -1297,6 +1298,11 @@ open card hides the legend, shows the whole title and takes half the screen
 at most. The list (`/showcase`) is written
 with the listed cases' cards and their `ItemList` (`showcase-cases`), which
 `showcase.ts` replaces once the catalog loads and keeps when it does not.
+A case whose `timeline` is `yearly` holds a year a frame on a nominal axis,
+an hour a year from `runTime`: its card, its `noscript` facts and the
+`temporalCoverage` of its `Dataset` state the two years it spans
+(`products/climate/case.ts::yearlySpan`, `1979–2025` and `1979/2025`) in
+place of the run and the hours.
 `lastmod` in the sitemap is the day of the last commit to the files a page
 is made from (`sitepages.ts::PAGE_SOURCES`, through `gitdates.ts`), for a
 case and the list the later of that and the catalog's `generatedAt` day; a
@@ -1367,6 +1373,52 @@ The `zh` names follow the National Meteorological Centre's naming tables on
 nmc.cn; the other scripts were compiled from the agencies' tables as the
 Wikipedias cite them. A name a naming committee adds is added by hand.
 
+## Warming page
+
+`/warming` (`warming.html`, `pages/warming/`) shows the ERA5 annual mean 2 m
+temperature anomaly of 1979–2025: one field a year on a globe or a flat
+map, a track of 47 stripes that selects the year, a chart of the global
+mean and a grid of five latitude bands by year.
+
+- The page has two sources. The global and band means ship in it
+  (`products/climate/record.ts`, generated, never edited by hand), so the
+  track, the readout, the charts and the table render without a request.
+  The fields are the showcase case `CLIMATE_CASE_ID`
+  (`products/climate/case.ts`, the one place the id is written):
+  `casedata.ts::openWarmingCase` finds the case's row in the catalog, reads
+  its manifest and opens the anomaly bundle's Zarr store on a hub worker
+  channel of its own. A pinned cell's series is read on a second channel,
+  opened at the first pin.
+- While the catalog does not list the case, or when a read fails, the map
+  area says so in one line (`warmingMapUnavailable`), the trend view stays
+  locked and the link to the case stays hidden. Everything read from the
+  record keeps working.
+- The map is `fieldmap.ts`: the shell's basemap and one `ForecastLayer`,
+  with none of the viewer's sessions, timeline or rail. A change of year
+  hands the layer the next plane and blends the two through `setBlend`
+  (no blend under reduced motion).
+- The arithmetic is `products/climate/warming.ts`, with no DOM: baselines,
+  least squares, ranks, and the fields the page derives from all 47 frames
+  (`FrameSums`). The store holds the anomaly against the whole record.
+  Against 1991–2020 the page subtracts each cell's mean code over those
+  years (`shiftToBaseline`), and the trend is each cell's least-squares
+  slope written as codes of the same codebook (`trendCodes`, ±1 K a decade
+  on the ramp's ends), so one palette draws all three. Both need every
+  frame: the frames are read in the background, the year on screen first,
+  under one progress line, and the two controls unlock when the last is in.
+- The codebook and the palette come from the opened store's metadata
+  (`products/climate/scale.ts::scaleOf`). The case list's card has no store
+  open, so its stripes read the registry's entry for the bundle
+  (`registeredScale`) and stay unpainted in a shell that does not know it.
+- A difference goes through `convertTemperatureDelta` and the mean through
+  `convertTemperature`. Signs are written out, the minus as U+2212
+  (`products/climate/format.ts`).
+- The case list shows the case as a card pinned after the storm archive's,
+  linking to this page, when the loaded catalog lists the case
+  (`splitClimateCase`); the case then has no card among the others. Its
+  own page `/showcase/<id>` and its entry in the list's `ItemList` stay.
+- Pure parts: `tests/web/warming.test.ts`.
+
 ## Layout and theming
 
 - Title top left (opens `#model-sheet`); three round buttons top right;
@@ -1418,7 +1470,7 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   order (`CASCADE` in `tests/web/stylesheets.test.ts`, the order of the
   single stylesheet they were cut from) and a sheet imports a subsequence of
   it, so a page's rules keep one cascade whichever parts it leaves out. Only
-  the three pages with a map (viewer, typhoon, workbench) load MapLibre's
+  the four pages with a map (viewer, typhoon, warming, workbench) load MapLibre's
   own sheet, first. A new rule goes into the part that owns what it styles;
   a page that starts using a part adds it to its sheet at its place.
 
@@ -1493,8 +1545,30 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   `daily` is a record of days: `showingDailyRecord()` reads each frame by
   its UTC date (the readout, the tooltip, the export stamp, `aria`), stamps
   the run line with the days the case spans and the track's ends with
-  their dates, and leaves the lead hours and the display zone out. Every
-  other case is read by its dataset, as before.
+  their dates, and leaves the lead hours and the display zone out.
+  `yearly` is a record of years on a nominal axis: a frame's year is the
+  UTC year of the bundle's `runTime` plus the frame's offset in axis units
+  (`frameaxis.ts::recordYear`), and the instant that offset would be on a
+  forecast's axis is shown nowhere. `showingYearlyRecord()` reads each
+  frame by its year: the readout (`YEAR` / `2024`, the line beside it the
+  frame's place in the record, `46 / 47`), the tooltip, `aria-valuetext`,
+  `<time datetime>`, the probe's stamp, the export stamp, the exported
+  file's name and the printed chart's. The run line is the first and last
+  year (`1979 – 2025`) and the track's ends are the two. The track is
+  `timelinePlan`'s third reading, picked by handing it `years`
+  (`frameYears()`): a tick a frame, full height on a year divisible by ten,
+  and decade marks under them where they clear the end labels and each
+  other, which the meteogram's header draws too. The probe leaves the
+  pinned point's zone unnamed, since nothing on screen is stamped in it.
+  Playback opens at the slowest rung of `FPS_LADDER` unless the viewer has
+  chosen a rate (`playback.ts::openingFps`); the blend between frames is
+  the one every dataset has. `showingRecord()` is either record: no run
+  line from the manifest, no cycle to pick, no swipe comparison. Frames are
+  still keyed by the nominal instant wherever nothing prints it: `?time=`
+  is ignored in a case as before, and the embed API's `time`, the playhead
+  a reopened case resumes at and the joins by valid time (a case's
+  captions, markers, imagery, fire, river, radar and borrowed wind) go by
+  it. Every other case is read by its dataset, as before.
 
 ### Language paths
 
@@ -1509,7 +1583,7 @@ path (`sitepaths.ts`, no runtime imports): English at the root (and the
 /hrrr?type=wind   /ja/hrrr?type=wind   a dataset (below)
 /showcase         /ja/showcase         the case list
 /showcase/<id>    /ja/showcase/<id>    a case (the viewer), camera in #map=
-/compare /metrics /typhoon /api        and /ja/compare, …
+/compare /metrics /typhoon /warming /api   and /ja/compare, …
 ```
 
 - Pages: `web/tooling/sitepages.ts` (called from `discovery.ts`'s bundle
@@ -1520,7 +1594,7 @@ path (`sitepaths.ts`, no runtime imports): English at the root (and the
   pages), and the head written per language (`writeHead`: canonical to
   itself, the thirteen `hreflang` alternates plus `x-default`, `og:url`,
   `og:locale`; the title from `compareTitle`, `metricsHeading`,
-  `tcHistoryHeading`, `showcaseHeading` where a message exists, else the
+  `tcHistoryHeading`, `warmingTitle`, `showcaseHeading` where a message exists, else the
   English one). Every copy names its assets root-absolute
   (`absolutizeUrls`): the build's `base: "./"` would resolve `./assets/`
   under `/ja/showcase/`. Shell code that builds a URL does it

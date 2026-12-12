@@ -47,6 +47,7 @@ const CASCADE: readonly string[] = [
   "pages/metrics/notsla.css",
   "pages/metrics/metrics.css",
   "pages/apiconsole/apiconsole.css",
+  "pages/warming/warming.css",
   "ui/print.css",
   "features/probe/probetabs.css",
   "features/crosssection/crosssection.css",
@@ -136,6 +137,7 @@ describe("the stylesheets", () => {
       "metrics.html",
       "showcase.html",
       "typhoon.html",
+      "warming.html",
       "workbench.html",
     ]);
     for (const { name, entry, imports, sheet } of SHEETS) {
@@ -173,7 +175,7 @@ describe("the stylesheets", () => {
       if (drawsMap) expect(parts[0], name).toBe(MAPLIBRE);
     }
     const mapPages = SHEETS.filter(({ parts }) => parts.includes(MAPLIBRE)).map(({ name }) => name);
-    expect(mapPages).toEqual(["index.html", "typhoon.html", "workbench.html"]);
+    expect(mapPages).toEqual(["index.html", "typhoon.html", "warming.html", "workbench.html"]);
   });
 
   it("keep every part a leaf that some page loads, and leave no stylesheet out of the order", () => {

@@ -1444,6 +1444,24 @@
     "palettes": [{"levels":[null,1000,975,950,925,900,850,800,750,700,650,600,550,500,450,400,350,300,250,200,150,100,70,50,30,20,10,875],"value":{"linearSmall":"815f5c2a","linearLarge":"da5b0f7c","logSmall":"3ee442b0","logLarge":"b47292fc"}}]
    }
   },
+  "tmpa2m": {
+   "isWaveHeight": false,
+   "isWavePeriod": false,
+   "isWaveDirection": false,
+   "isWaveVector": false,
+   "isSoilTemperature": false,
+   "isSoilMoisture": false,
+   "isAerosolFamily": false,
+   "aerosolChart": null,
+   "byLevel": {
+    "scalarLegendRange": [{"levels":[null,1000,975,950,925,900,850,800,750,700,650,600,550,500,450,400,350,300,250,200,150,100,70,50,30,20,10,875],"value":[-2.5,2.5]}],
+    "scalarLegend": [{"levels":[null,1000,975,950,925,900,850,800,750,700,650,600,550,500,450,400,350,300,250,200,150,100,70,50,30,20,10,875],"value":["+2.5","+1.5","+0.5","-0.5","-1.5","-2.5"]}],
+    "vectorLegend": [{"levels":[null,70,50,30,20,10,875],"value":["40","30","20","20","10","0"]},{"levels":[1000,975,950,925,900,850,800,750,700],"value":["60","50","40","20","10","0"]},{"levels":[650,600,550,500,100],"value":["80","60","50","30","20","0"]},{"levels":[450,400,350,300,250,200,150],"value":["100","80","60","40","20","0"]}],
+    "vectorMaxMagnitude": [{"levels":[null,70,50,30,20,10,875],"value":40},{"levels":[1000,975,950,925,900,850,800,750,700],"value":60},{"levels":[650,600,550,500,100],"value":80},{"levels":[450,400,350,300,250,200,150],"value":100}],
+    "isobaricRange": [{"levels":[null,1000,975,950,925,900,850,800,750,700,650,600,550,500,450,400,350,300,250,200,150,100,70,50,30,20,10,875],"value":null}],
+    "palettes": [{"levels":[null,1000,975,950,925,900,850,800,750,700,650,600,550,500,450,400,350,300,250,200,150,100,70,50,30,20,10,875],"value":{"linearSmall":"e7b36858","linearLarge":"e1bdd1c1","logSmall":"a54fe369","logLarge":"a591ad19"}}]
+   }
+  },
   "tsoil1": {
    "isWaveHeight": false,
    "isWavePeriod": false,
@@ -1951,6 +1969,21 @@
    "isobaricCode": "APTMP2M",
    "palette": "1282aecd",
    "readingAtZero": -90
+  },
+  "tmpa2m": {
+   "identity": {
+    "family": "tmpa2m",
+    "level": null,
+    "vector": false
+   },
+   "familyOf": null,
+   "bundleLevel": null,
+   "levelCode": "TMPA2M",
+   "levelLabel": "TMPA2M",
+   "familyLabel": "tmpa2m",
+   "isobaricCode": "TMPA2M",
+   "palette": "428e204a",
+   "readingAtZero": -8
   },
   "pwat": {
    "identity": {

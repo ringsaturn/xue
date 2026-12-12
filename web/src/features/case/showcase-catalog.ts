@@ -36,6 +36,11 @@ import { isKnownZone } from "../../ui/timezone";
  * crosses the antimeridian. */
 type CaseBounds = [number, number, number, number];
 
+/** The axis readings a case may name (`xuebuild/showcase.py::TIMELINES`). */
+const CASE_TIMELINES = ["daily", "yearly"] as const;
+
+type CaseTimeline = (typeof CASE_TIMELINES)[number];
+
 export interface ShowcaseCase {
   id: string;
   /** Human-facing strings, one per UI locale. */
@@ -67,8 +72,10 @@ export interface ShowcaseCase {
   /** How the case's axis is read: absent, as a forecast run (leads from
    * its cycle) or an observation window, by its dataset; `daily`, as a
    * record of days — a model's simulated or reanalysed days — read by the
-   * UTC date of each frame. */
-  timeline?: "daily";
+   * UTC date of each frame; `yearly`, as a record of years, one frame a
+   * calendar year, on a nominal axis: a frame's year is the UTC year of
+   * `runTime` plus the frame's offset in axis units. */
+  timeline?: CaseTimeline;
   tags?: string[];
   credit?: string;
   /** The single-site radar overlay the case plays over its axis
@@ -679,7 +686,7 @@ export function validateCase(input: unknown): ShowcaseCase {
   const river = riverBlock(value.river, id);
   const context = contextBlock(value.context, id);
   const view = viewBlock(value.view, id);
-  if (value.timeline !== undefined && value.timeline !== "daily") {
+  if (value.timeline !== undefined && !CASE_TIMELINES.includes(value.timeline as CaseTimeline)) {
     throw new Error(`showcase case ${id} has an unknown timeline`);
   }
   const bbox = bounds(value.bbox, "bbox");

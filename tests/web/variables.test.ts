@@ -24,8 +24,9 @@ function railTileIds(): string[] {
 
 /** Fields with a row but no written tile: the field sheet lists them under
  * OTHER, and the rail writes a generic tile for one while it is on screen
- * (`railtiles.ts`). */
-const GENERIC_TILE_IDS: readonly string[] = [];
+ * (`railtiles.ts`). The 2 m temperature anomaly is one: registered,
+ * published by no source, and carried only by a record written from it. */
+const GENERIC_TILE_IDS: readonly string[] = ["tmpa2m"];
 /** Families with no written tile, reached the same way; the level row
  * picks among their surfaces under the generic tile. */
 const GENERIC_TILE_FAMILIES: readonly string[] = [];

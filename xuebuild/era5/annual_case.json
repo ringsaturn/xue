@@ -1,0 +1,36 @@
+{
+  "id": "global-warming-1979-2025",
+  "years": [1979, 2025],
+  "tags": ["climate", "global"],
+  "credit": "Copernicus C3S ERA5 (ECMWF). Contains modified Copernicus Climate Change Service information 2026",
+  "title": {
+    "zh": "1979—2025 年逐年 2 米气温距平：ERA5 再分析",
+    "zh-Hant": "1979—2025 年逐年 2 公尺氣溫距平：ERA5 再分析",
+    "en": "Annual mean 2 m temperature anomaly, 1979–2025: ERA5 reanalysis",
+    "ja": "年平均 2 m 気温の偏差、1979〜2025 年：ERA5 再解析",
+    "ko": "연평균 2 m 기온 편차, 1979~2025년: ERA5 재분석",
+    "de": "Abweichung der Jahresmitteltemperatur in 2 m, 1979–2025: ERA5-Reanalyse",
+    "fr": "Anomalie de la température moyenne annuelle à 2 m, 1979–2025 : réanalyse ERA5",
+    "es": "Anomalía de la temperatura media anual a 2 m, 1979–2025: reanálisis ERA5",
+    "pt": "Anomalia da temperatura média anual a 2 m, 1979–2025: reanálise ERA5",
+    "tr": "Yıllık ortalama 2 m sıcaklık anomalisi, 1979–2025: ERA5 yeniden analizi",
+    "ru": "Аномалия среднегодовой температуры на 2 м, 1979–2025: реанализ ERA5",
+    "ne": "वार्षिक औसत 2 m तापक्रम विचलन, 1979–2025: ERA5 पुनर्विश्लेषण",
+    "ar": "شذوذ المتوسط السنوي لدرجة الحرارة على ارتفاع 2 m، 1979–2025: إعادة التحليل ERA5"
+  },
+  "summary": {
+    "zh": "ECMWF ERA5 再分析（哥白尼气候变化服务），1979 至 2025 年每年一帧：年平均 2 米气温减去这 47 年的平均值。这份记录的全球平均每十年上升约 0.21 °C。",
+    "zh-Hant": "ECMWF ERA5 再分析（哥白尼氣候變化服務），1979 至 2025 年每年一幀：年平均 2 公尺氣溫減去這 47 年的平均值。這份紀錄的全球平均每十年上升約 0.21 °C。",
+    "en": "The ECMWF ERA5 reanalysis (Copernicus Climate Change Service), one frame a year from 1979 to 2025: the annual mean 2 m temperature minus its mean over those 47 years. The global mean of this record rose by about 0.21 °C per decade.",
+    "ja": "ECMWF の ERA5 再解析（コペルニクス気候変動サービス）、1979 年から 2025 年まで 1 年に 1 フレーム：年平均 2 m 気温から、この 47 年間の平均を引いた値。この記録の全球平均は 10 年あたり約 0.21 °C 上昇した。",
+    "ko": "ECMWF ERA5 재분석(코페르니쿠스 기후변화 서비스), 1979년부터 2025년까지 1년에 한 프레임: 연평균 2 m 기온에서 이 47년의 평균을 뺀 값. 이 기록의 전 지구 평균은 10년에 약 0.21 °C 올랐다.",
+    "de": "Die ECMWF-Reanalyse ERA5 (Copernicus-Dienst zur Überwachung des Klimawandels), ein Bild pro Jahr von 1979 bis 2025: das Jahresmittel der Temperatur in 2 m minus sein Mittel über diese 47 Jahre. Das globale Mittel dieser Reihe stieg um etwa 0,21 °C pro Jahrzehnt.",
+    "fr": "La réanalyse ERA5 de l’ECMWF (service Copernicus concernant le changement climatique), une image par an de 1979 à 2025 : la température moyenne annuelle à 2 m moins sa moyenne sur ces 47 ans. La moyenne mondiale de cette série a augmenté d’environ 0,21 °C par décennie.",
+    "es": "El reanálisis ERA5 del ECMWF (Servicio de Cambio Climático de Copernicus), un fotograma por año de 1979 a 2025: la temperatura media anual a 2 m menos su media de esos 47 años. La media global de este registro subió unos 0,21 °C por década.",
+    "pt": "A reanálise ERA5 do ECMWF (Serviço de Alterações Climáticas do Copernicus), um quadro por ano de 1979 a 2025: a temperatura média anual a 2 m menos a sua média nesses 47 anos. A média global desta série subiu cerca de 0,21 °C por década.",
+    "tr": "ECMWF ERA5 yeniden analizi (Copernicus İklim Değişikliği Hizmeti), 1979’dan 2025’e yılda bir kare: yıllık ortalama 2 m sıcaklığından bu 47 yılın ortalaması çıkarılmıştır. Bu kaydın küresel ortalaması on yılda yaklaşık 0,21 °C arttı.",
+    "ru": "Реанализ ERA5 ECMWF (Служба Copernicus по изменению климата), один кадр в год с 1979 по 2025: среднегодовая температура на 2 м минус её среднее за эти 47 лет. Глобальное среднее этого ряда росло примерно на 0,21 °C за десятилетие.",
+    "ne": "ECMWF ERA5 पुनर्विश्लेषण (Copernicus जलवायु परिवर्तन सेवा), 1979 देखि 2025 सम्म प्रत्येक वर्ष एक फ्रेम: वार्षिक औसत 2 m तापक्रमबाट यी 47 वर्षको औसत घटाइएको मान। यस अभिलेखको विश्वव्यापी औसत प्रति दशक करिब 0.21 °C ले बढ्यो।",
+    "ar": "إعادة التحليل ECMWF ERA5 (خدمة Copernicus لتغير المناخ)، إطار واحد لكل سنة من 1979 إلى 2025: المتوسط السنوي لدرجة الحرارة على ارتفاع 2 m مطروحًا منه متوسط هذه السنوات الـ47. وارتفع المتوسط العالمي لهذا السجل بنحو 0.21 °C لكل عقد."
+  }
+}

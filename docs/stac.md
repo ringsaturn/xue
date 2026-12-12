@@ -439,8 +439,9 @@ should find the case by, with the period in `start_datetime` /
 whole thirteen-locale maps sit under `xue:title` / `xue:summary`, with
 `xue:tags`, `xue:credit`, `xue:defaultVariable`, `xue:eventTime`. A
 forecast case declares the forecast fields like a run; an observation case
-does not. Assets are the same per-bundle set as a run's, and the manifest
-is rebuilt from them the same way.
+does not, and neither does a record of years (below). Assets are the same
+per-bundle set as a run's, and the manifest is rebuilt from them the same
+way.
 
 Every other field of the row the shell reads is carried verbatim, so a
 viewer lists and opens a case from its Item alone: `xue:run`,
@@ -455,6 +456,36 @@ Item has under another name: `id` is the Item's `id` and `xue:case`,
 manifest's (`xue:model`, …), `bbox` `xue:bbox`, `grid` `xue:grid` (the
 row's `{width, height}`), `manifestPath` `showcase/<id>/manifest.json`, and
 `manifestCrc32` the `manifest` asset's `xue:crc32`.
+
+`xue:timeline` says how a case's axis is read where its dataset does not
+([`showcase/README.md`](../showcase/README.md)). `daily` is a record of
+days, each frame read by its UTC date; the Item's times are the axis's own,
+as on any case. `yearly` is a record of years, one frame a calendar year. A
+bundle's axis reaches 65534 hours at most, under eight years
+([`bundle.md`](bundle.md), "Time Axis"), so on such a case the axis is
+nominal:
+
+> A frame's year is the UTC year of `xue:runTime` plus the frame's offset
+> on the axis, in axis units.
+
+With `xue:runTime` `1979-01-01T00:00:00Z`, `unitSeconds` 3600 and offsets 0
+to 46 the frames are the years 1979 to 2025, an hour of the axis a year.
+The Item of a yearly case is dated by its years. `start_datetime` is the
+first year's `-01-01T00:00:00Z` and `end_datetime` the last year's
+`-12-31T23:59:59Z`; `datetime` is the `eventTime` where the row has one and
+the `start_datetime` otherwise, as on every case. The `time` dimension
+states each frame at the first instant of its year, over the union of the
+bundles' axes: `step` is the years between them (`P1Y`) where the record
+misses none, and `values` lists them where it does. The Item declares no
+forecast fields, whatever its source: its run time is no cycle and its
+offsets are no leads. `xue:runTime`, `xue:forecastHours` and
+`xue:frameCount` stay the manifest's, which a viewer rebuilds from them.
+
+The stores are not dated this way. On a yearly case a store's `time`
+coordinate and a bundle's `runTime` hold the nominal axis (on the example,
+47 values an hour apart from 1979-01-01 00Z). A reader of the Zarr stores
+must take each frame's year from the rule above; the coordinate does not
+hold it.
 
 A case's `xue:source`, whether it declares the forecast fields, and its
 `license` come from the registry's entry for the row's `modelId`. A

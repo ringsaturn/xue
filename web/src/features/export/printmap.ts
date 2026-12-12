@@ -8,6 +8,11 @@ export interface PrintSheetDeps {
   credit(): string;
   /** Hold the playhead, so the chart is one valid time. */
   pause(): void;
+  /** The frame as the sheet's stamp names it, where the capsule's two
+   * readouts do not add up to that: a record of years has its year in one
+   * and the frame's place in the record in the other. Null to compose the
+   * stamp from the readouts. */
+  frameStamp(): string | null;
 }
 
 /** How long the paper basemap gets to load before the print goes ahead
@@ -153,7 +158,8 @@ function fillSheet(deps: PrintSheetDeps): void {
   document.getElementById("print-stamp")!.textContent = [
     text("model-eyebrow"),
     `${text("run-time-label")} ${text("run-time")}`,
-    valid && valid !== "--" ? `${text("valid-time-label")} ${valid}${lead ? ` (${lead})` : ""}` : "",
+    deps.frameStamp() ??
+      (valid && valid !== "--" ? `${text("valid-time-label")} ${valid}${lead ? ` (${lead})` : ""}` : ""),
   ]
     .filter(Boolean)
     .join(" · ");

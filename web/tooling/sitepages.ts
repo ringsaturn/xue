@@ -11,7 +11,7 @@
  * hrrr.html             ja/hrrr.html              /hrrr    /ja/hrrr
  * showcase.html         ja/showcase.html          /showcase
  * showcase/<id>.html    ja/showcase/<id>.html     /showcase/<id>
- * compare.html …        ja/compare.html …         /compare /metrics /typhoon /workbench /api
+ * compare.html …        ja/compare.html …         /compare /metrics /typhoon /warming /workbench /api
  * ```
  *
  * A copy sits up to three segments deep, where the build's relative
@@ -28,6 +28,7 @@ import { join, normalize } from "node:path";
 import type { Connect, Plugin } from "vite";
 import { MARKER_GLYPHS } from "../src/features/case/casemarkers";
 import { airportIndexPath } from "../src/products/airports/pages";
+import { formatYears, splitClimateCase, yearlySpan } from "../src/products/climate/case";
 import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
 import "../src/ui/i18n/alllocales";
 import { FORECAST_MODELS, type ForecastModelId, isObservationModel, modelDefaultVariable } from "../src/data/manifest";
@@ -256,6 +257,7 @@ const SHELL_PAGE_FILES: readonly { file: string; path: string; title: MessageKey
   { file: "compare.html", path: "/compare", title: "compareTitle" },
   { file: "metrics.html", path: "/metrics", title: "metricsHeading" },
   { file: "typhoon.html", path: "/typhoon", title: "tcHistoryHeading" },
+  { file: "warming.html", path: "/warming", title: "warmingTitle" },
   { file: "workbench.html", path: "/workbench", title: "wbTitle" },
   { file: "api.html", path: "/api", title: "apiConsoleTitle" },
 ];
@@ -519,16 +521,25 @@ function position(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
 }
 
-/** The case's facts as the showcase card states them (`showcase.ts`). */
+/** The case's facts as the showcase card states them (`showcase.ts`). A
+ * case whose frames are years states the years it spans: its run time and
+ * its hours are the nominal axis the years are stored on, and read as a
+ * date and a length they would be wrong. */
 function caseFacts(row: ShowcaseCase, locale: Locale): [string, string][] {
   const observations = isObservationModel(row.modelId);
+  const years = yearlySpan(row);
+  const axis: [string, string][] = years
+    ? [[say(locale, "showcaseSpanLabel"), formatYears(years)]]
+    : [
+        [say(locale, observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(row.runTime)],
+        [
+          say(locale, observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
+          say(locale, "showcaseHours", { count: row.forecastHours }),
+        ],
+      ];
   return [
     ...(row.eventTime ? [[say(locale, "showcaseEventLabel"), formatUtcHour(row.eventTime)] as [string, string]] : []),
-    [say(locale, observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(row.runTime)],
-    [
-      say(locale, observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
-      say(locale, "showcaseHours", { count: row.forecastHours }),
-    ],
+    ...axis,
     [say(locale, "showcaseRegionLabel"), formatRegion(row.bbox)],
     [say(locale, "showcaseGridLabel"), `${row.grid.width}×${row.grid.height}`],
     [say(locale, "showcaseSizeLabel"), formatBytes(row.byteLength)],
@@ -656,6 +667,14 @@ function axisEnd(row: ShowcaseCase): string {
   return new Date(Date.parse(row.runTime) + row.forecastHours * 3600_000).toISOString().replace(/\.000Z$/, "Z");
 }
 
+/** What a case covers in time, as an ISO 8601 interval: its axis from the
+ * run to its last hour, or the first and last year of a case whose frames
+ * are years (`1979/2025`). */
+function temporalCoverage(row: ShowcaseCase): string {
+  const years = yearlySpan(row);
+  return years ? `${years[0]}/${years[1]}` : `${row.runTime}/${axisEnd(row)}`;
+}
+
 /** The viewer as one case's page in a language: the case's head (its
  * title, its summary as the description, canonical, hreflang, a
  * BreadcrumbList and a `Dataset`), the case panel filled in and the
@@ -701,7 +720,7 @@ export function renderCasePage(
     url: pageUrl(path, locale),
     ...provenanceNodes(provenance),
     inLanguage: localeHtmlLang(locale),
-    temporalCoverage: `${row.runTime}/${axisEnd(row)}`,
+    temporalCoverage: temporalCoverage(row),
     spatialCoverage: { "@type": "Place", geo: { "@type": "GeoShape", box: `${south} ${west} ${north} ${east}` } },
     variableMeasured: row.variables,
     measurementTechnique: `${row.model} ${row.product}`,
@@ -727,21 +746,31 @@ function caseCard(row: ShowcaseCase, locale: Locale): string {
   const title = localizedText(row.title, locale);
   const summary = localizedText(row.summary, locale);
   const href = localizedPath(locale, casePathname(row.id));
-  return `<li class="showcase-card"><a href="${escapeHtml(href)}" aria-label="${escapeHtml(say(locale, "showcaseCaseAria", { title }))}"><div class="showcase-thumb"><canvas aria-hidden="true"></canvas><span class="showcase-code">${escapeHtml(row.model)}</span></div><div class="showcase-body"><h2>${escapeHtml(title)}</h2><p class="showcase-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p><dl class="showcase-facts">${definitions(caseFacts(row, locale), new Set([row.eventTime ? 3 : 2]))}</dl><div class="showcase-foot"><span class="showcase-play" aria-hidden="true"></span></div></div></a></li>`;
+  const facts = caseFacts(row, locale);
+  // The region is the card's one full-width fact, wherever it falls.
+  const region = say(locale, "showcaseRegionLabel");
+  return `<li class="showcase-card"><a href="${escapeHtml(href)}" aria-label="${escapeHtml(say(locale, "showcaseCaseAria", { title }))}"><div class="showcase-thumb"><canvas aria-hidden="true"></canvas><span class="showcase-code">${escapeHtml(row.model)}</span></div><div class="showcase-body"><h2>${escapeHtml(title)}</h2><p class="showcase-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p><dl class="showcase-facts">${definitions(facts, new Set([facts.findIndex(([label]) => label === region)]))}</dl><div class="showcase-foot"><span class="showcase-play" aria-hidden="true"></span></div></div></a></li>`;
 }
 
-/** The list in a language with the catalog's cards in it, and the cards'
- * ItemList, as `showcase.ts` writes them once the catalog loads. */
+/** The list in a language with the catalog's cards in it, and the cases'
+ * ItemList, as `showcase.ts` writes them once the catalog loads. The
+ * climate record gets no card here: the list shows it once, as the pinned
+ * card `showcase.ts` places when the catalog it reads lists the case
+ * (`products/climate/case.ts`). The ItemList names every case's page, that
+ * one's included. */
 export function renderShowcaseList(showcaseHtml: string, cases: readonly ShowcaseCase[], locale: Locale): string {
   let html = localizedPage(showcaseHtml, locale, SHOWCASE_PATH, "showcaseHeading");
   if (cases.length === 0) return html;
-  html = replaceOnce(
-    html,
-    /(<ul id="showcase-list"[^>]*>)(<\/ul>)/,
-    (match) => match.replace(/><\/ul>$/, `>${cases.map((row) => caseCard(row, locale)).join("")}</ul>`),
-    "showcase list",
-  );
-  html = html.replace(/(<p id="showcase-status"[^>]*?)>/, "$1 hidden>");
+  const { ordinary } = splitClimateCase(cases);
+  if (ordinary.length > 0) {
+    html = replaceOnce(
+      html,
+      /(<ul id="showcase-list"[^>]*>)(<\/ul>)/,
+      (match) => match.replace(/><\/ul>$/, `>${ordinary.map((row) => caseCard(row, locale)).join("")}</ul>`),
+      "showcase list",
+    );
+    html = html.replace(/(<p id="showcase-status"[^>]*?)>/, "$1 hidden>");
+  }
   const list = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -795,7 +824,7 @@ export interface SitePages {
 const PAGE_WRITER = "web/tooling/sitepages.ts";
 const HEAD_WRITER = "web/src/site/pagemeta.ts";
 export const PAGE_SOURCES = {
-  /** The home page and the five other shell pages, by built file. */
+  /** The home page and the six other shell pages, by built file. */
   shell: (file: string): string[] => [`web/${file}`, PAGE_WRITER, HEAD_WRITER],
   /** A dataset's page: which datasets have one, what it says of each
    * (`modelpage.ts`, `modelpages.ts`) and the producers and licence it

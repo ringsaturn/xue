@@ -41,6 +41,7 @@ xuebuild = [
     "sounding/*.json",
     "aq/*.json",
     "alerts/*.json",
+    "era5/*.json",
 ]
 
 [dependency-groups]

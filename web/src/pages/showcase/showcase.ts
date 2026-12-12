@@ -10,6 +10,11 @@ import {
   localizedText,
   type ShowcaseCase,
 } from "../../features/case/showcase-catalog";
+import { formatYears, splitClimateCase, yearlySpan } from "../../products/climate/case";
+import { formatPerDecade } from "../../products/climate/format";
+import { CLIMATE_RECORD } from "../../products/climate/record";
+import { paintStripes, registeredScale, stripeColours } from "../../products/climate/scale";
+import { FIRST_YEAR, LAST_YEAR, trendPerDecade, warmestIndices } from "../../products/climate/warming";
 import { type ArchiveCatalog, TcArchive } from "../../products/tc/archive";
 import { archivePagePath } from "../../products/tc/pages";
 import { paintSeason } from "../../products/tc/poster";
@@ -35,6 +40,11 @@ import { caseHref, locale, type MessageKey, onLocaleChange, shellPath, t } from 
  * each case's first-frame poster, which it paints as the card's thumbnail
  * through the same `DecompressionStream` path the viewer uses (a poster is
  * under a kilobyte, so a card costs about as much as an icon).
+ *
+ * Two cards are pinned ahead of the cases' and stand outside them: the
+ * storm archive's, and the climate record's, which opens the warming page.
+ * The record is a case of the catalog too; the list shows it once, as that
+ * card, and leaves it out of the cases' own (`products/climate/case.ts`).
  */
 
 // The page's dictionary before its first render (`i18n.ts`).
@@ -96,15 +106,23 @@ function buildCard(
   const facts = document.createElement("dl");
   facts.className = "showcase-facts";
   // Observations have no run cycle and no lead time: the run line is where
-  // the series starts, and the range is how long it runs.
+  // the series starts, and the range is how long it runs. A case whose
+  // frames are years states the years it spans: its run time and hours are
+  // the nominal axis the years are stored on.
   const observations = isObservationModel(showcaseCase.modelId);
+  const years = yearlySpan(showcaseCase);
   if (showcaseCase.eventTime) facts.append(definition(t("showcaseEventLabel"), formatUtcHour(showcaseCase.eventTime)));
+  if (years) facts.append(definition(t("showcaseSpanLabel"), formatYears(years)));
+  else {
+    facts.append(
+      definition(t(observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(showcaseCase.runTime)),
+      definition(
+        t(observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
+        t("showcaseHours", { count: showcaseCase.forecastHours }),
+      ),
+    );
+  }
   facts.append(
-    definition(t(observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(showcaseCase.runTime)),
-    definition(
-      t(observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
-      t("showcaseHours", { count: showcaseCase.forecastHours }),
-    ),
     definition(t("showcaseRegionLabel"), formatRegion(showcaseCase.bbox), true),
     definition(t("showcaseGridLabel"), `${showcaseCase.grid.width}×${showcaseCase.grid.height}`),
     definition(t("showcaseSizeLabel"), formatBytes(showcaseCase.byteLength)),
@@ -181,6 +199,68 @@ function buildStormCard(
   browse.textContent = `${t("tcCardBrowse")} →`;
   item.append(link, browse);
   return { item, canvas };
+}
+
+/** The climate record's card: after the storm archive's, opening the
+ * warming page. Its thumbnail is the record's 47 years as stripes in the
+ * colour of each year's global mean anomaly; its facts are the record's
+ * own, which ships in the page (`products/climate/record.ts`). */
+function buildWarmingCard(canvas: HTMLCanvasElement = document.createElement("canvas")): {
+  item: HTMLLIElement;
+  canvas: HTMLCanvasElement;
+} {
+  const item = document.createElement("li");
+  item.className = "showcase-card is-pinned";
+  const link = document.createElement("a");
+  link.href = shellPath("/warming");
+  link.setAttribute("aria-label", t("showcaseCaseAria", { title: t("warmingTitle") }));
+
+  const figure = document.createElement("div");
+  figure.className = "showcase-thumb";
+  canvas.setAttribute("aria-hidden", "true");
+  const code = document.createElement("span");
+  code.className = "showcase-code";
+  code.textContent = "ERA5";
+  figure.append(canvas, code);
+
+  const body = document.createElement("div");
+  body.className = "showcase-body";
+  const title = document.createElement("h2");
+  title.textContent = t("warmingTitle");
+  const summary = document.createElement("p");
+  summary.className = "showcase-summary";
+  summary.textContent = t("warmingCardSummary");
+  summary.title = summary.textContent;
+  const facts = document.createElement("dl");
+  facts.className = "showcase-facts";
+  const warmest = warmestIndices(CLIMATE_RECORD.global, 1)[0];
+  facts.append(
+    definition(t("warmingCardYears"), formatYears([FIRST_YEAR, LAST_YEAR])),
+    definition(t("warmingCardWarmest"), warmest === undefined ? "" : String(FIRST_YEAR + warmest)),
+    definition(t("warmingFactTrend"), formatPerDecade(trendPerDecade(CLIMATE_RECORD.global)), true),
+  );
+  body.append(title, summary, facts);
+  const foot = document.createElement("div");
+  foot.className = "showcase-foot";
+  const play = document.createElement("span");
+  play.className = "showcase-play";
+  play.setAttribute("aria-hidden", "true");
+  foot.append(play);
+  body.append(foot);
+  link.append(figure, body);
+  item.append(link);
+  return { item, canvas };
+}
+
+/** Paint the record's stripes into its card: the palette is the shell's own
+ * for the anomaly, so a build that does not know the field leaves the
+ * placeholder, as a case without a poster does. */
+function paintWarmingCard(canvas: HTMLCanvasElement): void {
+  const scale = registeredScale();
+  if (scale === null) return;
+  canvas.width = 640;
+  canvas.height = 360;
+  if (paintStripes(canvas, stripeColours(scale, "record"))) canvas.classList.add("is-painted");
 }
 
 /** The archive, once its catalog has loaded, and the storm card's
@@ -273,8 +353,14 @@ function publishCaseList(cases: readonly ShowcaseCase[]): void {
 const builtCards = [...list.children];
 
 /** The catalog once it has loaded, and each case's thumbnail canvas, so
- * the cards can be built again in another language. */
+ * the cards can be built again in another language: every case the list
+ * stands for (`listed`, what the ItemList names), the ones with a card of
+ * their own (`cases`), and whether the climate record is among the listed,
+ * which is what its pinned card waits for. */
+let listed: readonly ShowcaseCase[] = [];
 let cases: readonly ShowcaseCase[] = [];
+let climateListed = false;
+let climateCanvas: HTMLCanvasElement | null = null;
 const thumbnails = new Map<string, HTMLCanvasElement>();
 
 /** The status line's message, kept so a language switch can say it again. */
@@ -293,20 +379,29 @@ function renderCards(): void {
   for (const card of cards) thumbnails.set(card.showcaseCase.id, card.canvas);
   const pinned = stormCatalog ? buildStormCard(stormCatalog, stormCanvas ?? undefined) : null;
   if (pinned) stormCanvas = pinned.canvas;
-  const items = cases.length > 0 ? cards.map((card) => card.item) : builtCards;
-  list.replaceChildren(...(pinned ? [pinned.item] : []), ...items);
-  if (cases.length > 0) publishCaseList(cases);
+  const climate = climateListed ? buildWarmingCard(climateCanvas ?? undefined) : null;
+  if (climate && climateCanvas === null) {
+    climateCanvas = climate.canvas;
+    paintWarmingCard(climate.canvas);
+  }
+  // The build's cards stand until a catalog has been read.
+  const items = listed.length > 0 ? cards.map((card) => card.item) : builtCards;
+  list.replaceChildren(...(pinned ? [pinned.item] : []), ...(climate ? [climate.item] : []), ...items);
+  if (listed.length > 0) publishCaseList(listed);
 }
 
 async function render(): Promise<void> {
   try {
     const catalog = await fetchCatalog(dataBaseUrl());
-    if (catalog.cases.length === 0) {
-      setStatus("showcaseEmpty");
-      return;
-    }
-    status.hidden = true;
-    cases = listedCases(catalog.cases);
+    listed = listedCases(catalog.cases);
+    const split = splitClimateCase(listed);
+    cases = split.ordinary;
+    climateListed = split.pinned;
+    // The empty state is the cases' own: a pinned card stands outside it,
+    // the record's as the storm archive's does.
+    if (cases.length === 0) setStatus("showcaseEmpty");
+    else status.hidden = true;
+    if (listed.length === 0) return;
     renderCards();
     // Thumbnails are posters — under a kilobyte each — so the handful a
     // catalog holds can all be fetched at once.
@@ -327,7 +422,7 @@ async function render(): Promise<void> {
 onLocaleChange(() => {
   applyPageMeta({ path: "/showcase" });
   if (statusMessage) setStatus(statusMessage.key, statusMessage.params);
-  if (cases.length > 0 || stormCatalog) renderCards();
+  if (listed.length > 0 || stormCatalog) renderCards();
 });
 
 void render();

@@ -97,18 +97,24 @@ export function gifFrameWindow(count: number, current: number, max = GIF_MAX_FRA
 }
 
 /** `xue-gfs-prate-sfc-20261005t1200z.gif`: the code line and the first
- * frame's valid time, in characters every file system takes. */
-export function exportFileName(code: string, validTime: number, extension: string): string {
-  const slug = code
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  const stamp = new Date(validTime).toISOString().slice(0, 16).replace(/[-:]/g, "").toLowerCase();
-  return `xue-${slug || "map"}-${stamp}z.${extension}`;
+ * frame's valid time, in characters every file system takes. A frame of a
+ * record of years has no valid time, and `stamp` is its year as text:
+ * `xue-era5-tmp-2m-1979.gif`. */
+export function exportFileName(code: string, stamp: number | string, extension: string): string {
+  const slug = (text: string): string =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  const named =
+    typeof stamp === "number"
+      ? `${new Date(stamp).toISOString().slice(0, 16).replace(/[-:]/g, "").toLowerCase()}z`
+      : slug(stamp);
+  return `xue-${slug(code) || "map"}-${named}.${extension}`;
 }
 
-export function gifFileName(code: string, validTime: number): string {
-  return exportFileName(code, validTime, "gif");
+export function gifFileName(code: string, stamp: number | string): string {
+  return exportFileName(code, stamp, "gif");
 }
 
 /** The captured size: the canvas's own pixels, scaled down to the cap. */
