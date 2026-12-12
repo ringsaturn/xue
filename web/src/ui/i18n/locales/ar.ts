@@ -541,6 +541,7 @@ export const ar: Record<MessageKey, string> = {
   legendCatModerateSevere: "معتدل–شديد",
   legendCatSevere: "شديد",
   varLabelTmp2m: "درجة الحرارة عند 2 m",
+  varLabelTmpa2m: "شذوذ درجة الحرارة عند 2 m",
   varLabelPrate: "معدل الهطول",
   varLabelPrecipSetup: "مكونات الهطول",
   varLabelPercentile: "{label}، المئين {n}",
