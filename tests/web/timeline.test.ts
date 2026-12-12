@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { LONG_AXIS_DAYS, type TimelineMonthSegment, timelinePlan } from "../../web/src/ui/timeline";
+import {
+  LONG_AXIS_DAYS,
+  type TimelineDecadeSegment,
+  type TimelineMonthSegment,
+  timelinePlan,
+} from "../../web/src/ui/timeline";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -67,7 +72,7 @@ describe("timelinePlan on an axis of days", () => {
   });
 
   it("answers an empty axis with an empty track", () => {
-    expect(plan([])).toEqual({ long: false, ticks: [], segments: [] });
+    expect(plan([])).toEqual({ long: false, yearly: false, ticks: [], segments: [] });
   });
 });
 
@@ -210,6 +215,90 @@ describe("timelinePlan on a seasonal axis", () => {
     const days = new Set(odd.ticks.map((tick) => Math.floor(leads[tick.index]! / DAY)));
     expect(days.size).toBe(odd.ticks.length);
     expect(odd.ticks.length).toBe(Math.floor(leads.at(-1)! / DAY) + 1);
+  });
+});
+
+describe("timelinePlan on a record of years", () => {
+  /** 1979 to 2025 on a nominal axis: an hour of it a year. */
+  const YEARS = [...Array(47).keys()].map((offset) => 1979 + offset);
+  const NOMINAL = YEARS.map((_, index) => index * HOUR);
+  const yearly = (years: readonly number[], trackWidth = 680) =>
+    timelinePlan({
+      leadSeconds: years.map((_, index) => index * HOUR),
+      runTime: Date.parse("1979-01-01T00:00:00Z"),
+      trackWidth,
+      years,
+    });
+  const decades = (segments: readonly unknown[]) => segments as readonly TimelineDecadeSegment[];
+
+  it("stands a tick on every year, full height on the years divisible by ten", () => {
+    const built = yearly(YEARS);
+    expect(built.yearly).toBe(true);
+    expect(built.long).toBe(false);
+    expect(built.ticks.map((tick) => tick.index)).toEqual([...Array(47).keys()]);
+    expect(built.ticks.filter((tick) => tick.major).map((tick) => YEARS[tick.index])).toEqual([
+      1980, 1990, 2000, 2010, 2020,
+    ]);
+  });
+
+  it("marks each decade on its own tick, by its year", () => {
+    const built = decades(yearly(YEARS).segments);
+    expect(built.every((segment) => segment.kind === "decade")).toBe(true);
+    expect(built.map((segment) => segment.year)).toEqual([1980, 1990, 2000, 2010, 2020]);
+    expect(built.map((segment) => segment.index)).toEqual([1, 11, 21, 31, 41]);
+    expect(built[1]!.percent).toBeCloseTo((11 / 46) * 100, 9);
+  });
+
+  it("names the decades that clear the two end labels", () => {
+    // 1980 stands a forty-sixth of the track from the start label, which
+    // names 1979; on a phone 2020 runs into the horizon label too.
+    const labelled = (trackWidth: number) =>
+      decades(yearly(YEARS, trackWidth).segments)
+        .filter((segment) => segment.labelled)
+        .map((segment) => segment.year);
+    expect(labelled(680)).toEqual([1990, 2000, 2010, 2020]);
+    expect(labelled(260)).toEqual([1990, 2000, 2010]);
+    // Dropped, not removed: the meteogram draws them all.
+    expect(yearly(YEARS, 260).segments.length).toBe(5);
+  });
+
+  it("thins the names where the decades stand closer than a label is wide", () => {
+    const long = [...Array(176).keys()].map((offset) => 1850 + offset);
+    const names = (trackWidth: number) =>
+      decades(yearly(long, trackWidth).segments)
+        .filter((segment) => segment.labelled)
+        .map((segment) => segment.year);
+    // Ten years are 39 px of a 680 px track, room for every decade clear of
+    // the ends, and 15 px of a phone's, room for every third.
+    expect(names(680)).toEqual([...Array(15).keys()].map((decade) => 1870 + decade * 10));
+    expect(names(260)).toEqual([1890, 1920, 1950, 1980]);
+    // Every decade keeps its full-height tick.
+    expect(yearly(long, 260).ticks.filter((tick) => tick.major).length).toBe(18);
+  });
+
+  it("reads nothing off the nominal leads", () => {
+    // The same years on leads that would be read in months, and on none.
+    const seasonal = YEARS.map((_, index) => index * 30 * DAY);
+    const reference = yearly(YEARS);
+    expect(timelinePlan({ leadSeconds: seasonal, runTime: RUN, trackWidth: 680, years: YEARS })).toEqual(reference);
+    expect(timelinePlan({ leadSeconds: [], runTime: 0, trackWidth: 680, years: YEARS })).toEqual(reference);
+    // Without the years the nominal axis is forty-six hours of a forecast.
+    const forecast = plan(NOMINAL);
+    expect(forecast.yearly).toBe(false);
+    expect(forecast.segments.every((segment) => segment.kind === "day")).toBe(true);
+    expect(timelinePlan({ leadSeconds: NOMINAL, runTime: RUN, trackWidth: 680, years: null })).toEqual(forecast);
+  });
+
+  it("answers a record without frames with an empty track", () => {
+    expect(yearly([])).toEqual({ long: false, yearly: true, ticks: [], segments: [] });
+  });
+
+  it("marks a record that starts on a decade, and names it at the start label alone", () => {
+    const built = decades(yearly([1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000]).segments);
+    expect(built.map((segment) => [segment.year, segment.labelled])).toEqual([
+      [1990, false],
+      [2000, false],
+    ]);
   });
 });
 

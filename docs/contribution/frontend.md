@@ -1493,8 +1493,30 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   `daily` is a record of days: `showingDailyRecord()` reads each frame by
   its UTC date (the readout, the tooltip, the export stamp, `aria`), stamps
   the run line with the days the case spans and the track's ends with
-  their dates, and leaves the lead hours and the display zone out. Every
-  other case is read by its dataset, as before.
+  their dates, and leaves the lead hours and the display zone out.
+  `yearly` is a record of years on a nominal axis: a frame's year is the
+  UTC year of the bundle's `runTime` plus the frame's offset in axis units
+  (`frameaxis.ts::recordYear`), and the instant that offset would be on a
+  forecast's axis is shown nowhere. `showingYearlyRecord()` reads each
+  frame by its year: the readout (`YEAR` / `2024`, the line beside it the
+  frame's place in the record, `46 / 47`), the tooltip, `aria-valuetext`,
+  `<time datetime>`, the probe's stamp, the export stamp, the exported
+  file's name and the printed chart's. The run line is the first and last
+  year (`1979 – 2025`) and the track's ends are the two. The track is
+  `timelinePlan`'s third reading, picked by handing it `years`
+  (`frameYears()`): a tick a frame, full height on a year divisible by ten,
+  and decade marks under them where they clear the end labels and each
+  other, which the meteogram's header draws too. The probe leaves the
+  pinned point's zone unnamed, since nothing on screen is stamped in it.
+  Playback opens at the slowest rung of `FPS_LADDER` unless the viewer has
+  chosen a rate (`playback.ts::openingFps`); the blend between frames is
+  the one every dataset has. `showingRecord()` is either record: no run
+  line from the manifest, no cycle to pick, no swipe comparison. Frames are
+  still keyed by the nominal instant wherever nothing prints it: `?time=`
+  is ignored in a case as before, and the embed API's `time`, the playhead
+  a reopened case resumes at and the joins by valid time (a case's
+  captions, markers, imagery, fire, river, radar and borrowed wind) go by
+  it. Every other case is read by its dataset, as before.
 
 ### Language paths
 
