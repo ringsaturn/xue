@@ -15,7 +15,7 @@ import { isGlobeProjection } from "../render/projection";
 import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
 import { lightInk, lightTone } from "../ui/tokens";
-import { COASTLINE_FILTER, openPolarCoast } from "./polarcoast";
+import { COASTLINE_FILTER, refineCoast } from "./coast";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
 import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES, TERRAIN_SHADE_TILES } from "./terrain/terrainprotocol";
 
@@ -181,10 +181,17 @@ const BASEMAP_TILES =
 const BASEMAP_ASSETS = import.meta.env.VITE_BASEMAP_ASSETS || "https://protomaps.github.io/basemaps-assets";
 
 /** The vector tiles reach the map through this protocol, which fetches
- * them from `BASEMAP_TILES` and opens the land at the globe's southern rim
- * in the bottom row (`polarcoast.ts`). */
+ * them from `BASEMAP_TILES` and rewrites the coast of the tiles that need
+ * it (`coast.ts`): high latitudes below z6, and the globe's southern rim. */
 const BASEMAP_PROTOCOL = "basemap";
 const BASEMAP_ADDRESS = new RegExp(`^${BASEMAP_PROTOCOL}://(\\d+)/(\\d+)/(\\d+)$`);
+
+async function fetchBasemapTile(z: number, x: number, y: number, signal: AbortSignal): Promise<Response> {
+  const url = BASEMAP_TILES.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y));
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new AJAXError(response.status, response.statusText, url, await response.blob());
+  return response;
+}
 
 async function loadBasemapTile(
   params: RequestParameters,
@@ -192,14 +199,25 @@ async function loadBasemapTile(
 ): Promise<GetResourceResponse<ArrayBuffer>> {
   const match = BASEMAP_ADDRESS.exec(params.url);
   if (!match) throw new Error(`not a basemap tile address: ${params.url}`);
-  const [z, x, y] = [match[1]!, match[2]!, match[3]!];
-  const url = BASEMAP_TILES.replace("{z}", z).replace("{x}", x).replace("{y}", y);
-  const response = await fetch(url, { signal: abortController.signal });
-  if (!response.ok) throw new AJAXError(response.status, response.statusText, url, await response.blob());
+  const [z, x, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const { signal } = abortController;
+  const response = fetchBasemapTile(z, x, y, signal);
+  const fetchChild = async (cz: number, cx: number, cy: number) =>
+    (await fetchBasemapTile(cz, cx, cy, signal)).arrayBuffer();
+  const [head, data] = await Promise.all([
+    response,
+    refineCoast(
+      response.then((parent) => parent.arrayBuffer()),
+      z,
+      x,
+      y,
+      fetchChild,
+    ),
+  ]);
   return {
-    data: await openPolarCoast(await response.arrayBuffer(), Number(z), Number(y)),
-    cacheControl: response.headers.get("cache-control"),
-    expires: response.headers.get("expires"),
+    data,
+    cacheControl: head.headers.get("cache-control"),
+    expires: head.headers.get("expires"),
   };
 }
 
