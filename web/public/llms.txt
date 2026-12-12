@@ -337,6 +337,12 @@ prefix; a crawler stays.
   deterministic, ensemble), and the storm's track errors in km by source and
   lead. It takes the viewer's `?grid=` (MGRS and/or parallels and meridians)
   and `?units=`.
+- https://xue.ringsaturn.me/warming — the ERA5 annual mean 2 m temperature
+  from 1979 to 2025 (the showcase case `global-warming-1979-2025`): a map of
+  a year's anomaly or of the linear trend, on the globe or flat, against the
+  mean of 1979–2025 or of 1991–2020; the global mean and five latitude
+  bands by year; a clicked place's own years. It takes `?units=`. The page
+  keeps no state in the URL.
 - https://xue.ringsaturn.me/compare — every live forecast model at
   one point on one clock (`?lat=<deg>&lon=<deg>`, `?span=120|360` hours,
   `?fields=tmp2m,prate,wind10m,...` among `tmp2m dpt2m prate wind10m gust
@@ -388,7 +394,8 @@ prefix; a crawler stays.
   and HRRR surface diagnostics `gust`, `cloud`
   (`lowcloud` / `midcloud` / `highcloud` for the layers), `cape`,
   `visibility`, `dewpoint`, `feelslike`, `rh2m` (the 2 m relative
-  humidity; `humidity2m`), the GFS ocean set `sst` (the
+  humidity; `humidity2m`), `tempanomaly` (`tmpa2m`, the 2 m temperature
+  anomaly of the case `global-warming-1979-2025`; no live run carries it), the GFS ocean set `sst` (the
   skin temperature, `tmpsfc`), `seaice` (`icec`; `icethickness` for
   `icetk`), `waves` (the `wave` vector — height as the fill, direction as
   particles; `waveheight` for the scalar `htsgw`, `waveperiod` for
@@ -672,6 +679,12 @@ https://github.com/ringsaturn/xue/issues or ringsaturn.me@gmail.com. The contrac
   keyed by language, `model`, `run`, `runTime`, `forecastHours`, `bbox`,
   `variables`, `defaultVariable`, `eventTime`, `tags`, `credit`, and its own
   `manifestPath` + `manifestCrc32`, which resolve like a live run's. An
+  optional `timeline` says how the axis is read where the dataset does
+  not: `daily` is a record of days, each frame read by its UTC date;
+  `yearly` is a record of years on a nominal axis, where a frame's year is
+  the UTC year of `runTime` plus the frame's offset in axis units (so
+  `forecastHours` counts the years after the first, and a store's `time`
+  coordinate does not hold the years). An
   optional `view` names the camera the case opens on: `{"center": [lon,
   lat], "zoom": number, "pitch"?: degrees, "bearing"?: degrees,
   "terrain"?: exaggeration | false}`; a row without one is framed on its
