@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F5F8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="description" data-i18n-content="warmingMetaDescription" content="ERA5 annual mean 2 m temperature since 1979: an anomaly map for each year, the global mean, five latitude bands and the linear trend." />
+    <title>Global warming · Xue</title>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Search metadata; the build writes a copy per language with its own
+         canonical and hreflang set (web/tooling/sitepages.ts), and
+         pagemeta.ts keeps them true, as on the viewer. The year, the
+         baseline and the pinned place are state of the one page. -->
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://xue.ringsaturn.me/warming" />
+    <link rel="alternate" hreflang="x-default" href="https://xue.ringsaturn.me/warming" />
+    <link rel="alternate" hreflang="en" href="https://xue.ringsaturn.me/warming" />
+    <link rel="alternate" hreflang="zh-CN" href="https://xue.ringsaturn.me/zh/warming" />
+    <link rel="alternate" hreflang="zh-TW" href="https://xue.ringsaturn.me/zh-hant/warming" />
+    <link rel="preconnect" href="https://dataset.ringsaturn.me" crossorigin />
+
+    <!-- Settled before the first paint; see the note in index.html. -->
+    <script>
+      (function () {
+        try {
+          var url = new URLSearchParams(location.search).get("theme");
+          var stored = localStorage.getItem("xue-theme");
+          var choice = url === "dark" || url === "light" ? url : stored === "dark" || stored === "light" ? stored : null;
+          if (choice) document.documentElement.dataset.theme = choice;
+        } catch (error) {
+          // Storage can be unavailable (privacy modes); prefers-color-scheme decides.
+        }
+      })();
+    </script>
+
+    <!-- Social cards are scraped from the static markup, before the i18n
+         pass runs, so they stay in English like the pre-JS fallback copy. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Xue" />
+    <meta property="og:url" content="https://xue.ringsaturn.me/warming" />
+    <meta property="og:title" content="Global warming · Xue" />
+    <meta property="og:description" content="ERA5 annual mean 2 m temperature since 1979: an anomaly map for each year, the global mean, five latitude bands and the linear trend." />
+    <meta property="og:image" content="https://xue.ringsaturn.me/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Global warming · Xue" />
+    <meta name="twitter:description" content="ERA5 annual mean 2 m temperature since 1979: an anomaly map for each year, the global mean, five latitude bands and the linear trend." />
+    <meta name="twitter:image" content="https://xue.ringsaturn.me/og-image.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "https://xue.ringsaturn.me/warming",
+        "url": "https://xue.ringsaturn.me/warming",
+        "name": "Global warming · Xue",
+        "description": "ERA5 annual mean 2 m temperature since 1979: an anomaly map for each year, the global mean, five latitude bands and the linear trend.",
+        "isPartOf": { "@type": "WebSite", "@id": "https://xue.ringsaturn.me/#website", "url": "https://xue.ringsaturn.me/", "name": "Xue" }
+      }
+    </script>
+  </head>
+  <body class="showcase-page warming-page">
+    <main class="warming-shell">
+      <div class="showcase-topbar">
+        <a class="showcase-back-link" href="/">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+          <span data-i18n="showcaseHome">Live forecast</span>
+        </a>
+        <div class="showcase-actions">
+          <button id="settings-toggle" class="icon-button" type="button" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="settingsAria" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <header class="warming-top">
+        <div class="warming-heading">
+          <!-- Written by page.ts from the record's own period. -->
+          <p class="warming-eyebrow" id="warming-eyebrow">ERA5 · 2 m temperature · 1979–2025</p>
+          <h1 data-i18n="warmingTitle">Global warming</h1>
+        </div>
+        <!-- Three choices, each a group of buttons with its label beside it:
+             what the map draws, the period an anomaly is taken against, and
+             the projection. The trend and the 1991–2020 map are made from
+             every year's frame, so their buttons open once those are read. -->
+        <div class="warming-controls">
+          <div class="warming-group" role="group" aria-labelledby="warming-view-label">
+            <span id="warming-view-label" data-i18n="warmingViewLabel">Map</span>
+            <div class="warming-seg" id="warming-view">
+              <button type="button" data-view="anomaly" aria-pressed="true" data-i18n="warmingViewAnomaly">Anomaly</button>
+              <button type="button" data-view="trend" aria-pressed="false" disabled data-i18n="warmingViewTrend">Trend</button>
+            </div>
+          </div>
+          <div class="warming-group" role="group" aria-labelledby="warming-baseline-label">
+            <span id="warming-baseline-label" data-i18n="warmingBaselineLabel">Baseline</span>
+            <div class="warming-seg" id="warming-baseline">
+              <button type="button" data-baseline="record" aria-pressed="true">1979–2025</button>
+              <button type="button" data-baseline="normal" aria-pressed="false" disabled>1991–2020</button>
+            </div>
+          </div>
+          <div class="warming-group" role="group" aria-labelledby="warming-projection-label">
+            <span id="warming-projection-label" data-i18n="warmingProjectionLabel">Projection</span>
+            <div class="warming-seg" id="warming-projection">
+              <button type="button" data-projection="globe" aria-pressed="true" data-i18n="warmingGlobe">Globe</button>
+              <button type="button" data-projection="flat" aria-pressed="false" data-i18n="warmingFlat">Flat</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="warming-stage">
+        <section class="warming-mapcol">
+          <!-- The map's box is square for the globe and wide for the flat
+               map (`data-projection`, page.ts). The status line says the
+               data is being read, or that it could not be. -->
+          <div class="warming-mapbox" id="warming-mapbox" data-projection="globe">
+            <div id="warming-map" class="warming-map"></div>
+            <p id="warming-map-status" class="warming-map-status" role="status" aria-live="polite" data-i18n="warmingMapLoading">Loading the map data</p>
+            <div id="warming-tip" class="warming-tip" hidden></div>
+          </div>
+          <div class="warming-maprow">
+            <div class="warming-presets" id="warming-presets" role="group" data-i18n-aria="warmingPresetsAria" aria-label="Turn the map to">
+              <button type="button" data-lon="100" data-lat="50" data-i18n="warmingPresetAsia">Asia</button>
+              <button type="button" data-lon="100" data-lat="88" data-i18n="warmingPresetArctic">Arctic</button>
+              <button type="button" data-lon="5" data-lat="45" data-i18n="warmingPresetEurope">Europe</button>
+              <button type="button" data-lon="-95" data-lat="35" data-i18n="warmingPresetAmericas">Americas</button>
+              <button type="button" data-lon="0" data-lat="-88" data-i18n="warmingPresetAntarctic">Antarctic</button>
+            </div>
+            <!-- The palette's bar with the values at five places along it;
+                 the line under it says what the values are. -->
+            <div class="warming-legend" id="warming-legend" hidden>
+              <div class="warming-legend-bar" id="warming-legend-bar"></div>
+              <div class="warming-legend-ticks" id="warming-legend-ticks"></div>
+              <p class="warming-legend-unit" id="warming-legend-unit"></p>
+            </div>
+          </div>
+          <p class="warming-hint" id="warming-hint" data-i18n="warmingHint">Drag to turn the map. Click a place to pin it and chart its years.</p>
+          <p class="warming-hint" id="warming-progress" role="status" hidden></p>
+        </section>
+
+        <section class="warming-panel">
+          <div class="warming-readout">
+            <output class="warming-year" id="warming-year">2024</output>
+            <dl class="warming-facts" id="warming-facts"></dl>
+          </div>
+          <!-- The place pinned on the map: where it is, its value in the
+               year on screen and its own trend. -->
+          <div class="warming-pin" id="warming-pin" hidden>
+            <i class="warming-pin-dot" aria-hidden="true"></i>
+            <span id="warming-pin-text"></span>
+            <button type="button" id="warming-pin-clear" data-i18n="warmingPinClear">Clear</button>
+          </div>
+
+          <!-- Each chart is one focus stop: the arrow keys move a cursor
+               over its years and the line under it reads the year out. The
+               headings name the reader's unit, so page.ts writes them. -->
+          <section class="warming-block">
+            <h2 id="warming-series-heading"></h2>
+            <ul class="warming-key" id="warming-series-key"></ul>
+            <div class="warming-chart" id="warming-series" role="group" tabindex="0"></div>
+            <p class="warming-readline" id="warming-series-readout"></p>
+          </section>
+
+          <section class="warming-block">
+            <h2 id="warming-bands-heading"></h2>
+            <div class="warming-chart" id="warming-bands" role="group" tabindex="0"></div>
+            <p class="warming-readline" id="warming-bands-readout"></p>
+          </section>
+
+          <section class="warming-block">
+            <h2 data-i18n="warmingWarmestHeading">Warmest five years</h2>
+            <ol class="warming-warmest" id="warming-warmest"></ol>
+          </section>
+        </section>
+      </div>
+
+      <!-- The year track: a stripe a year in the colour of its global mean
+           anomaly, under a slider that carries the keyboard and the pointer. -->
+      <section class="warming-timeline">
+        <button id="warming-play" class="icon-button" type="button" data-i18n-aria="playAnimation" aria-label="Play animation" aria-pressed="false">
+          <svg class="warming-play-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
+          <svg class="warming-pause-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
+        </button>
+        <div class="warming-track">
+          <div class="warming-stripes" id="warming-stripes" aria-hidden="true"></div>
+          <span class="warming-marker" id="warming-marker" aria-hidden="true"></span>
+          <input id="warming-slider" type="range" min="0" max="46" step="1" value="45" data-i18n-aria="warmingYear" aria-label="Year" />
+          <div class="warming-years" id="warming-years" aria-hidden="true"></div>
+        </div>
+        <p class="warming-caption" id="warming-stripe-caption"></p>
+      </section>
+
+      <details class="warming-details">
+        <summary data-i18n="warmingTableSummary">The global mean of every year as a table</summary>
+        <div class="warming-tablebox"><table class="warming-table" id="warming-table"></table></div>
+      </details>
+
+      <!-- What the map is and is not. The link to the record as a case of
+           the viewer is shown once the catalog lists it (page.ts). -->
+      <p class="warming-note">
+        <span data-i18n="warmingNote">The map shows the ERA5 annual mean 2 m temperature minus the mean of the baseline period. The record used here begins in 1979, so the page gives no figure relative to pre-industrial levels.</span>
+        <a id="warming-case-link" href="/showcase" hidden data-i18n="warmingCaseLink">Open this record in the viewer</a>
+      </p>
+
+      <footer class="source-note">
+        <a href="/showcase" data-i18n="showcaseLink">Cases</a>.
+        <a href="https://github.com/ringsaturn/xue" target="_blank" rel="noreferrer">GitHub</a>.
+        Contains modified <a href="https://climate.copernicus.eu" target="_blank" rel="noreferrer">Copernicus Climate Change Service</a> information <span data-credit-year></span>
+        (ERA5, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>);
+        neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+      </footer>
+    </main>
+
+    <!-- The settings sheet, the viewer's: theme, language, units, grids and
+         coordinates; rows written by settingssheet.ts. -->
+    <div id="settings-sheet" class="model-sheet settings-sheet" hidden>
+      <div class="model-sheet-scrim" data-sheet-dismiss></div>
+      <div class="model-sheet-panel settings-panel" role="dialog" aria-modal="true" data-i18n-aria="settingsAria" aria-label="Settings">
+        <span class="sheet-grip" aria-hidden="true"></span>
+        <p class="sheet-heading" data-i18n="settingsHeading">Settings</p>
+        <div id="settings-body" class="settings-body">
+          <div class="export-field settings-field">
+            <span class="export-caption" id="settings-language-caption" data-i18n="settingsLanguage">Language</span>
+            <div id="settings-languages" class="settings-languages" role="group" aria-labelledby="settings-language-caption"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/pages/warming/warming.ts"></script>
+  </body>
+</html>

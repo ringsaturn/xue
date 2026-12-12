@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORECAST_MODEL_IDS } from "../../web/src/data/modelpaths";
 import type { ShowcaseCase } from "../../web/src/features/case/showcase-catalog";
+import { CLIMATE_CASE_ID } from "../../web/src/products/climate/case";
 import { pagePrefix, STORM_PAGE_LOCALES } from "../../web/src/products/tc/pages";
 import { SITE_ORIGIN } from "../../web/src/site/site";
 import {
@@ -82,6 +83,7 @@ describe("the language in the path", () => {
       "/compare",
       "/metrics",
       "/typhoon",
+      "/warming",
       "/workbench",
       "/api",
       "/hrrr",
@@ -187,9 +189,16 @@ describe("a page's copy in a language", () => {
     expect(pageFileName("ja", "/")).toBe("ja/index.html");
     expect(pageFileName("zh-Hant", "/showcase/x")).toBe("zh-hant/showcase/x.html");
     const built = Object.fromEntries(
-      ["index.html", "showcase.html", "compare.html", "metrics.html", "typhoon.html", "workbench.html", "api.html"].map(
-        (name) => [name, page(name)],
-      ),
+      [
+        "index.html",
+        "showcase.html",
+        "compare.html",
+        "metrics.html",
+        "typhoon.html",
+        "warming.html",
+        "workbench.html",
+        "api.html",
+      ].map((name) => [name, page(name)]),
     );
     // Dated by the files each page is made from, through a stand-in for git.
     const days: Record<string, string> = {
@@ -211,8 +220,8 @@ describe("a page's copy in a language", () => {
       catalogDay: "2026-10-28",
       revised,
     });
-    // Home, one dataset, the list, one case, five other pages.
-    expect(site.files).toHaveLength(LOCALES.length * 9);
+    // Home, one dataset, the list, one case, six other pages.
+    expect(site.files).toHaveLength(LOCALES.length * 10);
     expect(new Set(site.files.map((file) => file.fileName)).size).toBe(site.files.length);
     expect(site.urls).toContain(`${SITE_ORIGIN}/ne/showcase/guadalupe-2025`);
     expect(site.urls.some((url) => /[?&](lang|case)=/.test(url))).toBe(false);
@@ -243,6 +252,8 @@ describe("a page's copy in a language", () => {
     expect(source("ja/index.html")).toContain("<title>Xue · リアルタイムの気象モデル・レーダー・衛星</title>");
     expect(source("ja/hrrr.html")).toContain("<title>HRRR リアルタイム予報図 · Xue</title>");
     expect(source("ko/api.html")).toContain("<title>API 콘솔 · Xue</title>");
+    expect(source("zh/warming.html")).toContain(`<title>${localeMessages("zh").warmingTitle} · Xue</title>`);
+    expect(source("zh/warming.html")).toContain(`<link rel="canonical" href="${SITE_ORIGIN}/zh/warming" />`);
   });
 
   it("gives the social card and the JSON-LD the title and description of its language", () => {
@@ -254,6 +265,7 @@ describe("a page's copy in a language", () => {
           "compare.html",
           "metrics.html",
           "typhoon.html",
+          "warming.html",
           "workbench.html",
           "api.html",
         ].map((name) => [name, page(name)]),
@@ -328,6 +340,22 @@ const LEAD: ShowcaseCase = {
 };
 const CASES: ShowcaseCase[] = [LEAD, part("haze-day"), GUADALUPE];
 
+/** A case whose frames are years: the run time and the hours are the
+ * nominal axis the years are stored on, 1979 and 46 years after it. The
+ * value is typed as the catalog types it, wherever that type stands. */
+const YEARLY: string = "yearly";
+const RECORD = {
+  ...GUADALUPE,
+  id: CLIMATE_CASE_ID,
+  title: text("Annual mean temperature, 1979–2025", "1979–2025 年平均气温"),
+  summary: text("ERA5 annual mean 2 m temperature anomaly.", "ERA5 年平均 2 米气温距平。"),
+  timeline: YEARLY,
+  run: "1979010100",
+  runTime: "1979-01-01T00:00:00Z",
+  forecastHours: 46,
+  markers: [],
+} as ShowcaseCase;
+
 describe("a case's page", () => {
   it("is the viewer under the case's head, in its language", () => {
     const html = renderCasePage(INDEX_HTML, GUADALUPE, CASES, "zh");
@@ -372,6 +400,26 @@ describe("a case's page", () => {
     expect(html).toContain("2025-07-04 04:00 UTC−05:00 (America/Chicago)");
   });
 
+  it("states the years of a case whose frames are years, in place of its nominal run and hours", () => {
+    const html = renderCasePage(INDEX_HTML, RECORD, [...CASES, RECORD], "en");
+    const words = localeMessages("en");
+    const note = html.match(/<div class="noscript-note">[\s\S]*?<\/noscript>/)![0];
+    expect(note).toContain(`<dt>${words.showcaseSpanLabel}</dt><dd>1979–2025</dd>`);
+    expect(note).not.toContain(`<dt>${words.showcaseRunLabel}</dt>`);
+    expect(note).not.toContain(`<dt>${words.showcaseSeriesLabel}</dt>`);
+    expect(note).not.toContain("46 h");
+    expect(note).not.toContain("1979-01-01");
+    const dataset = [...html.matchAll(/<script type="application\/ld\+json">(\{"@context[\s\S]*?)<\/script>/g)]
+      .map((match) => JSON.parse(match[1]!) as Record<string, unknown>)
+      .find((graph) => graph["@type"] === "Dataset")!;
+    expect(dataset.temporalCoverage).toBe("1979/2025");
+    // Every other case keeps its run, its hours and its interval of instants.
+    const other = renderCasePage(INDEX_HTML, GUADALUPE, CASES, "en");
+    expect(other).toContain(`<dt>${words.showcaseRunLabel}</dt><dd>2025-07-04 00Z</dd>`);
+    expect(other).toContain(`<dt>${words.showcaseRangeLabel}</dt><dd>18 h</dd>`);
+    expect(other).toContain('"temporalCoverage":"2025-07-04T00:00:00Z/2025-07-04T18:00:00Z"');
+  });
+
   it("links the other parts of its event, the open one marked", () => {
     const html = renderCasePage(INDEX_HTML, part("haze-day"), CASES, "zh-Hant");
     expect(html).toContain(
@@ -397,6 +445,37 @@ describe("the case list", () => {
     expect(list.name).toBe(`${localeMessages("ja").showcaseHeading} · Xue`);
     expect(html).toContain(`<link rel="canonical" href="${SITE_ORIGIN}/ja/showcase" />`);
   });
+
+  it("gives the climate record no card of its own: the list shows it as the pinned card", () => {
+    const listed = [LEAD, GUADALUPE, RECORD];
+    const html = renderShowcaseList(absolutizeUrls(SHOWCASE_HTML), listed, "en");
+    // The other cases' cards, as without it.
+    expect(html.match(/<li class="showcase-card">/g)).toHaveLength(2);
+    expect(html).toContain('<a href="/showcase/guadalupe-2025"');
+    expect(html).not.toContain(`<a href="/showcase/${CLIMATE_CASE_ID}"`);
+    // The cases' ItemList still names its page.
+    const list = JSON.parse(
+      html.match(/<script type="application\/ld\+json" id="showcase-cases">(.*?)<\/script>/)![1]!,
+    );
+    expect(list.numberOfItems).toBe(3);
+    expect(list.itemListElement.map((item: { url: string }) => item.url)).toContain(
+      `${SITE_ORIGIN}/showcase/${CLIMATE_CASE_ID}`,
+    );
+    // A catalog of that case alone leaves the list empty for the page to fill.
+    const alone = renderShowcaseList(absolutizeUrls(SHOWCASE_HTML), [RECORD], "en");
+    expect(alone).not.toContain('<li class="showcase-card">');
+    expect(alone).not.toMatch(/<p id="showcase-status"[^>]* hidden>/);
+  });
+
+  it("states a yearly case's span on a card, with the region still the wide fact", () => {
+    const yearly = { ...RECORD, id: "another-record" } as ShowcaseCase;
+    const html = renderShowcaseList(absolutizeUrls(SHOWCASE_HTML), [yearly], "en");
+    const words = localeMessages("en");
+    expect(html).toContain(`<div><dt>${words.showcaseSpanLabel}</dt><dd>1979–2025</dd></div>`);
+    expect(html).toContain(`<div class="is-wide"><dt>${words.showcaseRegionLabel}</dt>`);
+    expect(html).not.toContain(`<dt>${words.showcaseRunLabel}</dt>`);
+    expect(html.match(/class="is-wide"/g)).toHaveLength(1);
+  });
 });
 
 describe("the dev and preview servers", () => {
@@ -411,6 +490,7 @@ describe("the dev and preview servers", () => {
     expect(sitePathTarget("/showcase/x", ids, true)).toBe("/showcase/x.html");
     expect(sitePathTarget("/fr/compare", ids, true)).toBe("/fr/compare.html");
     expect(sitePathTarget("/workbench", ids, true)).toBe("/workbench.html");
+    expect(sitePathTarget("/ja/warming", ids, true)).toBe("/ja/warming.html");
     expect(sitePathTarget("/tc/2025/", ids, true)).toBeNull();
     expect(sitePathTarget("/gfs", ids, true)).toBeNull();
   });
@@ -419,6 +499,7 @@ describe("the dev and preview servers", () => {
     expect(sitePathTarget("/ja/hrrr", ids, false)).toBe("/index.html");
     expect(sitePathTarget("/zh/showcase/x", ids, false)).toBe("/index.html");
     expect(sitePathTarget("/zh/showcase", ids, false)).toBe("/showcase.html");
+    expect(sitePathTarget("/zh/warming", ids, false)).toBe("/warming.html");
   });
 });
 
