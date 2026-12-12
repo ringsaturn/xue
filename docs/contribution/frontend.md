@@ -104,7 +104,7 @@ rules and the imports that still break them.
 | `products/gibs/gibs.ts` | NASA GIBS daily corrected reflectance, a dataset of its own (`/gibs?gibs=`): one raster source and layer, tiles straight from GIBS's WMTS. |
 | `products/gibs/gibsview.ts` | The imagery's controller (`createGibsView`): the colour tiles, the platform chips, the headline, a case's picture in place of its field, and the raster drawn under the field on the playhead's day. `main.ts::openImagery` opens the dataset. |
 | `ui/i18n/i18n.ts` + `ui/i18n/locales/`, `ui/theme.ts`, `ui/timezone.ts` | Locale, appearance, display zone. |
-| `ui/tokens.ts` | The light ground's paper and ink for a color that leaves CSS (`lightPaper`, `lightInk`, `lightTone`), read off `ui/base.css` at the point of use. |
+| `ui/tokens.ts` | The light ground's paper and ink for a color that leaves CSS (`lightPaper`, `lightInk`, `lightTone`), read off `ui/base.css` at the point of use; with `lightSheet` and `lightMuted`, what the build writes the static pages' sheet from. |
 | `ui/boot.ts` | `bootPage`, what every page entry does first: the static copy in the visitor's locale once its dictionary is in (not on the English-only API console), the theme, the print theme on the scrolling pages, the page's head when its path is fixed, and the header's theme toggle and language picker where the markup has them. The map pages mount their settings sheet themselves. |
 | `site/pagemeta.ts`, `site/site.ts`, `site/modelpage.ts` | Per-view metadata; the only place production hostnames appear; a dataset page's head (title, description, `Dataset`). |
 | `app/embed.ts` | The embed API, `window.xueViewer` (see "Embedding"). |
@@ -1393,10 +1393,13 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   module spells either tone. The static pages that cannot load the sheet
   (the `theme-color` metas, `public/404.html`, `skewt.html`, the licences
   page) repeat the values, and `tests/web/tokens.test.ts` holds them and
-  the rule to the sheet. The storm and airport pages
-  (`tooling/stormpages.ts` `PAGES_CSS`) keep the paper their pictures are
-  drawn on (`xuebuild/tc/images.py` `PALETTES`): the two change together,
-  with a redraw of the pictures.
+  the rule to the sheet. The storm and airport pages' own sheet
+  (`tooling/stormpages.ts` `PAGES_CSS`) is written at build time through
+  the same readers, so it follows the pair by itself. The light storm
+  pictures are drawn on that paper and keep a copy of it
+  (`xuebuild/tc/images.py` `PAPER`, `INK`, `MUTED`, held to the sheet by
+  `tests/test_tc_images.py`): a change to the pair is followed there, with
+  a bump of `STYLE` that redraws every picture.
 - Theme and locale switch in place, never by reload (`onThemeChange`,
   `onLocaleChange`). `map.setStyle` drops the custom WebGL layers, so
   `syncBasemapStyle` diffs layer properties instead (`basemap.ts::applyBasemapStyleDiff`). `index.html` repeats

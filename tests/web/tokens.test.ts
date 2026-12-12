@@ -5,7 +5,9 @@
  * - `ui/tokens.ts` falls back to the stylesheet's own pair, and mixes its
  *   tones from it;
  * - the dark theme leaves the pair alone;
- * - no other module or stylesheet under `web/src` spells either tone;
+ * - no other module or stylesheet under `web/src`, and no page generator
+ *   under `web/tooling`, spells either tone;
+ * - the storm and airport pages' own sheet is written from the readers;
  * - the static pages that cannot load the stylesheet (the `theme-color`
  *   metas, the 404 page, the skew-T dev page, the licences page) carry the
  *   stylesheet's values. */
@@ -15,7 +17,9 @@ import { join, relative, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { FALLBACK, lightInk, lightPaper, lightTone } from "../../web/src/ui/tokens";
+import { FALLBACK, lightInk, lightMuted, lightPaper, lightSheet, lightTone } from "../../web/src/ui/tokens";
+import { AIRPORT_CSS } from "../../web/tooling/airportpages";
+import { PAGES_CSS } from "../../web/tooling/stormpages";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const WEB = join(ROOT, "web");
@@ -60,11 +64,15 @@ describe("the light ground's tokens", () => {
   it("fall back to the stylesheet's pair", () => {
     expect([...FALLBACK.paper]).toEqual(PAPER);
     expect([...FALLBACK.ink]).toEqual(INK);
+    expect([...FALLBACK.sheet]).toEqual(SHEET_TONE);
+    expect(FALLBACK.muted).toBe(MUTED);
   });
 
   it("are handed out as colors a canvas and a map layer take", () => {
     expect(lightPaper()).toBe(`rgb(${PAPER.join(", ")})`);
     expect(lightInk(0.6)).toBe(`rgba(${INK.join(", ")}, 0.6)`);
+    expect(lightSheet(0.88)).toBe(`rgba(${SHEET_TONE.join(", ")}, 0.88)`);
+    expect(lightMuted()).toBe(MUTED);
     expect(lightTone(0)).toBe(hex(INK));
     expect(lightTone(1)).toBe(hex(PAPER));
     expect(lightTone(0.5)).toMatch(/^#[\da-f]{6}$/);
@@ -79,7 +87,7 @@ describe("the light ground's tokens", () => {
   it("are spelled by no other module or stylesheet", () => {
     const own = new Set([join(SRC, "ui/base.css"), join(SRC, "ui/tokens.ts")]);
     const spelled = [PAPER, INK].flatMap((rgb) => [hex(rgb), rgb.join(", "), rgb.join(",")]);
-    const offenders = sources(SRC)
+    const offenders = [...sources(SRC), ...sources(join(WEB, "tooling"))]
       .filter((path) => !own.has(path))
       .filter((path) => {
         const source = readFileSync(path, "utf8").toLowerCase();
@@ -87,6 +95,22 @@ describe("the light ground's tokens", () => {
       })
       .map((path) => relative(WEB, path));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("the storm and airport pages' sheet", () => {
+  it("opens on the light ground, read from the stylesheet", () => {
+    const light = /^:root\{color-scheme:light dark;([^}]*)\}/.exec(PAGES_CSS)?.[1];
+    expect(light).toBe(
+      [
+        `--bg:rgb(${PAPER.join(", ")})`,
+        `--text:rgb(${INK.join(", ")})`,
+        `--muted:${MUTED}`,
+        `--line:rgba(${INK.join(", ")}, 0.16)`,
+        `--surface:rgba(${SHEET_TONE.join(", ")}, 0.88)`,
+      ].join(";"),
+    );
+    expect(AIRPORT_CSS.startsWith(PAGES_CSS)).toBe(true);
   });
 });
 

@@ -40,6 +40,7 @@ import type { TcPoint, TcTrack } from "../src/products/tc/schema";
 import { SITE_NAME, SITE_ORIGIN } from "../src/site/site";
 import { localizedPath, SHOWCASE_PATH } from "../src/site/sitepaths";
 import { localeMessages } from "../src/ui/i18n/i18n";
+import { lightInk, lightMuted, lightPaper, lightSheet } from "../src/ui/tokens";
 
 // --- languages ---------------------------------------------------------------
 
@@ -1031,8 +1032,10 @@ export function renderArchivePage(
   };
 }
 
-/** The pages' one stylesheet: the site's paper and ink, system fonts. */
-export const PAGES_CSS = `:root{color-scheme:light dark;--bg:#f3efe6;--text:#1b1a17;--muted:#6e6a60;--line:rgba(27,26,23,.16);--surface:rgba(251,249,244,.88)}
+/** The pages' one stylesheet: the site's paper and ink, system fonts. The
+ * light ground is the viewer's, read through `ui/tokens.ts`; the light
+ * pictures are drawn on the same paper (`xuebuild/tc/images.py`). */
+export const PAGES_CSS = `:root{color-scheme:light dark;--bg:${lightPaper()};--text:${lightInk()};--muted:${lightMuted()};--line:${lightInk(0.16)};--surface:${lightSheet(0.88)}}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--text:#fff;--muted:rgba(255,255,255,.62);--line:rgba(255,255,255,.18);--surface:rgba(255,255,255,.06)}}
 :root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:Georgia,"Songti SC","Noto Serif CJK SC",serif}
 :root:lang(zh-TW){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;--serif:Georgia,"Songti TC","Noto Serif CJK TC",serif}

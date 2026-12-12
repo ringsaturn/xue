@@ -46,7 +46,7 @@ log = logging.getLogger(__name__)
 
 INDEX_PRODUCT = "tc-images"
 # Bump to redraw every picture after a change to how they look.
-STYLE = 2
+STYLE = 3
 WIDTH, HEIGHT = 1200, 630
 KINDS = ("light", "dark", "card")
 SEASON_KEY = "season"
@@ -57,18 +57,39 @@ PATH_RE = re.compile(r"^\d{4}/(?:[A-Z]{2}\d{6}|season)/(?:light|dark|card)-[0-9a
 SSHS_CODES = ("TD", "TS", "H1", "H2", "H3", "H4", "H5")
 SSHS_COLORS = ("#5ebaff", "#00c8c0", "#f0e080", "#ffd24a", "#ffa530", "#ff7020", "#e8303a")
 
-# The static pages' paper and the shell's dark ground (`web/src/map/basemap.ts`).
+# The light pictures sit in the static pages' paper, which is the viewer's
+# light ground: `--paper-rgb`, `--ink-rgb` and `--ink-muted` of
+# `web/src/ui/base.css`, held to it by tests/test_tc_images.py. A change
+# there is followed here, with a bump of STYLE.
+PAPER = (242, 245, 248)
+INK = (16, 26, 36)
+MUTED = "#5c6873"
+
+
+def tone(toward_paper: float) -> str:
+    """An opaque tone between the ink (0) and the paper (1), as
+    `web/src/ui/tokens.ts::lightTone` mixes them."""
+    return "#" + "".join(f"{round(a + (b - a) * toward_paper):02x}" for a, b in zip(INK, PAPER))
+
+
+def ink(alpha: float) -> tuple[float, float, float, float]:
+    r, g, b = (channel / 255 for channel in INK)
+    return (r, g, b, alpha)
+
+
+# The paper with its land, coast and marks mixed from the pair, and the
+# shell's dark ground (`web/src/map/basemap.ts`).
 PALETTES: dict[str, dict[str, Any]] = {
     "light": {
-        "ocean": "#f3efe6",
-        "land": "#e2dccd",
-        "coast": "#b5ac98",
-        "grid": (0.106, 0.102, 0.09, 0.08),
-        "ink": "#1b1a17",
-        "muted": "#6e6a60",
-        "halo": (0.106, 0.102, 0.09, 0.38),
+        "ocean": tone(1),
+        "land": tone(0.91),
+        "coast": tone(0.7),
+        "grid": ink(0.08),
+        "ink": tone(0),
+        "muted": MUTED,
+        "halo": ink(0.38),
         "halo_width": 1.1,
-        "dot_edge": "#5c574d",
+        "dot_edge": tone(0.3),
         "nodata": "#9a9a9a",
     },
     "dark": {
