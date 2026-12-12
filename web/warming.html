@@ -69,161 +69,232 @@
     </script>
   </head>
   <body class="showcase-page warming-page">
-    <main class="warming-shell">
-      <div class="showcase-topbar">
-        <a class="showcase-back-link" href="/">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10 3L5 8l5 5" />
-          </svg>
-          <span data-i18n="showcaseHome">Live forecast</span>
-        </a>
-        <div class="showcase-actions">
-          <button id="settings-toggle" class="icon-button" type="button" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="settingsAria" aria-label="Settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <header class="warming-top">
-        <div class="warming-heading">
-          <!-- Written by page.ts from the record's own period. -->
-          <p class="warming-eyebrow" id="warming-eyebrow">ERA5 · 2 m temperature · 1979–2025</p>
-          <h1 data-i18n="warmingTitle">Global warming</h1>
-        </div>
-        <!-- Three choices, each a group of buttons with its label beside it:
-             what the map draws, the period an anomaly is taken against, and
-             the projection. The trend and the 1991–2020 map are made from
-             every year's frame, so their buttons open once those are read. -->
-        <div class="warming-controls">
-          <div class="warming-group" role="group" aria-labelledby="warming-view-label">
-            <span id="warming-view-label" data-i18n="warmingViewLabel">Map</span>
-            <div class="warming-seg" id="warming-view">
-              <button type="button" data-view="anomaly" aria-pressed="true" data-i18n="warmingViewAnomaly">Anomaly</button>
-              <button type="button" data-view="trend" aria-pressed="false" disabled data-i18n="warmingViewTrend">Trend</button>
-            </div>
-          </div>
-          <div class="warming-group" role="group" aria-labelledby="warming-baseline-label">
-            <span id="warming-baseline-label" data-i18n="warmingBaselineLabel">Baseline</span>
-            <div class="warming-seg" id="warming-baseline">
-              <button type="button" data-baseline="record" aria-pressed="true">1979–2025</button>
-              <button type="button" data-baseline="normal" aria-pressed="false" disabled>1991–2020</button>
-            </div>
-          </div>
-          <div class="warming-group" role="group" aria-labelledby="warming-projection-label">
-            <span id="warming-projection-label" data-i18n="warmingProjectionLabel">Projection</span>
-            <div class="warming-seg" id="warming-projection">
-              <button type="button" data-projection="globe" aria-pressed="true" data-i18n="warmingGlobe">Globe</button>
-              <button type="button" data-projection="flat" aria-pressed="false" data-i18n="warmingFlat">Flat</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <!-- The map and what acts on it alone fill the page; the panel beside
+         them (under them on a phone) holds the record's own series. -->
+    <div class="warming-app">
       <div class="warming-stage">
-        <section class="warming-mapcol">
-          <!-- The map's box is square for the globe and wide for the flat
-               map (`data-projection`, page.ts). The status line says the
-               data is being read, or that it could not be. -->
-          <div class="warming-mapbox" id="warming-mapbox" data-projection="globe">
-            <div id="warming-map" class="warming-map"></div>
-            <p id="warming-map-status" class="warming-map-status" role="status" aria-live="polite" data-i18n="warmingMapLoading">Loading the map data</p>
-            <div id="warming-tip" class="warming-tip" hidden></div>
-          </div>
-          <div class="warming-maprow">
-            <div class="warming-presets" id="warming-presets" role="group" data-i18n-aria="warmingPresetsAria" aria-label="Turn the map to">
+        <div class="warming-mapbox">
+          <div id="warming-map" class="warming-map"></div>
+
+          <!-- What the map draws, and the places it turns to. The trend is
+               made from every year's frame, so its button opens once those
+               are read; the line beside the control counts them in. -->
+          <div class="warming-corner">
+            <div class="warming-viewrow" id="warming-viewrow">
+              <div class="warming-seg" id="warming-view" role="group" data-i18n-aria="warmingViewLabel" aria-label="Map" aria-describedby="warming-view-note">
+                <button type="button" data-view="anomaly" aria-pressed="true" data-i18n="warmingViewAnomaly">Anomaly</button>
+                <button type="button" data-view="trend" aria-pressed="false" disabled data-i18n="warmingViewTrend">Trend</button>
+              </div>
+              <p class="warming-view-note" id="warming-view-note"></p>
+            </div>
+            <div class="field-chips warming-presets" id="warming-presets" role="group" data-i18n-aria="warmingPresetsAria" aria-label="Turn the map to">
               <button type="button" data-lon="100" data-lat="50" data-i18n="warmingPresetAsia">Asia</button>
               <button type="button" data-lon="100" data-lat="88" data-i18n="warmingPresetArctic">Arctic</button>
               <button type="button" data-lon="5" data-lat="45" data-i18n="warmingPresetEurope">Europe</button>
               <button type="button" data-lon="-95" data-lat="35" data-i18n="warmingPresetAmericas">Americas</button>
               <button type="button" data-lon="0" data-lat="-88" data-i18n="warmingPresetAntarctic">Antarctic</button>
             </div>
-            <!-- The palette's bar with the values at five places along it;
-                 the line under it says what the values are. -->
-            <div class="warming-legend" id="warming-legend" hidden>
-              <div class="warming-legend-bar" id="warming-legend-bar"></div>
-              <div class="warming-legend-ticks" id="warming-legend-ticks"></div>
-              <p class="warming-legend-unit" id="warming-legend-unit"></p>
+          </div>
+
+          <!-- MapLibre's zoom tile by its own classes, so it is the tile the
+               viewer's map has; the page's buttons, since zooming out stops
+               at the whole globe (fieldmap.ts). -->
+          <div class="warming-zoom maplibregl-ctrl maplibregl-ctrl-group" id="warming-zoom">
+            <button type="button" class="maplibregl-ctrl-zoom-in" id="warming-zoom-in" data-i18n-aria="warmingZoomIn" aria-label="Zoom in">
+              <span class="maplibregl-ctrl-icon" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="maplibregl-ctrl-zoom-out" id="warming-zoom-out" disabled data-i18n-aria="warmingZoomOut" aria-label="Zoom out">
+              <span class="maplibregl-ctrl-icon" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <!-- The data is being read, or could not be. -->
+          <div class="warming-notice" id="warming-map-notice">
+            <p id="warming-map-status" role="status" data-i18n="warmingMapLoading">Loading the map data</p>
+            <button type="button" id="warming-retry" hidden data-i18n="retry">Retry</button>
+          </div>
+        </div>
+
+        <!-- The dock: the pinned place's line (the hint, with none pinned),
+             the year, and the map's legend. -->
+        <div class="warming-dock">
+          <div class="warming-pinline" id="warming-pinline">
+            <i class="warming-pin-dot" id="warming-pin-dot" aria-hidden="true" hidden></i>
+            <span id="warming-pin-text" data-i18n="warmingHint">Drag to turn the map. Click a place to pin it and chart its years.</span>
+            <button type="button" id="warming-pin-clear" hidden data-i18n="warmingPinClear">Clear</button>
+          </div>
+
+          <!-- The year track: a stripe a year in the colour of its global
+               mean anomaly. The slider over it carries the keyboard; the
+               pointer is read off the stripes (page.ts). -->
+          <div class="warming-timeline" id="warming-timeline">
+            <button id="warming-play" class="warming-play" type="button" data-i18n-aria="playAnimation" aria-label="Play animation" aria-pressed="false">
+              <svg class="warming-play-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
+              <svg class="warming-pause-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
+            </button>
+            <output class="warming-year" id="warming-year" for="warming-slider">2024</output>
+            <div class="warming-trackrow">
+              <button id="warming-prev" class="warming-step is-prev" type="button" data-i18n-aria="warmingPrevYear" aria-label="Previous year">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+              </button>
+              <div class="warming-track" id="warming-track">
+                <div class="warming-stripes" id="warming-stripes" aria-hidden="true"></div>
+                <span class="warming-marker" id="warming-marker" aria-hidden="true"></span>
+                <input id="warming-slider" type="range" min="0" max="46" step="1" value="45" data-i18n-aria="warmingYear" aria-label="Year" />
+                <div class="warming-years" id="warming-years" aria-hidden="true"></div>
+              </div>
+              <button id="warming-next" class="warming-step is-next" type="button" data-i18n-aria="warmingNextYear" aria-label="Next year">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+              </button>
+            </div>
+            <!-- The stripes' own scale, by its two ends; page.ts writes
+                 them in the reader's unit. -->
+            <div class="warming-stripe-scale">
+              <span data-i18n="warmingStripeScale">Stripes: global mean</span>
+              <span class="warming-stripe-ends">
+                <span id="warming-stripe-low">−0.8</span>
+                <i id="warming-stripe-bar" aria-hidden="true"></i>
+                <span id="warming-stripe-high">+0.8 °C</span>
+              </span>
             </div>
           </div>
-          <p class="warming-hint" id="warming-hint" data-i18n="warmingHint">Drag to turn the map. Click a place to pin it and chart its years.</p>
-          <p class="warming-hint" id="warming-progress" role="status" hidden></p>
-        </section>
 
-        <section class="warming-panel">
-          <div class="warming-readout">
-            <output class="warming-year" id="warming-year">2024</output>
-            <dl class="warming-facts" id="warming-facts"></dl>
+          <!-- The map's legend: what the values are, the palette's bar and
+               the values at the places the viewer's legend marks. -->
+          <div class="warming-legend" id="warming-legend">
+            <p class="warming-legend-unit" id="warming-legend-unit"></p>
+            <div class="warming-legend-bar" id="warming-legend-bar"></div>
+            <div class="warming-legend-ticks" id="warming-legend-ticks"></div>
           </div>
-          <!-- The place pinned on the map: where it is, its value in the
-               year on screen and its own trend. -->
-          <div class="warming-pin" id="warming-pin" hidden>
-            <i class="warming-pin-dot" aria-hidden="true"></i>
-            <span id="warming-pin-text"></span>
-            <button type="button" id="warming-pin-clear" data-i18n="warmingPinClear">Clear</button>
-          </div>
-
-          <!-- Each chart is one focus stop: the arrow keys move a cursor
-               over its years and the line under it reads the year out. The
-               headings name the reader's unit, so page.ts writes them. -->
-          <section class="warming-block">
-            <h2 id="warming-series-heading"></h2>
-            <ul class="warming-key" id="warming-series-key"></ul>
-            <div class="warming-chart" id="warming-series" role="group" tabindex="0"></div>
-            <p class="warming-readline" id="warming-series-readout"></p>
-          </section>
-
-          <section class="warming-block">
-            <h2 id="warming-bands-heading"></h2>
-            <div class="warming-chart" id="warming-bands" role="group" tabindex="0"></div>
-            <p class="warming-readline" id="warming-bands-readout"></p>
-          </section>
-
-          <section class="warming-block">
-            <h2 data-i18n="warmingWarmestHeading">Warmest five years</h2>
-            <ol class="warming-warmest" id="warming-warmest"></ol>
-          </section>
-        </section>
+        </div>
       </div>
 
-      <!-- The year track: a stripe a year in the colour of its global mean
-           anomaly, under a slider that carries the keyboard and the pointer. -->
-      <section class="warming-timeline">
-        <button id="warming-play" class="icon-button" type="button" data-i18n-aria="playAnimation" aria-label="Play animation" aria-pressed="false">
-          <svg class="warming-play-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
-          <svg class="warming-pause-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
-        </button>
-        <div class="warming-track">
-          <div class="warming-stripes" id="warming-stripes" aria-hidden="true"></div>
-          <span class="warming-marker" id="warming-marker" aria-hidden="true"></span>
-          <input id="warming-slider" type="range" min="0" max="46" step="1" value="45" data-i18n-aria="warmingYear" aria-label="Year" />
-          <div class="warming-years" id="warming-years" aria-hidden="true"></div>
+      <aside class="warming-panel">
+        <div class="showcase-topbar">
+          <a class="showcase-back-link" href="/">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 3L5 8l5 5" />
+            </svg>
+            <span data-i18n="showcaseHome">Live forecast</span>
+          </a>
+          <div class="showcase-actions">
+            <button id="settings-toggle" class="icon-button" type="button" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="settingsAria" aria-label="Settings">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <p class="warming-caption" id="warming-stripe-caption"></p>
-      </section>
 
-      <details class="warming-details">
-        <summary data-i18n="warmingTableSummary">The global mean of every year as a table</summary>
-        <div class="warming-tablebox"><table class="warming-table" id="warming-table"></table></div>
-      </details>
+        <header class="warming-head">
+          <!-- The period is the record's own, written by page.ts. -->
+          <p class="warming-eyebrow"><span data-i18n="warmingEyebrow">ERA5 · 2 m temperature</span> · <span id="warming-period">1979–2025</span></p>
+          <h1 data-i18n="warmingTitle">Global warming</h1>
+        </header>
 
-      <!-- What the map is and is not. The link to the record as a case of
-           the viewer is shown once the catalog lists it (page.ts). -->
-      <p class="warming-note">
-        <span data-i18n="warmingNote">The map shows the ERA5 annual mean 2 m temperature minus the mean of the baseline period. The record used here begins in 1979, so the page gives no figure relative to pre-industrial levels.</span>
-        <a id="warming-case-link" href="/showcase" hidden data-i18n="warmingCaseLink">Open this record in the viewer</a>
-      </p>
+        <!-- The record as a case of the viewer. It keeps its line until the
+             catalog has answered, and goes where the catalog lists no such
+             case (page.ts). -->
+        <a class="warming-link is-pending" id="warming-case-link" href="/showcase" data-i18n="warmingCaseLink">Open this record in the viewer</a>
 
-      <footer class="source-note">
-        <a href="/showcase" data-i18n="showcaseLink">Cases</a>.
-        <a href="https://github.com/ringsaturn/xue" target="_blank" rel="noreferrer">GitHub</a>.
-        Contains modified <a href="https://climate.copernicus.eu" target="_blank" rel="noreferrer">Copernicus Climate Change Service</a> information <span data-credit-year></span>
-        (ERA5, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>);
-        neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
-      </footer>
-    </main>
+        <!-- The period an anomaly is taken against: the one choice that
+             moves both the map and the panel. The 1991–2020 map is made from
+             every year's frame, so its button opens once those are read; the
+             line under the control says why it is locked while it is. -->
+        <div class="warming-baseline" role="group" aria-labelledby="warming-baseline-label" aria-describedby="warming-baseline-note">
+          <span class="warming-label" id="warming-baseline-label" data-i18n="warmingBaselineLabel">Baseline</span>
+          <div class="warming-seg" id="warming-baseline">
+            <button type="button" data-baseline="record" aria-pressed="true">1979–2025</button>
+            <button type="button" data-baseline="normal" aria-pressed="false" disabled>1991–2020</button>
+          </div>
+          <p class="warming-caption" id="warming-baseline-note" data-i18n="warmingNeedsFrames">Available once every year is loaded</p>
+        </div>
+
+        <!-- The year's figures of the global mean, and the record's trend. -->
+        <section class="warming-facts" aria-labelledby="warming-facts-year">
+          <h2 class="warming-facts-year" id="warming-facts-year">2024</h2>
+          <dl>
+            <div>
+              <dt data-i18n="warmingFactMean">Global mean</dt>
+              <dd id="warming-fact-mean"></dd>
+            </div>
+            <div>
+              <dt data-i18n="warmingFactAnomaly">Anomaly</dt>
+              <dd id="warming-fact-anomaly"></dd>
+            </div>
+            <div>
+              <dt data-i18n="warmingFactRank">Rank, warmest first</dt>
+              <dd id="warming-fact-rank"></dd>
+            </div>
+            <div>
+              <dt data-i18n="warmingFactTrend">Trend per decade</dt>
+              <dd id="warming-fact-trend"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Each chart is one focus stop, and a second way to the year: a
+             click takes the year under the pointer and an arrow key the next
+             one. The charts share their x axis (charts.ts). -->
+        <section class="warming-block">
+          <h2 id="warming-series-heading"><span data-i18n="warmingSeriesHeading">Global mean anomaly</span> <span class="warming-unit" data-warming-unit></span></h2>
+          <ul class="warming-key">
+            <li><i class="warming-key-mark is-fit" aria-hidden="true"></i><span data-i18n="warmingKeyTrend">Linear trend</span></li>
+            <li><i class="warming-key-mark is-base" aria-hidden="true"></i><span data-i18n="warmingKeyBaseline">Baseline period</span></li>
+          </ul>
+          <div class="warming-chart is-series" id="warming-series" role="group" tabindex="0" aria-labelledby="warming-series-heading" aria-describedby="warming-keys"></div>
+        </section>
+
+        <!-- The pinned place's years, while a place is pinned and they are
+             read: on an axis of its own, over the same years. -->
+        <section class="warming-block" id="warming-place-block" hidden>
+          <h2 id="warming-place-heading"><span data-i18n="warmingPlace">Pinned place</span> <span class="warming-place-name" id="warming-place-name"></span> <span class="warming-unit" data-warming-unit></span></h2>
+          <div class="warming-chart is-place" id="warming-place" role="group" tabindex="0" aria-labelledby="warming-place-heading" aria-describedby="warming-keys"></div>
+        </section>
+
+        <!-- The latitude bands, a strip of years each. Their colours are
+             the map's anomaly scale; the line under the heading says so, or
+             states the span where the map's legend shows another scale. -->
+        <section class="warming-block">
+          <h2 id="warming-bands-heading"><span data-i18n="warmingBandsHeading">Anomaly by latitude band</span> <span class="warming-unit" data-warming-unit></span></h2>
+          <p class="warming-caption" id="warming-bands-scale" data-i18n="warmingBandsShared">Colours as in the map's legend.</p>
+          <div class="warming-chart is-bands" id="warming-bands" role="group" tabindex="0" aria-labelledby="warming-bands-heading" aria-describedby="warming-keys"></div>
+        </section>
+
+        <section class="warming-block">
+          <h2 id="warming-warmest-heading" data-i18n="warmingWarmestHeading">Warmest five years</h2>
+          <div class="field-chips warming-warmest" id="warming-warmest" role="group" aria-labelledby="warming-warmest-heading"></div>
+        </section>
+
+        <details class="warming-details" id="warming-table-details">
+          <summary id="warming-table-summary" data-i18n="warmingTableSummary">The global mean of every year as a table</summary>
+          <div class="warming-tablebox" id="warming-tablebox" role="group" tabindex="0" aria-labelledby="warming-table-summary" aria-describedby="warming-keys">
+            <table class="warming-table" id="warming-table"></table>
+          </div>
+        </details>
+
+        <!-- What the map is and is not. -->
+        <p class="warming-note" data-i18n="warmingNote">The map shows the ERA5 annual mean 2 m temperature minus the mean of the baseline period. The record used here begins in 1979, so the page gives no figure relative to pre-industrial levels.</p>
+
+        <footer class="source-note">
+          <a href="/showcase" data-i18n="showcaseLink">Cases</a>.
+          <a href="https://github.com/ringsaturn/xue" target="_blank" rel="noreferrer">GitHub</a>.
+          Contains modified <a href="https://climate.copernicus.eu" target="_blank" rel="noreferrer">Copernicus Climate Change Service</a> information <span data-credit-year></span>
+          (ERA5, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>);
+          neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+          Basemap: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>,
+          <a href="https://protomaps.com" target="_blank" rel="noreferrer">Protomaps</a>.
+        </footer>
+      </aside>
+    </div>
+
+    <!-- One tip for the map, the charts and the year track, placed by
+         page.ts over the pointer; what it says to a screen reader goes
+         through the line after it. -->
+    <div id="warming-tip" class="warming-tip" aria-hidden="true" hidden></div>
+    <p class="sr-only" id="warming-live" aria-live="polite"></p>
+    <p class="sr-only" id="warming-keys" data-i18n="warmingChartKeys">Arrow keys change the year.</p>
 
     <!-- The settings sheet, the viewer's: theme, language, units, grids and
          coordinates; rows written by settingssheet.ts. -->

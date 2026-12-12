@@ -36,6 +36,12 @@ export function formatDifference(kelvin: number, digits: number): string {
   return `${signedNumber(convertTemperatureDelta(kelvin), digits)} ${temperatureUnit()}`;
 }
 
+/** The unit a trend is in, where the figure stands apart from it (a
+ * column's head, a legend's caption): `°C / decade`. */
+export function perDecadeUnit(): string {
+  return t("warmingPerDecadeUnit", { unit: temperatureUnit() });
+}
+
 /** A trend in kelvin per decade, in words: `+0.19 °C per decade`. */
 export function formatPerDecade(kelvin: number): string {
   return t("warmingPerDecade", { value: formatDifference(kelvin, 2) });

@@ -129,7 +129,7 @@ rules and the imports that still break them.
 | `map/measure.ts` | The ruler and the area tool on the view tile: armed by a press, every map click is a vertex (the click handler hands it over before marks or the probe, and double-click zoom is off meanwhile), so the map still pans between vertices. A click back on the last vertex ends the shape (a double click does), on the first ends an area; Escape ends, a second Escape or press puts it away, Backspace takes a vertex back. Lengths are WGS84 ellipsoid geodesics (`geodesy.ts`, Vincenty; the horizontal sea-level distance), areas the line-integral form on the authalic sphere over the ring densified along great circles (≤ 50 km steps), and the edges are drawn along those same great circles with longitudes unwrapped across the antimeridian. A finished distance reads its ground off the Mapterhorn DEM (`terrain.ts::demElevationsAt`, one read per tile): one sample a DEM pixel at the finest zoom within 4,000 samples and about 24 tiles, a missing tile read as the sea surface, giving the length along the ground, the climb and the descent, and the Earth-centred straight line between the two ends at their heights; the label names the sample spacing because a surface length depends on it. One GeoJSON source on top of the map, inked like a case's measures. |
 | `features/crosssection/` | The vertical cross-section along a line of the map; see "Cross-section" below. |
 | `pages/workbench/`, `pages/workbench/workbench.ts` | The workbench, a page of its own (`/workbench`) that shares the section's and the sounding's parts; of `app/` it reaches only `urlstate.ts` and `settingssheet.ts`, nothing of `main.ts`; see "Workbench" below. |
-| `pages/warming/`, `products/climate/` | The warming page (`/warming`): the entry, the page (`page.ts`), its map (`fieldmap.ts`), its charts (`charts.ts`) and the case's stores (`casedata.ts`); the record, the case id, the arithmetic, the codes' colours and the number formats it shares with the case list. Of `app/` it reaches only `settingssheet.ts`; see "Warming page" below. |
+| `pages/warming/`, `products/climate/` | The warming page (`/warming`): the entry, the page (`page.ts`), its map (`fieldmap.ts`) and the globe's fit (`globefit.ts`), its charts (`charts.ts`) and the case's stores (`casedata.ts`); the record, the case id, the arithmetic, the codes' colours and the number formats it shares with the case list. Of `app/` it reaches only `settingssheet.ts`; see "Warming page" below. |
 | `data/rangeprobe.ts` | Whether an object's origin answers byte ranges, asked once per object. |
 | `data/stacitem.ts` | A run's or a case's manifest rebuilt from its STAC Item (`docs/stac.md`, "Rebuilding the manifest from the Item"): every href re-expressed relative to the Item's `manifest` asset, so the paths resolve against that URL to the objects a fetched manifest names, then held to `validateManifest`; a case's `showcase.json` row from its Item, and the rows of `showcase/items.json`. |
 | `data/stacfetch.ts` | How a live run is read: the source's Item (`<source>/item.json`), rebuilt by `stacitem.ts` into the manifest and a pointer it stands for, else the pointer and the manifest (`fetchLiveRun`); the poll through the route the run was read through (`pollLiveRun`); a lender's cycle from Items (`fetchRunFromItems`); `adoptColumnsAcross`, which compares the posters' metadata by value. |
@@ -1414,13 +1414,33 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
 ## Warming page
 
 `/warming` (`warming.html`, `pages/warming/`) shows the ERA5 annual mean 2 m
-temperature anomaly of 1979–2025: one field a year on a globe or a flat
-map, a track of 47 stripes that selects the year, a chart of the global
-mean and a grid of five latitude bands by year.
+temperature anomaly of 1979–2025: one field a year on a globe, with the
+record's global mean and five latitude bands by year beside it.
 
+- The layout is the storm page's. The map fills the page beside a panel
+  that scrolls inside itself; at 760px and under, the map stands on top at
+  46dvh and the page scrolls. What acts on the map alone lies on the map or
+  in the dock under it: the view control and the region chips top left, the
+  zoom buttons top right, and in the dock the pinned place's line, the play
+  button, the year, the track of 47 stripes and the map's legend. The dock
+  is in the flow under the map's box, so it covers no part of the globe.
+  The panel holds the baseline control and the record: the year's facts,
+  the global chart, a pinned place's chart, the band strips, the five
+  warmest years and the table.
+- Each piece of state has one owner (`page.ts`). The year belongs to the
+  dock. The charts, the band strips, the warmest years and a table row set
+  it by a click, and an arrow key on any of them changes it at once
+  (`yearKey`). The view (anomaly or trend) belongs to the control on the
+  map. Under the trend map playback stops, the track is out of use, the
+  dock's year reads the record's span, the baseline is locked with the
+  reason in the line under it, and the band strips' figures are each
+  band's trend. The baseline moves everything that is an anomaly and
+  nothing else. The pinned place belongs to the map: a click or Enter sets
+  it, Escape on the map or the Clear button lets it go, and its line in the
+  dock has the same height with and without a pin.
 - The page has two sources. The global and band means ship in it
   (`products/climate/record.ts`, generated, never edited by hand), so the
-  track, the readout, the charts and the table render without a request.
+  track, the facts, the charts and the table render without a request.
   The fields are the showcase case `CLIMATE_CASE_ID`
   (`products/climate/case.ts`, the one place the id is written):
   `casedata.ts::openWarmingCase` finds the case's row in the catalog, reads
@@ -1428,34 +1448,71 @@ mean and a grid of five latitude bands by year.
   channel of its own. A pinned cell's series is read on a second channel,
   opened at the first pin.
 - While the catalog does not list the case, or when a read fails, the map
-  area says so in one line (`warmingMapUnavailable`), the trend view stays
-  locked and the link to the case stays hidden. Everything read from the
-  record keeps working.
-- The map is `fieldmap.ts`: the shell's basemap and one `ForecastLayer`,
-  with none of the viewer's sessions, timeline or rail. A change of year
-  hands the layer the next plane and blends the two through `setBlend`
-  (no blend under reduced motion).
+  says so (`warmingMapUnavailable`) with a Retry button, and the view
+  control, the region chips, the legend and the link to the case are
+  hidden. The dock and the panel read the record and keep working. Retry
+  discards what was read and opens the case again; a counter (`attempt`)
+  makes a read that a later attempt or a failure has left behind drop its
+  result.
+- The map is `fieldmap.ts`: the shell's basemap as a globe and one
+  `ForecastLayer`, with none of the viewer's sessions, timeline or rail. A
+  change of year hands the layer the next plane and blends the two through
+  `setBlend` (no blend under reduced motion). The style is the shell's with
+  two changes made on the style object (`quietBasemap`), so the theme's and
+  the language's diff still applies to it: the relief layers are hidden,
+  since the opaque field covers them, and the country, city and lake names
+  come in at higher zooms. Over the field the names, the borders and the
+  coast take the light ground's ink in both themes, as the viewer inks a
+  ground by its luminance. The basemap's credit is in the panel's source
+  note.
+- Zooming out stops at the whole globe. `globefit.ts` computes the sphere
+  whose disc spans 92% of the smaller side of the map's box. MapLibre's
+  globe is seen in perspective, so the disc on screen is smaller than the
+  sphere's radius at the camera's distance, and the zoom that draws one
+  sphere falls with the cosine of the centre's latitude. `fieldmap.ts`
+  applies the result as a floor on every camera update
+  (`setTransformCameraUpdate`), keeps a wheel turned outward from MapLibre
+  at the stop, and fits again on a resize. Where the controls in the top
+  left corner reach into the disc, the disc is drawn in to them or moved
+  under them, whichever leaves it larger (`fittedDisc`).
+- The charts (`charts.ts`) are SVG strings drawn at the width of their box.
+  They share one x axis, so a year stands in one column down the panel.
+  One floating tip (`#warming-tip`) serves the map, the charts and the
+  track. It is not shown after a touch, and under a resting pointer it
+  follows the year through a playback. A chart with the keyboard on it
+  writes the year's figures to a polite live region.
 - The arithmetic is `products/climate/warming.ts`, with no DOM: baselines,
   least squares, ranks, and the fields the page derives from all 47 frames
   (`FrameSums`). The store holds the anomaly against the whole record.
   Against 1991–2020 the page subtracts each cell's mean code over those
   years (`shiftToBaseline`), and the trend is each cell's least-squares
-  slope written as codes of the same codebook (`trendCodes`, ±1 K a decade
-  on the ramp's ends), so one palette draws all three. Both need every
-  frame: the frames are read in the background, the year on screen first,
-  under one progress line, and the two controls unlock when the last is in.
-- The codebook and the palette come from the opened store's metadata
-  (`products/climate/scale.ts::scaleOf`). The case list's card has no store
-  open, so its stripes read the registry's entry for the bundle
-  (`registeredScale`) and stay unpainted in a shell that does not know it.
+  slope written as codes of the same codebook (`trendCodes`), so one
+  palette draws all three. Both need every frame: the frames are read in
+  the background, the year on screen first, with the count shown beside the
+  view control, and the trend button and the 1991–2020 baseline open when
+  the last is in.
+- The page reads one palette at three spans (`products/climate/scale.ts`).
+  The map's anomaly and the band strips use the ramp's own span; the band
+  strips' caption says the scale is the map's, and states the span itself
+  where the legend shows another scale or is hidden. The legend's ticks
+  stand where the viewer's legend for the field has them (`tickShares`,
+  from the chart table). The trend map uses ±1 K a decade and the stripes
+  ±0.8 K, each stated where it is used: in the legend under the trend map,
+  and by the two end values at the track. The codebook and the palette
+  come from the opened store's metadata (`scaleOf`). The case list's card
+  has no store open, so its stripes read the registry's entry for the
+  bundle (`registeredScale`) and stay unpainted in a shell that does not
+  know it.
 - A difference goes through `convertTemperatureDelta` and the mean through
   `convertTemperature`. Signs are written out, the minus as U+2212
   (`products/climate/format.ts`).
 - The case list shows the case as a card pinned after the storm archive's,
-  linking to this page, when the loaded catalog lists the case
-  (`splitClimateCase`); the case then has no card among the others. Its
-  own page `/showcase/<id>` and its entry in the list's `ItemList` stay.
-- Pure parts: `tests/web/warming.test.ts`.
+  linking to this page, with a second link to the case in the viewer, when
+  the loaded catalog lists the case (`splitClimateCase`); the case then has
+  no card among the others. Its own page `/showcase/<id>` and its entry in
+  the list's `ItemList` stay.
+- Pure parts: `tests/web/warming.test.ts` (the arithmetic, the globe's fit,
+  the charts' geometry) and `tests/web/warmingscale.test.ts` (the colours).
 
 ## Layout and theming
 
