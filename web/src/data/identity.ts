@@ -57,7 +57,9 @@ import { isobaricChartFamily, specForIdentity, variableSpec } from "./variables"
  * of the pressure family's surfaces (`hgtsd`, at MSL and on the isobaric
  * levels like `hgt`), the spread of the temperature (`tmpsd`, at 2 m and on
  * the isobaric levels like `tmp`), and the probability of the precipitation total past
- * a threshold (`pop`), told apart by the `ensemble` block). */
+ * a threshold (`pop`), told apart by the `ensemble` block — and the
+ * temperature anomaly at 2 m (`tmpa2m`), a registered variable no source
+ * publishes: a record written from it carries it). */
 export type ChartFamily =
   | "hgt"
   | "tmp"
@@ -135,6 +137,7 @@ export type ChartFamily =
   | "hgtsd"
   | "tmpsd"
   | "pop"
+  | "tmpa2m"
   | SoilChartFamily;
 
 /** The soil layers, one chart family per layer like the cloud layers: the
@@ -363,6 +366,7 @@ export function identityForParameter(
     if (isAtSurfaceOf(parameter, "tmp2m")) return scalar("tmp", null);
     if (isOnSurfaceOf(parameter, "tmpsfc")) return scalar("tmpsfc", null);
   }
+  if (isAtSurfaceOf(parameter, "tmpa2m")) return scalar("tmpa2m", null);
   if (isOnSurfaceOf(parameter, "icec")) return scalar("icec", null);
   if (isOnSurfaceOf(parameter, "icetk")) return scalar("icetk", null);
   if (isOnSurfaceOf(parameter, "htsgw")) return scalar("htsgw", null);

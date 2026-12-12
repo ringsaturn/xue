@@ -529,6 +529,7 @@ export const ne: Record<MessageKey, string> = {
   legendCatModerateSevere: "मध्यम–गम्भीर",
   legendCatSevere: "गम्भीर",
   varLabelTmp2m: "2 m तापक्रम",
+  varLabelTmpa2m: "2 m तापक्रम विचलन",
   varLabelPrate: "वर्षा दर",
   varLabelPrecipSetup: "वर्षाको परिस्थिति",
   varLabelPercentile: "{label}, {n}औँ प्रतिशतक",

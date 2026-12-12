@@ -510,6 +510,7 @@ export const pt: Record<MessageKey, string> = {
   legendCatModerateSevere: "Moderada–severa",
   legendCatSevere: "Severa",
   varLabelTmp2m: "Temperatura a 2 m",
+  varLabelTmpa2m: "Anomalia da temperatura a 2 m",
   varLabelPrate: "Intensidade de precipitação",
   varLabelPrecipSetup: "Contexto da precipitação",
   varLabelPercentile: "{label}, percentil {n}",

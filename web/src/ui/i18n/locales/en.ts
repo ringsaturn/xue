@@ -864,6 +864,9 @@ export const en = {
   legendCatModerateSevere: "Moderate–severe",
   legendCatSevere: "Severe",
   varLabelTmp2m: "2 m temperature",
+  /** The 2 m temperature's departure from the mean of a reference
+   * period: a difference, in the temperature's unit. */
+  varLabelTmpa2m: "2 m temperature anomaly",
   varLabelPrate: "Precipitation rate",
   /** The precipitation setup: the rate with the pressure, the flow, the
    * warm moist inflow and the frontal zone that make it. */

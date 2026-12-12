@@ -215,6 +215,7 @@ recognize; anything else it can still decode.
 | `vis` | 0 / 19 / 0 | 1, 0 | Surface visibility, quantized in km |
 | `dpt2m` | 0 / 0 / 6 | 103, 2 m | 2 m dew point |
 | `aptmp2m` | 0 / 0 / 21 | 103, 2 m | NCEP's 2 m apparent temperature |
+| `tmpa2m` | 0 / 0 / 9 | 103, 2 m | 2 m temperature anomaly, a difference of temperatures in °C; no source publishes it in its runs, `xue era5-annual` writes it ([sources.md](sources.md)) |
 | `pwat` | 0 / 1 / 3 | 200, no value | Precipitable water, the column mass in kg/m² (a millimetre of water); NCEP writes it on its local "entire atmosphere (considered as a single layer)" surface, type 200, which carries no value like the WMO type 10 |
 | `hpbl` | 0 / 3 / 196 | 1, 0 | Planetary boundary layer height in metres, NCEP's local number (the WMO table's 0 / 3 / 18 is not what pgrb2 carries) |
 | `orog` | 0 / 3 / 5 | 1, 0 | Orography in metres, a static one-frame bundle. ECMWF open data's surface geopotential, 0 / 3 / 4 on the same surface, is accepted on input and divided by g; DWD's and Météo-France's geometric height, 0 / 3 / 6 in metres, is accepted as it is |
@@ -810,6 +811,7 @@ values unless noted):
 | `vis` | 0 km | 0.1 | 254 | 255 | 0.05 km |
 | `dpt2m` | −70 °C | 0.5 | 220 | 255 | 0.25 °C |
 | `aptmp2m` | −90 °C | 1 | 150 | 255 | 0.5 °C |
+| `tmpa2m` | −8 °C | 0.0625 | 254 | 255 | 0.03125 °C |
 | `tmpsfc` | −60 °C | 0.5 | 254 | 255 | 0.25 °C |
 | `icec` | 0 % | 0.5 | 200 | 255 | 0.25 % |
 | `icetk` | 0 m | 0.02 | 254 | 255 | 0.01 m |
@@ -862,7 +864,7 @@ values unless noted):
 The `compact` profile doubles each `scale` (temperature 1.0 → maximumCode
 110, wind 1.0 → 127, dswrf 10 → 127, cref 1.0 → 80, gust 1.0 → 127, every
 cloud cover 1.0 → 100, cape 50 → 127, cin 8 → 127, vis 0.2 → 127, dpt2m 1.0
-→ 110, aptmp2m 2 → 75, pwat 1.0 → 127, hpbl 40 → 127, orog 74 → 127, tmpsfc 1.0 → 127, icec
+→ 110, aptmp2m 2 → 75, tmpa2m 0.125 → 127, pwat 1.0 → 127, hpbl 40 → 127, orog 74 → 127, tmpsfc 1.0 → 127, icec
 1.0 → 100, icetk 0.04 → 127, htsgw, perpw and the wind-wave and swell heights and periods 0.2 → 127, tsoil 1.0 → 127,
 soilw 0.01 → 101, and every
 pressure-family and isobaric codebook → half its maximumCode over the same

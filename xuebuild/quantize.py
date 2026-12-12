@@ -293,6 +293,12 @@ COMPACT_DEW_POINT = TemperatureCodebook(minimum=-70.0, maximum=40.0, step=1.0, n
 # quoted to anyway.
 QUALITY_APPARENT = TemperatureCodebook(minimum=-90.0, maximum=60.0, step=1.0, name="aptmp2m")
 COMPACT_APPARENT = TemperatureCodebook(minimum=-90.0, maximum=60.0, step=2.0, name="aptmp2m")
+# The 2 m temperature anomaly is signed, so its codebook is laid about
+# zero: a sixteenth of a degree a code from -8, where code 128 is exactly 0
+# and the codes 0 to 254 reach +7.875; the compact profile an eighth of a
+# degree over the same span.
+QUALITY_ANOMALY = TemperatureCodebook(minimum=-8.0, maximum=7.875, step=0.0625, name="tmpa2m")
+COMPACT_ANOMALY = TemperatureCodebook(minimum=-8.0, maximum=7.875, step=0.125, name="tmpa2m")
 # The ocean fields. The surface (skin) temperature keeps the 2 m
 # temperature's 0.5 °C step and its -60 °C floor — the Antarctic plateau
 # clamps there as it does for tmp2m — but runs to 67 °C, spending all 254
@@ -990,6 +996,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "dpt2m": QUALITY_DEW_POINT,
         "rh2m": QUALITY_HUMIDITY,
         "aptmp2m": QUALITY_APPARENT,
+        "tmpa2m": QUALITY_ANOMALY,
         "pwat": QUALITY_PWAT,
         "hpbl": QUALITY_PBL,
         "orog": QUALITY_OROGRAPHY,
@@ -1032,6 +1039,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "dpt2m": COMPACT_DEW_POINT,
         "rh2m": COMPACT_HUMIDITY,
         "aptmp2m": COMPACT_APPARENT,
+        "tmpa2m": COMPACT_ANOMALY,
         "pwat": COMPACT_PWAT,
         "hpbl": COMPACT_PBL,
         "orog": COMPACT_OROGRAPHY,
@@ -1086,6 +1094,7 @@ PROFILES: dict[str, dict[str, TemperatureCodebook | PrecipitationCodebook]] = {
         "dpt2m": QUALITY_DEW_POINT,
         "rh2m": COMPACT_HUMIDITY,
         "aptmp2m": QUALITY_APPARENT,
+        "tmpa2m": QUALITY_ANOMALY,
         "pwat": QUALITY_PWAT,
         "hpbl": QUALITY_PBL,
         "orog": QUALITY_OROGRAPHY,

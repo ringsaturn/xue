@@ -513,6 +513,7 @@ export const ru: Record<MessageKey, string> = {
   legendCatModerateSevere: "Умеренная–сильная",
   legendCatSevere: "Сильная",
   varLabelTmp2m: "Температура на 2 м",
+  varLabelTmpa2m: "Аномалия температуры на 2 м",
   varLabelPrate: "Интенсивность осадков",
   varLabelPrecipSetup: "Условия осадков",
   varLabelPercentile: "{label}, {n}-й процентиль",

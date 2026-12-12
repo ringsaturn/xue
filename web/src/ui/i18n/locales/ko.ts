@@ -508,6 +508,7 @@ export const ko: Record<MessageKey, string> = {
   legendCatModerateSevere: "보통–심함",
   legendCatSevere: "심함",
   varLabelTmp2m: "지상 2 m 기온",
+  varLabelTmpa2m: "지상 2 m 기온 편차",
   varLabelPrate: "강수 강도",
   varLabelPrecipSetup: "강수 환경장",
   varLabelPercentile: "{label}, {n}번째 백분위수",

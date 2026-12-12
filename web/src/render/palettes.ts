@@ -1,4 +1,4 @@
-import { type ChartRamp, chartRow } from "../data/charts";
+import { type ChartRamp, chartRow, TEMPERATURE_ANOMALY_CHART_MAX } from "../data/charts";
 import { identityForBundleId, type VariableIdentity } from "../data/identity";
 import {
   CAPE_CHART_MAX,
@@ -477,6 +477,36 @@ const SPREAD_UNIT_STOPS: Stop[] = [
   [0.8, 160, 70, 210, 230],
   [1, 200, 40, 170, 250],
 ];
+
+// The temperature anomaly: eleven colours evenly from the chart's cold end
+// to its warm end (`charts.ts::TEMPERATURE_ANOMALY_CHART_MAX`), blue below
+// zero, a neutral grey at it and red above, so the sign is the hue and the
+// size its depth. Opaque throughout, like the 2 m temperature: a departure
+// means something in every cell, the small ones included. One ramp for
+// both themes.
+const TEMPERATURE_ANOMALY_COLORS: readonly (readonly [number, number, number])[] = [
+  [11, 47, 99],
+  [27, 85, 153],
+  [63, 131, 196],
+  [127, 177, 220],
+  [188, 213, 234],
+  [239, 239, 239],
+  [242, 201, 187],
+  [232, 154, 133],
+  [213, 99, 79],
+  [176, 42, 53],
+  [111, 15, 34],
+];
+const TEMPERATURE_ANOMALY_STOPS: Stop[] = TEMPERATURE_ANOMALY_COLORS.map(
+  ([r, g, b], index): Stop => [
+    -TEMPERATURE_ANOMALY_CHART_MAX +
+      (index * 2 * TEMPERATURE_ANOMALY_CHART_MAX) / (TEMPERATURE_ANOMALY_COLORS.length - 1),
+    r,
+    g,
+    b,
+    255,
+  ],
+);
 
 // The 0 °C isotherm's height, metres above sea level: ground-hugging cold in the
 // blues, then through the greens of the mid-latitudes to the warm tropics.
@@ -1176,6 +1206,7 @@ const RAMPS: Readonly<Record<ChartRamp, RampStops>> = {
   heightSpread: (level) => remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, spreadChartMax(level)]),
   temperatureSpread: () => remapStops(SPREAD_UNIT_STOPS, [0, 1], [0, TEMPERATURE_SPREAD_CHART_MAX]),
   probability: () => PROBABILITY_STOPS,
+  temperatureAnomaly: () => TEMPERATURE_ANOMALY_STOPS,
   soilTemperature: () => SOIL_TEMPERATURE_STOPS,
   soilMoisture: () => SOIL_MOISTURE_STOPS,
 };

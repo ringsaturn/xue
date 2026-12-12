@@ -501,6 +501,22 @@ function buildSpecs(): readonly VariableSpec[] {
       urlAliases: ["skin", "skintemp", "tsfc"],
       showcaseCode: "SST",
     }),
+    // The 2 m temperature anomaly is a coat too: a departure means something
+    // in every cell. No source publishes it, so no rail tile is written for
+    // it; a record written from it gets the rail's generic tile.
+    surface({
+      id: "tmpa2m",
+      chart: "tmpa2m",
+      group: "temperature",
+      code: "TMPA 2M",
+      title: ["Temperature", "Anomaly"],
+      bufferTitle: "Temperature anomaly buffer",
+      labelKey: "varLabelTmpa2m",
+      ground: "coat",
+      urlName: "tempanomaly",
+      urlAliases: ["anomaly", "tmpa"],
+      showcaseCode: "TEMP ANOM",
+    }),
     // Moisture. The translucent washes — humidity, precipitation, cloud,
     // the reduced-visibility ramp — sit on the slate, where the map carries
     // the geography and the low end of each ramp still shows.
