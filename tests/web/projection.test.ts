@@ -41,10 +41,10 @@ describe("skirtedTileMesh", () => {
 });
 
 describe("world mesh rows", () => {
-  it("run pole to pole, past the Mercator square at both ends", () => {
+  it("run across the Mercator square, rim to rim, where the caps take over", () => {
     const rowAt = worldRowAt(128);
-    expect(rowAt(0)).toBeLessThan(0);
-    expect(rowAt(128)).toBeGreaterThan(1);
+    expect(rowAt(0)).toBeCloseTo(0, 9);
+    expect(rowAt(128)).toBeCloseTo(1, 9);
     expect(rowAt(64)).toBeCloseTo(0.5, 12);
     expect(mercatorYUnclamped(0)).toBeCloseTo(0.5, 12);
   });
