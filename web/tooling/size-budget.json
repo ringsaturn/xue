@@ -1,5 +1,5 @@
 {
-  "$comment": "What a viewer page's first load may pull in: its entry script and every modulepreload link, gzip bytes summed (web/tooling/entrysize.ts). About 5% over the measured 654 KiB, so a new static import of any weight shows up here; raise it on purpose, in the commit that needs it.",
+  "$comment": "What a viewer page's first load may pull in: its entry script and every modulepreload link, gzip bytes summed (web/tooling/entrysize.ts). About 5% over the measured 703 KiB (maplibre-gl 6.22), so a new static import of any weight shows up here; raise it on purpose, in the commit that needs it.",
   "pages": ["index.html", "gfs.html"],
-  "gzipBytes": 704512
+  "gzipBytes": 755712
 }
