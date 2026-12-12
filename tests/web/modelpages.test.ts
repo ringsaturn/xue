@@ -278,6 +278,7 @@ describe("the names a dataset's page may not take", () => {
       "compare.html",
       "metrics.html",
       "typhoon.html",
+      "warming.html",
       "workbench.html",
       "api.html",
       "assets/x.js",

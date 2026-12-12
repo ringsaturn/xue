@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { CLIMATE_CASE_ID } from "../../web/src/products/climate/case";
 import { routeStores } from "./artifacts";
 import { fixtureBytes, fixtureJson, fixturePath, stubBasemap } from "./fixtures";
 
@@ -49,6 +50,31 @@ test("the showcase list renders a card per case and links into the viewer", asyn
   // poster with no WASM and no worker.
   await expect(card.locator("canvas.is-painted")).toBeVisible();
   await expect(page.locator("#showcase-status")).toBeHidden();
+});
+
+test("the climate record has the pinned card that opens its own page, and no case card", async ({ page }) => {
+  const record = {
+    ...CATALOG_FIXTURE.cases[0],
+    id: CLIMATE_CASE_ID,
+    manifestPath: `showcase/${CLIMATE_CASE_ID}/manifest.json`,
+  };
+  await routeShowcase(page, { ...CATALOG_FIXTURE, cases: [...CATALOG_FIXTURE.cases, record] });
+  await page.goto("/showcase.html");
+  const pinned = page.locator('.showcase-card.is-pinned:has(a[href="/warming"])');
+  await expect(pinned).toHaveCount(1);
+  await expect(pinned.getByRole("heading", { name: "Global warming" })).toBeVisible();
+  await expect(pinned).toContainText("1979–2025");
+  // The other cases keep their cards, and the record has none of theirs.
+  await expect(page.locator('.showcase-card a[href="/showcase/demo-typhoon"]')).toHaveCount(1);
+  await expect(page.locator(`.showcase-card a[href="/showcase/${CLIMATE_CASE_ID}"]`)).toHaveCount(0);
+  await expect(page.locator("#showcase-status")).toBeHidden();
+});
+
+test("a catalog without the climate record pins no card for it", async ({ page }) => {
+  await routeShowcase(page);
+  await page.goto("/showcase.html");
+  await expect(page.locator('.showcase-card a[href="/showcase/demo-typhoon"]')).toHaveCount(1);
+  await expect(page.locator('.showcase-card a[href="/warming"]')).toHaveCount(0);
 });
 
 test("an empty catalog says so instead of rendering nothing", async ({ page }) => {
