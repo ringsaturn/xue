@@ -26,9 +26,12 @@ Background: [`docs/contribution/frontend.md`](../../docs/contribution/frontend.m
 - **Paper and ink**: the light ground's two tones are written only in
   `ui/base.css` (`--paper-rgb`, `--ink-rgb`). CSS derives from them with
   `var()`; a canvas, a MapLibre paint property or an exported frame reads
-  them through `ui/tokens.ts` (`lightPaper`, `lightInk`, `lightTone`).
+  them through `ui/tokens.ts` (`lightPaper`, `lightInk`, `lightTone`), and
+  so does the build for the static pages' sheet (`web/tooling`).
   Never spell either tone, or one mixed from them, in a module
-  (`tests/web/tokens.test.ts`).
+  (`tests/web/tokens.test.ts`). The light storm pictures carry a copy
+  (`xuebuild/tc/images.py`): changing the pair means changing it there and
+  bumping `STYLE`, which redraws every picture on R2.
 - Never call `map.setStyle`, because it drops the custom WebGL layers. Use
   `syncBasemapStyle`'s property diff.
 - Never animate raster opacity. Blend frames through `u_mix`.

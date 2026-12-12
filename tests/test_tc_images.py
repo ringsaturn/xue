@@ -56,6 +56,24 @@ class TableTest(unittest.TestCase):
         self.assertEqual(tuple(int(kt) for _, kt, _ in rows), SSHS_FLOORS_KT)
         self.assertEqual(tuple(color for _, _, color in rows), images.SSHS_COLORS)
 
+    def test_light_ground_is_the_viewers(self):
+        sheet = (ROOT / "web/src/ui/base.css").read_text()
+
+        def declared(name):
+            values = re.findall(rf"{name}:\s*([^;]+);", sheet)
+            self.assertEqual(len(values), 1, name)
+            return values[0].strip()
+
+        self.assertEqual(tuple(int(part) for part in declared("--paper-rgb").split(",")), images.PAPER)
+        self.assertEqual(tuple(int(part) for part in declared("--ink-rgb").split(",")), images.INK)
+        self.assertEqual(declared("--ink-muted"), images.MUTED)
+        light = images.PALETTES["light"]
+        self.assertEqual(light["ocean"], "#{:02x}{:02x}{:02x}".format(*images.PAPER))
+        self.assertEqual(light["ink"], "#{:02x}{:02x}{:02x}".format(*images.INK))
+        self.assertEqual(light["muted"], images.MUTED)
+        self.assertEqual(light["grid"][:3], light["halo"][:3])
+        self.assertEqual(tuple(round(channel * 255) for channel in light["grid"][:3]), images.INK)
+
     def test_grades_by_floor(self):
         self.assertEqual(images.grade(None), -1)
         self.assertEqual(images.grade(33), 0)
