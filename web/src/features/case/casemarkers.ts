@@ -17,6 +17,7 @@ import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap, Symbol
 import { element } from "../../ui/dom";
 import { formatPointDegrees } from "../../ui/format";
 import { t } from "../../ui/i18n/i18n";
+import { lightTone } from "../../ui/tokens";
 import { localizedText, type ShowcaseMarker } from "./showcase-catalog";
 
 const SOURCE = "case-markers";
@@ -95,7 +96,7 @@ export function markerOpacityExpression(playhead: number): ExpressionSpecificati
 export function markerInk(darkGround: boolean): { text: string; halo: string } {
   return darkGround
     ? { text: "#eef1f4", halo: "rgba(0, 0, 0, 0.8)" }
-    : { text: "#2b2924", halo: "rgba(255, 255, 255, 0.92)" };
+    : { text: lightTone(0.07), halo: "rgba(255, 255, 255, 0.92)" };
 }
 
 function layerSpec(playhead: number, darkGround: boolean): SymbolLayerSpecification {

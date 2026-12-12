@@ -16,6 +16,7 @@
  * `http://localhost:5173/skewt.html`.
  */
 
+import { lightInk, lightPaper } from "../../ui/tokens";
 import { analyseProfile } from "./analysis";
 import type { ModelLevel, Profile } from "./profile";
 import { profileFromModel, profileFromSounding } from "./profile";
@@ -27,11 +28,11 @@ import { drawSkewT, fittedSkew, pressureAtHeight, readoutAt, skewTLayout, toXY }
  * and never reads a stylesheet, so a dev page can hold both themes on screen
  * at once — which is the point of the page. */
 const LIGHT: SkewTInk = {
-  ink: "#1b1a17",
-  inkMuted: "#6e6a60",
-  grid: "rgba(27, 26, 23, 0.16)",
-  gridStrong: "rgba(27, 26, 23, 0.45)",
-  paper: "#f7f4ec",
+  ink: lightInk(),
+  inkMuted: "#5c6873",
+  grid: lightInk(0.16),
+  gridStrong: lightInk(0.45),
+  paper: "#f6f8fa",
   model: "#e8763a",
   parcel: "#6a45a8",
   temperature: "#b4441a",
@@ -40,9 +41,9 @@ const LIGHT: SkewTInk = {
   dryAdiabat: "rgba(150, 104, 44, 0.24)",
   moistAdiabat: "rgba(44, 104, 168, 0.26)",
   mixingRatio: "rgba(46, 128, 72, 0.4)",
-  tag: "rgba(27, 26, 23, 0.82)",
-  tagText: "#f3efe6",
-  halo: "#f7f4ec",
+  tag: lightInk(0.82),
+  tagText: lightPaper(),
+  halo: "#f6f8fa",
   buoyant: "rgba(214, 84, 30, 0.2)",
   inhibited: "rgba(44, 104, 168, 0.2)",
   moistLayer: "#0e7c72",

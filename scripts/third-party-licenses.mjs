@@ -366,12 +366,12 @@ function renderHtml(sections) {
     <style>
       :root {
         color-scheme: light;
-        --bg: #f3efe6;
-        --sheet: #fbf9f4;
-        --text: #1b1a17;
-        --muted: #6e6a60;
-        --line: rgba(27, 26, 23, 0.16);
-        --hover: rgba(27, 26, 23, 0.05);
+        --bg: #f2f5f8;
+        --sheet: #fbfcfd;
+        --text: #101a24;
+        --muted: #5c6873;
+        --line: rgba(16, 26, 36, 0.16);
+        --hover: rgba(16, 26, 36, 0.05);
         --accent: #b3541e;
         --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
       }

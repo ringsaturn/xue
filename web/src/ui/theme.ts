@@ -15,6 +15,8 @@
  * decoded frames and its playhead across the switch.
  */
 
+import { lightTone } from "./tokens";
+
 type Theme = "light" | "dark";
 
 const STORAGE_KEY = "xue-theme";
@@ -62,7 +64,7 @@ export function applyTheme(): void {
   }
   const meta = document.createElement("meta");
   meta.name = "theme-color";
-  meta.content = isDark ? "#000000" : "#F3EFE6";
+  meta.content = isDark ? "#000000" : lightTone(1);
   document.head.append(meta);
 }
 

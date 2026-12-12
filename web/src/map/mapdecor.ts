@@ -5,6 +5,7 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { PageState } from "../app/pagestate";
 import type { SceneState } from "../app/urlstate";
+import { lightInk, lightPaper, lightTone } from "../ui/tokens";
 import {
   applyBasemapStyleDiff,
   buildBasemapStyle,
@@ -81,11 +82,11 @@ export function createMapDecor(deps: MapDecorDeps) {
     // The style's layers exist once it has loaded; `isStyleLoaded()` would also
     // wait out every tile in flight and skip the repaint after a pan.
     if (!deps.page.mapStyleReady) return;
-    const ink = darkGround ? "#eef1f4" : "#3a3730";
-    const halo = darkGround ? "rgba(0, 0, 0, 0.75)" : "rgba(243, 239, 230, 0.92)";
-    const border = darkGround ? "rgba(255, 255, 255, 0.32)" : "rgba(27, 26, 23, 0.3)";
+    const ink = darkGround ? "#eef1f4" : lightTone(0.14);
+    const halo = darkGround ? "rgba(0, 0, 0, 0.75)" : lightPaper(0.92);
+    const border = darkGround ? "rgba(255, 255, 255, 0.32)" : lightInk(0.3);
     // The coast reads darker than a border, the way it does on a chart.
-    const coast = darkGround ? "rgba(255, 255, 255, 0.55)" : "rgba(27, 26, 23, 0.6)";
+    const coast = darkGround ? "rgba(255, 255, 255, 0.55)" : lightInk(0.6);
     // A saturated blue, not the coast's neutral ink: on the dark theme the
     // brightest fields sit under it, and only the hue still parts it from them.
     const river = darkGround ? "rgba(60, 165, 250, 0.9)" : "rgba(40, 110, 170, 0.6)";

@@ -9,6 +9,7 @@ import type { BundleMetadata, BundleVariable } from "../data/manifest";
 import { pressureLevelForIdentity } from "../data/pressure";
 import { currentBasemapTheme } from "../map/basemap";
 import { t } from "../ui/i18n/i18n";
+import { lightTone } from "../ui/tokens";
 import { type CellWindow, type LabelRequest, strideFor } from "./isolines";
 import type { LabelsWorkerRequest, LabelsWorkerResponse } from "./labels.worker";
 import type { ContourStyle } from "./layer";
@@ -221,7 +222,7 @@ export function createContourLabels(deps: ContourLabelsDeps) {
     const overlay = deps.overlay
       ? deps.overlay()
       : slots.lines.session !== null && slots.lines.session !== deps.page.activeSession;
-    const ink = darkGround ? "#eef1f4" : "#2a2824";
+    const ink = darkGround ? "#eef1f4" : lightTone(0.07);
     const halo = overlay ? (darkGround ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.8)") : theme.ocean;
     for (const id of [CONTOUR_LABEL_LAYER, CENTER_LABEL_LAYER]) {
       map.setPaintProperty(id, "text-color", ink);

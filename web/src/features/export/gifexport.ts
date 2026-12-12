@@ -1,5 +1,5 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
-
+import { lightPaper } from "../../ui/tokens";
 import type { GifWorkerRequest, GifWorkerResponse } from "./gif.worker";
 import type { Mp4SizeId } from "./mp4export";
 
@@ -267,7 +267,7 @@ function captionInk(context: CanvasRenderingContext2D): { ink: string; halo: str
     ? hex.slice(1).map((part) => Number.parseInt(part, 16))
     : (ink.match(/[\d.]+/g) ?? []).map(Number);
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
-  return { ink, halo: light ? "rgba(0, 0, 0, 0.75)" : "rgba(243, 239, 230, 0.95)" };
+  return { ink, halo: light ? "rgba(0, 0, 0, 0.75)" : lightPaper(0.95) };
 }
 
 /** The subtitle, centred over the stamp strip with its foot at `bottom`:

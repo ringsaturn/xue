@@ -1,7 +1,7 @@
 import mlcontour from "maplibre-contour";
 import type { ExpressionSpecification, Map as MaplibreMap } from "maplibre-gl";
 import { addProtocol } from "maplibre-gl";
-
+import { lightPaper } from "../../ui/tokens";
 import { TERRAIN_MAX_ZOOM, TERRAIN_TILE_URL } from "./terrain";
 
 /**
@@ -97,9 +97,9 @@ export function contourInk(darkGround: boolean): ContourInk {
     ? { line: "rgba(255, 230, 190, 0.85)", casing: "rgba(0, 0, 0, 0.45)", text: "#f3e6cc", halo: "rgba(0, 0, 0, 0.75)" }
     : {
         line: "rgba(70, 45, 20, 0.85)",
-        casing: "rgba(243, 239, 230, 0.6)",
+        casing: lightPaper(0.6),
         text: "#4a3014",
-        halo: "rgba(243, 239, 230, 0.92)",
+        halo: lightPaper(0.92),
       };
 }
 

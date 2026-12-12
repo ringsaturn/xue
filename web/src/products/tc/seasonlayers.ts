@@ -7,7 +7,7 @@
  */
 
 import type { FilterSpecification, GeoJSONSource, LineLayerSpecification, Map as MaplibreMap } from "maplibre-gl";
-
+import { lightInk } from "../../ui/tokens";
 import type { SeasonOverview } from "./archive";
 import { SSHS_CLASSES } from "./intensity";
 
@@ -245,8 +245,8 @@ export class SeasonLayers {
     const faded = state.selected !== null;
     // Faint enough that the storm's forecasts, drawn in greys above it, are
     // never mistaken for another storm's track.
-    const fadedInk = state.darkGround ? "rgba(255,255,255,0.16)" : "rgba(27,26,23,0.12)";
-    const halo = state.darkGround ? "rgba(0,0,0,0.45)" : "rgba(27,26,23,0.22)";
+    const fadedInk = state.darkGround ? "rgba(255,255,255,0.16)" : lightInk(0.12);
+    const halo = state.darkGround ? "rgba(0,0,0,0.45)" : lightInk(0.22);
     this.map.setFilter(HALO, filter);
     this.map.setFilter(SEASON_TRACK_LAYER, filter);
     this.map.setPaintProperty(HALO, "line-color", faded ? "rgba(0,0,0,0)" : halo);

@@ -22,6 +22,7 @@ import type {
 } from "maplibre-gl";
 
 import { fetchImmutable } from "../../data/fetchimmutable";
+import { lightTone } from "../../ui/tokens";
 import type { ShowcaseContext } from "./showcase-catalog";
 
 type PaintName = Parameters<MaplibreMap["setPaintProperty"]>[1];
@@ -175,10 +176,10 @@ export function contextInk(darkGround: boolean): {
         halo: "rgba(0, 0, 0, 0.8)",
       }
     : {
-        border: "#36332d",
+        border: lightTone(0.12),
         reserve: "#2c7a38",
         water: "#2b6cb3",
-        road: "#4f4a42",
+        road: lightTone(0.23),
         route: "#e0401a",
         casing: "rgba(255, 255, 255, 0.92)",
         trace: "#c0279a",

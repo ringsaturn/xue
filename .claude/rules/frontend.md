@@ -23,6 +23,12 @@ Background: [`docs/contribution/frontend.md`](../../docs/contribution/frontend.m
   capture them in a module-level constant. Theme and locale switch without a
   reload: subscribe through `onThemeChange` / `onLocaleChange` /
   `onDisplayZoneChange` / `onUnitsChange` / `onMapPrefsChange`.
+- **Paper and ink**: the light ground's two tones are written only in
+  `ui/base.css` (`--paper-rgb`, `--ink-rgb`). CSS derives from them with
+  `var()`; a canvas, a MapLibre paint property or an exported frame reads
+  them through `ui/tokens.ts` (`lightPaper`, `lightInk`, `lightTone`).
+  Never spell either tone, or one mixed from them, in a module
+  (`tests/web/tokens.test.ts`).
 - Never call `map.setStyle`, because it drops the custom WebGL layers. Use
   `syncBasemapStyle`'s property diff.
 - Never animate raster opacity. Blend frames through `u_mix`.
