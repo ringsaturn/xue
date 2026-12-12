@@ -8,7 +8,7 @@ import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
 import { lightInk, lightTone } from "../ui/tokens";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
-import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES } from "./terrain/terrainprotocol";
+import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES, TERRAIN_SHADE_TILES } from "./terrain/terrainprotocol";
 
 interface BasemapTones {
   ocean: string;
@@ -275,7 +275,7 @@ export function buildBasemapStyle(): BasemapStyle {
       // do not already say.
       [TERRAIN_SOURCE]: {
         type: "raster-dem",
-        tiles: TERRAIN_DETAIL_TILES,
+        tiles: TERRAIN_SHADE_TILES,
         encoding: "terrarium",
         maxzoom: TERRAIN_DETAIL_MAX_ZOOM,
         attribution: TERRAIN_ATTRIBUTION,
