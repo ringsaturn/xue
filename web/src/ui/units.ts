@@ -26,6 +26,13 @@
  * ticked in K. Both are told apart by their GRIB2 parameter block, which
  * every helper here takes as an optional last argument.
  *
+ * A temperature anomaly (GRIB2 0/0/9) is a difference of temperatures,
+ * registered in °C as the temperature's ensemble spread is: it is shown in
+ * the chosen temperature unit without the scale's offset (1 °C is 1.8 °F),
+ * as the spread is. A spread is told by its `ensemble` block; the anomaly
+ * has none, and its parameter block alone says so, wherever a helper is
+ * given it.
+ *
  * The choice is resolved once at load — `?units=`, then the stored choice,
  * then the preset `auto` — and changes in place: `units` is a live binding,
  * and whatever shows a value re-reads it on `onUnitsChange`.
@@ -409,14 +416,27 @@ export function displayUnit(unit: string, parameter?: UnitParameter): string {
 /** A value in the file's unit, in the unit `displayUnit` names. A
  * `difference` (an ensemble spread) is a span of the quantity rather than a
  * reading of it, so it converts without the scale's offset: a 2 K spread is
- * 3.6 °F, never 35.6. Only temperature has an offset to leave out. */
+ * 3.6 °F, never 35.6. Only temperature has an offset to leave out. A
+ * temperature anomaly is a difference by its parameter block
+ * (`isDifferenceParameter`), whatever the caller passes. */
 export function displayValue(unit: string, value: number, parameter?: UnitParameter, difference = false): number {
   const known = fileUnit(unit, parameter);
   if (!known) return value;
-  if (difference && known.quantity === "temperature") {
+  if ((difference || isDifferenceParameter(parameter)) && known.quantity === "temperature") {
     return convertTemperatureDelta(known.toCanonical(value) - known.toCanonical(0));
   }
   return displayValueCanonical(known.quantity, known.toCanonical(value));
+}
+
+/** Whether a parameter block names a departure of its quantity rather than
+ * a reading of it: 0/0/9, the temperature anomaly. */
+function isDifferenceParameter(parameter: UnitParameter | undefined): boolean {
+  return (
+    parameter !== undefined &&
+    parameter.discipline === 0 &&
+    parameter.parameterCategory === 0 &&
+    parameter.parameterNumber === 9
+  );
 }
 
 /** Code table 4.7: the standard deviation about the cluster mean (2) and
@@ -565,6 +585,7 @@ function relabel(
   // A kelvin field's legend in K reads in °C even when °C is the choice.
   const kelvinInFile = !celsiusForKelvin && unit === "K";
   if (!known || (!unitConverts(unit, parameter) && !kelvinInFile)) return label;
+  const span = difference || isDifferenceParameter(parameter);
   return label.replace(TICK_NUMBER, (text) => {
     // The tick's own minus glyph is kept on the converted number.
     const typographic = text.startsWith("\u2212");
@@ -575,11 +596,11 @@ function relabel(
     const canonical =
       celsiusForKelvin && temperature
         ? number
-        : difference && temperature
+        : span && temperature
           ? known.toCanonical(number) - known.toCanonical(0)
           : known.toCanonical(number);
     const value =
-      difference && temperature ? convertTemperatureDelta(canonical) : displayValueCanonical(known.quantity, canonical);
+      span && temperature ? convertTemperatureDelta(canonical) : displayValueCanonical(known.quantity, canonical);
     const written = Number(value.toFixed(legendDecimals(known.quantity, canonicalDecimals))).toString();
     return typographic ? written.replace(/^-/, "\u2212") : written;
   });

@@ -513,6 +513,7 @@ export const tr: Record<MessageKey, string> = {
   legendCatModerateSevere: "Orta–şiddetli",
   legendCatSevere: "Şiddetli",
   varLabelTmp2m: "2 m sıcaklığı",
+  varLabelTmpa2m: "2 m sıcaklık anomalisi",
   varLabelPrate: "Yağış şiddeti",
   varLabelPrecipSetup: "Yağış ortamı",
   varLabelPercentile: "{label}, {n}. yüzdelik",

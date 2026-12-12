@@ -500,6 +500,7 @@ export const zhHant: Record<MessageKey, string> = {
   legendCatModerateSevere: "中度–嚴重",
   legendCatSevere: "嚴重",
   varLabelTmp2m: "2 公尺氣溫",
+  varLabelTmpa2m: "2 公尺氣溫距平",
   varLabelPrate: "降水強度",
   varLabelPrecipSetup: "降水形勢",
   varLabelPercentile: "{label}（第{n}百分位）",

@@ -119,6 +119,7 @@ export const CHART_FAMILIES = [
   "hgtsd",
   "tmpsd",
   "pop",
+  "tmpa2m",
   "tsoil1",
   "tsoil2",
   "tsoil3",

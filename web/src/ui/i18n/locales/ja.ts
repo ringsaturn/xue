@@ -505,6 +505,7 @@ export const ja: Record<MessageKey, string> = {
   legendCatModerateSevere: "並〜強い",
   legendCatSevere: "強い",
   varLabelTmp2m: "地上 2 m 気温",
+  varLabelTmpa2m: "地上 2 m 気温の偏差",
   varLabelPrate: "降水強度",
   varLabelPrecipSetup: "降水の環境場",
   varLabelPercentile: "{label}（{n}パーセンタイル）",
