@@ -534,6 +534,25 @@ window of up to 1440 hours from any hour; every frame is an analysis. A case
 ships a crop of the 2 m temperature and dew point, the 10 m wind and the
 hourly gust maximum.
 
+[`/showcase/global-warming-1979-2025`](https://xue.ringsaturn.me/showcase/global-warming-1979-2025)
+is the same reanalysis as annual means: the 2 m temperature of each year
+from 1979 to 2025 minus its mean over those 47 years, on the whole 0.25°
+grid, one frame a year. Its one bundle is `tmpa2m` (2 m temperature anomaly,
+GRIB2 0/0/9 at 2 m above ground, a difference of temperatures in °C, a
+sixteenth of a degree a code from −8 °C), a registered variable that no
+source publishes in its runs; the series store beside it holds each cell's
+47 years. The record is built from monthly means of the hourly fields, held
+to a tenth of a degree and cut into months in local solar time, and the
+anomaly is against the record's own years, which is another baseline than
+1850–1900 or 1991–2020.
+
+ERA5 is licensed CC BY 4.0. Contains modified Copernicus Climate Change
+Service information 2026. Neither the European Commission nor ECMWF is
+responsible for any use that may be made of the Copernicus information or
+data it contains. Hersbach et al. (2023): ERA5 hourly data on single levels
+from 1940 to present, Copernicus Climate Change Service Climate Data Store,
+doi:10.24381/cds.adbb2d47.
+
 ### Copernicus CAMS aerosol analyses (`cams`)
 
 Case: [`/showcase/sumatra-haze-2026-cams`](https://xue.ringsaturn.me/showcase/sumatra-haze-2026-cams).
