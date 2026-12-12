@@ -70,6 +70,7 @@ import {
   buildBasemapStyle,
   FIELD_ANCHOR_LAYER,
   FORECAST_ANCHOR_LAYER,
+  registerBasemapProtocol,
   syncReliefLayers,
 } from "../map/basemap";
 import { anyGrid } from "../map/grid/gridstate";
@@ -486,6 +487,7 @@ const urlScene = parseSceneFromSearch(window.location.search);
  * relief then yields to it, as its framing yields to `#map=`. */
 const urlNamesTerrain = searchNamesTerrain(window.location.search);
 
+registerBasemapProtocol();
 registerTerrainProtocol();
 
 const map = new MaplibreMap({
