@@ -1,5 +1,5 @@
-// The track under the capsule: its ticks and the strip of days or months
-// below them (`timeline.ts` lays them out), the "now" mark on a forecast
+// The track under the capsule: its ticks and the strip of days, months or
+// decades below them (`timeline.ts` lays them out), the "now" mark on a forecast
 // axis, and the range a total is drawn over — dragged out on the track,
 // shown as a band. Wired up by `main.ts`.
 
@@ -22,6 +22,8 @@ export interface TimelineViewDeps {
   readonly frameCount: () => number;
   readonly frameLeadSeconds: (index: number) => number;
   readonly frameValidTime: (index: number) => number;
+  /** Each frame's year on a record of years, null on every other axis. */
+  readonly frameYears: () => number[] | null;
   readonly nearestFrameIndex: (seconds: number) => number;
   readonly page: Readonly<Pick<PageState, "activeFrameIndex" | "metadata">> & Pick<PageState, "timeline">;
   readonly setAccumulation: (accumulation: Accumulation | null) => void;
@@ -65,6 +67,7 @@ export function createTimelineView(deps: TimelineViewDeps) {
       runTime: deps.page.metadata ? Date.parse(deps.page.metadata.runTime) : 0,
       trackWidth: deps.forecastDays.clientWidth || 680,
       monthKey: (validTime) => monthKey(validTime, displayZone),
+      years: deps.frameYears(),
     });
     buildTicks();
     buildForecastDays();
@@ -224,7 +227,8 @@ export function createTimelineView(deps: TimelineViewDeps) {
    * full height on a day boundary; on a seasonal one it is one per day, full
    * height on the first of each month — a thousand hairlines in seven hundred
    * pixels is a smear, and it would also cost a class toggle apiece on every
-   * step of the playhead. */
+   * step of the playhead. A record of years has one per year, full height on
+   * a year divisible by ten. */
   function buildTicks(): void {
     deps.tickMarks.replaceChildren();
     for (const tick of deps.page.timeline.ticks) {
@@ -249,8 +253,9 @@ export function createTimelineView(deps: TimelineViewDeps) {
 
   /** The label a strip segment carries: a weekday and day of month on a day
    * boundary, the month's own name on a month — with the year where the strip
-   * has just crossed into one. */
+   * has just crossed into one — and the year a decade starts on. */
   function segmentLabel(segment: TimelineSegment): string {
+    if (segment.kind === "decade") return String(segment.year);
     const valid = deps.frameValidTime(segment.index);
     return segment.kind === "day"
       ? deps.formatDayMark(valid)
@@ -258,10 +263,11 @@ export function createTimelineView(deps: TimelineViewDeps) {
   }
 
   /** The strip under the ticks: day boundaries on an axis of days, each at
-   * the fraction of the axis its frame falls on, and month names centred in
-   * their own segment on a seasonal one. A mark that would run into the start
-   * or the horizon at the ends of the same strip is dropped, since those
-   * already name both. Leaves the active mark where the playhead is. */
+   * the fraction of the axis its frame falls on, month names centred in
+   * their own segment on a seasonal one, and decades on their own ticks on a
+   * record of years. A mark that would run into the start or the horizon at
+   * the ends of the same strip is dropped, since those already name both.
+   * Leaves the active mark where the playhead is. */
   function buildForecastDays(): void {
     deps.forecastDays.replaceChildren();
     for (const segment of deps.page.timeline.segments) {
@@ -271,7 +277,9 @@ export function createTimelineView(deps: TimelineViewDeps) {
       mark.dataset.index = String(segment.index);
       if (segment.kind === "day") mark.dataset.day = String(segment.day);
       mark.style.left = `${segment.percent.toFixed(2)}%`;
-      mark.dateTime = new Date(deps.frameValidTime(segment.index)).toISOString();
+      // A decade's frame has no instant: its mark is dated by the year.
+      mark.dateTime =
+        segment.kind === "decade" ? String(segment.year) : new Date(deps.frameValidTime(segment.index)).toISOString();
       mark.textContent = segmentLabel(segment);
       deps.forecastDays.append(mark);
     }
@@ -281,7 +289,12 @@ export function createTimelineView(deps: TimelineViewDeps) {
   function updateForecastDay(frameIndex: number): void {
     const marks = [...deps.forecastDays.children] as HTMLElement[];
     let active: HTMLElement | null;
-    if (deps.page.timeline.long) {
+    if (deps.page.timeline.yearly) {
+      // A decade mark stands where its decade starts: the playhead belongs to
+      // the last one it has reached, and to none in the years before the
+      // first mark the strip had room for.
+      active = marks.filter((mark) => Number(mark.dataset.index) <= frameIndex).at(-1) ?? null;
+    } else if (deps.page.timeline.long) {
       // A month is a span, so the playhead belongs to the segment it is
       // inside — the last one it has reached, and the first while it is still
       // in the partial month a run starts in, which is too narrow to name.

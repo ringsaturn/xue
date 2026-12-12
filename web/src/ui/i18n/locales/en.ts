@@ -518,6 +518,12 @@ export const en = {
   // A record of days (a case whose timeline is `daily`) has no cycle:
   // the line that names one names the days the record spans.
   recordSpan: "Record span",
+  // A record of years (`timeline: "yearly"`): what the slider and a printed
+  // chart call a frame's year, the label of the line that counts the frame
+  // in the record ("46 / 47"), and the strip of decade marks.
+  recordYear: "Year",
+  recordFrame: "Frame",
+  recordDecadesAria: "Decades",
   // An observation dataset has no run cycle and no lead time: the line that
   // names a forecast's cycle names the window's newest observation instead,
   // and a frame is an observation, not a forecast.

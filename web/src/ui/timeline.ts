@@ -20,6 +20,12 @@
  *   full height on the first day of each month, and a strip segmented by
  *   month rather than by day.
  *
+ * A record of years is a third reading, and the caller picks it by handing
+ * over each frame's year (`years`): the axis of such a record is nominal
+ * (an offset counts years, whatever unit the axis names), so its span says
+ * nothing and neither regime above applies. Every frame is a tick, full
+ * height on a year divisible by ten, and the strip names the decades.
+ *
  * Ticks are laid out evenly by index (the stylesheet spaces them out), and
  * a segment's percent is that of the frame it starts on, so the two agree
  * wherever a day's worth of frames is a fixed number of them — which every
@@ -28,7 +34,8 @@
  * Nothing here formats a date. A segment carries the frame its label is
  * read at and, for a month, the `YYYY-MM` it falls in; the caller turns
  * that into text through `Intl` in the locale and the display zone, which
- * is why the month a valid time falls in arrives as a function.
+ * is why the month a valid time falls in arrives as a function. A decade
+ * carries its year, which is its label in every locale.
  */
 
 const DAY_SECONDS = 86_400;
@@ -48,11 +55,17 @@ const TRACK_END_LABEL_PX = 48;
  * month and a year where the year turns over. */
 const MONTH_LABEL_PX = 42;
 
+/** The room a decade's four digits need, with the gap to the next. */
+const DECADE_LABEL_PX = 34;
+
+/** The years between two full-height ticks of a record of years. */
+const DECADE_YEARS = 10;
+
 interface TimelineTick {
   /** The frame the tick stands on. */
   index: number;
   /** Drawn full height: a day boundary on a short axis, the first day of a
-   * month on a long one. */
+   * month on a long one, a year divisible by ten on a record of years. */
   major: boolean;
 }
 
@@ -85,11 +98,20 @@ export interface TimelineMonthSegment extends SegmentBase {
   endPercent: number;
 }
 
-export type TimelineSegment = TimelineDaySegment | TimelineMonthSegment;
+/** A decade of a record of years, marked on the frame it starts on. */
+export interface TimelineDecadeSegment extends SegmentBase {
+  kind: "decade";
+  /** The year the mark stands on, divisible by ten. */
+  year: number;
+}
+
+export type TimelineSegment = TimelineDaySegment | TimelineMonthSegment | TimelineDecadeSegment;
 
 export interface TimelinePlan {
   /** True once the axis is past `LONG_AXIS_DAYS` and read in months. */
   long: boolean;
+  /** True on a record of years: a tick a year, a strip of decades. */
+  yearly: boolean;
   ticks: TimelineTick[];
   segments: TimelineSegment[];
 }
@@ -106,9 +128,13 @@ interface TimelineInput {
    * Defaults to UTC, which is what a test wants and never what the shell
    * passes. */
   monthKey?: (validTime: number) => string;
+  /** Each frame's year on a record of years, in frame order. Given, the
+   * track is read in years and decades and the leads are not read at all:
+   * on such a record they are nominal. */
+  years?: readonly number[] | null;
 }
 
-const EMPTY: TimelinePlan = { long: false, ticks: [], segments: [] };
+const EMPTY: TimelinePlan = { long: false, yearly: false, ticks: [], segments: [] };
 
 function utcMonthKey(validTime: number): string {
   return new Date(validTime).toISOString().slice(0, 7);
@@ -116,6 +142,7 @@ function utcMonthKey(validTime: number): string {
 
 /** The track's ticks and strip segments for one axis. */
 export function timelinePlan(input: TimelineInput): TimelinePlan {
+  if (input.years) return yearlyPlan(input.years, input.trackWidth);
   const leads = input.leadSeconds;
   if (leads.length === 0) return EMPTY;
   const span = (leads[leads.length - 1]! - leads[0]!) / DAY_SECONDS;
@@ -164,7 +191,7 @@ function shortPlan(input: TimelineInput): TimelinePlan {
       labelled: percent >= edge && percent <= 100 - edge,
     });
   }
-  return { long: false, ticks, segments };
+  return { long: false, yearly: false, ticks, segments };
 }
 
 function longPlan(input: TimelineInput): TimelinePlan {
@@ -227,5 +254,27 @@ function longPlan(input: TimelineInput): TimelinePlan {
       labelled,
     };
   });
-  return { long: true, ticks, segments };
+  return { long: true, yearly: false, ticks, segments };
+}
+
+function yearlyPlan(years: readonly number[], trackWidth: number): TimelinePlan {
+  const count = years.length;
+  if (count === 0) return { ...EMPTY, yearly: true };
+  const decade = (year: number): boolean => year % DECADE_YEARS === 0;
+  const ticks = years.map((year, index) => ({ index, major: decade(year) }));
+  const edge = Math.max(4, labelPercent(TRACK_END_LABEL_PX, trackWidth));
+  const room = labelPercent(DECADE_LABEL_PX, trackWidth);
+  // A decade is named on its own tick, where it clears the two end labels
+  // (which name the first and the last year) and the last decade written,
+  // so a strip too narrow for every decade names every second or third.
+  let written = -Infinity;
+  const segments: TimelineSegment[] = [];
+  years.forEach((year, index) => {
+    if (!decade(year)) return;
+    const percent = percentOf(index, count);
+    const labelled = percent >= edge && percent <= 100 - edge && percent - written >= room;
+    if (labelled) written = percent;
+    segments.push({ kind: "decade", index, year, percent, labelled });
+  });
+  return { long: false, yearly: true, ticks, segments };
 }

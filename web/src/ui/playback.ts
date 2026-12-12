@@ -63,6 +63,14 @@ export function defaultFpsForLoop(dwellUnits: number): PlaybackFps {
   return choice;
 }
 
+/** Speed a dataset opens at when the viewer has chosen none. A record of
+ * years opens at the slowest rung whatever its length: each frame is a year
+ * with a number to read, where a forecast's frames are steps of one motion
+ * and the loop's length is what matters (`defaultFpsForLoop`). */
+export function openingFps(dwellUnits: number, yearly: boolean): PlaybackFps {
+  return yearly ? FPS_LADDER[0] : defaultFpsForLoop(dwellUnits);
+}
+
 /** Next rung of the ladder, wrapping at the top. An unknown rate (a stale
  * stored preference) restarts at the slowest. */
 export function nextFps(current: number): PlaybackFps {

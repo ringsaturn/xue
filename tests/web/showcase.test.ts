@@ -417,11 +417,15 @@ describe("showcase catalog", () => {
       ...overrides,
     });
 
-  it("carries a daily timeline and drops a case naming one it does not know", () => {
-    const catalog = validateCatalog(catalogFixture([caseFixture({ timeline: "daily" })]));
-    expect(catalog.cases[0]!.timeline).toBe("daily");
+  it("carries a daily or a yearly timeline and drops a case naming one it does not know", () => {
+    for (const timeline of ["daily", "yearly"] as const) {
+      const catalog = validateCatalog(catalogFixture([caseFixture({ timeline })]));
+      expect(catalog.cases[0]!.timeline).toBe(timeline);
+    }
     expect(validateCatalog(catalogFixture([caseFixture({})])).cases[0]!.timeline).toBeUndefined();
-    expect(dropped({ timeline: "hourly" })).toBe(true);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const timeline of ["hourly", "Yearly", "", null, 1]) expect(dropped({ timeline })).toBe(true);
+    warn.mockRestore();
   });
 
   it("admits a case on a dataset this build does not know, and its manifest", () => {

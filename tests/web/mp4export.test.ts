@@ -93,6 +93,8 @@ describe("mp4FileName", () => {
   it("mirrors the GIF's name with the video's extension", () => {
     expect(mp4FileName("GFS / PRATE SFC", Date.UTC(2026, 9, 5, 12, 0))).toBe("xue-gfs-prate-sfc-20261005t1200z.mp4");
     expect(mp4FileName("", Date.UTC(2026, 0, 1))).toBe("xue-map-20260101t0000z.mp4");
+    // A frame of a record of years is named by its year.
+    expect(mp4FileName("ERA5 / TMP 2M", "2024")).toBe("xue-era5-tmp-2m-2024.mp4");
   });
 });
 

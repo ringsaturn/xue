@@ -85,7 +85,7 @@ interface Options {
   imageryFromUrl?: boolean;
   chosen?: boolean;
   observations?: boolean;
-  dailyRecord?: boolean;
+  record?: boolean;
   buttons?: HTMLButtonElement[];
 }
 
@@ -147,7 +147,7 @@ function harness(options: Options = {}, overrides: Partial<RunOpenerDeps> = {}) 
     applyTcView: vi.fn(async () => {}),
     applyStationView: vi.fn(),
     showingObservations: () => options.observations ?? false,
-    showingDailyRecord: () => options.dailyRecord ?? false,
+    showingRecord: () => options.record ?? false,
     stampField: vi.fn(),
     variableButtons: () => options.buttons ?? [],
     syncFieldTiles: vi.fn(),
@@ -226,9 +226,10 @@ describe("openRun on the live pointer", () => {
     await observations.openRun(false);
     expect(observations.deps.stampField).not.toHaveBeenCalled();
 
-    const daily = harness({ dailyRecord: true });
-    await daily.openRun(false);
-    expect(daily.deps.stampField).not.toHaveBeenCalled();
+    // A record of days or of years is stamped with its span, by syncTimeline.
+    const record = harness({ record: true });
+    await record.openRun(false);
+    expect(record.deps.stampField).not.toHaveBeenCalled();
   });
 });
 
