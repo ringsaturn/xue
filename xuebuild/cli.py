@@ -213,6 +213,13 @@ COMMANDS: tuple[tuple[str, str, str], ...] = (
         "temperature and dew point, the 10 m wind and the hourly gust maximum",
     ),
     (
+        "era5-annual",
+        "xuebuild.era5.commands",
+        "write the ERA5 annual mean 2 m temperature anomaly of a run of years as a showcase case (stores, "
+        "manifest and catalog row, straight from the codes) from a Zarr array of monthly means, and its area "
+        "means as the shell's record module",
+    ),
+    (
         "cams-series",
         "xuebuild.cams.commands",
         "turn a window of CAMS global aerosol analyses from the Copernicus Atmosphere Data Store into the "

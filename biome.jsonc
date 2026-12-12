@@ -13,6 +13,7 @@
       "!web/src/vendor",
       "!web/src/schema/generated",
       "!web/src/data/registry.ts",
+      "!web/src/products/climate/record.ts",
       "!web/src/map/terrain/terraincoverage.ts",
       "!web/public"
     ]

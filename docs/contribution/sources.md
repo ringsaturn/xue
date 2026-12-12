@@ -33,7 +33,7 @@ reads it as `rust/xue/registry.json`, and the shell's mirror is
 | `ifshres` | series-file forecast | om2nc (Open-Meteo `.om`) | `tmp2m`, `prate` |
 | `woof` | series-file forecast, no feed (cases only) | `xue wrf-series` over a local WRF run | `tmp2m` |
 | `efas`, `efaswb` | series-file forecast, no feed (cases only) | `xue efas-series` over an EWDS GRIB | `dis06` |
-| `era5` | series-file reanalysis, no feed (cases only) | `xue era5-series` over a CDS NetCDF | `tmp2m` |
+| `era5` | series-file reanalysis, no feed (cases only) | `xue era5-series` over a CDS NetCDF; one case of annual means from `xue era5-annual` | `tmp2m` |
 | `cams` | series-file aerosol analysis, no feed (cases only) | `xue cams-series` over an ADS NetCDF | `aod` |
 | `mrms` | fetched observation | gzipped GRIB listed off the bucket | `cref` |
 | `mrms3d` | fetched observation (volume) | 33 gzipped GRIBs a frame, listed off the bucket | `refl3d` |
@@ -751,6 +751,115 @@ No ladder: a case is a box of a few hundred cells. The STAC
 prose carries CC-BY-4.0, the credit "Contains modified Copernicus Climate
 Change Service information" and the dataset's DOI as `cite-as`.
 `tests/test_era5.py`.
+
+**era5, the annual record.** One case of the source,
+`global-warming-1979-2025`, is written by a command of its own and goes
+through neither encoder. `xue era5-annual --monthly <array> --years
+1979-2025 --output <data root>` (`xuebuild/era5/annual.py` for the
+arithmetic, `annualcase.py` for the files; zarr-python from the `zarr`
+dependency group, `uv sync --group zarr --inexact`) reads monthly means of
+the 2 m temperature and writes, one frame a year, each year's annual mean
+minus the mean of all the years.
+
+The input is a Zarr array with no group around it, shaped `[month, 721,
+1440]`: rows from 90°N, columns from 0°E, the first month the January of
+the first year, and exactly the months of `--years`. Its values multiplied
+by its `scale_factor` attribute (1 without one) are degrees Celsius. An
+`add_offset`, another grid, another month count, a value that is not a
+number and an annual mean outside −100…70 °C (a record in kelvin, or one
+whose packing was left on) are refused.
+
+The arithmetic is float64, with the sums over months and years taken in
+order:
+
+- an annual mean weighs each month by its days, 29 for a leap February;
+- the period mean is the mean of the annual means, every year the same
+  weight;
+- the anomaly is the annual mean minus the period mean, quantized on the
+  variable's `quality` codebook, a sixteenth of a degree from −8 °C (codes
+  0 to 254, code 128 is 0, 255 reserved and never written); a value beyond
+  the codebook is clipped and counted in a warning;
+- an area mean weighs the row at latitude φ as the band φ ± 0.125°, cut at
+  the poles, by the difference of the sines of its edges, and a latitude
+  band takes each row by the part of that band inside its limits, so a
+  limit on a row's centre takes half the row.
+
+`--shell web/src/products/climate/record.ts` also writes the area means of
+the annual means, in degrees Celsius, as the module the shell reads: the
+globe and five bands from north to south (66–90°N, 30–66°N, 30°S–30°N,
+66–30°S, 90–66°S), each value rounded to a thousandth, a half to the even
+one, after a first rounding to 1e-9 that puts a sum which is a half in exact
+arithmetic back on the half whichever way a machine summed it. The module is
+generated text with each array on one line; `biome.jsonc` leaves it out.
+
+The case directory `showcase/global-warming-1979-2025/` under the data root
+is written straight from the codes with the converter's store writer
+(`zarrstore.CodesSource`, `write_store`): `tmpa2m.zarr`, the series store
+`tmpa2m.series.zarr` (a cell's whole record in one inner chunk), the
+poster, `manifest.json` and the catalog row `case.json`. No series file and
+no GDAL are involved. The grid is published from 180°W like every global
+source, so each plane is the array's turned half way round. Neither store
+carries a temporal predictor (the variable's registered predictor is
+`raw`). The poster is the first year's plane at half resolution, as a
+poster is of any bundle: the viewer paints it while the bundle opens. The
+bundle metadata is `metadata.build_metadata`'s for the `era5`
+source: its model and product, the `quality` profile, the first year's
+first hour as the run and an hourly axis of a frame a unit; the axis is
+nominal, and the row's `timeline: "yearly"` is what says a frame is a year.
+
+`tmpa2m` is registered and published by no source. `xuebuild/variables.py`
+holds its identity and unit rule and `quantize.py` its codebooks, both
+registry snapshots carry it, and nothing in `sources.py` names it, so no
+build of a run reads or writes it and no source's slice of the registry
+carries it. The command takes the label, unit, parameter block, codebook
+and predictor from the registry. The variable is "2 meter temperature
+anomaly", GRIB2 discipline 0, category 0, number 9 (temperature anomaly) on
+surface 103 at 2 m, in `°C` under the rule that takes kelvin or degrees
+Celsius as they are. That is the unit and the rule of the temperature's
+ensemble spread (`tmp850sd`): a difference of temperatures is the same
+number in both. The block has no `typeOfStatisticalProcessing`: outside an
+ensemble statistic, bundle metadata takes that key from the source's
+`statistical_processes`, and the `era5` source lists none for this
+variable. The `compact` codebook is an eighth of a degree over the same
+span (codes 0 to 127). There is no series codebook, so the series store
+holds the same byte codes.
+
+In the shell the id has a row in `variables.ts` (the temperature group, the
+coat's ground, the label key `varLabelTmpa2m`, `?type=tempanomaly`) and a
+chart family of its own (`charts.ts`, `palettes.ts`): a diverging ramp of
+eleven colours a half degree apart from −2.5 to +2.5 °C, opaque, with the
+end colours held beyond, and a legend over that span with six signed ticks
+on the half degrees (+2.5, +1.5, +0.5, −0.5, −1.5, −2.5), which keep a
+decimal in degrees Fahrenheit (4.5, 2.7, 0.9). `identity.ts` reads the
+family off the registered parameter block. `units.ts` shows the value as a
+difference of temperatures (1 °C is 1.8 °F, with no offset) because the
+block is 0/0/9; a spread is told by its `ensemble` block, which this
+variable does not have. No rail tile is written for the field, so the rail
+gives a record that carries it the generic tile.
+
+The case has no definition under `showcase/cases/`, so `xue showcase build`
+does not build it; `xue showcase catalog` collects its `case.json` like any
+other row. Its Item carries the `era5` source's licence, and the
+registry's label and unit for `tmpa2m` in `cube:variables` and in the asset
+titles. The row's prose (the title and summary in every locale, the tags,
+the credit and the years they describe) is data in
+`xuebuild/era5/annual_case.json`, which the package ships
+(`pyproject.toml`, package-data). `xue era5-annual --sidecar --output <data
+root>` rewrites `case.json` from the manifest on disk and that file, and
+touches no store. A record of other years than the prose describes is
+refused, because the summary states the years and the trend.
+
+What to keep in mind when reading the case: the published record is built
+from monthly means of the ARCO-ERA5 hourly fields, held to a tenth of a
+degree, with each month cut in local solar time (`round(longitude / 15)`
+hours from UTC), so a cell's months begin and end that many hours from the
+UTC months. The anomaly is against the record's own years, which is
+another baseline than 1850–1900 or 1991–2020, so its values are not those of
+a record on one of them. A reanalysis assimilates the observations of each
+period, and their number and kind change over the decades, so a difference
+between two decades is in part a difference in what was observed. ERA5
+reaches back to 1940; the case begins in 1979.
+`tests/test_era5_annual.py`, `tests/web/anomaly.test.ts`.
 
 **cams.** The Copernicus Atmosphere Monitoring Service's global
 atmospheric composition system at ECMWF (`CAMS` /
