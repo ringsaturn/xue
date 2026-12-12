@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { firstSymbolLayerId } from "../../render/projection";
+import { lightPaper } from "../../ui/tokens";
 import { BNG_ENVELOPE, BNG_MAX_EASTING, BNG_MAX_NORTHING, bngMajorSquare, bngSquareId, fromBng, toBng } from "./bng";
 import { type GarsPrecision, toGars } from "./gars";
 import { anyGrid, type GridKind, type GridState, NO_GRID } from "./gridstate";
@@ -931,8 +932,8 @@ export function gridInk(darkGround: boolean): GridInk {
         gars: "rgba(165, 95, 0, 0.85)",
         bng: "rgba(0, 118, 108, 0.85)",
         latlon: "rgba(160, 30, 110, 0.8)",
-        casing: "rgba(243, 239, 230, 0.55)",
-        halo: "rgba(243, 239, 230, 0.92)",
+        casing: lightPaper(0.55),
+        halo: lightPaper(0.92),
       };
 }
 
@@ -958,7 +959,7 @@ export function quietGridInk(darkGround: boolean): GridInk {
         bng: "rgba(15, 110, 100, 0.5)",
         latlon: "rgba(150, 40, 110, 0.5)",
         casing: "rgba(0, 0, 0, 0)",
-        halo: "rgba(243, 239, 230, 0.92)",
+        halo: lightPaper(0.92),
       };
 }
 

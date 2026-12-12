@@ -24,6 +24,7 @@ import { applyPageMeta } from "../site/pagemeta";
 import { dataBaseUrl } from "../site/site";
 import { intlLocale, t } from "../ui/i18n/i18n";
 import { displayZone, formatStamp } from "../ui/timezone";
+import { lightInk, lightPaper } from "../ui/tokens";
 import { convertLegendLabel, displayUnit } from "../ui/units";
 import type { PageState } from "./pagestate";
 import type { VariableSession } from "./session";
@@ -327,8 +328,8 @@ export function createOverlays(deps: OverlaysDeps) {
     radarOverlay.ensure(before);
     const style = getComputedStyle(document.body);
     radarOverlay.setInk(
-      style.getPropertyValue("--text").trim() || "#1b1a17",
-      style.getPropertyValue("--bg").trim() || "#f3efe6",
+      style.getPropertyValue("--text").trim() || lightInk(),
+      style.getPropertyValue("--bg").trim() || lightPaper(),
     );
     return radarOverlay;
   }

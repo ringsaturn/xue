@@ -11,6 +11,7 @@
 
 import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, Map as MaplibreMap, SymbolLayerSpecification } from "maplibre-gl";
+import { lightPaper } from "../../ui/tokens";
 import type { RadarFeed } from "./feed";
 import { RadarLayer } from "./layer";
 import { GATES, type RadarProduct, type RadarSite } from "./schema";
@@ -171,7 +172,7 @@ export class RadarOverlay {
   private added = false;
   private shown: { key: string; time: number } | null = null;
   private ink = "#1d2430";
-  private halo = "#f3efe6";
+  private halo = lightPaper();
 
   constructor(
     private readonly map: MaplibreMap,

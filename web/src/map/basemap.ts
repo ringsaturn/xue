@@ -6,6 +6,7 @@ import type { Map as MaplibreMap, MapOptions } from "maplibre-gl";
 import { type GroundId, variableSpec } from "../data/variables";
 import { basemapLang } from "../ui/i18n/i18n";
 import { isDark, onPaper } from "../ui/theme";
+import { lightInk, lightTone } from "../ui/tokens";
 import { TERRAIN_ATTRIBUTION, TERRAIN_MESH_SOURCE, TERRAIN_SOURCE } from "./terrain/terrain";
 import { TERRAIN_DETAIL_MAX_ZOOM, TERRAIN_DETAIL_TILES } from "./terrain/terrainprotocol";
 
@@ -51,16 +52,23 @@ const PAPER_GROUND: BasemapTones = {
  * chrome floating over a dark map. Drizzle, the faintest wind and a 5 dBZ
  * edge read weaker on white than on the dark slate — the accepted cost of
  * one palette serving both themes (see PRECIPITATION_STOPS in palettes.ts).
- * The lines keep their chart stock: contours are a weather chart, and the
- * warm sheet is the design's own paper for one. */
-const GROUND_TONES: Record<GroundId, { dark: BasemapTones; light: BasemapTones }> = {
-  coat: { dark: { ocean: "#0b1826", land: "#182c3d" }, light: PAPER_GROUND },
-  slate: { dark: { ocean: "#16344a", land: "#28495f" }, light: PAPER_GROUND },
-  wind: { dark: { ocean: "#0e2131", land: "#1d3849" }, light: PAPER_GROUND },
-  solar: { dark: { ocean: "#0d1b2b", land: "#1c3242" }, light: PAPER_GROUND },
-  radar: { dark: { ocean: "#0c1a26", land: "#1a2f3d" }, light: PAPER_GROUND },
-  chart: { dark: { ocean: "#101f2c", land: "#22384a" }, light: { ocean: "#dcd6c8", land: "#c9c2b2" } },
+ * The lines keep a chart stock of their own (`chartStock`): contours are a
+ * weather chart, and a chart is drawn on a sheet a step darker than the
+ * page. */
+const DARK_GROUNDS: Record<GroundId, BasemapTones> = {
+  coat: { ocean: "#0b1826", land: "#182c3d" },
+  slate: { ocean: "#16344a", land: "#28495f" },
+  wind: { ocean: "#0e2131", land: "#1d3849" },
+  solar: { ocean: "#0d1b2b", land: "#1c3242" },
+  radar: { ocean: "#0c1a26", land: "#1a2f3d" },
+  chart: { ocean: "#101f2c", land: "#22384a" },
 };
+
+/** The light chart's sheet: two tones of the paper taken toward the ink, the
+ * land the darker. Read at each use, since the pair lives in the stylesheet. */
+function chartStock(): BasemapTones {
+  return { ocean: lightTone(0.86), land: lightTone(0.77) };
+}
 
 /** The printed chart's ground, whatever the field: white land and pale blue
  * water, the way a printed weather map reads, so the field and the lines
@@ -73,7 +81,8 @@ export function currentBasemapTheme(): BasemapTones {
   if (onPaper) return PRINT_GROUND;
   const id = document.body.dataset.variable;
   const ground = (id === undefined ? null : variableSpec(id)?.ground) ?? "coat";
-  return isDark ? GROUND_TONES[ground].dark : GROUND_TONES[ground].light;
+  if (isDark) return DARK_GROUNDS[ground];
+  return ground === "chart" ? chartStock() : PAPER_GROUND;
 }
 
 /** Relative luminance of a `#rrggbb` tone. */
@@ -390,7 +399,7 @@ function withCoastline(layers: BasemapStyle["layers"]): BasemapStyle["layers"] {
     layout: { "line-join": "round", "line-cap": "round" },
     // The color is the ground's ink, set by `applyBasemapInk`; this is only
     // what the layer carries until the style has loaded.
-    paint: { "line-color": "rgba(27, 26, 23, 0.6)", "line-width": COASTLINE_WIDTH },
+    paint: { "line-color": lightInk(0.6), "line-width": COASTLINE_WIDTH },
   };
   const at = layers.findIndex((layer) => layer.id === "boundaries_country");
   if (at < 0) throw new Error("basemap style has no boundaries_country layer");

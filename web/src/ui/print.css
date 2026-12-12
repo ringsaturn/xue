@@ -24,15 +24,15 @@
   :root:not([data-theme="light"]) {
     color-scheme: light;
     --bg: #fff;
-    --text: #1b1a17;
-    --muted: #6e6a60;
-    --line: rgba(27, 26, 23, 0.16);
-    --accent: #1b1a17;
-    --accent-rgb: 27, 26, 23;
+    --text: rgb(var(--ink-rgb));
+    --muted: var(--ink-muted);
+    --line: rgba(var(--ink-rgb), 0.16);
+    --accent: var(--text);
+    --accent-rgb: var(--ink-rgb);
     --warning: #b3541e;
     --warning-rgb: 179, 84, 30;
-    --grid-line: rgba(27, 26, 23, 0.06);
-    --tick-off: rgba(27, 26, 23, 0.25);
+    --grid-line: rgba(var(--ink-rgb), 0.06);
+    --tick-off: rgba(var(--ink-rgb), 0.25);
     --surface: transparent;
     --sheet: #fff;
     --card: transparent;
@@ -96,7 +96,7 @@
     flex-direction: column;
     gap: 2mm;
     height: 185mm;
-    color: #1b1a17;
+    color: var(--text);
     font-family: var(--font-ui);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -115,7 +115,7 @@
   .print-credit {
     font-family: var(--font-mono);
     font-size: 8pt;
-    color: #4a463e;
+    color: color-mix(in srgb, var(--text) 80%, #fff);
   }
 
   .print-figure {
@@ -149,9 +149,9 @@
   .print-legend .legend {
     position: static;
     transform: none;
-    --map-ink: #1b1a17;
-    --map-ink-muted: #4a463e;
+    --map-ink: var(--text);
+    --map-ink-muted: color-mix(in srgb, var(--text) 80%, #fff);
     --label-shadow: none;
-    color: #1b1a17;
+    color: var(--text);
   }
 }

@@ -6,6 +6,7 @@
  */
 
 import { element } from "../../ui/dom";
+import { lightInk, lightPaper } from "../../ui/tokens";
 import { convertPrecipitation, convertPressure, convertTemperature, convertWind } from "../../ui/units";
 import type { LaneValues } from "./engine";
 import { LANES, ROWS } from "./layout";
@@ -99,9 +100,9 @@ export class LaneView {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     const style = getComputedStyle(this.root);
     const ink = (name: string, fallback: string): string => style.getPropertyValue(name).trim() || fallback;
-    const text = ink("--text", "#1b1a17");
-    const muted = ink("--muted", "#6e6a60");
-    context.strokeStyle = ink("--line", "rgba(27, 26, 23, 0.16)");
+    const text = ink("--text", lightInk());
+    const muted = ink("--muted", lightInk(0.62));
+    context.strokeStyle = ink("--line", lightInk(0.16));
     context.lineWidth = 1;
     for (let lane = 0; lane <= this.lanes; lane += 1) {
       const y = Math.round(lane * ROWS.lane) + 0.5;
@@ -224,7 +225,7 @@ export class LaneView {
 
   private ends(context: CanvasRenderingContext2D, lane: number, high: string, low: string, color: string): void {
     const { width } = this.pad;
-    const paper = getComputedStyle(this.root).getPropertyValue("--sheet").trim() || "#fbf9f4";
+    const paper = getComputedStyle(this.root).getPropertyValue("--sheet").trim() || lightPaper();
     context.font = '10px "IBM Plex Mono", ui-monospace, monospace';
     context.textAlign = "right";
     for (const [label, y, baseline] of [

@@ -1,9 +1,12 @@
 /* ---------------------------------------------------------------------------
    Xue — design tokens.
 
-   Two grounds: warm paper by day, void by night. Everything else is derived
-   from six colors, so a surface never hard-codes a value that would have to
-   be found again in the other theme.
+   Two grounds: a cool white by day, void by night. The day's is written
+   once, as a paper and an ink (--paper-rgb, --ink-rgb): the light tokens
+   derive from the pair here, and what leaves CSS for a canvas or a map
+   layer reads it through ui/tokens.ts. No other file spells either tone;
+   the few static pages that cannot load this sheet are held to it by
+   tests/web/tokens.test.ts.
 
    The theme is resolved before the first paint and stamped on <html> as
    data-theme (see src/theme.ts and the inline script in index.html); the
@@ -18,22 +21,33 @@
 :root {
   color-scheme: light;
 
-  --bg: #f3efe6;
-  --text: #1b1a17;
-  --muted: #6e6a60;
-  --line: rgba(27, 26, 23, 0.16);
-  --surface: rgba(251, 249, 244, 0.88);
-  --sheet: #fbf9f4;
-  --card: #fbf9f4;
-  --row-hover: rgba(27, 26, 23, 0.07);
-  --accent: #1b1a17;
-  --accent-rgb: 27, 26, 23;
+  /* The light ground. The dark theme overrides the tokens below and leaves
+     these alone: a light ground is inked the same whatever the theme (a
+     print, a pale basemap under the dark shell). The hue is the dark
+     slates' own, so the two themes are one family; it sits in the ink, the
+     quiet ink and the shadow, and the paper carries only a trace of it. */
+  --paper-rgb: 242, 245, 248;
+  --ink-rgb: 16, 26, 36;
+  --ink-muted: #5c6873;
+  --sheet-rgb: 251, 252, 253;
+  --shadow-rgb: 20, 45, 80;
+
+  --bg: rgb(var(--paper-rgb));
+  --text: rgb(var(--ink-rgb));
+  --muted: var(--ink-muted);
+  --line: rgba(var(--ink-rgb), 0.16);
+  --surface: rgba(var(--sheet-rgb), 0.88);
+  --sheet: rgb(var(--sheet-rgb));
+  --card: var(--sheet);
+  --row-hover: rgba(var(--ink-rgb), 0.07);
+  --accent: var(--text);
+  --accent-rgb: var(--ink-rgb);
   --warning: #b3541e;
   --warning-rgb: 179, 84, 30;
-  --grid-line: rgba(27, 26, 23, 0.06);
-  --tick-off: rgba(27, 26, 23, 0.25);
-  --label-shadow: 0 0 3px rgba(243, 239, 230, 0.95), 0 0 9px rgba(243, 239, 230, 0.85);
-  --scrim: rgba(27, 26, 23, 0.28);
+  --grid-line: rgba(var(--ink-rgb), 0.06);
+  --tick-off: rgba(var(--ink-rgb), 0.25);
+  --label-shadow: 0 0 3px rgba(var(--paper-rgb), 0.95), 0 0 9px rgba(var(--paper-rgb), 0.85);
+  --scrim: rgba(var(--ink-rgb), 0.28);
   /* The skew-T's own ink (products/sounding/section.ts reads these at every draw):
      an opaque paper it is drawn on (the panel is translucent, and a map
      showing through a chart is a third thing to read), the grid, a faint
@@ -41,9 +55,9 @@
      dashed, isohumes green and dotted), the lifted parcel's violet — a hue
      neither trace nor any family has — the two areas between that parcel
      and its surroundings, the model profile, and the crosshair's tags. */
-  --skewt-paper: #f7f4ec;
-  --skewt-grid: rgba(27, 26, 23, 0.16);
-  --skewt-grid-strong: rgba(27, 26, 23, 0.45);
+  --skewt-paper: #f6f8fa;
+  --skewt-grid: rgba(var(--ink-rgb), 0.16);
+  --skewt-grid-strong: rgba(var(--ink-rgb), 0.45);
   --skewt-model: #e8763a;
   --skewt-parcel: #6a45a8;
   --skewt-dry: rgba(150, 104, 44, 0.24);
@@ -53,9 +67,9 @@
   --skewt-inhibited: rgba(44, 104, 168, 0.2);
   --skewt-moist-layer: #0e7c72;
   --skewt-inversion: rgba(214, 84, 30, 0.28);
-  --skewt-tag: rgba(27, 26, 23, 0.82);
-  --skewt-tag-text: #f3efe6;
-  --skewt-halo: #f7f4ec;
+  --skewt-tag: rgba(var(--ink-rgb), 0.82);
+  --skewt-tag-text: var(--bg);
+  --skewt-halo: var(--skewt-paper);
   /* The two quantities' hues: temperature warm, dew point cool; the model's
      traces are the same hues a step lighter, and dotted. */
   --skewt-temperature: #b4441a;
@@ -65,8 +79,8 @@
      menu, an error — not to the controls affixed to it, the probe panel now
      among them: the capsule and the data card sit on the map, and a shadow under them
      only smudges the ground they are meant to read against. */
-  --lift: 0 8px 24px rgba(27, 26, 23, 0.12);
-  --lift-small: 0 4px 12px rgba(27, 26, 23, 0.1);
+  --lift: 0 8px 24px rgba(var(--shadow-rgb), 0.14);
+  --lift-small: 0 4px 12px rgba(var(--shadow-rgb), 0.12);
 
   /* The platform's own face: its Latin and its CJK are drawn as one
      family (SF Pro with PingFang, Segoe UI with Microsoft YaHei), so a

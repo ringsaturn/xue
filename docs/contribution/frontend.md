@@ -85,7 +85,7 @@ rules and the imports that still break them.
 | `features/export/exportsheet.ts` (`createExportSheet`, `#export-sheet`) | Both exports start here, off the timeline capsule so its row stays the level chips, the rate and play: a round trigger in the top-right row (heading the right-hand column on phones, the view tile a slot lower) opens a sheet with format, size, rate (the playback ladder; follows the playback rate until one is picked) and a FROM/TO span (default from the frame on screen, clamped to the format's ceiling), a size estimate (MP4 from `mp4Bitrate`, GIF from a rough bytes-per-pixel mean) and EXPORT/Cancel. Format, size and rate are kept in `localStorage`; the span is kept while the axis keeps its length. A long press on the trigger saves with the settings as they stand; progress fills a ring round the trigger and a bar in the sheet. |
 | `features/volume/volume.ts`, `features/volume/levels.ts` | The volumes (`refl3d`, `cloud3d`): a 3D texture per frame, raymarched in a Mercator box, the transfer function chosen by the levels' parameter, stopped by the terrain's depth. `levels.ts` is what the page reads of a volume bundle without drawing it (its levels, a close-up's cells); the layer is loaded with the first volume drawn (see "First load"). |
 | `render/palettes.ts`, `ui/units.ts`, `data/domain.ts` | Ramps, display units, Lambert conformal arithmetic and the footprints of resampled regional runs. |
-| `map/basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`GROUND_TONES`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
+| `map/basemap.ts` | The basemap style: Protomaps flavor per theme, the grounds (`DARK_GROUNDS`, and the light chart's `chartStock`), hillshade (under the land detail, and again over the filled fields on the flat map: `RELIEF_OVER_FIELDS_LAYER`, which the fills insert under) and coastline layers, and the property diff `syncBasemapStyle` applies. |
 | `ui/playback.ts`, `ui/timeline.ts` | Frame-rate ladder and dwell; transport geometry. |
 | `app/playbackloop.ts` | The transport (`createPlaybackLoop`): PLAY and PAUSE, the chosen rate and its storage, and the animation-frame loop stepping the playhead on each frame's hold and sweeping the blend between steps at 30 Hz. What a step and a blend draw is the frame selection's (`frameselection.ts`). |
 | `app/timelineview.ts` | The track's controller (`createTimelineView`): ticks and the day or month strip from `timelinePlan`, the now mark, the range a total is drawn over (dragged on the track, drawn as a band), and the placeholder track before a manifest. The plan on screen is `PageState.timeline`. |
@@ -104,6 +104,7 @@ rules and the imports that still break them.
 | `products/gibs/gibs.ts` | NASA GIBS daily corrected reflectance, a dataset of its own (`/gibs?gibs=`): one raster source and layer, tiles straight from GIBS's WMTS. |
 | `products/gibs/gibsview.ts` | The imagery's controller (`createGibsView`): the colour tiles, the platform chips, the headline, a case's picture in place of its field, and the raster drawn under the field on the playhead's day. `main.ts::openImagery` opens the dataset. |
 | `ui/i18n/i18n.ts` + `ui/i18n/locales/`, `ui/theme.ts`, `ui/timezone.ts` | Locale, appearance, display zone. |
+| `ui/tokens.ts` | The light ground's paper and ink for a color that leaves CSS (`lightPaper`, `lightInk`, `lightTone`), read off `ui/base.css` at the point of use. |
 | `ui/boot.ts` | `bootPage`, what every page entry does first: the static copy in the visitor's locale once its dictionary is in (not on the English-only API console), the theme, the print theme on the scrolling pages, the page's head when its path is fixed, and the header's theme toggle and language picker where the markup has them. The map pages mount their settings sheet themselves. |
 | `site/pagemeta.ts`, `site/site.ts`, `site/modelpage.ts` | Per-view metadata; the only place production hostnames appear; a dataset page's head (title, description, `Dataset`). |
 | `app/embed.ts` | The embed API, `window.xueViewer` (see "Embedding"). |
@@ -1381,6 +1382,21 @@ Wikipedias cite them. A name a naming committee adds is added by hand.
   `applyBasemapTheme`. The coastline is the shell's own layer; forecast
   layers insert below it, and the rivers (lines from z9, the tiles' limit) draw
   right above it, over the fields.
+- **The light ground's paper and ink are written once**, in `ui/base.css`
+  (`--paper-rgb`, `--ink-rgb`). The light tokens derive from the pair with
+  `var()`, and the dark theme does not override it: a light ground is
+  inked the same whatever the theme. A color that has to leave CSS (a
+  canvas, a MapLibre paint property, an exported frame) reads the pair
+  through `ui/tokens.ts` at the point of use: `lightPaper(alpha)` for a
+  halo or a casing, `lightInk(alpha)` for a line, `lightTone(t)` for an
+  opaque tone between the two (a softer label, the chart's stock). No
+  module spells either tone. The static pages that cannot load the sheet
+  (the `theme-color` metas, `public/404.html`, `skewt.html`, the licences
+  page) repeat the values, and `tests/web/tokens.test.ts` holds them and
+  the rule to the sheet. The storm and airport pages
+  (`tooling/stormpages.ts` `PAGES_CSS`) keep the paper their pictures are
+  drawn on (`xuebuild/tc/images.py` `PALETTES`): the two change together,
+  with a redraw of the pictures.
 - Theme and locale switch in place, never by reload (`onThemeChange`,
   `onLocaleChange`). `map.setStyle` drops the custom WebGL layers, so
   `syncBasemapStyle` diffs layer properties instead (`basemap.ts::applyBasemapStyleDiff`). `index.html` repeats
