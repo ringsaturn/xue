@@ -1,5 +1,36 @@
 # Contributing
 
+## Issues and pull requests
+
+Xue has one maintainer, so review time limits what can be merged. A pull
+request that meets the four conditions below is reviewed. One that does not
+is closed without review.
+
+- **Agreed in an issue first.** Anything larger than a small fix (a typo, a
+  broken link, a bug with a one-line cause) starts as an issue that
+  describes the problem. The code follows after the maintainer has agreed
+  there on the problem and on the approach. New features, new UI, new
+  dependencies and changes to the renderer or to a format always start this
+  way. An issue opened together with its pull request, or after it, is
+  handled as part of that pull request.
+- **One open pull request per contributor.** The next one follows once the
+  current one is merged or closed, and each holds one change. Several
+  opened together are closed together.
+- **Run by its author.** `make test` and `make lint` pass on the author's
+  machine. A change to anything visible has also been opened in a browser
+  on a real run, one built with `make mvp` or the published data, with the
+  live basemap and terrain tiles and in both themes
+  ([the frontend locally](docs/contribution/setup.md#the-frontend-locally)),
+  and the pull request carries screenshots from before and after. A change
+  to the encoder or to a source has built a real run end to end. Synthetic
+  fixtures and offline tiles replace neither. The description lists what
+  was run and what was left out.
+- **Understood by its author.** Code written with an AI assistant or a
+  coding agent is held to the same conditions as any other. Its author has
+  read every line, can explain it and answers the review. A description
+  that leaves a check to the reviewer ("not tested against live data")
+  marks the pull request as unverified.
+
 ## Setup
 
 ```sh
