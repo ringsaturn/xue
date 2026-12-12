@@ -354,20 +354,36 @@ and the window shrinks to fit it.
   elevation 0). The field does the same: the globe's world mesh runs rim to
   rim with a fan per pole (`worldMesh`), and on terrain the top and bottom
   tile rows turn their polar skirt into the pole (`u_poles`), so the cap is
-  the terrain's own triangles and its depth. A cap fragment takes its
+  the terrain's own triangles and its depth. As in MapLibre's mesh the side
+  walls have skirt vertices of their own (`skirtedTileMesh`), or they would
+  reach the pole as slivers along the tile meridians, and they are drawn
+  with a constant depth offset only: the slope term pulls an edge-on wall
+  in front of the neighbouring tile, and a translucent field would blend
+  twice along the edge. A cap fragment takes its
   longitude and latitude from the interpolated sphere position
-  (`v_sphere`), since its Mercator y is infinite at the pole. A global grid
+  (`v_sphere`), since its Mercator y is infinite at the pole. Mapterhorn's
+  data stops at 85° and the rows past it hold 0 m, so what the field reads
+  from the DEM (its relief shading, the altitude correction) fades out
+  between 84° and 84.9° to level ground and no correction; the terrain
+  shadows' mask, cast over the Mercator square, is read at the rim along
+  the cap's meridian. A global grid
   whose rows stop short of a pole (CFS's T95 rows end at 89.28°) fills the
   rest from its outermost row toward one value at the pole (`polar.ts`):
   only where that row is decoded whole; a wind is rotated into the pole's
   tangent plane before it is averaged and back at each fragment's
-  longitude. The basemap's caps stretch the rim's last texel row to the
-  pole, so two sources feed them through protocols of their own: the
-  hillshade's polar tiles fill Mapterhorn's empty rows past 85° and ease
-  the rim level (`polarrelief.ts`), otherwise the stretched slope draws
-  spokes and a dark disk; and the bottom row of vector tiles opens the
-  land's closing edge, otherwise the coastline draws a circle round the
-  south pole (`polarcoast.ts`).
+  longitude (GFS's ±90° rows need none of this: each holds one vector, in
+  each column's own east and north). The basemap's caps stretch the rim's
+  last texel row to the pole (with the relief on, the last row of the
+  texture MapLibre draws the vector layers into per terrain tile), so two
+  sources feed them through protocols of their own: on the globe only, the
+  hillshade reads polar tiles that fill Mapterhorn's empty rows past 85°
+  and ease the rim level (`polarrelief.ts`, swapped in by
+  `syncHillshadeTiles`), otherwise the stretched slope draws spokes and a
+  dark disk; and the bottom row of vector tiles opens the land's closing
+  edge and stops the coast a 128th of the tile short of it, otherwise the
+  coastline draws a circle round the south pole or a stroke reaching the
+  rim draws a line to the pole (`polarcoast.ts`; only the land layer is
+  encoded again).
   The terrain uses its own copy of the Mapterhorn source (MapLibre renders
   hillshade and terrain worse from one). The terrain camera is MapLibre's
   own (6.12 or later: a gesture holds the center elevation and lands it

@@ -70,6 +70,7 @@ import {
   buildBasemapStyle,
   FIELD_ANCHOR_LAYER,
   FORECAST_ANCHOR_LAYER,
+  followProjectionWithHillshade,
   registerBasemapProtocol,
   syncReliefLayers,
 } from "../map/basemap";
@@ -507,6 +508,7 @@ const map = new MaplibreMap({
   // Steep enough to look along a valley once the ground is in 3D relief.
   maxPitch: 85,
 });
+followProjectionWithHillshade(map);
 map.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
 // One press flies to where the reader is and marks it; no tracking, so
