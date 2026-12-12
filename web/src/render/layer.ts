@@ -16,14 +16,18 @@ import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { PhaseField } from "../features/precipphase/precipphase";
 import { t } from "../ui/i18n/i18n";
 import { buildProgram, buildProgramInfo, uniformLocations } from "./glprogram";
+import { NO_POLAR_RINGS, type PlanePoles, type PolarRings, planePoles, polarRings } from "./polar";
 import {
   bindSurfaceTile,
   createLinearSampler,
   gridMesh,
   isGlobe,
+  MERCATOR_LATITUDE_LIMIT,
+  NORTH_POLE_SENTINEL,
   PROJECTION_UNIFORM_NAMES,
   projectionPrelude,
   SKIRT_OFFSET,
+  SOUTH_POLE_SENTINEL,
   setProjectionUniforms,
   skirtedTileMesh,
   surfaceTiles,
@@ -32,7 +36,7 @@ import {
   TERRAIN_VERTEX_GLSL,
   terrainMeshSize,
   withDefines,
-  worldRowAt,
+  worldMesh,
 } from "./projection";
 import { type CoverageBox, WHOLE_PLANE_COVERAGE } from "./tiles";
 
@@ -100,10 +104,26 @@ export const VERTEX_SHADER = `#version 300 es
 in vec2 a_position;
 uniform mat4 u_matrix;
 out vec2 v_mercator;
+out vec3 v_sphere;
 void main() {
   v_mercator = a_position;
+  // Only the polar caps read it, and this quad has none.
+  v_sphere = vec3(0.0, 0.0, 1.0);
   gl_Position = u_matrix * vec4(a_position, 0.0, 1.0);
 }`;
+
+/** A point of the Mercator square on the unit sphere (y toward the north
+ * pole), and the sentinels a vertex carries in place of a Mercator y when it
+ * is a pole: `worldMesh` puts them in a_position, the vertex stage in
+ * v_mercator for the fragments of a cap. */
+const SPHERE_GLSL = `
+const float XUE_PI = 3.141592653589793;
+vec3 sphereOf(vec2 mercator) {
+  float longitude = (mercator.x * 2.0 - 1.0) * XUE_PI;
+  float latitude = 2.0 * atan(exp(XUE_PI * (1.0 - 2.0 * mercator.y))) - 0.5 * XUE_PI;
+  return vec3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude));
+}
+`;
 
 /** The map pass as the map draws it: through MapLibre's projection prelude,
  * so the same field lies on the plane or on the globe, and — with
@@ -117,9 +137,17 @@ ${prelude}
 in vec2 a_position;
 uniform vec4 u_tile;
 out vec2 v_mercator;
+// Where the vertex is on the unit sphere. Past the Mercator square, in a
+// polar cap, a fragment's longitude and latitude come from this rather than
+// from v_mercator, whose y is infinite at the pole.
+out vec3 v_sphere;
+${SPHERE_GLSL}
 #ifdef XUE_TERRAIN
 ${TERRAIN_VERTEX_GLSL}
 uniform float u_dem_texel_meters;
+// Whether this tile's north and south edges are the globe's rim, where
+// MapLibre's terrain turns the skirt into the cap.
+uniform vec2 u_poles;
 out vec2 v_dem;
 #endif
 void main() {
@@ -127,14 +155,41 @@ void main() {
   // A skirt vertex (projection.ts) hangs below the edge vertex it copies.
   bool skirt = a_position.x >= ${SKIRT_OFFSET - 1}.0;
   vec2 position = skirt ? a_position - ${SKIRT_OFFSET}.0 : a_position;
+  // On the globe the skirt of the top (bottom) tile row's north (south)
+  // edge is the polar cap, as MapLibre builds its terrain mesh: every
+  // vertex of it is the pole, at the elevation get_elevation gives a pole,
+  // zero. The field's cap is then the terrain's own triangles, and the
+  // terrain's depth settles it the way it settles the rest of the tile.
+  bool northPole = skirt && u_poles.x > 0.5 && position.y == 0.0;
+  bool southPole = skirt && u_poles.y > 0.5 && position.y == 1.0;
   v_mercator = u_tile.xy + position * u_tile.z;
+  v_sphere = sphereOf(v_mercator);
   vec2 tilePosition = position * 8192.0;
+  // A pole keeps its rim vertex's DEM coordinate, so the relief a cap
+  // fragment reads runs along the rim rather than off the texture.
   v_dem = surfaceDemCoord(tilePosition);
-  float drop = skirt ? u_terrain_dim * u_dem_texel_meters * 0.02 * u_terrain_exaggeration : 0.0;
-  gl_Position = projectTileFor3D(tilePosition, surfaceElevation(v_dem) - drop);
+  if (northPole || southPole) {
+    v_mercator.y = northPole ? ${NORTH_POLE_SENTINEL.toFixed(1)} : ${SOUTH_POLE_SENTINEL.toFixed(1)};
+    v_sphere = vec3(0.0, northPole ? 1.0 : -1.0, 0.0);
+    gl_Position = projectTileFor3D(vec2(tilePosition.x, northPole ? -32768.0 : 32767.0), 0.0);
+  } else {
+    float drop = skirt ? u_terrain_dim * u_dem_texel_meters * 0.02 * u_terrain_exaggeration : 0.0;
+    gl_Position = projectTileFor3D(tilePosition, surfaceElevation(v_dem) - drop);
+  }
 #else
-  v_mercator = u_tile.xy + a_position * u_tile.z;
-  gl_Position = projectTile(v_mercator);
+  // The world mesh's pole vertices (worldMesh) sit at a sentinel y; the
+  // projection takes the pole from MapLibre's own special tile y.
+  bool northPole = a_position.y < ${NORTH_POLE_SENTINEL / 2};
+  bool southPole = a_position.y > ${1 + (SOUTH_POLE_SENTINEL - 1) / 2};
+  vec2 position = vec2(a_position.x, clamp(a_position.y, 0.0, 1.0));
+  vec2 mercator = u_tile.xy + position * u_tile.z;
+  v_mercator = mercator;
+  v_sphere = sphereOf(mercator);
+  if (northPole || southPole) {
+    v_mercator.y = northPole ? ${NORTH_POLE_SENTINEL.toFixed(1)} : ${SOUTH_POLE_SENTINEL.toFixed(1)};
+    v_sphere = vec3(0.0, northPole ? 1.0 : -1.0, 0.0);
+  }
+  gl_Position = projectTile(mercator, vec2(0.0, northPole ? -32768.0 : southPole ? 32767.0 : 0.0));
 #endif
 }`;
 }
@@ -142,6 +197,7 @@ void main() {
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec2 v_mercator;
+in vec3 v_sphere;
 ${GRID_GLSL}
 ${GRID_TABLE_GLSL}
 #ifdef XUE_TERRAIN
@@ -247,6 +303,17 @@ uniform float u_wrap;
 // (uStart, uEnd, vStart, vEnd). uStart > uEnd means the box wraps the
 // antimeridian, which a viewport straddling it produces.
 uniform vec4 u_cover;
+// The polar gap (polar.ts): between a global grid's outermost row and the
+// pole, a column runs from that row's value to one value at the pole.
+// u_pole_on says which ends (north, south) have it, u_pole_v where each pole
+// sits in v, u_pole_code the pole's code in each slot (north A, south A,
+// north B, south B) and u_pole_wind_a / _b a wind's pole as a vector in the
+// pole's tangent plane (north xy, south xy), x toward 0° and y toward 90°E.
+uniform vec2 u_pole_on;
+uniform vec2 u_pole_v;
+uniform vec4 u_pole_code;
+uniform vec4 u_pole_wind_a;
+uniform vec4 u_pole_wind_b;
 // Contour drawing, off (interval 0) for every filled field. The pressure
 // family is drawn as lines instead: u_decode turns a sampled code back into
 // its physical value, u_contour is (interval, emphasis interval, half width
@@ -571,15 +638,58 @@ vec4 phaseColor(float code, float longitude, float latitude) {
   return mix(color, u_phase_ink, lineCoverage(abs(zone - 0.5), zoneStep, 1.1 * u_phase_px) * falling);
 }
 
+// How far a v lies from the grid's edge toward a pole at poleV, 0 inside the
+// grid and 1 at the pole.
+float polarFraction(float v, float poleV) {
+  float edge = poleV < 0.0 ? 0.0 : 1.0;
+  return clamp((v - edge) / (poleV - edge), 0.0, 1.0);
+}
+
+// A wind's pole vector as east and north at a longitude: the inverse of the
+// rotation polar.ts::vectorPole averaged the ring in.
+vec2 poleWind(int pole, float longitude) {
+  vec2 a = pole == 0 ? u_pole_wind_a.xy : u_pole_wind_a.zw;
+  vec2 b = pole == 0 ? u_pole_wind_b.xy : u_pole_wind_b.zw;
+  vec2 w = mix(a, b, u_mix);
+  float lambda = radians(longitude);
+  vec2 east = vec2(-sin(lambda), cos(lambda));
+  vec2 northward = (pole == 0 ? -1.0 : 1.0) * vec2(cos(lambda), sin(lambda));
+  return vec2(dot(w, east), dot(w, northward));
+}
+
 void main() {
-  float longitude = fract(v_mercator.x) * 360.0 - 180.0;
-  float latitude = 90.0 - (360.0 / PI) * atan(exp((v_mercator.y * 2.0 - 1.0) * PI));
+  float longitude;
+  float latitude;
+  // Past the Mercator square the fragment is in a polar cap, where
+  // v_mercator's y stands for the pole; its place is on the sphere.
+  bool cap = v_mercator.y < 0.0 || v_mercator.y > 1.0;
+  if (cap) {
+    vec3 sphere = normalize(v_sphere);
+    longitude = degrees(atan(sphere.x, sphere.z));
+    latitude = degrees(asin(clamp(sphere.y, -1.0, 1.0)));
+  } else {
+    longitude = fract(v_mercator.x) * 360.0 - 180.0;
+    latitude = 90.0 - (360.0 / PI) * atan(exp((v_mercator.y * 2.0 - 1.0) * PI));
+  }
   // Degrees east of the grid origin, wrapped into [0, 360): a global grid
   // indexes from -180, and a regional window that crosses the
   // antimeridian stays contiguous instead of splitting in two.
   vec2 gridUv = (tableCell(u_grid_cone, u_first, u_step, v_mercator, longitude, latitude) + 0.5) / u_size;
   float u = gridUv.x;
   float v = gridUv.y;
+  // In a polar gap the sample is the outermost row's, and the pole value is
+  // mixed in below by the fraction of the way to the pole.
+  int pole = -1;
+  float polar = 0.0;
+  for (int end = 0; end < 2; end += 1) {
+    float poleV = end == 0 ? u_pole_v.x : u_pole_v.y;
+    float f = polarFraction(v, poleV);
+    if (pole < 0 && u_pole_on[end] > 0.5 && f > 0.0) {
+      pole = end;
+      polar = f;
+      v = poleV < 0.0 ? 0.5 / u_size.y : 1.0 - 0.5 / u_size.y;
+    }
+  }
   // Texels per screen pixel, taken before any fragment of the quad can
   // discard. The wrap seam of u reads as a huge footprint along one column
   // and takes the bilinear path there, which is harmless.
@@ -635,6 +745,7 @@ void main() {
       codes = mix(codes, codesB, u_mix);
     }
     vec2 wind = u_vector_offset + codes * 255.0 * u_vector_scale;
+    if (pole >= 0) wind = mix(wind, poleWind(pole, longitude), polar);
     float speed = clamp(length(wind) / u_vector_max, 0.0, 1.0);
     color = texture(u_palette, vec2((speed * 255.0 + 0.5) / 256.0, 0.5));
   } else {
@@ -647,6 +758,14 @@ void main() {
       if (missingB) discard;
       // A class field steps: halfway between two classes is a third.
       code = u_nearest > 1.5 ? (u_mix < 0.5 ? code : codeB) : mix(code, codeB, u_mix);
+    }
+    if (pole >= 0) {
+      float poleA = pole == 0 ? u_pole_code.x : u_pole_code.y;
+      float poleB = pole == 0 ? u_pole_code.z : u_pole_code.w;
+      float poleCode = u_nearest > 1.5 ? (u_mix < 0.5 ? poleA : poleB) : mix(poleA, poleB, u_mix);
+      // A nearest-cell field steps to the pole's value halfway, as it steps
+      // between cells everywhere else.
+      code = u_nearest > 0.5 ? (polar < 0.5 ? code : poleCode) : mix(code, poleCode, polar);
     }
 #ifdef XUE_TERRAIN
     if (u_lapse.x > 0.0) code = clamp(code + u_lapse.x * lapseCodes(longitude, latitude, code), 0.0, u_lapse.z);
@@ -680,7 +799,11 @@ void main() {
 #ifdef XUE_TERRAIN
   // Over 3D terrain the field hides the hillshade beneath it, so it carries
   // the relief itself.
-  color.rgb = min(color.rgb * surfaceShade(v_dem), vec3(1.0));
+  // A cap's relief is the rim's, stretched to the pole along every meridian:
+  // it fades out toward the pole, where the cap is level.
+  float rimShade = surfaceShade(v_dem);
+  float toPole = cap ? clamp((abs(latitude) - ${MERCATOR_LATITUDE_LIMIT}) / (90.0 - ${MERCATOR_LATITUDE_LIMIT}), 0.0, 1.0) : 0.0;
+  color.rgb = min(color.rgb * mix(rimShade, 1.0, toPole), vec3(1.0));
 #endif
   out_color = vec4(color.rgb * color.a, color.a);
 }`;
@@ -840,6 +963,9 @@ interface FrameSlot {
    * with; a mismatch on either means the pass has to run again. */
   smoothedPlane: Uint8Array | null;
   smoothedKey: string;
+  /** The poles last worked out from `plane` (polar.ts), and under what
+   * coverage, mode and rings. */
+  poles: { plane: Uint8Array; key: string; value: PlanePoles } | null;
 }
 
 /** A Gaussian's weights out to three standard deviations, unnormalised: the
@@ -1113,7 +1239,7 @@ export class ForecastLayer implements CustomLayerInterface {
     this.map = map;
     this.gl = gl;
     this.surfacePrograms.clear();
-    this.worldMesh = { ...uploadMesh(gl, gridMesh(WORLD_MESH_COLUMNS, WORLD_MESH_ROWS, worldRowAt(WORLD_MESH_ROWS))) };
+    this.worldMesh = { ...uploadMesh(gl, worldMesh(WORLD_MESH_COLUMNS, WORLD_MESH_ROWS)) };
     this.planeMesh = uploadMesh(gl, gridMesh(1, 1));
     this.tileMesh = null;
     this.demSampler = createLinearSampler(gl);
@@ -1175,6 +1301,7 @@ export class ForecastLayer implements CustomLayerInterface {
       planes: null,
       smoothedPlane: null,
       smoothedKey: "",
+      poles: null,
     };
   }
 
@@ -1186,6 +1313,7 @@ export class ForecastLayer implements CustomLayerInterface {
       slot.planes = null;
       slot.smoothedPlane = null;
       slot.smoothedKey = "";
+      slot.poles = null;
     }
   }
 
@@ -1616,6 +1744,57 @@ export class ForecastLayer implements CustomLayerInterface {
     gl.viewport(previousViewport[0]!, previousViewport[1]!, previousViewport[2]!, previousViewport[3]!);
   }
 
+  /** The polar gap's uniforms (polar.ts). An end is on only where it is a
+   * ring around its pole with a value there in every slot the frame shows;
+   * a composite, a regional grid, or a ring not yet decoded keeps the gap
+   * empty, as before. */
+  private bindPoles(gl: WebGL2RenderingContext): void {
+    const slots = this.slots!;
+    const rings = this.composite ? NO_POLAR_RINGS : polarRings(this.form, this.width, this.height, this.wraps);
+    const a = this.slotPoles(slots[0], rings);
+    const b = slots[1].plane && this.mixWeight > 0 ? this.slotPoles(slots[1], rings) : a;
+    const on = (end: keyof PlanePoles) => a[end] !== null && b[end] !== null;
+    const code = (value: PlanePoles["north"]) => (typeof value === "number" ? value : 0);
+    const wind = (value: PlanePoles["north"]): readonly [number, number] => (Array.isArray(value) ? value : [0, 0]);
+    gl.uniform2f(this.uniforms.u_pole_on!, on("north") ? 1 : 0, on("south") ? 1 : 0);
+    gl.uniform2f(this.uniforms.u_pole_v!, rings.northV, rings.southV);
+    gl.uniform4f(this.uniforms.u_pole_code!, code(a.north), code(a.south), code(b.north), code(b.south));
+    for (const [name, poles] of [
+      ["u_pole_wind_a", a],
+      ["u_pole_wind_b", b],
+    ] as const) {
+      const [nx, ny] = wind(poles.north);
+      const [sx, sy] = wind(poles.south);
+      gl.uniform4f(this.uniforms[name]!, nx, ny, sx, sy);
+    }
+  }
+
+  /** One slot's poles, worked out again only when its plane, the coverage,
+   * the mode or the rings changed: a row of codes per pole, per frame step. */
+  private slotPoles(slot: FrameSlot, rings: PolarRings): PlanePoles {
+    const none: PlanePoles = { north: null, south: null };
+    const plane = slot.plane;
+    if (!plane || slot.planes || (rings.northRow < 0 && rings.southRow < 0)) return none;
+    const vector = this.vector;
+    const mode = vector
+      ? ({ kind: "vector", field: vector } as const)
+      : ({ kind: "scalar", classes: this.sampling === "classes", floorNoData: this.floorNoData } as const);
+    const box = this.coverage;
+    const key = [
+      box.uStart,
+      box.uEnd,
+      box.vStart,
+      box.vEnd,
+      rings.northRow,
+      rings.southRow,
+      vector ? `v${vector.offset}|${vector.scale}|${vector.nodataCode}` : `s${this.sampling}|${this.floorNoData}`,
+    ].join(",");
+    if (slot.poles?.plane === plane && slot.poles.key === key) return slot.poles.value;
+    const value = planePoles(plane, rings, this.width, this.height, box, this.form, mode);
+    slot.poles = { plane, key, value };
+    return value;
+  }
+
   /** The map pass for this frame's projection, compiled on first use. */
   private surfaceProgram(
     gl: WebGL2RenderingContext,
@@ -1772,6 +1951,7 @@ export class ForecastLayer implements CustomLayerInterface {
       this.coverage.vStart,
       this.coverage.vEnd,
     );
+    this.bindPoles(gl);
     setDomainUniforms(gl, this.uniforms, this.domain);
     gl.uniform3f(this.uniforms.u_band!, this.band ? 1 : 0, this.band?.start ?? 0, this.band?.width ?? 360);
     const clip = this.screenClip;
@@ -1943,6 +2123,11 @@ const MAP_UNIFORM_NAMES = [
   "u_mix",
   "u_wrap",
   "u_cover",
+  "u_pole_on",
+  "u_pole_v",
+  "u_pole_code",
+  "u_pole_wind_a",
+  "u_pole_wind_b",
   "u_decode",
   "u_floor_nodata",
   "u_nearest",

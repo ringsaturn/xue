@@ -50,6 +50,7 @@ export const TERRAIN_UNIFORM_NAMES = [
   "u_dem_texel_meters",
   "u_depth",
   "u_mesh_size",
+  "u_poles",
 ] as const;
 
 /** Elevation in metres (times the exaggeration) at a tile-local position,
@@ -231,6 +232,9 @@ export interface SurfaceTile {
   demTexelMeters: number;
   /** Cells per side of the terrain's mesh over this tile. */
   meshSize: number;
+  /** Whether the tile's north and south edges are the globe's rim, where
+   * MapLibre's terrain mesh hangs the polar cap instead of a skirt. */
+  poles: readonly [boolean, boolean];
 }
 
 interface TileIdLike {
@@ -283,6 +287,7 @@ export function surfaceTiles(map: MaplibreMap, args: CustomRenderMethodInput): S
       demUnpack: data.u_terrain_unpack,
       exaggeration: data.u_terrain_exaggeration,
       meshSize,
+      poles: [globe && y === 0, globe && y === count - 1],
       demTexelMeters: (EARTH_CIRCUMFERENCE_M * Math.cos(latitude)) / 2 ** sourceZ / Math.max(1, data.u_terrain_dim),
     });
   }
@@ -328,6 +333,7 @@ export function bindSurfaceTile(
   if (uniforms.u_terrain_exaggeration) gl.uniform1f(uniforms.u_terrain_exaggeration, tile.exaggeration);
   if (uniforms.u_dem_texel_meters) gl.uniform1f(uniforms.u_dem_texel_meters, tile.demTexelMeters);
   if (uniforms.u_mesh_size) gl.uniform1f(uniforms.u_mesh_size, tile.meshSize);
+  if (uniforms.u_poles) gl.uniform2f(uniforms.u_poles, tile.poles[0] ? 1 : 0, tile.poles[1] ? 1 : 0);
   if (depthUnit !== null && uniforms.u_depth) {
     gl.activeTexture(gl.TEXTURE0 + depthUnit);
     gl.bindTexture(gl.TEXTURE_2D, tile.depth);
@@ -424,12 +430,48 @@ export function mercatorYUnclamped(latitude: number): number {
   return 0.5 - Math.log(Math.tan(Math.PI / 4 + phi / 2)) / (2 * Math.PI);
 }
 
-/** Rows of the world mesh, spaced evenly in latitude from pole to pole (a
- * hair short of each, where Mercator y is infinite), so the sphere stays
- * round at the poles and the plane is not over-tessellated at its edges. */
+/** The latitude at which Web Mercator's square ends, ±85.05113°: the rim
+ * of the globe's polar caps. */
+export const MERCATOR_LATITUDE_LIMIT = 85.0511287798066;
+
+/** The Mercator y a pole vertex of `worldMesh` carries in place of an
+ * infinite one, and the vertex stage hands its fragments: anything past
+ * [0, 1] is in a cap. */
+export const NORTH_POLE_SENTINEL = -1;
+export const SOUTH_POLE_SENTINEL = 2;
+
+/** Rows of the world mesh, spaced evenly in latitude across the Mercator
+ * square, so the sphere stays round toward the rim and the plane is not
+ * over-tessellated at its edges. */
 export function worldRowAt(rows: number): (row: number) => number {
-  const limit = 89.9;
+  const limit = MERCATOR_LATITUDE_LIMIT;
   return (row) => mercatorYUnclamped(limit - (2 * limit * row) / rows);
+}
+
+/** The globe's mesh of one world copy: `gridMesh` from rim to rim, and a fan
+ * from each rim to its pole, one pole vertex per column at a sentinel y.
+ * The same split as MapLibre's own tiles and terrain, whose caps join the
+ * rim at the same latitude: a cap fragment reads its place from the sphere
+ * (`v_sphere`), so the fan needs no rows of its own. */
+export function worldMesh(columns: number, rows: number): { positions: Float32Array; indices: Uint32Array } {
+  const grid = gridMesh(columns, rows, worldRowAt(rows));
+  const base = grid.positions.length / 2;
+  const positions = new Float32Array(grid.positions.length + 2 * columns * 2);
+  positions.set(grid.positions);
+  const indices = new Uint32Array(grid.indices.length + 2 * columns * 3);
+  indices.set(grid.indices);
+  let at = grid.indices.length;
+  for (let column = 0; column < columns; column += 1) {
+    const x = (column + 0.5) / columns;
+    const north = base + column;
+    const south = base + columns + column;
+    positions.set([x, NORTH_POLE_SENTINEL], north * 2);
+    positions.set([x, SOUTH_POLE_SENTINEL], south * 2);
+    const southRim = rows * (columns + 1) + column;
+    indices.set([column, column + 1, north, southRim, southRim + 1, south], at);
+    at += 6;
+  }
+  return { positions, indices };
 }
 
 /** Cells per side of the terrain's own tile mesh, which a layer draping
