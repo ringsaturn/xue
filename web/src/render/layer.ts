@@ -15,7 +15,7 @@ import { SITE_TEMPERATURE_GLSL } from "../derive/lapse";
 import type { LongitudeBand } from "../features/mosaic/mosaic";
 import type { PhaseField } from "../features/precipphase/precipphase";
 import { t } from "../ui/i18n/i18n";
-import { buildProgram, buildProgramInfo, uniformLocations } from "./glprogram";
+import { sharedProgramInfo } from "./glprogram";
 import { NO_POLAR_RINGS, type PlanePoles, type PolarRings, planePoles, polarRings } from "./polar";
 import {
   bindSurfaceTile,
@@ -1269,9 +1269,15 @@ export class ForecastLayer implements CustomLayerInterface {
     this.uploadOrography();
     this.uploadColumn();
     this.program = null;
-    const smoothProgram = buildProgram(gl, SMOOTH_VERTEX_SHADER, SMOOTH_FRAGMENT_SHADER, POSITION_ATTRIBUTES);
-    this.smoothProgram = smoothProgram;
-    this.smoothUniforms = uniformLocations(gl, smoothProgram, SMOOTH_UNIFORM_NAMES);
+    const smooth = sharedProgramInfo(
+      gl,
+      SMOOTH_VERTEX_SHADER,
+      SMOOTH_FRAGMENT_SHADER,
+      SMOOTH_UNIFORM_NAMES,
+      POSITION_ATTRIBUTES,
+    );
+    this.smoothProgram = smooth.program;
+    this.smoothUniforms = smooth.uniforms;
 
     // The smoothing pass draws one quad; its clip space keeps the [0, 1]
     // part. (The map pass draws the meshes above.)
@@ -1811,7 +1817,9 @@ export class ForecastLayer implements CustomLayerInterface {
     return value;
   }
 
-  /** The map pass for this frame's projection, compiled on first use. */
+  /** The map pass for this frame's projection, compiled on first use by
+   * whichever layer on the context draws that projection first
+   * (`sharedProgramInfo`): every uniform it reads is set in `render`. */
   private surfaceProgram(
     gl: WebGL2RenderingContext,
     args: CustomRenderMethodInput,
@@ -1821,7 +1829,7 @@ export class ForecastLayer implements CustomLayerInterface {
     const cached = this.surfacePrograms.get(key);
     if (cached) return cached;
     const defines = terrain ? ["XUE_TERRAIN"] : [];
-    const built = buildProgramInfo(
+    const built = sharedProgramInfo(
       gl,
       withDefines(surfaceVertexShader(projectionPrelude(args)), defines),
       withDefines(FRAGMENT_SHADER, defines),
