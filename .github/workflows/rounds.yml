@@ -176,6 +176,8 @@ jobs:
       - name: Install GDAL for the fetch stage
         if: ${{ inputs.gdal == 'always' }}
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -qq
           sudo apt-get install -y -qq gdal-bin
           gdalinfo --version
@@ -189,6 +191,8 @@ jobs:
       - name: Install GDAL for the reference pipeline
         if: ${{ inputs.gdal == 'fallback' && env.XUE_ENCODER == 'python' }}
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -qq
           sudo apt-get install -y -qq gdal-bin
           gdalinfo --version

@@ -73,6 +73,8 @@ jobs:
 
       - name: Install eccodes
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libeccodes-tools
           bufr_dump -V

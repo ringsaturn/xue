@@ -135,6 +135,8 @@ jobs:
       # converts (the wheel's GDAL carries no GeoTIFF driver).
       - name: Install GDAL
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -qq
           sudo apt-get install -y -qq gdal-bin
           gdalinfo --version
