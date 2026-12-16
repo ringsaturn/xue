@@ -114,6 +114,8 @@ jobs:
       # BUFR fixtures instead of skipping the golden.
       - name: Install GDAL and eccodes
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gdal-bin libeccodes-tools
           gdalinfo --version
@@ -184,6 +186,8 @@ jobs:
       # headers and libclang are for the native encoder's own tests below.
       - name: Install GDAL
         run: |
+          # packages.microsoft.com answers 403 now and then, which fails the update; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gdal-bin libgdal-dev libclang-dev
 
