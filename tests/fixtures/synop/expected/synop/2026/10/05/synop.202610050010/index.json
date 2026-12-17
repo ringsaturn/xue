@@ -39,13 +39,13 @@
    "latest": "2026-10-04T23:50:00Z",
    "file": {
     "path": "dwd.jsonl",
-    "byteLength": 2320,
-    "crc32": "5ec96d61"
+    "byteLength": 2275,
+    "crc32": "b1de76cf"
    },
    "stations": {
     "path": "dwd.stations.json",
     "byteLength": 1221,
-    "crc32": "6cf7ecf0",
+    "crc32": "8c5ac377",
     "count": 6
    }
   },

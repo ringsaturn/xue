@@ -72,14 +72,14 @@
  ],
  "assets": {
   "index": {
-   "href": "index.json?v=e5ae2b8b",
+   "href": "index.json?v=8655c260",
    "type": "application/json",
    "title": "synop index (schema v2)",
    "roles": ["metadata"],
    "xue:kind": "index",
    "file:size": 3888,
-   "xue:crc32": "e5ae2b8b",
-   "file:checksum": "b20204e5ae2b8b"
+   "xue:crc32": "8655c260",
+   "file:checksum": "b202048655c260"
   },
   "amedas": {
    "href": "amedas.jsonl?v=b709c94c",
@@ -107,19 +107,19 @@
    "file:checksum": "b202043569192c"
   },
   "dwd": {
-   "href": "dwd.jsonl?v=d57e2cd9",
+   "href": "dwd.jsonl?v=999d5825",
    "type": "application/x-ndjson",
    "title": "DWD SYNOP Germany: observations by station",
    "description": "One station per line, sorted by id, its window as columns. A station's `offset` and `length` in the index are the byte span of its line's JSON object, excluding the newline, so one station is one `Range: bytes=<offset>-<offset+length-1>` request and the whole file streams line by line.",
    "roles": ["data"],
    "xue:kind": "series",
    "xue:network": "dwd",
-   "file:size": 2255,
-   "xue:crc32": "d57e2cd9",
-   "file:checksum": "b20204d57e2cd9"
+   "file:size": 2194,
+   "xue:crc32": "999d5825",
+   "file:checksum": "b20204999d5825"
   },
   "dwd.stations": {
-   "href": "dwd.stations.json?v=42dc7856",
+   "href": "dwd.stations.json?v=5a702118",
    "type": "application/json",
    "title": "DWD SYNOP Germany: stations and current values",
    "description": "One row per station, sorted by id: position, rank, name, newest time, the current value of each element and the byte span of the station's line in the network's NDJSON file.",
@@ -128,8 +128,8 @@
    "xue:network": "dwd",
    "xue:stations": 6,
    "file:size": 1222,
-   "xue:crc32": "42dc7856",
-   "file:checksum": "b2020442dc7856"
+   "xue:crc32": "5a702118",
+   "file:checksum": "b202045a702118"
   },
   "hko": {
    "href": "hko.jsonl?v=3c6f3fea",

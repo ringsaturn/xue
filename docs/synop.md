@@ -451,14 +451,32 @@ with eccodes' `bufr_dump -j f`.
 
 Arrival. A batch mixes observation times and templates: ten-minute
 values come in half-hourly batches 20–35 minutes late; the batch on the
-hour (~700 KB) adds an hourly SYNOP template for the WMO stations and an
-hourly national template; the half-hour batch adds a thirty-minute
+hour (~700 KB, at times stamped a few minutes before it) adds an hourly
+SYNOP template for the WMO stations and an hourly national template; the
+half-hour batch adds a SYNOP template and a thirty-minute visibility
 summary. One station at one time is therefore spread over several
 subsets, in different batches and different rounds — the reason the
 network is merged element by element. Within a round, the subsets of one
 station and time are merged the same way; where two carry the same
 element, the gust over the shorter period is kept, then the ten-minute MOR
 over the observer's visibility, then the later subset.
+
+Time. The hourly and half-hourly templates state their nominal time
+(HH:00, HH:30), but what they measure is the ten-minute observation ten
+minutes earlier. In the batches of 2026-12-17 10:20–13:20 UTC, every
+`t`, `td`, `rh`, `p`, `slp` and `gust` they carried equalled the
+ten-minute report of HH−10 wherever that one differed from the report of
+HH (1 582 temperatures, for instance, and none equal to HH). A subset of
+any template but the ten-minute one — the only one carrying the
+one-minute series (`timeIncrement`) — is therefore placed ten minutes
+before its nominal time, where it agrees with the ten-minute report of
+that time, and the ten-minute report of HH:00 or HH:30 is the only source
+of that time's measurements. Its `pr1h` stays at the nominal time: on that
+sample, the hourly total matched the ten-minute totals of the hour ending
+at HH as often as those of the hour ending at HH−0:10, so its window is not
+settled. The stations that send no
+ten-minute report (about thirty with measurements, mostly WMO stations)
+are published at HH:50 and HH:20.
 
 Reading. Values are picked by their BUFR key *and* the `timePeriod` or
 sensor height the template states before them, never by position in a

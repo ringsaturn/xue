@@ -39,13 +39,13 @@
    "latest": "2026-10-04T23:40:00Z",
    "file": {
     "path": "dwd.jsonl",
-    "byteLength": 2255,
-    "crc32": "d57e2cd9"
+    "byteLength": 2194,
+    "crc32": "999d5825"
    },
    "stations": {
     "path": "dwd.stations.json",
     "byteLength": 1222,
-    "crc32": "42dc7856",
+    "crc32": "5a702118",
     "count": 6
    }
   },
@@ -174,7 +174,7 @@
    "files": 2,
    "missing": 0,
    "sha256": "be1b30c1985794ff31fe6b6e43a4d8ffde76586f5379a32b0000a7d39d07c563",
-   "reports": 20,
+   "reports": 18,
    "unplaced": 1
   },
   {
