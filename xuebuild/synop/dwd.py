@@ -12,13 +12,25 @@ and the reading decodes them with eccodes' ``bufr_dump -j f``, the flat key
 stream ``xuebuild.sounding.bufr`` also walks.
 
 A batch mixes several templates and several observation times. Ten-minute
-values arrive in half-hourly batches 20–35 minutes late; the batch on the
-hour carries, besides, an hourly SYNOP template for the WMO stations and an
-hourly national template whose precipitation is a one-hour total
-(``timePeriod`` −60 min) — the network's ``pr1h``. One station at one time
-is therefore spread over several subsets, in different batches and rounds:
-the subsets read in a round are merged element by element, and the network
-is ``partial`` so the build lays them over earlier rounds the same way.
+values arrive in half-hourly batches 20–35 minutes late. The batch on the
+hour (at times a few minutes before it) carries, besides, an hourly SYNOP
+template for the WMO stations and an hourly national template whose
+precipitation is a one-hour total (``timePeriod`` −60 min) — the network's
+``pr1h``; the batch at the half hour carries a SYNOP template and a
+visibility summary. These templates state their nominal time, but what
+they measure is the ten-minute observation ten minutes earlier: in the
+batches of 2026-12-17 10:20–13:20 UTC, every temperature, dew point,
+humidity, pressure and gust they carried equalled the ten-minute report
+of ten minutes before their nominal time wherever that one differed from
+the report at it. A subset of any template but the ten-minute one (the
+only one with the one-minute series, ``timeIncrement``) is therefore
+placed ten minutes before its nominal time, except its ``pr1h``, which
+stays at it.
+
+One station at one time is still spread over several subsets, in
+different batches and rounds: the subsets read in a round are merged
+element by element, and the network is ``partial`` so the build lays them
+over earlier rounds the same way.
 
 Every value is taken by its BUFR key *and* the period or sensor height the
 template states before it, never by its position in the template:
@@ -81,6 +93,15 @@ HREF = re.compile(r'href="([^"?#]+)"')
 
 INTEGERS = frozenset({"rh", "wd", "snow", "vis"})
 TEN_MINUTES = -600
+SYNOP_LAG = 600
+"""Seconds between a SYNOP-time template's nominal time and the ten-minute
+observation it carries."""
+NOMINAL_ELEMENTS = frozenset({"pr1h"})
+"""Elements of a SYNOP-time template left at its nominal time: the hourly
+total's window was not settled against the ten-minute totals (module
+docstring)."""
+TEN_MINUTE_TEMPLATE_KEY = "timeIncrement"
+"""The key only the ten-minute template carries (its one-minute series)."""
 ONE_HOUR = -3600
 MIN_SENSOR_HEIGHT = 1.0
 """Metres: an air temperature or dew point from a sensor lower than this
@@ -259,6 +280,10 @@ class Subset:
     one station and time both carry one: a gust over a shorter period, the
     ten-minute MOR over the observer's visibility. Equal priority: the
     later subset wins."""
+    ten_minute: bool = True
+    """Whether the subset is a ten-minute report, observed at ``epoch``;
+    otherwise a SYNOP-time template, whose ``epoch`` is the nominal time
+    and whose measurements are ``SYNOP_LAG`` older (see ``placements``)."""
 
 
 HEADER_KEYS = frozenset(
@@ -365,6 +390,7 @@ def parse_subset(walked: list[tuple[str, Any, str | None]]) -> Subset | None:
         lat=None if lat is None else round(lat, 4),
         lon=None if lon is None else round(lon, 4),
         elev=elev,
+        ten_minute=any(key == TEN_MINUTE_TEMPLATE_KEY for key, _value, _units in walked),
     )
 
     def offer(element: str, value: float | int | None, priority: int = 0) -> None:
@@ -424,6 +450,23 @@ def parse_subset(walked: list[tuple[str, Any, str | None]]) -> Subset | None:
     return subset
 
 
+def placements(subset: Subset) -> list[tuple[int, dict[str, float | int | None], dict[str, int]]]:
+    """Where a subset's elements belong: ``(epoch, elements, priority)``
+    for each observation time it speaks for. A ten-minute report is one
+    time; a SYNOP-time template is its measurements at ``SYNOP_LAG``
+    before the nominal time and its ``NOMINAL_ELEMENTS`` at it."""
+    if subset.epoch is None:
+        return []
+    if subset.ten_minute:
+        return [(subset.epoch, subset.elements, subset.priority)]
+    out: list[tuple[int, dict[str, float | int | None], dict[str, int]]] = []
+    for epoch, keep in ((subset.epoch - SYNOP_LAG, False), (subset.epoch, True)):
+        elements = {key: value for key, value in subset.elements.items() if (key in NOMINAL_ELEMENTS) == keep}
+        if elements:
+            out.append((epoch, elements, {key: subset.priority[key] for key in elements}))
+    return out
+
+
 @dataclass
 class _Station:
     meta: Subset
@@ -431,9 +474,9 @@ class _Station:
     observations: dict[int, Subset] = field(default_factory=dict)
 
 
-def _merge(into: Subset, subset: Subset) -> None:
-    for element, value in subset.elements.items():
-        priority = subset.priority[element]
+def _merge(into: Subset, elements: dict[str, float | int | None], priorities: dict[str, int]) -> None:
+    for element, value in elements.items():
+        priority = priorities[element]
         if element in into.elements and into.priority[element] > priority:
             continue
         into.elements[element] = value
@@ -480,14 +523,13 @@ def read_batches(paths: list[Path]) -> tuple[dict[str, _Station], int]:
                 station = stations[subset.station] = _Station(subset)
             elif subset.lat is not None and subset.lon is not None:
                 station.meta = subset
-            if subset.epoch is None:
-                continue
-            existing = station.observations.get(subset.epoch)
-            if existing is None:
-                station.observations[subset.epoch] = existing = Subset(
-                    **{**subset.__dict__, "elements": {}, "priority": {}}
-                )
-            _merge(existing, subset)
+            for epoch, elements, priorities in placements(subset):
+                existing = station.observations.get(epoch)
+                if existing is None:
+                    station.observations[epoch] = existing = Subset(
+                        **{**subset.__dict__, "epoch": epoch, "elements": {}, "priority": {}}
+                    )
+                _merge(existing, elements, priorities)
     return stations, unplaced
 
 

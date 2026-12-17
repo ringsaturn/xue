@@ -236,6 +236,31 @@ class DwdTest(unittest.TestCase):
         self.assertNotIn("wd", subset.elements)
         self.assertEqual(subset.elements["snow"], 23)
 
+    def test_a_synop_time_template_is_placed_ten_minutes_before_its_nominal_time(self) -> None:
+        nominal = int(datetime(2026, 10, 5, tzinfo=UTC).timestamp())
+        values = (
+            ("heightOfSensorAboveLocalGroundOrDeckOfMarinePlatform", 2, "m"),
+            ("airTemperature", 282.85, "K"),
+            ("timePeriod", -1, "h"),
+            ("totalPrecipitationOrTotalWaterEquivalent", 1.2, "kg m-2"),
+        )
+        synop = dwd.parse_subset(walked(*values))
+        assert synop is not None
+        self.assertFalse(synop.ten_minute)
+        # The measurement is the ten-minute observation of HH−10; the
+        # hourly total stays at the nominal time.
+        self.assertEqual(
+            [(epoch, elements) for epoch, elements, _ in dwd.placements(synop)],
+            [(nominal - 600, {"t": 9.7}), (nominal, {"pr1h": 1.2})],
+        )
+        ten_minute = dwd.parse_subset(walked(*values, ("timeIncrement", -1, "min")))
+        assert ten_minute is not None
+        self.assertTrue(ten_minute.ten_minute)
+        self.assertEqual(
+            [(epoch, elements) for epoch, elements, _ in dwd.placements(ten_minute)],
+            [(nominal, {"t": 9.7, "pr1h": 1.2})],
+        )
+
     def test_identity_is_dwds_station_identifier(self) -> None:
         national = [("shortStationName", "M031", None), *walked()[1:]]
         national[1] = ("blockNumber", None, None)
@@ -263,12 +288,15 @@ class DwdTest(unittest.TestCase):
         self.assertEqual(unplaced, 1)  # 10004's NIL report
         self.assertEqual(sorted(stations), ["10271", "10393", "10961", "A116", "M031", "O598"])
         hour = int(datetime(2026, 10, 4, 23, 40, tzinfo=UTC).timestamp())
-        lindenberg = stations["10393"].observations[hour].elements
-        # The hourly national template's one-hour total, the SYNOP
-        # template's temperature, both at the same time.
-        self.assertEqual(lindenberg["pr1h"], 0.2)
-        self.assertEqual(lindenberg["t"], 9.7)
-        self.assertEqual(lindenberg["gust"], 3.9)  # −10 min, not the −60 min 5.4
+        lindenberg = stations["10393"].observations
+        # The hourly national template's one-hour total stays at its
+        # nominal time; the SYNOP template's measurements join the
+        # ten-minute report of ten minutes before, which they equal.
+        self.assertEqual(lindenberg[hour].elements, {"pr1h": 0.2})
+        earlier = lindenberg[hour - 600].elements
+        self.assertEqual((earlier["t"], earlier["td"], earlier["rh"]), (9.7, 7.8, 88))
+        self.assertEqual(earlier["gust"], 3.9)  # −10 min, not the −60 min 5.4
+        self.assertEqual(earlier["pr"], 0.0)  # from the ten-minute report
         self.assertEqual(dwd._rank(stations["M031"]), 2)
         self.assertEqual(dwd._rank(stations["A116"]), 1)
         self.assertEqual(dwd._rank(stations["10271"]), 0)
