@@ -209,7 +209,8 @@ Three things are licensed separately.
 
 - **Code** is dual-licensed under MIT and Apache-2.0
   ([LICENSE-MIT](LICENSE-MIT) / [LICENSE-APACHE](LICENSE-APACHE)); use
-  either at your option.
+  either at your option. Copies and derivative works keep the copyright
+  notice and, under Apache-2.0, the [NOTICE](NOTICE) file.
 - **Specifications**, the documents under [`docs/`](docs/README.md) (the
   container, the Zarr profile, the STAC catalog, the point products, the
   data API), are licensed under [CC BY 4.0](LICENSE-CC-BY), as the Zarr
