@@ -297,12 +297,14 @@ class ColumnStore:
 
     def _decode(self, array: str, payload: bytes | None) -> np.ndarray:
         doc, sh, _, inner = self._shape(array)
+        dtype = np.dtype(doc["data_type"]).newbyteorder("<")
         if payload is None:
-            return np.full(inner, doc["fill_value"], dtype=np.uint8)
-        cube = np.frombuffer(self._decompress(payload), dtype=np.uint8).reshape(inner)
+            return np.full(inner, doc["fill_value"], dtype=dtype)
+        cube = np.frombuffer(self._decompress(payload), dtype=dtype).reshape(inner)
         for codec in sh["codecs"]:
             if codec["name"] == "xue.delta":
-                cube = np.cumsum(cube, axis=codec["configuration"]["axis"], dtype=np.uint8)
+                # wraps modulo 256 / 65536 in the array's own width
+                cube = np.cumsum(cube, axis=codec["configuration"]["axis"], dtype=dtype)
         return cube
 
     def fetch_blocks(self, wanted: dict[str, set[tuple[int, int]]], workers: int = 8):
