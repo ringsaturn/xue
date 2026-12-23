@@ -1216,7 +1216,16 @@ test("clicking the map pins a point and reads its whole series at once", async (
   // the axis.
   const count = page.locator("#probe-count");
   await expect(count).toHaveText("121 / 121");
-  await expect(page.locator("#probe-hint")).toHaveText("Series complete");
+  // With every frame in hand the progress line is off the screen.
+  await expect(count).toBeHidden();
+  await expect(page.locator("#probe-hint")).toBeHidden();
+  // The track's tooltip and the slider carry the pin's reading too.
+  const reading = await page.locator("#probe-value").innerText();
+  await expect(page.locator("#frame-tooltip")).toHaveText(new RegExp(`^F\\d{3} · .+ · ${reading}$`));
+  await expect(page.getByRole("slider", { name: "Forecast hour" })).toHaveAttribute(
+    "aria-valuetext",
+    new RegExp(`, ${reading}$`),
+  );
   // Under the sparkline, the meteogram rows the run can fill — the fixture
   // publishes the three surface bundles — each labelled by its code. The
   // precipitation row reads the session already on screen; the others

@@ -617,7 +617,7 @@ export const tr: Record<MessageKey, string> = {
 
   probeAria: "Nokta veri serisi",
   probeHint: "Seriyi doldurmak için oynatın ya da kaydırın",
-  probeComplete: "Seri tamamlandı",
+  probeReading: "Seri okunuyor",
   probeOutside: "Bu veri setinin gridi dışında",
   probeNoData: "Bu karede veri yok",
   probeAwaiting: "Bu kare bekleniyor",

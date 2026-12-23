@@ -616,7 +616,7 @@ export const es: Record<MessageKey, string> = {
 
   probeAria: "Serie temporal del punto",
   probeHint: "Reproduce o arrastra para completar la serie",
-  probeComplete: "Serie completa",
+  probeReading: "Leyendo la serie",
   probeOutside: "Fuera de la malla de este conjunto de datos",
   probeNoData: "Sin datos en este fotograma",
   probeAwaiting: "Esperando este fotograma",

@@ -1003,8 +1003,11 @@ export const en = {
   // Its heading ("POINT") and every number stay English, like the rest of
   // the instrument panel; only the prose below the chart is translated.
   probeAria: "Point data series",
+  /** Beside the count of frames read, while the series is short of some:
+   * `probeHint` where decoded frames fill it in, `probeReading` where one
+   * read brings the whole axis. */
   probeHint: "Play or scrub to fill the series",
-  probeComplete: "Series complete",
+  probeReading: "Reading the series",
   probeOutside: "Outside this dataset's grid",
   probeNoData: "No data at this frame",
   probeAwaiting: "Waiting for this frame",
