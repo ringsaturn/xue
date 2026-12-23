@@ -1106,7 +1106,9 @@ html[lang="ja"] .rail-glyph {
   opacity: 1;
 }
 
-.variable-rail button[aria-pressed="true"] {
+/* The markup's pressed tile is not marked while another field may be opening
+   (`data-field-opening`, set in index.html). */
+.variable-rail button[aria-pressed="true"]:not(:where(html[data-field-opening] [data-variable="prate"])) {
   border-color: var(--text);
   background: var(--text);
   color: var(--bg);

@@ -1325,6 +1325,13 @@ card. Built in `discovery.ts`'s bundle step from the
 published archive, so `deploy-pages.yml` also runs daily after the archive
 job; a build without a data root skips them (`tests/web/stormpages.test.ts`).
 
+The viewer's markup describes the home view: a precipitation legend and a
+pressed precipitation tile. An inline script in `index.html` marks the root
+`data-field-opening` for every address but a bare home page, and the
+stylesheet shows neither until `updateVariablePresentation` puts the first
+field's own on and removes the mark. A case page also starts without the
+controls (`data-case-opening`, for 15 s at most).
+
 Case pages: a case *is* the viewer, at `/showcase/<id>` (camera in
 `#map=`), one page per catalog case, parts included, in every language
 ([Language paths](#language-paths)). `web/tooling/sitepages.ts` writes

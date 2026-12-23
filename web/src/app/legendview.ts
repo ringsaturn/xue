@@ -264,6 +264,7 @@ export function createLegendView(deps: LegendViewDeps) {
     const model = FORECAST_MODELS[deps.page.selectedModelId];
     const pressure = pressureLevelForIdentity(session.identity) !== null;
     document.body.dataset.variable = session.id;
+    delete document.documentElement.dataset.fieldOpening;
     document.body.classList.toggle("is-pressure", pressure);
     deps.applyBasemapTheme();
     updateModelPresentation();

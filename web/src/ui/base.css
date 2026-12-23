@@ -308,6 +308,10 @@ html[data-case-opening] :is(.title-block, .top-actions, .legend, .variable-rail,
   visibility: hidden;
 }
 
+html[data-field-opening] .legend {
+  visibility: hidden;
+}
+
 body.is-data-loading #map {
   filter: saturate(0.85) brightness(0.96);
 }

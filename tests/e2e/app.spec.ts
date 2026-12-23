@@ -281,6 +281,30 @@ test("stats panel opens from the map context menu and closes from the card", asy
   await expect(dataCard).toBeHidden();
 });
 
+test("the legend waits for the field unless the address is the home view", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await routeManifest(page);
+  await routeBundle(page);
+  const root = page.locator("html");
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("#legend")).toBeVisible();
+  await expect(root).not.toHaveAttribute("data-field-opening");
+  // The mark is read as the document is parsed, before any module runs.
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const legend = document.getElementById("legend")!;
+      (window as unknown as { opened: string }).opened = getComputedStyle(legend).visibility;
+    });
+  });
+  await page.goto("/gfs?type=t2m");
+  await waitForReady(page);
+  expect(await page.evaluate(() => (window as unknown as { opened: string }).opened)).toBe("hidden");
+  await expect(root).not.toHaveAttribute("data-field-opening");
+  await expect(page.locator("#legend")).toBeVisible();
+  await expect(page.locator("#legend-unit")).toHaveText("°C");
+});
+
 test("switching variables downloads the other bundle once and keeps both resident", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop interaction coverage");
   await page.emulateMedia({ reducedMotion: "reduce" });
