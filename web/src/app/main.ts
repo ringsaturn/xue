@@ -1555,13 +1555,13 @@ function formatDayMark(value: number): string {
   return formatDayMarkIn(value, displayZone, intlLocale);
 }
 
-/** Retitle the timeline and station panel for the kind of dataset on screen.
- * The instrument-panel control label stays English in both locales, like
- * every other one. A nowcast is still read by its clock, but its frames are
+/** Retitle the timeline and station panel for the kind of dataset on screen,
+ * in the page's language; the readout under the title (`F036`) is a code and
+ * stays as it is. A nowcast is still read by its clock, but its frames are
  * valid times, not observation times. */
 function applyDatasetWording(): void {
   if (showingYearlyRecord()) {
-    leadLabel.textContent = "YEAR";
+    leadLabel.textContent = t("recordYear");
     runTimeLabel.textContent = t("recordSpan");
     // The line beside the readout counts the frame; the year is the readout.
     validTimeLabel.textContent = t("recordFrame");
@@ -1571,7 +1571,7 @@ function applyDatasetWording(): void {
     return;
   }
   if (showingDailyRecord()) {
-    leadLabel.textContent = "DATE";
+    leadLabel.textContent = t("leadDate");
     runTimeLabel.textContent = t("recordSpan");
     validTimeLabel.textContent = t("validTimeLabel");
     slider.setAttribute("aria-label", t("validTimeLabel"));
@@ -1580,7 +1580,7 @@ function applyDatasetWording(): void {
     return;
   }
   if (showingCaseForecast()) {
-    leadLabel.textContent = "Valid time";
+    leadLabel.textContent = t("validTimeLabel");
     runTimeLabel.textContent = t("runCycle");
     validTimeLabel.textContent = t("validTimeLabel");
     slider.setAttribute("aria-label", t("validTimeLabel"));
@@ -1590,7 +1590,7 @@ function applyDatasetWording(): void {
   }
   const observations = showingObservations();
   const nowcast = showingNowcast();
-  leadLabel.textContent = nowcast ? "Nowcast" : observations ? "Observed" : "Forecast hour";
+  leadLabel.textContent = t(nowcast ? "leadNowcast" : observations ? "leadObserved" : "forecastHourAria");
   runTimeLabel.textContent = t(nowcast ? "latestNowcast" : observations ? "latestObservation" : "runCycle");
   validTimeLabel.textContent = t(observations && !nowcast ? "observationTimeLabel" : "validTimeLabel");
   slider.setAttribute(

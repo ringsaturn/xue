@@ -596,6 +596,13 @@ export const en = {
   exportFailed: "Export failed",
   readingManifest: "Loading manifest",
   forecastHourAria: "Forecast hour",
+  /** The title over the timeline's readout, beside `forecastHourAria` (a
+   * forecast), `validTimeLabel` (a case's) and `recordYear` (a record of
+   * years): an observation window, a nowcast, a record of days. The column
+   * is about 128 px wide. */
+  leadObserved: "Observed",
+  leadNowcast: "Nowcast",
+  leadDate: "Date",
   forecastDaysAria: "Daily forecast segments",
   observationDaysAria: "Daily segments",
   mapMenuAria: "Map options",
