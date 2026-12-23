@@ -119,10 +119,12 @@ import {
 import {
   bilinearCells,
   blendValues,
+  type ProbeCell,
   ProbeSeries,
   type ProbeValue,
   type ProbeVariable,
   probeCell,
+  probeSeriesState,
   probeSeriesValues,
   probeWindDirection,
 } from "./probe";
@@ -214,6 +216,9 @@ export interface ProbePanelDeps {
   readonly stopPlayback: () => void;
   readonly trySelectFrame: (index: number) => boolean;
 
+  /** The pin's readings have been redrawn or dropped: what quotes them
+   * (`readingAt`) follows. */
+  readonly onReading: () => void;
   /** The panel has been opened, or closed: what else docks over the capsule
    * gives way to it. */
   readonly onShown: (shown: boolean) => void;
@@ -297,6 +302,9 @@ export function createProbePanel(deps: ProbePanelDeps) {
    * reads is marked where it was clicked. */
   let probeMarker: Marker | null = null;
   let probeRenderFrame: number | null = null;
+  /** The value line's text at any frame of the series last drawn, with the
+   * session it was read from; null where the pin has no reading by frame. */
+  let shownReading: { session: VariableSession; textAt: (index: number) => string | null } | null = null;
   /** The pinned point's zone once the lookup has answered, and the pin it
    * answered for: an answer for a pin since replaced must not land on the
    * new one, and the first pin's answer can arrive seconds later, behind the
@@ -845,6 +853,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
     }
     if (!probe) return;
     probe = null;
+    shownReading = null;
+    deps.onReading();
     probeSeriesRequests.clear();
     columns.supersede();
     probeSeriesFailures.clear();
@@ -1178,7 +1188,10 @@ export function createProbePanel(deps: ProbePanelDeps) {
     probeSeriesFailures.set(key, failures);
     // Diagnostics stay English and stay in the console.
     console.warn(`probe: ${session.id} series not read (try ${failures}):`, reason);
-    if (failures > PROBE_SERIES_RETRIES) return true;
+    if (failures > PROBE_SERIES_RETRIES) {
+      scheduleProbeRender();
+      return true;
+    }
     const pinned = probe;
     setTimeout(() => {
       // Another point has been pinned since: its own reads are under way.
@@ -1389,6 +1402,22 @@ export function createProbePanel(deps: ProbePanelDeps) {
   // The coordinate format is the reader's; the pin's readout follows it.
   onMapPrefsChange(() => renderProbe());
 
+  /** The pin's reading at a frame, written as the value line writes it, or
+   * null: no pin, a frame not read yet or without data, a composite (no
+   * single value), or a range's total (one number for every frame). */
+  function readingAt(index: number): string | null {
+    return shownReading !== null && shownReading.session === probeSession() ? shownReading.textAt(index) : null;
+  }
+
+  /** Whether a session's whole-axis read at a cell has used up its retries. */
+  function seriesReadFailed(session: VariableSession, cell: ProbeCell): boolean {
+    return session.variables.some(
+      (variable) =>
+        (probeSeriesFailures.get(`${probeKey(session, variable)}:${cell.column}:${cell.row}`) ?? 0) >
+        PROBE_SERIES_RETRIES,
+    );
+  }
+
   function renderProbe(): void {
     const series = probe;
     if (!series) return;
@@ -1411,6 +1440,8 @@ export function createProbePanel(deps: ProbePanelDeps) {
       renderProbeAirportChip();
       renderProbeObservations();
       soundingSection.render();
+      shownReading = null;
+      deps.onReading();
       return;
     }
     const cell = series.cellFor(session.metadata);
@@ -1450,6 +1481,18 @@ export function createProbePanel(deps: ProbePanelDeps) {
     if (total) probePanel.code.textContent = `APCP ${windowCode(total.span)}`;
     const current =
       total && range ? planTotal(rates, rangePlan(frameLeads(), range.from, range.to, total.kind)) : values[index];
+    const valueText = (value: number): string =>
+      `${formatProbeValue(readoutVariable, variableDisplayValue(readoutVariable, value))} ${variableDisplayUnit(readoutVariable)}`.trimEnd();
+    shownReading =
+      !cell || session.composite || range
+        ? null
+        : {
+            session,
+            textAt: (at) => {
+              const value = values[at];
+              return typeof value === "number" ? valueText(value) : null;
+            },
+          };
 
     if (!cell) {
       probePanel.value.value = "--";
@@ -1458,10 +1501,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
       probePanel.value.value = compositeProbeReadout(series, probed, shownOffset) ?? "--";
       probePanel.meta.textContent = probeStampLine(index, member ? session : null);
     } else {
-      probePanel.value.value =
-        typeof current === "number"
-          ? `${formatProbeValue(readoutVariable, variableDisplayValue(readoutVariable, current))} ${variableDisplayUnit(readoutVariable)}`.trimEnd()
-          : "--";
+      probePanel.value.value = typeof current === "number" ? valueText(current) : "--";
       const lead = probeStampLine(index, member ? session : null);
       if (current === undefined) probePanel.meta.textContent = `${lead} · ${t("probeAwaiting")}`;
       else if (current === null) probePanel.meta.textContent = `${lead} · ${t("probeNoData")}`;
@@ -1492,10 +1532,22 @@ export function createProbePanel(deps: ProbePanelDeps) {
       cell && !member && !total && !session.composite ? comparedSeries(series, session, offsets.length) : null;
     renderCompared(compared, session, typeof current === "number" ? current : null, index);
 
-    const sampled = values.reduce<number>((total, value) => total + (value === undefined ? 0 : 1), 0);
-    probePanel.count.textContent = cell && !session.composite ? `${sampled} / ${offsets.length}` : "";
-    probePanel.hint.textContent =
-      !cell || session.composite ? "" : sampled >= offsets.length ? t("probeComplete") : t("probeHint");
+    // The progress line stands while the series is short of frames. Complete,
+    // it is hidden by the stylesheet with its text and its room kept, so the
+    // row does not reflow under the pointer.
+    const footer = probePanel.count.parentElement!;
+    if (!cell || session.composite) {
+      delete footer.dataset.series;
+      probePanel.count.textContent = "";
+      probePanel.hint.textContent = "";
+    } else {
+      const whole = session.tiles !== null;
+      const sampled = values.reduce<number>((count, value) => count + (value === undefined ? 0 : 1), 0);
+      const state = probeSeriesState(sampled, offsets.length, whole, whole && seriesReadFailed(session, cell));
+      footer.dataset.series = state;
+      probePanel.count.textContent = `${sampled} / ${offsets.length}`;
+      probePanel.hint.textContent = state === "partial" ? "" : t(whole ? "probeReading" : "probeHint");
+    }
     drawProbeChart(values, index, variable, compared?.values ?? null);
     renderProbeRows(series, index, compared?.values ?? null);
     renderProbeGauge(series, index);
@@ -1505,6 +1557,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     soundingSection.render();
     syncSkewtSheetTitle();
     probeLayout?.sync();
+    deps.onReading();
   }
 
   /** B's series on A's axis: each of A's frames reads the frame of B's that
@@ -2244,6 +2297,7 @@ export function createProbePanel(deps: ProbePanelDeps) {
     probeCorners,
     probePanel,
     renderProbe,
+    readingAt,
     closeProbe,
     syncCompareLink,
     get probeZone() {

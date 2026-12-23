@@ -648,7 +648,7 @@ export const ar: Record<MessageKey, string> = {
   mosaicNoMembers: "لا تتوفر أي مجموعة بيانات قمر صناعي من الفسيفساء",
   probeAria: "سلسلة بيانات النقطة",
   probeHint: "شغّل أو اسحب لملء السلسلة",
-  probeComplete: "اكتملت السلسلة",
+  probeReading: "جارٍ قراءة السلسلة",
   probeOutside: "خارج شبكة مجموعة البيانات هذه",
   probeNoData: "لا بيانات في هذا الإطار",
   probeAwaiting: "بانتظار هذا الإطار",

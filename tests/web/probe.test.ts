@@ -5,6 +5,7 @@ import {
   blendValues,
   ProbeSeries,
   probeCell,
+  probeSeriesState,
   probeSeriesValues,
   probeWindDirection,
 } from "../../web/src/features/probe/probe";
@@ -53,6 +54,22 @@ function windComponent(numericId: number, id: string): BundleVariable {
     quantization: { type: "linear", offset: -60, scale: 0.5, minimumCode: 0, maximumCode: 240, nodataCode: 255 },
   } as BundleVariable;
 }
+
+describe("probeSeriesState", () => {
+  it("fills in from decoded planes where no whole read exists", () => {
+    expect(probeSeriesState(3, 121, false, false)).toBe("filling");
+  });
+
+  it("reads until the whole axis is in, or the read is given up on", () => {
+    expect(probeSeriesState(0, 121, true, false)).toBe("reading");
+    expect(probeSeriesState(1, 121, true, true)).toBe("partial");
+  });
+
+  it("is complete with every frame in hand, however they came", () => {
+    expect(probeSeriesState(121, 121, false, false)).toBe("complete");
+    expect(probeSeriesState(121, 121, true, true)).toBe("complete");
+  });
+});
 
 describe("probeCell", () => {
   it("resolves a point to the nearest cell of a global grid", () => {

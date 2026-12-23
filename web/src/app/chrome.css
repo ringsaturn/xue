@@ -1620,7 +1620,10 @@ html[lang="ja"] .rail-glyph {
 .frame-tooltip {
   position: absolute;
   top: -4px;
-  left: clamp(52px, var(--frame-progress, 0%), calc(100% - 52px));
+  /* Half the text's width, estimated from its length (`updateFrameNames`):
+     the tooltip stays on the track at both ends without being measured. */
+  --half: calc(var(--tooltip-characters, 18) * 0.42ch + 7px);
+  left: clamp(var(--half), var(--frame-progress, 0%), calc(100% - var(--half)));
   z-index: 4;
   padding: 4px 7px;
   border-radius: var(--r-s);
@@ -1630,6 +1633,7 @@ html[lang="ja"] .rail-glyph {
   font-size: var(--fs-1);
   font-weight: 400;
   line-height: 1;
+  white-space: nowrap;
   transform: translate(-50%, -100%);
   opacity: 0;
   pointer-events: none;

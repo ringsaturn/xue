@@ -637,7 +637,7 @@ export const ne: Record<MessageKey, string> = {
 
   probeAria: "बिन्दु डेटा शृङ्खला",
   probeHint: "शृङ्खला भर्न चलाउनुहोस् वा सार्नुहोस्",
-  probeComplete: "शृङ्खला पूरा भयो",
+  probeReading: "शृङ्खला पढिँदै",
   probeOutside: "यस डेटासेटको ग्रिडबाहिर",
   probeNoData: "यस फ्रेममा डेटा छैन",
   probeAwaiting: "यो फ्रेम पर्खँदै",

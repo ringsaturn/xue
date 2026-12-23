@@ -986,6 +986,13 @@ generation, which moves with every step of the transport, says nothing
 about it — only a moved pin (another cell) or another dataset (another
 session) makes a reply stale.
 
+The panel's progress line (`probeSeriesState`) stands while the series is short
+of frames and is hidden once it is complete, its room kept. The value line's
+text at any frame is `readingAt`; the track's tooltip and the slider's
+`aria-valuetext` add it after the frame's time (`updateFrameNames`), and
+`onReading` rewrites both when the pin's readings change. A composite and a
+range's total have no reading by frame and add nothing.
+
 The rows are wide and short and belong over the transport; a sounding is a
 square, and stacked under the rows it made a slab over the middle of the
 map, where the pinned point is. `probelayout.ts` keeps the two apart, by

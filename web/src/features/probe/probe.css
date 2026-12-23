@@ -151,6 +151,10 @@
   gap: 10px;
 }
 
+.probe-footer[data-series="complete"] {
+  visibility: hidden;
+}
+
 .probe-close {
   /* Pinned to the head's top-right corner (the sticky head is its
      containing block), whatever the meta row wraps to. */

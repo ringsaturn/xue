@@ -617,7 +617,7 @@ export const ru: Record<MessageKey, string> = {
 
   probeAria: "Временной ряд в точке",
   probeHint: "Запустите воспроизведение или перетащите ползунок, чтобы заполнить ряд",
-  probeComplete: "Ряд заполнен",
+  probeReading: "Чтение ряда",
   probeOutside: "Точка вне сетки этого набора данных",
   probeNoData: "В этом кадре нет данных",
   probeAwaiting: "Ожидание этого кадра",

@@ -195,6 +195,21 @@ export class ProbeSeries {
   }
 }
 
+/** Where the pinned series stands: `filling` while decoded planes fill it
+ * in frame by frame, `reading` while one read of the whole axis is on its
+ * way, `partial` once that read was given up on, `complete` with every frame
+ * in hand. */
+export type SeriesState = "filling" | "reading" | "partial" | "complete";
+
+/** The state of a series of `total` frames with `sampled` read. `whole` is
+ * whether its session answers the whole axis in one read, `failed` whether
+ * that read has used up its retries. */
+export function probeSeriesState(sampled: number, total: number, whole: boolean, failed: boolean): SeriesState {
+  if (sampled >= total) return "complete";
+  if (!whole) return "filling";
+  return failed ? "partial" : "reading";
+}
+
 /** One frame of a probed series: a physical value, `null` where the codebook
  * says no data, `undefined` where the frame has not been decoded yet. */
 export type ProbeValue = number | null | undefined;

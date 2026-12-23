@@ -609,7 +609,7 @@ export const ja: Record<MessageKey, string> = {
 
   probeAria: "地点データの時系列",
   probeHint: "再生またはスクラブで時系列を埋めてください",
-  probeComplete: "時系列がそろいました",
+  probeReading: "時系列を読み込み中",
   probeOutside: "この地点はデータセットの格子の外です",
   probeNoData: "このフレームにデータはありません",
   probeAwaiting: "このフレームの復号を待っています",

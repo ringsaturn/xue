@@ -615,7 +615,7 @@ export const fr: Record<MessageKey, string> = {
 
   probeAria: "Série temporelle au point",
   probeHint: "Lancez la lecture ou déplacez le curseur pour compléter la série",
-  probeComplete: "Série complète",
+  probeReading: "Lecture de la série",
   probeOutside: "Hors de la grille de ce jeu de données",
   probeNoData: "Aucune donnée à cette image",
   probeAwaiting: "En attente de cette image",

@@ -604,7 +604,7 @@ export const zhHant: Record<MessageKey, string> = {
 
   probeAria: "點位資料序列",
   probeHint: "播放或拖曳時間軸補全序列",
-  probeComplete: "序列已完整",
+  probeReading: "正在讀取序列",
   probeOutside: "該點在本資料集網格之外",
   probeNoData: "此影格無資料",
   probeAwaiting: "等待該影格解碼",

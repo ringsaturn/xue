@@ -1829,6 +1829,10 @@ const probePanelControl = createProbePanel({
       : null;
   },
   memberProbeOffsets: (session) => memberProbeOffsets(session),
+  // The frame asked for, which the slider holds while its plane decodes.
+  onReading: () => {
+    if (page.metadata) updateFrameNames(Number(slider.value));
+  },
   onShown: (shown) => crossSection.probeShown(shown),
   syncUrl,
   workbench: workbenchAddress,
@@ -2080,21 +2084,34 @@ function blendFrames(index: number, next: number, weight: number): boolean {
   return frameSelection.blendFrames(index, next, weight);
 }
 
+/** The frame as the track's tooltip and the slider's accessible value name
+ * it, with the pinned point's reading after the time where it has one.
+ * Called with the readout, and again when the pin's readings change. */
+function updateFrameNames(index: number): void {
+  const lead = formatLead(index);
+  const valid = frameValidTime(index);
+  const reading = imageryMode() ? null : probePanelControl.readingAt(index);
+  const named = showingRecord()
+    ? lead
+    : showingObservations()
+      ? formatDate(valid)
+      : showingCaseForecast() && !imageryMode()
+        ? `${formatDate(valid)}, ${lead}`
+        : `${lead}, ${formatDate(valid)}`;
+  slider.setAttribute("aria-valuetext", reading === null ? named : `${named}, ${reading}`);
+  const stamp = frameStampLine(index);
+  const line = reading === null ? stamp : `${stamp} · ${reading}`;
+  frameTooltip.value = line;
+  // The stylesheet keeps the tooltip on the track by its length.
+  frameTooltip.style.setProperty("--tooltip-characters", String(line.length));
+}
+
 function updateFrameReadout(index: number): void {
   const lead = formatLead(index);
   const valid = frameValidTime(index);
   const caseForecast = showingCaseForecast() && !imageryMode();
   slider.value = String(index);
-  slider.setAttribute(
-    "aria-valuetext",
-    showingRecord()
-      ? lead
-      : showingObservations()
-        ? formatDate(valid)
-        : caseForecast
-          ? `${formatDate(valid)}, ${lead}`
-          : `${lead}, ${formatDate(valid)}`,
-  );
+  updateFrameNames(index);
   // A case's forecast reads by its valid time, as an observation window
   // does; the lead stays in the tooltip and the accessible value.
   forecastLead.value = caseForecast ? formatClockStamp(valid, displayZone) : lead;
@@ -2110,7 +2127,6 @@ function updateFrameReadout(index: number): void {
         : formatDate(valid);
   // A year of a record has no instant; `datetime` takes a year as it is.
   validTime.dateTime = showingYearlyRecord() ? lead : new Date(valid).toISOString();
-  frameTooltip.value = frameStampLine(index);
   // Read by the tooltip and by the track's playhead, so it is set on the
   // capsule both of them sit in.
   timelinePanel.style.setProperty("--frame-progress", `${(index / Math.max(1, frameCount() - 1)) * 100}%`);
