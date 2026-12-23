@@ -55,6 +55,14 @@
       if (/^(\/[a-z]+(-[a-z]+)?)?\/showcase\/[a-z0-9-]+$/.test(location.pathname) || /[?&]case=/.test(location.search)) document.documentElement.dataset.caseOpening = "";
     </script>
 
+    <!-- The markup's legend and pressed tile are the home view's
+         precipitation. Any other address may open on another field, so it
+         shows neither until its field is on screen:
+         legendview.ts::updateVariablePresentation lifts this. -->
+    <script>
+      if (!location.pathname.endsWith("/") || location.search !== "") document.documentElement.dataset.fieldOpening = "";
+    </script>
+
     <!-- The appearance is settled before the first paint: the module bundle
          lands long after the shell renders, and a page that starts on the
          wrong ground flashes. Detection order matches theme.ts exactly. -->
