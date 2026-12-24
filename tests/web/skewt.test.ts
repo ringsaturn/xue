@@ -25,7 +25,6 @@ import {
   fittedSkew,
   fromXY,
   insideChart,
-  knots,
   pressureAtHeight,
   readoutAt,
   skewTLayout,
@@ -324,12 +323,6 @@ describe("the wind column", () => {
     expect(picked[1]! - picked[0]!).toBe(4);
     // A short column is drawn whole.
     expect(barbLevels(profileFromModel([{ p: 900, t: 5, u: 1, v: 1 }]))).toEqual([0]);
-  });
-
-  it("rounds a speed to the five knots a barb can say", () => {
-    expect(knots(0)).toBe(0);
-    expect(knots(5.14)).toBe(10);
-    expect(knots(25.7)).toBe(50);
   });
 });
 

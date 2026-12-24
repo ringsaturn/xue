@@ -8,7 +8,7 @@
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import type { GeoGrid } from "../../data/gridmap";
 import { nearestCell } from "../../derive/composite";
-import { drawBarb } from "../../products/sounding/skewt";
+import { drawWindBarb } from "../../products/sounding/barbs";
 import type { CoverageBox } from "../../render/tiles";
 
 /** What the barbs are read from. */
@@ -84,7 +84,7 @@ export class MapBarbs {
         context.lineWidth = 1;
         context.lineCap = "round";
         // From the north, so that the layer's rotation is the wind's direction.
-        drawBarb(context, ICON / 2, ICON / 2, 0, (knots + 0.5) * KNOT, SCALE, side);
+        drawWindBarb(context, ICON / 2, ICON / 2, 0, (knots + 0.5) * KNOT, SCALE, side);
         const image = context.getImageData(0, 0, size, size);
         const name = iconName(knots, side);
         if (this.map.hasImage(name)) this.map.updateImage(name, image);
