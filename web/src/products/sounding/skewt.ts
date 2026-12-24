@@ -32,6 +32,7 @@
  * the crosshair as the pointer moves.
  */
 
+import { drawWindBarb } from "./barbs";
 import type { ParcelPath, Profile } from "./profile";
 import {
   dryAdiabat,
@@ -435,100 +436,9 @@ export function barbLevels(profile: Profile, limit = 30): number[] {
   return available.filter((_, position) => position % stride === 0);
 }
 
-/** Knots, rounded to the nearest five, which is the resolution a barb can
- * say. */
-export function knots(metresPerSecond: number): number {
-  return Math.round((metresPerSecond * 1.9438444924406046) / 5) * 5;
-}
-
 /** The least vertical room between two barbs, in pixels: closer than this and
  * the column is a smear. */
 const BARB_SPACING = 13;
-/** The shaft, and the barbs on it. */
-const BARB_SHAFT = 14;
-const BARB_LENGTH = 7;
-const BARB_STEP = 3.4;
-
-/**
- * One WMO wind barb at a point: the shaft points *into* the wind — from the
- * level toward where the air is coming from — and carries a pennant per
- * 50 kt, a full barb per 10 and a half barb per 5, counted from the far end
- * inward. Barbs lie to one side of the shaft, the northern hemisphere's: a
- * westerly (shaft to the left) carries its barbs upward. `side` -1 is the
- * southern's: the barbs are on the side of the lower pressure in both.
- * `scale` is of the size this chart draws them at.
- */
-export function drawBarb(
-  context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  wd: number,
-  ws: number,
-  scale = 1,
-  side: 1 | -1 = 1,
-): void {
-  const shaft = BARB_SHAFT * scale;
-  const length = BARB_LENGTH * scale;
-  const step = BARB_STEP * scale;
-  const speed = knots(ws);
-  if (speed < 5) {
-    // Calm: the open circle the station model uses, and no shaft to read a
-    // direction off that the sonde did not measure.
-    context.beginPath();
-    context.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    context.stroke();
-    return;
-  }
-  const angle = (wd * Math.PI) / 180;
-  // The direction the wind comes from, on a canvas whose y axis points down.
-  const dx = Math.sin(angle);
-  const dy = -Math.cos(angle);
-  // A quarter turn from it, the side the barbs lie on.
-  const px = -dy * side;
-  const py = dx * side;
-  context.beginPath();
-  context.moveTo(cx, cy);
-  context.lineTo(cx + dx * shaft, cy + dy * shaft);
-  context.stroke();
-
-  let remaining = speed;
-  let along = shaft;
-  while (remaining >= 50) {
-    const baseX = cx + dx * along;
-    const baseY = cy + dy * along;
-    const innerX = cx + dx * (along - step * 1.6);
-    const innerY = cy + dy * (along - step * 1.6);
-    context.beginPath();
-    context.moveTo(baseX, baseY);
-    context.lineTo(baseX + px * length, baseY + py * length);
-    context.lineTo(innerX, innerY);
-    context.closePath();
-    context.fill();
-    along -= step * 2;
-    remaining -= 50;
-  }
-  while (remaining >= 10) {
-    const baseX = cx + dx * along;
-    const baseY = cy + dy * along;
-    context.beginPath();
-    context.moveTo(baseX, baseY);
-    context.lineTo(baseX + px * length - dx * 2 * scale, baseY + py * length - dy * 2 * scale);
-    context.stroke();
-    along -= step;
-    remaining -= 10;
-  }
-  if (remaining >= 5) {
-    // A half barb never sits at the very end of a bare shaft, where it reads
-    // as a full one: it is set in by one step.
-    if (along === shaft) along -= step;
-    const baseX = cx + dx * along;
-    const baseY = cy + dy * along;
-    context.beginPath();
-    context.moveTo(baseX, baseY);
-    context.lineTo(baseX + (px * length) / 2 - dx * scale, baseY + (py * length) / 2 - dy * scale);
-    context.stroke();
-  }
-}
 
 /** The pressure a geopotential height falls at, read off a profile's own
  * `z` — how a derived height (the freezing level, the tropopause) finds its
@@ -1082,7 +992,7 @@ export function drawSkewT(
       const y = toXY(layout, p, layout.tMin).y;
       if (lastY - y < BARB_SPACING) continue;
       lastY = y;
-      drawBarb(context, cx, y, profile.wd[index]!, profile.ws[index]!);
+      drawWindBarb(context, cx, y, profile.wd[index]!, profile.ws[index]!);
     }
   }
 

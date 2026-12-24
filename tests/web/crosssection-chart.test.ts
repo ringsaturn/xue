@@ -20,7 +20,7 @@ import type {
   SectionPlan,
   SectionStore,
 } from "../../web/src/features/crosssection/types";
-import { drawBarb } from "../../web/src/products/sounding/skewt";
+import { drawWindBarb } from "../../web/src/products/sounding/barbs";
 
 const LEVELS = [1000, 975, 950, 925, 900, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100];
 const FILLS: SectionFill[] = ["thetae", "tmp", "rh", "wind", "cross"];
@@ -91,7 +91,7 @@ describe("a wind barb", () => {
       get: (_, key) => (key === "lineTo" ? (x: number, y: number) => void found.push([x, y]) : () => {}),
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
-    drawBarb(context, 0, 0, 270, 10, 1, side);
+    drawWindBarb(context, 0, 0, 270, 10, 1, side);
     return found;
   };
 

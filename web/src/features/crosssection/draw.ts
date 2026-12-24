@@ -7,7 +7,7 @@
  * the panel's own paper shows.
  */
 
-import { drawBarb } from "../../products/sounding/skewt";
+import { drawWindBarb } from "../../products/sounding/barbs";
 import { type Polyline, traceContours } from "../../render/isolines";
 import { P_BOTTOM, pointX, pressureY } from "./chart";
 import { type SectionQuantity, type SectionSlice, smoothAlong } from "./derive";
@@ -301,10 +301,10 @@ function barbs(frame: Frame, levels: readonly number[]): void {
       const from = (Math.atan2(-east, -north) * 180) / Math.PI;
       context.lineWidth = 3;
       context.strokeStyle = context.fillStyle = BARB_HALO;
-      drawBarb(context, x, y, from, speed, scale, side);
+      drawWindBarb(context, x, y, from, speed, scale, side);
       context.lineWidth = 1.1;
       context.strokeStyle = context.fillStyle = INK;
-      drawBarb(context, x, y, from, speed, scale, side);
+      drawWindBarb(context, x, y, from, speed, scale, side);
     }
   }
   context.lineCap = "butt";
