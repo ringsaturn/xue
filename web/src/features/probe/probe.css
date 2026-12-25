@@ -39,6 +39,44 @@
   display: none;
 }
 
+/* The line that says a point can be read, where the panel would open. The map
+   under it takes the click. */
+.pin-hint {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(28px + var(--capsule-height, 90px));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 5px 12px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translateX(-50%);
+  backdrop-filter: blur(18px);
+}
+
+.pin-hint[hidden],
+:is(.probe-panel, .section-panel):not([hidden]) ~ .pin-hint {
+  display: none;
+}
+
+/* Clear of the credit mark and the rail on a phone. */
+@media (max-width: 720px) {
+  .pin-hint {
+    bottom: calc(22px + env(safe-area-inset-bottom) + var(--capsule-height, 90px));
+    max-width: calc(100% - 136px);
+  }
+}
+
 /* The headline is the first row on the panel's two columns: the code over
    the value in the label column, like a meteogram row's code over its
    readout; the frame, the cell and the series count on one line of the

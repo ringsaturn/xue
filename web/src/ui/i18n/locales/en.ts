@@ -1015,6 +1015,10 @@ export const en = {
    * read brings the whole axis. */
   probeHint: "Play or scrub to fill the series",
   probeReading: "Reading the series",
+  /** Over the capsule until the reader has pinned a point; the second is
+   * for a finger. One short line. */
+  pinHint: "Click the map to read a point's time series",
+  pinHintTouch: "Tap the map to read a point's time series",
   probeOutside: "Outside this dataset's grid",
   probeNoData: "No data at this frame",
   probeAwaiting: "Waiting for this frame",

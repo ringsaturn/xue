@@ -652,6 +652,8 @@ export const ar: Record<MessageKey, string> = {
   probeAria: "سلسلة بيانات النقطة",
   probeHint: "شغّل أو اسحب لملء السلسلة",
   probeReading: "جارٍ قراءة السلسلة",
+  pinHint: "انقر على الخريطة لعرض السلسلة الزمنية لنقطة",
+  pinHintTouch: "المس الخريطة لعرض السلسلة الزمنية لنقطة",
   probeOutside: "خارج شبكة مجموعة البيانات هذه",
   probeNoData: "لا بيانات في هذا الإطار",
   probeAwaiting: "بانتظار هذا الإطار",

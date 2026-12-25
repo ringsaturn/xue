@@ -618,6 +618,8 @@ export const pt: Record<MessageKey, string> = {
   probeAria: "Série temporal do ponto",
   probeHint: "Reproduza ou arraste para completar a série",
   probeReading: "A ler a série",
+  pinHint: "Clique no mapa para ver a série temporal de um ponto",
+  pinHintTouch: "Toque no mapa para ver a série temporal de um ponto",
   probeOutside: "Fora da grelha deste conjunto de dados",
   probeNoData: "Sem dados neste fotograma",
   probeAwaiting: "A aguardar este fotograma",

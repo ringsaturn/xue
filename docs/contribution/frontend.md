@@ -94,6 +94,7 @@ rules and the imports that still break them.
 | `app/frameaxis.ts` | The primary axis (`createFrameAxis`): index, offset, lead and valid time memoized on the time block, the hold each frame plays for, the kind of dataset reading it (forecast, observations, nowcast, daily record, yearly record, a case replaying a forecast) and the readouts (`F058`, a clock stamp, a UTC day, a year). |
 | `features/probe/probe.ts`, `features/probe/meteogram.ts` | Point probe and its rows. |
 | `features/probe/probepanel.ts` | The probe panel's controller (`createProbePanel`): the pin, series requests, probe sessions, rows, terrain column, station chips, skew-T sheet. |
+| `features/probe/pinhint.ts` | The line over the capsule that says a click on the map reads a point (`createPinHint`), until the first pin on this device. |
 | `features/probe/probelayout.ts` | How the panel shares the screen with the map (`createProbeLayout`): the sounding's card beside the map on a wide window, one page at a time under tabs on a narrow one, a phone's half height, and the pin kept out from under both. See "Probe panel" below. |
 | `features/precipphase/precipphase.ts` | The precipitation by phase: classes from `ptype`, `ptypeec` and `cpofp`, the freezing line from `fzlvl` and `orog`, the weights `ForecastLayer.setPhase` paints by, and where the chart writes its labels. Plain arithmetic on decoded planes. |
 | `features/precipphase/precipphaseview.ts` | The phase's controller (`createPrecipPhase`): its four overlay slots and the freezing line's layer, opening them after the primary, the rebuild once a frame's planes have landed, the labels (held to one move a second while playing) and the legend's key. |
@@ -992,6 +993,13 @@ text at any frame is `readingAt`; the track's tooltip and the slider's
 `aria-valuetext` add it after the frame's time (`updateFrameNames`), and
 `onReading` rewrites both when the pin's readings change. A composite and a
 range's total have no reading by frame and add nothing.
+
+Until the reader has pinned a point (a click, a found place or the reader's
+own position), a line in the panel's slot says that the map can be clicked,
+or tapped where the pointer is coarse (`pinhint.ts`). The first pin is kept in
+`localStorage` (`xue-pinned`) and the line does not return. It is not shown
+while a run opens, in a case, over satellite imagery, while a measuring tool
+is out, or on a visit that opened on `?point=`.
 
 The rows are wide and short and belong over the transport; a sounding is a
 square, and stacked under the rows it made a slab over the middle of the

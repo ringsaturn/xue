@@ -621,6 +621,8 @@ export const tr: Record<MessageKey, string> = {
   probeAria: "Nokta veri serisi",
   probeHint: "Seriyi doldurmak için oynatın ya da kaydırın",
   probeReading: "Seri okunuyor",
+  pinHint: "Bir noktanın zaman serisini görmek için haritaya tıklayın",
+  pinHintTouch: "Bir noktanın zaman serisini görmek için haritaya dokunun",
   probeOutside: "Bu veri setinin gridi dışında",
   probeNoData: "Bu karede veri yok",
   probeAwaiting: "Bu kare bekleniyor",

@@ -59,6 +59,7 @@ import { axisCadenceMs, offsetNotLater } from "../features/mosaic/mosaic";
 import { createMosaic, MOSAIC_MEMBER_NAMES, openMosaicMembers } from "../features/mosaic/mosaicview";
 import { createParticles, PARTICLES_KEY, type WindState } from "../features/particles/particlesview";
 import { createPrecipPhase } from "../features/precipphase/precipphaseview";
+import { createPinHint } from "../features/probe/pinhint";
 import type { ProbeVariable } from "../features/probe/probe";
 import { createProbePanel } from "../features/probe/probepanel";
 import { heldFrameIndex, swipeComparable } from "../features/swipe/swipe";
@@ -531,7 +532,7 @@ map.addControl(
   new PlaceSearchControl({
     onPlace: (longitude, latitude) => {
       closeStationCard();
-      if (!imageryMode()) setProbe(longitude, latitude);
+      if (!imageryMode()) pinByHand(longitude, latitude);
     },
   }),
   "top-right",
@@ -600,7 +601,10 @@ let measureLoading: Promise<MeasureTool | null> | null = null;
 function loadMeasureTool(): Promise<MeasureTool | null> {
   measureLoading ??= import("../map/measure")
     .then(({ MeasureTool }) => {
-      measureTool = new MeasureTool(map, (armed) => viewControl.setMeasure(armed));
+      measureTool = new MeasureTool(map, (armed) => {
+        viewControl.setMeasure(armed);
+        syncPinHint();
+      });
       measureTool.setInk(document.body.dataset.ground === "dark");
       return measureTool;
     })
@@ -1516,6 +1520,7 @@ const requestedView = parseView(window.location.search, {
 const view: ViewState = requestedView.view;
 /** The point and the time a link opens on, until the first run has. */
 let linkedPoint = view.point;
+const pinHint = createPinHint(required<HTMLElement>("pin-hint"), linkedPoint !== null, say);
 const linkedTime = parseTimeFromSearch(window.location.search);
 /** Whether the layer on screen was asked for — by `?type=` or by a press
  * on the rail — rather than defaulted. A defaulted layer follows the
@@ -1855,6 +1860,19 @@ const {
   closeProbe,
   syncCompareLink,
 } = probePanelControl;
+
+/** Pin a point the reader asked for, which is what the hint was for; a
+ * place off the model's own ground pins nothing. */
+function pinByHand(longitude: number, latitude: number): void {
+  setProbe(longitude, latitude);
+  if (!probePanel.root.hidden) pinHint.pinned();
+}
+
+/** The hint stands while a click on the map would pin a point: not before
+ * the run is open, and not in a case, which has its own captions there. */
+function syncPinHint(): void {
+  pinHint.sync(page.ready && page.activeCase === null && !imageryMode() && !measureTool?.armed);
+}
 
 /** The workbench with a place of this run, or null where it has none: it reads
  * a run's own column store, on the site's own pages, and no case. */
@@ -3664,6 +3682,7 @@ const primarySwitch = createPrimarySwitch({
   initialFrameCount: FRAME_COUNT,
   runOpening: () => {
     runPicker.opening();
+    syncPinHint();
     updateModelPresentation();
     say(runTime, "awaitingData");
 
@@ -3692,6 +3711,7 @@ const primarySwitch = createPrimarySwitch({
     if (page.activeCase) view.point = null;
     else if (linkedPoint) setProbe(linkedPoint[0], linkedPoint[1]);
     linkedPoint = null;
+    syncPinHint();
   },
   runFailed: () => {
     runPicker.opened();
@@ -3996,7 +4016,7 @@ locateControl.on("geolocate", (event: { coords: GeolocationCoordinates }) => {
   closeStationCard();
   if (imageryMode()) return;
   const { longitude, latitude, accuracy } = event.coords;
-  setProbe(longitude, latitude);
+  pinByHand(longitude, latitude);
   // The control centres the point on the whole map, and the card that just
   // opened covers the lower part of it — on a phone, the point itself. Once
   // the card is laid out the camera is re-aimed at the map left above it;
@@ -4086,7 +4106,7 @@ map.on("click", (event) => {
     return;
   }
   closeStationCard();
-  if (!imageryMode()) setProbe(event.lngLat.lng, event.lngLat.lat);
+  if (!imageryMode()) pinByHand(event.lngLat.lng, event.lngLat.lat);
 });
 map.on("mousemove", (event) => {
   if (measureTool?.armed) return;

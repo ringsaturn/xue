@@ -1224,11 +1224,16 @@ test("clicking the map pins a point and reads its whole series at once", async (
   await waitForReady(page);
   const panel = page.locator("#probe-panel");
   await expect(panel).toBeHidden();
+  // The line that says so stands until the first pin.
+  const hint = page.locator("#pin-hint");
+  await expect(hint).toHaveText("Click the map to read a point's time series");
   // The panel docks over the capsule at its width — 960px centred on the
   // 1280px viewport, x 160–1120 — so every point pinned here sits left of
   // both, where a second click still reaches the map.
   await page.locator("#map").click({ position: { x: 100, y: 300 } });
   await expect(panel).toBeVisible();
+  await expect(hint).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("xue-pinned"))).toBe("1");
   // The probe names the variable it reads, the point clicked and, apart
   // from it, the model cell whose numbers those are.
   await expect(page.locator("#probe-code")).toHaveText("PRATE SFC");
