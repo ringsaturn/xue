@@ -8,7 +8,8 @@
  *
  * Changes from Matplotlib: ported to TypeScript and canvas; feathers are
  * drawn as separate strokes instead of one polygon; tails are counted in
- * half feathers; the shaft is lengthened when the tails outgrow it.
+ * half feathers; the shaft is lengthened when the tails outgrow it; the
+ * feathers stand wider apart (0.18 of the shaft, not 0.125).
  */
 
 /**
@@ -23,8 +24,8 @@
  *
  * Every size is a fraction of the shaft's length, so one `scale` draws the
  * barb at any size: the skew-T's column, the cross-section and the map's
- * icons. Cartopy and MetPy draw the same proportions, so a wind reads here
- * as it does on a forecaster's own chart.
+ * icons. The proportions are Matplotlib's, which Cartopy and MetPy draw too,
+ * but for the spacing.
  *
  * Speeds reach the geometry in knots, rounded to the five a barb can say
  * (`knots()`); `drawWindBarb` takes the wind in m/s as the rest of the viewer
@@ -32,8 +33,11 @@
  * and never asks what the theme is.
  */
 
-/** Sizes as fractions of the shaft's length, Matplotlib's defaults. */
-const BARB_SIZES = { spacing: 0.125, height: 0.4, width: 0.25, emptybarb: 0.15 } as const;
+/** Sizes as fractions of the shaft's length: Matplotlib's defaults but for the
+ * spacing. Its 0.125 on a 14 px shaft leaves 1 px feathers less than a pixel
+ * apart, a smear on a 1x screen; at 0.2 a 95 kt barb outgrows its half of the
+ * skew-T's 34 px wind column. */
+const BARB_SIZES = { spacing: 0.18, height: 0.4, width: 0.25, emptybarb: 0.15 } as const;
 /** Knots one pennant, one full feather and one half feather stand for. */
 const FLAG_KNOTS = 50;
 const FULL_KNOTS = 10;

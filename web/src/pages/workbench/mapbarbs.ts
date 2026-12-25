@@ -30,7 +30,6 @@ const TOP_KNOTS = 195;
 /** Pixels of an icon a side, at one device pixel a pixel; the barb's foot is
  * its middle. */
 const ICON = 60;
-const SCALE = 0.8;
 
 function iconName(knots: number, side: 1 | -1): string {
   return `wb-barb-${knots}-${side > 0 ? "n" : "s"}`;
@@ -84,7 +83,7 @@ export class MapBarbs {
         context.lineWidth = 1;
         context.lineCap = "round";
         // From the north, so that the layer's rotation is the wind's direction.
-        drawWindBarb(context, ICON / 2, ICON / 2, 0, (knots + 0.5) * KNOT, SCALE, side);
+        drawWindBarb(context, ICON / 2, ICON / 2, 0, (knots + 0.5) * KNOT, 1, side);
         const image = context.getImageData(0, 0, size, size);
         const name = iconName(knots, side);
         if (this.map.hasImage(name)) this.map.updateImage(name, image);
