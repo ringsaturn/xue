@@ -1,3 +1,16 @@
+/*
+ * Barb geometry derived from Matplotlib's lib/matplotlib/quiver.py
+ * (Barbs._find_tails and Barbs._make_barbs).
+ *
+ * Copyright (c) 2002-2011 John D. Hunter; All Rights Reserved
+ * Copyright (c) 2012- Matplotlib Development Team; All Rights Reserved
+ * License: scripts/licenses/matplotlib.txt
+ *
+ * Changes from Matplotlib: ported to TypeScript and canvas; feathers are
+ * drawn as separate strokes instead of one polygon; tails are counted in
+ * half feathers; the shaft is lengthened when the tails outgrow it.
+ */
+
 /**
  * WMO wind barbs: the geometry and the stroke.
  *
@@ -8,11 +21,10 @@
  * side of the lower pressure — a westerly, its shaft to the left, carries its
  * feathers above it — and `side` -1 mirrors them for the southern hemisphere.
  *
- * The proportions are Matplotlib's `Barbs` (`quiver.py`: `_find_tails` and
- * `_make_barbs`), which Cartopy and MetPy draw too, so the same wind reads
- * the same on this chart as on a forecaster's own. Every size is a fraction
- * of the shaft's length, so one `scale` draws the barb at any size: the
- * skew-T's column, the cross-section and the map's icons.
+ * Every size is a fraction of the shaft's length, so one `scale` draws the
+ * barb at any size: the skew-T's column, the cross-section and the map's
+ * icons. Cartopy and MetPy draw the same proportions, so a wind reads here
+ * as it does on a forecaster's own chart.
  *
  * Speeds reach the geometry in knots, rounded to the five a barb can say
  * (`knots()`); `drawWindBarb` takes the wind in m/s as the rest of the viewer
