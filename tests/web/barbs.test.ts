@@ -93,7 +93,7 @@ describe("buildBarbGeometry", () => {
     expect(geometry.firstBarbAtEnd).toBe(false);
     expect(geometry.barbs).toHaveLength(1);
     const [base, tip] = geometry.barbs[0]!;
-    expect(base[1]).toBeCloseTo(L - 1.5 * 0.125 * L, 9);
+    expect(base[1]).toBeCloseTo(L - 1.5 * 0.18 * L, 9);
     expect(tip[0]).toBeCloseTo(0.2 * L, 9);
     expect(tip[1]).toBeCloseTo(base[1] + 0.0625 * L, 9);
   });
@@ -111,7 +111,7 @@ describe("buildBarbGeometry", () => {
 
     const two = buildBarbGeometry(100, L);
     expect(two.flags).toHaveLength(2);
-    expect(two.flags[1]![0][1]).toBeCloseTo(0.6875 * L, 9);
+    expect(two.flags[1]![0][1]).toBeCloseTo(0.66 * L, 9);
   });
 
   it("lengthens the shaft at its far end for a wind too strong for it, never past the station point", () => {
@@ -119,7 +119,7 @@ describe("buildBarbGeometry", () => {
     expect(geometry.flags).toHaveLength(3);
     expect(geometry.barbs).toHaveLength(5);
     expect(geometry.shaft[0]).toEqual([0, 0]);
-    expect(geometry.shaft[1][1]).toBeCloseTo(30, 9);
+    expect(geometry.shaft[1][1]).toBeCloseTo(1.83 * L, 9);
     for (const [base, tip] of geometry.barbs) {
       expect(base[1]).toBeGreaterThanOrEqual(0);
       expect(tip[1]).toBeGreaterThanOrEqual(0);
@@ -127,6 +127,14 @@ describe("buildBarbGeometry", () => {
     for (const [a, b, c] of geometry.flags) {
       expect(Math.min(a[1], b[1], c[1])).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it("keeps 1 px feathers a pixel apart on the 14 px shaft, and 95 kt inside the skew-T's wind column", () => {
+    const geometry = buildBarbGeometry(95, 14);
+    const [[first, tip], [second]] = geometry.barbs as [[[number, number], [number, number]], [[number, number]]];
+    const lean = Math.atan2(tip[1] - first[1], tip[0] - first[0]);
+    expect((first[1] - second[1]) * Math.cos(lean)).toBeGreaterThanOrEqual(2);
+    expect(geometry.shaft[1][1]).toBeLessThanOrEqual(17);
   });
 
   it("mirrors the feathers to the other side of the shaft in the southern hemisphere", () => {
