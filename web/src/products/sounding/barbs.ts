@@ -171,7 +171,8 @@ export function buildBarbGeometry(speed: number, length: number, side: 1 | -1 = 
  * Draw one wind barb standing on `(cx, cy)`: `wd` is the meteorological wind
  * direction (degrees from which the air comes), `ws` the wind in m/s, `scale`
  * of the chart's size (the shaft is 14 px at 1) and `side` the hemisphere's
- * feather side.
+ * feather side. The line caps are the caller's: the cross-section's halo needs
+ * round ones to reach past the ends of the ink.
  */
 export function drawWindBarb(
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -201,11 +202,9 @@ export function drawWindBarb(
   const atX = (lx: number, ly: number): number => cx + px * lx + dx * ly;
   const atY = (lx: number, ly: number): number => cy + py * lx + dy * ly;
 
-  const lineCap = context.lineCap;
   const lineJoin = context.lineJoin;
   const miterLimit = context.miterLimit;
   try {
-    context.lineCap = "butt";
     context.lineJoin = "miter";
     context.miterLimit = 3;
     context.beginPath();
@@ -238,7 +237,6 @@ export function drawWindBarb(
       context.stroke();
     }
   } finally {
-    context.lineCap = lineCap;
     context.lineJoin = lineJoin;
     context.miterLimit = miterLimit;
   }
