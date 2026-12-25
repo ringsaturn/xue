@@ -20,7 +20,7 @@ import numpy as np
 
 from tests._support import FIXTURES
 from xuebuild.errors import DownloadError, SoundingProductError
-from xuebuild.sounding import bufr, derive, meteofrance, tgftp
+from xuebuild.sounding import bufr, derive, meteofrance, schema, tgftp
 from xuebuild.sounding.build import (
     KEEP_TIMES,
     _ascent_messages,
@@ -296,6 +296,32 @@ class LevelWalkTests(unittest.TestCase):
         self.assertEqual(item.ws, (50,))
         entries = self.header() + self.level(100000.0, t=999.0)
         self.assertEqual(self.parse(entries).soundings[0].t, (bufr.MISSING,))
+
+    def test_a_temperature_no_sonde_measures_takes_its_dew_point_with_it(self) -> None:
+        # Torshavn, 2026-12-25 12Z: a failed sensor reported 80 °C at
+        # 500 hPa, with a dew point derived from it.
+        entries = self.header()
+        entries += self.level(85000.0, z=1322.0, t=269.35, td=265.45)
+        entries += self.level(50000.0, z=5188.0, t=353.13, td=325.96, wd=270.0, ws=5.0)
+        item = self.parse(entries).soundings[0]
+        self.assertEqual(item.t, (26935, bufr.MISSING))
+        self.assertEqual(item.td, (26545, bufr.MISSING))
+        self.assertEqual((item.z[1], item.wd[1], item.ws[1]), (5188, 270, 50))
+        levels = {key: list(getattr(item, key)) for key in ("p", "z", "t", "td", "wd", "ws", "sig")}
+        headline = derive.headline(levels, derive.derive(levels))
+        self.assertEqual((headline["t500"], headline["td500"]), (None, None))
+
+    def test_the_headline_admits_every_temperature_the_parser_keeps(self) -> None:
+        for t, td in ((153.15, 123.15), (333.15, 333.15), (153.14, 123.14), (333.16, 333.16), (283.15, 340.0)):
+            item = self.parse(self.header() + self.level(50000.0, t=t, td=td)).soundings[0]
+            levels = {key: list(getattr(item, key)) for key in ("p", "z", "t", "td", "wd", "ws", "sig")}
+            headline = derive.headline(levels, derive.derive(levels))
+            schema.validate_headline(headline, "headline")
+            self.assertEqual(headline["t500"] is None, not 153.15 <= t <= 333.15)
+
+    def test_a_dew_point_without_a_temperature_is_kept(self) -> None:
+        item = self.parse(self.header() + self.level(50000.0, td=243.15)).soundings[0]
+        self.assertEqual((item.t, item.td), ((bufr.MISSING,), (24315,)))
 
     def test_a_part_d_ten_times_too_low_is_put_back(self) -> None:
         def parse(name: str, *pressures: float) -> tuple[int, ...]:

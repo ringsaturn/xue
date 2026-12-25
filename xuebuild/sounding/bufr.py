@@ -73,6 +73,12 @@ it becomes ``MISSING``; a *pressure* outside its range costs the level,
 since pressure is the vertical axis and a level without one has no place
 on it. ``schema.py`` validates against this same table."""
 
+MEASURED_CELSIUS = {"t": (-120, 60), "td": (-150, 60)}
+"""What a sonde's thermometer and hygrometer can have measured, °C, both
+ends included. It is narrower than ``VALUE_BOUNDS``, which is the published
+schema's range and what a line carried forward is held to; the index's
+headline is validated against this one."""
+
 TROPOPAUSE_BIT = 1 << 15
 """``extendedVerticalSoundingSignificance`` (BUFR flag table 0 08 042) is
 an 18-bit field numbered left to right, so bit 1 (surface) is 1 << 17 and
@@ -725,6 +731,23 @@ def _rescaled_part_d(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{**level, "pressure": pressure / 10.0} for level, pressure in zip(rows, pressures)]
 
 
+def _temperatures(level: dict[str, Any]) -> tuple[int, int]:
+    """A level's temperature and dew point. One outside
+    ``MEASURED_CELSIUS`` is missing, and a temperature outside it takes the
+    dew point with it: the dew point is worked out from that temperature,
+    so it is no measurement either, however plausible it reads."""
+    t = _fixed(level.get("airTemperature"), 100, "t")
+    td = _fixed(level.get("dewpointTemperature"), 100, "td")
+    if _number(level.get("airTemperature")) is not None and not _measured(t, "t"):
+        return MISSING, MISSING
+    return t, td if _measured(td, "td") else MISSING
+
+
+def _measured(value: int, array: str) -> bool:
+    low, high = MEASURED_CELSIUS[array]
+    return value != MISSING and low * 100 + 27315 <= value <= high * 100 + 27315
+
+
 def assemble(
     rows: list[dict[str, Any]],
     *,
@@ -755,6 +778,7 @@ def assemble(
     rows = _fold_repeated_pressures(rows)
     reported = len(rows)
     rows = _thin(rows, anchors)
+    temperatures = [_temperatures(level) for level in rows]
     return Sounding(
         key=key,
         wigos=wigos,
@@ -771,8 +795,8 @@ def assemble(
         arrived=name.arrived,
         p=tuple(_fixed(level.get("pressure"), 1, "p") for level in rows),
         z=tuple(_fixed(level.get("nonCoordinateGeopotentialHeight"), 1, "z") for level in rows),
-        t=tuple(_fixed(level.get("airTemperature"), 100, "t") for level in rows),
-        td=tuple(_fixed(level.get("dewpointTemperature"), 100, "td") for level in rows),
+        t=tuple(t for t, _ in temperatures),
+        td=tuple(td for _, td in temperatures),
         wd=tuple(_fixed(level.get("windDirection"), 1, "wd") for level in rows),
         ws=tuple(_fixed(level.get("windSpeed"), 10, "ws") for level in rows),
         sig=tuple(_fixed(level.get("extendedVerticalSoundingSignificance"), 1, "sig") for level in rows),
