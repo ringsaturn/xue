@@ -67,6 +67,11 @@ Scaling is half-up on the magnitude (`-0.5` and `0.5` both round away from
 zero), so a second implementation does not have to know one language's
 rounding rule.
 
+A temperature outside -120 to 60 °C or a dew point outside -150 to 60 °C
+is no measurement and is published as missing. A temperature outside its
+range takes the level's dew point with it, since the dew point is worked
+out from it. The level keeps its height and wind.
+
 `p` is the vertical axis: it is present on every level, strictly
 descending, and the levels are ordered by it. A level the bulletin
 reports without a pressure has no place on that axis and is not published;

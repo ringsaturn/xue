@@ -41,7 +41,7 @@ from ..pointproduct import (  # noqa: F401 — re-exported: the sounding modules
     read_index_file,
     write_bytes_atomic,
 )
-from .bufr import MISSING, VALUE_BOUNDS
+from .bufr import MEASURED_CELSIUS, MISSING, VALUE_BOUNDS
 
 SCHEMA_VERSION = 1
 PRODUCT = "sounding"
@@ -173,8 +173,9 @@ def validate_sounding(payload: object, label: str) -> None:
 def validate_headline(payload: object, label: str) -> None:
     if not isinstance(payload, dict):
         raise SoundingProductError(f"{label} must be an object")
-    _optional_number(payload.get("t500"), f"{label}.t500", minimum=-120, maximum=60)
-    _optional_number(payload.get("td500"), f"{label}.td500", minimum=-150, maximum=60)
+    for key, array in (("t500", "t"), ("td500", "td")):
+        low, high = MEASURED_CELSIUS[array]
+        _optional_number(payload.get(key), f"{label}.{key}", minimum=low, maximum=high)
     _optional_number(payload.get("freezingLevel"), f"{label}.freezingLevel", minimum=_HEIGHT_MIN, maximum=_HEIGHT_MAX)
     _optional_number(payload.get("pw"), f"{label}.pw", minimum=0, maximum=300)
     levels = payload.get("levels")
