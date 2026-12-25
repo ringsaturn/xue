@@ -301,7 +301,7 @@
 }
 
 .alerts-card-headline {
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.35;
 }
 
@@ -313,7 +313,7 @@
 
 .alerts-card-body {
   margin: 4px 0 0;
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.4;
   white-space: pre-line;
   overflow-wrap: anywhere;

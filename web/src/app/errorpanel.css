@@ -56,7 +56,7 @@
 
 .error-panel p {
   color: var(--text);
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.7;
 }
 

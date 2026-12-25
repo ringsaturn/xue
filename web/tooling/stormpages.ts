@@ -549,7 +549,7 @@ export function trackSvg(track: readonly TcPoint[], title: string): string {
   );
   const legend = SSHS_CLASSES.map(
     (item, index) =>
-      `<g transform="translate(${8 + index * 44},${height - 14})"><rect width="14" height="6" rx="3" fill="${item.color}"/><text x="18" y="6">${item.code}</text></g>`,
+      `<g transform="translate(${8 + index * 44},${height - 14})"><rect width="14" height="6" rx="3" fill="${item.color}"/><text x="18" y="7">${item.code}</text></g>`,
   );
   return `<svg class="tc-track" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(title)}"><g class="grid">${lines.join("")}</g><g class="path" stroke-width="3" stroke-linecap="round">${segments.join("")}</g><g>${dots.join("")}</g><g class="legend">${legend.join("")}</g></svg>`;
 }
@@ -1037,27 +1037,27 @@ export function renderArchivePage(
  * pictures are drawn on the same paper (`xuebuild/tc/images.py`). */
 export const PAGES_CSS = `:root{color-scheme:light dark;--bg:${lightPaper()};--text:${lightInk()};--muted:${lightMuted()};--line:${lightInk(0.16)};--surface:${lightSheet(0.88)}}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--text:#fff;--muted:rgba(255,255,255,.62);--line:rgba(255,255,255,.18);--surface:rgba(255,255,255,.06)}}
-:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:Georgia,"Songti SC","Noto Serif CJK SC",serif}
-:root:lang(zh-TW){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;--serif:Georgia,"Songti TC","Noto Serif CJK TC",serif}
-:root:lang(ja){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;--serif:Georgia,"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
-:root:lang(ko){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;--serif:Georgia,AppleMyungjo,"Batang","Noto Serif CJK KR",serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--sans)}
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+:root:lang(zh-TW){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+:root:lang(ja){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif}
+:root:lang(ko){--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--sans);text-autospace:normal}
 main{max-width:920px;margin:0 auto;padding:28px 18px 48px}a{color:inherit}
 .crumbs{font-size:12px;color:var(--muted)}.crumbs a{text-decoration:none}.crumbs a:hover{text-decoration:underline}
-h1{margin:10px 0 8px;font:400 34px/1.15 var(--serif)}h1 .issued{font-size:18px;color:var(--muted);font-style:italic}
+h1{margin:10px 0 8px;font:600 32px/1.2 var(--sans)}h1 .issued{font-size:18px;font-weight:400;color:var(--muted)}
 h2{margin:28px 0 8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .eyebrow,.note,small{color:var(--muted);font-size:12px}.lead{font-size:16px}
 .open{display:inline-block;padding:6px 14px;border:1px solid var(--text);border-radius:16px;text-decoration:none;font-size:13px}.open:hover{background:var(--text);color:var(--bg)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 18px;margin:18px 0}.facts div{border-top:1px solid var(--line);padding-top:6px}
-.facts dt{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.facts dd{margin:2px 0 0;font-family:var(--mono);font-size:13px}
+.facts dt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.facts dd{margin:2px 0 0;font-family:var(--mono);font-size:13px}
 .tc-map img{display:block;width:100%;height:auto;margin:12px 0;border:1px solid var(--line);border-radius:6px}
-.tc-track{display:block;width:100%;height:auto;margin:12px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface)}.tc-track .grid line{stroke:var(--line);stroke-width:1}.tc-track .legend text{font:9px var(--mono);fill:var(--muted)}
+.tc-track{display:block;width:100%;height:auto;margin:12px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface)}.tc-track .grid line{stroke:var(--line);stroke-width:1}.tc-track .legend text{font:12px var(--mono);fill:var(--muted)}
 table{width:100%;border-collapse:collapse;font:12px var(--mono);font-variant-numeric:tabular-nums}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{color:var(--muted);font-weight:500}
 .scroll{overflow-x:auto}.grade{display:inline-block;padding:0 6px;border-radius:8px;background:var(--grade);color:#111}
 .storms{list-style:none;margin:0;padding:0}.storms a{display:flex;gap:10px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--line);text-decoration:none}.storms a:hover{background:var(--surface)}
-.storms .code,.storms .meta{font:11px var(--mono);color:var(--muted)}.storms .name{font-weight:600}.storms .meta{margin-left:auto}
+.storms .code,.storms .meta{font:12px var(--mono);color:var(--muted)}.storms .name{font-weight:600}.storms .meta{margin-left:auto}
 .site ul,.langs ul{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:32px 0 0;font-size:13px}.site+.langs ul{margin-top:12px}.langs li[aria-current]{font-weight:600}
-footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font:9px/1.7 var(--mono);letter-spacing:.04em}footer a{color:var(--text);text-decoration:none}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font:12px/1.7 var(--mono)}footer a{color:var(--text);text-decoration:none}
 @media print{:root{color-scheme:light;--bg:#fff;--text:#000;--muted:#555;--line:rgba(0,0,0,.22);--surface:transparent}
 body{font-size:11pt}main{max-width:none;padding:0}.crumbs,.site,.langs,.open,.links{display:none}a{text-decoration:none}
 h2{break-after:avoid}tr,.facts div,.storms li,.list li,.raw,.tc-track,.tc-map{break-inside:avoid}.scroll{overflow:visible}

@@ -146,7 +146,7 @@
 .measure-profile-label {
   fill: var(--muted);
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 

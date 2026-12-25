@@ -91,7 +91,8 @@
      page, monospace kept for columns of figures that must line up. */
   --font-display: var(--font-ui);
 
-  /* Four sizes and no more; nothing on the page reads below 12px. */
+  /* Four sizes and no more; nothing on the page reads below 12px. The
+     smallest is for labels and readouts: copy in sentences takes --fs-2. */
   --fs-1: 12px;
   --fs-2: 14px;
   --fs-3: 20px;
@@ -123,6 +124,8 @@
 
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
+  /* The gap between Han and Latin or figures, where the copy has no space. */
+  text-autospace: normal;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;

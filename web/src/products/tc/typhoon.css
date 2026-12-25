@@ -47,13 +47,12 @@
 .typhoon-note {
   margin: 0;
   color: var(--muted);
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.5;
 }
 
 .typhoon-note {
   font-family: var(--font-ui);
-  font-size: var(--fs-1);
 }
 
 .typhoon-chips.field-chips {
