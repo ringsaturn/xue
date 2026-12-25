@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 //     Writes the notice published beside the site, as a page
 //     (third-party-licenses.html) and as plain text (third-party-licenses.txt):
 //     the JS packages with their licence texts (from node_modules), the fonts
-//     in web/src/fonts,
+//     in web/src/fonts, the code ported into web/src (PORTED),
 //     the crates compiled into the wasm decoder and into tzf-wasm
 //     (cargo-about, rust/about.toml), the data embedded in tzf-wasm, and
 //     xiangshan's place search module with the crates compiled into it
@@ -199,6 +199,24 @@ The chain, every link under the ODbL:
   → tzf-wasm (https://github.com/ringsaturn/tzf-wasm), which the viewer loads.`,
 };
 
+/** Code ported into web/src rather than installed, which the lockfile does
+ * not know: each with its licence in scripts/licenses/ and, as Matplotlib's
+ * asks, a summary of what was changed. */
+const PORTED = [
+  {
+    name: "Matplotlib (wind barb geometry)",
+    version: "",
+    licence: "Matplotlib",
+    file: "matplotlib.txt",
+    changes: `web/src/products/sounding/barbs.ts is derived from Barbs._find_tails and
+Barbs._make_barbs in Matplotlib's lib/matplotlib/quiver.py.
+Changes from Matplotlib: ported to TypeScript and canvas; feathers are drawn
+as separate strokes instead of one polygon; tails are counted in half
+feathers; the shaft is lengthened when the tails outgrow it; the feathers
+stand wider apart (0.18 of the shaft, not 0.125).`,
+  },
+];
+
 /** Everything the page lists, in order. A section holds either entries
  * (one package, one licence text) or groups (one licence text, many
  * crates). */
@@ -235,6 +253,15 @@ async function collect() {
       title: "JavaScript packages",
       note: "Bundled into the viewer (package-lock.json, not dev).",
       entries: js,
+    },
+    {
+      id: "ported",
+      title: "Ported code",
+      note: "Adapted into the viewer's own source, with what was changed.",
+      entries: PORTED.map(({ file, changes, ...entry }) => ({
+        ...entry,
+        text: `${changes}\n\n${readFileSync(join(ROOT, "scripts/licenses", file), "utf8").trim()}`,
+      })),
     },
     {
       id: "decoder",
