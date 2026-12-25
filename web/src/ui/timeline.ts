@@ -11,8 +11,8 @@
  *
  * - **Short** (up to `LONG_AXIS_DAYS`): every frame is a tick, with the full
  *   height on a day boundary, and the strip names whole forecast days —
- *   every other one once there are more than six. Every
- *   medium-range run is read this way.
+ *   every other one once there are more than six, and only where a name
+ *   clears the last one written. Every medium-range run is read this way.
  * - **Long** (beyond that): a seasonal run is 1092 frames over 273 days.
  *   One tick per frame would be a thousand hairlines in seven hundred
  *   pixels and a day strip would be nine months of weekday names on top of
@@ -50,6 +50,9 @@ export const LONG_AXIS_DAYS = 45;
  * in pixels of the track: they share the band with the segment labels, so a
  * mark centred inside that room would run into one of them. */
 const TRACK_END_LABEL_PX = 48;
+
+/** The room a weekday and day of month need, with the gap to the next. */
+const DAY_LABEL_PX = 44;
 
 /** The room a month name needs. Mono at 10px: three or four letters, or a
  * month and a year where the year turns over. */
@@ -177,19 +180,19 @@ function shortPlan(input: TimelineInput): TimelinePlan {
   // other day.
   const stride = days > 6 ? 2 : 1;
   const edge = Math.max(4, labelPercent(TRACK_END_LABEL_PX, input.trackWidth));
+  // Days are not evenly spaced where the step coarsens: the tail's crowd
+  // together, so a mark also has to clear the last one named.
+  const room = labelPercent(DAY_LABEL_PX, input.trackWidth);
+  let written = -Infinity;
   const segments: TimelineSegment[] = [];
   for (let day = stride; day <= days; day += stride) {
     const index = byLead.get(day * DAY_SECONDS);
     if (index === undefined) continue;
     const percent = percentOf(index, count);
-    segments.push({
-      kind: "day",
-      index,
-      day,
-      percent,
-      // The ends of the strip already name the start and the horizon.
-      labelled: percent >= edge && percent <= 100 - edge,
-    });
+    // The ends of the strip already name the start and the horizon.
+    const labelled = percent >= edge && percent <= 100 - edge && percent - written >= room;
+    if (labelled) written = percent;
+    segments.push({ kind: "day", index, day, percent, labelled });
   }
   return { long: false, yearly: false, ticks, segments };
 }

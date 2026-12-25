@@ -63,6 +63,21 @@ describe("timelinePlan on an axis of days", () => {
     expect(phone.length).toBe(5);
   });
 
+  it("drops a mark that would run into the last one named", () => {
+    // IFS HRES: hourly to 90 h, three-hourly to 144 h, six-hourly to 240 h.
+    // Days 6 and 8 stand 8 frames apart where days 2 and 4 stand 44 apart.
+    const hres = [...Array(91).keys()]
+      .concat([...Array(18).keys()].map((step) => 93 + step * 3))
+      .concat([...Array(16).keys()].map((step) => 150 + step * 6))
+      .map((h) => h * HOUR);
+    const named = (trackWidth: number) =>
+      plan(hres, RUN, trackWidth)
+        .segments.filter((segment) => segment.labelled)
+        .map((segment) => "day" in segment && segment.day);
+    expect(named(780)).toEqual([2, 4, 6, 8]);
+    expect(named(440)).toEqual([2, 4, 6]);
+  });
+
   it("stays on the short regime to the last day before the switch", () => {
     // 45 days exactly is still days; AIFS's 360-hour horizon is 15 of them.
     expect(plan(AIFS).long).toBe(false);

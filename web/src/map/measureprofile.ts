@@ -25,7 +25,7 @@ export interface ProfilePoint {
 const WIDTH = 280;
 const HEIGHT = 96;
 /** Room for the axis numbers: the heights on the left, the distances below. */
-const LEFT = 44;
+const LEFT = 56;
 const BOTTOM = 16;
 const TOP = 6;
 const RIGHT = 6;

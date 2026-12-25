@@ -111,7 +111,7 @@
 .case-detail p {
   margin: 0;
   color: var(--text);
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -334,7 +334,7 @@
 
 .marker-card-note {
   margin: 2px 0;
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   line-height: 1.5;
   text-wrap: pretty;
 }
