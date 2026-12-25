@@ -618,6 +618,8 @@ export const de: Record<MessageKey, string> = {
   probeAria: "Zeitreihe am Punkt",
   probeHint: "Abspielen oder scrubben, um die Reihe zu füllen",
   probeReading: "Reihe wird gelesen",
+  pinHint: "Karte anklicken, um die Zeitreihe eines Punkts zu lesen",
+  pinHintTouch: "Karte antippen, um die Zeitreihe eines Punkts zu lesen",
   probeOutside: "Außerhalb des Gitters dieses Datensatzes",
   probeNoData: "Keine Daten in diesem Bild",
   probeAwaiting: "Warte auf dieses Bild",

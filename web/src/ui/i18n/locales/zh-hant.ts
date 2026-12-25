@@ -608,6 +608,8 @@ export const zhHant: Record<MessageKey, string> = {
   probeAria: "點位資料序列",
   probeHint: "播放或拖曳時間軸補全序列",
   probeReading: "正在讀取序列",
+  pinHint: "點擊地圖，讀取一點的時間序列",
+  pinHintTouch: "輕觸地圖，讀取一點的時間序列",
   probeOutside: "該點在本資料集網格之外",
   probeNoData: "此影格無資料",
   probeAwaiting: "等待該影格解碼",

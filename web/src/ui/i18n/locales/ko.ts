@@ -616,6 +616,8 @@ export const ko: Record<MessageKey, string> = {
   probeAria: "지점 자료 시계열",
   probeHint: "재생하거나 시간축을 끌어 시계열을 채우세요",
   probeReading: "시계열 읽는 중",
+  pinHint: "지도를 클릭하면 해당 지점의 시계열이 표시됩니다",
+  pinHintTouch: "지도를 탭하면 해당 지점의 시계열이 표시됩니다",
   probeOutside: "이 지점은 데이터셋 격자 밖입니다",
   probeNoData: "이 프레임에는 자료가 없습니다",
   probeAwaiting: "이 프레임의 디코딩을 기다리는 중",

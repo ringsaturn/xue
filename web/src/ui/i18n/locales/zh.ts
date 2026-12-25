@@ -608,6 +608,8 @@ export const zh: Record<MessageKey, string> = {
   probeAria: "点位数据序列",
   probeHint: "播放或拖动时间轴补全序列",
   probeReading: "正在读取序列",
+  pinHint: "点击地图，读取一点的时间序列",
+  pinHintTouch: "轻点地图，读取一点的时间序列",
   probeOutside: "该点在本数据集网格之外",
   probeNoData: "此帧无数据",
   probeAwaiting: "等待该帧解码",

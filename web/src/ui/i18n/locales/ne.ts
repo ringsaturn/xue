@@ -641,6 +641,8 @@ export const ne: Record<MessageKey, string> = {
   probeAria: "बिन्दु डेटा शृङ्खला",
   probeHint: "शृङ्खला भर्न चलाउनुहोस् वा सार्नुहोस्",
   probeReading: "शृङ्खला पढिँदै",
+  pinHint: "कुनै बिन्दुको समय शृङ्खला हेर्न नक्सामा क्लिक गर्नुहोस्",
+  pinHintTouch: "कुनै बिन्दुको समय शृङ्खला हेर्न नक्सामा ट्याप गर्नुहोस्",
   probeOutside: "यस डेटासेटको ग्रिडबाहिर",
   probeNoData: "यस फ्रेममा डेटा छैन",
   probeAwaiting: "यो फ्रेम पर्खँदै",
