@@ -1082,6 +1082,8 @@ export const en = {
   showcaseGridLabel: "Grid",
   showcaseSizeLabel: "Size",
   showcaseHours: "{count} h",
+  /** On the card of a case opened on this device, after a check mark. */
+  showcaseSeen: "Viewed",
   showcaseCaseAria: "Open case {title}",
   showcaseListAria: "Showcase case list",
   /** The section under the cases that links projects built on Xue's
@@ -1171,8 +1173,6 @@ export const en = {
   tcPagePeak: "Peak wind",
   tcPageMinPressure: "Lowest pressure",
   tcPageForecasts: "Forecasts",
-  tcCardSeasons: "Seasons",
-  tcCardStorms: "Storms",
   tcPageDetails: "Storm page",
   tcPageSeasonList: "All storms of the season",
   tcCardBrowse: "Browse by season",
@@ -1655,8 +1655,6 @@ export const en = {
   warmingCaseLink: "Open this record in the viewer",
   warmingCardSummary:
     "ERA5 annual mean 2 m temperature: an anomaly map for each year, the global mean, five latitude bands and the trend.",
-  warmingCardYears: "Years",
-  warmingCardWarmest: "Warmest year",
   warmingCardViewer: "In the viewer",
 } as const;
 

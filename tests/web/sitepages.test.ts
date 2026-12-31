@@ -467,14 +467,11 @@ describe("the case list", () => {
     expect(alone).not.toMatch(/<p id="showcase-status"[^>]* hidden>/);
   });
 
-  it("states a yearly case's span on a card, with the region still the wide fact", () => {
+  it("states a yearly case's span on a card", () => {
     const yearly = { ...RECORD, id: "another-record" } as ShowcaseCase;
     const html = renderShowcaseList(absolutizeUrls(SHOWCASE_HTML), [yearly], "en");
-    const words = localeMessages("en");
-    expect(html).toContain(`<div><dt>${words.showcaseSpanLabel}</dt><dd>1979–2025</dd></div>`);
-    expect(html).toContain(`<div class="is-wide"><dt>${words.showcaseRegionLabel}</dt>`);
-    expect(html).not.toContain(`<dt>${words.showcaseRunLabel}</dt>`);
-    expect(html.match(/class="is-wide"/g)).toHaveLength(1);
+    expect(html).toContain("<time>1979–2025</time>");
+    expect(html).not.toContain("<time>1979-01-01</time>");
   });
 });
 

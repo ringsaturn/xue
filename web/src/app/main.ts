@@ -940,6 +940,7 @@ setCaseSummaryOpen(storedCaseSummaryOpen(), false);
 const caseTitle = required<HTMLElement>("case-title");
 const caseSummary = required<HTMLElement>("case-summary");
 const caseRegion = required<HTMLElement>("case-region");
+const caseFacts = required<HTMLElement>("case-facts");
 const caseMarkerList = required<HTMLUListElement>("case-markers");
 const casePartList = required<HTMLElement>("case-parts");
 const caseCaption = required<HTMLElement>("case-caption");
@@ -2652,6 +2653,7 @@ const caseView = createCaseView({
   caseTitle,
   caseSummary,
   caseRegion,
+  caseFacts,
   caseCaption,
   caseMarkerList,
   casePartList,

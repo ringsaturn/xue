@@ -42,14 +42,35 @@ test("the showcase list renders a card per case and links into the viewer", asyn
   const card = page.locator(".showcase-card").first();
   await expect(card).toBeVisible();
   await expect(card.getByRole("heading", { name: "Demo typhoon case" })).toBeVisible();
-  await expect(card).toContainText("2024-09-03 00Z");
-  await expect(card).toContainText("24 h");
-  await expect(card).toContainText("40×30");
+  // The event's day; the run and the grid are on the case's own panel.
+  await expect(card.locator("time")).toHaveText("2024-09-06");
+  await expect(card).toContainText("110°E");
+  await expect(card).not.toContainText("40×30");
   await expect(card.locator("a")).toHaveAttribute("href", "/showcase/demo-typhoon");
   // The card's thumbnail is the case's own first frame, decoded from the
   // poster with no WASM and no worker.
   await expect(card.locator("canvas.is-painted")).toBeVisible();
   await expect(page.locator("#showcase-status")).toBeHidden();
+  // A case opened on this device is marked on its card.
+  await expect(card.locator(".showcase-seen")).toBeHidden();
+  await page.evaluate(() => localStorage.setItem("xue-seen-cases", '["demo-typhoon"]'));
+  await page.reload();
+  await expect(card.locator(".showcase-seen")).toHaveText("✓ Viewed");
+  await expect(card.locator(".showcase-seen")).toBeVisible();
+});
+
+test("a case's own picture is its card's, and one that does not load leaves the first frame", async ({ page }) => {
+  const thumbnail = "thumbnail.0badf00d.webp";
+  const [row] = CATALOG_FIXTURE.cases;
+  await routeShowcase(page, { ...CATALOG_FIXTURE, cases: [{ ...row, thumbnail }] });
+  let asked = 0;
+  await page.route(`**/data/showcase/demo-typhoon/${thumbnail}`, (route) => {
+    asked += 1;
+    return route.fulfill({ status: 404, body: "missing" });
+  });
+  await page.goto("/showcase.html");
+  await expect(page.locator(".showcase-card canvas.is-painted").first()).toBeVisible();
+  expect(asked).toBe(1);
 });
 
 test("the climate record has the pinned card that opens its own page, and no case card", async ({ page }) => {
@@ -63,7 +84,6 @@ test("the climate record has the pinned card that opens its own page, and no cas
   const pinned = page.locator('.showcase-card.is-pinned:has(a[href="/warming"])');
   await expect(pinned).toHaveCount(1);
   await expect(pinned.getByRole("heading", { name: "Global warming" })).toBeVisible();
-  await expect(pinned).toContainText("1979–2025");
   // The card is named by the page it opens, and carries a second link to
   // the record as a case of the viewer.
   await expect(pinned.locator('a[href="/warming"]')).toHaveAttribute("aria-label", "Global warming");
@@ -109,6 +129,10 @@ test("/showcase/<id> plays the case back in the ordinary viewer", async ({ page 
   // The banner names the event and offers the way back to the list.
   await expect(page.locator("#case-title")).toHaveText("Demo typhoon case");
   await expect(page.locator("#case-region")).toContainText("110°E");
+  await expect(page.locator("#case-facts")).toContainText("2024-09-03 00Z");
+  await expect(page.locator("#case-facts")).toContainText("24 h");
+  await expect(page.locator("#case-facts")).toContainText("40×30");
+  expect(await page.evaluate(() => localStorage.getItem("xue-seen-cases"))).toBe('["demo-typhoon"]');
   await expect(page.getByRole("link", { name: "← All cases" })).toHaveAttribute("href", "/showcase");
 
   // A case is one fixed dataset and run: the title stops being the model

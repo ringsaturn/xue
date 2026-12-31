@@ -28,11 +28,12 @@ import { join, normalize } from "node:path";
 import type { Connect, Plugin } from "vite";
 import { MARKER_GLYPHS } from "../src/features/case/casemarkers";
 import { airportIndexPath } from "../src/products/airports/pages";
-import { formatYears, splitClimateCase, yearlySpan } from "../src/products/climate/case";
-import { formatBytes, formatRegion, formatUtcHour } from "../src/ui/format";
+import { splitClimateCase, yearlySpan } from "../src/products/climate/case";
+import { formatRegion, formatUtcHour } from "../src/ui/format";
 import "../src/ui/i18n/alllocales";
-import { FORECAST_MODELS, type ForecastModelId, isObservationModel, modelDefaultVariable } from "../src/data/manifest";
+import { FORECAST_MODELS, type ForecastModelId, modelDefaultVariable } from "../src/data/manifest";
 import { FORECAST_MODEL_IDS, modelFromPathname } from "../src/data/modelpaths";
+import { caseAxisFacts, caseDataFacts, caseDate, caseFactLine } from "../src/features/case/casefacts";
 import {
   caseParts,
   listedCases,
@@ -521,28 +522,14 @@ function position(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
 }
 
-/** The case's facts as the showcase card states them (`showcase.ts`). A
- * case whose frames are years states the years it spans: its run time and
- * its hours are the nominal axis the years are stored on, and read as a
- * date and a length they would be wrong. */
+/** The case's facts, for its page's no-script copy. */
 function caseFacts(row: ShowcaseCase, locale: Locale): [string, string][] {
-  const observations = isObservationModel(row.modelId);
-  const years = yearlySpan(row);
-  const axis: [string, string][] = years
-    ? [[say(locale, "showcaseSpanLabel"), formatYears(years)]]
-    : [
-        [say(locale, observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(row.runTime)],
-        [
-          say(locale, observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
-          say(locale, "showcaseHours", { count: row.forecastHours }),
-        ],
-      ];
+  const words = (key: MessageKey, params?: Record<string, string | number>) => say(locale, key, params);
   return [
     ...(row.eventTime ? [[say(locale, "showcaseEventLabel"), formatUtcHour(row.eventTime)] as [string, string]] : []),
-    ...axis,
+    ...caseAxisFacts(row, words),
     [say(locale, "showcaseRegionLabel"), formatRegion(row.bbox)],
-    [say(locale, "showcaseGridLabel"), `${row.grid.width}×${row.grid.height}`],
-    [say(locale, "showcaseSizeLabel"), formatBytes(row.byteLength)],
+    ...caseDataFacts(row, words),
   ];
 }
 
@@ -603,6 +590,8 @@ function prerenderCasePanel(
   out = fillElement(out, "case-title", escapeHtml(localizedText(row.title, locale)), false);
   out = fillElement(out, "case-summary", escapeHtml(localizedText(row.summary, locale)), false);
   out = fillElement(out, "case-region", escapeHtml(formatRegion(row.bbox)), false);
+  const factLine = caseFactLine(row, (key, params) => say(locale, key, params));
+  out = fillElement(out, "case-facts", escapeHtml(factLine), false);
   const markers = row.markers ?? [];
   out = fillElement(
     out,
@@ -746,10 +735,7 @@ function caseCard(row: ShowcaseCase, locale: Locale): string {
   const title = localizedText(row.title, locale);
   const summary = localizedText(row.summary, locale);
   const href = localizedPath(locale, casePathname(row.id));
-  const facts = caseFacts(row, locale);
-  // The region is the card's one full-width fact, wherever it falls.
-  const region = say(locale, "showcaseRegionLabel");
-  return `<li class="showcase-card"><a href="${escapeHtml(href)}" aria-label="${escapeHtml(say(locale, "showcaseCaseAria", { title }))}"><div class="showcase-thumb"><canvas aria-hidden="true"></canvas><span class="showcase-code">${escapeHtml(row.model)}</span></div><div class="showcase-body"><h2>${escapeHtml(title)}</h2><p class="showcase-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p><dl class="showcase-facts">${definitions(facts, new Set([facts.findIndex(([label]) => label === region)]))}</dl><div class="showcase-foot"><span class="showcase-play" aria-hidden="true"></span></div></div></a></li>`;
+  return `<li class="showcase-card"><a href="${escapeHtml(href)}" aria-label="${escapeHtml(say(locale, "showcaseCaseAria", { title }))}"><div class="showcase-thumb"><canvas aria-hidden="true"></canvas><span class="showcase-code">${escapeHtml(row.model)}</span></div><div class="showcase-body"><h2>${escapeHtml(title)}</h2><p class="showcase-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p><div class="showcase-foot"><span class="showcase-when"><time>${escapeHtml(caseDate(row))}</time><span>${escapeHtml(formatRegion(row.bbox))}</span></span><span class="showcase-play" aria-hidden="true"></span></div></div></a></li>`;
 }
 
 /** The list in a language with the catalog's cards in it, and the cases'
