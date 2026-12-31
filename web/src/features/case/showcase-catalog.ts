@@ -111,6 +111,18 @@ export interface ShowcaseCase {
    * order the viewer offers them, when it is the lead of such a set
    * (`caseParts`). */
   parts?: ShowcasePart[];
+  /** The card's picture, a file of the case's directory named for its bytes
+   * (`thumbnail.<crc32>.webp`), when it has one; else the card paints the
+   * first frame's poster. */
+  thumbnail?: string;
+}
+
+const THUMBNAIL_NAME = /^thumbnail\.[0-9a-f]{8}\.webp$/;
+
+/** The case's picture under a data root, or null where it has none. */
+export function caseThumbnailUrl(root: string, showcaseCase: ShowcaseCase): string | null {
+  if (showcaseCase.thumbnail === undefined) return null;
+  return new URL(`showcase/${showcaseCase.id}/${showcaseCase.thumbnail}`, root).href;
 }
 
 export interface ShowcasePart {
@@ -748,6 +760,7 @@ export function validateCase(input: unknown): ShowcaseCase {
   else delete entry.context;
   if (view) entry.view = view;
   else delete entry.view;
+  if (typeof value.thumbnail !== "string" || !THUMBNAIL_NAME.test(value.thumbnail)) delete entry.thumbnail;
   return entry;
 }
 

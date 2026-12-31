@@ -891,6 +891,7 @@ CASE_ROW_FIELDS = (
     "fire",
     "river",
     "context",
+    "thumbnail",
 )
 
 

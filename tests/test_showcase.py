@@ -674,6 +674,47 @@ class RestrictedManifestTest(unittest.TestCase):
             validate_bin_manifest(self.payload(), expected_hours=24)
 
 
+class ThumbnailTest(unittest.TestCase):
+    """A case's picture: named for its bytes in the definition, carried onto
+    the row, and checked against the file when the catalog is written."""
+
+    NAME = "thumbnail.0badf00d.webp"
+
+    def test_the_definition_names_it_and_the_row_carries_it(self) -> None:
+        self.assertEqual(parse_case(case_payload(thumbnail=self.NAME)).thumbnail, self.NAME)
+        entry, _ = build_entry(thumbnail=self.NAME)
+        self.assertEqual(entry["thumbnail"], self.NAME)
+        self.assertNotIn("thumbnail", build_entry()[0])
+
+    def test_another_name_is_refused(self) -> None:
+        for name in (
+            "thumbnail.webp",
+            "thumbnail.0BADF00D.webp",
+            "a/thumbnail.0badf00d.webp",
+            "thumbnail.0badf00d.png",
+            1,
+        ):
+            with self.subTest(name=name), self.assertRaises(ShowcaseError):
+                parse_case(case_payload(thumbnail=name))
+
+    def test_the_file_must_be_the_one_its_name_says(self) -> None:
+        from xuebuild.showcase import _check_thumbnail, crc32_hex
+
+        data = b"RIFF\x04\x00\x00\x00WEBP"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case = root / "showcase" / "demo-case"
+            case.mkdir(parents=True)
+            right = f"thumbnail.{crc32_hex(data)}.webp"
+            with self.assertRaises(ShowcaseError):
+                _check_thumbnail(root, {"id": "demo-case", "thumbnail": right})
+            for name in (right, self.NAME):
+                (case / name).write_bytes(data)
+            _check_thumbnail(root, {"id": "demo-case", "thumbnail": right})
+            with self.assertRaises(ShowcaseError):
+                _check_thumbnail(root, {"id": "demo-case", "thumbnail": self.NAME})
+
+
 if __name__ == "__main__":
     unittest.main()
 

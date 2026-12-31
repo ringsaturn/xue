@@ -293,6 +293,7 @@ const CASE_OPTIONAL_FIELDS = [
   "fire",
   "river",
   "context",
+  "thumbnail",
 ] as const;
 
 /** A case's `showcase.json` row, rebuilt from its Item (docs/stac.md, "The

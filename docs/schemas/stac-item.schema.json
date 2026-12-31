@@ -65,7 +65,8 @@
         "xue:radar": {"type": "object"},
         "xue:fire": {"type": "object"},
         "xue:river": {"type": "object"},
-        "xue:context": {"type": "object"}
+        "xue:context": {"type": "object"},
+        "xue:thumbnail": {"description": "The case's picture for a list, a file of its directory named for its bytes.", "type": "string", "pattern": "^thumbnail\\.[0-9a-f]{8}\\.webp$"}
       }
     },
     "Asset": {

@@ -895,6 +895,7 @@ class CaseItemTests(unittest.TestCase):
             "fire": {"window": "fire/index.json", "byteLength": 9, "crc32": "0badf00d"},
             "river": {"index": "river/index.json", "byteLength": 9, "crc32": "0badf00d"},
             "context": {"file": "context/context.geojson", "credit": "OSM", "byteLength": 9, "crc32": "0badf00d"},
+            "thumbnail": "thumbnail.0badf00d.webp",
         }
         entry = self._entry(**blocks)
         properties = stac.case_item(entry, manifest, "0badf00d")["properties"]
