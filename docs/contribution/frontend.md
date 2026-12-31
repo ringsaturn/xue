@@ -1357,7 +1357,12 @@ made it opens on a wide window and is folded at 720 px and under, where the
 open card hides the legend, shows the whole title and takes half the screen
 at most. The list (`/showcase`) is written
 with the listed cases' cards and their `ItemList` (`showcase-cases`), which
-`showcase.ts` replaces once the catalog loads and keeps when it does not.
+`showcase.ts` replaces once the catalog loads and keeps when it does not. A
+card holds the title, three lines of the summary, the event's day and the
+region; the run, the span, the grid and the size are a line of the case's own
+panel (`features/case/casefacts.ts`). Its picture is the case's `thumbnail`,
+else the first frame's poster. A case opened on this device is marked on its
+card (`features/case/seencases.ts`, `xue-seen-cases` in `localStorage`).
 A case whose `timeline` is `yearly` holds a year a frame on a nominal axis,
 an hour a year from `runTime`: its card, its `noscript` facts and the
 `temporalCoverage` of its `Dataset` state the two years it spans

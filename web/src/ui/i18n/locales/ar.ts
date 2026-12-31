@@ -688,6 +688,7 @@ export const ar: Record<MessageKey, string> = {
   showcaseGridLabel: "الشبكة",
   showcaseSizeLabel: "الحجم",
   showcaseHours: "{count} h",
+  showcaseSeen: "شوهد",
   showcaseCaseAria: "فتح الحالة {title}",
   showcaseListAria: "قائمة حالات المعرض",
   showcaseBuiltOn: "مبني على Xue",
@@ -755,8 +756,6 @@ export const ar: Record<MessageKey, string> = {
   tcPagePeak: "أقصى رياح",
   tcPageMinPressure: "أدنى ضغط",
   tcPageForecasts: "التوقعات",
-  tcCardSeasons: "المواسم",
-  tcCardStorms: "العواصف",
   tcPageDetails: "صفحة العاصفة",
   tcPageSeasonList: "كل عواصف الموسم",
   tcCardBrowse: "تصفح حسب الموسم",
@@ -1062,7 +1061,5 @@ export const ar: Record<MessageKey, string> = {
   warmingCaseLink: "فتح هذا السجل في العارض",
   warmingCardSummary:
     "المتوسط السنوي لدرجة الحرارة على ارتفاع 2 م من ERA5: خريطة شذوذ لكل سنة، والمتوسط العالمي، وخمسة نطاقات عرض، والاتجاه.",
-  warmingCardYears: "السنوات",
-  warmingCardWarmest: "أدفأ سنة",
   warmingCardViewer: "في العارض",
 };

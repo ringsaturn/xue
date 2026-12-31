@@ -15,9 +15,11 @@ import type { RiverCase } from "../../products/river/case";
 import { PLANE_MIN_ZOOM } from "../../render/projection";
 import { cardPopup } from "../../ui/cardpopup";
 import { formatRegion } from "../../ui/format";
-import { caseHref, locale } from "../../ui/i18n/i18n";
+import { caseHref, locale, t } from "../../ui/i18n/i18n";
 import { captionText } from "./casecaptions";
+import { caseFactLine } from "./casefacts";
 import { buildMarkerCard, CaseMarkerLayers, MARKER_GLYPHS } from "./casemarkers";
+import { markCaseSeen } from "./seencases";
 import {
   caseCameraLimits,
   localizedText,
@@ -36,6 +38,7 @@ export interface CaseViewDeps {
   readonly caseMarkerList: HTMLUListElement;
   readonly casePartList: HTMLElement;
   readonly caseRegion: HTMLElement;
+  readonly caseFacts: HTMLElement;
   readonly caseRiverPanel: HTMLElement;
   readonly caseSummary: HTMLElement;
   readonly caseTitle: HTMLElement;
@@ -192,6 +195,8 @@ export function createCaseView(deps: CaseViewDeps) {
     deps.caseTitle.textContent = localizedText(showcaseCase.title, locale);
     deps.caseSummary.textContent = localizedText(showcaseCase.summary, locale);
     deps.caseRegion.textContent = formatRegion(showcaseCase.bbox);
+    deps.caseFacts.textContent = caseFactLine(showcaseCase, t);
+    markCaseSeen(showcaseCase.id);
     renderCaseMarkers(showcaseCase);
     renderCaseParts(showcaseCase);
     syncCaseCaption();

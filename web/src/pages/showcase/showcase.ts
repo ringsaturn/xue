@@ -1,20 +1,20 @@
 import "../../fonts/ibm-plex-mono/ibm-plex-mono.css";
 import "./showcase.page.css";
 
-import { isObservationModel, type PosterDescriptor, parseBundleMetadata } from "../../data/manifest";
+import { type PosterDescriptor, parseBundleMetadata } from "../../data/manifest";
 import { fetchPoster, isPosterSupported } from "../../decode/poster";
+import { caseDate } from "../../features/case/casefacts";
+import { seenCases } from "../../features/case/seencases";
 import {
+  caseThumbnailUrl,
   fetchCaseManifest,
   fetchCatalog,
   listedCases,
   localizedText,
   type ShowcaseCase,
 } from "../../features/case/showcase-catalog";
-import { CLIMATE_CASE_ID, formatYears, splitClimateCase, yearlySpan } from "../../products/climate/case";
-import { formatDifference } from "../../products/climate/format";
-import { CLIMATE_RECORD } from "../../products/climate/record";
+import { CLIMATE_CASE_ID, splitClimateCase } from "../../products/climate/case";
 import { paintStripes, registeredScale, stripeColours } from "../../products/climate/scale";
-import { FIRST_YEAR, LAST_YEAR, trendPerDecade, warmestIndices } from "../../products/climate/warming";
 import { type ArchiveCatalog, TcArchive } from "../../products/tc/archive";
 import { archivePagePath } from "../../products/tc/pages";
 import { paintSeason } from "../../products/tc/poster";
@@ -24,7 +24,7 @@ import { dataBaseUrl, SITE_NAME } from "../../site/site";
 import { casePathname } from "../../site/sitepaths";
 import { bootPage } from "../../ui/boot";
 import { required } from "../../ui/dom";
-import { formatBytes, formatRegion, formatUtcHour } from "../../ui/format";
+import { formatRegion } from "../../ui/format";
 import { caseHref, locale, type MessageKey, onLocaleChange, shellPath, t } from "../../ui/i18n/i18n";
 
 /**
@@ -37,9 +37,8 @@ import { caseHref, locale, type MessageKey, onLocaleChange, shellPath, t } from 
  * writes each language's copy of this page with the cards already in it
  * (`web/tooling/sitepages.ts`); the catalog read here replaces them, and they
  * stay when it cannot be read. No decoder, no map — the only heavy thing it touches is
- * each case's first-frame poster, which it paints as the card's thumbnail
- * through the same `DecompressionStream` path the viewer uses (a poster is
- * under a kilobyte, so a card costs about as much as an icon).
+ * each case's thumbnail: its own picture, else its first-frame poster, painted
+ * through the same `DecompressionStream` path the viewer uses.
  *
  * Two cards are pinned ahead of the cases' and stand outside them: the
  * storm archive's, and the climate record's, which opens the warming page.
@@ -57,17 +56,6 @@ await bootPage({ path: "/showcase", print: true });
 
 const list = required<HTMLUListElement>("showcase-list");
 const status = required<HTMLParagraphElement>("showcase-status");
-
-function definition(label: string, value: string, wide = false): HTMLElement {
-  const item = document.createElement("div");
-  if (wide) item.className = "is-wide";
-  const term = document.createElement("dt");
-  term.textContent = label;
-  const description = document.createElement("dd");
-  description.textContent = value;
-  item.append(term, description);
-  return item;
-}
 
 /** One card. The canvas is the thumbnail's, and a card rebuilt for another
  * language takes the one already painted. */
@@ -89,7 +77,11 @@ function buildCard(
   const code = document.createElement("span");
   code.className = "showcase-code";
   code.textContent = showcaseCase.model;
-  figure.append(canvas, code);
+  const seen = document.createElement("span");
+  seen.className = "showcase-seen";
+  seen.textContent = `✓ ${t("showcaseSeen")}`;
+  figure.append(canvas, code, seen);
+  item.dataset.case = showcaseCase.id;
 
   const body = document.createElement("div");
   body.className = "showcase-body";
@@ -100,43 +92,26 @@ function buildCard(
   const summary = document.createElement("p");
   summary.className = "showcase-summary";
   summary.textContent = localizedText(showcaseCase.summary, locale);
-  // The card shows two lines of it; the whole of it on hover.
+  // The card shows three lines of it; the whole of it on hover.
   summary.title = summary.textContent;
 
-  const facts = document.createElement("dl");
-  facts.className = "showcase-facts";
-  // Observations have no run cycle and no lead time: the run line is where
-  // the series starts, and the range is how long it runs. A case whose
-  // frames are years states the years it spans: its run time and hours are
-  // the nominal axis the years are stored on.
-  const observations = isObservationModel(showcaseCase.modelId);
-  const years = yearlySpan(showcaseCase);
-  if (showcaseCase.eventTime) facts.append(definition(t("showcaseEventLabel"), formatUtcHour(showcaseCase.eventTime)));
-  if (years) facts.append(definition(t("showcaseSpanLabel"), formatYears(years)));
-  else {
-    facts.append(
-      definition(t(observations ? "showcaseSeriesLabel" : "showcaseRunLabel"), formatUtcHour(showcaseCase.runTime)),
-      definition(
-        t(observations ? "showcaseSpanLabel" : "showcaseRangeLabel"),
-        t("showcaseHours", { count: showcaseCase.forecastHours }),
-      ),
-    );
-  }
-  facts.append(
-    definition(t("showcaseRegionLabel"), formatRegion(showcaseCase.bbox), true),
-    definition(t("showcaseGridLabel"), `${showcaseCase.grid.width}×${showcaseCase.grid.height}`),
-    definition(t("showcaseSizeLabel"), formatBytes(showcaseCase.byteLength)),
-  );
-
-  body.append(title, summary, facts);
-  // The foot pins the play affordance to the card's bottom edge, so a row of
-  // cards ends on one line however long their summaries run.
+  body.append(title, summary);
+  // The foot stays on the card's bottom edge, so a row of cards ends on one
+  // line however long their summaries run. The run, the grid and the size
+  // are on the case's own panel.
   const foot = document.createElement("div");
   foot.className = "showcase-foot";
+  const when = document.createElement("span");
+  when.className = "showcase-when";
+  const day = document.createElement("time");
+  day.textContent = caseDate(showcaseCase);
+  const region = document.createElement("span");
+  region.textContent = formatRegion(showcaseCase.bbox);
+  when.append(day, region);
   const play = document.createElement("span");
   play.className = "showcase-play";
   play.setAttribute("aria-hidden", "true");
-  foot.append(play);
+  foot.append(when, play);
   body.append(foot);
 
   link.append(figure, body);
@@ -146,7 +121,7 @@ function buildCard(
 
 /** The storm archive's card: always the list's first, opening the storm
  * map. Its thumbnail is the season running now, every track in its
- * intensity colors (`products/tc/poster.ts`); its facts are the archive's own. */
+ * intensity colors (`products/tc/poster.ts`). */
 function buildStormCard(
   catalog: ArchiveCatalog,
   canvas: HTMLCanvasElement = document.createElement("canvas"),
@@ -174,14 +149,7 @@ function buildStormCard(
   const summary = document.createElement("p");
   summary.className = "showcase-summary";
   summary.textContent = t("tcHistoryIntro");
-  const facts = document.createElement("dl");
-  facts.className = "showcase-facts";
-  facts.append(
-    definition(t("tcCardSeasons"), span),
-    definition(t("tcCardStorms"), String(catalog.seasons.reduce((sum, entry) => sum + entry.storms, 0))),
-    definition(t("tcPageForecasts"), String(catalog.months.reduce((sum, entry) => sum + entry.records, 0))),
-  );
-  body.append(title, summary, facts);
+  body.append(title, summary);
   const foot = document.createElement("div");
   foot.className = "showcase-foot";
   // The tags' place holds the link to the static season pages, a sibling
@@ -203,8 +171,7 @@ function buildStormCard(
 
 /** The climate record's card: after the storm archive's, opening the
  * warming page. Its thumbnail is the record's 47 years as stripes in the
- * colour of each year's global mean anomaly; its facts are the record's
- * own, which ships in the page (`products/climate/record.ts`). */
+ * colour of each year's global mean anomaly. */
 function buildWarmingCard(canvas: HTMLCanvasElement = document.createElement("canvas")): {
   item: HTMLLIElement;
   canvas: HTMLCanvasElement;
@@ -233,15 +200,7 @@ function buildWarmingCard(canvas: HTMLCanvasElement = document.createElement("ca
   summary.className = "showcase-summary";
   summary.textContent = t("warmingCardSummary");
   summary.title = summary.textContent;
-  const facts = document.createElement("dl");
-  facts.className = "showcase-facts";
-  const warmest = warmestIndices(CLIMATE_RECORD.global, 1)[0];
-  facts.append(
-    definition(t("warmingCardYears"), formatYears([FIRST_YEAR, LAST_YEAR])),
-    definition(t("warmingCardWarmest"), warmest === undefined ? "" : String(FIRST_YEAR + warmest)),
-    definition(t("warmingFactTrend"), formatDifference(trendPerDecade(CLIMATE_RECORD.global), 2), true),
-  );
-  body.append(title, summary, facts);
+  body.append(title, summary);
   const foot = document.createElement("div");
   foot.className = "showcase-foot";
   // The tags' place holds the link to the record as a case of the viewer,
@@ -292,10 +251,38 @@ async function paintStormCard(canvas: HTMLCanvasElement, catalog: ArchiveCatalog
   if (paintSeason(canvas, overview)) canvas.classList.add("is-painted");
 }
 
-/** Paint one case's first frame into its card. Best effort: a card without a
- * thumbnail is still a complete card, so any failure just leaves the
- * placeholder in place. */
+/** Show the mark on the cards of the cases opened on this device. */
+function syncSeen(): void {
+  const seen = seenCases();
+  for (const item of list.querySelectorAll<HTMLElement>("li[data-case]"))
+    item.classList.toggle("is-seen", seen.has(item.dataset.case!));
+}
+
+/** Paint one case's own picture into its card; false where it has none or it
+ * does not load. */
+async function paintPicture(showcaseCase: ShowcaseCase, canvas: HTMLCanvasElement): Promise<boolean> {
+  const url = caseThumbnailUrl(dataBaseUrl(), showcaseCase);
+  const context = canvas.getContext("2d");
+  if (url === null || !context) return false;
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    return false;
+  }
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  context.drawImage(image, 0, 0);
+  canvas.classList.add("is-painted");
+  return true;
+}
+
+/** Paint one case's thumbnail into its card: its own picture, else its first
+ * frame. Best effort: a card without a thumbnail is still a complete card, so
+ * any failure just leaves the placeholder in place. */
 async function paintThumbnail(showcaseCase: ShowcaseCase, canvas: HTMLCanvasElement): Promise<void> {
+  if (await paintPicture(showcaseCase, canvas)) return;
   if (!isPosterSupported()) return;
   const loaded = await fetchCaseManifest(dataBaseUrl(), showcaseCase);
   // The wind bundle ships no poster, so a wind-first case falls back to
@@ -396,8 +383,12 @@ function renderCards(): void {
   // The build's cards stand until a catalog has been read.
   const items = listed.length > 0 ? cards.map((card) => card.item) : builtCards;
   list.replaceChildren(...(pinned ? [pinned.item] : []), ...(climate ? [climate.item] : []), ...items);
+  syncSeen();
   if (listed.length > 0) publishCaseList(listed);
 }
+
+// Back from a case, the browser may show this page as it was left.
+window.addEventListener("pageshow", syncSeen);
 
 async function render(): Promise<void> {
   try {
@@ -412,8 +403,6 @@ async function render(): Promise<void> {
     else status.hidden = true;
     if (listed.length === 0) return;
     renderCards();
-    // Thumbnails are posters — under a kilobyte each — so the handful a
-    // catalog holds can all be fetched at once.
     await Promise.allSettled(
       cases.map((showcaseCase) => paintThumbnail(showcaseCase, thumbnails.get(showcaseCase.id)!)),
     );

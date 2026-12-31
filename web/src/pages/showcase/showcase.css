@@ -32,7 +32,7 @@
 
 .showcase-card .showcase-card-link {
   position: absolute;
-  bottom: 27px;
+  bottom: 20px;
   left: 17px;
   display: inline-flex;
   height: auto;
@@ -102,6 +102,23 @@
   font-weight: 400;
 }
 
+.showcase-seen {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: none;
+  padding: 3px 7px;
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.is-seen .showcase-seen {
+  display: block;
+}
+
 .showcase-body {
   display: flex;
   flex: 1;
@@ -109,7 +126,7 @@
   padding: 14px 16px 16px;
 }
 
-/* A card is a teaser: the title holds two lines and the summary five, the
+/* A card is a teaser: the title holds two lines and the summary three, the
    rest clipped (the whole summary is the card's tooltip, and the case's
    own banner in the viewer), so a row of cards stays one height. */
 .showcase-body h2 {
@@ -128,7 +145,7 @@
 
 .showcase-summary {
   display: -webkit-box;
-  margin: 0 0 14px;
+  margin: 0;
   overflow: hidden;
   color: var(--muted);
   font-size: var(--fs-2);
@@ -174,22 +191,38 @@
   grid-column: 1 / -1;
 }
 
-/* The tag row sits at the card's foot whatever the summary's length, so a
-   row of cards ends on one line. */
+/* The foot sits at the card's bottom whatever the summary's length, so a row
+   of cards ends on one line. */
 .showcase-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 10px;
+}
+
+/* The day, then where; on a narrow card one under the other. */
+.showcase-when {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-1);
+}
+
+.showcase-when time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .showcase-play {
   display: flex;
   margin-left: auto;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   flex: none;
   align-items: center;
   justify-content: center;
