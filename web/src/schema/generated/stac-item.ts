@@ -8,10 +8,11 @@ import { checkCrc32, type Crc32, checkGrid, type Grid, checkTimestamp, type Time
 const PATTERN_1 = new RegExp("^[a-z][a-z0-9]*$", "u");
 const PATTERN_2 = new RegExp("^[a-z0-9-]+$", "u");
 const PATTERN_3 = new RegExp("^\\d{10}$", "u");
-const PATTERN_4 = new RegExp("^(?![/]|https?:)", "u");
-const PATTERN_5 = new RegExp("^\\d{12}$", "u");
-const PATTERN_6 = new RegExp("^b20204[0-9a-f]{8}$", "u");
-const PATTERN_7 = new RegExp("^(?![/]|https?:)(?:[^?]*/)?manifest\\.json\\?v=[0-9a-f]{8}$", "u");
+const PATTERN_4 = new RegExp("^thumbnail\\.[0-9a-f]{8}\\.webp$", "u");
+const PATTERN_5 = new RegExp("^(?![/]|https?:)", "u");
+const PATTERN_6 = new RegExp("^\\d{12}$", "u");
+const PATTERN_7 = new RegExp("^b20204[0-9a-f]{8}$", "u");
+const PATTERN_8 = new RegExp("^(?![/]|https?:)(?:[^?]*/)?manifest\\.json\\?v=[0-9a-f]{8}$", "u");
 
 /** An ISO 8601 UTC instant. */
 export type Instant = string;
@@ -48,7 +49,7 @@ export function checkLocalized(v: unknown, at: string): asserts v is Localized {
 }
 
 /** The run's identity, as its manifest states it, and the bundles in the manifest's order; on a case Item also its showcase.json row's fields (docs/stac.md, "The showcase"). */
-export type Properties = { datetime: Instant; start_datetime: Instant; end_datetime: Instant; title?: string; description?: string; license?: string; "xue:model": string; "xue:product": string; "xue:source": string; "xue:runTime": Timestamp; "xue:forecastHours": number; "xue:observation"?: boolean; "xue:manifestSchemaVersion": 5; "xue:frameCount"?: number | null; "xue:grid"?: (Grid) | (TierGrid); "xue:bundles": BundleId[]; "xue:case"?: string; "xue:title"?: Localized; "xue:summary"?: Localized; "xue:bbox"?: Bounds; "xue:dataBbox"?: Bounds; "xue:run": string; "xue:variables"?: BundleId[]; "xue:defaultVariable"?: BundleId; "xue:byteLength"?: number; "xue:eventTime"?: Instant; "xue:timeZone"?: string; "xue:timeline"?: "daily" | "yearly"; "xue:tags"?: string[]; "xue:credit"?: string; "xue:view"?: Record<string, unknown>; "xue:markers"?: (Record<string, unknown>)[]; "xue:captions"?: (Record<string, unknown>)[]; "xue:parts"?: (Record<string, unknown>)[]; "xue:wind"?: Record<string, unknown>; "xue:imagery"?: Record<string, unknown>; "xue:radar"?: Record<string, unknown>; "xue:fire"?: Record<string, unknown>; "xue:river"?: Record<string, unknown>; "xue:context"?: Record<string, unknown> };
+export type Properties = { datetime: Instant; start_datetime: Instant; end_datetime: Instant; title?: string; description?: string; license?: string; "xue:model": string; "xue:product": string; "xue:source": string; "xue:runTime": Timestamp; "xue:forecastHours": number; "xue:observation"?: boolean; "xue:manifestSchemaVersion": 5; "xue:frameCount"?: number | null; "xue:grid"?: (Grid) | (TierGrid); "xue:bundles": BundleId[]; "xue:case"?: string; "xue:title"?: Localized; "xue:summary"?: Localized; "xue:bbox"?: Bounds; "xue:dataBbox"?: Bounds; "xue:run": string; "xue:variables"?: BundleId[]; "xue:defaultVariable"?: BundleId; "xue:byteLength"?: number; "xue:eventTime"?: Instant; "xue:timeZone"?: string; "xue:timeline"?: "daily" | "yearly"; "xue:tags"?: string[]; "xue:credit"?: string; "xue:view"?: Record<string, unknown>; "xue:markers"?: (Record<string, unknown>)[]; "xue:captions"?: (Record<string, unknown>)[]; "xue:parts"?: (Record<string, unknown>)[]; "xue:wind"?: Record<string, unknown>; "xue:imagery"?: Record<string, unknown>; "xue:radar"?: Record<string, unknown>; "xue:fire"?: Record<string, unknown>; "xue:river"?: Record<string, unknown>; "xue:context"?: Record<string, unknown>; "xue:thumbnail"?: string };
 
 export function checkProperties(v: unknown, at: string): asserts v is Properties {
   isObject(v, at);
@@ -224,6 +225,10 @@ export function checkProperties(v: unknown, at: string): asserts v is Properties
   if (v56 !== undefined) {
     isObject(v56, at + ".xue:context");
   }
+  const v57 = v["xue:thumbnail"];
+  if (v57 !== undefined) {
+    isString(v57, at + ".xue:thumbnail", PATTERN_4);
+  }
 }
 
 /** One artifact. href is relative to the Item. A data asset carries xue:tier; a reduced tier also xue:bandwidth and xue:grid as {width, height}; a full tier the bundle's grid block as xue:bundleGrid when its manifest entry has one; a poster its bundle's metadata as xue:metadata. */
@@ -231,87 +236,87 @@ export type Asset = { href: string; type?: string; title?: string; roles: string
 
 export function checkAsset(v: unknown, at: string): asserts v is Asset {
   isObject(v, at);
-  const v57 = field(v, "href", at);
-  isString(v57, at + ".href", PATTERN_4);
-  const v58 = v["type"];
-  if (v58 !== undefined) {
-    isString(v58, at + ".type");
-  }
-  const v59 = v["title"];
+  const v58 = field(v, "href", at);
+  isString(v58, at + ".href", PATTERN_5);
+  const v59 = v["type"];
   if (v59 !== undefined) {
-    isString(v59, at + ".title");
+    isString(v59, at + ".type");
   }
-  const v60 = field(v, "roles", at);
-  isList(v60, at + ".roles", 1);
-  for (let i61 = 0; i61 < v60.length; i61++) {
-    const v62: unknown = v60[i61];
-    isString(v62, at + ".roles[" + i61 + "]");
+  const v60 = v["title"];
+  if (v60 !== undefined) {
+    isString(v60, at + ".title");
   }
-  const v63 = v["xue:kind"];
-  if (v63 !== undefined) {
-    isOneOf(v63, at + ".xue:kind", ["manifest","store","container","poster","video","video-index"]);
+  const v61 = field(v, "roles", at);
+  isList(v61, at + ".roles", 1);
+  for (let i62 = 0; i62 < v61.length; i62++) {
+    const v63: unknown = v61[i62];
+    isString(v63, at + ".roles[" + i62 + "]");
   }
-  const v64 = v["xue:tier"];
+  const v64 = v["xue:kind"];
   if (v64 !== undefined) {
-    isOneOf(v64, at + ".xue:tier", ["full","half","quarter","eighth"]);
+    isOneOf(v64, at + ".xue:kind", ["manifest","store","container","poster","video","video-index"]);
   }
-  const v65 = v["xue:bundle"];
+  const v65 = v["xue:tier"];
   if (v65 !== undefined) {
-    checkBundleId(v65, at + ".xue:bundle");
+    isOneOf(v65, at + ".xue:tier", ["full","half","quarter","eighth"]);
   }
-  const v66 = v["xue:segment"];
+  const v66 = v["xue:bundle"];
   if (v66 !== undefined) {
-    isString(v66, at + ".xue:segment", PATTERN_5);
+    checkBundleId(v66, at + ".xue:bundle");
   }
-  const v67 = v["xue:series"];
+  const v67 = v["xue:segment"];
   if (v67 !== undefined) {
-    isOneOf(v67, at + ".xue:series", [true]);
+    isString(v67, at + ".xue:segment", PATTERN_6);
   }
-  const v68 = v["xue:columns"];
+  const v68 = v["xue:series"];
   if (v68 !== undefined) {
-    isOneOf(v68, at + ".xue:columns", [true]);
+    isOneOf(v68, at + ".xue:series", [true]);
   }
-  const v69 = v["xue:crc32"];
+  const v69 = v["xue:columns"];
   if (v69 !== undefined) {
-    checkCrc32(v69, at + ".xue:crc32");
+    isOneOf(v69, at + ".xue:columns", [true]);
   }
-  const v70 = v["file:size"];
+  const v70 = v["xue:crc32"];
   if (v70 !== undefined) {
-    isInteger(v70, at + ".file:size", 1);
+    checkCrc32(v70, at + ".xue:crc32");
   }
-  const v71 = v["file:checksum"];
+  const v71 = v["file:size"];
   if (v71 !== undefined) {
-    isString(v71, at + ".file:checksum", PATTERN_6);
+    isInteger(v71, at + ".file:size", 1);
   }
-  const v72 = v["xue:bandwidth"];
+  const v72 = v["file:checksum"];
   if (v72 !== undefined) {
-    isInteger(v72, at + ".xue:bandwidth", 1);
+    isString(v72, at + ".file:checksum", PATTERN_7);
   }
-  const v73 = v["xue:grid"];
+  const v73 = v["xue:bandwidth"];
   if (v73 !== undefined) {
-    checkTierGrid(v73, at + ".xue:grid");
+    isInteger(v73, at + ".xue:bandwidth", 1);
   }
-  const v74 = v["xue:bundleGrid"];
+  const v74 = v["xue:grid"];
   if (v74 !== undefined) {
-    checkGrid(v74, at + ".xue:bundleGrid");
+    checkTierGrid(v74, at + ".xue:grid");
   }
-  const v75 = v["xue:metadata"];
+  const v75 = v["xue:bundleGrid"];
   if (v75 !== undefined) {
-    isAnyOf(v75, at + ".xue:metadata", [
+    checkGrid(v75, at + ".xue:bundleGrid");
+  }
+  const v76 = v["xue:metadata"];
+  if (v76 !== undefined) {
+    isAnyOf(v76, at + ".xue:metadata", [
       (x: unknown, a: string): void => {
         checkBundleMetadataV3(x, a);
       },
       (x: unknown, a: string): void => {
         isObject(x, a);
-        const v76 = field(x, "schemaVersion", a);
-        isInteger(v76, a + ".schemaVersion");
-        isOneOf(v76, a + ".schemaVersion", [1,2]);
+        const v77 = field(x, "schemaVersion", a);
+        isInteger(v77, a + ".schemaVersion");
+        isOneOf(v77, a + ".schemaVersion", [1,2]);
       },
     ]);
   }
-  const v77 = v["xue:codec"];
-  if (v77 !== undefined) {
-    isString(v77, at + ".xue:codec");
+  const v78 = v["xue:codec"];
+  if (v78 !== undefined) {
+    isString(v78, at + ".xue:codec");
   }
 }
 
@@ -320,22 +325,22 @@ export type ManifestAsset = { href: string; type?: "application/json"; roles: st
 
 export function checkManifestAsset(v: unknown, at: string): asserts v is ManifestAsset {
   isObject(v, at);
-  const v78 = field(v, "href", at);
-  isString(v78, at + ".href", PATTERN_7);
-  const v79 = v["type"];
-  if (v79 !== undefined) {
-    isOneOf(v79, at + ".type", ["application/json"]);
+  const v79 = field(v, "href", at);
+  isString(v79, at + ".href", PATTERN_8);
+  const v80 = v["type"];
+  if (v80 !== undefined) {
+    isOneOf(v80, at + ".type", ["application/json"]);
   }
-  const v80 = field(v, "roles", at);
-  isList(v80, at + ".roles", 1);
-  for (let i81 = 0; i81 < v80.length; i81++) {
-    const v82: unknown = v80[i81];
-    isString(v82, at + ".roles[" + i81 + "]");
+  const v81 = field(v, "roles", at);
+  isList(v81, at + ".roles", 1);
+  for (let i82 = 0; i82 < v81.length; i82++) {
+    const v83: unknown = v81[i82];
+    isString(v83, at + ".roles[" + i82 + "]");
   }
-  const v83 = field(v, "xue:kind", at);
-  isOneOf(v83, at + ".xue:kind", ["manifest"]);
-  const v84 = field(v, "xue:crc32", at);
-  checkCrc32(v84, at + ".xue:crc32");
+  const v84 = field(v, "xue:kind", at);
+  isOneOf(v84, at + ".xue:kind", ["manifest"]);
+  const v85 = field(v, "xue:crc32", at);
+  checkCrc32(v85, at + ".xue:crc32");
 }
 
 /** A reduced tier's or a poster's grid size. */
@@ -343,27 +348,27 @@ export type TierGrid = { width: number; height: number };
 
 export function checkTierGrid(v: unknown, at: string): asserts v is TierGrid {
   isObject(v, at);
-  const v85 = field(v, "width", at);
-  isInteger(v85, at + ".width", 1);
-  const v86 = field(v, "height", at);
-  isInteger(v86, at + ".height", 1);
+  const v86 = field(v, "width", at);
+  isInteger(v86, at + ".width", 1);
+  const v87 = field(v, "height", at);
+  isInteger(v87, at + ".height", 1);
 }
 
 export type Link = { rel: string; href: string; type?: string; title?: string };
 
 export function checkLink(v: unknown, at: string): asserts v is Link {
   isObject(v, at);
-  const v87 = field(v, "rel", at);
-  isString(v87, at + ".rel", undefined, 1);
-  const v88 = field(v, "href", at);
-  isString(v88, at + ".href", undefined, 1);
-  const v89 = v["type"];
-  if (v89 !== undefined) {
-    isString(v89, at + ".type");
-  }
-  const v90 = v["title"];
+  const v88 = field(v, "rel", at);
+  isString(v88, at + ".rel", undefined, 1);
+  const v89 = field(v, "href", at);
+  isString(v89, at + ".href", undefined, 1);
+  const v90 = v["type"];
   if (v90 !== undefined) {
-    isString(v90, at + ".title");
+    isString(v90, at + ".type");
+  }
+  const v91 = v["title"];
+  if (v91 !== undefined) {
+    isString(v91, at + ".title");
   }
 }
 
@@ -372,46 +377,46 @@ export type StacRunItem = { type: "Feature"; stac_version: "1.1.0"; stac_extensi
 
 export function checkStacRunItem(v: unknown, at: string): asserts v is StacRunItem {
   isObject(v, at);
-  const v91 = field(v, "type", at);
-  isOneOf(v91, at + ".type", ["Feature"]);
-  const v92 = field(v, "stac_version", at);
-  isOneOf(v92, at + ".stac_version", ["1.1.0"]);
-  const v93 = v["stac_extensions"];
-  if (v93 !== undefined) {
-    isList(v93, at + ".stac_extensions");
-    for (let i94 = 0; i94 < v93.length; i94++) {
-      const v95: unknown = v93[i94];
-      isString(v95, at + ".stac_extensions[" + i94 + "]");
+  const v92 = field(v, "type", at);
+  isOneOf(v92, at + ".type", ["Feature"]);
+  const v93 = field(v, "stac_version", at);
+  isOneOf(v93, at + ".stac_version", ["1.1.0"]);
+  const v94 = v["stac_extensions"];
+  if (v94 !== undefined) {
+    isList(v94, at + ".stac_extensions");
+    for (let i95 = 0; i95 < v94.length; i95++) {
+      const v96: unknown = v94[i95];
+      isString(v96, at + ".stac_extensions[" + i95 + "]");
     }
   }
-  const v96 = field(v, "id", at);
-  isString(v96, at + ".id", undefined, 1);
-  const v97 = v["collection"];
-  if (v97 !== undefined) {
-    isString(v97, at + ".collection", undefined, 1);
-  }
-  const v98 = v["bbox"];
+  const v97 = field(v, "id", at);
+  isString(v97, at + ".id", undefined, 1);
+  const v98 = v["collection"];
   if (v98 !== undefined) {
-    isList(v98, at + ".bbox", 4, 4);
-    for (let i99 = 0; i99 < v98.length; i99++) {
-      const v100: unknown = v98[i99];
-      isNumber(v100, at + ".bbox[" + i99 + "]");
+    isString(v98, at + ".collection", undefined, 1);
+  }
+  const v99 = v["bbox"];
+  if (v99 !== undefined) {
+    isList(v99, at + ".bbox", 4, 4);
+    for (let i100 = 0; i100 < v99.length; i100++) {
+      const v101: unknown = v99[i100];
+      isNumber(v101, at + ".bbox[" + i100 + "]");
     }
   }
-  const v101 = field(v, "properties", at);
-  checkProperties(v101, at + ".properties");
-  const v102 = field(v, "assets", at);
-  isObject(v102, at + ".assets");
-  const v103 = field(v102, "manifest", at + ".assets");
-  checkManifestAsset(v103, at + ".assets.manifest");
-  for (const [k104, v105] of Object.entries(v102)) {
-    if ((["manifest"] as string[]).includes(k104)) continue;
-    checkAsset(v105, at + ".assets." + k104);
+  const v102 = field(v, "properties", at);
+  checkProperties(v102, at + ".properties");
+  const v103 = field(v, "assets", at);
+  isObject(v103, at + ".assets");
+  const v104 = field(v103, "manifest", at + ".assets");
+  checkManifestAsset(v104, at + ".assets.manifest");
+  for (const [k105, v106] of Object.entries(v103)) {
+    if ((["manifest"] as string[]).includes(k105)) continue;
+    checkAsset(v106, at + ".assets." + k105);
   }
-  const v106 = field(v, "links", at);
-  isList(v106, at + ".links");
-  for (let i107 = 0; i107 < v106.length; i107++) {
-    const v108: unknown = v106[i107];
-    checkLink(v108, at + ".links[" + i107 + "]");
+  const v107 = field(v, "links", at);
+  isList(v107, at + ".links");
+  for (let i108 = 0; i108 < v107.length; i108++) {
+    const v109: unknown = v107[i108];
+    checkLink(v109, at + ".links[" + i108 + "]");
   }
 }

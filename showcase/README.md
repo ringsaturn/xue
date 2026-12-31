@@ -381,6 +381,17 @@ retires a case.
    `crc32` when the catalog is written. A shell that does not know the block
    draws none.
 
+   A case may carry a thumbnail, the picture its card in the showcase list
+   shows; without one the card paints the first frame, which is often from
+   before the event. It is a WebP in the case's directory named for the CRC32
+   of its bytes, so that a new picture is a new object: 16:9, 960 px wide,
+   at most 200 KB, the viewer's own map at the event's hour with the labels
+   off (it is one picture for every language).
+
+   ```json
+   "thumbnail": "thumbnail.0badf00d.webp"
+   ```
+
    Prose is the definition's to change after the fact: a translation added
    or a summary corrected reaches the catalog with
 
@@ -389,7 +400,7 @@ retires a case.
    ```
 
    which rewrites each built case's `case.json` (title, summary, default
-   variable, event time, tags, credit, radar, fire, river, imagery, wind, context, markers, captions, view, parts) from its definition and regenerates
+   variable, event time, tags, credit, radar, fire, river, imagery, wind, context, markers, captions, view, parts, thumbnail) from its definition and regenerates
    `showcase.json`, refetching nothing — the bundles are untouched, and a
    definition that now names a different run, box, range or variable set
    is refused and needs a rebuild.

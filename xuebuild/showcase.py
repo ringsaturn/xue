@@ -228,6 +228,10 @@ class CaseSpec:
     locale, in the order the viewer offers them, this case among them. The
     showcase lists this case alone for the whole set and the viewer
     switches between its parts. Carried onto the catalog row as given."""
+    thumbnail: str | None = None
+    """The picture the showcase's card shows (:func:`_thumbnail_name`): a
+    file of the case's directory, ``thumbnail.<crc32>.webp``. A case without
+    one shows its first frame."""
 
     @property
     def output_subdirectory(self) -> str:
@@ -425,6 +429,9 @@ def parse_case(payload: dict[str, Any], *, source_name: str = "<case>") -> CaseS
     captions = _captions_block(captions, case_id) if captions is not None else []
     parts = payload.get("parts")
     parts = _parts_block(parts, case_id) if parts is not None else []
+    thumbnail = payload.get("thumbnail")
+    if thumbnail is not None:
+        thumbnail = _thumbnail_name(thumbnail, case_id)
 
     return CaseSpec(
         id=case_id,
@@ -453,6 +460,7 @@ def parse_case(payload: dict[str, Any], *, source_name: str = "<case>") -> CaseS
         captions=tuple(captions),
         view=view,
         parts=tuple(parts),
+        thumbnail=thumbnail,
     )
 
 
@@ -624,6 +632,32 @@ def _context_block(value: object, case_id: str) -> dict[str, str]:
     if not isinstance(credit, str) or not credit.strip() or len(credit) > 200 or not credit.isprintable():
         raise ShowcaseError(f"case {case_id}: context.credit must be a line of at most 200 characters")
     return {"file": file, "credit": credit.strip()}
+
+
+_THUMBNAIL_NAME = re.compile(r"thumbnail\.([0-9a-f]{8})\.webp")
+
+MAX_THUMBNAIL_BYTES = 200_000
+"""The list loads every case's picture at once."""
+
+
+def _thumbnail_name(value: object, case_id: str) -> str:
+    """A case's ``thumbnail``: a WebP named for the CRC32 of its bytes, so a
+    new picture is a new object."""
+    if not isinstance(value, str) or not _THUMBNAIL_NAME.fullmatch(value):
+        raise ShowcaseError(f"case {case_id}: thumbnail must be named thumbnail.<crc32>.webp")
+    return value
+
+
+def _check_thumbnail(output_root: Path, entry: dict[str, Any]) -> None:
+    """The picture is in the case's directory and is the one its name says."""
+    path = output_root / SHOWCASE_DIRECTORY / entry["id"] / entry["thumbnail"]
+    if not path.is_file():
+        raise ShowcaseError(f"case {entry['id']} names a thumbnail that is not there: {path}")
+    data = path.read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP" or len(data) > MAX_THUMBNAIL_BYTES:
+        raise ShowcaseError(f"case {entry['id']}: {path} is not a WebP of at most {MAX_THUMBNAIL_BYTES} bytes")
+    if _THUMBNAIL_NAME.fullmatch(entry["thumbnail"])[1] != crc32_hex(data):
+        raise ShowcaseError(f"case {entry['id']}: {path} is not named for its CRC32, {crc32_hex(data)}")
 
 
 def _context_positions(coordinates: object, depth: int) -> list[Sequence[float]]:
@@ -1107,6 +1141,8 @@ def build_catalog_entry(
         entry["view"] = dict(spec.view)
     if spec.parts:
         entry["parts"] = [dict(part) for part in spec.parts]
+    if spec.thumbnail:
+        entry["thumbnail"] = spec.thumbnail
     validate_catalog_entry(entry)
     return entry
 
@@ -1170,12 +1206,14 @@ def validate_catalog_entry(entry: dict[str, Any]) -> None:
         _context_block(entry["context"], entry["id"])
     if "parts" in entry:
         _parts_block(entry["parts"], entry["id"], REQUIRED_LOCALES)
+    if "thumbnail" in entry:
+        _thumbnail_name(entry["thumbnail"], entry["id"])
 
 
 def refresh_sidecar(spec: CaseSpec, output_root: Path) -> dict[str, Any]:
     """Rewrite a built case's sidecar from its definition without rebuilding
     it: the prose (title, summary), the default variable, the event time,
-    the time zone, the tags, the credit, the river, the context, the markers, the captions, the view and the parts are the definition's to change — a
+    the time zone, the tags, the credit, the river, the context, the markers, the captions, the view, the parts and the thumbnail are the definition's to change — a
     translation added, a summary corrected, the camera moved — and none of
     them names a byte of the bundles. What does (model, run, box, variables) must still match, so a
     definition that has moved on from what was built is refused and the
@@ -1228,6 +1266,7 @@ def refresh_sidecar(spec: CaseSpec, output_root: Path) -> dict[str, Any]:
         ("context", dict(spec.context) if spec.context else None),
         ("view", dict(spec.view) if spec.view else None),
         ("parts", [dict(part) for part in spec.parts] if spec.parts else None),
+        ("thumbnail", spec.thumbnail),
     ):
         if value:
             entry[key] = value
@@ -1275,6 +1314,8 @@ def collect_catalog(output_root: Path) -> dict[str, Any]:
             entry["river"] = _catalog_river(output_root, entry)
         if "context" in entry:
             entry["context"] = _catalog_context(output_root, entry)
+        if "thumbnail" in entry:
+            _check_thumbnail(output_root, entry)
         entries.append(entry)
     _check_wind_references(entries)
     _check_part_references(entries)

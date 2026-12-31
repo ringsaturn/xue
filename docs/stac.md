@@ -448,8 +448,9 @@ viewer lists and opens a case from its Item alone: `xue:run`,
 `xue:dataBbox`, `xue:variables`, `xue:byteLength`, and, when the row has
 them, `xue:timeZone`, `xue:timeline`, `xue:view`, `xue:markers`,
 `xue:captions`, `xue:parts`, `xue:wind`, `xue:imagery`, `xue:radar`,
-`xue:fire`, `xue:river`, `xue:context` (the blocks' paths stay relative to
-the case's directory, as in the row). The rest of the row is a field the
+`xue:fire`, `xue:river`, `xue:context`, `xue:thumbnail` (the blocks' paths
+stay relative to the case's directory, as in the row; `xue:thumbnail` is the
+name of a WebP there, `thumbnail.<crc32>.webp`, for a list to show). The rest of the row is a field the
 Item has under another name: `id` is the Item's `id` and `xue:case`,
 `title` and `summary` `xue:title` and `xue:summary`, `modelId`
 `xue:source`, `model`, `product`, `runTime` and `forecastHours` the
