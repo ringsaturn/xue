@@ -122,7 +122,7 @@ const THUMBNAIL_NAME = /^thumbnail\.[0-9a-f]{8}\.webp$/;
 /** The case's picture under a data root, or null where it has none. */
 export function caseThumbnailUrl(root: string, showcaseCase: ShowcaseCase): string | null {
   if (showcaseCase.thumbnail === undefined) return null;
-  return new URL(`showcase/${showcaseCase.id}/${showcaseCase.thumbnail}`, root).href;
+  return new URL(`${root}showcase/${showcaseCase.id}/${showcaseCase.thumbnail}`, document.baseURI).href;
 }
 
 export interface ShowcasePart {
